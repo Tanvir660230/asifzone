@@ -3,27 +3,34 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { ArrowUpDown, PauseCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { getErrorMessage } from "@/lib/api-client";
 import type { StockGroupKey } from "@/lib/api/stock";
-import { listStockItems, smartKeys, type StockListItem, type StockStatus } from "@/lib/api/stock-smart";
+import { listStockItems, smartKeys, type StockListItem, type StockSort, type StockStatus } from "@/lib/api/stock-smart";
+import { formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Highlight, ItemThumb } from "./item-thumb";
-import { figureOf } from "./stock-search-box";
+import { figureOf, quickActionOf, type QuickAction } from "./stock-search-box";
 import { num, spacedUnit, variantWords } from "./stock-shared";
 
 /**
- * Every stock item in one list (docs/STOCK_HUB.md §7), each with its picture, what needs doing and how long it lasts —
- * searched (the box above), filtered and sorted by what needs doing first, all on the server and a page at a time, so it
- * reads the same with 20 items or 2,000. Status and kind live in the URL. A row opens the item.
+ * Every stock item in one list (docs/STOCK_HUB.md §7), each with its picture, what needs doing, value/pace and how long
+ * it lasts — searched (the box above), filtered, sorted and paged on the server so it reads the same with 20 or 2,000
+ * items. Status, kind, sort and idle filters live in the URL.
  */
 
 const PAGE = 50;
 type StatusFilter = StockStatus | "ALL";
 type GroupFilter = StockGroupKey | "ALL";
+
+const STATUSES_ALL = ["ALL", "NEEDS_FILL", "OUT", "LOW", "OK", "EMPTY"] as const;
+const GROUPS_ALL = ["ALL", "FILL_TO_ORDER", "MATERIAL", "FINISHED"] as const;
+const SORTS_ALL = ["urgency", "days_asc", "value_desc", "pace_desc", "stock_asc", "name_asc"] as const;
 
 const STATUS_LABEL: Record<StatusFilter, string> = { ALL: "All", NEEDS_FILL: "Needs filling", OUT: "Out", LOW: "Running low", OK: "OK", EMPTY: "None in stock" };
 const GROUP_LABEL: Record<StockGroupKey, string> = { FILL_TO_ORDER: "Attar", MATERIAL: "Materials", FINISHED: "Products" };
@@ -36,15 +43,23 @@ function StatusPill({ item }: { item: StockListItem }) {
   return <Badge variant="neutral">OK</Badge>;
 }
 
+function isIdleItem(i: StockListItem): boolean {
+  return i.group !== "FILL_TO_ORDER" && i.stock > 0 && (i.usedPerDay ?? 0) <= 0 && i.reserved === 0;
+}
+
 /** How long it lasts against the days of stock it should keep: a full bar is a full cover. Nothing to show without use. */
-function Lasts({ item }: { item: StockListItem }) {
-  if (item.group === "FILL_TO_ORDER" || item.daysLeft === null) return <span className="text-xs text-fg-subtle">{item.group === "FILL_TO_ORDER" ? "" : "no recent use"}</span>;
+function Lasts({ item, compact = false }: { item: StockListItem; compact?: boolean }) {
+  if (item.group === "FILL_TO_ORDER" || item.daysLeft === null) {
+    return <span className="text-xs text-fg-subtle">{item.group === "FILL_TO_ORDER" ? "" : "no 30d use"}</span>;
+  }
   const share = Math.max(0, Math.min(1, item.daysLeft / Math.max(1, item.settings.coverDays)));
   const tone = item.status === "OUT" || item.daysLeft === 0 ? "bg-danger-600" : item.daysLeft <= item.settings.leadTimeDays + 7 ? "bg-warning-600" : "bg-success-600";
   return (
-    <span className="flex items-center gap-2" title={`${num(item.daysLeft)} days at the last 30 days' pace`}>
-      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-ink-900/[0.07]" aria-hidden="true"><span className={cn("block h-full origin-left rounded-full", tone)} style={{ transform: `scaleX(${share})` }} /></span>
-      <span className="w-14 text-xs tabular-nums text-fg-muted">{item.daysLeft === 0 ? "none left" : `${num(item.daysLeft)} days`}</span>
+    <span className="inline-flex items-center gap-1.5" title={`${num(item.daysLeft)} days at the last 30 days' pace`}>
+      <span className={cn("h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]", compact ? "w-10" : "w-12")} aria-hidden="true">
+        <span className={cn("block h-full origin-left rounded-full", tone)} style={{ transform: `scaleX(${share})` }} />
+      </span>
+      <span className="whitespace-nowrap text-xs tabular-nums text-fg-muted">{item.daysLeft === 0 ? "none left" : `${num(item.daysLeft)}d`}</span>
     </span>
   );
 }
@@ -57,27 +72,81 @@ function metaOf(i: StockListItem): string {
   return variantWords(i) === i.sku ? "Product" : variantWords(i);
 }
 
-export function StockList({ hasFillToOrder, q, selectedId, onOpen }: { hasFillToOrder: boolean; q: string; selectedId: string | null; onOpen: (item: StockListItem) => void }) {
-  // the filters live in the URL (?status=&kind=), so Back and a shared link keep them
+function paceOf(i: StockListItem): string | null {
+  if (!i.usedPerDay || i.usedPerDay <= 0) return null;
+  const rounded = i.usedPerDay >= 10 ? Math.round(i.usedPerDay) : Math.round(i.usedPerDay * 10) / 10;
+  return `${num(rounded)}/d`;
+}
+
+export function StockList({
+  hasFillToOrder,
+  showCost = false,
+  q,
+  selectedId,
+  onOpen,
+  onQuickAction,
+}: {
+  hasFillToOrder: boolean;
+  showCost?: boolean;
+  q: string;
+  selectedId: string | null;
+  onOpen: (item: StockListItem) => void;
+  onQuickAction?: (item: StockListItem, action: QuickAction) => void;
+}) {
+  // Status, kind, sort and idle filters live in the URL (?status=&kind=&sort=&idle=1),
+  // synced bidirectionally so Back, shared links and top KPI cards all stay consistent.
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const fromUrl = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => {
+  const readEnum = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => {
     const v = params.get(key) as T | null;
     return v && allowed.includes(v) ? v : fallback;
   };
-  const [status, setStatus] = useState<StatusFilter>(() => fromUrl<StatusFilter>("status", ["ALL", "NEEDS_FILL", "OUT", "LOW", "OK", "EMPTY"], "ALL"));
-  const [group, setGroup] = useState<GroupFilter>(() => fromUrl<GroupFilter>("kind", ["ALL", "FILL_TO_ORDER", "MATERIAL", "FINISHED"], "ALL"));
-  useEffect(() => {
+  const urlStatus = readEnum<StatusFilter>("status", STATUSES_ALL, "ALL");
+  const urlGroup = readEnum<GroupFilter>("kind", GROUPS_ALL, "ALL");
+  const urlSort = readEnum<StockSort>("sort", SORTS_ALL, "urgency");
+  const urlIdle = params.get("idle") === "1";
+
+  const [status, setStatus] = useState<StatusFilter>(urlStatus);
+  const [group, setGroup] = useState<GroupFilter>(urlGroup);
+  const [sort, setSort] = useState<StockSort>(urlSort);
+  const [idle, setIdle] = useState<boolean>(urlIdle);
+
+  useEffect(() => { setStatus(urlStatus); }, [urlStatus]);
+  useEffect(() => { setGroup(urlGroup); }, [urlGroup]);
+  useEffect(() => { setSort(urlSort); }, [urlSort]);
+  useEffect(() => { setIdle(urlIdle); }, [urlIdle]);
+
+  function pushUrl(nextPatch: { status?: StatusFilter; group?: GroupFilter; sort?: StockSort; idle?: boolean }) {
+    const nextStatus = nextPatch.status ?? status;
+    const nextGroup = nextPatch.group ?? group;
+    const nextSort = nextPatch.sort ?? sort;
+    const nextIdle = nextPatch.idle ?? idle;
+    if (nextPatch.status !== undefined) setStatus(nextStatus);
+    if (nextPatch.group !== undefined) setGroup(nextGroup);
+    if (nextPatch.sort !== undefined) setSort(nextSort);
+    if (nextPatch.idle !== undefined) setIdle(nextIdle);
+
     const next = new URLSearchParams(params.toString());
     const put = (k: string, v: string, empty: string) => (v && v !== empty ? next.set(k, v) : next.delete(k));
-    put("status", status, "ALL");
-    put("kind", group, "ALL");
+    put("status", nextStatus, "ALL");
+    put("kind", nextGroup, "ALL");
+    put("sort", nextSort, "urgency");
+    if (nextIdle) next.set("idle", "1");
+    else next.delete("idle");
     const s = next.toString();
     if (s !== params.toString()) router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
-  }, [status, group, params, pathname, router]);
+  }
 
-  const filters = { status: status === "ALL" ? undefined : status, group: group === "ALL" ? undefined : group, q: q || undefined, limit: PAGE };
+  const effectiveSort: StockSort = !showCost && sort === "value_desc" ? "urgency" : sort;
+  const filters = {
+    status: status === "ALL" ? undefined : status,
+    group: group === "ALL" ? undefined : group,
+    sort: effectiveSort === "urgency" ? undefined : effectiveSort,
+    idle: idle || undefined,
+    q: q || undefined,
+    limit: PAGE,
+  };
   const list = useInfiniteQuery({
     queryKey: smartKeys.list(filters),
     queryFn: ({ pageParam }) => listStockItems({ ...filters, cursor: pageParam ?? undefined }),
@@ -88,6 +157,7 @@ export function StockList({ hasFillToOrder, q, selectedId, onOpen }: { hasFillTo
   const pages = list.data?.pages ?? [];
   const items = pages.flatMap((p) => p.items);
   const counts = pages[0]?.counts;
+  const idleCount = pages[0]?.idleCount ?? 0;
   const statuses: StatusFilter[] = ["ALL", ...(hasFillToOrder ? (["NEEDS_FILL"] as const) : []), "OUT", "LOW", "OK", "EMPTY"];
   const groups: GroupFilter[] = ["ALL", ...(hasFillToOrder ? (["FILL_TO_ORDER"] as const) : []), "MATERIAL", "FINISHED"];
 
@@ -95,57 +165,185 @@ export function StockList({ hasFillToOrder, q, selectedId, onOpen }: { hasFillTo
     <section aria-labelledby="stock-all" className="space-y-3" data-testid="stock-list">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="stock-all" className="text-lg font-semibold tracking-tight text-fg">
-          {q ? <>Matches for “{q}”</> : "All stock"} {counts && <span className="ml-1 text-sm font-normal tabular-nums text-fg-muted">{num(counts.ALL)}</span>}
+          {q ? <>Matches for “{q}”</> : idle ? "Idle stock (30d)" : "All stock"}{" "}
+          {counts && <span className="ml-1 text-sm font-normal tabular-nums text-fg-muted">{num(idle ? idleCount : counts.ALL)}</span>}
         </h2>
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <SegmentedControl aria-label="Kind" value={group} onChange={setGroup} options={groups.map((g) => ({ value: g, testId: `stock-kind-${g}`, label: g === "ALL" ? "Everything" : GROUP_LABEL[g] }))} />
+          <SegmentedControl
+            aria-label="Kind"
+            value={group}
+            onChange={(g) => pushUrl({ group: g })}
+            options={groups.map((g) => ({ value: g, testId: `stock-kind-${g}`, label: g === "ALL" ? "Everything" : GROUP_LABEL[g] }))}
+          />
         </div>
       </div>
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <SegmentedControl
-          aria-label="Show"
-          value={status}
-          onChange={setStatus}
-          options={statuses.map((s) => ({ value: s, testId: `stock-filter-${s}`, label: <>{STATUS_LABEL[s]}{counts && <span className="tabular-nums text-fg-subtle">{num(counts[s])}</span>}</> }))}
-        />
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <SegmentedControl
+            aria-label="Show"
+            value={status}
+            onChange={(s) => pushUrl({ status: s, idle: false })}
+            options={statuses.map((s) => ({
+              value: s,
+              testId: `stock-filter-${s}`,
+              label: <>{STATUS_LABEL[s]}{counts && <span className="tabular-nums text-fg-subtle">{num(counts[s])}</span>}</>,
+            }))}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(idleCount > 0 || idle) && (
+            <button
+              type="button"
+              aria-pressed={idle}
+              onClick={() => pushUrl({ idle: !idle, status: !idle ? "ALL" : status, sort: !idle && showCost && sort === "urgency" ? "value_desc" : sort })}
+              data-testid="stock-filter-idle"
+              className={cn(
+                "inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-fast",
+                idle
+                  ? "border-warning-500/35 bg-warning-100 text-warning-700"
+                  : "border-line-subtle bg-surface text-fg-muted hover:border-line hover:text-fg",
+              )}
+            >
+              <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              Idle
+              {idleCount > 0 && <span className="tabular-nums opacity-80">{num(idleCount)}</span>}
+            </button>
+          )}
+          <div className="relative flex items-center">
+            <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-fg-subtle" aria-hidden="true" />
+            <Select
+              aria-label="Sort stock"
+              value={effectiveSort}
+              onChange={(e) => pushUrl({ sort: e.target.value as StockSort })}
+              className="!h-9 min-w-[10.5rem] pl-8 text-xs"
+              data-testid="stock-sort"
+            >
+              <option value="urgency">Urgent first</option>
+              <option value="days_asc">Days left (low → high)</option>
+              {showCost && <option value="value_desc">Highest value</option>}
+              <option value="pace_desc">Fastest moving</option>
+              <option value="stock_asc">Lowest stock</option>
+              <option value="name_asc">Name (A–Z)</option>
+            </Select>
+          </div>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl bg-surface shadow">
         {list.isLoading ? (
           <div className="space-y-1 p-2" aria-busy="true" aria-label="Loading stock">
-            {[0, 1, 2, 3, 4, 5].map((k) => <div key={k} className="flex items-center gap-3 p-2"><Skeleton className="h-11 w-11 rounded-xl" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div></div>)}
+            {[0, 1, 2, 3, 4, 5].map((k) => (
+              <div key={k} className="flex items-center gap-3 p-2">
+                <Skeleton className="h-11 w-11 rounded-xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : list.isError ? (
-          <p className="px-4 py-6 text-sm text-fg-muted">{getErrorMessage(list.error, "The stock list couldn't be loaded.")} <button type="button" onClick={() => list.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button></p>
+          <p className="px-4 py-6 text-sm text-fg-muted">
+            {getErrorMessage(list.error, "The stock list couldn't be loaded.")}{" "}
+            <button type="button" onClick={() => list.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button>
+          </p>
         ) : items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-fg-muted" data-testid="stock-list-empty">
-            {q ? <>Nothing matches “{q}”. Try fewer words, or check the kind and status above.</> : status !== "ALL" ? <>Nothing is {STATUS_LABEL[status].toLowerCase()} right now.</> : "No stock-tracked items yet."}
+            {q ? (
+              <>Nothing matches “{q}”. Try fewer words, or check the kind and status above.</>
+            ) : idle ? (
+              <>No idle items right now — everything in stock has recent movement.</>
+            ) : status !== "ALL" ? (
+              <>Nothing is {STATUS_LABEL[status].toLowerCase()} right now.</>
+            ) : (
+              "No stock-tracked items yet."
+            )}
           </p>
         ) : (
           <ul aria-busy={list.isPlaceholderData || undefined} className={cn("divide-y divide-line-subtle transition-opacity duration-base", list.isPlaceholderData && "opacity-60")}>
-            {items.map((i) => (
-              <li key={i.variantId}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(i)}
-                  aria-current={selectedId === i.variantId ? "true" : undefined}
-                  data-testid={`stock-row-${i.sku}`}
-                  className={cn(
-                    "grid w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2.5 text-left transition-colors duration-fast hover:bg-ink-900/[0.025] focus-visible:bg-ink-900/[0.04] sm:px-4 md:grid-cols-[2.75rem_minmax(0,1fr)_auto_8.5rem_7rem]",
-                    selectedId === i.variantId && "bg-accent/[0.06] hover:bg-accent/[0.08]",
+            {items.map((i) => {
+              const qa = quickActionOf(i);
+              const pace = paceOf(i);
+              const idleRow = isIdleItem(i);
+              return (
+                <li key={i.variantId} className="ui-stock-row-shell" data-selected={selectedId === i.variantId ? "true" : undefined}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(i)}
+                    aria-current={selectedId === i.variantId ? "true" : undefined}
+                    data-testid={`stock-row-${i.sku}`}
+                    className={showCost ? "ui-stock-row-btn-cost" : "ui-stock-row-btn"}
+                  >
+                    <ItemThumb imageUrl={i.imageUrl} name={i.productName} unit={i.unit} attar={i.group === "FILL_TO_ORDER"} />
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 text-base leading-snug text-fg">
+                        <Highlight text={i.productName} query={q} />
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
+                        <span className="truncate"><Highlight text={metaOf(i)} query={q} /></span>
+                        {idleRow && <span className="rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-700">Idle</span>}
+                      </span>
+                    </span>
+
+                    {/* Desktop stock figure */}
+                    <span className="hidden min-w-0 text-right md:block">
+                      <span className="block truncate text-sm font-medium tabular-nums text-fg">{figureOf(i).split(" · ")[0]}</span>
+                      {i.reserved > 0 ? (
+                        <span className="block truncate text-xs tabular-nums text-fg-muted">{num(i.reserved)} on orders</span>
+                      ) : pace ? (
+                        <span className="block truncate text-xs tabular-nums text-fg-subtle">{pace}</span>
+                      ) : null}
+                    </span>
+
+                    {/* Desktop stock value (costing.view only) */}
+                    {showCost && (
+                      <span className="hidden min-w-0 text-right md:block">
+                        <span className="block truncate text-sm tabular-nums text-fg">
+                          {i.value !== null ? formatPriceWhole(i.value) : "—"}
+                        </span>
+                        {i.avgCost !== null && (
+                          <span className="block truncate text-xs tabular-nums text-fg-subtle">
+                            {formatPriceWhole(i.avgCost)}/{i.unit === "pcs" ? "pc" : spacedUnit(i.unit)}
+                          </span>
+                        )}
+                      </span>
+                    )}
+
+                    {/* Desktop cover bar */}
+                    <span className="hidden md:flex md:justify-end">
+                      <Lasts item={i} />
+                    </span>
+
+                    {/* Status badge */}
+                    <span className="justify-self-end">
+                      <StatusPill item={i} />
+                    </span>
+
+                    {/* Mobile 375px second row: crisp stock count + value + days-left bar */}
+                    <span className="col-span-2 col-start-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-0.5 md:hidden">
+                      <span className="text-xs font-medium tabular-nums text-fg">
+                        {figureOf(i)}
+                        {showCost && i.value !== null && <span className="ml-1.5 font-normal text-fg-muted">· {formatPriceWhole(i.value)}</span>}
+                      </span>
+                      <Lasts item={i} compact />
+                    </span>
+                  </button>
+
+                  {onQuickAction && (
+                    <button
+                      type="button"
+                      onClick={() => onQuickAction(i, qa.action)}
+                      className="ui-stock-quick-btn"
+                      data-testid={`stock-quick-${qa.action}-${i.sku}`}
+                    >
+                      {qa.label}
+                    </button>
                   )}
-                >
-                  <ItemThumb imageUrl={i.imageUrl} name={i.productName} unit={i.unit} attar={i.group === "FILL_TO_ORDER"} />
-                  <span className="min-w-0">
-                    <span className="line-clamp-2 text-base leading-snug text-fg"><Highlight text={i.productName} query={q} /></span>
-                    <span className="block truncate text-xs text-fg-muted"><Highlight text={metaOf(i)} query={q} /><span className="md:hidden"> · {figureOf(i, true)}</span></span>
-                  </span>
-                  <span className="hidden whitespace-nowrap text-right text-sm tabular-nums text-fg md:block">{figureOf(i)}</span>
-                  <span className="hidden md:block"><Lasts item={i} /></span>
-                  <span className="justify-self-end"><StatusPill item={i} /></span>
-                </button>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
         {list.hasNextPage && (
@@ -157,4 +355,3 @@ export function StockList({ hasFillToOrder, q, selectedId, onOpen }: { hasFillTo
     </section>
   );
 }
-

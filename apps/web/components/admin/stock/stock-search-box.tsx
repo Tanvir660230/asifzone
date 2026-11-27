@@ -70,14 +70,18 @@ export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: s
           aria-controls={listId}
           aria-activedescendant={open && items[active] ? `${listId}-${active}` : undefined}
           aria-label="Find in stock"
-          placeholder="Search stock — “zayan 12”, “black xl”"
+          placeholder="Search or scan SKU — “zayan 12”, “black xl”"
           value={value}
           onChange={(e) => { onChange(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(items.length - 1, a + 1)); }
             else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-            else if (e.key === "Enter" && open && items[active]) { e.preventDefault(); pick(items[active]!); }
+            else if (e.key === "Enter" && items.length > 0) {
+              e.preventDefault();
+              const exact = items.find((i) => i.sku.toLowerCase() === value.trim().toLowerCase());
+              pick(exact ?? items[active] ?? items[0]!);
+            }
             else if (e.key === "Escape") { if (open) setOpen(false); else onChange(""); }
           }}
           className="ui-control !h-12 rounded-2xl pl-12 pr-24 text-base shadow-float [&::-webkit-search-cancel-button]:hidden"

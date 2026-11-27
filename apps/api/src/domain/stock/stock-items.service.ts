@@ -11,7 +11,7 @@
  * browser), sorted by urgency then SKU, and paged by an opaque cursor; the status counts honour the search and group but
  * not the status, so the filter chips always show what each holds.
  */
-import { addDays, sellable, stockItemsQuerySchema, type StockItemsQuery, type StockStatus } from "@clothing-brand/shared";
+import { addDays, sellable, stockItemsQuerySchema, type StockItemsQuery, type StockSort, type StockStatus } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { businessToday, getFinanceContext } from "../finance/finance-context";
 import { financeError } from "../finance/finance-values";
@@ -208,6 +208,52 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
   return { items, today, hub, claimed };
 }
 
+/** Bought/finished stock sitting on the shelf with zero usage in the last 30 days and no unshipped order demand. */
+export function isIdleStock(i: Pick<StockListItem, "group" | "stock" | "usedPerDay" | "reserved">): boolean {
+  return i.group !== "FILL_TO_ORDER" && i.stock > 0 && (i.usedPerDay ?? 0) <= 0 && i.reserved === 0;
+}
+
+/** Deterministic comparator for server-side sorting across cursor pages. */
+export function compareStockItems(
+  a: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "value" | "usedPerDay" | "stock">,
+  b: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "value" | "usedPerDay" | "stock">,
+  sort: StockSort,
+  canSeeCost: boolean,
+): number {
+  const tie = () => {
+    const x = rankOf({ status: a.status, owed: a.policy?.owed ?? 0, daysLeft: a.daysLeft, name: a.name, sku: a.sku });
+    const y = rankOf({ status: b.status, owed: b.policy?.owed ?? 0, daysLeft: b.daysLeft, name: b.name, sku: b.sku });
+    return x < y ? -1 : x > y ? 1 : 0;
+  };
+  if (sort === "urgency") return tie();
+  if (sort === "days_asc") {
+    const da = a.daysLeft ?? Number.POSITIVE_INFINITY;
+    const db = b.daysLeft ?? Number.POSITIVE_INFINITY;
+    return da !== db ? da - db : tie();
+  }
+  if (sort === "value_desc") {
+    if (!canSeeCost) return tie();
+    const va = a.value ?? -1;
+    const vb = b.value ?? -1;
+    return vb !== va ? vb - va : tie();
+  }
+  if (sort === "pace_desc") {
+    const pa = a.usedPerDay ?? -1;
+    const pb = b.usedPerDay ?? -1;
+    return pb !== pa ? pb - pa : tie();
+  }
+  if (sort === "stock_asc") {
+    const sa = Math.max(0, a.stock);
+    const sb = Math.max(0, b.stock);
+    return sa !== sb ? sa - sb : tie();
+  }
+  if (sort === "name_asc") {
+    const cmp = a.label.localeCompare(b.label, undefined, { sensitivity: "base" });
+    return cmp !== 0 ? cmp : tie();
+  }
+  return tie();
+}
+
 export async function listStockItems(raw: StockItemsQuery, viewer: { canSeeCost: boolean }) {
   const query = stockItemsQuerySchema.parse(raw);
   const offset = decodeCursor(query.cursor);
@@ -223,9 +269,17 @@ export async function listStockItems(raw: StockItemsQuery, viewer: { canSeeCost:
         .map((x) => x.i)
     : inGroup;
   const counts: Record<StockStatus | "ALL", number> = { ALL: scoped.length, NEEDS_FILL: 0, OUT: 0, LOW: 0, OK: 0, EMPTY: 0 };
-  for (const i of scoped) counts[i.status]++;
-  const filtered = query.status ? scoped.filter((i) => i.status === query.status) : scoped;
+  let idleCount = 0;
+  for (const i of scoped) {
+    counts[i.status]++;
+    if (isIdleStock(i)) idleCount++;
+  }
+  let filtered = query.status ? scoped.filter((i) => i.status === query.status) : scoped;
+  if (query.idle) filtered = filtered.filter(isIdleStock);
+  if (query.sort && query.sort !== "urgency") {
+    filtered = [...filtered].sort((a, b) => compareStockItems(a, b, query.sort!, viewer.canSeeCost));
+  }
   const page = filtered.slice(offset, offset + query.limit);
   const next = offset + page.length;
-  return { items: page, counts, nextCursor: next < filtered.length ? encodeCursor(next) : null };
+  return { items: page, counts, idleCount, nextCursor: next < filtered.length ? encodeCursor(next) : null };
 }

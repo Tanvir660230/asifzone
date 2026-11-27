@@ -20,12 +20,19 @@ export const stockItemSettingsSchema = z
 export type StockItemSettingsInput = z.input<typeof stockItemSettingsSchema>;
 export type StockItemSettings = z.output<typeof stockItemSettingsSchema>;
 
-/** The stock list's filters (GET /stock/items): status, group, search and paging. */
+/** The stock list's filters (GET /stock/items): status, group, sort, idle flag, search and paging. */
 export const STOCK_STATUSES = ["NEEDS_FILL", "OUT", "LOW", "OK", "EMPTY"] as const;
 export type StockStatus = (typeof STOCK_STATUSES)[number];
+export const STOCK_SORTS = ["urgency", "days_asc", "value_desc", "pace_desc", "stock_asc", "name_asc"] as const;
+export type StockSort = (typeof STOCK_SORTS)[number];
 export const stockItemsQuerySchema = z.object({
   status: z.enum(STOCK_STATUSES).optional(),
   group: z.enum(["FINISHED", "FILL_TO_ORDER", "MATERIAL"]).optional(),
+  sort: z.enum(STOCK_SORTS).optional(),
+  idle: z
+    .union([z.boolean(), z.enum(["true", "false", "1", "0"])])
+    .optional()
+    .transform((v) => (v === true || v === "true" || v === "1" ? true : undefined)),
   q: z.string().trim().max(100).optional().transform((v) => (v ? v : undefined)),
   cursor: z.string().trim().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
