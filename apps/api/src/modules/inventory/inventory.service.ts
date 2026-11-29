@@ -665,7 +665,9 @@ export async function adjustVariantStockInTx(tx: Tx, variantId: string, delta: n
   if (source && (await tx.stockMovement.findFirst({ where: { variantId, ...source }, select: { id: true } }))) {
     return { variant: await tx.productVariant.findUniqueOrThrow({ where: { id: variantId } }), replenished: false, moved: false };
   }
-  const after = await applyDelta(tx, variantId, delta, true, Math.max(0, opts.floor ?? 0));
+  // Only taking stock away is held at the floor: goods that arrive for a variant that sold past its shelf (below zero)
+  // are still added, since adding never deepens the shortfall.
+  const after = await applyDelta(tx, variantId, delta, delta < 0, Math.max(0, opts.floor ?? 0));
   if (after === null) {
     const exists = await tx.productVariant.count({ where: { id: variantId } });
     throw exists ? AppError.conflict("Stock cannot go below zero") : AppError.notFound("Variant not found");
