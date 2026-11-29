@@ -499,7 +499,7 @@ export async function insertOrderRecord(
 
     if (pricing.couponId) await incrementCouponUsage(tx, pricing.couponId);
     // Incomplete orders (docs/INCOMPLETE_ORDERS.md): this phone's open lead became this order.
-    await convertLeadsForOrder(tx, { id: created.id, customerPhone: created.customerPhone }, Boolean(opts.changedByAdminId));
+    await convertLeadsForOrder(tx, { id: created.id, customerPhone: created.customerPhone, sessionId: created.sessionId }, Boolean(opts.changedByAdminId));
 
     // Payment ledger (docs/PAYMENT_LEDGER.md): the settlement that pays for this order, in the same transaction.
     if (opts.gatewaySettlement) await recordGatewaySettlement(tx, { orderId: created.id, ...opts.gatewaySettlement });
@@ -783,7 +783,9 @@ export async function createManualOrder(input: AdminCreateOrderInput, adminId: s
     storeCreditCustomerId: input.useStoreCredit && input.customerId ? input.customerId : null,
   });
   // A replayed create (same idempotency key) lands here again with the same order: setting the link twice is harmless.
-  if (input.conversationId) await prisma.order.update({ where: { id: order.id }, data: { conversationId: input.conversationId } });
+  if (input.conversationId || input.heardFrom) {
+    await prisma.order.update({ where: { id: order.id }, data: { ...(input.conversationId ? { conversationId: input.conversationId } : {}), ...(input.heardFrom ? { heardFrom: input.heardFrom } : {}) } });
+  }
   // Entered from an incomplete order (Orders › Incomplete › Create order): that lead is now this order.
   if (input.checkoutLeadId) await markLeadOrderedByStaff(input.checkoutLeadId, order.id, adminId);
 

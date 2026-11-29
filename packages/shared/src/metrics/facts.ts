@@ -43,6 +43,8 @@ export interface OrderFact {
   customerId: string | null;
   /** Storefront session that placed the order (conversion / campaign attribution). */
   sessionId: string | null;
+  /** Staff-entered orders: where the customer said they saw the shop (Order.heardFrom). Optional for older fixtures. */
+  heardFrom?: string | null;
   status: string;
   paymentMethod: string;
   deleted: boolean;
