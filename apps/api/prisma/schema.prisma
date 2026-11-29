@@ -1260,6 +1260,9 @@ model Order {
   /// beacon fired — links revenue back to conversion rate/traffic-source/campaign analytics.
   /// Never tied to a customer account; just the anonymous client-generated session id.
   sessionId      String?
+  /// Staff-entered orders: where the customer said they saw the shop (ORDER_HEARD_FROM, e.g. FACEBOOK, TIKTOK). Website
+  /// orders leave it null — their visit (sessionId) already says where they came from.
+  heardFrom      String?
 
   customerName        String
   customerEmail       String?

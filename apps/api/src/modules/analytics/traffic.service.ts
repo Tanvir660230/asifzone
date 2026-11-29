@@ -9,7 +9,7 @@
  * credited to the same visitor's (1-year visitorId cookie) most recent non-direct session in the 30 days before it. In
  * the store's data this moved 43% of "direct" orders back to the channel that brought the customer.
  */
-import { classifyTraffic, groupContributions, TRAFFIC_CHANNEL_LABELS, type BusinessRange, type OrderFact, type TrafficChannel, type TrafficClass } from "@clothing-brand/shared";
+import { classifyTraffic, groupContributions, heardFromChannel, isOrderHeardFrom, ORDER_HEARD_FROM_LABELS, TRAFFIC_CHANNEL_LABELS, type BusinessRange, type OrderFact, type TrafficChannel, type TrafficClass } from "@clothing-brand/shared";
 import { env } from "../../config/env";
 import { prisma } from "../../config/prisma";
 import { cacheGet, cacheSet } from "../../config/redis";
@@ -183,7 +183,7 @@ export async function getChannelPerformance(
   dateTo?: Date,
 ): Promise<{ channels: ChannelPerformanceRow[]; totals: { sessions: number; orders: number; netSales: number; reattributedFromDirect: number }; lookbackDays: number }> {
   const range = await resolveLegacyWindow(days, dateFrom, dateTo);
-  const key = `analytics:v6:channel-performance:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}`;
+  const key = `analytics:v7:channel-performance:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}`;
   const hit = await cacheGet<Awaited<ReturnType<typeof getChannelPerformance>>>(key);
   if (hit) return hit;
 
@@ -209,7 +209,15 @@ export async function getChannelPerformance(
   const NO_VISIT = "none";
   const channelOfOrder = (o: OrderFact): string => {
     const cr = o.sessionId ? credit.get(o.sessionId) : undefined;
-    if (!cr) return NO_VISIT;
+    if (!cr) {
+      // No website visit (phone / chat order): staff may have recorded where the customer saw the shop. Kept apart from
+      // the visit-based rows ("· told staff") — it is what the customer said, not a tracked click, and paid vs organic is
+      // unknown — and has no sessions, so no conversion rate.
+      if (!isOrderHeardFrom(o.heardFrom)) return NO_VISIT;
+      const k = `told:${o.heardFrom}`;
+      row(k, () => ({ key: k, label: `${ORDER_HEARD_FROM_LABELS[o.heardFrom as keyof typeof ORDER_HEARD_FROM_LABELS]} · told staff`, channel: heardFromChannel(o.heardFrom), paid: false }));
+      return k;
+    }
     const c = cr.cls;
     row(keyOf(c), () => ({ key: keyOf(c), label: labelOf(c), channel: c.channel, paid: c.paid }));
     return keyOf(c);
@@ -226,7 +234,7 @@ export async function getChannelPerformance(
     r.realisedOrders = realised.get(k) ?? 0;
     r.aov = r.realisedOrders > 0 ? minorToMajor(Math.round((net.get(k) ?? 0) / r.realisedOrders), currency) : 0;
   }
-  for (const r of rows.values()) r.conversionRate = r.key === NO_VISIT ? null : r.sessions > 0 ? r.orders / r.sessions : 0;
+  for (const r of rows.values()) r.conversionRate = r.key === NO_VISIT || r.key.startsWith("told:") ? null : r.sessions > 0 ? r.orders / r.sessions : 0;
 
   const channels = [...rows.values()].sort((a, b) => b.netSales - a.netSales || b.orders - a.orders || b.sessions - a.sessions);
   const result = {

@@ -144,6 +144,29 @@ describe("the work list", () => {
     );
     expect(await prisma.checkoutLead.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "CONVERTED", outcome: "ORDERED_BY_STAFF", orderId: order.id });
   });
+
+  it("a staff order from a lead is credited to the lead's website visit (the ad that found the shopper)", async () => {
+    const variantId = await product();
+    const manual = (customerPhone: string, extra: Record<string, unknown> = {}) =>
+      createManualOrder(
+        { items: [{ variantId, quantity: 1 }], customerName: "Rafi", customerPhone, shippingDivision: "Dhaka", shippingDistrict: "Dhaka", shippingArea: "Mirpur", shippingAddressLine: "Road 2", paymentMethod: "COD", ...extra } as never,
+        owner,
+      );
+    // Called back from the list with a corrected number: credited by the lead's id.
+    const p1 = phone();
+    await captureCheckoutLead({ phone: p1, name: "Rafi", items: [{ variantId, quantity: 1 }], source: "LANDING", sessionId: "vt-lead-sess-1" } as never);
+    const { id } = await leadOf(p1);
+    const o1 = await manual(phone(), { checkoutLeadId: id, heardFrom: "TIKTOK" });
+    expect(await prisma.order.findUniqueOrThrow({ where: { id: o1.id }, select: { sessionId: true, heardFrom: true } })).toEqual({ sessionId: "vt-lead-sess-1", heardFrom: "TIKTOK" });
+    // The shopper phoned in on the same number: credited in the order's own transaction.
+    const p2 = phone();
+    await captureCheckoutLead({ phone: p2, name: "Rafi", items: [{ variantId, quantity: 1 }], source: "CHECKOUT", sessionId: "vt-lead-sess-2" } as never);
+    const o2 = await manual(p2);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o2.id } })).sessionId).toBe("vt-lead-sess-2");
+    // No lead, no invented visit.
+    const o3 = await manual(phone());
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o3.id } })).sessionId).toBeNull();
+  });
 });
 
 describe("what the list calls sold out", () => {

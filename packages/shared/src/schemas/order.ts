@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ORDER_HEARD_FROM } from "../order-heard-from";
 import { bdPhoneSchema, nullableBdPhone, nullableEmail, nullableString, paginationQuerySchema } from "./common";
 import { couponCartItemSchema } from "./coupon";
 import { BD_DIVISIONS } from "../country/bd";
@@ -159,6 +160,8 @@ export const adminCreateOrderSchema = z.object({
   conversationId: z.string().cuid().optional(),
   /** Made from an incomplete order (docs/INCOMPLETE_ORDERS.md): that lead is closed as ordered. */
   checkoutLeadId: z.string().cuid().optional(),
+  /** Where the customer says they saw the shop ("কোথায় দেখেছেন?") — attributes a phone/chat order to a channel. */
+  heardFrom: z.enum(ORDER_HEARD_FROM).optional(),
 });
 
 function csvToStatusArray(value: unknown) {

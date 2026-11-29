@@ -112,7 +112,14 @@ export async function captureCheckoutLead(input: CaptureCheckoutLeadInput, ctx: 
 }
 
 /** In the order's own transaction (insertOrderRecord): the phone's open lead became this order. */
-export async function convertLeadsForOrder(tx: Db, order: { id: string; customerPhone: string }, byStaff: boolean) {
+export async function convertLeadsForOrder(tx: Db, order: { id: string; customerPhone: string; sessionId?: string | null }, byStaff: boolean) {
+  // A staff-entered order (incomplete order called back, or the same shopper phoning in) has no website visit of its own;
+  // the lead's browsing session is where the customer actually came from (TikTok ad, Facebook ad…). Credit the order to it
+  // so channel / campaign reports count the sale where the shopper was found.
+  if (byStaff && !order.sessionId) {
+    const lead = await tx.checkoutLead.findFirst({ where: { phone: normalizeBdPhone(order.customerPhone), status: "OPEN", sessionId: { not: null } }, orderBy: { lastActivityAt: "desc" }, select: { sessionId: true } });
+    if (lead?.sessionId) await tx.order.update({ where: { id: order.id }, data: { sessionId: lead.sessionId } });
+  }
   await tx.checkoutLead.updateMany({
     where: { phone: normalizeBdPhone(order.customerPhone), status: "OPEN" },
     data: { status: "CONVERTED", outcome: byStaff ? "ORDERED_BY_STAFF" : "ORDERED_ONLINE", orderId: order.id, closedAt: new Date() },
@@ -289,6 +296,9 @@ export async function recordCheckoutLeadAction(id: string, input: RecordCheckout
 /** Staff entered the order from this lead (admin new-order with `checkoutLeadId`). Runs after the order exists; the
  * order's own transaction has normally converted it already (same phone) — this covers a corrected phone number. */
 export async function markLeadOrderedByStaff(leadId: string, orderId: string, adminId: string) {
+  // Same attribution as convertLeadsForOrder, for a lead whose phone staff corrected (no phone match in the insert).
+  const lead = await prisma.checkoutLead.findUnique({ where: { id: leadId }, select: { sessionId: true } });
+  if (lead?.sessionId) await prisma.order.updateMany({ where: { id: orderId, sessionId: null }, data: { sessionId: lead.sessionId } });
   await prisma.checkoutLead.updateMany({
     where: { id: leadId, status: "OPEN" },
     data: { status: "CONVERTED", outcome: "ORDERED_BY_STAFF", orderId, closedAt: new Date(), closedById: adminId },

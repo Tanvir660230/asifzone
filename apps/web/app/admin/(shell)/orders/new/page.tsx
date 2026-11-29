@@ -1,6 +1,6 @@
 "use client";
 
-import { formatVariantLabel, isAvailable, isBdMobileLocal, maxSellableQuantity, normalizeBdPhone } from "@clothing-brand/shared";
+import { formatVariantLabel, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DistrictAreaFields } from "@/components/admin/district-area-fields";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert } from "@/components/ui/alert";
@@ -113,6 +114,8 @@ export default function NewOrderPage() {
   const [freeDelivery, setFreeDelivery] = useState(false);
   const [customerPays, setCustomerPays] = useState("");
   const [pricingNote, setPricingNote] = useState("");
+  // "Where did you see us?" — credits a phone / chat order to the ad channel that found the customer (analytics › Channels).
+  const [heardFrom, setHeardFrom] = useState<OrderHeardFrom | "">("");
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
@@ -323,6 +326,7 @@ export default function NewOrderPage() {
       quoteToken: quote?.token,
       ...(conversationId ? { conversationId } : {}),
       ...(leadId ? { checkoutLeadId: leadId } : {}),
+      ...(heardFrom ? { heardFrom } : {}),
       ...(staffPricing ? { freeDelivery, finalTotal: agreedValid ? agreed : undefined, pricingNote: pricingNote.trim() || null } : {}),
     };
     try {
@@ -490,6 +494,18 @@ export default function NewOrderPage() {
                 {errors.shippingAddressLine && (
                   <p className="ui-field-error">{errors.shippingAddressLine.message}</p>
                 )}
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="heardFrom">Where did they see us? (optional)</Label>
+                <Select id="heardFrom" value={heardFrom} onChange={(e) => setHeardFrom(isOrderHeardFrom(e.target.value) ? e.target.value : "")}>
+                  <option value="">Not asked</option>
+                  {ORDER_HEARD_FROM.map((v) => (
+                    <option key={v} value={v}>
+                      {ORDER_HEARD_FROM_LABELS[v]}
+                    </option>
+                  ))}
+                </Select>
+                <p className="ui-field-hint">Ask the customer — it shows which ads bring phone and chat orders.</p>
               </div>
               <div className="sm:col-span-2">
                 <Label htmlFor="notes">Order notes (optional)</Label>
