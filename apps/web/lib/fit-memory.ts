@@ -7,6 +7,7 @@ export interface FitAnswers {
   chestIn?: number | null;
   usualSize?: string | null;
   overLayer?: boolean;
+  fullerBelly?: boolean;
 }
 
 const KEY = "az_fit_answers_v1";
@@ -23,6 +24,7 @@ export function readFitAnswers(): FitAnswers | null {
       chestIn: typeof a.chestIn === "number" ? a.chestIn : null,
       usualSize: typeof a.usualSize === "string" ? a.usualSize : null,
       overLayer: a.overLayer === true,
+      fullerBelly: a.fullerBelly === true,
     };
   } catch {
     return null;

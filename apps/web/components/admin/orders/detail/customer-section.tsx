@@ -237,10 +237,10 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
 /** What the shopper told the size finder and what they ordered — the confirmation call can check the size against it. */
 function SizeAssistLine({ assist }: { assist: NonNullable<Order["sizeAssist"]> }) {
   const height = `${Math.floor(assist.heightIn / 12)}'${assist.heightIn % 12}"`;
-  const extra = [assist.chestIn ? `chest ${assist.chestIn}″` : null, assist.usualSize ? `wears ${assist.usualSize} elsewhere` : null, assist.overLayer ? "over a panjabi" : null].filter(Boolean).join(" · ");
+  const extra = [assist.chestIn ? `chest ${assist.chestIn}″` : null, assist.usualSize ? `wears ${assist.usualSize} elsewhere` : null, assist.overLayer ? "over a panjabi" : null, assist.fullerBelly ? "fuller stomach" : null].filter(Boolean).join(" · ");
   return (
     <p className="rounded-lg bg-ink-900/[0.04] px-3 py-2 text-xs text-ink-700" data-testid="order-size-assist">
-      <span className="font-medium text-ink-900">Size finder:</span> {height}, {assist.weightKg} kg{extra ? ` · ${extra}` : ""} → suggested {assist.recommended}
+      <span className="font-medium text-ink-900">{assist.by === "staff" ? "Size check (staff):" : "Size finder:"}</span> {height}, {assist.weightKg} kg{extra ? ` · ${extra}` : ""} → suggested {assist.recommended}
       {assist.accepted ? ", ordered it" : `, ordered ${assist.chosen} instead`}
     </p>
   );

@@ -14,6 +14,7 @@ import {
   type Product,
   type ProductVariant,
   type AdminCustomerListItem,
+  type SizeAssist,
 } from "@clothing-brand/shared";
 import { BackLink } from "@/components/ui/back-link";
 import { ordersListHref } from "@/lib/admin/orders-return";
@@ -28,6 +29,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Alert } from "@/components/ui/alert";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import { PhoneHistoryCard } from "@/components/admin/orders/phone-history";
+import { StaffSizeCheck, type SizeCheckLine, type SizeSwapOption } from "@/components/admin/orders/staff-size-check";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as leadsApi from "@/lib/api/checkout-leads";
@@ -47,6 +49,7 @@ type FormValues = ReturnType<typeof formSchema.parse>;
 /** What staff picked — ids and quantities only. Every amount comes from the server quote (PRICING_INVARIANTS §7). */
 interface CartLine {
   variantId: string;
+  productId: string;
   productName: string;
   size: string;
   color: string;
@@ -161,7 +164,7 @@ export default function NewOrderPage() {
         setItems(
           lead.items
             .filter((i) => i.available && i.maxQuantity > 0)
-            .map((i) => ({ variantId: i.variantId, productName: i.productName, size: i.size, color: i.color, maxQuantity: i.maxQuantity, quantity: Math.min(i.quantity, i.maxQuantity) })),
+            .map((i) => ({ variantId: i.variantId, productId: i.productId ?? "", productName: i.productName, size: i.size, color: i.color, maxQuantity: i.maxQuantity, quantity: Math.min(i.quantity, i.maxQuantity) })),
         );
       })
       .catch(() => !cancelled && setSubmitError("Couldn't load the incomplete order — fill the order in by hand."));
@@ -238,6 +241,7 @@ export default function NewOrderPage() {
         ...prev,
         {
           variantId: variant.id,
+          productId: product.id,
           productName: product.name,
           size: variant.sizeLabel ?? variant.size,
           color: variant.color,
@@ -259,6 +263,22 @@ export default function NewOrderPage() {
 
   function removeItem(variantId: string) {
     setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+  }
+
+  // Size check: what staff measured on the call, kept with the order; "Change to XL" swaps the line's size in place.
+  const [sizeAssist, setSizeAssist] = useState<SizeAssist | undefined>(undefined);
+  function swapSize(line: SizeCheckLine, to: SizeSwapOption) {
+    setItems((prev) => {
+      const from = prev.find((i) => i.variantId === line.variantId);
+      if (!from) return prev;
+      const already = prev.find((i) => i.variantId === to.variantId);
+      if (already) {
+        return prev
+          .filter((i) => i.variantId !== from.variantId)
+          .map((i) => (i.variantId === to.variantId ? { ...i, quantity: Math.min(i.quantity + from.quantity, i.maxQuantity) } : i));
+      }
+      return prev.map((i) => (i.variantId === from.variantId ? { ...i, variantId: to.variantId, size: to.size, maxQuantity: to.maxQuantity, quantity: Math.min(i.quantity, to.maxQuantity) } : i));
+    });
   }
 
   // The canonical server quote for exactly what will be submitted (items, coupon, address, linked customer) — the
@@ -327,6 +347,7 @@ export default function NewOrderPage() {
       ...(conversationId ? { conversationId } : {}),
       ...(leadId ? { checkoutLeadId: leadId } : {}),
       ...(heardFrom ? { heardFrom } : {}),
+      ...(sizeAssist ? { sizeAssist } : {}),
       ...(staffPricing ? { freeDelivery, finalTotal: agreedValid ? agreed : undefined, pricingNote: pricingNote.trim() || null } : {}),
     };
     try {
@@ -619,6 +640,8 @@ export default function NewOrderPage() {
                 ))}
               </div>
             )}
+
+            {items.length > 0 && <StaffSizeCheck lines={items} onSwap={swapSize} onAssist={setSizeAssist} />}
           </div>
 
           {submitError && <p className="text-sm text-danger-600">{submitError}</p>}
