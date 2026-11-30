@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { isBdMobileLocal, normalizeBdPhone, type CheckoutLeadSource } from "@clothing-brand/shared";
 import { captureCheckoutLead } from "@/lib/api/checkout-leads";
 import { getSessionId } from "@/lib/analytics";
+import { pixelLead } from "@/lib/pixels";
 
 interface LeadFields {
   phone: string | undefined;
@@ -45,6 +46,11 @@ export function useLeadCapture(fields: LeadFields, items: Array<{ variantId: str
     const timer = window.setTimeout(() => {
       last.current = key;
       captureCheckoutLead({ ...payload, sessionId: getSessionId() || undefined });
+      // The ad platforms learn of the would-be order too (Lead) — and who the shopper is, for every event after this.
+      pixelLead(
+        { phone: payload.phone, fullName: payload.name ?? null, email: payload.email ?? null, city: payload.shippingDistrict ?? null },
+        payload.items.map((i) => i.variantId),
+      );
     }, DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
     // `key` captures every field of `payload`.

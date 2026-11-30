@@ -207,3 +207,28 @@ describe("Conversions API server copy", () => {
     expect(serverCopies).toEqual([]);
   });
 });
+
+describe("Lead (incomplete order)", () => {
+  it("identifies the shopper as soon as they type a valid phone, and sends Lead once per phone — server copy included", async () => {
+    const pixels = await loadPage("/lp/haven");
+    pixels.pixelLead({ phone: "01712345678", fullName: "Md Rahim" }, ["v1", "v1", "v2"]);
+    pixels.pixelLead({ phone: "01712-345678", fullName: "Md Rahim Uddin" }, ["v1"]); // the form re-saved: not a new lead
+
+    expect(tracked().filter((name) => name === "Lead")).toHaveLength(1);
+    const lead = calls.find((c) => c[0] === "track" && c[1] === "Lead")!;
+    expect(lead[2]).toEqual({ content_type: "product", content_ids: ["v1", "v2"] });
+    expect(inits()[0]![2]).toMatchObject({ ph: "8801712345678", fn: "md" });
+    expect(serverCopies.filter((c) => c.body.eventName === "Lead")).toHaveLength(1);
+
+    // A different shopper on the same device is a new lead.
+    pixels.pixelLead({ phone: "01812345678" }, ["v3"]);
+    expect(tracked().filter((name) => name === "Lead")).toHaveLength(2);
+  });
+
+  it("sends nothing without a phone or items", async () => {
+    const pixels = await loadPage("/checkout");
+    pixels.pixelLead({ phone: null }, ["v1"]);
+    pixels.pixelLead({ phone: "01712345678" }, []);
+    expect(tracked()).not.toContain("Lead");
+  });
+});

@@ -34,6 +34,7 @@ lib/pixels/tiktok.ts     → ttq   (typed TikTokEventProperties, official base c
 | AddPaymentInfo | After the API **accepted** the order (COD placed or gateway session opened); once per cart per tab | cart lines only; no payment method or details go to TikTok |
 | Purchase | Order confirmation page, from the order **as the API returns it**: COD not cancelled, or an online payment the gateway marked PAID, created < 24h ago | order number, lines (variant id, name, qty, price), order total, BDT |
 | CompleteRegistration / Contact | Email sign-up / contact form, WhatsApp, call | — |
+| Lead | An incomplete order: the shopper typed a valid phone at checkout or on an `/lp` page (`useLeadCapture`, after the lead is saved); once per phone per tab | variant ids being ordered (`content_type: product`); also identifies the shopper, so every later event carries their phone |
 
 TikTok naming follows TikTok's current spec: `Purchase` is the current name for the legacy `CompletePayment`, and Search
 uses `search_string`. Currency comes from store settings (`getStoreConfig()`), never from code.
@@ -58,14 +59,21 @@ uses `search_string`. Currency comes from store settings (`getStoreConfig()`), n
 Every business event carries one id shared by all platforms (Meta `eventID`, TikTok `event_id`). TikTok and Meta
 dedupe a browser event against a server event with the same event name and id within 48h.
 
+**Server copies of every other event.** The Meta provider posts each browser event (not Purchase) to
+`POST /api/analytics/meta-event` with its event id and the shopper identity. The API forwards it to Meta's Conversions
+API (`lib/meta/browser-event.ts`) and, when the TikTok Events API is configured, to TikTok (`lib/tiktok/browser-event.ts`)
+— every event but PageView, since TikTok's `page()` has no event id to pair a copy with. Both copies add the request's
+IP and user agent, the platform cookies (`_fbp`/`_fbc`, `_ttp`/`ttclid`, or the click id from `?fbclid=`/`?ttclid=`
+on the page when the cookie isn't written yet) and the store's visitor id (`az_visitor`) hashed as `external_id`.
+
 Both platforms also get a server-side **Purchase** for every storefront order (COD and settled online payments), written
 as an outbox intent in the order's own transaction and sent with `event_id: metaPurchaseEventId(order.orderNumber)`
 (platform-neutral despite the name), so the browser and server copies collapse into one:
 
 | Platform | Code | Outbox consumer | Matching keys sent |
 |---|---|---|---|
-| Meta Conversions API | `apps/api/src/lib/meta/`, `providers/events/meta-capi.ts` | `meta-capi-purchase` | hashed email, phone, name, city, customer id; IP, user agent, `_fbp`, `_fbc` |
-| TikTok Events API | `apps/api/src/lib/tiktok/`, `providers/events/tiktok-events.ts` | `tiktok-events-purchase` | SHA-256 of trimmed lowercase email and E.164 phone, hashed customer id; IP, user agent, `_ttp`, `ttclid` |
+| Meta Conversions API | `apps/api/src/lib/meta/`, `providers/events/meta-capi.ts` | `meta-capi-purchase` | hashed email, phone, name, city, customer id + visitor id; IP, user agent, `_fbp`, `_fbc` |
+| TikTok Events API | `apps/api/src/lib/tiktok/`, `providers/events/tiktok-events.ts` | `tiktok-events-purchase` | SHA-256 of trimmed lowercase email and E.164 phone, hashed visitor id (customer id when none); IP, user agent, `_ttp`, `ttclid` |
 
 `ttclid` (TikTok's ad click id) is kept by the storefront for 7 days in a first-party `ttclid` cookie when a shopper lands
 from a TikTok ad (`?ttclid=…`, only after tracking consent); the API reads it from the checkout request.
@@ -75,10 +83,10 @@ from a TikTok ad (`?ttclid=…`, only after tracking consent); the API reads it 
 1. TikTok Ads Manager › Tools › Events › Web events › your pixel › **Settings** › Events API › **Generate access token**.
 2. Paste it as *Events API access token*. The pixel id field must already hold the same pixel the browser uses.
 3. To test first: copy the code from Events Manager › *Test events*, paste it as *Test event code*, place a test order,
-   and check that a server `Purchase` appears. Clear the test code afterwards. Outside production the API sends only
-   while a test code is set.
+   and check that a server `Purchase` appears. **Clear the test code afterwards** — while it is set, every server event
+   (Meta or TikTok) is tagged as a test event and lands in *Test events*, not in the data the ads learn from. Outside
+   production the API sends only while a test code is set.
 
-For other events, pass the browser's id to the server (for example in the checkout payload) and reuse it.
 
 ## Meta advanced matching
 
@@ -86,13 +94,15 @@ Meta gets the shopper's own contact details so it can match conversions to Meta 
 keys: email, phone, first and last name, district (`ct`), division (`st`) and country `bd`. Both normalize them with
 `metaMatchKeys` in `@clothing-brand/shared`, so one shopper produces the same hash on both sides:
 
-- **Conversions API** (`apps/api/src/lib/meta/capi.ts`): hashes the keys with SHA-256, plus `external_id` (the customer id).
+- **Conversions API** (`apps/api/src/lib/meta/capi.ts`): hashes the keys with SHA-256, plus `external_id` (the customer id
+  and the `az_visitor` visitor id).
 - **Browser Pixel** (`lib/pixels/meta.ts`): passes them as the third argument of `fbq('init')`, and fbevents.js
   hashes them before they leave the browser. `external_id` stays server-side.
 
 `pixelIdentify()` in `lib/pixels/index.ts` records who the shopper is. It's called from:
 
 - the signed-in customer's session (`hooks/use-current-customer.ts`)
+- `pixelLead`, as soon as a valid phone is typed at checkout or on an `/lp` page
 - the checkout and `/lp` order submit, just before AddPaymentInfo
 - `pixelPurchase`, from the order itself, which also covers a fresh page load after a gateway redirect
 
@@ -106,6 +116,13 @@ with one more `init` before the next event. Verified against the real fbevents.j
 
 Also turn on **Automatic Advanced Matching** in Events Manager → the pixel → Settings. It reads form fields the code
 doesn't send.
+
+## TikTok advanced matching
+
+`lib/pixels/tiktok.ts` calls `ttq.identify` with the SHA-256 (Web Crypto, in the browser) of the same email and E.164
+phone the Events API hashes, plus the visitor id as `external_id`, whenever the known identity changes. Every `ttq.track`
+runs through one promise chain behind a pending identify, so an event fired right after the shopper became known goes
+out with their identity.
 
 ## Consent
 
