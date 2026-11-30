@@ -132,6 +132,8 @@ function toMeta(event: PixelEvent, ctx: PixelEventContext): [string, Record<stri
       return ["CompleteRegistration", { registration_method: event.method, status: true }];
     case "Contact":
       return ["Contact", { contact_channel: event.channel }];
+    case "Lead":
+      return ["Lead", { content_type: "product", content_ids: event.contentIds }];
     case "Funnel":
       return [event.step, event.params ?? {}];
   }

@@ -8,12 +8,16 @@ import { getProviders } from "../../providers/registry";
 // machine; what it would have been handed is the behaviour under test.
 
 const sink = getProviders().serverEvents;
+const tiktok = getProviders().tiktokServerEvents;
 let send: ReturnType<typeof vi.spyOn>;
+let sendTikTok: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(sink, "enabled").mockReturnValue(true);
   send = vi.spyOn(sink, "send").mockResolvedValue({ eventsReceived: 1 });
+  vi.spyOn(tiktok, "enabled").mockReturnValue(false);
+  sendTikTok = vi.spyOn(tiktok, "send").mockResolvedValue(undefined);
 });
 
 const body = {
@@ -42,6 +46,27 @@ describe("POST /api/analytics/meta-event", () => {
     expect(event.user_data.fbp).toBe("fb.1.1760000000000.42");
     expect(event.user_data.client_user_agent).toBe("Vitest");
     expect(event.user_data.ph).toHaveLength(1);
+  });
+
+  it("sends the same beacon to TikTok too when its Events API is configured — same event id, TikTok cookies, visitor id", async () => {
+    vi.spyOn(tiktok, "enabled").mockReturnValue(true);
+    await request(app)
+      .post("/api/analytics/meta-event")
+      .set("Cookie", ["_ttp=01ABCDEFGHJK_.tt.1", "ttclid=E.C.P.abcdefgh12", "az_visitor=3f1c9a2e-5b7d-4e1a-9c3b-2d4e6f8a0b1c"])
+      .send(body)
+      .expect(204);
+    expect(sendTikTok).toHaveBeenCalledTimes(1);
+    const event = sendTikTok.mock.calls[0]![0] as { event: string; event_id: string; user: Record<string, unknown> };
+    expect(event).toMatchObject({ event: "AddToCart", event_id: "ev_abc", user: { ttp: "01ABCDEFGHJK_.tt.1", ttclid: "E.C.P.abcdefgh12" } });
+    expect(event.user.phone).toMatch(/^[0-9a-f]{64}$/);
+    expect(event.user.external_id).toMatch(/^[0-9a-f]{64}$/);
+    // Meta gets the visitor id as an external_id as well.
+    expect((send.mock.calls[0]![0] as { user_data: { external_id?: string[] } }).user_data.external_id).toHaveLength(1);
+
+    // PageView stays Meta-only: TikTok's page() has no event id to pair a server copy with.
+    sendTikTok.mockClear();
+    await request(app).post("/api/analytics/meta-event").send({ ...body, eventName: "PageView", customData: {} }).expect(204);
+    expect(sendTikTok).not.toHaveBeenCalled();
   });
 
   it("refuses Purchase and other stores' pages, and sends nothing when Meta isn't configured", async () => {

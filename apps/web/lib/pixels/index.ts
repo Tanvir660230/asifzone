@@ -262,3 +262,15 @@ export function pixelFunnel(step: FunnelStep, productId: string, params: Record<
 export function pixelContact(channel: ContactChannel): void {
   emit({ name: "Contact", channel });
 }
+
+/** An incomplete order (see useLeadCapture): the shopper typed a valid phone. Identifies them right away — so every later
+ * event (InitiateCheckout, AddPaymentInfo, the Purchase) already carries their phone — and sends Lead once per phone per
+ * tab session, however many times the form re-saves. */
+export function pixelLead(shopper: PixelCustomer, variantIds: string[]): void {
+  if (!shopper.phone || variantIds.length === 0) return;
+  pixelIdentify(shopper);
+  emit(
+    { name: "Lead", contentIds: [...new Set(variantIds)] },
+    { once: { storage: "session", key: `lead:${normalizeBdPhone(shopper.phone)}` } },
+  );
+}

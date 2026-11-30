@@ -39,6 +39,9 @@ export type PixelEvent =
   | { name: "Purchase"; orderId: string; items: PixelLineItem[]; value: number }
   | { name: "CompleteRegistration"; method: "email" }
   | { name: "Contact"; channel: ContactChannel }
+  /** An incomplete order: the shopper typed a valid phone at checkout or on a landing page (hooks/use-lead-capture.ts).
+   * Variant ids of what they were ordering; no prices (the lead carries none). */
+  | { name: "Lead"; contentIds: string[] }
   /** Landing page order-form steps (2026-11-24), sent to Meta as custom events so the ads funnel shows where shoppers stop.
    * Browser only: no server copy, so nothing to deduplicate. */
   | { name: "Funnel"; step: FunnelStep; params?: Record<string, string | number> };
