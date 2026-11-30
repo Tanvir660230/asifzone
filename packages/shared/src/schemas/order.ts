@@ -58,6 +58,9 @@ export const sizeAssistSchema = z.object({
   chestIn: z.number().min(20).max(70).nullable().optional(),
   usualSize: z.string().trim().max(12).nullable().optional(),
   overLayer: z.boolean().optional(),
+  fullerBelly: z.boolean().optional(),
+  /** Who used the finder: the shopper (product / landing page) or staff on the call (Orders › New order). */
+  by: z.enum(["shopper", "staff"]).optional(),
   heightUnit: z.literal("ft-in").default("ft-in"),
   weightUnit: z.literal("kg").default("kg"),
   /** What the finder recommended. */
@@ -162,6 +165,8 @@ export const adminCreateOrderSchema = z.object({
   checkoutLeadId: z.string().cuid().optional(),
   /** Where the customer says they saw the shop ("কোথায় দেখেছেন?") — attributes a phone/chat order to a channel. */
   heardFrom: z.enum(ORDER_HEARD_FROM).optional(),
+  /** Staff's size check on the call (height/weight → the size the table gives), kept like the shopper's finder. */
+  sizeAssist: sizeAssistSchema.optional(),
 });
 
 function csvToStatusArray(value: unknown) {

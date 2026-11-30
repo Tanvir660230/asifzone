@@ -64,6 +64,9 @@ export interface FitInput {
   usualSize?: string | null;
   /** Worn over a thick layer (a panjabi, a sweater): near a limit, take the next size. */
   overLayer?: boolean;
+  /** A fuller stomach (common here: the weight sits at the waist). Near a limit, take the next size: a jacket that
+   * closes over the chest can still pull at the belly (Tahafi returns, 2026-11-30). */
+  fullerBelly?: boolean;
 }
 
 export type FitResult =
@@ -76,6 +79,8 @@ export type FitResult =
       alternative: { size: string; kind: "looser" | "snug" } | null;
       /** True when "over a thick layer" moved the suggestion one size up. */
       upForLayer: boolean;
+      /** True when "fuller stomach" (and not a layer) moved the suggestion one size up. */
+      upForBelly: boolean;
     }
   | { status: "too-large" }
   | { status: "invalid"; field: "height" | "weight" | "chest" };
@@ -131,56 +136,59 @@ export function recommendSize(profile: FitProfile, input: FitInput): FitResult {
 
   let alternative: { size: string; kind: "looser" | "snug" } | null = null;
   let upForLayer = false;
+  let upForBelly = false;
+  const roomy = Boolean(input.overLayer || input.fullerBelly);
   if (source === "table") {
     const zone = profile.hints.find((h) => h.maxHeightIn === band.maxHeightIn && input.weightKg >= h.fromKg && input.weightKg <= h.toKg);
     if (zone?.kind === "looser" && index + 1 < profile.sizes.length && band.maxKg[index + 1] != null) {
-      if (input.overLayer) {
+      if (roomy) {
         index += 1;
-        upForLayer = true;
+        upForLayer = Boolean(input.overLayer);
+        upForBelly = !input.overLayer;
       } else {
         alternative = { size: profile.sizes[index + 1]!, kind: "looser" };
       }
-    } else if (zone?.kind === "snug" && index > 0 && !input.overLayer) {
+    } else if (zone?.kind === "snug" && index > 0 && !roomy) {
       const chestLimit = profile.chestMaxIn?.[index - 1];
       if (chest === null || chestLimit == null || chest <= chestLimit + 2) alternative = { size: profile.sizes[index - 1]!, kind: "snug" };
     }
   }
-  return { status: "ok", size: profile.sizes[index]!, source, alternative, upForLayer };
+  return { status: "ok", size: profile.sizes[index]!, source, alternative, upForLayer, upForBelly };
 }
+
+/** Whether the "fuller stomach" question can change anything for this profile (it acts only in a "looser" zone). */
+export const profileAsksBelly = (profile: FitProfile) => profile.hints.some((h) => h.kind === "looser");
 
 /** "5'8"" from inches. */
 export const formatHeight = (inches: number) => `${Math.floor(inches / 12)}'${inches % 12}"`;
 
 /**
- * A ready-made starting point for a jacket that runs one size small (Sherpa-lined, regular fit), from a shop's real
- * fittings. Offered in the admin as "Start from an example"; every number stays editable.
+ * A ready-made starting point for a jacket that runs one size small (Sherpa-lined, regular fit), tuned on a shop's real
+ * orders (Tahafi, 2026-11-30: 241 jackets sent; of 20 size changes, 19 went one size UP: L at 70+ kg, XL at 81 kg and
+ * XXL at 89 kg came back). Limits sit where customers kept the jacket; the top 3–4 kg of each size is a "looser" zone,
+ * where a fuller stomach or a panjabi underneath takes the next size. No "snug" zones: nobody was happy a size down.
+ * Offered in the admin as "Start from an example"; every number stays editable.
  */
+const looser = (maxHeightIn: number | null, fromKg: number, toKg: number): FitHint => ({ maxHeightIn, fromKg, toKg, kind: "looser" });
+
 export const EXAMPLE_FIT_PROFILE: FitProfile = {
   enabled: true,
   sizes: ["M", "L", "XL", "XXL", "XXXL"],
   bands: [
-    { maxHeightIn: 63, maxKg: [55, 74, 84, 95, 105] },
-    { maxHeightIn: 67, maxKg: [null, 80, 84, 95, 105] },
-    { maxHeightIn: 70, maxKg: [null, 50, 84, 95, 105] },
-    { maxHeightIn: 73, maxKg: [null, null, 75, 95, 105] },
+    { maxHeightIn: 63, maxKg: [55, 69, 78, 88, 105] },
+    { maxHeightIn: 67, maxKg: [null, 69, 82, 88, 105] },
+    { maxHeightIn: 70, maxKg: [null, 50, 80, 88, 105] },
+    { maxHeightIn: 73, maxKg: [null, null, 74, 95, 105] },
     { maxHeightIn: null, maxKg: [null, null, null, 95, 105] },
   ],
   chestMaxIn: [35, 37, 39, 41, 43],
   runsSmall: true,
   hints: [
-    { maxHeightIn: 63, fromKg: 53, toKg: 55, kind: "looser" },
-    { maxHeightIn: 63, fromKg: 72, toKg: 74, kind: "looser" },
-    { maxHeightIn: 67, fromKg: 76, toKg: 80, kind: "looser" },
-    { maxHeightIn: 70, fromKg: 81, toKg: 84, kind: "looser" },
-    { maxHeightIn: 73, fromKg: 72, toKg: 75, kind: "looser" },
-    { maxHeightIn: 63, fromKg: 85, toKg: 91, kind: "snug" },
-    { maxHeightIn: 67, fromKg: 85, toKg: 91, kind: "snug" },
-    { maxHeightIn: 70, fromKg: 85, toKg: 91, kind: "snug" },
-    { maxHeightIn: 63, fromKg: 96, toKg: 100, kind: "snug" },
-    { maxHeightIn: 67, fromKg: 96, toKg: 100, kind: "snug" },
-    { maxHeightIn: 70, fromKg: 96, toKg: 100, kind: "snug" },
-    { maxHeightIn: 73, fromKg: 96, toKg: 100, kind: "snug" },
-    { maxHeightIn: null, fromKg: 96, toKg: 100, kind: "snug" },
+    looser(63, 53, 55), looser(63, 66, 69), looser(63, 75, 78), looser(63, 85, 88),
+    looser(67, 66, 69), looser(67, 79, 82), looser(67, 85, 88),
+    looser(70, 77, 80), looser(70, 85, 88),
+    looser(73, 71, 74), looser(73, 91, 95),
+    looser(null, 92, 95),
   ],
-  note: "Our jackets run one size small — that's already counted here.",
+  note: "Our jackets run one size small, and that's already counted. Between two sizes? Take the bigger one.",
 };
