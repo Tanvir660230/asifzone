@@ -327,8 +327,9 @@ export const adjustOrderPriceSchema = z.object({
 });
 
 /** A delivered COD order whose courier collected less than the order says: what it was (docs/PAYMENT_LEDGER.md §5d).
- * `collected` is only used when Steadfast never said an amount. */
-export const DOOR_DECISIONS = ["AGREED_PRICE", "STILL_OWED", "COLLECTED_IN_FULL"] as const;
+ * `collected` is only used when Steadfast never said an amount. REFUSED: the customer did not take the goods (only the
+ * delivery charge came in) — the order is returned and what was collected is the return charge (§5a). */
+export const DOOR_DECISIONS = ["AGREED_PRICE", "STILL_OWED", "COLLECTED_IN_FULL", "REFUSED"] as const;
 export const doorShortfallSchema = z.object({
   decision: z.enum(DOOR_DECISIONS),
   collected: z.coerce.number().min(0).max(1_000_000).optional().nullable(),

@@ -253,6 +253,21 @@ Nov: 11 such orders on Asif Zone, ৳3,139; every one a posted payout names agre
 - A delivered COD order's balance may now be received directly (it could not be recorded while a booking was linked);
   receiving all of it settles the shortfall as `STILL_OWED`. A delivered order has no cash left for the courier to collect.
 
+**Owner rule, 2026-12-01 — what the courier collected is the price.** `markDoorShortfall` (both booking paths) now
+decides by itself:
+
+- **A real lower price** is agreed at the door automatically: `AGREED_PRICE`, total and price adjustment lowered by the
+  shortfall, `doorDecidedByAdminId = null`, one timeline line "Collected less: the price is what the courier collected…".
+  Nothing waits.
+- **A likely refusal waits** (`doorCollectionLooksRefused`, packages/shared engines/payment-ledger.ts): collected at or
+  below the order's delivery charge (`shippingFee`), or under a quarter of the COD — "delivered" with only the delivery
+  charge is not a sale. The list marks it `looksRefused` and the admin card offers **Customer refused** first.
+- **`REFUSED`** (new decision): the system's courier cash is booked at Steadfast's figure and re-marked as the return charge
+  (§5a, `markCourierCashAsReturnCharge`), then the order goes `DELIVERED → RETURNED` (T7) in the same transaction — its
+  units are a decision to come back and count as stock only when the parcel is received.
+- A posted payout naming another figure still waits for a person. An exchange (its COD booked low) never falls short, so
+  it is untouched. A human decision is never overridden; once decided, later pushes change nothing.
+
 ## 6. The order state machine
 
 | Transition | Before Phase 4 | Phase 4 |

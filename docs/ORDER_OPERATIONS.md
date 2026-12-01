@@ -26,6 +26,10 @@ partly delivered, cancelled, returned or refunded **and** none of these is still
 - a unit still due back, or a parcel in hand but not inspected
 - a pending return / exchange request or a requested refund
 
+A parcel booked on a courier account the store can't read (`Order.courierExternal`, e.g. a supplier's reseller account)
+is settled outside — its COD goes to that account holder and a refused parcel goes back to them — so the Steadfast payout
+and the "unit due back" conditions are not asked of it (2026-12-01); money, partial, review and request conditions still are.
+
 Nothing is moved or archived. When new work appears (a refund request, a review flag, a second return), the order goes
 back on the work list by itself. Customer name, phone and address of a finished order can't be edited (409
 `ORDER_FINISHED`). Corrections go through refunds, returns, payments and the finance workflows, which keep their own trail.

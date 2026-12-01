@@ -230,6 +230,9 @@ export interface DoorShortfall {
   shortfall: number;
   recorded: boolean;
   paidOut: number | null;
+  deliveryCharge: number;
+  /** Only the delivery charge (or next to nothing) came in: the customer most likely refused. */
+  looksRefused: boolean;
 }
 
 /** Delivered parcels whose courier collected less than the order says (docs/PAYMENT_LEDGER.md §5d). */

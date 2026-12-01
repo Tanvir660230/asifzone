@@ -74,6 +74,7 @@ export default function CollectedLessPage() {
               expected={current.expected}
               collected={current.collected}
               paidOut={current.paidOut}
+              looksRefused={current.looksRefused}
               canDecide={canPrice && canPay}
               onDone={async () => {
                 setDone((d) => d + 1);
