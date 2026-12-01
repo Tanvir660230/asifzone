@@ -15,6 +15,11 @@ import { prisma } from "../../config/prisma";
  *   partial    a partial delivery has been reconciled
  *   requests   no return/exchange request or refund waiting for a decision
  *
+ * A parcel booked on a courier account this store can't read (Order.courierExternal — e.g. a supplier's reseller account)
+ * is settled outside: its COD goes to that account holder and a refused parcel goes back to them, so no payout of ours
+ * will ever name it and nothing comes back to the shop. COD settlement and the parcel's return are not asked of it; the
+ * money, partial, request and review conditions still are.
+ *
  * Every condition is written positively over non-null columns, IS [NOT] NULL tests and EXISTS subqueries, so the
  * predicate is always TRUE or FALSE (never SQL NULL) and its negation — the work list — is exactly the complement.
  */
@@ -40,7 +45,13 @@ export function orderFinishedWhere(): Prisma.OrderWhereInput {
         shipments: {
           none: {
             OR: [
-              { type: "OUTBOUND", trackedByCourier: true, operationalStatus: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] }, courierPayoutRef: null, order: { paymentMethod: "COD" } },
+              {
+                type: "OUTBOUND",
+                trackedByCourier: true,
+                operationalStatus: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] },
+                courierPayoutRef: null,
+                order: { paymentMethod: "COD", courierExternal: false },
+              },
               { financialStatus: { in: ["NEEDS_REVIEW", "EXCESS_REVIEW"] } },
             ],
           },
@@ -51,6 +62,7 @@ export function orderFinishedWhere(): Prisma.OrderWhereInput {
       // A cancelled order that was never booked had nothing out.
       {
         OR: [
+          { courierExternal: true },
           { status: "CANCELLED", courierConsignmentId: null },
           { status: "CANCELLED", items: { none: { restockedQuantity: { lt: items.quantity } } } },
           { status: { not: "CANCELLED" }, items: { none: { restockedQuantity: { lt: items.returnedQuantity } } } },

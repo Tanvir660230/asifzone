@@ -92,6 +92,31 @@ describe("order history", () => {
     expect(await where(o)).toEqual({ active: false, history: true });
   });
 
+  // Parcels booked on a courier account this store can't read (courierExternal — e.g. a supplier's reseller account): the
+  // COD goes to that account holder and refused parcels go back to them, so no payout of ours and no parcel back in our
+  // hands will ever close them. Settled outside (supplier bills / credit notes): finished once the order itself is.
+  it("a parcel on another courier account is history once delivered and paid — no payout of ours will ever name it", async () => {
+    const o = await order();
+    const cid = consignment();
+    await prisma.order.update({ where: { id: o.id }, data: { courierConsignmentId: cid, courierBookedAt: new Date(), courierExternal: true } });
+    await move(o.id, "CONFIRMED", "SHIPPED", "DELIVERED");
+    await prisma.order.update({ where: { id: o.id }, data: { paymentStatus: "PAID" } });
+    await prisma.shipment.create({
+      data: { orderId: o.id, parcelOrderId: o.id, type: "OUTBOUND", courier: "Steadfast", consignmentId: cid, operationalStatus: "DELIVERED", trackedByCourier: true },
+    });
+    expect(await where(o)).toEqual({ active: false, history: true });
+  });
+
+  it("a cancelled parcel on another courier account is history — it went back to that account holder, not to us", async () => {
+    const o = await order();
+    await prisma.order.update({ where: { id: o.id }, data: { courierConsignmentId: consignment(), courierBookedAt: new Date(), courierExternal: true } });
+    await move(o.id, "CONFIRMED", "SHIPPED", "CANCELLED");
+    expect(await where(o)).toEqual({ active: false, history: true });
+    // Still not when money of the customer's is held on it.
+    await prisma.order.update({ where: { id: o.id }, data: { paymentStatus: "PAID" } });
+    expect(await where(o)).toEqual({ active: true, history: false });
+  });
+
   it("money held on a cancelled order, or a refund waiting, keeps it in the work list", async () => {
     const paid = await order();
     await move(paid.id, "CANCELLED");

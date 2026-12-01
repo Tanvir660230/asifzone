@@ -15,13 +15,15 @@ import { cn } from "@/lib/utils";
 
 /**
  * The courier collected less than the order says (docs/PAYMENT_LEDGER.md §5d): one person says once what it was. Used on the
- * "Collected less" page and on the order itself.
+ * "Collected less" page and on the order itself. A real lower price is agreed by itself on delivery, so what waits here is
+ * mostly a refusal — only the delivery charge came in (`looksRefused`): "Customer refused" comes first then.
  */
 export function DoorShortfallCard({
   orderId,
   expected,
   collected,
   paidOut,
+  looksRefused = false,
   canDecide,
   onDone,
   onSkip,
@@ -30,6 +32,8 @@ export function DoorShortfallCard({
   expected: number;
   collected: number;
   paidOut: number | null;
+  /** Only the delivery charge (or next to nothing) came in (doorCollectionLooksRefused). */
+  looksRefused?: boolean;
   canDecide: boolean;
   onDone: () => void | Promise<void>;
   onSkip?: () => void;
@@ -46,7 +50,13 @@ export function DoorShortfallCard({
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Couldn't record it. Try again."),
   });
 
+  const refused = {
+    id: "REFUSED" as const,
+    title: "Customer refused the parcel",
+    meaning: collected > 0 ? `The order is returned. ${formatPrice(collected)} is kept as the return charge; the goods count when the parcel is back.` : "The order is returned; the goods count when the parcel is back.",
+  };
   const options: Array<{ id: DoorDecision; title: string; meaning: string; blocked?: string }> = [
+    ...(looksRefused ? [refused] : []),
     {
       id: "AGREED_PRICE",
       title: "Price agreed at the door",
@@ -55,6 +65,7 @@ export function DoorShortfallCard({
     },
     { id: "STILL_OWED", title: "Customer still owes it", meaning: `The total stays. ${formatPrice(short)} is due.` },
     { id: "COLLECTED_IN_FULL", title: "It was collected in full", meaning: `Steadfast's figure is wrong. ${formatPrice(expected)} came in.` },
+    ...(looksRefused ? [] : [refused]),
   ];
 
   return (
@@ -75,6 +86,11 @@ export function DoorShortfallCard({
           <dd className="font-semibold tabular-nums text-fg">{formatPrice(short)}</dd>
         </div>
       </dl>
+      {looksRefused && (
+        <p className="mt-2 text-sm text-fg-muted" data-testid="door-looks-refused">
+          Only the delivery charge came in — the customer most likely didn&apos;t take it, whatever the courier&apos;s status says.
+        </p>
+      )}
       {paidOut !== null && (
         <p className="mt-2 text-sm text-fg-muted">
           Steadfast&apos;s payout paid <span className="font-medium tabular-nums text-fg">{formatPrice(paidOut)}</span> for this parcel.

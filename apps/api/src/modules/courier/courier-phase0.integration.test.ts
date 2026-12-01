@@ -132,7 +132,10 @@ describe("webhook authentication and observability", () => {
     for (let i = 0; i < 3; i++) expect((await hook(body, { ...bearer, "Idempotency-Key": `p0-${consignmentId}` })).status).toBe(200);
     expect(await prisma.courierWebhookEvent.count({ where: { consignmentId } })).toBe(1);
     expect((await orderRow(order.id)).status).toBe("DELIVERED");
-    expect(await prisma.orderStatusHistory.count({ where: { orderId: order.id, status: "DELIVERED" } })).toBe(1);
+    // One delivery, applied once (cod_amount 1000 is below the order's COD: the "Collected less" line is the price agreed
+    // at the door by itself — also once).
+    expect(await prisma.orderStatusHistory.count({ where: { orderId: order.id, status: "DELIVERED", note: { not: { startsWith: "Collected less" } } } })).toBe(1);
+    expect(await prisma.orderStatusHistory.count({ where: { orderId: order.id, note: { startsWith: "Collected less" } } })).toBeLessThanOrEqual(1);
     expect(courier.calls.filter((c) => c === consignmentId)).toHaveLength(1);
   });
 });

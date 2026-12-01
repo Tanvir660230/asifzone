@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PiggyBank, Receipt, Truck, Undo2, Wallet } from "lucide-react";
-import { manualPaymentBlocker, manualPaymentKindFor, RETURN_CHARGE_ORDER_STATUSES, type Order, type OrderPaymentSummary } from "@clothing-brand/shared";
+import { doorCollectionLooksRefused, manualPaymentBlocker, manualPaymentKindFor, RETURN_CHARGE_ORDER_STATUSES, type Order, type OrderPaymentSummary } from "@clothing-brand/shared";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -170,6 +170,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
                 expected={ledger.total - otherPaid}
                 collected={Number(order.courierCodNow)}
                 paidOut={null}
+                looksRefused={doorCollectionLooksRefused(Number(order.courierCodNow), ledger.total - otherPaid, Number(order.shippingFee))}
                 canDecide={perms.adjustPrice && perms.recordPayment}
                 onDone={() => void invalidateOrderQueries(queryClient, order.id)}
               />
