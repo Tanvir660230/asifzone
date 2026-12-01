@@ -9,7 +9,7 @@
  * 'unsafe-eval' for scripts in production ('unsafe-eval' only under `next dev`, which needs it for fast refresh).
  *
  * The other directives list what the app actually loads (docs/MASTER_SYSTEM_INVENTORY.md SEC-03):
- *   - connect: our API, the pixel/heatmap/live-chat beacons, Google sign-in;
+ *   - connect: our API, the pixel/heatmap/live-chat beacons, Google sign-in, IP Call BD's SIP WebSocket (admin calls);
  *   - frame: product videos (youtube-nocookie / Vimeo, the only embeds toVideoEmbed builds), Google sign-in, Tawk,
  *     same-origin (Product Builder preview), blob: (label PDF printing) and Facebook (Connect WhatsApp's sign-up);
  *   - img / media allow any https host: product descriptions, logos, banners and direct .mp4/.webm product videos are
@@ -56,6 +56,9 @@ const GOOGLE_SIGN_IN = "https://accounts.google.com";
 const VIDEO_EMBEDS = ["https://www.youtube-nocookie.com", "https://player.vimeo.com"];
 /** Settings › Integrations › Connect WhatsApp: the Facebook SDK's helper frames and API calls for Meta's sign-up. */
 const META_SIGNUP = ["https://www.facebook.com", "https://web.facebook.com", "https://staticxx.facebook.com", "https://graph.facebook.com"];
+/** The admin's browser softphone (components/admin/softphone): SIP over WebSocket to IP Call BD (talk.ipcall.bd by default).
+ * The API only hands out an ipcall.bd server, so these are the only hosts it can ever use. */
+const IPCALL_SIP = ["wss://ipcall.bd", "wss://*.ipcall.bd"];
 
 export function buildContentSecurityPolicy({ nonce, apiOrigin, isDev }: CspOptions): string {
   const directives: Record<string, string[]> = {
@@ -64,7 +67,7 @@ export function buildContentSecurityPolicy({ nonce, apiOrigin, isDev }: CspOptio
     "style-src": ["'self'", "'unsafe-inline'", GOOGLE_SIGN_IN],
     "img-src": ["'self'", "data:", "blob:", "https:", apiOrigin],
     "font-src": ["'self'", "data:", "https://*.tawk.to"],
-    "connect-src": ["'self'", apiOrigin, ...TRACKING_CONNECT, ...LIVE_CHAT, GOOGLE_SIGN_IN, ...META_SIGNUP, ...(isDev ? ["ws:"] : [])],
+    "connect-src": ["'self'", apiOrigin, ...TRACKING_CONNECT, ...LIVE_CHAT, GOOGLE_SIGN_IN, ...META_SIGNUP, ...IPCALL_SIP, ...(isDev ? ["ws:"] : [])],
     "frame-src": ["'self'", "blob:", ...VIDEO_EMBEDS, GOOGLE_SIGN_IN, "https://*.tawk.to", ...META_SIGNUP],
     "media-src": ["'self'", "blob:", "https:", apiOrigin],
     "worker-src": ["'self'", "blob:"],

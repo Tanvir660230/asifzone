@@ -38,6 +38,7 @@ import { formatCount, formatPrice, formatStoreDateTime, orderStatusShortLabel, t
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import type { OrderStatus } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
+import { CallLink } from "@/components/admin/softphone/call-link";
 
 const PAGE_SIZE = 30;
 type StatusFilter = "open" | "handled" | "all";
@@ -373,9 +374,9 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
               </a>
             )}
             {thread.phone && (
-              <a href={`tel:${thread.phone}`} aria-label="Call" title="Call" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+              <CallLink phone={thread.phone} aria-label="Call" title="Call" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
                 <Phone size={17} aria-hidden="true" />
-              </a>
+              </CallLink>
             )}
             {canOrder && (
               <Link href={newOrderHref} className={buttonVariants({ size: "sm" })} data-testid="chat-create-order">

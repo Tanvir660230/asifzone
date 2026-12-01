@@ -32,6 +32,13 @@ describe("buildContentSecurityPolicy", () => {
     expect(directive(csp, "connect-src").some((h) => h.includes("*.on.aws") || h.includes("*.datah04.com"))).toBe(false);
   });
 
+  it("lets the admin softphone reach IP Call BD's SIP WebSocket, and no other wss host", () => {
+    const connect = directive(csp, "connect-src");
+    expect(connect).toContain("wss://ipcall.bd");
+    expect(connect).toContain("wss://*.ipcall.bd");
+    expect(connect.filter((h) => h.startsWith("wss:")).every((h) => h.endsWith("ipcall.bd") || h.endsWith("tawk.to"))).toBe(true);
+  });
+
   it("keeps scripts nonce-only in production", () => {
     const script = directive(csp, "script-src");
     expect(script).toContain("'nonce-abc'");

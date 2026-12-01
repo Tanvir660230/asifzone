@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, orderKeys, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 import { DetailSection } from "./detail-section";
+import { CallLink } from "@/components/admin/softphone/call-link";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
 const OUTCOME_BUTTONS: { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" }[] = [
@@ -169,12 +170,13 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
 
           {pending && perms.manage && !escalated && (
             <>
-              <a
-                href={`tel:${order.customerPhone}`}
+              <CallLink
+                phone={order.customerPhone}
+                name={order.customerName}
                 className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-semibold text-accent-fg transition-opacity hover:opacity-90"
               >
                 <Phone size={18} aria-hidden="true" /> Call {order.customerPhone}
-              </a>
+              </CallLink>
               {draft ? (
                 <DraftForm draft={draft} setDraft={setDraft} busy={busy} onSave={() => record.mutate({ outcome: draft.outcome, note: draft.note.trim() || undefined, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : undefined })} />
               ) : (

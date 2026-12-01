@@ -25,7 +25,7 @@ export interface IntegrationField {
   required?: boolean;
 }
 
-export type IntegrationGroup = "payments" | "courier" | "messaging" | "inbox" | "marketing" | "signin" | "ai";
+export type IntegrationGroup = "payments" | "courier" | "messaging" | "calls" | "inbox" | "marketing" | "signin" | "ai";
 
 export interface IntegrationDefinition {
   id: string;
@@ -41,6 +41,7 @@ export const INTEGRATION_GROUP_LABELS: Readonly<Record<IntegrationGroup, string>
   payments: "Online payments",
   courier: "Courier",
   messaging: "SMS, email & push",
+  calls: "Phone calls",
   inbox: "Customer messages",
   marketing: "Ads & analytics",
   signin: "Customer sign-in",
@@ -138,6 +139,18 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
       { key: "WEB_PUSH_PUBLIC_KEY", label: "Public key", kind: "text", required: true },
       { key: "WEB_PUSH_PRIVATE_KEY", label: "Private key", kind: "secret", required: true },
       { key: "WEB_PUSH_CONTACT_EMAIL", label: "Contact email", kind: "text", placeholder: "support@yourdomain.com" },
+    ],
+  },
+  {
+    id: "ipcallbd",
+    name: "IP Call BD",
+    group: "calls",
+    description: "Call customers from the admin, in the browser, through your IP Call BD line. Staff can still use their own phone instead.",
+    docsHint: "IP Call BD account › Extensions (or support@ipcall.bd). The line must be allowed to call mobile numbers.",
+    fields: [
+      { key: "IPCALL_SERVER", label: "Server", kind: "text", placeholder: "talk.ipcall.bd", help: "Leave blank for talk.ipcall.bd." },
+      { key: "IPCALL_EXTENSION", label: "Extension", kind: "text", required: true, placeholder: "55500" },
+      { key: "IPCALL_PASSWORD", label: "Extension password", kind: "secret", required: true },
     ],
   },
   {
@@ -348,6 +361,15 @@ export const updateIntegrationsSchema = z.object({
 });
 
 export type UpdateIntegrationsInput = z.infer<typeof updateIntegrationsSchema>;
+
+/** The default IP Call BD server. The web app's Content-Security-Policy allows its WebSocket. */
+export const IPCALL_DEFAULT_SERVER = "talk.ipcall.bd";
+
+/** The store's IP Call BD line, for an admin's browser to register with (GET /api/settings/phone-line). The password has
+ * to reach the browser because SIP over WebRTC registers from there, so only staff who may read orders get it. */
+export type PhoneLine =
+  | { configured: false }
+  | { configured: true; websocketUrl: string; domain: string; extension: string; password: string };
 
 /** Import past chats: how far back to copy Messenger / Instagram conversations into the Inbox. */
 export const metaHistoryImportSchema = z.object({ days: z.number().int().min(1).max(90) });

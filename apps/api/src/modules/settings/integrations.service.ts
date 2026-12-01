@@ -1,14 +1,16 @@
 import {
   INTEGRATIONS,
   INTEGRATION_FIELDS,
+  IPCALL_DEFAULT_SERVER,
   PUBLIC_INTEGRATION_KEYS,
+  type PhoneLine,
   type IntegrationsView,
   type PublicIntegrationIds,
   type UpdateIntegrationsInput,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
-import { integrationOverride, replaceIntegrationOverrides } from "../../config/integration-overrides";
+import { integrationOverride, integrationSetting, replaceIntegrationOverrides } from "../../config/integration-overrides";
 import { AppError } from "../../lib/app-error";
 import { openIntegrationValue, sealIntegrationValue } from "../../lib/secret-box";
 import { captureError } from "../../lib/observability/error-capture";
@@ -82,6 +84,20 @@ export function publicIntegrationIds(): PublicIntegrationIds {
   return Object.fromEntries(
     Object.entries(PUBLIC_INTEGRATION_KEYS).map(([field, key]) => [field, integrationOverride(key) ?? ""]),
   ) as PublicIntegrationIds;
+}
+
+/** The store's IP Call BD line (Settings › Integrations), for an admin's browser softphone. The server may be typed with a
+ * scheme or a trailing slash; only an ipcall.bd host is accepted, since that is all the web app's CSP lets it reach. */
+export function getPhoneLine(): PhoneLine {
+  const extension = integrationSetting("IPCALL_EXTENSION").trim();
+  const password = integrationSetting("IPCALL_PASSWORD");
+  if (!extension || !password) return { configured: false };
+  const host = (integrationSetting("IPCALL_SERVER").trim() || IPCALL_DEFAULT_SERVER)
+    .replace(/^(https?|wss?):\/\//i, "")
+    .replace(/[/:].*$/, "")
+    .toLowerCase();
+  if (!/^([a-z0-9-]+\.)*ipcall\.bd$/.test(host)) return { configured: false };
+  return { configured: true, websocketUrl: `wss://${host}/ws`, domain: host, extension, password };
 }
 
 const labelOf = (key: string) => {

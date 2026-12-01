@@ -16,7 +16,7 @@ import { requireAdmin, requirePermission } from "../../middlewares/require-admin
 import { imageUpload } from "../uploads/upload.middleware";
 import * as settingsController from "./settings.controller";
 import { recordAudit } from "../../lib/audit";
-import { generateWebPushKeys, getIntegrationsView, updateIntegrations } from "./integrations.service";
+import { generateWebPushKeys, getIntegrationsView, getPhoneLine, updateIntegrations } from "./integrations.service";
 
 export const settingsRouter = Router();
 
@@ -29,6 +29,17 @@ settingsRouter.get("/", settingsController.get);
 // (docs/PRICING_INVARIANTS.md §10). Empty `drift` = consistent.
 settingsRouter.get("/pricing-config-drift", requireAdmin, requirePermission("ops.read"), settingsController.pricingDrift);
 settingsRouter.patch("/", requireAdmin, requirePermission("settings.manage"), validate(updateSettingsSchema), settingsController.update);
+
+// The IP Call BD line for the admin's browser softphone (Call buttons). The one place a secret leaves the API: SIP over
+// WebRTC registers from the browser, so it needs the extension password. Staff who call customers (orders.read) only;
+// never cached.
+settingsRouter.get(
+  "/phone-line", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json(getPhoneLine());
+  }),
+);
 
 // Integrations (Settings › Integrations): third-party credentials, OWNER-only. Secrets are write-only — the view returns
 // their source and last four characters, never a value. Audited with the changed keys only.
