@@ -14,6 +14,8 @@ const SILENT_AFTER_S = 6;
 export function watchCallQuality(pc: RTCPeerConnection, onChange: (q: CallQuality) => void): () => void {
   let last: CallQuality = { weakNetwork: false, micSilent: false };
   let silentFor = 0;
+  // Two bad readings in a row (4 s) before warning: one late packet burst is not a weak line.
+  let badTicks = 0;
   let prev = { lost: 0, received: 0 };
   const tick = async () => {
     try {
@@ -39,7 +41,8 @@ export function watchCallQuality(pc: RTCPeerConnection, onChange: (q: CallQualit
       prev = { lost, received };
       const lossRate = dTotal > 0 ? dLost / dTotal : 0;
       silentFor = micOn && level !== null && level < 0.001 ? silentFor + INTERVAL_MS / 1000 : 0;
-      const next: CallQuality = { weakNetwork: lossRate > LOSS_LIMIT || rtt > RTT_LIMIT_S, micSilent: silentFor >= SILENT_AFTER_S };
+      badTicks = lossRate > LOSS_LIMIT || rtt > RTT_LIMIT_S ? badTicks + 1 : 0;
+      const next: CallQuality = { weakNetwork: badTicks >= 2, micSilent: silentFor >= SILENT_AFTER_S };
       if (next.weakNetwork !== last.weakNetwork || next.micSilent !== last.micSilent) {
         last = next;
         onChange(next);

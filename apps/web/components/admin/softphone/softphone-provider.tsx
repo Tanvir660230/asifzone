@@ -83,6 +83,7 @@ type Sip = typeof import("sip.js");
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 const AUDIO_ONLY = { constraints: { audio: true, video: false } };
 const ENDED_LINGER_MS = 3500;
+const ICE_GATHERING_TIMEOUT_MS = 1000;
 /** Store-local hours outside which a call asks first. */
 const CALL_HOURS = { from: 9, until: 21 };
 const DIALER_KEY = "softphone.dialer";
@@ -230,7 +231,9 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         authorizationPassword: line.password,
         displayName: line.extension,
         logLevel: "error",
-        sessionDescriptionHandlerFactoryOptions: { peerConnectionConfiguration: { iceServers: ICE_SERVERS } },
+        // Without a cap the browser waits up to 5 s gathering network routes before the call goes out (seen on the first
+        // live call, 2026-12-02); the host and STUN candidates arrive well inside a second.
+        sessionDescriptionHandlerFactoryOptions: { peerConnectionConfiguration: { iceServers: ICE_SERVERS }, iceGatheringTimeout: ICE_GATHERING_TIMEOUT_MS },
         delegate: {
           onInvite: (invitation: Invitation) => {
             if (sessionRef.current) {
@@ -304,9 +307,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
           const inviter: Inviter = new sip.Inviter(ua, target, { earlyMedia: true, sessionDescriptionHandlerOptions: AUDIO_ONLY });
           beginLog("out", number, options.orderId);
           watch(inviter, sip);
-          setCall((c) => (c ? { ...c, phase: "ringing" } : c));
           await inviter.invite({
             requestDelegate: {
+              // 180 Ringing / 183 Session Progress: the customer's phone is ringing now.
+              onProgress: () => setCall((c) => (c?.phase === "connecting" ? { ...c, phase: "ringing" } : c)),
               onReject: (response) => {
                 const code = response.message.statusCode ?? 0;
                 const { result, error } = rejection(code);
