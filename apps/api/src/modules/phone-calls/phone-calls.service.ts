@@ -1,4 +1,5 @@
 import {
+  bestCallingHour,
   dialableNumber,
   isBdMobileLocal,
   toBdInternationalDigits,
@@ -9,9 +10,17 @@ import {
   type PhoneCallStats,
   type StartPhoneCallInput,
 } from "@clothing-brand/shared";
+import { businessDate, businessDayStartUtc } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { env } from "../../config/env";
+import { integrationSetting } from "../../config/integration-overrides";
 import { AppError } from "../../lib/app-error";
+import { captureError } from "../../lib/observability/error-capture";
 import { getTimezone } from "../../domain/config/commerce-settings";
+import { getProviders } from "../../providers/registry";
+import { getSettings } from "../settings/settings.service";
+import { getSmsSettings } from "../sms-settings/sms-settings.service";
+import { selfConfirmCode } from "../orders/self-confirm-code";
 
 /**
  * The browser softphone's call log (components/admin/softphone). The admin's browser opens a row when a call starts and
@@ -71,6 +80,70 @@ export async function finishPhoneCall(id: string, adminId: string, input: Finish
       endedAt: now,
       answeredAt,
       durationSec: answeredAt ? Math.max(0, Math.round((now.getTime() - answeredAt.getTime()) / 1000)) : null,
+    },
+  });
+  if (row.direction === "IN" && input.result === "MISSED") await noteMissedCall(row.phone, now);
+  if (row.direction === "OUT" && row.orderId && (input.result === "NO_ANSWER" || input.result === "BUSY") && integrationSetting("IPCALL_UNANSWERED_SMS") === "on") {
+    // Never holds up the call log: a failed SMS is reported and the next unanswered call that day tries again.
+    void sendUnansweredSms(row.id, row.orderId, now).catch((err) => captureError(err, { msg: "[phone-calls] unanswered-call SMS failed:" }));
+  }
+}
+
+/**
+ * "We called to confirm your order" after an unanswered call — once per order per store day, on a pending order only,
+ * with the self-confirm link when the store has that on (the same link as the order-placed SMS).
+ */
+async function sendUnansweredSms(callId: string, orderId: string, now: Date): Promise<void> {
+  const timeZone = await getTimezone();
+  const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
+  const already = await prisma.phoneCall.findFirst({ where: { orderId, smsSentAt: { gte: dayStart } }, select: { id: true } });
+  if (already) return;
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { orderNumber: true, customerName: true, customerPhone: true, status: true, paymentMethod: true } });
+  if (!order || order.status !== "PENDING") return;
+  // Claim the day's SMS before sending, so two browsers finishing at once send one.
+  const { count } = await prisma.phoneCall.updateMany({ where: { id: callId, smsSentAt: null }, data: { smsSentAt: now } });
+  if (count !== 1) return;
+  const [store, sms] = await Promise.all([getSettings(), getSmsSettings()]);
+  const firstName = order.customerName.trim().split(/\s+/)[0] ?? "";
+  const link =
+    sms.customerSelfConfirmEnabled && order.paymentMethod === "COD" ? ` নিজে কনফার্ম করুন: ${env.webOrigin.replace(/\/$/, "")}/c/${selfConfirmCode(order.orderNumber)}` : "";
+  const body = `${store.storeName}: ${firstName ? `${firstName}, ` : ""}আপনার অর্ডার ${order.orderNumber} কনফার্ম করতে কল করেছিলাম। সুবিধামতো সময়ে কল ব্যাক করুন।${link}`;
+  try {
+    await getProviders().sms.send({ to: order.customerPhone, body });
+  } catch (err) {
+    await prisma.phoneCall.update({ where: { id: callId }, data: { smsSentAt: null } });
+    throw err;
+  }
+}
+
+/** Every admin browser on the line logs the same ring: one bell entry per caller per this window. */
+const MISSED_CALL_DEDUPE_MS = 3 * 60_000;
+
+/**
+ * A customer rang and nobody answered: a bell entry for staff (Open order / New order), and a pending order of theirs
+ * becomes due in Call now at once. Never changes anything else on the order.
+ */
+async function noteMissedCall(phone: string, now: Date): Promise<void> {
+  const recent = await prisma.notification.findFirst({
+    where: { type: "order.missed_call", createdAt: { gt: new Date(now.getTime() - MISSED_CALL_DEDUPE_MS) }, body: { contains: phone } },
+    select: { id: true },
+  });
+  if (recent) return;
+  const caller = await lookupCaller(phone);
+  const pending = caller.lastOrder?.status === "PENDING" ? caller.lastOrder : null;
+  if (pending) {
+    await prisma.order.updateMany({
+      where: { id: pending.id, status: "PENDING", confirmationEscalatedAt: null, OR: [{ followUpAt: null }, { followUpAt: { gt: now } }] },
+      data: { followUpAt: now },
+    });
+  }
+  const who = caller.customerName ?? "an unknown number";
+  await prisma.notification.create({
+    data: {
+      type: "order.missed_call",
+      title: `Missed call from ${who}`,
+      body: caller.lastOrder ? `${phone} · last order ${caller.lastOrder.orderNumber}${pending ? " — moved to Call now" : ""}` : `${phone} · no orders yet`,
+      link: caller.lastOrder ? `/admin/orders/${caller.lastOrder.id}` : `/admin/orders/new?phone=${encodeURIComponent(phone)}`,
     },
   });
 }
@@ -161,4 +234,17 @@ export async function phoneCallStats(from: Date, to: Date): Promise<PhoneCallSta
     byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
     byHour,
   };
+}
+
+const LEARNED_HOUR_TTL_MS = 60 * 60_000;
+let learnedHour: { value: number | null; at: number } | null = null;
+
+/** The calling hour customers have answered most over the last 30 days (null until the log is thick enough). Used for
+ * next-morning confirmation retries; recomputed at most hourly. */
+export async function learnedCallingHour(): Promise<number | null> {
+  if (learnedHour && Date.now() - learnedHour.at < LEARNED_HOUR_TTL_MS) return learnedHour.value;
+  const to = new Date();
+  const stats = await phoneCallStats(new Date(to.getTime() - 30 * 86_400_000), to);
+  learnedHour = { value: bestCallingHour(stats.byHour), at: Date.now() };
+  return learnedHour.value;
 }

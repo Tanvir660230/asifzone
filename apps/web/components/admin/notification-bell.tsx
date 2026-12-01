@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Bell, Newspaper, PackageX, ShoppingBag, Truck } from "lucide-react";
+import { AlertTriangle, Bell, Newspaper, PackageX, PhoneMissed, ShoppingBag, Truck } from "lucide-react";
 import type { NotificationView } from "@clothing-brand/shared";
 import * as notificationsApi from "@/lib/api/notifications";
 import { SegmentedControl } from "@/components/ui/tabs";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 const ICON_BY_TYPE: Record<string, typeof ShoppingBag> = {
   "order.created": ShoppingBag,
   "product.low_stock": PackageX,
+  "order.missed_call": PhoneMissed,
   "order.cancelled_but_paid": AlertTriangle,
   "order.overpaid": AlertTriangle,
   "order.courier_update": Truck,

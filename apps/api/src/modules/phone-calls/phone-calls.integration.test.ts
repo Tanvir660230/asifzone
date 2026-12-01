@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { getProviders } from "../../providers/registry";
 import request from "supertest";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
@@ -21,6 +22,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma.phoneCall.deleteMany({ where: { phone: PHONE } });
+  await prisma.notification.deleteMany({ where: { type: "order.missed_call", body: { contains: PHONE } } });
   await prisma.adminUser.deleteMany({ where: { id: otherAdminId } });
   await cleanupFixtures();
   await prisma.$disconnect();
@@ -133,5 +135,59 @@ describe("staff line", () => {
     await owner.patch(`/api/auth/admins/${otherAdminId}/phone-line`, { extension: null, password: null });
     expect((await asOther()).body).toMatchObject({ extension: "55500" });
     await owner.patch("/api/settings/integrations", { values: { IPCALL_EXTENSION: null, IPCALL_PASSWORD: null } });
+  });
+});
+
+describe("missed incoming call", () => {
+  it("rings the bell once per caller (every browser logs the ring) and puts their pending order in Call now", async () => {
+    const owner = await asOwner();
+    await prisma.order.update({ where: { id: orderId }, data: { followUpAt: new Date(Date.now() + 86_400_000) } });
+    for (let i = 0; i < 2; i++) {
+      const { id } = (await owner.post("/api/phone-calls", { direction: "IN", phone: PHONE })).body;
+      await owner.patch(`/api/phone-calls/${id}`, { result: "MISSED" });
+    }
+    const bells = await prisma.notification.findMany({ where: { type: "order.missed_call", body: { contains: PHONE } } });
+    expect(bells).toHaveLength(1);
+    expect(bells[0]).toMatchObject({ title: "Missed call from Caller Test", link: `/admin/orders/${orderId}` });
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(order.followUpAt!.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(order.status).toBe("PENDING");
+  });
+
+  it("an answered or declined incoming call rings no bell", async () => {
+    const owner = await asOwner();
+    await prisma.notification.deleteMany({ where: { type: "order.missed_call", body: { contains: PHONE } } });
+    const { id } = (await owner.post("/api/phone-calls", { direction: "IN", phone: PHONE })).body;
+    await owner.patch(`/api/phone-calls/${id}`, { result: "DECLINED" });
+    expect(await prisma.notification.count({ where: { type: "order.missed_call", body: { contains: PHONE } } })).toBe(0);
+  });
+});
+
+describe("message after an unanswered call", () => {
+  it("sends one SMS per order per day when the store turned it on, and none when off", async () => {
+    const owner = await asOwner();
+    const send = vi.spyOn(getProviders().sms, "send").mockResolvedValue(undefined as never);
+    const unanswered = async (result: "NO_ANSWER" | "BUSY") => {
+      const { id } = (await owner.post("/api/phone-calls", { direction: "OUT", phone: PHONE, orderId })).body;
+      await owner.patch(`/api/phone-calls/${id}`, { result });
+    };
+    const flush = () => new Promise((r) => setTimeout(r, 300));
+    try {
+      await prisma.phoneCall.deleteMany({ where: { phone: PHONE } });
+      await unanswered("NO_ANSWER");
+      await flush();
+      expect(send).not.toHaveBeenCalled(); // off by default
+
+      await owner.patch("/api/settings/integrations", { values: { IPCALL_UNANSWERED_SMS: "on" } });
+      await unanswered("BUSY");
+      await unanswered("NO_ANSWER");
+      await flush();
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0]![0]).toMatchObject({ to: PHONE });
+      expect(send.mock.calls[0]![0].body).toContain("কল করেছিলাম");
+    } finally {
+      send.mockRestore();
+      await owner.patch("/api/settings/integrations", { values: { IPCALL_UNANSWERED_SMS: null } });
+    }
   });
 });

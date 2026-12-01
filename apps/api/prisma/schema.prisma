@@ -1637,6 +1637,9 @@ model PhoneCall {
   endedAt     DateTime?
   /// Talk time (answered to ended), seconds.
   durationSec Int?
+  /// When the "we called you" SMS went out after this unanswered call (Settings › Integrations › IP Call BD); one per
+  /// order per store day.
+  smsSentAt   DateTime?
 
   @@index([orderId, startedAt])
   @@index([adminId, startedAt])

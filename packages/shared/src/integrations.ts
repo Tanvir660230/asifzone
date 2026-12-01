@@ -151,6 +151,16 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
       { key: "IPCALL_SERVER", label: "Server", kind: "text", placeholder: "talk.ipcall.bd", help: "Leave blank for talk.ipcall.bd." },
       { key: "IPCALL_EXTENSION", label: "Extension", kind: "text", required: true, placeholder: "55500" },
       { key: "IPCALL_PASSWORD", label: "Extension password", kind: "secret", required: true },
+      {
+        key: "IPCALL_UNANSWERED_SMS",
+        label: "SMS after an unanswered call",
+        kind: "select",
+        options: [
+          { value: "off", label: "Off — staff send it from the call card" },
+          { value: "on", label: "On — send it automatically, once a day per order" },
+        ],
+        help: "A short Bangla SMS (\"we called to confirm your order\"), with the self-confirm link when that is on. Uses the store's SMS credits.",
+      },
     ],
   },
   {
