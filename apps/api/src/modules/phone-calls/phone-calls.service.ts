@@ -1,5 +1,7 @@
 import {
   dialableNumber,
+  isBdMobileLocal,
+  toBdInternationalDigits,
   type CallerLookup,
   type FinishPhoneCallInput,
   type PhoneCallEntry,
@@ -25,7 +27,9 @@ function localPhone(raw: string): string {
 
 /** The ways a local number may have been stored on an order. */
 function phoneVariants(local: string): string[] {
-  return /^01\d{9}$/.test(local) ? [local, `880${local.slice(1)}`, `+880${local.slice(1)}`, local.slice(1)] : [local];
+  if (!isBdMobileLocal(local)) return [local];
+  const intl = toBdInternationalDigits(local);
+  return [local, intl, `+${intl}`, local.slice(1)];
 }
 
 export async function startPhoneCall(adminId: string, input: StartPhoneCallInput): Promise<{ id: string }> {

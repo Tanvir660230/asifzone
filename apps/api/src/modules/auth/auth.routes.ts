@@ -13,7 +13,7 @@ import {
 import { adminPhoneLineSchema } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { recordAudit } from "../../lib/audit";
-import { setAdminPhoneLine } from "../phone-calls/staff-line.service";
+import { setAdminPhoneLine } from "./auth.service";
 import { validate } from "../../middlewares/validate";
 import { requireAdmin, requirePermission, requireSelf } from "../../middlewares/require-admin";
 import { loginRateLimit, refreshRateLimit } from "../../middlewares/rate-limit";

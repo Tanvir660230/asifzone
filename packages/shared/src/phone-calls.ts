@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isBdMobileLocal, normalizeBdPhone } from "./country/bd";
 
 /** Calls made or taken in the admin's browser softphone (IP Call BD). See apps/api modules/phone-calls. */
 
@@ -71,9 +72,8 @@ export interface PhoneCallStats {
 export function dialableNumber(raw: string): string | null {
   const digits = raw.replace(/\D/g, "");
   if (!digits) return null;
-  if (/^8801\d{9}$/.test(digits)) return `0${digits.slice(3)}`;
-  if (/^1\d{9}$/.test(digits)) return `0${digits}`;
-  return digits;
+  const local = normalizeBdPhone(raw);
+  return isBdMobileLocal(local) ? local : digits;
 }
 
 /** Team page: an admin's own IP Call BD line. `null` clears it (the store line applies again); an omitted password keeps
