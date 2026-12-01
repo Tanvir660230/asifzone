@@ -179,7 +179,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
                 {order.altPhone && (
                   <p className="text-sm text-ink-500" data-testid="order-alt-phone">
                     Also{" "}
-                    <CallLink phone={order.altPhone} name={order.customerName} className="tabular-nums text-fg underline-offset-2 hover:underline">
+                    <CallLink phone={order.altPhone} name={order.customerName} orderId={order.id} className="tabular-nums text-fg underline-offset-2 hover:underline">
                       {order.altPhone}
                     </CallLink>
                   </p>
@@ -189,7 +189,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
             </div>
             {!order.deletedAt && <StoreHistory orderId={order.id} advance={perms.recordPayment ? order : null} />}
             <div className="flex flex-wrap items-center gap-1.5">
-              <CallLink phone={order.customerPhone} name={order.customerName} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <CallLink phone={order.customerPhone} name={order.customerName} orderId={order.id} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <Phone size={13} /> Call
               </CallLink>
               <a href={waLink(order.customerPhone, `Hi ${order.customerName.split(" ")[0]}, `)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>

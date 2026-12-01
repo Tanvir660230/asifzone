@@ -352,6 +352,7 @@ function CustomerCell({ order, commands, perms, risk }: { order: AdminOrderListI
           <CallLink
             phone={order.customerPhone}
             name={order.customerName}
+            orderId={order.id}
             className="tap-target inline-flex min-h-6 items-center whitespace-nowrap tabular-nums underline-offset-2 hover:text-fg hover:underline"
             aria-label={`Call ${order.customerName} on ${order.customerPhone}`}
           >
@@ -701,6 +702,7 @@ export function OrdersList(props: OrdersListProps) {
                     <CallLink
                       phone={order.customerPhone}
                       name={order.customerName}
+                      orderId={order.id}
                       aria-label={`Call ${order.customerName} on ${order.customerPhone}`}
                       title={order.customerPhone}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent transition-colors duration-fast hover:bg-accent/10 active:bg-accent/15"

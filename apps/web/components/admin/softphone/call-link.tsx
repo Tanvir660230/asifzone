@@ -9,6 +9,8 @@ interface CallLinkProps {
   phone: string;
   /** The customer's name, shown on the call card. */
   name?: string;
+  /** The order this call is about: logged with the call, and its confirmation panel records no-answer / busy. */
+  orderId?: string;
   className?: string;
   title?: string;
   "aria-label"?: string;
@@ -19,7 +21,7 @@ interface CallLinkProps {
  * A tap-to-call link. Without an IP Call BD line (or outside the admin) it is a plain `tel:` link, exactly as before.
  * With one, a click offers both ways: "Call in browser" through the line, or "Call from phone" (`tel:`).
  */
-export function CallLink({ phone, name, className, title, children, ...rest }: CallLinkProps) {
+export function CallLink({ phone, name, orderId, className, title, children, ...rest }: CallLinkProps) {
   const softphone = useSoftphone();
   const ref = useRef<HTMLAnchorElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,7 +54,7 @@ export function CallLink({ phone, name, className, title, children, ...rest }: C
           align="start"
           label={`Call ${name ?? phone}`}
           items={[
-            { label: "Call in browser", icon: Headset, onClick: () => softphone.call(phone, name), disabled: softphone.busy },
+            { label: "Call in browser", icon: Headset, onClick: () => softphone.call(phone, { name, orderId }), disabled: softphone.busy },
             { label: "Call from phone", icon: Smartphone, onClick: () => (window.location.href = href) },
           ]}
         />
