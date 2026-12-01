@@ -87,10 +87,11 @@ export function publicIntegrationIds(): PublicIntegrationIds {
 }
 
 /** The store's IP Call BD line (Settings › Integrations), for an admin's browser softphone. The server may be typed with a
- * scheme or a trailing slash; only an ipcall.bd host is accepted, since that is all the web app's CSP lets it reach. */
-export function getPhoneLine(): PhoneLine {
-  const extension = integrationSetting("IPCALL_EXTENSION").trim();
-  const password = integrationSetting("IPCALL_PASSWORD");
+ * scheme or a trailing slash; only an ipcall.bd host is accepted, since that is all the web app's CSP lets it reach.
+ * `own` is the admin's own extension (Team page), used instead of the store's on the same server. */
+export function getPhoneLine(own?: { extension: string; password: string } | null): PhoneLine {
+  const extension = own?.extension ?? integrationSetting("IPCALL_EXTENSION").trim();
+  const password = own?.password ?? integrationSetting("IPCALL_PASSWORD");
   if (!extension || !password) return { configured: false };
   const host = (integrationSetting("IPCALL_SERVER").trim() || IPCALL_DEFAULT_SERVER)
     .replace(/^(https?|wss?):\/\//i, "")

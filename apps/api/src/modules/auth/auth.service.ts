@@ -216,15 +216,17 @@ export function roleCatalog() {
 export async function listAdmins() {
   const now = new Date();
   const [admins, latest, live] = await Promise.all([
-    prisma.adminUser.findMany({ select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, totpEnabledAt: true }, orderBy: { createdAt: "asc" } }),
+    prisma.adminUser.findMany({ select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, totpEnabledAt: true, sipExtension: true, sipPassword: true }, orderBy: { createdAt: "asc" } }),
     prisma.refreshToken.groupBy({ by: ["adminId"], _max: { createdAt: true } }),
     prisma.refreshToken.groupBy({ by: ["adminId"], where: { revokedAt: null, expiresAt: { gt: now } }, _count: { _all: true } }),
   ]);
   const last = new Map(latest.map((r) => [r.adminId, r._max.createdAt]));
   const devices = new Map(live.map((r) => [r.adminId, r._count._all]));
-  return admins.map(({ totpEnabledAt, ...a }) => ({
+  return admins.map(({ totpEnabledAt, sipPassword, ...a }) => ({
     ...a,
     twoStepEnabled: Boolean(totpEnabledAt),
+    // Own IP Call BD line (Team page): the extension shows, the password never leaves the API.
+    hasSipPassword: Boolean(sipPassword),
     lastActiveAt: last.get(a.id)?.toISOString() ?? null,
     activeSessions: devices.get(a.id) ?? 0,
   }));

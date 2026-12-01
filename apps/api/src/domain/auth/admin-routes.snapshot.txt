@@ -226,6 +226,9 @@ GET /api/payment-admin/search → payments.read
 GET /api/payment-admin/sessions → payments.read
 GET /api/payment-admin/transactions → payments.read
 GET /api/payment-methods/ → content.manage
+GET /api/phone-calls/ → orders.read
+GET /api/phone-calls/lookup → orders.read
+GET /api/phone-calls/stats → audit.read
 GET /api/product-families/ → catalog.manage
 GET /api/product-families/:id → catalog.manage
 GET /api/products/ → catalog.read
@@ -244,6 +247,7 @@ GET /api/return-requests/ → returns.manage
 GET /api/return-requests/:id/exchange-preview → returns.manage
 GET /api/reviews/admin → content.manage
 GET /api/settings/integrations → settings.manage
+GET /api/settings/phone-line → orders.read
 GET /api/settings/pricing-config-drift → ops.read
 GET /api/settings/shipping-zones → settings.manage
 GET /api/shipments/orders/:orderId → courier_costs.read
@@ -421,6 +425,7 @@ PATCH /api/attributes/:id → catalog.manage
 PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage
 PATCH /api/auth/admins/:id/password → users.manage
+PATCH /api/auth/admins/:id/phone-line → users.manage
 PATCH /api/banners/:id → content.manage
 PATCH /api/banners/reorder → content.manage
 PATCH /api/bundles/:id → promotions.manage
@@ -444,6 +449,7 @@ PATCH /api/orders/:id/price → orders.adjust_price
 PATCH /api/orders/:id/reconcile-partial-delivery → orders.manage
 PATCH /api/orders/:id/status → orders.manage
 PATCH /api/payment-methods/:id → content.manage
+PATCH /api/phone-calls/:id → orders.read
 PATCH /api/products/:id → catalog.manage
 PATCH /api/products/:id/images/:imageId → catalog.manage
 PATCH /api/products/:id/images/reorder → catalog.manage
@@ -599,6 +605,8 @@ POST /api/payment-admin/ledger/repair → ops.repair
 POST /api/payment-methods/ → content.manage
 POST /api/payment-methods/reorder → content.manage
 POST /api/payment-methods/upload-logo → content.manage
+POST /api/phone-calls/ → orders.read
+POST /api/phone-calls/:id/answered → orders.read
 POST /api/product-families/ → catalog.manage
 POST /api/products/ → catalog.manage
 POST /api/products/:id/duplicate → catalog.manage

@@ -91,6 +91,7 @@ export * from "./media";
 export * from "./runtime-config";
 export * from "./web-vitals";
 export * from "./integrations";
+export * from "./phone-calls";
 
 export * from "./types";
 export * from "./permissions";
