@@ -36,4 +36,8 @@ describe("reorderDue", () => {
     const rows = [r("ok-far", "OK", "2026-11-20", 50), r("ok-soon", "OK", "2026-10-26", 50), r("low", "LOW", "2026-10-25", 20), r("low-enough", "LOW", "2026-10-24", 0), r("out-no-use", "OUT", null, 0), r("out", "OUT", "2026-10-24", 30)];
     expect(reorderDue(rows as never, "2026-10-24").map((x) => x.variantId)).toEqual(["out", "low", "ok-soon"]);
   });
+  it("a bought item owed to customers (sold past its shelf) is always in the list", () => {
+    const rows = [r("owed", "NEEDS_FILL", "2026-12-02", 3), r("ok", "OK", "2026-12-30", 5)];
+    expect(reorderDue(rows as never, "2026-12-02").map((x) => x.variantId)).toEqual(["owed"]);
+  });
 });

@@ -41,7 +41,7 @@ import { StockList } from "./stock-list";
 import { TodayList } from "./today-list";
 import { TraceSheet } from "./trace-sheet";
 import type { ProductGroup } from "./stock-shared";
-import { byProduct } from "./stock-shared";
+import { byProduct, num } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
 import { PermissionState } from "@/components/admin/permission-state";
 
@@ -151,7 +151,9 @@ export function StockHub() {
   });
 
   const summary = data ? [
-    data.totalValue !== null ? `${formatPriceWhole(data.totalValue)} at cost` : null,
+    // before costing is live there is no value to show (not ৳0); after, pieces without a cost are said, not hidden
+    data.totalValue !== null ? (data.costingActive ? `${formatPriceWhole(data.totalValue)} at cost` : "Stock value starts when costs are set") : null,
+    data.costingActive && data.unvalued && data.unvalued.pieces > 0 ? `${num(data.unvalued.pieces)} pcs without a cost` : null,
     data.lastCount ? `Last counted ${formatBookDate(data.lastCount)}` : "Not counted here yet",
   ].filter(Boolean).join(" · ") : " ";
 
@@ -187,7 +189,12 @@ export function StockHub() {
       {data && !live && (
         <div id="stock-golive" data-testid="stock-golive">
           <Alert variant="info" title={GO_LIVE}>
-            Fills and counts are recorded here once the stock has been counted and valued. Received goods can be recorded now: the stock goes in and what was paid is kept for the books. Until then, the figures below are what the shop has now.
+            {/* On a phone the title is enough; the rest opens on a tap, so Today stays in the first screen. */}
+            <details className="group sm:hidden">
+              <summary className="cursor-pointer list-none text-sm font-medium underline underline-offset-4">What this means</summary>
+              <span className="mt-1 block">Fills and counts are recorded here once the stock has been counted and valued. Received goods can be recorded now. Until then, the figures below are what the shop has now.</span>
+            </details>
+            <span className="hidden sm:inline">Fills and counts are recorded here once the stock has been counted and valued. Received goods can be recorded now: the stock goes in and what was paid is kept for the books. Until then, the figures below are what the shop has now.</span>
           </Alert>
         </div>
       )}

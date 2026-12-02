@@ -26,7 +26,7 @@ import {
   clampNonNegative,
   subtract,
   transitionNeedsReason,
-  transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress } from "@clothing-brand/shared";
+  transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, shiftDay } from "@clothing-brand/shared";
 import type {
   CheckoutInput,
   AdminCreateOrderInput,
@@ -989,14 +989,17 @@ export async function retryPayment(orderNumber: string, phone: string, ipAddress
 /** "Now" and the store's confirmation policy — what the time-based queues (confirmation, needs action) are judged by. */
 export interface OrderWhereContext {
   now: Date;
+  /** The store's time zone: a "Placed from / to" day is that whole day in the store's calendar. */
+  timeZone: string;
   policy: ConfirmationPolicy;
   parcel: ParcelPolicy;
 }
 export async function orderWhereContext(now = new Date()): Promise<OrderWhereContext> {
-  const [policy, settings] = await Promise.all([getConfirmationPolicy(), getSettings()]);
+  const [policy, settings, timeZone] = await Promise.all([getConfirmationPolicy(), getSettings(), getTimezone()]);
   const s = settings as { stuckInTransitDays?: number; returnNotBackDays?: number };
   return {
     now,
+    timeZone,
     policy,
     parcel: { stuckInTransitDays: s.stuckInTransitDays ?? DEFAULT_PARCEL_POLICY.stuckInTransitDays, returnNotBackDays: s.returnNotBackDays ?? DEFAULT_PARCEL_POLICY.returnNotBackDays },
   };
@@ -1036,8 +1039,9 @@ function buildOrderWhere(query: OrderListQuery, ctx: OrderWhereContext) {
     ...(query.dateFrom || query.dateTo
       ? {
           createdAt: {
-            ...(query.dateFrom ? { gte: query.dateFrom } : {}),
-            ...(query.dateTo ? { lte: query.dateTo } : {}),
+            ...(query.dateFrom ? { gte: typeof query.dateFrom === "string" ? businessDayStartUtc(query.dateFrom, ctx.timeZone) : query.dateFrom } : {}),
+            // a day runs to the next day's start (exclusive); a timestamp is inclusive as before
+            ...(query.dateTo ? (typeof query.dateTo === "string" ? { lt: businessDayStartUtc(shiftDay(query.dateTo, 1), ctx.timeZone) } : { lte: query.dateTo }) : {}),
           },
         }
       : {}),

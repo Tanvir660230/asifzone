@@ -93,3 +93,45 @@ describe("review fixes", () => {
     expect([low("P", null), low("Q", 1), low("R", 9)].sort((a, b) => rankOf(a).localeCompare(rankOf(b))).map((r) => r.sku)).toEqual(["Q", "R", "P"]);
   });
 });
+
+// Stock page phase 1 (owner 2026-12-02 "every number right, on every store"): the four figures of a size, "running low"
+// by the item's own days to arrive instead of one 10-day rule, and an empty size kept out of the everyday list.
+import { lowByLeadTime, shownByDefault, stockFigures } from "./stock-items.service";
+
+describe("stockFigures", () => {
+  it("on the shelf = free to sell + kept for orders; nothing is ever negative", () => {
+    expect(stockFigures({ stock: 6, reserved: 1 })).toEqual({ onShelf: 7, forOrders: 1, freeToSell: 6, owed: 0 });
+  });
+  it("sold past the shelf: the shelf is empty and the rest is owed to customers, not a −3 shelf", () => {
+    // Tahafi SL Black XL, 2 Dec: 3 orders, nothing on the shelf
+    expect(stockFigures({ stock: -3, reserved: 3 })).toEqual({ onShelf: 0, forOrders: 3, freeToSell: 0, owed: 3 });
+    expect(stockFigures({ stock: -2, reserved: 0 })).toEqual({ onShelf: 0, forOrders: 0, freeToSell: 0, owed: 2 });
+  });
+  it("partly covered: one on the shelf, two orders → one owed", () => {
+    expect(stockFigures({ stock: -1, reserved: 2 })).toEqual({ onShelf: 1, forOrders: 2, freeToSell: 0, owed: 1 });
+  });
+});
+
+describe("lowByLeadTime", () => {
+  it("low when what is left won't last until a new delivery arrives", () => {
+    expect(lowByLeadTime({ daysLeft: 2, group: "FINISHED", low: false }, { leadTimeDays: 3 })).toBe(true);
+    expect(lowByLeadTime({ daysLeft: 3, group: "FINISHED", low: false }, { leadTimeDays: 3 })).toBe(true);
+  });
+  it("not low at 8 days when goods come in 3 (the old fixed 10-day rule said low)", () => {
+    expect(lowByLeadTime({ daysLeft: 8, group: "FINISHED", low: true }, { leadTimeDays: 3 })).toBe(false);
+  });
+  it("a slow supplier makes the same days low", () => {
+    expect(lowByLeadTime({ daysLeft: 8, group: "MATERIAL", low: false }, { leadTimeDays: 14 })).toBe(true);
+  });
+  it("no recent use → not low; a fill-to-order size keeps its own rule (filled + makeable)", () => {
+    expect(lowByLeadTime({ daysLeft: null, group: "FINISHED", low: false }, { leadTimeDays: 3 })).toBe(false);
+    expect(lowByLeadTime({ daysLeft: 50, group: "FILL_TO_ORDER", low: true }, { leadTimeDays: 3 })).toBe(true);
+  });
+});
+
+describe("shownByDefault", () => {
+  it("the everyday list leaves out sizes with none in stock and no use (they are one tap away)", () => {
+    expect(shownByDefault("EMPTY")).toBe(false);
+    for (const s of ["NEEDS_FILL", "OUT", "LOW", "OK"] as const) expect(shownByDefault(s)).toBe(true);
+  });
+});

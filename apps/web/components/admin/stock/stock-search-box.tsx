@@ -22,10 +22,11 @@ export function quickActionOf(i: StockListItem): { action: QuickAction; label: s
  * `days`, how long that lasts). */
 export function figureOf(i: StockListItem, days = false): string {
   if (i.group === "FILL_TO_ORDER") return i.status === "NEEDS_FILL" ? `${num(i.policy?.owed ?? 0)} to fill · sells ${i.canSell === null ? "any" : num(i.canSell)}` : i.canSell === null ? "sells any" : `sells ${num(i.canSell)}`;
-  // Blueprint P1.3: the level on hand and, beside it, what is already promised to orders not yet packed
-  const free = `${num(Math.max(0, i.stock))} ${i.unit === "pcs" ? "pcs" : spacedUnit(i.unit)}`;
-  const shelf = i.reserved > 0 ? `${free} · ${num(i.reserved)} on orders` : free;
-  return days && i.daysLeft !== null ? `${shelf} · ${i.daysLeft === 0 ? "none left" : `${num(i.daysLeft)} days`}` : shelf;
+  // What is free to sell; beside it what is kept for orders not yet sent, and what was sold past the shelf (owed)
+  const f = i.figures;
+  const free = `${num(f.freeToSell)} ${i.unit === "pcs" ? "pcs" : spacedUnit(i.unit)} free`;
+  const shelf = [free, f.forOrders > 0 ? `${num(f.forOrders)} for orders` : null, f.owed > 0 ? `${num(f.owed)} owed` : null].filter(Boolean).join(" · ");
+  return days && i.daysLeft !== null ? `${shelf} · ${i.daysLeft === 0 ? (f.freeToSell > 0 ? "under a day" : "none left") : `${num(i.daysLeft)} days`}` : shelf;
 }
 
 const HINTS = ["zayan 12", "black xl", "bottle", "oil"];

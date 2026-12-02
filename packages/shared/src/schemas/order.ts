@@ -219,8 +219,10 @@ export const orderListQuerySchema = paginationQuerySchema.extend({
   scope: z.enum(["active", "history"]).optional(),
   // Exception Center (docs/WAREHOUSE_OPERATIONS.md §5): parcels whose facts disagree or waited too long (order-exceptions.ts).
   exception: z.enum(ORDER_EXCEPTION_IDS).optional(),
-  dateFrom: z.coerce.date().optional(),
-  dateTo: z.coerce.date().optional(),
+  // A day (YYYY-MM-DD) means that whole day in the store's calendar — the server turns it into its start / the next
+  // day's start (order.service); a full timestamp is taken as given.
+  dateFrom: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.coerce.date()]).optional(),
+  dateTo: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.coerce.date()]).optional(),
   // Daily-pulse drill-down (docs/METRICS_REGISTRY.md §4.5): the orders that reached a step on a business date — e.g. every
   // parcel sent to the courier on 2026-10-04. Both are needed; the list is exactly the set the pulse counted.
   opsEvent: z.enum(["confirmed", "booked", "delivered", "partially_delivered", "returned", "cancelled"]).optional(),

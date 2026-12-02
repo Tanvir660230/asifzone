@@ -38,6 +38,8 @@ export interface StockItem {
   usedPerDay: number | null;
   daysLeft: number | null;
   low: boolean;
+  /** Pieces on hand with no cost yet; null before costing is live. */
+  unvaluedQty: number | null;
 }
 
 export interface StockRoll { id: string; materialVariantId: string; material: string; openedOn: string; parcels: number; rollCost: number | null }
@@ -46,6 +48,8 @@ export interface StockOverview {
   /** Null without costing.read. */
   totalValue: number | null;
   costingActive: boolean;
+  /** Pieces on hand with no cost yet (left out of totalValue), and on how many sizes. */
+  unvalued?: { pieces: number; items: number };
   groups: Array<{ key: StockGroupKey; items: StockItem[] }>;
   lastCount: string | null;
   rolls: StockRoll[];

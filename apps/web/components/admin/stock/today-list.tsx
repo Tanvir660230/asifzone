@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Droplets, ShoppingBag } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Droplets, PackageX, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,7 +62,7 @@ export interface TodayActions {
 }
 
 export function TodayList({ data, done, isLoading, isError, onRetry, actions }: { data: StockToday | undefined; done?: StockActivity["today"]; isLoading: boolean; isError: boolean; onRetry: () => void; actions: TodayActions }) {
-  const tasks = data ? (data.fill ? 1 : 0) + (data.reorder ? 1 : 0) + (data.count ? 1 : 0) + data.approvals.length + data.fillProblems.length : 0;
+  const tasks = data ? (data.waiting ? 1 : 0) + (data.fill ? 1 : 0) + (data.reorder ? 1 : 0) + (data.count ? 1 : 0) + data.approvals.length + data.fillProblems.length : 0;
   const doneRows = doneRowsOf(done);
   return (
     <section aria-labelledby="stock-today" className="space-y-3" data-testid="stock-today">
@@ -84,6 +84,18 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
           </ul>
         ) : (
           <ul className="divide-y divide-line-subtle">
+            {/* First: customers waiting — bought items sold past the shelf (a jacket, a cap); buying them sends the orders */}
+            {data.waiting && (
+              <Task
+                testId="today-waiting"
+                icon={PackageX}
+                tone="danger"
+                title={`${plural(data.waiting.orders, "order")} waiting for stock`}
+                detail={`${plural(data.waiting.pieces, "piece")} sold past the shelf — buy or receive them to send these orders`}
+                chips={chipsOf(data.waiting.lines, (l) => <Chip key={l.variantId} tone="warning">{l.name} × {num(l.owed)}</Chip>, 4)}
+                action={actions.onReorder && <Button onClick={actions.onReorder} data-testid="today-waiting-buy">Buy</Button>}
+              />
+            )}
             {data.fill && (
               <Task
                 testId="today-fill"

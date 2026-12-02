@@ -31,6 +31,8 @@ export interface StockListItem extends StockItem {
   limitedBy: { variantId: string; name: string } | null;
   reorder: { suggested: number; orderBy: string } | null;
   settings: ItemSettings;
+  /** On the shelf = free to sell + kept for orders; owed = sold past the shelf. Never negative. */
+  figures: { onShelf: number; forOrders: number; freeToSell: number; owed: number };
   /** The size's picture, else the product's first; null when it has none. */
   imageUrl: string | null;
 }
@@ -51,6 +53,8 @@ export interface StockListPage {
 
 export interface StockToday {
   today: string;
+  /** Bought items (goods, materials) sold past the shelf: pieces owed to customers, and the orders waiting for them. */
+  waiting: { pieces: number; orders: number; lines: Array<{ variantId: string; sku: string; name: string; productName: string; owed: number }> } | null;
   fill: {
     bottles: number;
     orders: number;
