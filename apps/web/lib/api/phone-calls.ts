@@ -11,8 +11,8 @@ export function markPhoneCallAnswered(id: string) {
   return apiFetch<{ ok: true }>(`/api/phone-calls/${id}/answered`, { method: "POST" });
 }
 
-export function finishPhoneCall(id: string, input: FinishPhoneCallInput) {
-  return apiFetch<{ ok: true }>(`/api/phone-calls/${id}`, { method: "PATCH", body: input });
+export function finishPhoneCall(id: string, input: FinishPhoneCallInput, { keepalive = false } = {}) {
+  return apiFetch<{ ok: true }>(`/api/phone-calls/${id}`, { method: "PATCH", body: input, keepalive });
 }
 
 export function listOrderCalls(orderId: string) {

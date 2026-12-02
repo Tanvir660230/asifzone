@@ -205,3 +205,85 @@ describe("live strip", () => {
     expect(after.body.today.calls).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("audit fixes (2026-12-02)", () => {
+  const ring = async (result: "MISSED" | "ELSEWHERE" | "ANSWERED", extra: object = {}) => {
+    const owner = await asOwner();
+    const { id } = (await owner.post("/api/phone-calls", { direction: "IN", phone: PHONE })).body;
+    return { id, res: await owner.patch(`/api/phone-calls/${id}`, { result, ...extra }) };
+  };
+  const bells = () => prisma.notification.count({ where: { type: "order.missed_call", body: { contains: PHONE } } });
+  const clear = async () => {
+    await prisma.notification.deleteMany({ where: { type: "order.missed_call", body: { contains: PHONE } } });
+    await prisma.phoneCall.deleteMany({ where: { phone: PHONE } });
+  };
+
+  it("one bell when several browsers report the same missed ring at once", async () => {
+    await clear();
+    const owner = await asOwner();
+    const ids = await Promise.all([0, 1, 2, 3].map(async () => (await owner.post("/api/phone-calls", { direction: "IN", phone: PHONE })).body.id as string));
+    await Promise.all(ids.map((id) => owner.patch(`/api/phone-calls/${id}`, { result: "MISSED" })));
+    expect(await bells()).toBe(1);
+    expect((await prisma.notification.findFirstOrThrow({ where: { type: "order.missed_call", body: { contains: PHONE } } })).title).toBe("Missed call from Caller Test");
+  });
+
+  it("no bell for a ring a colleague answered (ELSEWHERE, or ANSWERED logged by another browser)", async () => {
+    await clear();
+    await ring("ELSEWHERE");
+    expect(await bells()).toBe(0);
+    await ring("ANSWERED");
+    await ring("MISSED");
+    expect(await bells()).toBe(0);
+  });
+
+  it("an incoming call lands on the caller's order", async () => {
+    await clear();
+    const { id } = await ring("ANSWERED", { orderId });
+    expect((await prisma.phoneCall.findUniqueOrThrow({ where: { id } })).orderId).toBe(orderId);
+    const list = await (await asOwner()).get(`/api/phone-calls?orderId=${orderId}`);
+    expect(list.body.items.some((c: { id: string; direction: string }) => c.id === id && c.direction === "IN")).toBe(true);
+  });
+
+  it("the report and the live strip count only rings this browser dealt with", async () => {
+    await clear();
+    const now = new Date();
+    await prisma.phoneCall.createMany({
+      data: [
+        { direction: "IN", phone: PHONE, adminId: otherAdminId, result: "MISSED", startedAt: now, endedAt: now },
+        { direction: "IN", phone: PHONE, adminId: otherAdminId, result: "ELSEWHERE", startedAt: now, endedAt: now },
+        { direction: "IN", phone: PHONE, adminId: otherAdminId, result: "ANSWERED", startedAt: now, answeredAt: now, endedAt: now, durationSec: 30 },
+        { direction: "IN", phone: PHONE, adminId: otherAdminId, startedAt: now }, // still ringing
+      ],
+    });
+    const owner = await asOwner();
+    const stats = await owner.get(`/api/phone-calls/stats?from=${new Date(now.getTime() - 60_000).toISOString()}&to=${new Date(now.getTime() + 60_000).toISOString()}`);
+    expect(stats.body.byStaff.find((s: { adminId: string }) => s.adminId === otherAdminId)).toMatchObject({ calls: 1, answered: 1 });
+    const live = await owner.get("/api/phone-calls/live");
+    expect(live.body.onCall.some((c: { phone: string }) => c.phone === PHONE)).toBe(false);
+  });
+
+  it("a call left ringing for hours closes as failed when its person starts the next one", async () => {
+    await clear();
+    const owner = await asOwner();
+    const ownerAdmin = (await prisma.adminUser.findFirstOrThrow({ where: { role: "OWNER", isActive: true } })).id;
+    const stale = await prisma.phoneCall.create({ data: { direction: "OUT", phone: PHONE, adminId: ownerAdmin, startedAt: new Date(Date.now() - 3 * 3_600_000) } });
+    await owner.post("/api/phone-calls", { direction: "OUT", phone: PHONE });
+    expect(await prisma.phoneCall.findUniqueOrThrow({ where: { id: stale.id } })).toMatchObject({ result: "FAILED" });
+  });
+
+  it("two unanswered calls finishing at once send one SMS", async () => {
+    await clear();
+    const owner = await asOwner();
+    const send = vi.spyOn(getProviders().sms, "send").mockResolvedValue(undefined as never);
+    try {
+      await owner.patch("/api/settings/integrations", { values: { IPCALL_UNANSWERED_SMS: "on" } });
+      const ids = await Promise.all([0, 1].map(async () => (await owner.post("/api/phone-calls", { direction: "OUT", phone: PHONE, orderId })).body.id as string));
+      await Promise.all(ids.map((id) => owner.patch(`/api/phone-calls/${id}`, { result: "NO_ANSWER" })));
+      await new Promise((r) => setTimeout(r, 400));
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      send.mockRestore();
+      await owner.patch("/api/settings/integrations", { values: { IPCALL_UNANSWERED_SMS: null } });
+    }
+  });
+});

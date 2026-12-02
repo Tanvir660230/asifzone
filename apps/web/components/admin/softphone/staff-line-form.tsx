@@ -45,6 +45,7 @@ export function StaffLineForm({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (!ext.trim()) return void save({ extension: null, password: null }); // empty = the store line again
     if (!/^\d{2,10}$/.test(ext.trim())) return setError("The extension is digits only, like 55501.");
     if (!hasPassword && !password) return setError("Enter the extension's password.");
     void save({ extension: ext.trim(), ...(password ? { password } : {}) });
