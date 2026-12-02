@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Droplets, PackageX, ShoppingBag } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, ClipboardList, Droplets, PackageX, ShoppingBag, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,7 +63,7 @@ export interface TodayActions {
 }
 
 export function TodayList({ data, done, isLoading, isError, onRetry, actions }: { data: StockToday | undefined; done?: StockActivity["today"]; isLoading: boolean; isError: boolean; onRetry: () => void; actions: TodayActions }) {
-  const tasks = data ? (data.waiting ? 1 : 0) + (data.fill ? 1 : 0) + (data.reorder ? 1 : 0) + (data.count ? 1 : 0) + data.approvals.length + data.fillProblems.length : 0;
+  const tasks = data ? (data.openCounts?.length ?? 0) + (data.expiring?.length ? 1 : 0) + (data.shrinkage?.length ? 1 : 0) + (data.waiting ? 1 : 0) + (data.fill ? 1 : 0) + (data.reorder ? 1 : 0) + (data.count ? 1 : 0) + data.approvals.length + data.fillProblems.length : 0;
   const doneRows = doneRowsOf(done);
   return (
     <section aria-labelledby="stock-today" className="space-y-3" data-testid="stock-today">
@@ -94,6 +95,40 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
                 detail={`${plural(data.waiting.pieces, "piece")} sold past the shelf — buy or receive them to send these orders`}
                 chips={chipsOf(data.waiting.lines, (l) => <Chip key={l.variantId} tone="warning">{l.name} × {num(l.owed)}</Chip>, 4)}
                 action={actions.onReorder && <Button onClick={actions.onReorder} data-testid="today-waiting-buy">Buy</Button>}
+              />
+            )}
+            {(data.openCounts ?? []).map((c) => (
+              <Task
+                key={c.id}
+                testId="today-open-count"
+                icon={ClipboardList}
+                tone="info"
+                title={`Finish the count: ${c.name}`}
+                detail={`${num(c.counted)} of ${num(c.lines)} counted · stock and the books catch up when it is made final`}
+                action={<Link href={`/admin/stock/count/${c.id}`} className="inline-flex h-9 items-center rounded-full border border-line px-4 text-sm font-medium text-fg hover:bg-ink-900/[0.03]" data-testid="today-open-count-continue">Continue</Link>}
+              />
+            ))}
+            {data.expiring?.length > 0 && (
+              <Task
+                testId="today-expiring"
+                icon={CalendarClock}
+                tone="warning"
+                title={`${plural(data.expiring.reduce((s, e) => s + e.left, 0), "piece")} expire${data.expiring.some((e) => e.daysLeft < 0) ? " or have expired" : ""} within 30 days`}
+                detail="Sell, move or write them off before they go to waste"
+                chips={chipsOf(data.expiring, (e) => <Chip key={`${e.variantId}-${e.expiresOn}`} tone="warning">{e.name} × {num(e.left)} · {e.daysLeft < 0 ? "expired" : e.daysLeft === 0 ? "today" : `${num(e.daysLeft)} d`}</Chip>)}
+              />
+            )}
+            {data.shrinkage?.length > 0 && (
+              <Task
+                testId="today-shrinkage"
+                icon={TrendingDown}
+                tone="danger"
+                title={`${plural(data.shrinkage.length, "item")} keep${data.shrinkage.length === 1 ? "s" : ""} coming up short`}
+                detail={(() => {
+                  const value = data.shrinkage.reduce((s, x) => s + (x.value ?? 0), 0);
+                  return `Short at two of the last three counts · ${plural(data.shrinkage.reduce((s, x) => s + x.unitsLost, 0), "piece")} gone in 90 days${value > 0 ? ` · ${formatPrice(value)}` : ""}`;
+                })()}
+                chips={chipsOf(data.shrinkage, (x) => <Chip key={x.variantId}>{x.name} −{num(x.unitsLost)}</Chip>)}
               />
             )}
             {data.fill && (

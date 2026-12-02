@@ -29,7 +29,7 @@ import { ApprovalSheet } from "./approval-sheet";
 import { BatchFillSheet } from "./batch-fill-sheet";
 import { BoughtSheet, type BoughtStart } from "./bought-sheet";
 import { ExpectedOrders } from "./expected-orders";
-import { ReorderSheet } from "./reorder-sheet";
+import { BuyPlanSheet } from "./buy-plan-sheet";
 import { CountedSheet } from "./counted-sheet";
 import { FilledSheet } from "./filled-sheet";
 import { GuidedCount } from "./guided-count";
@@ -239,13 +239,14 @@ export function StockHub() {
                   isLoading={today.isLoading}
                   isError={today.isError}
                   onRetry={() => today.refetch()}
+                  // buying needs no costing: the buy list works before go-live too
                   actions={live ? {
                     onFill: can("manufacturing.view") ? () => setSheet("batch-fill") : undefined,
                     onReorder: can("purchasing.receive") ? () => setSheet("reorder") : undefined,
                     onCount: can("inventory.adjust") ? () => { setCountFor(null); setSheet("guided-count"); } : undefined,
                     onApproval: setApprovalOf,
                     onRetryFill: can("manufacturing.approve") ? (id) => retryFill.mutate(id) : undefined,
-                  } : {}}
+                  } : { onReorder: can("purchasing.receive") ? () => setSheet("reorder") : undefined }}
                 />
               )}
               {!search.trim() && live && can("purchasing.view") && <ExpectedOrders canReceive={can("purchasing.receive")} canPay={can("finance.transact")} />}
@@ -264,8 +265,8 @@ export function StockHub() {
       ) : null}
 
       {data && sheet === "bought" && <BoughtSheet overview={data} purchases={purchases} canOwnerMoney={can("finance.sensitive")} canEditCatalog={can("catalog.manage")} canOrder={can("purchasing.manage")} start={boughtStart ?? undefined} onClose={() => { setSheet(null); setBoughtStart(null); }} />}
-      {sheet === "reorder" && today.data?.reorder && (
-        <ReorderSheet reorder={today.data.reorder} today={today.data.today} onRecord={(s) => { setBoughtStart(s); setSheet("bought"); }} onClose={() => setSheet(null)} />
+      {sheet === "reorder" && (
+        <BuyPlanSheet canEditSettings={can("inventory.adjust")} onRecord={(s) => { setBoughtStart(s); setSheet("bought"); }} onClose={() => setSheet(null)} />
       )}
       {data && sheet === "filled" && <FilledSheet overview={data} canFill={can("manufacturing.approve")} onClose={() => setSheet(null)} />}
       {data && sheet === "batch-fill" && today.data?.fill && <BatchFillSheet overview={data} fill={today.data.fill} canFill={can("manufacturing.approve")} onSingle={() => setSheet("filled")} onClose={() => setSheet(null)} />}

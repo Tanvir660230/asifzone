@@ -18,6 +18,7 @@ import { setItemSettings, type StockListItem } from "@/lib/api/stock-smart";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ItemThumb } from "./item-thumb";
+import { CountState, LotsSection, SizePlan } from "./item-extras";
 import { BOUGHT_POLICY_WORDS } from "./policy-sheet";
 import { num, spacedUnit, variantWords } from "./stock-shared";
 
@@ -95,6 +96,7 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
           <Figure label={attar ? "Can sell" : "Lasts"} value={attar ? (item.canSell === null ? "No limit" : num(item.canSell)) : item.daysLeft === null ? "—" : `${num(item.daysLeft)} days`} hint={!attar && item.usedPerDay ? `${num(item.usedPerDay)} a day` : undefined} />
           <Figure label="Average cost" value={showCost && item.avgCost !== null ? formatPrice(item.avgCost) : "—"} />
         </dl>
+        <CountState item={item} />
         {showCost && (item.unvaluedQty ?? 0) > 0 && (
           <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700" data-testid="stock-item-unvalued">
             {num(item.unvaluedQty!)} of these have no cost yet, so the stock value leaves them out. Receive them against a bill, or set their cost, to value them.
@@ -124,6 +126,9 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
             )}
           </div>
         )}
+
+        <LotsSection item={item} canAdjust={canAdjust} />
+        {item.group === "FINISHED" && <SizePlan item={item} />}
 
         <Link href={`/admin/inventory?variantId=${item.variantId}`} className="inline-block text-sm font-medium text-fg underline underline-offset-4" data-testid="stock-item-movements">Every stock movement</Link>
       </div>

@@ -46,6 +46,8 @@ export interface BuyPlanLine {
   qty: number;
   unitCost: number | null;
   reason: string;
+  /** The item's own settings (usual supplier, days to arrive / to cover) — the page can set the supplier from here. */
+  settings: { preferredSupplierId: string | null; leadTimeDays: number; coverDays: number; reorderPoint: number | null; safetyStock: number | null };
 }
 
 export interface BuyPlan {
@@ -148,6 +150,7 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
       supplier: supplierId ? { id: supplierId, name: supplierName.get(supplierId) ?? "Supplier" } : null,
       leadDays, leadLearned: learned !== null, perDay: round1(perDay), free: i.figures.freeToSell, owed: i.figures.owed, forOrders: i.figures.forOrders, daysLeft,
       suggested, qty: suggested, unitCost: viewer.canSeeCost ? (last.get(i.variantId)?.unitCost ?? null) : null, reason,
+      settings: { preferredSupplierId: i.settings.preferredSupplierId ?? null, leadTimeDays: i.settings.leadTimeDays, coverDays: i.settings.coverDays, reorderPoint: i.settings.reorderPoint ?? null, safetyStock: i.settings.safetyStock ?? null },
     });
   }
 
