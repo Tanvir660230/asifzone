@@ -318,3 +318,52 @@ describe("audit fixes (2026-12-02)", () => {
     await as("OWNER").cancel(created.body.id);
   });
 });
+
+describe("adding from the whole shop while counting (owner 2026-12-02: a jacket on the shelf wasn't on the cycle count)", () => {
+  it("finds a product not on the count by every word, marks the matching size, adds it, and hides books from a blind counter", async () => {
+    const jacket = await createStockedProduct({ stocks: [2, 1, 2], basePrice: 2500 });
+    await prisma.product.update({ where: { id: jacket.product.id }, data: { name: `Haven Full-Sleeve Light Ash ${RUN}` } });
+    const created = await as("OWNER").create({ kind: "CUSTOM", variantIds: [shirt], name: "Vitest add from shop" });
+    const sid = created.body.id as string;
+    const base = `/api/v1/finance/stock/count-sessions/${sid}/catalog`;
+    const owner = [`access_token=${signAccessToken({ adminId: ownerAdmin, role: "OWNER" })}`];
+
+    const found = await request(app).get(base).query({ q: `light ash full ${RUN} xl` }).set("Cookie", owner);
+    expect(found.status).toBe(200);
+    const p = found.body.products.find((x: { productId: string }) => x.productId === jacket.product.id);
+    expect(p).toMatchObject({ tracked: true });
+    expect(p.variants.map((v: { size: string; matches: boolean; onCount: boolean }) => [v.size, v.matches, v.onCount])).toEqual([["M", false, false], ["L", false, false], ["XL", true, false]]);
+    // "xl" is the XL only, never the XXL.
+    await prisma.productVariant.update({ where: { id: jacket.variants[1]!.id }, data: { size: "XXL" } });
+    const exact = await request(app).get(base).query({ q: `light ash ${RUN} xl` }).set("Cookie", owner);
+    expect(exact.body.products[0].variants.filter((v: { matches: boolean }) => v.matches).map((v: { size: string }) => v.size)).toEqual(["XL"]);
+    expect(p.variants[2].books).toBe(2);
+
+    // A blind counter (staff) sees no book figures.
+    const blind = await request(app).get(base).query({ q: `light ash ${RUN}` }).set("Cookie", [`access_token=${signAccessToken({ adminId: staffAdmin, role: "STAFF" })}`]);
+    expect(blind.body.products[0].variants.every((v: { books: number | null }) => v.books === null)).toBe(true);
+
+    // Whole product: every size; again: nothing new.
+    expect((await as("OWNER").add(sid, { productIds: [jacket.product.id] })).body).toMatchObject({ ok: true, added: 3 });
+    expect((await as("OWNER").add(sid, { productIds: [jacket.product.id] })).body).toMatchObject({ added: 0 });
+    const again = await request(app).get(base).query({ q: `light ash ${RUN}` }).set("Cookie", owner);
+    expect(again.body.products[0].variants.every((v: { onCount: boolean }) => v.onCount)).toBe(true);
+    await as("OWNER").cancel(sid);
+  });
+
+  it("lists an untracked product (so the counter knows why) but won't add it; an off-sale size with stock comes with its product", async () => {
+    const loose = await createStockedProduct({ stocks: [3] });
+    await prisma.product.update({ where: { id: loose.product.id }, data: { name: `Loose tee ${RUN}`, trackInventory: false } });
+    const hidden = await createStockedProduct({ stocks: [1, 4] });
+    await prisma.productVariant.update({ where: { id: hidden.variants[1]!.id }, data: { isActive: false } });
+    const sid = (await as("OWNER").create({ kind: "CUSTOM", variantIds: [shirt], name: "Vitest untracked" })).body.id as string;
+    const owner = [`access_token=${signAccessToken({ adminId: ownerAdmin, role: "OWNER" })}`];
+
+    const res = await request(app).get(`/api/v1/finance/stock/count-sessions/${sid}/catalog`).query({ q: `loose ${RUN}` }).set("Cookie", owner);
+    expect(res.body.products[0]).toMatchObject({ tracked: false });
+    expect((await as("OWNER").add(sid, { productIds: [loose.product.id] })).status).toBe(400);
+
+    expect((await as("OWNER").add(sid, { productIds: [hidden.product.id] })).body.added).toBe(2);
+    await as("OWNER").cancel(sid);
+  });
+});

@@ -31,6 +31,7 @@ import { unitOf } from "./hub-entry";
 import { imagesFor } from "./stock-images";
 import { assertDraft, countableWhere, expectedNow, lockDraft, readResult, seesExpected, type CountViewer } from "./count-session-shared";
 import { cycleSuggestions, repeatShortfalls } from "./cycle-count";
+import { countableSizeWhere } from "./count-catalog";
 
 export type { CountViewer } from "./count-session-shared";
 
@@ -49,14 +50,26 @@ function dateName(prefix: string, timeZone: string): string {
 
 const KIND_WORD: Record<CreateCountSessionInput["kind"], string> = { FULL: "Full count", CYCLE: "Cycle count", CUSTOM: "Count" };
 
-async function variantsFor(input: CreateCountSessionInput): Promise<string[]> {
+type ChosenItems = { variantIds?: string[]; productIds?: string[]; categoryIds?: string[] };
+
+async function variantsFor(input: CreateCountSessionInput | ({ kind: "CUSTOM" } & ChosenItems)): Promise<string[]> {
   if (input.kind === "FULL") {
-    const all = await prisma.productVariant.findMany({ where: { ...countableWhere, OR: [{ isActive: true }, { stock: { not: 0 } }] }, select: { id: true } });
+    const all = await prisma.productVariant.findMany({ where: { ...countableWhere, ...countableSizeWhere }, select: { id: true } });
     return all.map((v) => v.id);
   }
   if (input.kind === "CYCLE") return (await cycleSuggestions()).slice(0, CYCLE_DAILY_MAX).map((s) => s.variantId);
+  const chosen = input as ChosenItems;
+  // A single size is taken as picked (even off sale); a whole product or category brings every size on sale, and an
+  // off-sale size the books still hold (it may be on the shelf).
   const valid = await prisma.productVariant.findMany({
-    where: { ...countableWhere, OR: [{ id: { in: input.variantIds ?? [] } }, { productId: { in: input.productIds ?? [] }, isActive: true }] },
+    where: {
+      ...countableWhere,
+      OR: [
+        { id: { in: chosen.variantIds ?? [] } },
+        { productId: { in: chosen.productIds ?? [] }, ...countableSizeWhere },
+        { product: { categoryId: { in: chosen.categoryIds ?? [] }, deletedAt: null, trackInventory: true }, ...countableSizeWhere },
+      ],
+    },
     select: { id: true },
   });
   return valid.map((v) => v.id);
@@ -99,11 +112,13 @@ export async function correctCountSession(id: string, actor: Admin): Promise<{ i
 
 // ── Editing a draft ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Adds single variants, or whole products (every active size and colour). */
-export async function addCountLines(id: string, input: { variantIds?: string[]; productIds?: string[] }): Promise<void> {
+/** Adds single sizes, whole products or whole categories; says how many are new on the count. */
+export async function addCountLines(id: string, input: ChosenItems): Promise<{ added: number }> {
   await assertDraft(id);
   const variantIds = await variantsFor({ kind: "CUSTOM", ...input });
-  await prisma.stockCountSessionLine.createMany({ data: variantIds.map((variantId) => ({ sessionId: id, variantId })), skipDuplicates: true });
+  if (!variantIds.length) throw financeError(400, "COUNT_ITEM_NOT_TRACKED", "None of these is stock-tracked, so it can't be counted");
+  const { count } = await prisma.stockCountSessionLine.createMany({ data: variantIds.map((variantId) => ({ sessionId: id, variantId })), skipDuplicates: true });
+  return { added: count };
 }
 
 /** Takes an item off the sheet — only while nobody has counted it. */

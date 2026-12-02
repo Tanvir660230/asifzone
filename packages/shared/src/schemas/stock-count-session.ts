@@ -75,11 +75,52 @@ export const countLineUpdateSchema = z.object({
 });
 export type CountLineUpdateInput = z.input<typeof countLineUpdateSchema>;
 
-/** Add items to a draft: single variants, or whole products (every active size and colour). */
+/** Add items to a draft: single variants, whole products, or whole categories (every size on sale or in stock). */
 export const countSessionAddLinesSchema = z
-  .object({ variantIds: z.array(id).max(500).optional(), productIds: z.array(id).max(200).optional() })
-  .refine((v) => (v.variantIds?.length ?? 0) + (v.productIds?.length ?? 0) > 0, "Pick something to add");
+  .object({ variantIds: z.array(id).max(500).optional(), productIds: z.array(id).max(200).optional(), categoryIds: z.array(id).max(20).optional() })
+  .refine((v) => (v.variantIds?.length ?? 0) + (v.productIds?.length ?? 0) + (v.categoryIds?.length ?? 0) > 0, "Pick something to add");
 export type CountSessionAddLinesInput = z.input<typeof countSessionAddLinesSchema>;
+export interface CountSessionAddLinesResult {
+  /** Items newly on the count (ones already on it are not counted twice). */
+  added: number;
+}
+
+/** "Add to this count": the whole shop searched while counting (GET …/count-sessions/:id/catalog?q=). */
+export interface CountCatalogVariant {
+  variantId: string;
+  size: string;
+  color: string;
+  sku: string;
+  /** Off sale (a hidden size) — it can still be on the shelf and be counted. */
+  active: boolean;
+  onCount: boolean;
+  /** Every searched word is in this size's own words too ("black full xl" → the XL). */
+  matches: boolean;
+  /** What the books say is on the shelf; null on a blind count. */
+  books: number | null;
+}
+export interface CountCatalogProduct {
+  productId: string;
+  name: string;
+  categoryName: string | null;
+  imageUrl: string | null;
+  status: string;
+  /** Stock-tracked: only these can be counted. */
+  tracked: boolean;
+  fillToOrder: boolean;
+  variants: CountCatalogVariant[];
+}
+export interface CountCatalogCategory {
+  categoryId: string;
+  name: string;
+  products: number;
+  /** Sizes of the category not on this count yet. */
+  notOnCount: number;
+}
+export interface CountCatalogResult {
+  products: CountCatalogProduct[];
+  categories: CountCatalogCategory[];
+}
 export const countSessionUnknownItemSchema = z.object({ note: z.string().trim().min(3).max(300) });
 export const countSessionRenameSchema = z.object({ name: z.string().trim().min(1).max(80) });
 
