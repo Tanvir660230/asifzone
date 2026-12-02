@@ -158,7 +158,11 @@ export async function cancelCountSession(id: string): Promise<void> {
  * Applies taps in order, each once (by its id). A tap on an item not yet on the sheet adds it (scanning a sticker of
  * something outside the plan). A line's expected-at-count is taken at the tap, under the line's lock.
  */
-export async function applyCountOps(id: string, input: CountOpsInput, actor: { adminId: string }): Promise<{ applied: number; skipped: number }> {
+export async function applyCountOps(
+  id: string,
+  input: CountOpsInput,
+  actor: { adminId: string },
+): Promise<{ applied: number; skipped: number; lines: Array<{ variantId: string; good: number; damaged: number; counted: boolean }> }> {
   await draft(id);
   let applied = 0;
   let skipped = 0;
@@ -193,7 +197,12 @@ export async function applyCountOps(id: string, input: CountOpsInput, actor: { a
     else skipped += 1;
   }
   await prisma.stockCountSession.update({ where: { id }, data: { updatedAt: new Date() } });
-  return { applied, skipped };
+  // The touched lines as they stand now (others' taps included), so the phone shows the shared figure.
+  const touched = await prisma.stockCountSessionLine.findMany({
+    where: { sessionId: id, variantId: { in: [...new Set(input.ops.map((o) => o.variantId))] } },
+    select: { variantId: true, good: true, damaged: true, counted: true },
+  });
+  return { applied, skipped, lines: touched };
 }
 
 export async function updateCountLine(id: string, variantId: string, input: CountLineUpdateInput): Promise<void> {

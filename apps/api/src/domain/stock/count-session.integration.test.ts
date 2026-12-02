@@ -109,8 +109,8 @@ describe("count session", () => {
 
     // three +1, one −1, then the same tap resent (lost network) — applied once
     const same = op(cap, { delta: 1 }, `op-${RUN}-resent`);
-    expect((await staff.ops(id, [op(cap, { delta: 1 }), op(cap, { delta: 1 }), same, op(cap, { delta: -1 })])).body).toEqual({ applied: 4, skipped: 0 });
-    expect((await staff.ops(id, [same])).body).toEqual({ applied: 0, skipped: 1 });
+    expect((await staff.ops(id, [op(cap, { delta: 1 }), op(cap, { delta: 1 }), same, op(cap, { delta: -1 })])).body).toMatchObject({ applied: 4, skipped: 0, lines: [{ variantId: cap, good: 2, damaged: 0, counted: true }] });
+    expect((await staff.ops(id, [same])).body).toMatchObject({ applied: 0, skipped: 1, lines: [{ variantId: cap, good: 2 }] });
     // the owner adds 8 on the same item: they add up
     await as("OWNER").ops(id, [op(cap, { delta: 8 })]);
     // a typed number and a damaged piece on the other size
