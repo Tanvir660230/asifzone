@@ -81,7 +81,7 @@ export function CountScreen({ id }: { id: string }) {
     const words = query.trim().toLowerCase();
     return lines.filter((l) => {
       const f = ops.figures.get(l.variantId) ?? { good: l.good, damaged: l.damaged, counted: l.counted };
-      if (words && !`${l.productName} ${l.sku} ${l.size ?? ""} ${l.color ?? ""}`.toLowerCase().includes(words)) return false;
+      if (words && !words.split(/\s+/).every((w) => `${l.productName} ${l.sku} ${l.size ?? ""} ${l.color ?? ""}`.toLowerCase().includes(w))) return false;
       if (category && l.categoryName !== category) return false;
       if (closed || words) return true;
       if (tab === "todo") return !f.counted;
@@ -91,7 +91,15 @@ export function CountScreen({ id }: { id: string }) {
   }, [lines, ops.figures, query, tab, closed, category]);
   const categories = useMemo(() => [...new Set(lines.map((l) => l.categoryName).filter((c): c is string => Boolean(c)))].sort(), [lines]);
   // One by one goes through the items of the chosen category (or all), starting at the first not counted yet.
-  const focusLines = useMemo(() => lines.filter((l) => !category || l.categoryName === category), [lines, category]);
+  const focusLines = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return lines.filter((l) => {
+      if (category && l.categoryName !== category) return false;
+      // Every word must match somewhere (name, SKU, size, colour): "black full" finds the black full-sleeve sizes.
+      const text = `${l.productName} ${l.sku} ${l.size ?? ""} ${l.color ?? ""}`.toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }, [lines, category, query]);
   const focusProducts = useMemo(() => {
     const byProduct = new Map<string, CountSessionLineView[]>();
     for (const l of focusLines) byProduct.set(l.productId, [...(byProduct.get(l.productId) ?? []), l]);

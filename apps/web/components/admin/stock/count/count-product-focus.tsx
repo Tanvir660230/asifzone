@@ -87,8 +87,15 @@ export function CountProductFocus({
   const first = product.lines[0]!;
   const groups = sizeGroups(product.lines);
   const grouped = groups.length > 1;
-  const pileValue = pile[product.productId] ?? "";
-  const pileN = /^\d+$/.test(pileValue) ? Number(pileValue) : null;
+  // A pile is counted per colour when the product has colours (the black pile alone), else for the whole product.
+  const pileKey = (title: string | null) => `${product.productId}:${title ?? ""}`;
+  const pileOf = (title: string | null) => {
+    const v = pile[pileKey(title)] ?? "";
+    return { value: v, n: /^\d+$/.test(v) ? Number(v) : null };
+  };
+  const setPileOf = (title: string | null, v: string) => setPile((p) => ({ ...p, [pileKey(title)]: v.replace(/\D/g, "") }));
+  const sumOf = (ls: CountSessionLineView[]) => ls.reduce((s, l) => s + (figure(l).counted ? figure(l).good : 0), 0);
+  const wholePile = grouped ? null : pileOf(null).n;
   const more = otherSizes[product.productId] ?? 0;
 
   return createPortal(
@@ -135,29 +142,30 @@ export function CountProductFocus({
           </div>
         </div>
 
-        {/* A mixed pile: count it whole first, then the sizes must add up. */}
-        {product.lines.length > 1 && (
+        {/* A mixed pile: count it whole first, then the sizes must add up (per colour when it has colours). */}
+        {!grouped && product.lines.length > 1 && (
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-surface px-3.5 py-2.5 ring-1 ring-line-subtle">
             <label htmlFor={`pile-${product.productId}`} className="min-w-0 flex-1 text-sm text-fg">
               Whole pile
               <span className="block text-xs text-fg-muted">Optional — count all sizes together first</span>
             </label>
-            <input
-              id={`pile-${product.productId}`}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={pileValue}
-              onChange={(e) => setPile((p) => ({ ...p, [product.productId]: e.target.value.replace(/\D/g, "") }))}
-              placeholder="—"
-              className="ui-control h-11 w-20 text-center text-lg font-semibold tabular-nums"
-            />
+            <PileInput id={`pile-${product.productId}`} value={pileOf(null).value} onChange={(v) => setPileOf(null, v)} />
           </div>
         )}
 
         <div className="mt-3 space-y-3">
           {groups.map((g) => (
             <section key={g.title ?? "all"} className="overflow-hidden rounded-2xl bg-surface ring-1 ring-line-subtle">
-              {g.title && <h3 className="border-b border-line-subtle px-3.5 py-2 text-sm font-semibold text-fg">{g.title}</h3>}
+              {g.title && (
+                <div className="flex items-center gap-3 border-b border-line-subtle px-3.5 py-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-semibold text-fg">{g.title}</h3>
+                    <PileStatus sum={sumOf(g.lines)} pile={pileOf(g.title).n} />
+                  </div>
+                  <label className="sr-only" htmlFor={`pile-${pileKey(g.title)}`}>{g.title} pile</label>
+                  <PileInput id={`pile-${pileKey(g.title)}`} value={pileOf(g.title).value} onChange={(v) => setPileOf(g.title, v)} placeholder="Pile" />
+                </div>
+              )}
               <ul className="divide-y divide-line-subtle">
                 {g.lines.map((l) => (
                   <SizeRow key={l.variantId} line={l} label={sizeLabel(l, grouped)} f={figure(l)} seesExpected={seesExpected} onChange={onChange} onType={() => setTyping(l)} />
@@ -207,9 +215,9 @@ export function CountProductFocus({
           </span>
           <span className="tabular-nums">
             <span className="text-lg font-semibold text-fg">{stats.sum}</span>
-            {pileN !== null && (
-              <span className={cn("ml-1.5 font-medium", pileN === stats.sum ? "text-success-700" : "text-warning-700")}>
-                {pileN === stats.sum ? "= pile ✓" : `pile ${pileN} · ${pileN - stats.sum > 0 ? `${pileN - stats.sum} to place` : `${stats.sum - pileN} too many`}`}
+            {wholePile !== null && (
+              <span className={cn("ml-1.5 font-medium", wholePile === stats.sum ? "text-success-700" : "text-warning-700")}>
+                {wholePile === stats.sum ? "= pile ✓" : `pile ${wholePile} · ${wholePile - stats.sum > 0 ? `${wholePile - stats.sum} to place` : `${stats.sum - wholePile} too many`}`}
               </span>
             )}
           </span>
@@ -289,5 +297,29 @@ export function ModeToggle({ mode, onSwitch }: { mode: FocusMode; onSwitch: () =
         </button>
       ))}
     </div>
+  );
+}
+
+function PileInput({ id, value, onChange, placeholder = "—" }: { id: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <input
+      id={id}
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="ui-control h-11 w-20 shrink-0 text-center text-lg font-semibold tabular-nums"
+    />
+  );
+}
+
+/** One colour's sizes against its pile: matched, or how many are left to place / too many. */
+function PileStatus({ sum, pile }: { sum: number; pile: number | null }) {
+  if (pile === null) return <p className="text-xs tabular-nums text-fg-muted">{sum} counted</p>;
+  return (
+    <p className={cn("text-xs font-medium tabular-nums", pile === sum ? "text-success-700" : "text-warning-700")}>
+      {pile === sum ? `${sum} = pile ✓` : `${sum} of pile ${pile} · ${pile - sum > 0 ? `${pile - sum} to place` : `${sum - pile} too many`}`}
+    </p>
   );
 }
