@@ -10,6 +10,7 @@ import { variantWords, type LineFigures } from "./count-product-card";
 import { NumberPad } from "./number-pad";
 import type { CountField } from "./use-count-ops";
 import { useHoldRepeat } from "./use-hold-repeat";
+import { ModeToggle } from "./count-product-focus";
 
 /**
  * Count one by one: a whole screen for one item — its photo, the size in large type, one huge figure, big − / +, +5 / +10,
@@ -22,6 +23,7 @@ export function CountFocus({
   seesExpected,
   startAt,
   onChange,
+  onSwitchMode,
   onClose,
 }: {
   lines: CountSessionLineView[];
@@ -29,6 +31,7 @@ export function CountFocus({
   seesExpected: boolean;
   startAt: number;
   onChange: (variantId: string, field: CountField, change: { delta?: number; setTo?: number }) => void;
+  onSwitchMode: () => void;
   onClose: () => void;
 }) {
   const [at, setAt] = useState(Math.min(Math.max(startAt, 0), Math.max(lines.length - 1, 0)));
@@ -96,15 +99,16 @@ export function CountFocus({
         <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg">
           <X size={20} />
         </button>
-        <div className="min-w-0 flex-1">
-          <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]">
-            <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-smooth" style={{ width: `${lines.length ? (counted / lines.length) * 100 : 0}%` }} />
-          </div>
-        </div>
-        <span className="shrink-0 text-sm font-medium tabular-nums text-fg-muted">
+        <ModeToggle mode="size" onSwitch={onSwitchMode} />
+        <span className="ml-auto shrink-0 text-sm font-medium tabular-nums text-fg-muted">
           {at + 1} / {lines.length}
         </span>
       </header>
+      <div className="px-4">
+        <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]">
+          <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-smooth" style={{ width: `${lines.length ? (counted / lines.length) * 100 : 0}%` }} />
+        </div>
+      </div>
 
       <main
         className={cn(
@@ -197,7 +201,7 @@ export function CountFocus({
             <button type="button" onClick={() => (at === lines.length - 1 ? onClose() : go(1))} className="h-12 flex-1 rounded-full bg-fg text-base font-semibold text-surface active:scale-[0.98]">
               {at === lines.length - 1 ? "Done" : "Next item"}
             </button>
-            <button type="button" onClick={() => go(1)} disabled={at === lines.length - 1} aria-label="Next item" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+            <button type="button" onClick={() => go(1)} disabled={at === lines.length - 1} aria-label="Skip to the next item" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
               <ChevronRight size={22} />
             </button>
           </div>

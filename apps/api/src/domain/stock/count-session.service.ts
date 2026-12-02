@@ -122,9 +122,15 @@ async function draft(id: string) {
   return s;
 }
 
-export async function addCountLines(id: string, variantIds: string[]): Promise<void> {
+export async function addCountLines(id: string, input: { variantIds?: string[]; productIds?: string[] }): Promise<void> {
   await draft(id);
-  const valid = await prisma.productVariant.findMany({ where: { id: { in: variantIds }, ...countableWhere }, select: { id: true } });
+  const valid = await prisma.productVariant.findMany({
+    where: {
+      ...countableWhere,
+      OR: [{ id: { in: input.variantIds ?? [] } }, { productId: { in: input.productIds ?? [] }, isActive: true }],
+    },
+    select: { id: true },
+  });
   await prisma.stockCountSessionLine.createMany({ data: valid.map((v) => ({ sessionId: id, variantId: v.id })), skipDuplicates: true });
 }
 
@@ -280,6 +286,12 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
     s.correctsId ? prisma.stockCountSession.findUnique({ where: { id: s.correctsId }, select: { result: true } }) : Promise.resolve(null),
   ]);
   const names = new Map(admins.map((a) => [a.id, a.name]));
+  // Sizes of the products on this count that aren't on it (a cycle count may pick one size of a product).
+  const productIds = [...new Set(lines.map((l) => l.variant.productId))];
+  const siblings = productIds.length
+    ? await prisma.productVariant.groupBy({ by: ["productId"], where: { productId: { in: productIds }, isActive: true, ...countableWhere, id: { notIn: ids } }, _count: { _all: true } })
+    : [];
+  const otherSizes = Object.fromEntries(siblings.map((g) => [g.productId, g._count._all]));
   const prev = new Map(((previous?.result as unknown as { lines?: CountSessionResultLine[] } | null)?.lines ?? []).map((r) => [r.variantId, r.counted]));
   const finalResult = (s.result as unknown as { lines?: CountSessionResultLine[] } | null)?.lines ?? null;
   const linesView: CountSessionLineView[] = lines
@@ -321,6 +333,7 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
     canFinalize: can(viewer, "inventory.count_finalize"),
     unknownItems: ((Array.isArray(s.unknownItems) ? s.unknownItems : []) as Array<{ note: string; at: string; by: string | null }>).map((u) => ({ ...u, by: u.by ? (names.get(u.by) ?? null) : null })),
     linesView,
+    otherSizes,
     result: sees ? finalResult : null,
   };
 }

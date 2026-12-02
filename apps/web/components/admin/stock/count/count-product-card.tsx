@@ -30,6 +30,10 @@ interface Props {
   onChange: (variantId: string, field: CountField, change: { delta?: number; setTo?: number }) => void;
   onType: (line: CountSessionLineView) => void;
   onMore: (line: CountSessionLineView) => void;
+  /** Active sizes of this product not on the count yet. */
+  otherSizes?: number;
+  onRestToZero?: () => void;
+  onAddOtherSizes?: () => void;
 }
 
 /**
@@ -37,20 +41,44 @@ interface Props {
  * figure (tap the figure to type it). For the owner the books' figure sits under it, and a line far off asks for a second
  * look; a blind counter sees only what they counted.
  */
-export function CountProductCard({ productName, lines, figures, seesExpected, readOnly, highlight, needsReason, onChange, onType, onMore }: Props) {
+export function CountProductCard({ productName, lines, figures, seesExpected, readOnly, highlight, needsReason, onChange, onType, onMore, otherSizes = 0, onRestToZero, onAddOtherSizes }: Props) {
   const first = lines[0]!;
+  const fig = (l: CountSessionLineView) => figures.get(l.variantId) ?? { good: l.good, damaged: l.damaged, counted: l.counted };
+  const countedLines = lines.filter((l) => fig(l).counted);
+  const total = countedLines.reduce((s, l) => s + fig(l).good, 0);
+  const left = lines.length - countedLines.length;
   return (
     <section className="overflow-hidden rounded-2xl border border-line-subtle bg-surface" aria-label={productName}>
       <header className="flex items-center gap-3 px-3.5 pb-2 pt-3">
         <ItemThumb imageUrl={first.imageUrl} name={productName} unit={first.unit} size="md" className="shrink-0" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h3 className="truncate text-base font-semibold leading-tight text-fg">{productName}</h3>
           <p className="truncate text-xs text-fg-muted">
             {lines.length > 1 ? `${lines.length} sizes` : first.sku}
             {first.unit !== "pcs" && ` · in ${first.unit}`}
           </p>
         </div>
+        {lines.length > 1 && countedLines.length > 0 && (
+          <span className="shrink-0 text-right">
+            <span className="block text-lg font-semibold tabular-nums leading-none text-fg">{total}</span>
+            <span className="text-2xs text-fg-muted">total</span>
+          </span>
+        )}
       </header>
+      {!readOnly && (lines.length > 1 && left > 0 && countedLines.length > 0 || otherSizes > 0) && (
+        <div className="flex flex-wrap gap-1.5 px-3.5 pb-2">
+          {lines.length > 1 && left > 0 && countedLines.length > 0 && onRestToZero && (
+            <button type="button" onClick={onRestToZero} className="h-8 rounded-full bg-ink-900/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
+              Rest are 0 ({left})
+            </button>
+          )}
+          {otherSizes > 0 && onAddOtherSizes && (
+            <button type="button" onClick={onAddOtherSizes} className="h-8 rounded-full bg-ink-900/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
+              + {otherSizes} more {otherSizes === 1 ? "size" : "sizes"}
+            </button>
+          )}
+        </div>
+      )}
       <ul className="divide-y divide-line-subtle">
         {lines.map((l) => {
           const f = figures.get(l.variantId) ?? { good: l.good, damaged: l.damaged, counted: l.counted };

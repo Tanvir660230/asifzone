@@ -26,6 +26,7 @@ export function CountReview({
   pending,
   onClose,
   onNeedsReason,
+  onRestToZero,
   onFinal,
 }: {
   session: CountSessionView;
@@ -33,6 +34,7 @@ export function CountReview({
   pending: number;
   onClose: () => void;
   onNeedsReason: (variantIds: string[]) => void;
+  onRestToZero: (productId: string) => void;
   onFinal: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -45,6 +47,10 @@ export function CountReview({
   const differ = counted.filter((r) => r.diff !== null && r.diff !== 0).sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
   const shortNoReason = differ.filter((r) => (r.diff ?? 0) < 0 && !r.l.reason && r.f.damaged === 0);
   const fullMissing = session.kind === "FULL" && uncounted.length > 0;
+  // A product with some sizes counted and others not: the rest keep their old figure unless they are set to 0.
+  const partial = [...new Set(counted.map((r) => r.l.productId))]
+    .map((productId) => ({ productId, name: rows.find((r) => r.l.productId === productId)!.l.productName, left: uncounted.filter((r) => r.l.productId === productId).length }))
+    .filter((p) => p.left > 0);
   // What the differences are worth at the average cost (owner / costs viewers only).
   const lossValue = differ.reduce((s, r) => s + ((r.diff ?? 0) < 0 && r.l.unitCost !== null ? -(r.diff ?? 0) * r.l.unitCost : 0), 0);
   const gainValue = differ.reduce((s, r) => s + ((r.diff ?? 0) > 0 && r.l.unitCost !== null ? (r.diff ?? 0) * r.l.unitCost : 0), 0);
@@ -98,6 +104,23 @@ export function CountReview({
           <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">
             A full count has every item — {uncounted.length} not counted yet. Enter 0 for what isn&apos;t there.
           </p>
+        )}
+        {partial.length > 0 && (
+          <div className="space-y-2 rounded-xl bg-warning-50 px-3 py-2.5">
+            <p className="text-sm text-warning-700">Some sizes of these products aren&apos;t counted — they keep their old figure unless you set them to 0.</p>
+            <ul className="space-y-1.5">
+              {partial.map((p) => (
+                <li key={p.productId} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0 truncate text-fg">
+                    {p.name} · {p.left} not counted
+                  </span>
+                  <button type="button" onClick={() => onRestToZero(p.productId)} className="h-8 shrink-0 rounded-full bg-surface px-3 text-xs font-medium text-fg ring-1 ring-line-subtle active:scale-95">
+                    Set to 0
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {confirming && (
           <p className="rounded-xl bg-ink-900/[0.04] px-3 py-2 text-sm text-fg">

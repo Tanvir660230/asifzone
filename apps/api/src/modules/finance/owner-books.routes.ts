@@ -328,7 +328,7 @@ ownerBooksRouter.delete("/stock/count-sessions/:id/lines/:variantId", requirePer
   res.json({ ok: true });
 }));
 ownerBooksRouter.post("/stock/count-sessions/:id/lines", requirePermission("inventory.adjust"), validate(countSessionAddLinesSchema), asyncHandler(async (req, res) => {
-  await countSessions.addCountLines(id(req), req.body.variantIds);
+  await countSessions.addCountLines(id(req), req.body);
   res.json({ ok: true });
 }));
 ownerBooksRouter.post("/stock/count-sessions/:id/unknown-items", requirePermission("inventory.adjust"), validate(countSessionUnknownItemSchema), asyncHandler(async (req, res) => {

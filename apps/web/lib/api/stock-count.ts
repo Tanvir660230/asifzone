@@ -1,4 +1,4 @@
-import type { CountLineUpdateInput, CountOpsInput, CountSessionSummary, CountSessionView, CreateCountSessionInput, CycleSuggestion } from "@clothing-brand/shared";
+import type { CountLineUpdateInput, CountSessionAddLinesInput, CountOpsInput, CountSessionSummary, CountSessionView, CreateCountSessionInput, CycleSuggestion } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** Stock count sessions (apps/api domain/stock/count-session.service.ts). */
@@ -17,7 +17,7 @@ export const createCountSession = (input: CreateCountSessionInput) => apiFetch<{
 export const sendCountOps = (id: string, input: CountOpsInput) => apiFetch<{ applied: number; skipped: number; lines: Array<{ variantId: string; good: number; damaged: number; counted: boolean }> }>(`${BASE}/${id}/ops`, { method: "POST", body: input });
 export const updateCountLine = (id: string, variantId: string, input: CountLineUpdateInput) => apiFetch<{ ok: true }>(`${BASE}/${id}/lines/${variantId}`, { method: "PATCH", body: input });
 export const removeCountLine = (id: string, variantId: string) => apiFetch<{ ok: true }>(`${BASE}/${id}/lines/${variantId}`, { method: "DELETE" });
-export const addCountLines = (id: string, variantIds: string[]) => apiFetch<{ ok: true }>(`${BASE}/${id}/lines`, { method: "POST", body: { variantIds } });
+export const addCountLines = (id: string, input: CountSessionAddLinesInput) => apiFetch<{ ok: true }>(`${BASE}/${id}/lines`, { method: "POST", body: input });
 export const addUnknownItem = (id: string, note: string) => apiFetch<{ ok: true }>(`${BASE}/${id}/unknown-items`, { method: "POST", body: { note } });
 export const renameCountSession = (id: string, name: string) => apiFetch<{ ok: true }>(`${BASE}/${id}`, { method: "PATCH", body: { name } });
 export const cancelCountSession = (id: string) => apiFetch<{ ok: true }>(`${BASE}/${id}/cancel`, { method: "POST" });

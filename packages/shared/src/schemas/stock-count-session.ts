@@ -75,7 +75,11 @@ export const countLineUpdateSchema = z.object({
 });
 export type CountLineUpdateInput = z.input<typeof countLineUpdateSchema>;
 
-export const countSessionAddLinesSchema = z.object({ variantIds: z.array(id).min(1).max(500) });
+/** Add items to a draft: single variants, or whole products (every active size and colour). */
+export const countSessionAddLinesSchema = z
+  .object({ variantIds: z.array(id).max(500).optional(), productIds: z.array(id).max(200).optional() })
+  .refine((v) => (v.variantIds?.length ?? 0) + (v.productIds?.length ?? 0) > 0, "Pick something to add");
+export type CountSessionAddLinesInput = z.input<typeof countSessionAddLinesSchema>;
 export const countSessionUnknownItemSchema = z.object({ note: z.string().trim().min(3).max(300) });
 export const countSessionRenameSchema = z.object({ name: z.string().trim().min(1).max(80) });
 
@@ -148,6 +152,8 @@ export interface CountSessionView extends CountSessionSummary {
   canFinalize: boolean;
   unknownItems: Array<{ note: string; at: string; by: string | null }>;
   linesView: CountSessionLineView[];
+  /** Per product on the count: how many of its active sizes / colours are not on it yet (only products missing some). */
+  otherSizes: Record<string, number>;
   result: CountSessionResultLine[] | null;
 }
 

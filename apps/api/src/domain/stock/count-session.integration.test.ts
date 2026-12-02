@@ -42,6 +42,7 @@ function as(role: "OWNER" | "STAFF") {
     correct: (id: string) => auth(request(app).post(`${base}/${id}/correct`)),
     cancel: (id: string) => auth(request(app).post(`${base}/${id}/cancel`)),
     unknown: (id: string, note: string) => auth(request(app).post(`${base}/${id}/unknown-items`)).send({ note }),
+    add: (id: string, body: object) => auth(request(app).post(`${base}/${id}/lines`)).send(body),
   };
 }
 const stock = async (id: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { id } })).stock;
@@ -213,6 +214,21 @@ describe("count session", () => {
     const id = (await owner.create({ kind: "CUSTOM", variantIds: [cap], name: `Vitest refuse ${RUN}` })).body.id as string;
     expect((await owner.ops(id, [{ id: `op-${RUN}-bad`, variantId: cap }])).status).toBe(400);
     expect((await owner.ops(id, [op("not-a-variant", { delta: 1 })])).status).toBe(400);
+    await owner.cancel(id);
+  });
+});
+
+describe("product-wise", () => {
+  it("shows how many sizes of a product are missing from the count and adds them all at once", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [cap], name: `Vitest one size ${RUN}` })).body.id as string;
+    const before = await owner.get(id);
+    expect(before.body.otherSizes).toEqual({ [capProduct]: 1 });
+    expect((await owner.add(id, { productIds: [capProduct] })).status).toBe(200);
+    const after = await owner.get(id);
+    expect(after.body.linesView.map((l: { variantId: string }) => l.variantId).sort()).toEqual([cap, capL].sort());
+    expect(after.body.otherSizes).toEqual({});
+    expect((await owner.add(id, {})).status).toBe(400);
     await owner.cancel(id);
   });
 });

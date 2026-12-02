@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleHelp, CloudOff, Layers3, Loader2, Minus, PackagePlus, RotateCcw, ScanLine, Search } from "lucide-react";
+import { Boxes, CircleHelp, CloudOff, Layers3, Loader2, Minus, PackagePlus, RotateCcw, ScanLine, Search } from "lucide-react";
 import { COUNT_SESSION_KIND_LABELS, type CountSessionLineView } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -22,6 +22,7 @@ import { CountProductCard, variantWords } from "./count-product-card";
 import { LineSheet, TypeSheet } from "./count-line-sheet";
 import { CountReview } from "./count-review";
 import { CountFocus } from "./count-focus";
+import { CountProductFocus, type FocusMode } from "./count-product-focus";
 import { beep } from "./beep";
 import { useCountOps } from "./use-count-ops";
 
@@ -53,7 +54,8 @@ export function CountScreen({ id }: { id: string }) {
   const [reviewing, setReviewing] = useState(false);
   const [unknownOpen, setUnknownOpen] = useState(false);
   const [needsReason, setNeedsReason] = useState<Set<string>>(new Set());
-  const [focusAt, setFocusAt] = useState<number | null>(null);
+  const [focus, setFocus] = useState<{ mode: FocusMode; at: number } | null>(null);
+  const [unknownPrefill, setUnknownPrefill] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [lastScanned, setLastScanned] = useState<CountSessionLineView | null>(null);
 
@@ -90,10 +92,27 @@ export function CountScreen({ id }: { id: string }) {
   const categories = useMemo(() => [...new Set(lines.map((l) => l.categoryName).filter((c): c is string => Boolean(c)))].sort(), [lines]);
   // One by one goes through the items of the chosen category (or all), starting at the first not counted yet.
   const focusLines = useMemo(() => lines.filter((l) => !category || l.categoryName === category), [lines, category]);
-  const openFocus = () => {
-    const first = focusLines.findIndex((l) => !(ops.figures.get(l.variantId) ?? l).counted);
-    setFocusAt(first === -1 ? 0 : first);
+  const focusProducts = useMemo(() => {
+    const byProduct = new Map<string, CountSessionLineView[]>();
+    for (const l of focusLines) byProduct.set(l.productId, [...(byProduct.get(l.productId) ?? []), l]);
+    return [...byProduct.entries()].map(([productId, ls]) => ({ productId, lines: ls }));
+  }, [focusLines]);
+  const isCounted = (l: CountSessionLineView) => (ops.figures.get(l.variantId) ?? l).counted;
+  // Each mode opens at the first thing not counted yet.
+  const openFocus = (mode: FocusMode) => {
+    const at = mode === "size" ? focusLines.findIndex((l) => !isCounted(l)) : focusProducts.findIndex((p) => p.lines.some((l) => !isCounted(l)));
+    setFocus({ mode, at: at === -1 ? 0 : at });
   };
+  const addOtherSizes = async (productId: string) => {
+    try {
+      await countApi.addCountLines(id, { productIds: [productId] });
+      await refresh();
+      toast.success("All sizes are on the count now");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't add the sizes"));
+    }
+  };
+  const restToZero = (ls: CountSessionLineView[]) => ls.filter((l) => !isCounted(l)).forEach((l) => ops.push(l.variantId, "good", { setTo: 0 }));
   const groups = useMemo(() => {
     const byProduct = new Map<string, CountSessionLineView[]>();
     for (const l of visible) byProduct.set(l.productId, [...(byProduct.get(l.productId) ?? []), l]);
@@ -126,7 +145,7 @@ export function CountScreen({ id }: { id: string }) {
         setFeedback({ tone: "error", text: `No item with code ${raw}` });
         return;
       }
-      await countApi.addCountLines(id, [item.variantId]);
+      await countApi.addCountLines(id, { variantIds: [item.variantId] });
       ops.push(item.variantId, "good", { delta: 1 });
       await refresh();
       setFeedback({ tone: "ok", text: `Added ${item.name} to this count · 1` });
@@ -205,9 +224,14 @@ export function CountScreen({ id }: { id: string }) {
                 ))}
               </div>
             )}
-            <Button variant="outline" className="w-full" onClick={openFocus} disabled={focusLines.length === 0}>
-              <Layers3 size={17} aria-hidden="true" /> Count one by one
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => openFocus("size")} disabled={focusLines.length === 0}>
+                <Layers3 size={17} aria-hidden="true" /> By size
+              </Button>
+              <Button variant="outline" onClick={() => openFocus("product")} disabled={focusLines.length === 0}>
+                <Boxes size={17} aria-hidden="true" /> By product
+              </Button>
+            </div>
           </div>
         )}
       </div>
@@ -245,6 +269,9 @@ export function CountScreen({ id }: { id: string }) {
               }}
               onType={setTyping}
               onMore={setMore}
+              otherSizes={s.otherSizes[productId] ?? 0}
+              onRestToZero={() => restToZero(lines.filter((l) => l.productId === productId))}
+              onAddOtherSizes={() => void addOtherSizes(productId)}
             />
           ))
         )}
@@ -347,13 +374,14 @@ export function CountScreen({ id }: { id: string }) {
           }
         }}
       />
-      <UnknownItemSheet open={unknownOpen} onClose={() => setUnknownOpen(false)} onSave={async (note) => { await countApi.addUnknownItem(id, note); setUnknownOpen(false); void refresh(); toast.success("Noted with this count"); }} />
+      <UnknownItemSheet open={unknownOpen} prefill={unknownPrefill} onClose={() => { setUnknownOpen(false); setUnknownPrefill(""); }} onSave={async (note) => { await countApi.addUnknownItem(id, note); setUnknownOpen(false); void refresh(); toast.success("Noted with this count"); }} />
       {reviewing && (
         <CountReview
           session={s}
           figures={ops.figures}
           pending={ops.pending}
           onClose={() => setReviewing(false)}
+          onRestToZero={(productId) => restToZero(lines.filter((l) => l.productId === productId))}
           onNeedsReason={(ids) => {
             setNeedsReason(new Set(ids));
             setReviewing(false);
@@ -366,14 +394,32 @@ export function CountScreen({ id }: { id: string }) {
           }}
         />
       )}
-      {focusAt !== null && (
+      {focus?.mode === "size" && (
         <CountFocus
           lines={focusLines}
           figures={ops.figures}
           seesExpected={s.seesExpected}
-          startAt={focusAt}
+          startAt={focus.at}
           onChange={(variantId, field, change) => ops.push(variantId, field, change)}
-          onClose={() => setFocusAt(null)}
+          onSwitchMode={() => openFocus("product")}
+          onClose={() => setFocus(null)}
+        />
+      )}
+      {focus?.mode === "product" && (
+        <CountProductFocus
+          products={focusProducts}
+          figures={ops.figures}
+          seesExpected={s.seesExpected}
+          startAt={focus.at}
+          otherSizes={s.otherSizes}
+          onChange={(variantId, field, change) => ops.push(variantId, field, change)}
+          onAddOtherSizes={addOtherSizes}
+          onUnknownSize={(name) => {
+            setUnknownPrefill(`${name} — size `);
+            setUnknownOpen(true);
+          }}
+          onSwitchMode={() => openFocus("size")}
+          onClose={() => setFocus(null)}
         />
       )}
       {scanning && (
@@ -420,8 +466,11 @@ function FinalSummary({ result, onCorrect }: { result: NonNullable<Awaited<Retur
   );
 }
 
-function UnknownItemSheet({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (note: string) => Promise<void> }) {
+function UnknownItemSheet({ open, prefill, onClose, onSave }: { open: boolean; prefill: string; onClose: () => void; onSave: (note: string) => Promise<void> }) {
   const [note, setNote] = useState("");
+  useEffect(() => {
+    if (open) setNote(prefill);
+  }, [open, prefill]);
   const [saving, setSaving] = useState(false);
   if (!open) return null;
   return (
