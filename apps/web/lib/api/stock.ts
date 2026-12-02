@@ -138,7 +138,17 @@ export const stockKeys = {
   expected: () => ["stock-hub", "expected"] as const,
   trace: (variantId: string) => ["stock-hub", "trace", variantId] as const,
   stocking: (productId: string) => ["stock-hub", "stocking", productId] as const,
+  health: () => ["stock-hub", "health"] as const,
 };
+
+/** Stock data health (apps/api domain/stock/data-health.service.ts). */
+export interface StockDataHealth {
+  checkedAt: string;
+  ok: boolean;
+  historyGaps: Array<{ variantId: string; sku: string; name: string; stock: number; history: number; missing: number; madeOn: string; fixable: boolean; why: string | null }>;
+  costGaps: Array<{ variantId: string; sku: string; name: string; stock: number; position: number }>;
+  unvalued: { pieces: number; items: number };
+}
 
 export const getStockOverview = () => apiFetch<StockOverview>(BASE);
 export const listStockPurchases = (limit = 20) => apiFetch<{ purchases: StockPurchase[] }>(`${BASE}/purchases?limit=${limit}`);
@@ -386,3 +396,6 @@ export const getMaterialUsage = (month: string) => apiFetch<{ month: string; fro
 /** docs/MATERIALS_PURCHASING.md §5: material broken outside a fill. */
 export const recordStockWaste = (body: { variantId: string; quantity: number; note: string }, idempotencyKey: string) =>
   apiFetch<{ replayed: boolean; movementId: string; value: number | null }>(`${BASE}/waste`, { method: "POST", body, idempotencyKey });
+export const getStockHealth = () => apiFetch<StockDataHealth>(`${BASE}/health`);
+/** Owner only: writes the missing opening lines into the history (stock and the books unchanged). */
+export const fixStockHistory = (variantIds: string[]) => apiFetch<{ fixed: number }>(`${BASE}/health/fix-history`, { method: "POST", body: { variantIds } });

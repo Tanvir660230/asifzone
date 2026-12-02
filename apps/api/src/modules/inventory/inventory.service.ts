@@ -528,6 +528,16 @@ export async function recordDocumentMovements(tx: Tx, items: DocumentMovementInp
 // --- catalog-driven movements -------------------------------------------------------------------
 
 /** Opening stock for a variant just created with stock 0 (product editor → RESTOCK, CSV import → IMPORT). */
+/**
+ * Stock data health (domain/stock/data-health.service.ts): writes the opening line a size's history is missing — units that
+ * were set on the product before every change went through the history. History only: stock is NOT changed (it already
+ * holds these units) and no valuation is written (the line is dated when the size was made, before costing started).
+ */
+export async function recordMissingOpening(tx: Tx, variantId: string, units: number, opts: { adminId: string; note: string; at: Date }) {
+  if (units <= 0) return;
+  await tx.stockMovement.create({ data: { variantId, change: units, reason: "IMPORT", adminId: opts.adminId, note: opts.note, sourceType: "DATA_HEALTH", createdAt: opts.at } });
+}
+
 export async function recordInitialStock(tx: Tx, variantId: string, quantity: number, reason: "RESTOCK" | "IMPORT", actor: Actor = {}) {
   if (quantity <= 0) return;
   await applyDelta(tx, variantId, quantity, false);

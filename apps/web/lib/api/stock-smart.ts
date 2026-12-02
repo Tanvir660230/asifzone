@@ -10,6 +10,7 @@ const BASE = "/api/v1/finance/stock";
 
 /** EMPTY: none left and no recent use or orders — a size not stocked any more, not an emergency. */
 export type StockStatus = "NEEDS_FILL" | "OUT" | "LOW" | "OK" | "EMPTY";
+export type StockSort = "urgency" | "days_asc" | "value_desc" | "pace_desc" | "stock_asc" | "name_asc";
 
 export interface ItemSettings {
   preferredSupplierId: string | null;
@@ -33,6 +34,10 @@ export interface StockListItem extends StockItem {
   settings: ItemSettings;
   /** On the shelf = free to sell + kept for orders; owed = sold past the shelf. Never negative. */
   figures: { onShelf: number; forOrders: number; freeToSell: number; owed: number };
+  /** The last day it was counted; null = never. */
+  lastCountedOn: string | null;
+  /** In a count that isn't final yet: what was counted so far. */
+  counting: { sessionId: string; name: string; good: number } | null;
   /** The size's picture, else the product's first; null when it has none. */
   imageUrl: string | null;
 }
@@ -40,6 +45,8 @@ export interface StockListItem extends StockItem {
 export interface StockListQuery {
   status?: StockStatus;
   group?: StockGroupKey;
+  sort?: StockSort;
+  idle?: boolean;
   q?: string;
   cursor?: string;
   limit?: number;
@@ -48,6 +55,7 @@ export interface StockListQuery {
 export interface StockListPage {
   items: StockListItem[];
   counts: Record<StockStatus | "ALL", number>;
+  idleCount?: number;
   nextCursor: string | null;
 }
 
@@ -69,6 +77,12 @@ export interface StockToday {
   } | null;
   count: { due: Array<{ variantId: string; sku: string; name: string; unit: string }>; minutes: number } | null;
   approvals: Array<{ id: string; variantId: string; name: string; difference: number; reason: string; value: number | null; requestedBy: string | null; countedOn: string }>;
+  /** Counts still open (not final). */
+  openCounts: Array<{ id: string; name: string; lines: number; counted: number; updatedAt: string }>;
+  /** Pieces on the shelf whose lot expires within 30 days (or already has). */
+  expiring: Array<{ variantId: string; name: string; expiresOn: string; left: number; daysLeft: number }>;
+  /** Sizes short at two of their last three counts. */
+  shrinkage: Array<{ variantId: string; name: string; shortCounts: number; unitsLost: number; value: number | null }>;
   /** The last count marked "this is everything I have". */
   lastFullCount: { date: string; items: number; by: string | null } | null;
 }
@@ -107,7 +121,18 @@ const qs = (q: Record<string, string | number | undefined>) => {
 };
 
 export const getStockToday = () => apiFetch<StockToday>(`${BASE}/today`);
-export const listStockItems = (q: StockListQuery) => apiFetch<StockListPage>(`${BASE}/items${qs({ ...q })}`);
+export const listStockItems = (q: StockListQuery) =>
+  apiFetch<StockListPage>(
+    `${BASE}/items${qs({
+      status: q.status,
+      group: q.group,
+      sort: q.sort && q.sort !== "urgency" ? q.sort : undefined,
+      idle: q.idle ? "1" : undefined,
+      q: q.q,
+      cursor: q.cursor,
+      limit: q.limit,
+    })}`,
+  );
 export const setItemSettings = (variantId: string, body: ItemSettings) => apiFetch<ItemSettings>(`${BASE}/items/${variantId}/settings`, { method: "PUT", body });
 export const listStockApprovals = (status: StockApproval["status"] = "PENDING") => apiFetch<{ approvals: StockApproval[] }>(`${BASE}/approvals${qs({ status })}`);
 export const decideStockApproval = (id: string, body: { decision: "APPROVE" | "REJECT"; note?: string | null }) =>

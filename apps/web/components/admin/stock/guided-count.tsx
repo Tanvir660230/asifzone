@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDiscardGuard } from "@/components/ui/discard-guard";
 import { Input } from "@/components/ui/input";
@@ -138,19 +138,58 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
               <p className="mt-1 text-sm text-fg-muted">The books say {num(step.expectedOnShelf)}{unit(step)}{step.reserved > 0 ? `, ${num(step.reserved)} of them packed for orders` : ""}.</p>
             </div>
             <label htmlFor="guided-qty" className="sr-only">How many are on the shelf</label>
-            <Input
-              id="guided-qty"
-              key={step.variantId}
-              autoFocus
-              inputMode="numeric"
-              enterKeyHint="next"
-              className="!h-16 text-center !text-4xl font-semibold tabular-nums"
-              value={counted[step.variantId] ?? ""}
-              onChange={(e) => setCounted((c) => ({ ...c, [step.variantId]: e.target.value.replace(/\D/g, "") }))}
-              onKeyDown={(e) => { if (e.key === "Enter" && !needsReason(step) && !belowOrders(step)) { e.preventDefault(); setAt((a) => a + 1); } }}
-              placeholder="0"
-              data-testid="guided-qty"
-            />
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                aria-label="Decrease count"
+                className="!h-14 w-14 shrink-0 px-0"
+                onClick={() => {
+                  const cur = /^\d+$/.test(value(step)) ? Number(value(step)) : step.expectedOnShelf;
+                  setCounted((c) => ({ ...c, [step.variantId]: String(Math.max(0, cur - 1)) }));
+                }}
+              >
+                <Minus className="h-5 w-5" aria-hidden="true" />
+              </Button>
+              <Input
+                id="guided-qty"
+                key={step.variantId}
+                autoFocus
+                inputMode="numeric"
+                enterKeyHint="next"
+                className="!h-16 flex-1 text-center !text-4xl font-semibold tabular-nums"
+                value={counted[step.variantId] ?? ""}
+                onChange={(e) => setCounted((c) => ({ ...c, [step.variantId]: e.target.value.replace(/\D/g, "") }))}
+                onKeyDown={(e) => { if (e.key === "Enter" && !needsReason(step) && !belowOrders(step)) { e.preventDefault(); setAt((a) => a + 1); } }}
+                placeholder="0"
+                data-testid="guided-qty"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                aria-label="Increase count"
+                className="!h-14 w-14 shrink-0 px-0"
+                onClick={() => {
+                  const cur = /^\d+$/.test(value(step)) ? Number(value(step)) : step.expectedOnShelf;
+                  setCounted((c) => ({ ...c, [step.variantId]: String(cur + 1) }));
+                }}
+              >
+                <Plus className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            </div>
+            {value(step) !== String(step.expectedOnShelf) && (
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setCounted((c) => ({ ...c, [step.variantId]: String(step.expectedOnShelf) }))}
+                  data-testid="guided-confirm-match"
+                >
+                  <Check className="h-4 w-4 text-success-600" aria-hidden="true" /> Matches books ({num(step.expectedOnShelf)}{unit(step)})
+                </Button>
+              </div>
+            )}
             {belowOrders(step) && <p className="text-sm text-danger-700" role="alert">{num(step.reserved)} are packed for orders — check those parcels first.</p>}
             {/^\d+$/.test(value(step)) && diff(step) !== 0 && !belowOrders(step) && (
               <div className="space-y-2">

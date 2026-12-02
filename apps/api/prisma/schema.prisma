@@ -821,6 +821,9 @@ model ProductVariant {
   packingRules              PackingRule[]              @relation("PackingRuleMaterial")
   countSessionLines         StockCountSessionLine[]
 
+  /// Expiry lots (StockLot).
+  lots StockLot[]
+
   @@unique([productId, size, color])
   @@index([imageId])
   @@index([barcode])
@@ -2242,6 +2245,23 @@ model OrderItem {
   @@index([orderId])
   @@index([flashSaleItemId])
   @@index([costMovementId])
+}
+
+/// A lot of stock with its expiry date (stock page phase 6): food, attar oil — anything that goes off. What is left of each
+/// lot is worked out from the stock, assuming the earliest-expiring was sold first (FEFO); nothing here moves stock.
+model StockLot {
+  id          String         @id @default(cuid())
+  variantId   String
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity    Int
+  expiresOn   DateTime       @db.Date
+  receivedOn  DateTime       @db.Date
+  note        String?
+  createdById String?
+  createdAt   DateTime       @default(now())
+
+  @@index([variantId])
+  @@index([expiresOn])
 }
 
 model StockMovement {

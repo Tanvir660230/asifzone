@@ -11,7 +11,7 @@
  * browser), sorted by urgency then SKU, and paged by an opaque cursor; the status counts honour the search and group but
  * not the status, so the filter chips always show what each holds.
  */
-import { addDays, sellable, stockItemsQuerySchema, type StockItemsQuery, type StockStatus } from "@clothing-brand/shared";
+import { addDays, sellable, stockItemsQuerySchema, type StockItemsQuery, type StockSort, type StockStatus } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { businessToday, getFinanceContext } from "../finance/finance-context";
 import { financeError } from "../finance/finance-values";
@@ -56,6 +56,10 @@ export interface StockListItem extends StockHubItem {
   reorder: { suggested: number; orderBy: string } | null;
   settings: ItemSettings;
   figures: StockFigures;
+  /** The last day it was counted (a recorded count, or a count session made final); null = never. */
+  lastCountedOn: string | null;
+  /** In a count that isn't final yet: what was counted so far, so the page can show it beside the books. */
+  counting: { sessionId: string; name: string; good: number } | null;
   /** The size's picture, else the product's first (stock-images.ts); null when it has none. */
   imageUrl: string | null;
 }
@@ -171,15 +175,16 @@ const memo = new Map<string, { version: string; at: number; value: Promise<AllSt
 async function versionOf(): Promise<string> {
   // stock and orders move the figures; products and variants (selling rule, fill to order, new sizes), recipes and
   // settings change what they mean
-  const [moved, orders, settings, products, variants, recipes] = await Promise.all([
+  const [moved, orders, settings, products, variants, recipes, countLines] = await Promise.all([
     prisma.stockMovement.aggregate({ _max: { createdAt: true }, _count: { _all: true } }),
     prisma.order.aggregate({ _max: { updatedAt: true } }),
     prisma.stockItemSetting.aggregate({ _max: { updatedAt: true } }),
     prisma.product.aggregate({ _max: { updatedAt: true } }),
     prisma.productVariant.aggregate({ _max: { updatedAt: true } }),
     prisma.billOfMaterials.aggregate({ _max: { updatedAt: true } }),
+    prisma.stockCountSessionLine.aggregate({ _max: { updatedAt: true }, _count: { _all: true } }),
   ]);
-  return [moved._max.createdAt, moved._count._all, orders._max.updatedAt, settings._max.updatedAt, products._max.updatedAt, variants._max.updatedAt, recipes._max.updatedAt]
+  return [moved._max.createdAt, moved._count._all, orders._max.updatedAt, settings._max.updatedAt, products._max.updatedAt, variants._max.updatedAt, recipes._max.updatedAt, countLines._max.updatedAt, countLines._count._all]
     .map((x) => (x instanceof Date ? x.getTime() : x))
     .join("|");
 }
@@ -200,7 +205,21 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
   const [hub, recipes, { business }] = await Promise.all([stockHub(viewer), recipesByVariant(), getFinanceContext()]);
   const today = businessToday(business);
   const flat = hub.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.key })));
-  const [settings, images] = await Promise.all([getItemSettings(flat.map((i) => i.variantId)), imagesFor(flat.map((i) => i.variantId))]);
+  const ids = flat.map((i) => i.variantId);
+  const [settings, images, counts, open] = await Promise.all([
+    getItemSettings(ids),
+    imagesFor(ids),
+    prisma.stockCount.groupBy({ by: ["variantId"], where: { variantId: { in: ids } }, _max: { countDate: true } }),
+    // a count still open (draft): what has been counted so far, so the page shows it beside the books
+    prisma.stockCountSessionLine.findMany({
+      where: { variantId: { in: ids }, counted: true, session: { status: { in: ["DRAFT", "FINALIZING"] } } },
+      select: { variantId: true, good: true, session: { select: { id: true, name: true } } },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+  const lastCounted = new Map(counts.map((c) => [c.variantId, c._max.countDate ? c._max.countDate.toISOString().slice(0, 10) : null]));
+  const counting = new Map<string, { sessionId: string; name: string; good: number }>();
+  for (const l of open) if (!counting.has(l.variantId)) counting.set(l.variantId, { sessionId: l.session.id, name: l.session.name, good: l.good });
   const byId = new Map(flat.map((i) => [i.variantId, i]));
   const materialStock = new Map(flat.filter((i) => i.group === "MATERIAL").map((i) => [i.variantId, i.stock]));
   // what owed bottles will take from each material when they are filled
@@ -220,6 +239,8 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
       label: itemLabel(i, i.group),
       status: belowReorderPoint(classify(own), available, s.reorderPoint),
       figures: stockFigures(i),
+      lastCountedOn: lastCounted.get(i.variantId) ?? null,
+      counting: counting.get(i.variantId) ?? null,
       canSell: canSellOf(i),
       limitedBy: limit ? { variantId: limit, name: byId.get(limit)?.productName ?? "" } : null,
       // owed to customers with no recent use to go by: at least what is owed, today
@@ -234,6 +255,52 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
     return x < y ? -1 : x > y ? 1 : 0;
   });
   return { items, today, hub, claimed };
+}
+
+/** Bought/finished stock sitting on the shelf with zero usage in the last 30 days and no unshipped order demand. */
+export function isIdleStock(i: Pick<StockListItem, "group" | "stock" | "usedPerDay" | "reserved">): boolean {
+  return i.group !== "FILL_TO_ORDER" && i.stock > 0 && (i.usedPerDay ?? 0) <= 0 && i.reserved === 0;
+}
+
+/** Deterministic comparator for server-side sorting across cursor pages. */
+export function compareStockItems(
+  a: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "value" | "usedPerDay" | "stock">,
+  b: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "value" | "usedPerDay" | "stock">,
+  sort: StockSort,
+  canSeeCost: boolean,
+): number {
+  const tie = () => {
+    const x = rankOf({ status: a.status, owed: a.policy?.owed ?? 0, daysLeft: a.daysLeft, name: a.name, sku: a.sku });
+    const y = rankOf({ status: b.status, owed: b.policy?.owed ?? 0, daysLeft: b.daysLeft, name: b.name, sku: b.sku });
+    return x < y ? -1 : x > y ? 1 : 0;
+  };
+  if (sort === "urgency") return tie();
+  if (sort === "days_asc") {
+    const da = a.daysLeft ?? Number.POSITIVE_INFINITY;
+    const db = b.daysLeft ?? Number.POSITIVE_INFINITY;
+    return da !== db ? da - db : tie();
+  }
+  if (sort === "value_desc") {
+    if (!canSeeCost) return tie();
+    const va = a.value ?? -1;
+    const vb = b.value ?? -1;
+    return vb !== va ? vb - va : tie();
+  }
+  if (sort === "pace_desc") {
+    const pa = a.usedPerDay ?? -1;
+    const pb = b.usedPerDay ?? -1;
+    return pb !== pa ? pb - pa : tie();
+  }
+  if (sort === "stock_asc") {
+    const sa = Math.max(0, a.stock);
+    const sb = Math.max(0, b.stock);
+    return sa !== sb ? sa - sb : tie();
+  }
+  if (sort === "name_asc") {
+    const cmp = a.label.localeCompare(b.label, undefined, { sensitivity: "base" });
+    return cmp !== 0 ? cmp : tie();
+  }
+  return tie();
 }
 
 export async function listStockItems(raw: StockItemsQuery, viewer: { canSeeCost: boolean }) {
@@ -251,13 +318,19 @@ export async function listStockItems(raw: StockItemsQuery, viewer: { canSeeCost:
         .map((x) => x.i)
     : inGroup;
   const counts: Record<StockStatus | "ALL", number> = { ALL: 0, NEEDS_FILL: 0, OUT: 0, LOW: 0, OK: 0, EMPTY: 0 };
+  let idleCount = 0;
   for (const i of scoped) {
     counts[i.status]++;
     if (shownByDefault(i.status)) counts.ALL++;
+    if (isIdleStock(i)) idleCount++;
   }
   // "All" is the everyday list; a search still finds an empty size, and its own filter lists them all
-  const filtered = query.status ? scoped.filter((i) => i.status === query.status) : query.q ? scoped : scoped.filter((i) => shownByDefault(i.status));
+  let filtered = query.status ? scoped.filter((i) => i.status === query.status) : query.q ? scoped : scoped.filter((i) => shownByDefault(i.status));
+  if (query.idle) filtered = filtered.filter(isIdleStock);
+  if (query.sort && query.sort !== "urgency") {
+    filtered = [...filtered].sort((a, b) => compareStockItems(a, b, query.sort!, viewer.canSeeCost));
+  }
   const page = filtered.slice(offset, offset + query.limit);
   const next = offset + page.length;
-  return { items: page, counts, nextCursor: next < filtered.length ? encodeCursor(next) : null };
+  return { items: page, counts, idleCount, nextCursor: next < filtered.length ? encodeCursor(next) : null };
 }
