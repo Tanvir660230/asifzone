@@ -61,6 +61,9 @@ const OWNER_ONLY_ROUTES = [
   "PATCH /api/auth/admins/:id/active",
   "PATCH /api/auth/admins/:id",
   "PATCH /api/auth/admins/:id/phone-line",
+  // Count sessions: the owner or a manager makes a count final (or starts its correction).
+  "POST /api/v1/finance/stock/count-sessions/:id/finalize",
+  "POST /api/v1/finance/stock/count-sessions/:id/correct",
   "GET /api/phone-calls/stats",
   "PATCH /api/auth/admins/:id/password",
   "DELETE /api/auth/admins/:id/2fa",

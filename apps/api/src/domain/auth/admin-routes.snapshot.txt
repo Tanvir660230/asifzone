@@ -48,6 +48,7 @@ DELETE /api/v1/finance/payroll/runs/:id/employees/:employeeId → finance.sensit
 DELETE /api/v1/finance/rate-cards/courier/:id → finance.configure
 DELETE /api/v1/finance/rate-cards/gateway/:id → finance.configure
 DELETE /api/v1/finance/settlements/:id → finance.transact
+DELETE /api/v1/finance/stock/count-sessions/:id/lines/:variantId → inventory.adjust
 DELETE /api/v1/manufacturing/boms/:id → manufacturing.manage
 DELETE /api/v1/manufacturing/production-costs/:id → manufacturing.manage
 DELETE /api/v1/manufacturing/production-orders/:id → manufacturing.manage
@@ -361,6 +362,9 @@ GET /api/v1/finance/statements/income → finance.read
 GET /api/v1/finance/stock → inventory.read
 GET /api/v1/finance/stock/activity → inventory.read
 GET /api/v1/finance/stock/approvals → inventory.read
+GET /api/v1/finance/stock/count-sessions → inventory.adjust
+GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
+GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
 GET /api/v1/finance/stock/items → inventory.read
 GET /api/v1/finance/stock/items/:id/trace → inventory.read
 GET /api/v1/finance/stock/orders/expected → purchasing.read
@@ -482,6 +486,8 @@ PATCH /api/v1/finance/payroll/components/:id → finance.sensitive
 PATCH /api/v1/finance/payroll/employees/:id → finance.sensitive
 PATCH /api/v1/finance/payroll/runs/:id/payslips/:payslipId → finance.sensitive
 PATCH /api/v1/finance/prepaid/:id → finance.transact
+PATCH /api/v1/finance/stock/count-sessions/:id → inventory.adjust
+PATCH /api/v1/finance/stock/count-sessions/:id/lines/:variantId → inventory.adjust
 PATCH /api/v1/manufacturing/boms/:id → manufacturing.manage
 PATCH /api/v1/manufacturing/cost-categories/:id → manufacturing.approve
 PATCH /api/v1/manufacturing/materials/:id → manufacturing.manage
@@ -757,6 +763,13 @@ POST /api/v1/finance/statement-imports → finance.transact
 POST /api/v1/finance/statement-imports/preview → finance.transact
 POST /api/v1/finance/stock/approvals/:id/decision → inventory.approve
 POST /api/v1/finance/stock/auto-fill-failures/:id/retry → manufacturing.approve
+POST /api/v1/finance/stock/count-sessions → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/cancel → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/correct → inventory.count_finalize
+POST /api/v1/finance/stock/count-sessions/:id/finalize → inventory.count_finalize
+POST /api/v1/finance/stock/count-sessions/:id/lines → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/ops → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/unknown-items → inventory.adjust
 POST /api/v1/finance/stock/counts → inventory.adjust
 POST /api/v1/finance/stock/fills → manufacturing.approve
 POST /api/v1/finance/stock/orders → purchasing.manage

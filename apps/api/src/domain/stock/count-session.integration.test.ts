@@ -1,0 +1,210 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import request from "supertest";
+import { PERMISSIONS, needsRecount, permissionsForRole } from "@clothing-brand/shared";
+import { app } from "../../app";
+import { prisma } from "../../config/prisma";
+import { signAccessToken } from "../../lib/jwt";
+import { cleanupFixtures, createStockedProduct, ownerId, placeOrder, purgeFinanceTables, RUN } from "../../test-fixtures";
+import type { FinanceActor } from "../finance/finance-audit";
+import { getFinanceContext } from "../finance/finance-context";
+import { ensureCommerceAccounting } from "../finance/commerce-setup.service";
+import { ensurePurchasingAccounting } from "../finance/purchasing-setup.service";
+import { updateBusinessSettings } from "../finance/chart.service";
+import { postOpeningBalances, saveOpeningInventory } from "../finance/opening-balances.service";
+import { approveCutover, draftCutover, postCutover } from "../finance/inventory-cutover.service";
+import { cycleSuggestions } from "./count-session.service";
+
+// Count sessions (owner 2026-12-02): count on a phone into a draft (+1 / −1 / a typed number, each tap once by its id),
+// staff blind, the owner or a manager makes it final — only then do stock and the books change, with what moved since
+// each line was counted carried over.
+
+const CSRF = "vitest-csrf";
+let ownerAdmin = "";
+let staffAdmin = "";
+let OWNER: FinanceActor;
+let cap = "";
+let capProduct = "";
+let capL = "";
+let shirt = "";
+
+function as(role: "OWNER" | "STAFF") {
+  const adminId = role === "OWNER" ? ownerAdmin : staffAdmin;
+  const cookie = [`access_token=${signAccessToken({ adminId, role })}`, `csrf_token=${CSRF}`];
+  const auth = (r: request.Test) => r.set("Cookie", cookie).set("X-CSRF-Token", CSRF);
+  const base = "/api/v1/finance/stock/count-sessions";
+  return {
+    create: (body: object) => auth(request(app).post(base)).send(body),
+    get: (id: string) => auth(request(app).get(`${base}/${id}`)),
+    list: () => auth(request(app).get(base)),
+    ops: (id: string, ops: object[]) => auth(request(app).post(`${base}/${id}/ops`)).send({ ops }),
+    line: (id: string, variantId: string, body: object) => auth(request(app).patch(`${base}/${id}/lines/${variantId}`)).send(body),
+    finalize: (id: string) => auth(request(app).post(`${base}/${id}/finalize`)),
+    correct: (id: string) => auth(request(app).post(`${base}/${id}/correct`)),
+    cancel: (id: string) => auth(request(app).post(`${base}/${id}/cancel`)),
+    unknown: (id: string, note: string) => auth(request(app).post(`${base}/${id}/unknown-items`)).send({ note }),
+  };
+}
+const stock = async (id: string) => (await prisma.productVariant.findUniqueOrThrow({ where: { id } })).stock;
+let opSeq = 0;
+const op = (variantId: string, change: { delta?: number; setTo?: number; field?: "good" | "damaged" }, id?: string) => ({ id: id ?? `op-${RUN}-${++opSeq}`, variantId, ...change });
+const lineOf = (body: { linesView: Array<{ variantId: string }> }, variantId: string) => body.linesView.find((l) => l.variantId === variantId) as Record<string, unknown>;
+
+beforeAll(async () => {
+  await purgeFinanceTables();
+  ownerAdmin = await ownerId();
+  staffAdmin = (await prisma.adminUser.create({ data: { name: `Vitest counter ${RUN}`, email: `counter-${RUN}@example.test`, passwordHash: "x", role: "STAFF" } })).id;
+  OWNER = { type: "ADMIN", adminId: ownerAdmin, label: "owner@test", permissions: [...PERMISSIONS] };
+  const ctx = await getFinanceContext();
+  await ensureCommerceAccounting(OWNER);
+  await ensurePurchasingAccounting(OWNER);
+  await updateBusinessSettings({ openingDate: "2026-09-01", reason: "books start" }, OWNER);
+  const caps = await createStockedProduct({ stocks: [10, 6], basePrice: 900 });
+  cap = caps.variants[0]!.id;
+  capL = caps.variants[1]!.id;
+  capProduct = caps.product.id;
+  shirt = (await createStockedProduct({ stocks: [5], basePrice: 500 })).variants[0]!.id;
+  await saveOpeningInventory([
+    { variantId: cap, sku: "SES-CAP", name: "cap", quantity: 10, unitCost: 100, valuationStatus: "KNOWN", valuationMethod: "SUPPLIER_INVOICE", valuationSource: "INV", valuationDate: "2026-09-01", brandId: ctx.brand.id },
+    { variantId: capL, sku: "SES-CAPL", name: "cap L", quantity: 6, unitCost: 100, valuationStatus: "KNOWN", valuationMethod: "SUPPLIER_INVOICE", valuationSource: "INV", valuationDate: "2026-09-01", brandId: ctx.brand.id },
+    { variantId: shirt, sku: "SES-SHIRT", name: "shirt", quantity: 5, unitCost: 200, valuationStatus: "KNOWN", valuationMethod: "SUPPLIER_INVOICE", valuationSource: "INV", valuationDate: "2026-09-01", brandId: ctx.brand.id },
+  ], OWNER);
+  await postOpeningBalances(OWNER);
+  await draftCutover({}, OWNER);
+  await approveCutover({ acknowledgeMissing: true }, OWNER);
+  await postCutover(OWNER);
+});
+
+afterAll(async () => {
+  await prisma.stockCountSession.deleteMany({ where: { createdById: { in: [ownerAdmin, staffAdmin] }, name: { contains: "Vitest" } } });
+  await purgeFinanceTables();
+  await prisma.stockCountSession.deleteMany({ where: { createdById: staffAdmin } });
+  await prisma.adminUser.deleteMany({ where: { id: staffAdmin } });
+  await cleanupFixtures();
+  await prisma.$disconnect();
+});
+
+describe("recount prompt", () => {
+  it("asks again at 5 units or 10 %", () => {
+    expect(needsRecount(10, 10)).toBe(false);
+    expect(needsRecount(9, 10)).toBe(true); // 10 %
+    expect(needsRecount(96, 100)).toBe(false);
+    expect(needsRecount(95, 100)).toBe(true); // 5 units
+    expect(needsRecount(0, 0)).toBe(false);
+  });
+});
+
+describe("count session", () => {
+  it("staff count a product's sizes blind; taps add up once each, two people included; nothing changes before the final", async () => {
+    expect(permissionsForRole("STAFF")).not.toContain("inventory.count_finalize");
+    expect(permissionsForRole("MANAGER")).toContain("inventory.count_finalize");
+    const staff = as("STAFF");
+    const created = await staff.create({ kind: "CUSTOM", productIds: [capProduct], name: `Vitest caps ${RUN}` });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const id = created.body.id as string;
+
+    const view = await staff.get(id);
+    expect(view.body.linesView.map((l: { variantId: string }) => l.variantId).sort()).toEqual([cap, capL].sort());
+    expect(view.body.seesExpected).toBe(false);
+    expect(lineOf(view.body, cap)).toMatchObject({ counted: false, expected: null, difference: null, onOrders: null, step: 1 });
+
+    // three +1, one −1, then the same tap resent (lost network) — applied once
+    const same = op(cap, { delta: 1 }, `op-${RUN}-resent`);
+    expect((await staff.ops(id, [op(cap, { delta: 1 }), op(cap, { delta: 1 }), same, op(cap, { delta: -1 })])).body).toEqual({ applied: 4, skipped: 0 });
+    expect((await staff.ops(id, [same])).body).toEqual({ applied: 0, skipped: 1 });
+    // the owner adds 8 on the same item: they add up
+    await as("OWNER").ops(id, [op(cap, { delta: 8 })]);
+    // a typed number and a damaged piece on the other size
+    await staff.ops(id, [op(capL, { setTo: 5 }), op(capL, { delta: 1, field: "damaged" })]);
+
+    const owner = await as("OWNER").get(id);
+    expect(owner.body.seesExpected).toBe(true);
+    expect(lineOf(owner.body, cap)).toMatchObject({ good: 10, counted: true, expected: 10, difference: 0 });
+    expect((lineOf(owner.body, cap).countedBy as string[]).length).toBe(2);
+    expect(lineOf(owner.body, capL)).toMatchObject({ good: 5, damaged: 1, expected: 6, difference: -1 });
+    expect(await stock(cap)).toBe(10); // a draft changes nothing
+
+    // staff can't make it final
+    expect((await staff.finalize(id)).status).toBe(403);
+  });
+
+  it("final books the difference (damaged explains a shortfall), carries over a parcel dispatched after the count, and is idempotent", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [shirt], name: `Vitest shirt ${RUN}` })).body.id as string;
+    await owner.ops(id, [op(shirt, { setTo: 5 })]); // 5 on the shelf, as expected
+    // after the count a parcel leaves: stock 4, nothing reserved → expected now 4
+    const o = await placeOrder([{ variantId: shirt, quantity: 1 }]);
+    await prisma.order.update({ where: { id: o.id }, data: { courierConsignmentId: `SES-${RUN}`, status: "SHIPPED" } });
+    expect(await stock(shirt)).toBe(4);
+
+    const r = await owner.finalize(id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.lines).toEqual([expect.objectContaining({ variantId: shirt, expected: 4, counted: 4, difference: 0, outcome: "NONE" })]);
+    expect(await stock(shirt)).toBe(4); // the sale was not a loss
+
+    const again = await owner.finalize(id);
+    expect(again.status).toBe(200);
+    expect(await stock(shirt)).toBe(4);
+    expect((await owner.get(id)).body).toMatchObject({ status: "FINAL" });
+    // a final count takes no more taps
+    expect((await owner.ops(id, [op(shirt, { delta: 1 })])).status).toBe(409);
+  });
+
+  it("a shortfall needs a reason before the final; damaged pieces give it; the stock is corrected", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [capL], name: `Vitest capL ${RUN}` })).body.id as string;
+    await owner.ops(id, [op(capL, { setTo: 4 })]); // expected 6 → 2 short, no reason
+    const refused = await owner.finalize(id);
+    expect(refused.status).toBe(400);
+    expect(refused.body.details?.code).toBe("COUNT_REASON");
+    await owner.ops(id, [op(capL, { setTo: 2, field: "damaged" })]);
+    const r = await owner.finalize(id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.lines[0]).toMatchObject({ expected: 6, counted: 4, difference: -2, outcome: "BOOKED" });
+    expect(await stock(capL)).toBe(4);
+    const mv = await prisma.stockMovement.findFirst({ where: { variantId: capL, reason: "DAMAGED" }, orderBy: { createdAt: "desc" } });
+    expect(mv?.change).toBe(-2);
+
+    // correction: a new draft over the same items, showing what the final booked
+    const corr = await owner.correct(id);
+    expect(corr.status).toBe(201);
+    const cv = await owner.get(corr.body.id);
+    expect(cv.body).toMatchObject({ kind: "CORRECTION", status: "DRAFT", correctsId: id });
+    expect(lineOf(cv.body, capL)).toMatchObject({ previous: 4, counted: false });
+    expect((await owner.correct(corr.body.id)).status).toBe(409); // a draft is edited, not corrected
+    await owner.cancel(corr.body.id);
+    expect((await owner.get(corr.body.id)).body.status).toBe("CANCELLED");
+  });
+
+  it("a full count refuses to finish with items not counted; unknown items are kept with the count", async () => {
+    const owner = as("OWNER");
+    const created = await owner.create({ kind: "FULL", name: `Vitest full ${RUN}` });
+    expect(created.status).toBe(201);
+    const id = created.body.id as string;
+    await owner.ops(id, [op(cap, { setTo: 10 })]);
+    await owner.unknown(id, "Blue cap, no sticker");
+    const r = await owner.finalize(id);
+    expect(r.status).toBe(400);
+    expect(r.body.details?.code).toBe("COUNT_NOT_FINISHED");
+    const v = await owner.get(id);
+    expect(v.body.unknownItems).toEqual([expect.objectContaining({ note: "Blue cap, no sticker" })]);
+    expect((await owner.list()).body.drafts.some((d: { id: string }) => d.id === id)).toBe(true);
+    await owner.cancel(id);
+  });
+
+  it("refuses an untracked item and a tap that is neither a change nor a number", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [cap], name: `Vitest refuse ${RUN}` })).body.id as string;
+    expect((await owner.ops(id, [{ id: `op-${RUN}-bad`, variantId: cap }])).status).toBe(400);
+    expect((await owner.ops(id, [op("not-a-variant", { delta: 1 })])).status).toBe(400);
+    await owner.cancel(id);
+  });
+});
+
+describe("cycle count suggestions", () => {
+  it("puts never-counted and below-zero items on the list with their class", async () => {
+    const items = await cycleSuggestions();
+    const s = items.find((i) => i.variantId === cap);
+    expect(s?.cycleClass).toMatch(/^[ABC]$/);
+    expect(s?.reasons.length).toBeGreaterThan(0);
+  });
+});
