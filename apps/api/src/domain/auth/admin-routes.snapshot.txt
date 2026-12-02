@@ -364,6 +364,7 @@ GET /api/v1/finance/stock/activity → inventory.read
 GET /api/v1/finance/stock/approvals → inventory.read
 GET /api/v1/finance/stock/count-sessions → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
+GET /api/v1/finance/stock/count-sessions/:id/catalog → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
 GET /api/v1/finance/stock/items → inventory.read
 GET /api/v1/finance/stock/items/:id/trace → inventory.read
