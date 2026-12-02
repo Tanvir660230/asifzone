@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Check, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, Check, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   CALLBACK_OUTCOMES,
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, orderKeys, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 import { DetailSection } from "./detail-section";
+import { ScheduleSheet } from "./schedule-sheet";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { DialerBar } from "@/components/admin/softphone/dialer-bar";
 import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
@@ -74,6 +75,7 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
     refetchInterval: pending ? 30_000 : false,
   });
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [scheduling, setScheduling] = useState(false);
   useEffect(() => setDraft(null), [order.id]);
   const { data: me } = useCurrentAdmin();
   // After a call is saved, the next customer is one tap away — no trip back to the list.
@@ -210,7 +212,24 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
                       {Icon && <Icon size={15} aria-hidden="true" />} {CONFIRMATION_OUTCOME_LABELS[outcome]}
                     </Button>
                   ))}
+                  {/* The customer wants it on a later day: schedule it (it comes back on its send morning). */}
+                  {!order.holdUntil && (
+                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center sm:col-span-3" disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
+                      <CalendarClock size={15} aria-hidden="true" /> Wants it on a later day
+                    </Button>
+                  )}
                 </div>
+              )}
+              {scheduling && (
+                <ScheduleSheet
+                  order={order}
+                  perms={perms}
+                  onClose={() => setScheduling(false)}
+                  onDone={() => {
+                    // Back-to-back calling moves on, as after any outcome.
+                    if (softphone?.dialer.active) setTimeout(() => softphone.dialer.next(), 1200);
+                  }}
+                />
               )}
               {state.claimedBy && !claimedByOther && (
                 <button type="button" className="text-xs text-fg-muted underline-offset-2 hover:underline" onClick={() => release.mutate()}>
