@@ -5,6 +5,7 @@ import { needsRecount, type CountSessionLineView } from "@clothing-brand/shared"
 import { ItemThumb } from "@/components/admin/stock/item-thumb";
 import { cn } from "@/lib/utils";
 import type { CountField } from "./use-count-ops";
+import { useHoldRepeat } from "./use-hold-repeat";
 
 export interface LineFigures {
   good: number;
@@ -63,7 +64,10 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
             >
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-fg">{variantWords(l)}</p>
+                  <p className="flex items-center gap-1.5 truncate text-sm font-medium text-fg">
+                    {variantWords(l)}
+                    {l.repeatShort && <span className="shrink-0 rounded-full bg-warning-50 px-1.5 py-px text-2xs font-medium text-warning-700">Often short</span>}
+                  </p>
                   <p className="truncate text-xs tabular-nums text-fg-muted">
                     {seesExpected && l.expected !== null ? (
                       <>
@@ -93,15 +97,14 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                 )}
                 <div className="flex shrink-0 items-center gap-1.5">
                   {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => onChange(l.variantId, "good", { delta: -l.step })}
+                    <StepButton
+                      onStep={() => onChange(l.variantId, "good", { delta: -l.step })}
                       disabled={f.good <= 0}
-                      aria-label={`Minus ${l.step}`}
-                      className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-surface text-fg transition-transform duration-fast active:scale-90 disabled:opacity-30"
+                      label={`Minus ${l.step}`}
+                      className="border border-line-strong bg-surface text-fg"
                     >
                       <Minus size={18} />
-                    </button>
+                    </StepButton>
                   )}
                   <button
                     type="button"
@@ -113,17 +116,12 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                       !readOnly && "hover:bg-ink-900/[0.04]",
                     )}
                   >
-                    {f.counted ? f.good : "–"}
+                    {f.counted ? f.good : 0}
                   </button>
                   {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => onChange(l.variantId, "good", { delta: l.step })}
-                      aria-label={`Plus ${l.step}`}
-                      className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-accent-fg shadow-sm transition-transform duration-fast active:scale-90"
-                    >
+                    <StepButton onStep={() => onChange(l.variantId, "good", { delta: l.step })} label={`Plus ${l.step}`} className="bg-accent text-accent-fg shadow-sm">
                       <Plus size={18} />
-                    </button>
+                    </StepButton>
                   )}
                 </div>
               </div>
@@ -134,5 +132,15 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
         })}
       </ul>
     </section>
+  );
+}
+
+/** − / + that act once on a tap and keep going while held (a big pile without fifty taps). */
+function StepButton({ onStep, disabled, label, className, children }: { onStep: () => void; disabled?: boolean; label: string; className: string; children: React.ReactNode }) {
+  const hold = useHoldRepeat(onStep);
+  return (
+    <button type="button" {...hold} disabled={disabled} aria-label={label} className={cn("flex h-11 w-11 touch-manipulation select-none items-center justify-center rounded-full transition-transform duration-fast active:scale-90 disabled:opacity-30", className)}>
+      {children}
+    </button>
   );
 }

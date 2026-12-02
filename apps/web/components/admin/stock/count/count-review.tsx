@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import { finalizeCountSession } from "@/lib/api/stock-count";
+import { formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { variantWords, type LineFigures } from "./count-product-card";
 import { OVER_REASONS, SHORT_REASONS } from "./count-line-sheet";
@@ -44,6 +45,10 @@ export function CountReview({
   const differ = counted.filter((r) => r.diff !== null && r.diff !== 0).sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
   const shortNoReason = differ.filter((r) => (r.diff ?? 0) < 0 && !r.l.reason && r.f.damaged === 0);
   const fullMissing = session.kind === "FULL" && uncounted.length > 0;
+  // What the differences are worth at the average cost (owner / costs viewers only).
+  const lossValue = differ.reduce((s, r) => s + ((r.diff ?? 0) < 0 && r.l.unitCost !== null ? -(r.diff ?? 0) * r.l.unitCost : 0), 0);
+  const gainValue = differ.reduce((s, r) => s + ((r.diff ?? 0) > 0 && r.l.unitCost !== null ? (r.diff ?? 0) * r.l.unitCost : 0), 0);
+  const unpriced = differ.filter((r) => r.l.unitCost === null).length;
 
   const finalize = useMutation({
     mutationFn: () => finalizeCountSession(session.id),
@@ -98,6 +103,20 @@ export function CountReview({
           <p className="rounded-xl bg-ink-900/[0.04] px-3 py-2 text-sm text-fg">
             Stock and the books change now, with today&apos;s date. Sales and parcels since each item was counted are carried over. A loss over the limit waits for the owner.
           </p>
+        )}
+        {session.seesCost && differ.length > 0 && unpriced === differ.length && <p className="text-xs text-fg-muted">These items have no cost yet, so the count isn&apos;t priced.</p>}
+        {session.seesCost && differ.length > 0 && unpriced < differ.length && (
+          <dl className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-danger-50 px-3 py-2.5">
+              <dt className="text-xs text-danger-700">Short, at cost</dt>
+              <dd className="text-lg font-semibold tabular-nums text-danger-700">{formatPriceWhole(lossValue)}</dd>
+            </div>
+            <div className="rounded-xl bg-success-50 px-3 py-2.5">
+              <dt className="text-xs text-success-700">Found, at cost</dt>
+              <dd className="text-lg font-semibold tabular-nums text-success-700">{formatPriceWhole(gainValue)}</dd>
+            </div>
+            {unpriced > 0 && <p className="col-span-2 text-xs text-fg-muted">{unpriced} item{unpriced === 1 ? " has" : "s have"} no cost yet — not in these totals.</p>}
+          </dl>
         )}
         {differ.length === 0 ? (
           <p className="text-sm text-fg-muted">Everything counted matches the books.</p>

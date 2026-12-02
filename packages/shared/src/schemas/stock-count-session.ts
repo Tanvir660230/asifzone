@@ -83,6 +83,8 @@ export interface CountSessionLineView {
   variantId: string;
   productId: string;
   productName: string;
+  /** The product's category, for the filter chips. */
+  categoryName: string | null;
   size: string | null;
   color: string | null;
   sku: string;
@@ -106,6 +108,10 @@ export interface CountSessionLineView {
   onOrders: number | null;
   /** A correction: what the final it corrects booked for this item. */
   previous: number | null;
+  /** Average cost a piece (or unit) — only for viewers who see costs; prices a difference in the review. */
+  unitCost: number | null;
+  /** Short in at least 2 of its last 3 counts — worth a careful look. */
+  repeatShort: boolean;
 }
 
 export interface CountSessionSummary {
@@ -135,6 +141,8 @@ export interface CountSessionResultLine {
 }
 
 export interface CountSessionView extends CountSessionSummary {
+  /** This viewer sees costs (costing.read): the review prices the differences. */
+  seesCost: boolean;
   /** This viewer sees what the books expect (not blind, or allowed to finalize). */
   seesExpected: boolean;
   canFinalize: boolean;

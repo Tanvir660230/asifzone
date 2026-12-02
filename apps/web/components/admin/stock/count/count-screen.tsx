@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleHelp, CloudOff, Loader2, PackagePlus, RotateCcw, ScanLine, Search } from "lucide-react";
+import { CircleHelp, CloudOff, Layers3, Loader2, Minus, PackagePlus, RotateCcw, ScanLine, Search } from "lucide-react";
 import { COUNT_SESSION_KIND_LABELS, type CountSessionLineView } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { CountProductCard, variantWords } from "./count-product-card";
 import { LineSheet, TypeSheet } from "./count-line-sheet";
 import { CountReview } from "./count-review";
+import { CountFocus } from "./count-focus";
+import { beep } from "./beep";
 import { useCountOps } from "./use-count-ops";
 
 type Tab = "todo" | "done" | "diff";
@@ -51,6 +53,9 @@ export function CountScreen({ id }: { id: string }) {
   const [reviewing, setReviewing] = useState(false);
   const [unknownOpen, setUnknownOpen] = useState(false);
   const [needsReason, setNeedsReason] = useState<Set<string>>(new Set());
+  const [focusAt, setFocusAt] = useState<number | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [lastScanned, setLastScanned] = useState<CountSessionLineView | null>(null);
 
   const refresh = () => qc.invalidateQueries({ queryKey: countApi.countKeys.one(id) });
   const lineSave = useMutation({
@@ -75,12 +80,20 @@ export function CountScreen({ id }: { id: string }) {
     return lines.filter((l) => {
       const f = ops.figures.get(l.variantId) ?? { good: l.good, damaged: l.damaged, counted: l.counted };
       if (words && !`${l.productName} ${l.sku} ${l.size ?? ""} ${l.color ?? ""}`.toLowerCase().includes(words)) return false;
+      if (category && l.categoryName !== category) return false;
       if (closed || words) return true;
       if (tab === "todo") return !f.counted;
       if (tab === "done") return f.counted;
       return f.counted && l.expected !== null && f.good !== l.expected;
     });
-  }, [lines, ops.figures, query, tab, closed]);
+  }, [lines, ops.figures, query, tab, closed, category]);
+  const categories = useMemo(() => [...new Set(lines.map((l) => l.categoryName).filter((c): c is string => Boolean(c)))].sort(), [lines]);
+  // One by one goes through the items of the chosen category (or all), starting at the first not counted yet.
+  const focusLines = useMemo(() => lines.filter((l) => !category || l.categoryName === category), [lines, category]);
+  const openFocus = () => {
+    const first = focusLines.findIndex((l) => !(ops.figures.get(l.variantId) ?? l).counted);
+    setFocusAt(first === -1 ? 0 : first);
+  };
   const groups = useMemo(() => {
     const byProduct = new Map<string, CountSessionLineView[]>();
     for (const l of visible) byProduct.set(l.productId, [...(byProduct.get(l.productId) ?? []), l]);
@@ -99,6 +112,8 @@ export function CountScreen({ id }: { id: string }) {
     if (hit) {
       ops.push(hit.variantId, "good", { delta: hit.step });
       flash(hit.variantId);
+      beep(true);
+      setLastScanned(hit);
       setFeedback({ tone: "ok", text: `+${hit.step} ${hit.productName} · ${variantWords(hit)} → ${figureOf(hit).good + hit.step}` });
       return;
     }
@@ -107,6 +122,7 @@ export function CountScreen({ id }: { id: string }) {
       const overview = await getStockOverview();
       const item = overview.groups.flatMap((g) => g.items).find((i) => i.sku.toLowerCase() === code || i.variantId.toLowerCase() === code);
       if (!item) {
+        beep(false);
         setFeedback({ tone: "error", text: `No item with code ${raw}` });
         return;
       }
@@ -171,6 +187,27 @@ export function CountScreen({ id }: { id: string }) {
               </Button>
             </div>
             {!query && <SegmentedControl options={tabs} value={tab} onChange={setTab} aria-label="Show" className="w-full" />}
+            {categories.length > 1 && (
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6" role="group" aria-label="Category">
+                {[null, ...categories].map((c) => (
+                  <button
+                    key={c ?? "all"}
+                    type="button"
+                    aria-pressed={category === c}
+                    onClick={() => setCategory(c)}
+                    className={cn(
+                      "h-8 shrink-0 rounded-full px-3.5 text-sm font-medium transition-colors",
+                      category === c ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg",
+                    )}
+                  >
+                    {c ?? "All"}
+                  </button>
+                ))}
+              </div>
+            )}
+            <Button variant="outline" className="w-full" onClick={openFocus} disabled={focusLines.length === 0}>
+              <Layers3 size={17} aria-hidden="true" /> Count one by one
+            </Button>
           </div>
         )}
       </div>
@@ -226,6 +263,23 @@ export function CountScreen({ id }: { id: string }) {
         )}
       </div>
 
+      {lastScanned && !scanning && !closed && (
+        <div className="fixed inset-x-4 bottom-[calc(49px+env(safe-area-inset-bottom,0px)+4.5rem)] z-dock mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-fg px-3.5 py-2.5 text-surface shadow-float lg:bottom-24" role="status">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{lastScanned.productName}</p>
+            <p className="truncate text-xs opacity-75">
+              {variantWords(lastScanned)} · now {figureOf(lastScanned).good}
+            </p>
+          </div>
+          <button type="button" onClick={() => { ops.push(lastScanned.variantId, "good", { delta: -lastScanned.step }); flash(lastScanned.variantId); }} className="flex h-9 items-center gap-1 rounded-full bg-surface/15 px-3 text-sm font-medium" aria-label="One less">
+            <Minus size={15} /> 1
+          </button>
+          <button type="button" onClick={() => setLastScanned(null)} className="text-xs font-medium opacity-75" aria-label="Hide">
+            OK
+          </button>
+        </div>
+      )}
+
       {/* Bottom bar: undo, found-something and finishing, pinned to the bottom of the page (above the phone tab bar). */}
       {!closed && (
         <div className="fixed inset-x-0 bottom-[calc(49px+env(safe-area-inset-bottom,0px))] z-dock border-t border-line-subtle bg-surface/95 px-4 py-2.5 backdrop-blur-sm lg:sticky lg:bottom-0 lg:-mx-6 lg:mt-4 lg:px-6">
@@ -263,9 +317,9 @@ export function CountScreen({ id }: { id: string }) {
         line={typing}
         figures={typing ? figureOf(typing) : null}
         onClose={() => setTyping(null)}
-        onSave={(value) => {
+        onSave={(change) => {
           if (typing) {
-            ops.push(typing.variantId, "good", { setTo: value });
+            ops.push(typing.variantId, "good", change);
             flash(typing.variantId);
           }
           setTyping(null);
@@ -310,6 +364,16 @@ export function CountScreen({ id }: { id: string }) {
             void refresh();
             void qc.invalidateQueries({ queryKey: countApi.countKeys.list });
           }}
+        />
+      )}
+      {focusAt !== null && (
+        <CountFocus
+          lines={focusLines}
+          figures={ops.figures}
+          seesExpected={s.seesExpected}
+          startAt={focusAt}
+          onChange={(variantId, field, change) => ops.push(variantId, field, change)}
+          onClose={() => setFocusAt(null)}
         />
       )}
       {scanning && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { CountSessionLineView, StockCountReason } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { variantWords, type LineFigures } from "./count-product-card";
+import { NumberPad } from "./number-pad";
 
 export const SHORT_REASONS: Array<{ value: StockCountReason; label: string }> = [
   { value: "DAMAGED", label: "Damaged" },
@@ -21,46 +22,12 @@ export const OVER_REASONS: Array<{ value: StockCountReason; label: string }> = [
   { value: "COUNT_FIX", label: "Miscounted before" },
 ];
 
-/** Typing a figure: a big number pad field, opened by tapping the figure. */
-export function TypeSheet({ line, figures, onClose, onSave }: { line: CountSessionLineView | null; figures: LineFigures | null; onClose: () => void; onSave: (value: number) => void }) {
-  const [value, setValue] = useState("");
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!line) return;
-    setValue(figures?.counted ? String(figures.good) : "");
-    setTimeout(() => ref.current?.select(), 50);
-  }, [line, figures]);
+/** Typing a figure: the big number pad (Set total / Add more), opened by tapping the figure. */
+export function TypeSheet({ line, figures, onClose, onSave }: { line: CountSessionLineView | null; figures: LineFigures | null; onClose: () => void; onSave: (change: { setTo?: number; delta?: number }) => void }) {
   if (!line) return null;
-  const n = /^\d+$/.test(value.trim()) ? Number(value.trim()) : null;
   return (
-    <Modal open onClose={onClose} title={`${line.productName} · ${variantWords(line)}`} description={`How many are on the shelf${line.unit !== "pcs" ? ` (${line.unit})` : ""}?`} widthClassName="max-w-sm">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (n === null) return;
-          onSave(n);
-        }}
-        className="space-y-4"
-      >
-        <Input
-          ref={ref}
-          inputMode="numeric"
-          pattern="[0-9]*"
-          autoComplete="off"
-          aria-label="Counted"
-          value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
-          className="h-16 text-center text-3xl font-semibold tabular-nums"
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={n === null}>
-            Save
-          </Button>
-        </div>
-      </form>
+    <Modal open onClose={onClose} title={`${line.productName} · ${variantWords(line)}`} widthClassName="max-w-sm">
+      <NumberPad current={figures?.good ?? line.good} unit={line.unit} onSave={onSave} onCancel={onClose} />
     </Modal>
   );
 }

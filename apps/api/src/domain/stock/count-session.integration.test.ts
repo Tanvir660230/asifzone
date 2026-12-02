@@ -171,6 +171,23 @@ describe("count session", () => {
     expect(cv.body).toMatchObject({ kind: "CORRECTION", status: "DRAFT", correctsId: id });
     expect(lineOf(cv.body, capL)).toMatchObject({ previous: 4, counted: false });
     expect((await owner.correct(corr.body.id)).status).toBe(409); // a draft is edited, not corrected
+
+    // short again: two of the last three counts short → flagged on the next count and first on the cycle list
+    const again = (await owner.create({ kind: "CUSTOM", variantIds: [capL], name: `Vitest capL again ${RUN}` })).body.id as string;
+    await owner.ops(again, [op(capL, { setTo: 3 })]);
+    await owner.line(again, capL, { reason: "LOST" });
+    expect((await owner.finalize(again)).status).toBe(200);
+    const third = (await owner.create({ kind: "CUSTOM", variantIds: [capL, cap], name: `Vitest capL third ${RUN}` })).body.id as string;
+    const tv = await owner.get(third);
+    expect(lineOf(tv.body, capL)).toMatchObject({ repeatShort: true, unitCost: 100 });
+    expect(lineOf(tv.body, cap)).toMatchObject({ repeatShort: false });
+    expect(tv.body.seesCost).toBe(true);
+    const blind = await as("STAFF").get(third);
+    expect(blind.body.seesCost).toBe(false);
+    expect(lineOf(blind.body, capL)).toMatchObject({ unitCost: null });
+    const first = (await cycleSuggestions()).find((i) => i.variantId === capL);
+    expect(first?.reasons).toContain("Short in 2 of the last 3 counts");
+    await owner.cancel(third);
     await owner.cancel(corr.body.id);
     expect((await owner.get(corr.body.id)).body.status).toBe("CANCELLED");
   });

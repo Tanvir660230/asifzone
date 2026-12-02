@@ -259,10 +259,20 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
   if (!s) throw financeError(404, "COUNT_SESSION_NOT_FOUND", "Count not found");
   const lines = await prisma.stockCountSessionLine.findMany({
     where: { sessionId: id },
-    include: { variant: { select: { id: true, sku: true, size: true, color: true, productId: true, product: { select: { name: true, kind: true, stockUnit: true } } } } },
+    include: {
+      variant: {
+        select: {
+          id: true, sku: true, size: true, color: true, productId: true,
+          product: { select: { name: true, kind: true, stockUnit: true, category: { select: { name: true } } } },
+          costState: { select: { avgUnitCost: true } },
+        },
+      },
+    },
   });
   const ids = lines.map((l) => l.variantId);
   const sees = seesExpected(viewer, s.blind);
+  const seesCost = sees && can(viewer, "costing.read");
+  const repeatShort = await repeatShortfalls(ids);
   const [now, images, admins, previous] = await Promise.all([
     sees ? expectedNow(prisma, ids) : Promise.resolve(new Map<string, { expected: number; reserved: number; stock: number }>()),
     imagesFor(ids),
@@ -280,6 +290,7 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
         variantId: l.variantId,
         productId: l.variant.productId,
         productName: l.variant.product.name,
+        categoryName: l.variant.product.category?.name ?? null,
         size: l.variant.size,
         color: l.variant.color,
         sku: l.variant.sku,
@@ -298,12 +309,15 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
         difference: sees && l.counted && l.expectedAtCount !== null ? l.good - l.expectedAtCount : null,
         onOrders: sees ? (n?.reserved ?? null) : null,
         previous: prev.get(l.variantId) ?? null,
+        unitCost: seesCost && l.variant.costState?.avgUnitCost != null ? Number(l.variant.costState.avgUnitCost) : null,
+        repeatShort: repeatShort.has(l.variantId),
       };
     })
     .sort((a, b) => a.productName.localeCompare(b.productName) || a.sku.localeCompare(b.sku));
   return {
     ...summaryOf(s, lines.filter((l) => l.counted).length),
     seesExpected: sees,
+    seesCost,
     canFinalize: can(viewer, "inventory.count_finalize"),
     unknownItems: ((Array.isArray(s.unknownItems) ? s.unknownItems : []) as Array<{ note: string; at: string; by: string | null }>).map((u) => ({ ...u, by: u.by ? (names.get(u.by) ?? null) : null })),
     linesView,
@@ -386,6 +400,25 @@ export async function finalizeCountSession(id: string, actor: FinanceActor & { t
   return out;
 }
 
+/** Items short in at least 2 of their last 3 counts (a shelf that keeps losing stock). */
+export async function repeatShortfalls(variantIds: string[]): Promise<Set<string>> {
+  if (!variantIds.length) return new Set();
+  const rows = await prisma.stockCount.findMany({
+    where: { variantId: { in: variantIds } },
+    orderBy: { createdAt: "desc" },
+    select: { variantId: true, counted: true, siteStock: true },
+  });
+  const seen = new Map<string, { n: number; short: number }>();
+  for (const r of rows) {
+    const s = seen.get(r.variantId) ?? { n: 0, short: 0 };
+    if (s.n >= 3) continue;
+    s.n += 1;
+    if (r.counted < r.siteStock) s.short += 1;
+    seen.set(r.variantId, s);
+  }
+  return new Set([...seen].filter(([, s]) => s.short >= 2).map(([id]) => id));
+}
+
 // ── Cycle counts ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -415,6 +448,7 @@ export async function cycleSuggestions(now: Date = new Date()): Promise<CycleSug
     running += val;
   }
   const last = new Map(lastCounts.map((c) => [c.variantId, c]));
+  const repeat = await repeatShortfalls(ids);
   const lastReturn = new Map(returns.map((r) => [r.variantId, r._max.createdAt]));
   const out: CycleSuggestion[] = [];
   for (const v of variants) {
@@ -424,11 +458,14 @@ export async function cycleSuggestions(now: Date = new Date()): Promise<CycleSug
     if (!lc) reasons.push("Never counted");
     else if (now.getTime() - lc.createdAt.getTime() >= CYCLE_CLASS_DAYS[c] * 86_400_000) reasons.push(`Due (${c}: every ${CYCLE_CLASS_DAYS[c]} days)`);
     if (v.stock < 0) reasons.push("Stock below zero");
-    if (lc && lc.counted < lc.siteStock) reasons.push("Short at the last count");
+    if (repeat.has(v.id)) reasons.push("Short in 2 of the last 3 counts");
+    else if (lc && lc.counted < lc.siteStock) reasons.push("Short at the last count");
     const ret = lastReturn.get(v.id);
     if (ret && (!lc || ret > lc.createdAt)) reasons.push("Returned since the last count");
     if (reasons.length) out.push({ variantId: v.id, cycleClass: c, lastCountedAt: lc?.createdAt.toISOString() ?? null, reasons });
   }
   const rank = { A: 0, B: 1, C: 2 } as const;
-  return out.sort((a, b) => rank[a.cycleClass] - rank[b.cycleClass] || (a.lastCountedAt ?? "").localeCompare(b.lastCountedAt ?? ""));
+  // A repeat shortfall first (it keeps losing stock), then by class, the longest-uncounted first.
+  const flagged = (s: CycleSuggestion) => (s.reasons.some((r) => r.startsWith("Short in 2")) ? 0 : 1);
+  return out.sort((a, b) => flagged(a) - flagged(b) || rank[a.cycleClass] - rank[b.cycleClass] || (a.lastCountedAt ?? "").localeCompare(b.lastCountedAt ?? ""));
 }
