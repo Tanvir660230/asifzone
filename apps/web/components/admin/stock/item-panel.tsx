@@ -16,6 +16,7 @@ import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { listSuppliers, purchasingKeys } from "@/lib/api/purchasing";
 import { setItemSettings, type StockListItem } from "@/lib/api/stock-smart";
 import { formatBookDate, formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { ItemThumb } from "./item-thumb";
 import { BOUGHT_POLICY_WORDS } from "./policy-sheet";
 import { num, spacedUnit, variantWords } from "./stock-shared";
@@ -85,12 +86,20 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
           </div>
         )}
         {wasting && <WasteDialog item={item} unit={unit.trim() || "pcs"} onClose={() => setWasting(false)} />}
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line-subtle">
-          <Figure label={attar ? "Filled" : "In stock"} value={`${num(Math.max(0, item.stock))}${unit}`} />
-          <Figure label="On orders" value={num(item.reserved)} />
-          <Figure label={attar ? "Can sell" : "Lasts"} value={attar ? (item.canSell === null ? "No limit" : num(item.canSell)) : item.daysLeft === null ? "—" : `${num(item.daysLeft)} days`} />
+        {/* On the shelf = free to sell + kept for orders; owed = sold past the shelf (never a negative shelf) */}
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line-subtle" data-testid="stock-item-figures">
+          <Figure label={attar ? "Filled" : "On the shelf"} value={`${num(item.figures.onShelf)}${unit}`} />
+          <Figure label="For orders" value={num(item.figures.forOrders)} hint="not yet with the courier" />
+          <Figure label="Free to sell" value={`${num(item.figures.freeToSell)}${unit}`} />
+          <Figure label={attar ? "To fill" : "Owed to customers"} value={num(item.figures.owed)} tone={item.figures.owed > 0 ? "danger" : undefined} />
+          <Figure label={attar ? "Can sell" : "Lasts"} value={attar ? (item.canSell === null ? "No limit" : num(item.canSell)) : item.daysLeft === null ? "—" : `${num(item.daysLeft)} days`} hint={!attar && item.usedPerDay ? `${num(item.usedPerDay)} a day` : undefined} />
           <Figure label="Average cost" value={showCost && item.avgCost !== null ? formatPrice(item.avgCost) : "—"} />
         </dl>
+        {showCost && (item.unvaluedQty ?? 0) > 0 && (
+          <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700" data-testid="stock-item-unvalued">
+            {num(item.unvaluedQty!)} of these have no cost yet, so the stock value leaves them out. Receive them against a bill, or set their cost, to value them.
+          </p>
+        )}
 
         {attar ? (
           <div className="space-y-4">
@@ -157,11 +166,12 @@ function WasteDialog({ item, unit, onClose }: { item: StockListItem; unit: strin
   );
 }
 
-function Figure({ label, value }: { label: string; value: ReactNode }) {
+function Figure({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: string; tone?: "danger" }) {
   return (
-    <div className="bg-surface px-3 py-2.5">
+    <div className={cn("px-3 py-2.5", tone === "danger" ? "bg-danger-50" : "bg-surface")}>
       <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className="mt-0.5 text-base font-semibold tabular-nums text-fg">{value}</dd>
+      <dd className={cn("mt-0.5 text-base font-semibold tabular-nums", tone === "danger" ? "text-danger-700" : "text-fg")}>{value}</dd>
+      {hint && <dd className="text-xs text-fg-subtle">{hint}</dd>}
     </div>
   );
 }

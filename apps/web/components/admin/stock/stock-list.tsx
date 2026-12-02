@@ -25,11 +25,12 @@ const PAGE = 50;
 type StatusFilter = StockStatus | "ALL";
 type GroupFilter = StockGroupKey | "ALL";
 
-const STATUS_LABEL: Record<StatusFilter, string> = { ALL: "All", NEEDS_FILL: "Needs filling", OUT: "Out", LOW: "Running low", OK: "OK", EMPTY: "None in stock" };
+const STATUS_LABEL: Record<StatusFilter, string> = { ALL: "All", NEEDS_FILL: "Owed", OUT: "Out", LOW: "Running low", OK: "OK", EMPTY: "None in stock" };
 const GROUP_LABEL: Record<StockGroupKey, string> = { FILL_TO_ORDER: "Attar", MATERIAL: "Materials", FINISHED: "Products" };
 
 function StatusPill({ item }: { item: StockListItem }) {
-  if (item.status === "NEEDS_FILL") return <Badge variant="info">Fill {num(item.policy?.owed ?? 0)}</Badge>;
+  // sold past the shelf: an attar size waits to be filled, a bought item waits for stock
+  if (item.status === "NEEDS_FILL") return item.group === "FILL_TO_ORDER" ? <Badge variant="info">Fill {num(item.figures.owed)}</Badge> : <Badge variant="danger">Owed {num(item.figures.owed)}</Badge>;
   if (item.status === "OUT") return <Badge variant="danger">Out</Badge>;
   if (item.status === "LOW") return <Badge variant="warning">Running low</Badge>;
   if (item.status === "EMPTY") return <Badge variant="outline">None in stock</Badge>;
@@ -44,7 +45,7 @@ function Lasts({ item }: { item: StockListItem }) {
   return (
     <span className="flex items-center gap-2" title={`${num(item.daysLeft)} days at the last 30 days' pace`}>
       <span className="h-1.5 w-14 overflow-hidden rounded-full bg-ink-900/[0.07]" aria-hidden="true"><span className={cn("block h-full origin-left rounded-full", tone)} style={{ transform: `scaleX(${share})` }} /></span>
-      <span className="w-14 text-xs tabular-nums text-fg-muted">{item.daysLeft === 0 ? "none left" : `${num(item.daysLeft)} days`}</span>
+      <span className="w-14 text-xs tabular-nums text-fg-muted">{item.daysLeft === 0 ? (item.figures.freeToSell > 0 ? "under a day" : "none left") : `${num(item.daysLeft)} days`}</span>
     </span>
   );
 }
@@ -88,7 +89,8 @@ export function StockList({ hasFillToOrder, q, selectedId, onOpen }: { hasFillTo
   const pages = list.data?.pages ?? [];
   const items = pages.flatMap((p) => p.items);
   const counts = pages[0]?.counts;
-  const statuses: StatusFilter[] = ["ALL", ...(hasFillToOrder ? (["NEEDS_FILL"] as const) : []), "OUT", "LOW", "OK", "EMPTY"];
+  // "Owed" shows whenever something is (a bought item sold past its shelf, or an attar to fill)
+  const statuses: StatusFilter[] = ["ALL", ...(hasFillToOrder || (counts?.NEEDS_FILL ?? 0) > 0 ? (["NEEDS_FILL"] as const) : []), "OUT", "LOW", "OK", "EMPTY"];
   const groups: GroupFilter[] = ["ALL", ...(hasFillToOrder ? (["FILL_TO_ORDER"] as const) : []), "MATERIAL", "FINISHED"];
 
   return (

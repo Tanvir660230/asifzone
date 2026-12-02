@@ -63,6 +63,8 @@ export interface StockHubItem {
   usedPerDay: number | null;
   daysLeft: number | null;
   low: boolean;
+  /** Pieces on hand without a cost yet (counted or received before costing knew their price); null before costing is live. */
+  unvaluedQty: number | null;
 }
 
 export async function stockHub(viewer: { canSeeCost: boolean }) {
@@ -73,7 +75,7 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
     select: {
       id: true, sku: true, size: true, color: true, stock: true, createdAt: true, stockPolicy: true,
       product: { select: { id: true, name: true, kind: true, stockUnit: true, fillToOrder: true, stockPolicy: true, backorderLimit: true, purchaseUnits: { where: { archivedAt: null }, select: { id: true, label: true, factor: true }, orderBy: { sortOrder: "asc" } } } },
-      costState: { select: { avgUnitCost: true, value: true } },
+      costState: { select: { avgUnitCost: true, value: true, unvaluedQty: true } },
     },
     orderBy: [{ product: { name: "asc" } }, { sortOrder: "asc" }, { sku: "asc" }],
   });
@@ -98,12 +100,19 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
 
   const groups: Record<StockHubGroupKey, StockHubItem[]> = { FINISHED: [], FILL_TO_ORDER: [], MATERIAL: [] };
   let totalMinor = 0;
+  let unvaluedPieces = 0;
+  let unvaluedItems = 0;
   for (const v of variants) {
     const key: StockHubGroupKey = v.product.kind === "MATERIAL" ? "MATERIAL" : v.product.fillToOrder ? "FILL_TO_ORDER" : "FINISHED";
     const waiting = reserved.get(v.id) ?? 0;
     const makeable = key === "FILL_TO_ORDER" ? made.get(v.id) ?? 0 : null;
     const valueMinor = viewer.canSeeCost && v.costState ? toMinor(v.costState.value, cur) : null;
     if (valueMinor !== null) totalMinor += valueMinor;
+    const unvaluedQty = biz.inventoryCostingActivatedAt && v.costState ? Math.max(0, Math.round(Number(v.costState.unvaluedQty))) : null;
+    if (unvaluedQty) {
+      unvaluedPieces += unvaluedQty;
+      unvaluedItems += 1;
+    }
     const used = usedOf.get(v.id) ?? 0;
     // What lasts: filled bottles plus what can still be made for a fill-to-order variant; the shelf otherwise.
     const left = makeable !== null ? sellable(v.stock, makeable) : Math.max(0, v.stock);
@@ -126,6 +135,7 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
       value: valueMinor === null ? null : toMajorNumber(valueMinor, cur),
       usedPerDay: used > 0 ? Math.round((used / window) * 100) / 100 : null,
       daysLeft,
+      unvaluedQty,
       // a fill-to-order variant is low by what it can sell (filled bottles + what can be made)
       // (never for an attar on UNLIMITED: it does not sell out — its oil and bottles show low under Materials)
       low: (v.stockPolicy ?? v.product.stockPolicy) !== "UNLIMITED" || key !== "FILL_TO_ORDER" ? (daysLeft !== null && daysLeft <= LOW_AT) || (makeable !== null && left <= LOW_AT) : false,
@@ -135,6 +145,8 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
   return {
     totalValue: viewer.canSeeCost ? toMajorNumber(totalMinor, cur) : null,
     costingActive: Boolean(biz.inventoryCostingActivatedAt),
+    /** Pieces on hand with no cost yet, and on how many sizes — the total value leaves them out, so the page says so. */
+    unvalued: { pieces: unvaluedPieces, items: unvaluedItems },
     groups: (["FINISHED", "FILL_TO_ORDER", "MATERIAL"] as const).map((key) => ({ key, items: groups[key] })),
     lastCount: last ? businessDateOf(last.countDate) : null,
     /** Rolls in use (bubble poly): opened, not yet finished — parcels booked since it was opened so far. */

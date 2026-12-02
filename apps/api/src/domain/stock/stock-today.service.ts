@@ -65,7 +65,20 @@ export async function stockToday(viewer: { canSeeCost: boolean }) {
   const { items, today, claimed } = await allStockItems({ canSeeCost: true });
   const byId = new Map(items.map((i) => [i.variantId, i]));
 
-  const owed = items.filter((i) => i.status === "NEEDS_FILL");
+  // Sold past the shelf: an attar size waits to be filled; a bought item (a jacket, a cap, a material) waits for stock.
+  const owed = items.filter((i) => i.status === "NEEDS_FILL" && i.group === "FILL_TO_ORDER");
+  const waitingItems = items.filter((i) => i.status === "NEEDS_FILL" && i.group !== "FILL_TO_ORDER");
+  let waiting = null;
+  if (waitingItems.length) {
+    const orders = await prisma.order.count({
+      where: { deletedAt: null, courierConsignmentId: null, status: { in: [...ON_SHELF_STATUSES] }, items: { some: { variantId: { in: waitingItems.map((i) => i.variantId) } } } },
+    });
+    waiting = {
+      pieces: waitingItems.reduce((s, i) => s + i.figures.owed, 0),
+      orders,
+      lines: waitingItems.map((i) => ({ variantId: i.variantId, sku: i.sku, name: i.label, productName: i.productName, owed: i.figures.owed })),
+    };
+  }
   let fill = null;
   if (owed.length) {
     const orders = await prisma.order.count({
@@ -115,6 +128,6 @@ export async function stockToday(viewer: { canSeeCost: boolean }) {
   const { business } = await getFinanceContext();
   const fullCount = await lastFullCount(business.id);
 
-  return { today, fill, fillProblems, reorder, count, approvals, lastFullCount: fullCount };
+  return { today, waiting, fill, fillProblems, reorder, count, approvals, lastFullCount: fullCount };
 }
 export type StockToday = Awaited<ReturnType<typeof stockToday>>;

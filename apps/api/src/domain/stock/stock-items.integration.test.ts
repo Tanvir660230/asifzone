@@ -35,7 +35,7 @@ describe("listStockItems", () => {
     // the size with none in stock and no recent use or orders is EMPTY, not OUT
     const r = await listStockItems({ q: few, status: "EMPTY", limit: 50 }, { canSeeCost: true });
     expect(r.items.map((i) => i.sku)).toEqual([`${few}1`]);
-    expect(r.counts.ALL).toBe(2);
+    expect(r.counts.ALL).toBe(1); // All = the everyday list, without the empty size (2026-12-02)
     expect(r.counts.EMPTY).toBe(1);
     expect(r.counts.OUT).toBe(0);
     expect(r.counts.OUT + r.counts.LOW + r.counts.OK + r.counts.NEEDS_FILL + r.counts.EMPTY).toBe(2);
@@ -75,7 +75,7 @@ describe("GET /api/v1/finance/stock/items", () => {
     const res = await as(request(app).get(`/api/v1/finance/stock/items?q=${encodeURIComponent(few)}&limit=1`));
     expect(res.status).toBe(200);
     expect(res.body.items).toHaveLength(1);
-    expect(res.body.counts.ALL).toBe(2);
+    expect(res.body.counts.ALL).toBe(1); // the everyday list leaves the empty size out
     expect(typeof res.body.nextCursor).toBe("string");
   });
 

@@ -1,6 +1,6 @@
 /**
  * The stock list (docs/STOCK_HUB.md §7, /admin/stock): every stock-tracked item from the stock hub overview, each with a
- * status that says what to do — NEEDS_FILL (bottles sold, not yet filled), OUT (nothing to sell), LOW (10 days or less,
+ * status that says what to do — NEEDS_FILL (sold past the shelf: bottles to fill, or goods owed), OUT (nothing to sell), LOW (lasts no longer than a delivery takes — the item's days to arrive —
  * or 10 or fewer to sell), OK, EMPTY (none left and no recent use or orders) — what it can still sell, the recipe material that limits a fill-to-order item, and for a
  * bought item (material or finished goods) how much to reorder and by when:
  *
@@ -21,6 +21,30 @@ import { imagesFor } from "./stock-images";
 import { searchScore, searchWords } from "./stock-search";
 import { stockHub, type StockHubGroupKey, type StockHubItem } from "./stock-hub.service";
 
+/**
+ * The four figures of a size (owner 2026-12-02): what is on the shelf, how much of it is kept for orders not yet sent,
+ * what is free to sell, and what was sold past the shelf and is owed to customers. None is ever negative — a size sold
+ * past its shelf shows an empty shelf and the rest owed, never "−3 on the shelf". `stock` is what is free (or owed when
+ * below zero); `reserved` the units on orders not yet with the courier.
+ */
+export function stockFigures(i: { stock: number; reserved: number }) {
+  return { onShelf: Math.max(0, i.stock + i.reserved), forOrders: i.reserved, freeToSell: Math.max(0, i.stock), owed: Math.max(0, -i.stock) };
+}
+export type StockFigures = ReturnType<typeof stockFigures>;
+
+/**
+ * Running low = what is left won't last until a new delivery would arrive (the item's days to arrive, from its settings).
+ * One fixed 10-day rule called most of a buy-every-few-days shop low; each item now goes by its own supplier. A
+ * fill-to-order size keeps its own rule (bottles filled + what the materials can still make).
+ */
+export function lowByLeadTime(i: { daysLeft: number | null; group: StockHubGroupKey; low: boolean }, s: { leadTimeDays: number }): boolean {
+  if (i.group === "FILL_TO_ORDER") return i.low;
+  return i.daysLeft !== null && i.daysLeft <= s.leadTimeDays;
+}
+
+/** The everyday list leaves out sizes with none in stock and no use; the "None in stock" filter shows them. */
+export const shownByDefault = (status: StockStatus) => status !== "EMPTY";
+
 export interface StockListItem extends StockHubItem {
   group: StockHubGroupKey;
   /** A short name for lists: the product, plus the size / colour only where the product name doesn't already say it. */
@@ -31,6 +55,7 @@ export interface StockListItem extends StockHubItem {
   limitedBy: { variantId: string; name: string } | null;
   reorder: { suggested: number; orderBy: string } | null;
   settings: ItemSettings;
+  figures: StockFigures;
   /** The size's picture, else the product's first (stock-images.ts); null when it has none. */
   imageUrl: string | null;
 }
@@ -187,15 +212,18 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
   }
   const items = flat.map((i): StockListItem => {
     const s = settings.get(i.variantId)!;
+    const own = { ...i, low: lowByLeadTime(i, s) };
     const limit = i.group === "FILL_TO_ORDER" ? limitingMaterial(recipes.get(i.variantId) ?? [], materialStock) : null;
     const available = i.group === "MATERIAL" ? Math.floor(i.stock - (claimed.get(i.variantId) ?? 0)) : i.stock;
     return {
-      ...i,
+      ...own,
       label: itemLabel(i, i.group),
-      status: belowReorderPoint(classify(i), available, s.reorderPoint),
+      status: belowReorderPoint(classify(own), available, s.reorderPoint),
+      figures: stockFigures(i),
       canSell: canSellOf(i),
       limitedBy: limit ? { variantId: limit, name: byId.get(limit)?.productName ?? "" } : null,
-      reorder: i.group === "FILL_TO_ORDER" ? null : suggestReorder({ usedPerDay: i.usedPerDay, available, leadTimeDays: s.leadTimeDays, coverDays: s.coverDays, today, reorderPoint: s.reorderPoint, safetyStock: s.safetyStock }),
+      // owed to customers with no recent use to go by: at least what is owed, today
+      reorder: i.group === "FILL_TO_ORDER" ? null : suggestReorder({ usedPerDay: i.usedPerDay, available, leadTimeDays: s.leadTimeDays, coverDays: s.coverDays, today, reorderPoint: s.reorderPoint, safetyStock: s.safetyStock }) ?? (i.stock < 0 ? { suggested: -i.stock, orderBy: today } : null),
       settings: s,
       imageUrl: images.get(i.variantId) ?? null,
     };
@@ -222,9 +250,13 @@ export async function listStockItems(raw: StockItemsQuery, viewer: { canSeeCost:
         .sort((a, b) => b.score - a.score || a.at - b.at)
         .map((x) => x.i)
     : inGroup;
-  const counts: Record<StockStatus | "ALL", number> = { ALL: scoped.length, NEEDS_FILL: 0, OUT: 0, LOW: 0, OK: 0, EMPTY: 0 };
-  for (const i of scoped) counts[i.status]++;
-  const filtered = query.status ? scoped.filter((i) => i.status === query.status) : scoped;
+  const counts: Record<StockStatus | "ALL", number> = { ALL: 0, NEEDS_FILL: 0, OUT: 0, LOW: 0, OK: 0, EMPTY: 0 };
+  for (const i of scoped) {
+    counts[i.status]++;
+    if (shownByDefault(i.status)) counts.ALL++;
+  }
+  // "All" is the everyday list; a search still finds an empty size, and its own filter lists them all
+  const filtered = query.status ? scoped.filter((i) => i.status === query.status) : query.q ? scoped : scoped.filter((i) => shownByDefault(i.status));
   const page = filtered.slice(offset, offset + query.limit);
   const next = offset + page.length;
   return { items: page, counts, nextCursor: next < filtered.length ? encodeCursor(next) : null };
