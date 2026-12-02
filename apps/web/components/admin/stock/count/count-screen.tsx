@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Boxes, CircleHelp, CloudOff, Layers3, Loader2, Minus, PackagePlus, RotateCcw, ScanLine, Search } from "lucide-react";
+import { Boxes, CircleHelp, CloudOff, Layers3, Loader2, Minus, Plus, RotateCcw, ScanLine, Search } from "lucide-react";
 import { COUNT_SESSION_KIND_LABELS, type CountSessionLineView } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -25,6 +25,7 @@ import { CountFocus } from "./count-focus";
 import { CountProductFocus, type FocusMode } from "./count-product-focus";
 import { beep } from "./beep";
 import { useCountOps } from "./use-count-ops";
+import { CountAddSheet, type AddedToCount } from "./count-add-sheet";
 
 type Tab = "todo" | "done" | "diff";
 
@@ -59,6 +60,8 @@ export function CountScreen({ id }: { id: string }) {
   const [unknownPrefill, setUnknownPrefill] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [lastScanned, setLastScanned] = useState<CountSessionLineView | null>(null);
+  // "Add to this count": the whole shop searched (count-add-sheet.tsx), opened with what was typed in the find box.
+  const [adding, setAdding] = useState<string | null>(null);
 
   const refresh = () => qc.invalidateQueries({ queryKey: countApi.countKeys.one(id) });
   const lineSave = useMutation({
@@ -120,6 +123,15 @@ export function CountScreen({ id }: { id: string }) {
     } catch (err) {
       toast.error(getErrorMessage(err, "Couldn't add the sizes"));
     }
+  };
+  // After adding: show what was added (its name in the find box, on the To count tab) and flash its first size.
+  const onAdded = async ({ focus, variantIds }: AddedToCount) => {
+    setAdding(null);
+    setCategory(null);
+    setTab("todo");
+    setQuery(focus);
+    await refresh();
+    if (variantIds[0]) flash(variantIds[0]);
   };
   const restToZero = (ls: CountSessionLineView[]) => ls.filter((l) => !isCounted(l)).forEach((l) => ops.push(l.variantId, "good", { setTo: 0 }));
   const groups = useMemo(() => {
@@ -261,11 +273,26 @@ export function CountScreen({ id }: { id: string }) {
         }
       } : undefined} />}
 
+      {/* A cycle count holds only what is due — say so, so a missing item reads as "add it", not "it's lost". */}
+      {s.kind === "CYCLE" && !closed && !query && (
+        <p className="mb-1 mt-2 text-xs text-fg-muted">
+          Only what&apos;s due today is on a cycle count.{" "}
+          <button type="button" onClick={() => setAdding("")} className="font-medium text-accent underline-offset-2 hover:underline">
+            Count something else
+          </button>
+        </p>
+      )}
+
       <div className="mt-2 space-y-3">
         {groups.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line-strong px-4 py-10 text-center text-sm text-fg-muted">
-            {query ? "Nothing on this count matches." : tab === "todo" ? "Everything is counted. Review it, or check the Counted tab." : tab === "diff" ? "No differences so far." : "Nothing counted yet."}
-          </p>
+          <div className="rounded-2xl border border-dashed border-line-strong px-4 py-10 text-center text-sm text-fg-muted">
+            <p>{query ? `“${query.trim()}” isn't on this count.` : tab === "todo" ? "Everything is counted. Review it, or check the Counted tab." : tab === "diff" ? "No differences so far." : "Nothing counted yet."}</p>
+            {query && !closed && (
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => setAdding(query.trim())}>
+                <Search size={14} aria-hidden="true" /> Find it in the shop and add it
+              </Button>
+            )}
+          </div>
         ) : (
           groups.map(([productId, ls]) => (
             <CountProductCard
@@ -288,6 +315,12 @@ export function CountScreen({ id }: { id: string }) {
               onAddOtherSizes={() => void addOtherSizes(productId)}
             />
           ))
+        )}
+        {query && groups.length > 0 && !closed && (
+          <button type="button" onClick={() => setAdding(query.trim())} className="block min-h-[44px] w-full rounded-2xl px-3 py-2.5 text-center text-sm font-medium text-fg-muted hover:bg-ink-900/[0.03] hover:text-fg">
+            <Search size={14} aria-hidden="true" className="mr-1.5 inline-block align-[-2px]" />
+            Not here? Find it in the shop
+          </button>
         )}
         {s.unknownItems.length > 0 && (
           <section className="rounded-2xl border border-line-subtle bg-surface px-3.5 py-3">
@@ -337,9 +370,9 @@ export function CountScreen({ id }: { id: string }) {
             >
               <RotateCcw size={17} />
             </Button>
-            <Button variant="ghost" onClick={() => setUnknownOpen(true)} className="px-2.5">
-              <PackagePlus size={17} aria-hidden="true" /> <span className="hidden sm:inline">Not in the list</span>
-              <span className="sm:hidden">Unknown</span>
+            <Button variant="outline" onClick={() => setAdding(query.trim())} className="px-3" data-testid="count-add-item">
+              <Plus size={17} aria-hidden="true" /> <span className="sm:hidden">Add</span>
+              <span className="hidden sm:inline">Add an item</span>
             </Button>
             {s.canFinalize ? (
               <Button className="ml-auto flex-1 sm:flex-none" onClick={() => { void ops.flush(); setReviewing(true); }} disabled={countedCount === 0}>
@@ -388,6 +421,26 @@ export function CountScreen({ id }: { id: string }) {
           }
         }}
       />
+      {adding !== null && (
+        <CountAddSheet
+          sessionId={id}
+          kind={s.kind}
+          initialQuery={adding}
+          online={ops.online}
+          onClose={() => setAdding(null)}
+          onAdded={(r) => void onAdded(r)}
+          onShow={(name) => {
+            setAdding(null);
+            setCategory(null);
+            setQuery(name);
+          }}
+          onUnknown={(prefill) => {
+            setAdding(null);
+            setUnknownPrefill(prefill);
+            setUnknownOpen(true);
+          }}
+        />
+      )}
       <UnknownItemSheet open={unknownOpen} prefill={unknownPrefill} onClose={() => { setUnknownOpen(false); setUnknownPrefill(""); }} onSave={async (note) => { await countApi.addUnknownItem(id, note); setUnknownOpen(false); void refresh(); toast.success("Noted with this count"); }} />
       {reviewing && (
         <CountReview

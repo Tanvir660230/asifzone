@@ -1331,7 +1331,8 @@ export async function getOrderStats() {
     // Powers the status-filter pills' "(N)" counts — one row per status that has at least one
     // order, zero-filled below for the rest so every pill always shows a count. The pills sit on the daily work list,
     // so they count what it lists: finished orders are counted apart, for Order history (order-history.ts).
-    prisma.order.groupBy({ by: ["status"], where: { deletedAt: null, ...orderInProgressWhere() }, _count: true }),
+    // A scheduled order (on hold for a day) sits on its own Scheduled tab, not in Pending / Confirmed.
+    prisma.order.groupBy({ by: ["status"], where: { deletedAt: null, holdUntil: null, ...orderInProgressWhere() }, _count: true }),
     prisma.order.groupBy({ by: ["status"], where: { deletedAt: null, ...orderFinishedWhere() }, _count: true }),
     // One count per quick filter, through the list's own where builder — a queue's badge is exactly what its filter shows.
     Promise.all(ORDER_QUEUE_IDS.map((id) => prisma.order.count({ where: buildOrderWhere(ORDER_QUEUE_FILTERS[id] as OrderListQuery, ctx) }))),

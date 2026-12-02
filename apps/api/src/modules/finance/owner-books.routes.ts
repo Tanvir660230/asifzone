@@ -1,3 +1,4 @@
+import { searchCountCatalog } from "../../domain/stock/count-catalog";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import {
   cashCountCreateSchema,
@@ -330,8 +331,11 @@ ownerBooksRouter.delete("/stock/count-sessions/:id/lines/:variantId", requirePer
   res.json({ ok: true });
 }));
 ownerBooksRouter.post("/stock/count-sessions/:id/lines", requirePermission("inventory.adjust"), validate(countSessionAddLinesSchema), asyncHandler(async (req, res) => {
-  await countSessions.addCountLines(id(req), req.body);
-  res.json({ ok: true });
+  res.json({ ok: true, ...(await countSessions.addCountLines(id(req), req.body)) });
+}));
+// "Add to this count": the whole shop, searched while counting (count-catalog.ts).
+ownerBooksRouter.get("/stock/count-sessions/:id/catalog", requirePermission("inventory.adjust"), asyncHandler(async (req, res) => {
+  res.json(await searchCountCatalog(id(req), String(req.query.q ?? "").slice(0, 120), countViewer(req)));
 }));
 ownerBooksRouter.post("/stock/count-sessions/:id/unknown-items", requirePermission("inventory.adjust"), validate(countSessionUnknownItemSchema), asyncHandler(async (req, res) => {
   await countSessions.addUnknownItem(id(req), req.body.note, countViewer(req));

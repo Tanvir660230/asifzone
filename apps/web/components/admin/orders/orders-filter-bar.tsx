@@ -3,7 +3,7 @@
 import { forwardRef, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Camera, ChevronDown, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarClock, Camera, ChevronDown, SlidersHorizontal, Users, X } from "lucide-react";
 import {
   BD_DISTRICTS_BY_DIVISION,
   BD_DIVISIONS,
@@ -40,7 +40,7 @@ import { useStickyToolbarHeight } from "./use-sticky-toolbar";
 import { ALL_BD_DISTRICTS, ORDER_QUEUE_LABELS, paymentMethodLabel } from "./order-filters";
 const FIRST_OUTCOME_STATUS: OrderStatus = "DELIVERED";
 /** Queues that mean "a person has to act" — the rest (COD, cancelled/returned) are only slices of the list. */
-const QUEUE_NEEDS_PERSON = new Set<string>(["needsAction", "callNow", "onHold", "confirmEscalated", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "followUpDue", "codPendingStale", "readyToBook", "toPack", "handoverPending", "courierIssue", "cancelledButPaid", "refundDue"]);
+const QUEUE_NEEDS_PERSON = new Set<string>(["needsAction", "callNow", "confirmEscalated", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "followUpDue", "codPendingStale", "readyToBook", "toPack", "handoverPending", "courierIssue", "cancelledButPaid", "refundDue"]);
 
 export function CountBadge({ value, inverted }: { value: number | undefined; inverted?: boolean }) {
   if (value === undefined) return null;
@@ -92,13 +92,18 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
     const matchingSaved = saved.views.find((v) => currentViewQuery(v.query, { keepView: true }) === currentQuery);
     const moreRef = useRef<HTMLButtonElement>(null);
     const { more } = state;
-    const statusTotal = stats ? Object.values(stats.statusCounts).reduce((sum, n) => sum + n, 0) : undefined;
+    // Scheduled orders are counted on their own pill (not in Pending / Confirmed), so All adds them back.
+    const scheduledCount = stats?.queueCounts?.onHold;
+    const statusTotal = stats ? Object.values(stats.statusCounts).reduce((sum, n) => sum + n, 0) + (scheduledCount ?? 0) : undefined;
+    const scheduledOn = state.queue === "onHold";
     const active = state.view === "active";
     // Views on show: the selected one plus every queue where a person has work waiting. Empty or slice-only queues
     // (COD, cancelled/returned) sit under "More views", so the row stays a short to-do list instead of nine pills.
     const queueCount = (id: OrderQueueId) => stats?.queueCounts?.[id];
-    const shownQueues = ORDER_QUEUE_IDS.filter((id) => state.queue === id || (QUEUE_NEEDS_PERSON.has(id) && (queueCount(id) ?? 0) > 0));
-    const moreQueues = ORDER_QUEUE_IDS.filter((id) => !shownQueues.includes(id));
+    // Scheduled is a step in the status row (after Pending), not a view.
+    const viewQueues = ORDER_QUEUE_IDS.filter((id) => id !== "onHold");
+    const shownQueues = viewQueues.filter((id) => state.queue === id || (QUEUE_NEEDS_PERSON.has(id) && (queueCount(id) ?? 0) > 0));
+    const moreQueues = viewQueues.filter((id) => !shownQueues.includes(id));
     const returnsPending = stats?.returnRequestsPending ?? 0;
     // On the active list the status pills and the views row already show (pressed) what these chips would say.
     const chips = active ? state.chips.filter((c) => !c.key.startsWith("f.status:") && !c.key.startsWith("f.queue:")) : state.chips;
@@ -283,6 +288,20 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                         {orderStatusShortLabel(s)}
                         <CountBadge value={stats?.statusCounts[s]} />
                       </button>
+                      {/* Scheduled (owner 2026-12-02): orders the customer wants on a later day, a step of their own. */}
+                      {s === "PENDING" && (
+                        <button
+                          type="button"
+                          aria-pressed={scheduledOn}
+                          onClick={() => state.selectQueue("onHold")}
+                          data-testid="orders-scheduled-pill"
+                          className={cn(tabBase, scheduledOn ? tabOn : tabOff)}
+                        >
+                          <CalendarClock size={14} aria-hidden="true" className={scheduledOn ? "text-fg" : "text-fg-subtle"} />
+                          Scheduled
+                          <CountBadge value={scheduledCount} />
+                        </button>
+                      )}
                     </span>
                   );
                 })}

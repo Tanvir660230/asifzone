@@ -178,6 +178,8 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
       dateTo: more.dateTo || undefined,
       ...(more.opsEvent && more.opsDate ? { opsEvent: more.opsEvent, opsDate: more.opsDate } : {}),
       exception: more.exception || undefined,
+      // Pending / Confirmed list what isn't scheduled — scheduled orders have their own step (and the counts agree).
+      ...(!queue && !url.q && statuses.length > 0 && statuses.every((s) => s === "PENDING" || s === "CONFIRMED") ? { hold: "off" as const } : {}),
       sortBy,
       sortDir: sortBy ? sortDir : undefined,
       // The daily work list leaves finished orders out (they are in Order history). A search still finds every order — a

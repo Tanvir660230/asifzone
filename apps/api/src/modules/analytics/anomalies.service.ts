@@ -3,6 +3,7 @@
  * website visits (all, and per §4.6 channel) — against the same weekday over the previous four weeks; a day in progress
  * is compared "by this time". The brief reads the day's pulse, sales and best channel, the queues now and the anomalies.
  */
+import { scheduledDueToday } from "../orders/order-schedule.service";
 import { addDays, businessDate, businessDayStartUtc, resolveBusinessRange } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { cacheSwr } from "../../config/redis";
@@ -164,21 +165,34 @@ export async function sendMorningBrief(now: Date = new Date()): Promise<DailyBri
       link: "/admin/analytics/operations",
     },
   });
-  await textMorningBrief(brief);
+  // Scheduled orders whose send day has come: their own bell row (orders people see it), and a line in the SMS.
+  const scheduled = await scheduledDueToday(now);
+  if (scheduled > 0) {
+    await prisma.notification.create({
+      data: {
+        type: "order.scheduled_due",
+        title: `${scheduled} scheduled order${scheduled === 1 ? "" : "s"} to send today`,
+        body: "Call each customer, then confirm and send.",
+        link: "/admin/orders?queue=onHold",
+      },
+    });
+  }
+  await textMorningBrief(brief, scheduled);
   return brief;
 }
 
 /** The same brief as one SMS to the admin alert phones, when the owner switched it on (SMS notifications › Admin alerts).
  * After the bell row, and never throwing: the bell row is the once-a-day marker, so a failed text is logged, not retried —
  * a retry would skip the brief anyway, and a text must not go out twice. */
-async function textMorningBrief(brief: DailyBriefReport): Promise<void> {
+async function textMorningBrief(brief: DailyBriefReport, scheduled = 0): Promise<void> {
   try {
     const sms = await getSmsSettings();
     const phones = sms.adminAlertPhones.split(",").map((p) => p.trim()).filter(Boolean);
     if (!sms.adminDailyBriefEnabled || !phones.length) return;
     const { storeName } = await getSettings();
     // An old cached brief (from before `sms` existed) falls back to its headline.
-    const body = `${storeName}: ${brief.sms ?? brief.headline}`.slice(0, BRIEF_SMS_MAX);
+    const sendToday = scheduled > 0 ? ` Send today: ${scheduled} scheduled.` : "";
+    const body = `${storeName}: ${brief.sms ?? brief.headline}${sendToday}`.slice(0, BRIEF_SMS_MAX);
     const results = await Promise.allSettled(phones.map((to) => getProviders().sms.send({ to, body })));
     results.forEach((r, i) => {
       if (r.status === "rejected") captureError(r.reason, { msg: `[daily-brief] SMS to ${phones[i]} failed:` });

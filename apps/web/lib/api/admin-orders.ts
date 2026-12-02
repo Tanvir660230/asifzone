@@ -1,3 +1,4 @@
+import type { ScheduledOrder } from "@clothing-brand/shared";
 import type {
   Order,
   OrderPaymentSummary,
@@ -182,11 +183,21 @@ export function holdOrder(id: string, followUpAt: string, note?: string) {
 
 /** Order hold (docs/ORDER_HOLD.md): the customer asked us to wait until `until` (ISO). The server decides whether the
  * stock stays reserved or goes back on sale (`order.holdStockReleased`). */
-export function placeOrderHold(id: string, input: { reason: string; until: string; note?: string }) {
+export function placeOrderHold(id: string, input: { reason: string; until?: string; deliverOn?: string; note?: string }) {
   return apiFetch<{ order: Order }>(`/api/orders/${id}/order-hold`, { method: "POST", body: input });
 }
 
 /** Ends the hold: the order returns to its queue and takes its stock back (409 when it sold out meanwhile). */
+/** Orders › Scheduled: every order waiting for its send day, by send day (order-schedule.service). */
+/** Scheduled › Change date: the same hold, a new day (POST /:id/order-hold/reschedule). */
+export function rescheduleOrderHold(id: string, input: { deliverOn: string; reason?: string; note?: string }) {
+  return apiFetch<{ order: Order }>(`/api/orders/${id}/order-hold/reschedule`, { method: "POST", body: input });
+}
+
+export function listScheduledOrders() {
+  return apiFetch<{ today: string; orders: ScheduledOrder[] }>("/api/orders/scheduled");
+}
+
 export function endOrderHold(id: string) {
   return apiFetch<{ order: Order }>(`/api/orders/${id}/order-hold/end`, { method: "POST" });
 }
