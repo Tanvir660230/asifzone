@@ -44,6 +44,7 @@ import type { ProductGroup } from "./stock-shared";
 import { byProduct, num } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DataHealthBadge } from "./data-health";
 
 type Sheet = "bought" | "reorder" | "filled" | "batch-fill" | "counted" | "guided-count" | null;
 const GO_LIVE = "Stock costing starts at go-live";
@@ -164,7 +165,7 @@ export function StockHub() {
         <PageHeader
           title="Stock"
           className="mb-0"
-          description={<span data-testid="stock-summary" className="tabular-nums">{summary}</span>}
+          description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span data-testid="stock-summary" className="tabular-nums">{summary}</span><DataHealthBadge canFix={can("inventory.approve")} /></span>}
           descriptionOnPhone
           action={actions.length ? (
             <>

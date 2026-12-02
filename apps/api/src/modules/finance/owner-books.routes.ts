@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { fixHistoryGaps, stockDataHealth } from "../../domain/stock/data-health.service";
 import { searchCountCatalog } from "../../domain/stock/count-catalog";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import {
@@ -352,6 +354,9 @@ ownerBooksRouter.post("/stock/count-sessions/:id/cancel", requirePermission("inv
 ownerBooksRouter.post("/stock/count-sessions/:id/finalize", requirePermission("inventory.count_finalize"), asyncHandler(async (req, res) => res.json({ lines: await finalizeCountSession(id(req), await countActor(req)) })));
 ownerBooksRouter.post("/stock/count-sessions/:id/correct", requirePermission("inventory.count_finalize"), asyncHandler(async (req, res) => res.status(201).json(await countSessions.correctCountSession(id(req), await countActor(req)))));
 // The overview: quantities for anyone who sees inventory; values and average costs only with costing.read.
+// Stock data health (stock page phase 2): stock vs its history and the costing position; the owner fixes missing history.
+ownerBooksRouter.get("/stock/health", requirePermission("inventory.read"), asyncHandler(async (_req, res) => res.json(await stockDataHealth())));
+ownerBooksRouter.post("/stock/health/fix-history", requirePermission("inventory.approve"), validate(z.object({ variantIds: z.array(z.string().min(1)).min(1).max(500) })), asyncHandler(async (req, res) => res.json(await fixHistoryGaps(req.body.variantIds, { adminId: req.admin!.adminId }))));
 ownerBooksRouter.get("/stock", requirePermission("inventory.read"), asyncHandler(async (req, res) => res.json(await stockHub({ canSeeCost: req.admin!.permissions.includes("costing.read") }))));
 // How a fill-to-order product sells past its filled bottles (inventory recovery phase 2): who may correct stock decides it.
 ownerBooksRouter.put("/stock/products/:id/policy", requirePermission("inventory.adjust"), validate(stockPolicySchema), asyncHandler(async (req, res) => res.json(await setStockPolicy(id(req), req.body, await actorOf(req)))));

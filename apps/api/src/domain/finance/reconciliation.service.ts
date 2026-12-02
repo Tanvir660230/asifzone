@@ -9,6 +9,7 @@
  * is this installation's FinanceBrand), because the dashboard is this installation's numbers; the business view sums
  * every brand.
  */
+import { stockDataHealth } from "../stock/data-health.service";
 import type { Prisma, ReconciliationRun, ReconciliationStatus } from "@prisma/client";
 import { Prisma as P } from "@prisma/client";
 import { CLEARING_ACCOUNTS, RECONCILED_COGS_KEY, RECONCILED_REVENUE_KEYS, businessDate, compareBusinessDates, contributions, fromMajor, type AccountMappingKey } from "@clothing-brand/shared";
@@ -450,6 +451,14 @@ export const RECONCILIATION_CHECKS = {
     },
   },
 
+  "inventory.stock_vs_history": {
+    label: "Stock = its history",
+    description: "For every stock-tracked size, stock equals the sum of its stock movements (INV-1). A size whose opening stock was set before every change went through the history shows the missing units; the owner fixes it from Stock › Data health (an opening line on the day it was made — stock and the books unchanged).",
+    async run() {
+      const h = await stockDataHealth();
+      return { status: h.historyGaps.length ? "DIFFERENCE" : "MATCHED", details: { sizes: h.historyGaps.length, fixable: h.historyGaps.filter((g) => g.fixable).length, gaps: h.historyGaps.slice(0, 50) } };
+    },
+  },
   "inventory.quantity_vs_valuation": {
     label: "Stock quantity = valuation position",
     description: "For every costed variant: physical stock (inventory.service's) equals valued + unvalued − units issued short (the costing position), and every stock movement since the variant entered costing has exactly one valuation entry.",

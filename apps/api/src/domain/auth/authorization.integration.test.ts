@@ -448,6 +448,8 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/v1/finance/clearing/:id",
   // smart stock page: a count loss over the limit is decided by the owner (inventory.approve)
   "POST /api/v1/finance/stock/approvals/:id/decision",
+  // stock data health: writing a missing opening line into the history is the owner's (inventory.approve)
+  "POST /api/v1/finance/stock/health/fix-history",
   // Try again on a booked parcel's fill — a fill is the owner's (manufacturing.approve), like Filled bottles
   "POST /api/v1/finance/stock/auto-fill-failures/:id/retry",
 ];

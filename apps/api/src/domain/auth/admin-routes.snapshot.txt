@@ -367,6 +367,7 @@ GET /api/v1/finance/stock/count-sessions → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id/catalog → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
+GET /api/v1/finance/stock/health → inventory.read
 GET /api/v1/finance/stock/items → inventory.read
 GET /api/v1/finance/stock/items/:id/trace → inventory.read
 GET /api/v1/finance/stock/orders/expected → purchasing.read
@@ -775,6 +776,7 @@ POST /api/v1/finance/stock/count-sessions/:id/ops → inventory.adjust
 POST /api/v1/finance/stock/count-sessions/:id/unknown-items → inventory.adjust
 POST /api/v1/finance/stock/counts → inventory.adjust
 POST /api/v1/finance/stock/fills → manufacturing.approve
+POST /api/v1/finance/stock/health/fix-history → inventory.approve
 POST /api/v1/finance/stock/orders → purchasing.manage
 POST /api/v1/finance/stock/orders/:id/deliveries → purchasing.receive
 POST /api/v1/finance/stock/purchases → purchasing.receive
