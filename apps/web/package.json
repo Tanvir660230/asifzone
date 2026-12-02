@@ -31,7 +31,6 @@
     "@tiptap/pm": "^3.29.2",
     "@tiptap/react": "^3.29.2",
     "@tiptap/starter-kit": "^3.29.2",
-    "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
     "barcode-detector": "3.2.5",
     "class-variance-authority": "^0.7.0",

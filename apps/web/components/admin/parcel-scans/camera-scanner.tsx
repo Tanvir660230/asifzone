@@ -35,7 +35,7 @@ export interface CameraScannerProps {
   feedback?: CameraFeedback | null;
 }
 
-type Phase = "starting" | "scanning" | "denied" | "unsupported" | "insecure" | "no-reader";
+type Phase = "starting" | "scanning" | "denied" | "unsupported" | "insecure" | "no-reader" | "stopped";
 
 const SAME_CODE_MS = 1800;
 const CONFIRM_MS = 800;
@@ -68,6 +68,10 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
   /** A lens the operator picked; changing it opens the camera again. */
   const [picked, setPicked] = useState<Lens | null>(null);
   const [restart, setRestart] = useState(0);
+  /** The page is in the background (another app, the lock screen): the camera is let go until it comes back. */
+  const [paused, setPaused] = useState(false);
+  /** When the camera stopped by itself, recently — three in a short while means something else holds it. */
+  const endedAt = useRef<number[]>([]);
   const [lensMenu, setLensMenu] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
@@ -119,9 +123,9 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
     };
     void take();
     const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
-      void take();
-      setRestart((n) => n + 1);
+      const hidden = document.visibilityState !== "visible";
+      setPaused(hidden);
+      if (!hidden) void take();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -190,6 +194,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
     };
 
     (async () => {
+      if (paused) return; // let the camera go while the page is hidden; it opens again when shown
       if (!window.isSecureContext) return fail("insecure");
       if (!navigator.mediaDevices?.getUserMedia) return fail("unsupported");
       const detectorP = loadDetector();
@@ -230,7 +235,14 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
       const label = track?.label ?? "";
       const current = known.find((l) => l.label === label) ?? (label ? { deviceId: track?.getSettings?.().deviceId ?? "", label, kind: lensKind(label) } : null);
       setLens(current);
-      track?.addEventListener("ended", () => !stopped && setRestart((n) => n + 1));
+      // The camera stopped by itself (a call, another app took it): open it again — unless that keeps happening.
+      track?.addEventListener("ended", () => {
+        if (stopped || document.visibilityState !== "visible") return;
+        const now = Date.now();
+        endedAt.current = [...endedAt.current.filter((t) => now - t < 20_000), now];
+        if (endedAt.current.length >= 3) return fail("stopped");
+        setRestart((n) => n + 1);
+      });
 
       // Focus, light, zoom.
       if (track && typeof track.getCapabilities === "function") {
@@ -318,7 +330,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
       trackRef.current = null;
       stop();
     };
-  }, [picked, restart, emit]);
+  }, [picked, restart, paused, emit]);
 
   const toggleTorch = useCallback(async () => {
     const track = trackRef.current;
@@ -354,7 +366,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
   };
   const macro = lenses.find((l) => l.kind === "macro");
   const cornerColor = flashTone === "ok" ? "border-success-500" : flashTone === "warn" ? "border-warning-500" : flashTone === "error" ? "border-danger-400" : "border-white";
-  const blocked = phase === "denied" || phase === "unsupported" || phase === "insecure" || phase === "no-reader";
+  const blocked = phase === "denied" || phase === "unsupported" || phase === "insecure" || phase === "no-reader" || phase === "stopped";
   const round = "flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-colors active:scale-95";
 
   // Portalled to <body>: a transformed page wrapper would otherwise pin this "fixed" layer inside the page, under the toolbar.
@@ -407,7 +419,15 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
         {/* Camera */}
         <div className="relative flex-1 overflow-hidden">
           {blocked ? (
-            <BlockedHelp phase={phase} onClose={onClose} onRetry={() => setRestart((n) => n + 1)} onType={() => setTyping(true)} />
+            <BlockedHelp
+              phase={phase}
+              onClose={onClose}
+              onRetry={() => {
+                endedAt.current = [];
+                setRestart((n) => n + 1);
+              }}
+              onType={() => setTyping(true)}
+            />
           ) : (
             <>
               {/* muted + playsInline: required on iPhone so the video plays here, never in the full-screen player. */}
@@ -586,7 +606,9 @@ function BlockedHelp({ phase, onClose, onRetry, onType }: { phase: Phase; onClos
         }
       : phase === "insecure"
         ? { title: "The camera needs a secure page", body: "Open the site with https:// — or type the code instead." }
-        : phase === "no-reader"
+        : phase === "stopped"
+          ? { title: "The camera keeps stopping", body: "Another app (a call, the Camera app) may be using it. Close that, then try again — or type the code." }
+          : phase === "no-reader"
           ? { title: "The barcode reader didn't load", body: "Check the internet and try again — or type the code instead." }
           : { title: "No camera found", body: "This browser or device has no camera we can use. Type the code instead." };
   const ghost = "border-white/25 bg-white/10 text-white hover:bg-white/20";
