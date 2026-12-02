@@ -22,6 +22,10 @@ export const COUNT_SESSION_KIND_LABELS: Readonly<Record<CountSessionKind, string
 export const CYCLE_CLASS_DAYS = { A: 7, B: 30, C: 90 } as const;
 export type CycleClass = keyof typeof CYCLE_CLASS_DAYS;
 
+/** A cycle count takes at most this many items a day (A first), so the first weeks — when nothing was ever counted — stay a
+ * short daily round instead of one huge count. */
+export const CYCLE_DAILY_MAX = 40;
+
 /** Ask "count again?" when a line is this far from what the books expect (owner 2026-12-02): 5 units or 10 %. */
 export function needsRecount(counted: number, expected: number): boolean {
   const diff = Math.abs(counted - expected);

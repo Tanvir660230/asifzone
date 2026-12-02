@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, CircleHelp, CloudOff, Loader2, PackagePlus, RotateCcw, ScanLine, Search } from "lucide-react";
+import { CircleHelp, CloudOff, Loader2, PackagePlus, RotateCcw, ScanLine, Search } from "lucide-react";
 import { COUNT_SESSION_KIND_LABELS, type CountSessionLineView } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -139,13 +138,10 @@ export function CountScreen({ id }: { id: string }) {
   ];
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl pb-24 lg:pb-0">
       {/* Sticky header: where you are, how far, and search — the counting list scrolls under it. */}
       <div className="sticky top-0 z-sticky -mx-4 bg-canvas/95 px-4 pb-3 pt-2 backdrop-blur-sm sm:-mx-6 sm:px-6">
         <div className="flex items-center gap-2">
-          <Link href="/admin/stock/count" aria-label="All counts" className="tap-target -ml-2 rounded-full p-1.5 text-fg-muted hover:bg-ink-900/[0.05] hover:text-fg">
-            <ChevronLeft size={22} />
-          </Link>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-lg font-semibold tracking-tight text-fg">{s.name}</h1>
             <p className="truncate text-xs text-fg-muted">
@@ -232,7 +228,7 @@ export function CountScreen({ id }: { id: string }) {
 
       {/* Bottom bar: undo, found-something and finishing, pinned to the bottom of the page (above the phone tab bar). */}
       {!closed && (
-        <div className="sticky bottom-0 z-sticky -mx-4 mt-4 border-t border-line-subtle bg-surface/95 px-4 py-2.5 backdrop-blur-sm sm:-mx-6 sm:px-6">
+        <div className="fixed inset-x-0 bottom-[calc(49px+env(safe-area-inset-bottom,0px))] z-dock border-t border-line-subtle bg-surface/95 px-4 py-2.5 backdrop-blur-sm lg:sticky lg:bottom-0 lg:-mx-6 lg:mt-4 lg:px-6">
           <div className="mx-auto flex max-w-2xl items-center gap-2">
             <Button
               variant="outline"

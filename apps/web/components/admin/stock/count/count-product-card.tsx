@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, MoreHorizontal, Plus } from "lucide-react";
+import { Check, Minus, MoreHorizontal, Plus } from "lucide-react";
 import { needsRecount, type CountSessionLineView } from "@clothing-brand/shared";
 import { ItemThumb } from "@/components/admin/stock/item-thumb";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                         Books {l.expected}
                         {l.onOrders ? ` · ${l.onOrders} in parcels` : ""}
                         {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
-                        {diff === 0 && <span className="ml-1.5 font-semibold text-success-700">matches</span>}
+                        {diff === 0 && <Check size={13} strokeWidth={2.5} className="ml-1 inline align-[-2px] text-success-700" aria-label="matches the books" />}
                       </>
                     ) : f.counted ? (
                       `Counted${l.countedBy.length > 1 ? ` by ${l.countedBy.join(" & ")}` : ""}`

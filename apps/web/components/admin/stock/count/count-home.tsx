@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CalendarClock, ChevronRight, ClipboardList, Layers, ListChecks, Plus } from "lucide-react";
-import { COUNT_SESSION_KIND_LABELS, type CountSessionSummary, type CreateCountSessionInput } from "@clothing-brand/shared";
+import { COUNT_SESSION_KIND_LABELS, CYCLE_DAILY_MAX, type CountSessionSummary, type CreateCountSessionInput } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
@@ -132,7 +132,7 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
   });
 
   const choices: Array<{ value: Kind; icon: typeof Layers; title: string; text: string }> = [
-    { value: "CYCLE", icon: CalendarClock, title: "Today's cycle count", text: suggestions.data ? (due.length ? `${due.length} items due — A ${dueByClass.A} · B ${dueByClass.B} · C ${dueByClass.C}` : "Nothing is due today") : "Working out what's due…" },
+    { value: "CYCLE", icon: CalendarClock, title: "Today's cycle count", text: suggestions.data ? (due.length ? `${Math.min(due.length, CYCLE_DAILY_MAX)} items today${due.length > CYCLE_DAILY_MAX ? ` of ${due.length} due` : ""} — A ${dueByClass.A} · B ${dueByClass.B} · C ${dueByClass.C}` : "Nothing is due today") : "Working out what's due…" },
     { value: "CUSTOM", icon: ListChecks, title: "Choose items", text: "A shelf, a category or a few products" },
     { value: "FULL", icon: Layers, title: "Full count", text: allItems !== undefined ? `Every item — ${allItems}` : "Every stock item" },
   ];

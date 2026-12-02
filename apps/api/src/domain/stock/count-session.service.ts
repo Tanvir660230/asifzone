@@ -14,6 +14,7 @@
 import type { Prisma } from "@prisma/client";
 import {
   CYCLE_CLASS_DAYS,
+  CYCLE_DAILY_MAX,
   type CountLineUpdateInput,
   type CountOpsInput,
   type CountSessionKind,
@@ -73,7 +74,7 @@ export async function createCountSession(input: CreateCountSessionInput, actor: 
   if (input.kind === "FULL") {
     variantIds = (await prisma.productVariant.findMany({ where: { ...countableWhere, OR: [{ isActive: true }, { stock: { not: 0 } }] }, select: { id: true } })).map((v) => v.id);
   } else if (input.kind === "CYCLE") {
-    variantIds = (await cycleSuggestions()).map((s) => s.variantId);
+    variantIds = (await cycleSuggestions()).slice(0, CYCLE_DAILY_MAX).map((s) => s.variantId);
   } else {
     const fromProducts = input.productIds?.length
       ? (await prisma.productVariant.findMany({ where: { productId: { in: input.productIds }, isActive: true, ...countableWhere }, select: { id: true } })).map((v) => v.id)
