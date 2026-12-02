@@ -10,6 +10,7 @@ const BASE = "/api/v1/finance/stock";
 
 /** EMPTY: none left and no recent use or orders — a size not stocked any more, not an emergency. */
 export type StockStatus = "NEEDS_FILL" | "OUT" | "LOW" | "OK" | "EMPTY";
+export type StockSort = "urgency" | "days_asc" | "value_desc" | "pace_desc" | "stock_asc" | "name_asc";
 
 export interface ItemSettings {
   preferredSupplierId: string | null;
@@ -44,6 +45,8 @@ export interface StockListItem extends StockItem {
 export interface StockListQuery {
   status?: StockStatus;
   group?: StockGroupKey;
+  sort?: StockSort;
+  idle?: boolean;
   q?: string;
   cursor?: string;
   limit?: number;
@@ -52,6 +55,7 @@ export interface StockListQuery {
 export interface StockListPage {
   items: StockListItem[];
   counts: Record<StockStatus | "ALL", number>;
+  idleCount?: number;
   nextCursor: string | null;
 }
 
@@ -117,7 +121,18 @@ const qs = (q: Record<string, string | number | undefined>) => {
 };
 
 export const getStockToday = () => apiFetch<StockToday>(`${BASE}/today`);
-export const listStockItems = (q: StockListQuery) => apiFetch<StockListPage>(`${BASE}/items${qs({ ...q })}`);
+export const listStockItems = (q: StockListQuery) =>
+  apiFetch<StockListPage>(
+    `${BASE}/items${qs({
+      status: q.status,
+      group: q.group,
+      sort: q.sort && q.sort !== "urgency" ? q.sort : undefined,
+      idle: q.idle ? "1" : undefined,
+      q: q.q,
+      cursor: q.cursor,
+      limit: q.limit,
+    })}`,
+  );
 export const setItemSettings = (variantId: string, body: ItemSettings) => apiFetch<ItemSettings>(`${BASE}/items/${variantId}/settings`, { method: "PUT", body });
 export const listStockApprovals = (status: StockApproval["status"] = "PENDING") => apiFetch<{ approvals: StockApproval[] }>(`${BASE}/approvals${qs({ status })}`);
 export const decideStockApproval = (id: string, body: { decision: "APPROVE" | "REJECT"; note?: string | null }) =>

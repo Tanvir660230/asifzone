@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, Droplets, PackagePlus, Boxes } from "lucide-react";
+import { AlertTriangle, Boxes, ClipboardCheck, Droplets, PackageCheck, PackagePlus, PauseCircle, Truck, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -58,6 +58,7 @@ export function StockHub() {
   const overview = useQuery({ queryKey: stockApi.stockKeys.overview(), queryFn: stockApi.getStockOverview, enabled: allowed });
   const today = useQuery({ queryKey: smartKeys.today(), queryFn: getStockToday, enabled: allowed });
   const purchasesQ = useQuery({ queryKey: stockApi.stockKeys.purchases(), queryFn: () => stockApi.listStockPurchases(20), enabled: allowed && can("purchasing.view") });
+  const expectedQ = useQuery({ queryKey: stockApi.stockKeys.expected(), queryFn: stockApi.listExpectedOrders, enabled: allowed && Boolean(overview.data?.costingActive) && can("purchasing.view") });
   const [sheet, setSheet] = useState<Sheet>(null);
   const [finishing, setFinishing] = useState<StockPurchase | null>(null);
   const [policyFor, setPolicyFor] = useState<{ product: ProductGroup; filled: boolean } | null>(null);
@@ -85,10 +86,8 @@ export function StockHub() {
     const s = next.toString();
     if (s !== params.toString()) router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
   }, [debouncedSearch, params, pathname, router]);
-  // wide screens show the item (or the activity) beside the list; phones switch between Stock and Activity
-  // Two columns (the list beside the item / activity) only from 1440: with the admin sidebar and the Stock menu beside
-  // it, a 1280 laptop left the list ~290px wide. Below that the Stock | Activity switch and the item sheet are used.
-  const wide = useMediaQuery("(min-width: 1440px)");
+  // Two columns (the list beside the item / activity) activate from 1280px (laptop) and widen at 1440px+ via .ui-stock-workspace.
+  const wide = useMediaQuery("(min-width: 1280px)");
   const [phoneView, setPhoneView] = useState<"stock" | "activity">("stock");
   const [countFor, setCountFor] = useState<string[] | null>(null);
   // ?bought=<variant> / ?count=<variant> (from Materials' row actions) open that sheet once the overview is in, then
@@ -119,18 +118,97 @@ export function StockHub() {
     setSheet(want === "filled" && today.data?.fill ? "batch-fill" : want);
   }, [params, overview.data, today.data]);
 
-  if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={Boxes} page="Stock" /></div>;
-
   const data = overview.data;
   const live = data?.costingActive ?? false;
+
+  // At-a-glance stock health metrics derived from overview + expected deliveries (zero extra network calls).
+  const health = useMemo(() => {
+    if (!data) return null;
+    const all = data.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.key })));
+    let finishedVal = 0;
+    let materialVal = 0;
+    let fillCount = 0;
+    let outCount = 0;
+    let lowCount = 0;
+    let reservedUnits = 0;
+    let reservedItems = 0;
+    let idleCount = 0;
+    let idleValue = 0;
+    for (const i of all) {
+      if (i.value !== null) {
+        if (i.group === "MATERIAL") materialVal += i.value;
+        else finishedVal += i.value;
+      }
+      const owed = i.policy?.owed ?? 0;
+      if (owed > 0) {
+        fillCount++;
+      } else {
+        const canSell = i.makeable === null ? Math.max(0, i.stock) : i.makeable;
+        if (canSell === 0 && ((i.usedPerDay ?? 0) > 0 || i.reserved > 0)) outCount++;
+        else if (i.low && canSell > 0) lowCount++;
+      }
+      if (i.reserved > 0) {
+        reservedUnits += i.reserved;
+        reservedItems++;
+      }
+      if (i.group !== "FILL_TO_ORDER" && i.stock > 0 && (i.usedPerDay ?? 0) <= 0 && i.reserved === 0) {
+        idleCount++;
+        if (i.value !== null) idleValue += i.value;
+      }
+    }
+    const expectedOrders = expectedQ.data?.orders ?? [];
+    const expectedTotal = expectedOrders.reduce((s, o) => s + o.total, 0);
+    const expectedUnits = expectedOrders.reduce((s, o) => s + o.remaining, 0);
+    return {
+      totalItems: all.length,
+      finishedVal,
+      materialVal,
+      fillCount,
+      outCount,
+      lowCount,
+      attentionCount: fillCount + outCount + lowCount,
+      reservedUnits,
+      reservedItems,
+      idleCount,
+      idleValue,
+      expectedCount: expectedOrders.length,
+      expectedTotal,
+      expectedUnits,
+    };
+  }, [data, expectedQ.data]);
+
+  if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={Boxes} page="Stock" /></div>;
+
   const purchases = purchasesQ.data?.purchases ?? [];
   const incomplete = purchases.filter((p) => !p.complete);
   const groupOf = (key: stockApi.StockGroupKey) => data?.groups.find((g) => g.key === key)?.items ?? [];
   const actions = [
-    { key: "bought" as const, label: "Received goods", icon: PackagePlus, allowed: can("purchasing.receive"), variant: "outline" as const },
+    { key: "bought" as const, label: "Received goods", icon: PackagePlus, allowed: can("purchasing.receive"), variant: "primary" as const },
     { key: "filled" as const, label: "Filled bottles", icon: Droplets, allowed: can("manufacturing.view") && groupOf("FILL_TO_ORDER").length > 0, variant: "outline" as const },
     { key: "counted" as const, label: "Count", icon: ClipboardCheck, allowed: can("inventory.adjust"), variant: "outline" as const },
   ].filter((a) => a.allowed);
+
+  function jumpToList(nextOpts: { status?: string; idle?: boolean; sort?: string; kind?: string }) {
+    const next = new URLSearchParams(params.toString());
+    next.delete("q");
+    setSearch("");
+    if (nextOpts.status && nextOpts.status !== "ALL") next.set("status", nextOpts.status);
+    else next.delete("status");
+    if (nextOpts.kind && nextOpts.kind !== "ALL") next.set("kind", nextOpts.kind);
+    else next.delete("kind");
+    if (nextOpts.idle) next.set("idle", "1");
+    else next.delete("idle");
+    if (nextOpts.sort && nextOpts.sort !== "urgency") next.set("sort", nextOpts.sort);
+    else next.delete("sort");
+    const s = next.toString();
+    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+    if (!wide) setPhoneView("stock");
+    requestAnimationFrame(() => document.getElementById("stock-all")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  const activeStatusParam = params.get("status") ?? "ALL";
+  const activeIdleParam = params.get("idle") === "1";
+  const activeSortParam = params.get("sort") ?? "urgency";
 
   /** The one thing to do with an item, from the search box or the item itself. */
   function doAction(i: StockListItem, a: QuickAction) {
@@ -226,11 +304,125 @@ export function StockHub() {
         <ErrorState title="Stock couldn't be loaded" description={getErrorMessage(overview.error, "Check your connection and try again.")} onRetry={() => overview.refetch()} variant="bordered" />
       ) : data ? (
         <>
+          {health && (
+            <section aria-label="Stock health summary" className="space-y-3" data-testid="stock-kpi-strip">
+              <div className="ui-stock-kpi-grid">
+                <button
+                  type="button"
+                  onClick={() => jumpToList({ sort: showCost && data.totalValue !== null ? "value_desc" : "urgency" })}
+                  data-active={activeSortParam === "value_desc" && !activeIdleParam ? "true" : undefined}
+                  className="ui-stock-kpi ui-stock-kpi-interactive"
+                >
+                  <div className="ui-stock-kpi-head">
+                    <span className="ui-stock-kpi-label">{showCost && data.totalValue !== null ? "Stock value" : "Tracked items"}</span>
+                    <span className="ui-stock-kpi-icon" aria-hidden="true"><Wallet className="h-4 w-4" /></span>
+                  </div>
+                  <p className="ui-stock-kpi-value">{showCost && data.totalValue !== null ? formatPriceWhole(data.totalValue) : health.totalItems.toLocaleString("en-US")}</p>
+                  <p className="ui-stock-kpi-sub">
+                    {showCost && data.totalValue !== null
+                      ? `Goods ${formatPriceWhole(health.finishedVal)} · Materials ${formatPriceWhole(health.materialVal)}`
+                      : `${groupOf("FINISHED").length} products · ${groupOf("MATERIAL").length} materials`}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToList({ status: health.fillCount > 0 ? "NEEDS_FILL" : health.outCount > 0 ? "OUT" : health.lowCount > 0 ? "LOW" : "ALL" })}
+                  data-active={["NEEDS_FILL", "OUT", "LOW"].includes(activeStatusParam) ? "true" : undefined}
+                  className="ui-stock-kpi ui-stock-kpi-interactive"
+                >
+                  <div className="ui-stock-kpi-head">
+                    <span className="ui-stock-kpi-label">Needs attention</span>
+                    <span
+                      className={cn(
+                        "ui-stock-kpi-icon",
+                        health.outCount > 0 ? "bg-danger-100 text-danger-700" : health.attentionCount > 0 ? "bg-warning-100 text-warning-700" : "bg-success-100 text-success-700",
+                      )}
+                      aria-hidden="true"
+                    >
+                      <AlertTriangle className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="ui-stock-kpi-value">{health.attentionCount.toLocaleString("en-US")}</p>
+                  <p className="ui-stock-kpi-sub">
+                    {health.attentionCount === 0
+                      ? "All items healthy"
+                      : [
+                          health.outCount ? `${health.outCount} out` : null,
+                          health.lowCount ? `${health.lowCount} low` : null,
+                          health.fillCount ? `${health.fillCount} to fill` : null,
+                        ].filter(Boolean).join(" · ")}
+                  </p>
+                </button>
+
+                <div className="ui-stock-kpi">
+                  <div className="ui-stock-kpi-head">
+                    <span className="ui-stock-kpi-label">Reserved for orders</span>
+                    <span className="ui-stock-kpi-icon bg-info-100 text-info-700" aria-hidden="true"><PackageCheck className="h-4 w-4" /></span>
+                  </div>
+                  <p className="ui-stock-kpi-value">{health.reservedUnits.toLocaleString("en-US")}</p>
+                  <p className="ui-stock-kpi-sub">
+                    {health.reservedItems > 0 ? `Across ${health.reservedItems} ${health.reservedItems === 1 ? "item" : "items"} waiting to ship` : "No unshipped holds"}
+                  </p>
+                </div>
+
+                {health.expectedCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById("expected-title")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className="ui-stock-kpi ui-stock-kpi-interactive"
+                  >
+                    <div className="ui-stock-kpi-head">
+                      <span className="ui-stock-kpi-label">Incoming deliveries</span>
+                      <span className="ui-stock-kpi-icon bg-accent/10 text-accent" aria-hidden="true"><Truck className="h-4 w-4" /></span>
+                    </div>
+                    <p className="ui-stock-kpi-value">{health.expectedCount.toLocaleString("en-US")}</p>
+                    <p className="ui-stock-kpi-sub">
+                      {showCost && health.expectedTotal > 0 ? `${formatPriceWhole(health.expectedTotal)} · ${health.expectedUnits.toLocaleString("en-US")} units` : `${health.expectedUnits.toLocaleString("en-US")} units on the way`}
+                    </p>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => jumpToList({ idle: !activeIdleParam, sort: !activeIdleParam && showCost ? "value_desc" : "urgency" })}
+                    data-active={activeIdleParam ? "true" : undefined}
+                    className="ui-stock-kpi ui-stock-kpi-interactive"
+                  >
+                    <div className="ui-stock-kpi-head">
+                      <span className="ui-stock-kpi-label">Idle stock (30d)</span>
+                      <span className={cn("ui-stock-kpi-icon", health.idleCount > 0 && "bg-warning-100 text-warning-700")} aria-hidden="true"><PauseCircle className="h-4 w-4" /></span>
+                    </div>
+                    <p className="ui-stock-kpi-value">{showCost && health.idleValue > 0 ? formatPriceWhole(health.idleValue) : health.idleCount.toLocaleString("en-US")}</p>
+                    <p className="ui-stock-kpi-sub">
+                      {health.idleCount > 0 ? `${health.idleCount} ${health.idleCount === 1 ? "item" : "items"} with zero 30d use` : "Everything is moving"}
+                    </p>
+                  </button>
+                )}
+              </div>
+
+              {health.expectedCount > 0 && health.idleCount > 0 && !activeIdleParam && !search.trim() && (
+                <div className="ui-stock-idle-banner" data-testid="stock-idle-banner">
+                  <span className="flex items-center gap-2 text-fg">
+                    <PauseCircle className="h-4 w-4 shrink-0 text-warning-700" aria-hidden="true" />
+                    <span className="tabular-nums">
+                      {showCost && health.idleValue > 0
+                        ? <><b className="font-semibold">{formatPriceWhole(health.idleValue)}</b> tied up in {health.idleCount} idle {health.idleCount === 1 ? "item" : "items"} (no use in 30 days)</>
+                        : <>{health.idleCount} stock {health.idleCount === 1 ? "item has" : "items have"} had no use in 30 days</>}
+                    </span>
+                  </span>
+                  <Button size="sm" variant="outline" onClick={() => jumpToList({ idle: true, sort: showCost ? "value_desc" : "stock_asc" })}>
+                    Review idle stock
+                  </Button>
+                </div>
+              )}
+            </section>
+          )}
+
           <StockSearchBox value={search} onChange={setSearch} onOpen={setItemOf} onAction={(i, a) => doAction(i, a)} />
           {!wide && (
             <SegmentedControl aria-label="View" size="md" value={phoneView} onChange={setPhoneView} options={[{ value: "stock", label: "Stock", testId: "stock-view-stock" }, { value: "activity", label: "Activity", testId: "stock-view-activity" }]} />
           )}
-          <div className="grid gap-8 min-[1440px]:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="ui-stock-workspace">
             <div className={cn("min-w-0 space-y-8", !wide && phoneView !== "stock" && "hidden")}>
               {!search.trim() && (
                 <TodayList
@@ -250,10 +442,17 @@ export function StockHub() {
                 />
               )}
               {!search.trim() && live && can("purchasing.view") && <ExpectedOrders canReceive={can("purchasing.receive")} canPay={can("finance.transact")} />}
-              <StockList hasFillToOrder={groupOf("FILL_TO_ORDER").length > 0} q={debouncedSearch} selectedId={wide ? itemOf?.variantId ?? null : null} onOpen={setItemOf} />
+              <StockList
+                hasFillToOrder={groupOf("FILL_TO_ORDER").length > 0}
+                showCost={showCost}
+                q={debouncedSearch}
+                selectedId={wide ? itemOf?.variantId ?? null : null}
+                onOpen={setItemOf}
+                onQuickAction={(i, a) => doAction(i, a)}
+              />
             </div>
             {/* the side column: the item being looked at, else what happened */}
-            <aside className={cn("min-w-0 min-[1440px]:sticky min-[1440px]:top-6 min-[1440px]:self-start", !wide && phoneView !== "activity" && "hidden")}>
+            <aside className={cn("ui-stock-rail", !wide && phoneView !== "activity" && "hidden")}>
               {wide && itemOf ? (
                 <ItemRail item={itemOf} showCost={showCost} canAdjust={can("inventory.adjust")} actions={itemActions(itemOf)} onClose={() => setItemOf(null)} />
               ) : (
