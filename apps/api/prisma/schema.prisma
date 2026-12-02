@@ -1508,6 +1508,9 @@ model Order {
   /// (or a second hold) without an advance releases the order's stock so other buyers can have it; ending the hold takes
   /// it back (refused when it was sold meanwhile). Each hold is also one OrderHold row, for the history and the report.
   holdUntil         DateTime?
+  /// Scheduled (a hold with a date): the day the customer wants it. holdUntil is then the morning it is sent — that day
+  /// less the delivery time (inside Dhaka 1 day, outside 2) — when it comes back to be called and sent.
+  holdDeliverOn     DateTime?   @db.Date
   holdReason        String?
   holdNote          String?
   holdStartedAt     DateTime?
@@ -1591,6 +1594,8 @@ model OrderHold {
   reason        String
   note          String?
   until         DateTime
+  /// Scheduled: the day the customer wants it (until is the send morning).
+  deliverOn     DateTime? @db.Date
   stockReleased Boolean   @default(false)
   startedById   String?
   startedAt     DateTime  @default(now())

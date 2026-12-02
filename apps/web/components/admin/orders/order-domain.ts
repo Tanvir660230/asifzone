@@ -53,6 +53,8 @@ export function invalidateOrderQueries(queryClient: QueryClient, orderId?: strin
   queryClient.invalidateQueries({ queryKey: orderKeys.list });
   queryClient.invalidateQueries({ queryKey: orderKeys.stats });
   queryClient.invalidateQueries({ queryKey: attentionKeys.all });
+  // Orders › Scheduled (scheduled-board.tsx): confirming or cancelling a scheduled order takes it off the board.
+  queryClient.invalidateQueries({ queryKey: ["orders-scheduled"] });
   if (orderId) queryClient.invalidateQueries({ queryKey: orderKeys.detail(orderId) });
 }
 

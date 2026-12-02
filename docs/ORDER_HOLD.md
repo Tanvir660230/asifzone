@@ -50,6 +50,18 @@ day past it), the order counts in Needs action, and the banner says "Hold date r
 - **confirms** it on the call — the hold ends and the stock is taken back in the same transaction;
 - or **cancels** it.
 
+## Scheduled (owner 2026-12-02)
+
+A hold placed with the day the customer wants it (`deliverOn`) is a **scheduled** order. Staff pick that day (call panel
+"Wants it on a later day", or Schedule on the order); the send day is that day less the delivery time (inside Dhaka 1 day,
+outside 2), and the order comes back at 09:00 store time on the send day (`holdUntil`). `Order.holdDeliverOn` keeps the day.
+
+- Orders list: **Scheduled** is a step after Pending (queue `onHold`), shown as a board by send day — past the send day,
+  today, tomorrow, this week, later (`GET /api/orders/scheduled`). Pending / Confirmed counts and lists leave scheduled
+  orders out (`hold=off`); All adds them back.
+- The morning brief adds a bell (`order.scheduled_due`) and an SMS line for the orders to send today.
+- Change date = end the hold and place a new one; Send now / Call now ends it. The stock rule is the same as any hold.
+
 ## Code
 
 - Rules: `packages/shared/src/order-hold.ts`

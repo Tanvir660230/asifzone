@@ -705,6 +705,8 @@ export interface Order {
   callAttempts: number;
   /** Order hold (docs/ORDER_HOLD.md): the customer asked us to wait until this date. Admin reads. */
   holdUntil?: string | null;
+  /** Scheduled: the day the customer wants it ("YYYY-MM-DD"); holdUntil is then the send morning. */
+  holdDeliverOn?: string | null;
   holdReason?: string | null;
   holdNote?: string | null;
   holdStartedAt?: string | null;

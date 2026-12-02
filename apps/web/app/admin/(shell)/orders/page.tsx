@@ -16,6 +16,7 @@ import { OrdersFilterBar } from "@/components/admin/orders/orders-filter-bar";
 import { OrdersList } from "@/components/admin/orders/orders-list";
 import { OrdersBulkBar } from "@/components/admin/orders/orders-bulk-bar";
 import { PackScanBar } from "@/components/admin/orders/pack-scan-bar";
+import { ScheduledBoard } from "@/components/admin/orders/scheduled-board";
 import { orderKeys, prefetchOrder, useOrderPermissions } from "@/components/admin/orders/order-domain";
 import { useOrderCommands } from "@/components/admin/orders/use-order-commands";
 import { useOrdersListState } from "@/components/admin/orders/use-orders-list-state";
@@ -294,6 +295,11 @@ export default function OrdersPage() {
         </div>
       )}
 
+      {/* Scheduled: a board by send day (overdue, today, tomorrow, this week, later) instead of the table. */}
+      {state.queue === "onHold" ? (
+        <ScheduledBoard canManage={perms.manage} />
+      ) : (
+      <>
       <OrdersList
         items={items}
         total={data?.total}
@@ -328,6 +334,8 @@ export default function OrdersPage() {
         </p>
       )}
       </div>
+      </>
+      )}
 
       {/* Room for the floating bulk bar, so it never covers the last row or the pagination. */}
       {selectedOrders.length > 0 && <div className="h-28 sm:h-20" aria-hidden="true" />}

@@ -214,6 +214,7 @@ GET /api/orders/:id/returns → orders.read
 GET /api/orders/door-shortfalls → orders.read
 GET /api/orders/exceptions → orders.read
 GET /api/orders/export/csv → orders.export
+GET /api/orders/scheduled → orders.read
 GET /api/orders/stats → orders.read
 GET /api/parcel-scans/automation → parcels.scan
 GET /api/parcel-scans/batches/:id → parcels.scan
@@ -574,6 +575,7 @@ POST /api/orders/:id/modifications → orders.manage
 POST /api/orders/:id/modifications/preview → orders.manage
 POST /api/orders/:id/order-hold → orders.manage
 POST /api/orders/:id/order-hold/end → orders.manage
+POST /api/orders/:id/order-hold/reschedule → orders.manage
 POST /api/orders/:id/payment-links → payments.record
 POST /api/orders/:id/payment-links/:linkId/cancel → payments.record
 POST /api/orders/:id/payment-links/:linkId/send → payments.record
