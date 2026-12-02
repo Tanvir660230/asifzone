@@ -49,6 +49,7 @@ DELETE /api/v1/finance/rate-cards/courier/:id → finance.configure
 DELETE /api/v1/finance/rate-cards/gateway/:id → finance.configure
 DELETE /api/v1/finance/settlements/:id → finance.transact
 DELETE /api/v1/finance/stock/count-sessions/:id/lines/:variantId → inventory.adjust
+DELETE /api/v1/finance/stock/lots/:id → inventory.adjust
 DELETE /api/v1/manufacturing/boms/:id → manufacturing.manage
 DELETE /api/v1/manufacturing/production-costs/:id → manufacturing.manage
 DELETE /api/v1/manufacturing/production-orders/:id → manufacturing.manage
@@ -363,13 +364,17 @@ GET /api/v1/finance/statements/income → finance.read
 GET /api/v1/finance/stock → inventory.read
 GET /api/v1/finance/stock/activity → inventory.read
 GET /api/v1/finance/stock/approvals → inventory.read
+GET /api/v1/finance/stock/buy-plan → inventory.read
 GET /api/v1/finance/stock/count-sessions → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id/catalog → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
 GET /api/v1/finance/stock/health → inventory.read
+GET /api/v1/finance/stock/insights/shrinkage → inventory.read
+GET /api/v1/finance/stock/insights/suppliers → inventory.read
 GET /api/v1/finance/stock/items → inventory.read
 GET /api/v1/finance/stock/items/:id/trace → inventory.read
+GET /api/v1/finance/stock/items/:variantId/lots → inventory.read
 GET /api/v1/finance/stock/orders/expected → purchasing.read
 GET /api/v1/finance/stock/production-home → inventory.read
 GET /api/v1/finance/stock/products/:id/kit → inventory.read
@@ -378,6 +383,7 @@ GET /api/v1/finance/stock/products/:id/stocking → inventory.read
 GET /api/v1/finance/stock/purchases → purchasing.read
 GET /api/v1/finance/stock/purchases/:id → purchasing.read
 GET /api/v1/finance/stock/reports/material-usage → inventory.read
+GET /api/v1/finance/stock/size-curve → inventory.read
 GET /api/v1/finance/stock/today → inventory.read
 GET /api/v1/finance/trial-balance → finance.read
 GET /api/v1/manufacturing/boms → manufacturing.read
@@ -777,6 +783,7 @@ POST /api/v1/finance/stock/count-sessions/:id/unknown-items → inventory.adjust
 POST /api/v1/finance/stock/counts → inventory.adjust
 POST /api/v1/finance/stock/fills → manufacturing.approve
 POST /api/v1/finance/stock/health/fix-history → inventory.approve
+POST /api/v1/finance/stock/lots → inventory.adjust
 POST /api/v1/finance/stock/orders → purchasing.manage
 POST /api/v1/finance/stock/orders/:id/deliveries → purchasing.receive
 POST /api/v1/finance/stock/purchases → purchasing.receive

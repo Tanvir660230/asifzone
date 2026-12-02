@@ -56,6 +56,10 @@ export interface StockListItem extends StockHubItem {
   reorder: { suggested: number; orderBy: string } | null;
   settings: ItemSettings;
   figures: StockFigures;
+  /** The last day it was counted (a recorded count, or a count session made final); null = never. */
+  lastCountedOn: string | null;
+  /** In a count that isn't final yet: what was counted so far, so the page can show it beside the books. */
+  counting: { sessionId: string; name: string; good: number } | null;
   /** The size's picture, else the product's first (stock-images.ts); null when it has none. */
   imageUrl: string | null;
 }
@@ -171,15 +175,16 @@ const memo = new Map<string, { version: string; at: number; value: Promise<AllSt
 async function versionOf(): Promise<string> {
   // stock and orders move the figures; products and variants (selling rule, fill to order, new sizes), recipes and
   // settings change what they mean
-  const [moved, orders, settings, products, variants, recipes] = await Promise.all([
+  const [moved, orders, settings, products, variants, recipes, countLines] = await Promise.all([
     prisma.stockMovement.aggregate({ _max: { createdAt: true }, _count: { _all: true } }),
     prisma.order.aggregate({ _max: { updatedAt: true } }),
     prisma.stockItemSetting.aggregate({ _max: { updatedAt: true } }),
     prisma.product.aggregate({ _max: { updatedAt: true } }),
     prisma.productVariant.aggregate({ _max: { updatedAt: true } }),
     prisma.billOfMaterials.aggregate({ _max: { updatedAt: true } }),
+    prisma.stockCountSessionLine.aggregate({ _max: { updatedAt: true }, _count: { _all: true } }),
   ]);
-  return [moved._max.createdAt, moved._count._all, orders._max.updatedAt, settings._max.updatedAt, products._max.updatedAt, variants._max.updatedAt, recipes._max.updatedAt]
+  return [moved._max.createdAt, moved._count._all, orders._max.updatedAt, settings._max.updatedAt, products._max.updatedAt, variants._max.updatedAt, recipes._max.updatedAt, countLines._max.updatedAt, countLines._count._all]
     .map((x) => (x instanceof Date ? x.getTime() : x))
     .join("|");
 }
@@ -200,7 +205,21 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
   const [hub, recipes, { business }] = await Promise.all([stockHub(viewer), recipesByVariant(), getFinanceContext()]);
   const today = businessToday(business);
   const flat = hub.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.key })));
-  const [settings, images] = await Promise.all([getItemSettings(flat.map((i) => i.variantId)), imagesFor(flat.map((i) => i.variantId))]);
+  const ids = flat.map((i) => i.variantId);
+  const [settings, images, counts, open] = await Promise.all([
+    getItemSettings(ids),
+    imagesFor(ids),
+    prisma.stockCount.groupBy({ by: ["variantId"], where: { variantId: { in: ids } }, _max: { countDate: true } }),
+    // a count still open (draft): what has been counted so far, so the page shows it beside the books
+    prisma.stockCountSessionLine.findMany({
+      where: { variantId: { in: ids }, counted: true, session: { status: { in: ["DRAFT", "FINALIZING"] } } },
+      select: { variantId: true, good: true, session: { select: { id: true, name: true } } },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+  const lastCounted = new Map(counts.map((c) => [c.variantId, c._max.countDate ? c._max.countDate.toISOString().slice(0, 10) : null]));
+  const counting = new Map<string, { sessionId: string; name: string; good: number }>();
+  for (const l of open) if (!counting.has(l.variantId)) counting.set(l.variantId, { sessionId: l.session.id, name: l.session.name, good: l.good });
   const byId = new Map(flat.map((i) => [i.variantId, i]));
   const materialStock = new Map(flat.filter((i) => i.group === "MATERIAL").map((i) => [i.variantId, i.stock]));
   // what owed bottles will take from each material when they are filled
@@ -220,6 +239,8 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
       label: itemLabel(i, i.group),
       status: belowReorderPoint(classify(own), available, s.reorderPoint),
       figures: stockFigures(i),
+      lastCountedOn: lastCounted.get(i.variantId) ?? null,
+      counting: counting.get(i.variantId) ?? null,
       canSell: canSellOf(i),
       limitedBy: limit ? { variantId: limit, name: byId.get(limit)?.productName ?? "" } : null,
       // owed to customers with no recent use to go by: at least what is owed, today

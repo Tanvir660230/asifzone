@@ -20,6 +20,8 @@ import { openAutoFillFailures } from "./auto-fill.service";
 import { listApprovals } from "./count-approval.service";
 import { lastPurchasePrice } from "./item-settings.service";
 import { allStockItems, type StockListItem } from "./stock-items.service";
+import { expiringSoon } from "./stock-lots.service";
+import { shrinkage } from "./stock-insights.service";
 
 export const COUNT_MAX = 8;
 export const REORDER_WITHIN_DAYS = 3;
@@ -128,6 +130,16 @@ export async function stockToday(viewer: { canSeeCost: boolean }) {
   const { business } = await getFinanceContext();
   const fullCount = await lastFullCount(business.id);
 
-  return { today, waiting, fill, fillProblems, reorder, count, approvals, lastFullCount: fullCount };
+  // counts still open (not final): finish them so stock and the books catch up
+  const open = await prisma.stockCountSession.findMany({
+    where: { status: { in: ["DRAFT", "FINALIZING"] } },
+    orderBy: { updatedAt: "desc" },
+    take: 3,
+    select: { id: true, name: true, updatedAt: true, _count: { select: { lines: true } }, lines: { where: { counted: true }, select: { id: true } } },
+  });
+  const openCounts = open.map((s) => ({ id: s.id, name: s.name, lines: s._count.lines, counted: s.lines.length, updatedAt: s.updatedAt.toISOString() }));
+  // goes off within 30 days with pieces still on the shelf; keeps coming up short at counts
+  const [expiring, shortAgain] = await Promise.all([expiringSoon(30), shrinkage()]);
+  return { today, waiting, fill, fillProblems, reorder, count, approvals, openCounts, expiring, shrinkage: shortAgain.slice(0, 8), lastFullCount: fullCount };
 }
 export type StockToday = Awaited<ReturnType<typeof stockToday>>;

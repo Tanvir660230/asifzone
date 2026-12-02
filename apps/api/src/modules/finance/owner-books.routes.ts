@@ -1,3 +1,6 @@
+import * as stockLots from "../../domain/stock/stock-lots.service";
+import * as insights from "../../domain/stock/stock-insights.service";
+import { buyPlan } from "../../domain/stock/buy-plan.service";
 import { z } from "zod";
 import { fixHistoryGaps, stockDataHealth } from "../../domain/stock/data-health.service";
 import { searchCountCatalog } from "../../domain/stock/count-catalog";
@@ -354,6 +357,19 @@ ownerBooksRouter.post("/stock/count-sessions/:id/cancel", requirePermission("inv
 ownerBooksRouter.post("/stock/count-sessions/:id/finalize", requirePermission("inventory.count_finalize"), asyncHandler(async (req, res) => res.json({ lines: await finalizeCountSession(id(req), await countActor(req)) })));
 ownerBooksRouter.post("/stock/count-sessions/:id/correct", requirePermission("inventory.count_finalize"), asyncHandler(async (req, res) => res.status(201).json(await countSessions.correctCountSession(id(req), await countActor(req)))));
 // The overview: quantities for anyone who sees inventory; values and average costs only with costing.read.
+// Expiry lots (stock page phase 6): what is left of each lot (FEFO) — nothing here moves stock.
+ownerBooksRouter.get("/stock/items/:variantId/lots", requirePermission("inventory.read"), asyncHandler(async (req, res) => res.json(await stockLots.listLots(String(req.params.variantId)))));
+ownerBooksRouter.post("/stock/lots", requirePermission("inventory.adjust"), validate(z.object({ variantId: z.string().min(1), quantity: z.number().int().min(1).max(1_000_000), expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), receivedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), note: z.string().trim().max(200).optional() })), asyncHandler(async (req, res) => res.status(201).json(await stockLots.addLot(req.body, { adminId: req.admin!.adminId }))));
+ownerBooksRouter.delete("/stock/lots/:id", requirePermission("inventory.adjust"), asyncHandler(async (req, res) => { await stockLots.deleteLot(String(req.params.id)); res.json({ ok: true }); }));
+// Stock insights (phase 6): sizes that keep coming up short, supplier report cards, and a new batch split by size.
+ownerBooksRouter.get("/stock/insights/shrinkage", requirePermission("inventory.read"), asyncHandler(async (_req, res) => res.json({ items: await insights.shrinkage() })));
+ownerBooksRouter.get("/stock/insights/suppliers", requirePermission("inventory.read"), asyncHandler(async (_req, res) => res.json({ suppliers: await insights.supplierScorecards() })));
+ownerBooksRouter.get("/stock/size-curve", requirePermission("inventory.read"), validate(z.object({ productId: z.string().min(1), pieces: z.coerce.number().int().min(1).max(10_000) }), "query"), asyncHandler(async (req, res) => { const q = req.query as unknown as { productId: string; pieces: number }; res.json(await insights.sizeCurveFor(q.productId, q.pieces)); }));
+// The buy list (stock page phase 4): what to buy now, from whom, for how many days — learned from sales and suppliers.
+ownerBooksRouter.get("/stock/buy-plan", requirePermission("inventory.read"), validate(z.object({ days: z.coerce.number().int().min(1).max(60).optional(), pieces: z.coerce.number().int().min(1).max(100000).optional(), supplierId: z.string().min(1).optional() }), "query"), asyncHandler(async (req, res) => {
+  const q = req.query as { days?: number; pieces?: number; supplierId?: string };
+  res.json(await buyPlan({ coverDays: q.days, pieces: q.pieces ?? null, supplierId: q.supplierId ?? null }, { canSeeCost: req.admin!.permissions.includes("costing.read") }));
+}));
 // Stock data health (stock page phase 2): stock vs its history and the costing position; the owner fixes missing history.
 ownerBooksRouter.get("/stock/health", requirePermission("inventory.read"), asyncHandler(async (_req, res) => res.json(await stockDataHealth())));
 ownerBooksRouter.post("/stock/health/fix-history", requirePermission("inventory.approve"), validate(z.object({ variantIds: z.array(z.string().min(1)).min(1).max(500) })), asyncHandler(async (req, res) => res.json(await fixHistoryGaps(req.body.variantIds, { adminId: req.admin!.adminId }))));
