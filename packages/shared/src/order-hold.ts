@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OrderStatus } from "./schemas/order";
+import { DHAKA_DELIVERY_DAYS, OUTSIDE_DHAKA_DELIVERY_DAYS, isInsideDhaka } from "./country/bd";
 
 /**
  * Order hold (docs/ORDER_HOLD.md). The customer asked us to wait — after payday, while they are away, until a date —
@@ -87,12 +88,59 @@ export function orderHoldState(order: { holdUntil?: string | Date | null }, now:
   return new Date(order.holdUntil).getTime() <= now.getTime() ? "due" : "held";
 }
 
+// ── Scheduled (owner 2026-12-02): a hold with the day the customer wants it ───────────────────────────────────────────
+
+/** Days before the wanted day an order is sent: the shortest delivery time, so it arrives on that day, not before it
+ * (inside Dhaka 1 day, outside 2). */
+export function scheduleLeadDays(district: string | null | undefined): number {
+  return isInsideDhaka(district) ? DHAKA_DELIVERY_DAYS[0] : OUTSIDE_DHAKA_DELIVERY_DAYS[0];
+}
+
+/** "YYYY-MM-DD" ± days (calendar arithmetic, no time zone). */
+export function shiftDay(day: string, days: number): string {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** The day to send a scheduled order (store calendar): the wanted day less the delivery time, never before today. */
+export function scheduleSendDay(deliverOn: string, district: string | null | undefined, today: string): string {
+  const send = shiftDay(deliverOn, -scheduleLeadDays(district));
+  return send < today ? today : send;
+}
+
+/** Store-local hour a scheduled order comes back on its send day (called first thing, sent the same day). */
+export const SCHEDULE_SEND_HOUR = 9;
+
+export type ScheduleBucket = "overdue" | "today" | "tomorrow" | "week" | "later";
+export const SCHEDULE_BUCKET_LABELS: Record<ScheduleBucket, string> = {
+  overdue: "Past the send day",
+  today: "Send today",
+  tomorrow: "Tomorrow",
+  week: "This week",
+  later: "Later",
+};
+
+/** Where a scheduled order sits on the board, by its send day against today (store calendar). */
+export function scheduleBucket(sendDay: string, today: string): ScheduleBucket {
+  if (sendDay < today) return "overdue";
+  if (sendDay === today) return "today";
+  if (sendDay === shiftDay(today, 1)) return "tomorrow";
+  if (sendDay <= shiftDay(today, 6)) return "week";
+  return "later";
+}
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
+
+/** Place a hold: until a time (call back then), or `deliverOn` — the day the customer wants it, from which the send
+ * morning is worked out on the server (Scheduled). */
 export const placeOrderHoldSchema = z
   .object({
     reason: z.enum(ORDER_HOLD_REASONS),
-    until: z.coerce.date(),
+    until: z.coerce.date().optional(),
+    deliverOn: day.optional(),
     note: z.string().trim().max(500).optional(),
   })
+  .refine((v) => Boolean(v.until) !== Boolean(v.deliverOn), { message: "Pick the day the customer wants it", path: ["deliverOn"] })
   .refine((v) => v.reason !== "OTHER" || Boolean(v.note), { message: "Say why the order is on hold", path: ["note"] });
 export type PlaceOrderHoldInput = z.infer<typeof placeOrderHoldSchema>;
 
@@ -101,4 +149,31 @@ export function holdDateProblem(until: Date, now: Date): string | null {
   if (until.getTime() <= now.getTime()) return "Pick a date in the future";
   if (until.getTime() - now.getTime() > ORDER_HOLD_MAX_DAYS * DAY) return `A hold can run ${ORDER_HOLD_MAX_DAYS} days at most`;
   return null;
+}
+
+/** A row of the Orders › Scheduled board (GET /api/orders/scheduled). */
+export interface ScheduledOrder {
+  id: string;
+  orderNumber: string;
+  status: "PENDING" | "CONFIRMED";
+  customerName: string;
+  customerPhone: string;
+  district: string;
+  area: string;
+  total: number;
+  /** "Panjabi (L) × 2", at most three, then "+N more". */
+  items: string[];
+  /** The send morning (holdUntil). */
+  sendAt: string;
+  /** Its store-calendar day. */
+  sendDay: string;
+  /** The day the customer wants it; null for a plain hold (a call-back time). */
+  deliverOn: string | null;
+  reason: OrderHoldReason | null;
+  note: string | null;
+  holdCount: number;
+  stockReleased: boolean;
+  bucket: ScheduleBucket;
+  /** Its send morning has come: call, then send. */
+  due: boolean;
 }

@@ -1,7 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import {
   ORDER_HOLD_REASON_LABELS,
+  SCHEDULE_SEND_HOUR,
+  businessDate,
+  businessDayStartUtc,
   formatDateTime,
+  scheduleSendDay,
   holdAdvancePaid,
   holdDateProblem,
   holdKeepsStock,
@@ -48,16 +52,35 @@ async function lockHoldRow(tx: Tx, orderId: string): Promise<LockedHoldRow> {
   return row;
 }
 
+/** A day in the store calendar at an hour (store time). */
+function storeMoment(day: string, hour: number, timeZone: string): Date {
+  return new Date(businessDayStartUtc(day, timeZone).getTime() + hour * 3_600_000);
+}
+
+/**
+ * When a hold ends: its own time, or — Scheduled — the send morning worked out from the day the customer wants it and
+ * where it goes (inside Dhaka a day before, outside two). A send day of today comes back at once.
+ */
+function holdTimes(input: PlaceOrderHoldInput, district: string, now: Date, timeZone: string): { until: Date; deliverOn: string | null; sendDay: string | null } {
+  if (!input.deliverOn) return { until: input.until!, deliverOn: null, sendDay: null };
+  const today = businessDate(now, timeZone);
+  if (input.deliverOn < today) throw AppError.badRequest("Pick a day from today on", { code: "HOLD_DATE" });
+  const sendDay = scheduleSendDay(input.deliverOn, district, today);
+  const morning = storeMoment(sendDay, SCHEDULE_SEND_HOUR, timeZone);
+  return { until: morning.getTime() > now.getTime() ? morning : new Date(now.getTime() + 60_000), deliverOn: input.deliverOn, sendDay };
+}
+
 /** Puts an order on hold. `canOverride` (owner/manager): a hold past the two-hold limit. */
 export async function placeOrderHold(orderId: string, input: PlaceOrderHoldInput, adminId: string, opts: { canOverride?: boolean } = {}) {
   const now = new Date();
-  const dateProblem = holdDateProblem(input.until, now);
-  if (dateProblem) throw AppError.badRequest(dateProblem, { code: "HOLD_DATE" });
   // The advance is read from the payment ledger before the lock; a payment landing mid-call only makes keeping stock
   // more justified, never less.
   const before = await getOrderById(orderId);
   const advancePaid = holdAdvancePaid(before.payment.netPaid, Number(before.shippingFee));
   const timeZone = await getTimezone();
+  const { until, deliverOn, sendDay } = holdTimes(input, before.shippingDistrict, now, timeZone);
+  const dateProblem = holdDateProblem(until, now);
+  if (dateProblem) throw AppError.badRequest(dateProblem, { code: "HOLD_DATE" });
 
   let moved: string[] = [];
   let replenished: string[] = [];
@@ -69,27 +92,30 @@ export async function placeOrderHold(orderId: string, input: PlaceOrderHoldInput
       throw new AppError(409, "A courier booking for this order is in progress — wait a moment and try again", { code: "HOLD_REFUSED" });
     }
 
-    const keep = holdKeepsStock({ until: input.until, now, previousHolds: row.holdCount, advancePaid });
-    const untilText = formatDateTime(input.until, timeZone);
+    const keep = holdKeepsStock({ until, now, previousHolds: row.holdCount, advancePaid });
+    const untilText = formatDateTime(until, timeZone);
     if (!keep) {
       const result = await releaseOrderLines(tx, orderId, "release", { adminId, note: `Stock released — order on hold until ${untilText}` });
       moved = result.released.map((r) => r.variantId);
       replenished = result.replenished;
     }
     const label = ORDER_HOLD_REASON_LABELS[input.reason as OrderHoldReason];
-    const note = `On hold until ${untilText} — ${label}${input.note ? `: ${input.note}` : ""} · ${keep ? "stock kept" : "stock released for other buyers"}`;
-    await tx.orderHold.create({ data: { orderId, reason: input.reason, note: input.note || null, until: input.until, stockReleased: !keep, startedById: adminId } });
+    const when = deliverOn ? `Scheduled — wants it on ${deliverOn}, send ${sendDay}` : `On hold until ${untilText}`;
+    const note = `${when} — ${label}${input.note ? `: ${input.note}` : ""} · ${keep ? "stock kept" : "stock released for other buyers"}`;
+    const deliverOnDate = deliverOn ? new Date(`${deliverOn}T00:00:00Z`) : null;
+    await tx.orderHold.create({ data: { orderId, reason: input.reason, note: input.note || null, until, deliverOn: deliverOnDate, stockReleased: !keep, startedById: adminId } });
     await tx.order.update({
       where: { id: orderId },
       data: {
-        holdUntil: input.until,
+        holdUntil: until,
+        holdDeliverOn: deliverOnDate,
         holdReason: input.reason,
         holdNote: input.note || null,
         holdStartedAt: now,
         holdStockReleased: !keep,
         holdCount: { increment: 1 },
         // A pending order comes back as a due callback on the date (Call now), and the age rule waits until a day after it.
-        ...(row.status === "PENDING" ? { followUpAt: input.until, confirmationReprieveUntil: new Date(input.until.getTime() + 24 * 3_600_000) } : {}),
+        ...(row.status === "PENDING" ? { followUpAt: until, confirmationReprieveUntil: new Date(until.getTime() + 24 * 3_600_000) } : {}),
         confirmationClaimedById: null,
         confirmationClaimedAt: null,
         statusHistory: { create: { status: row.status, note, changedByAdminId: adminId } },
@@ -126,6 +152,7 @@ export async function endHoldInTx(tx: Tx, orderId: string, outcome: OrderHoldOut
     where: { id: orderId },
     data: {
       holdUntil: null,
+      holdDeliverOn: null,
       holdReason: null,
       holdNote: null,
       holdStartedAt: null,
