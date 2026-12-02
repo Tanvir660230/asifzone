@@ -24,6 +24,9 @@ export interface CspOptions {
   /** The public API URL's origin (runtime configuration) — the same origin in production (nginx), :4000 locally. */
   apiOrigin: string;
   isDev: boolean;
+  /** An admin page: its camera scanner reads barcodes with ZXing in WebAssembly (lib/scanner/detector.ts), so WebAssembly
+   * may compile there ('wasm-unsafe-eval' — WebAssembly only, never JS eval). The storefront doesn't get it. */
+  admin?: boolean;
 }
 
 /**
@@ -60,10 +63,10 @@ const META_SIGNUP = ["https://www.facebook.com", "https://web.facebook.com", "ht
  * The API only hands out an ipcall.bd server, so these are the only hosts it can ever use. */
 const IPCALL_SIP = ["wss://ipcall.bd", "wss://*.ipcall.bd"];
 
-export function buildContentSecurityPolicy({ nonce, apiOrigin, isDev }: CspOptions): string {
+export function buildContentSecurityPolicy({ nonce, apiOrigin, isDev, admin = false }: CspOptions): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(isDev ? ["'unsafe-eval'"] : [])],
+    "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(admin ? ["'wasm-unsafe-eval'"] : []), ...(isDev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'", GOOGLE_SIGN_IN],
     "img-src": ["'self'", "data:", "blob:", "https:", apiOrigin],
     "font-src": ["'self'", "data:", "https://*.tawk.to"],

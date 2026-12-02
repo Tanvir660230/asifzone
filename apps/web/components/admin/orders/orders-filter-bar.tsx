@@ -3,7 +3,7 @@
 import { forwardRef, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CalendarClock, ChevronDown, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarClock, Camera, ChevronDown, SlidersHorizontal, Users, X } from "lucide-react";
 import {
   BD_DISTRICTS_BY_DIVISION,
   BD_DIVISIONS,
@@ -27,6 +27,8 @@ import { Select } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
 import { PageSizeSelect } from "@/components/admin/page-size-select";
+import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-scans/camera-scanner";
+import { resolveCode } from "@/lib/api/parcel-scans";
 import { SaveViewButton, applyQuery, currentViewQuery, useSavedViews } from "@/components/admin/filters";
 import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
@@ -60,6 +62,26 @@ const viewOn = "border-accent bg-accent text-accent-fg";
 export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListState; stats: OrderStats | undefined; canSeeTrash: boolean }>(
   function OrdersFilterBar({ state, stats, canSeeTrash }, searchRef) {
     const [moreOpen, setMoreOpen] = useState(false);
+    // Scan a parcel label / tracking code / order QR with the phone to find its order.
+    const [scanning, setScanning] = useState(false);
+    const [scanFeedback, setScanFeedback] = useState<CameraFeedback | null>(null);
+    // A label, tracking code, order number or QR that names one order opens it; anything else (a phone, a SKU) becomes
+    // the search. Same resolver as the dispatch scanner, so every code it knows works here too.
+    const onScanned = async (code: string) => {
+      setScanFeedback({ tone: "busy", text: `Looking up ${code}…` });
+      try {
+        const r = await resolveCode(code, "DISPATCH");
+        if (r.kind === "ORDER" && r.orderId) {
+          setScanning(false);
+          state.openOrder(r.orderId);
+          return;
+        }
+      } catch {
+        // no scanner permission or offline: search for the code instead
+      }
+      setScanning(false);
+      state.setSearch(code);
+    };
     const barRef = useStickyToolbarHeight<HTMLDivElement>();
     const [viewsOpen, setViewsOpen] = useState(false);
     const viewsRef = useRef<HTMLButtonElement>(null);
@@ -116,6 +138,17 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
               <kbd className="hidden rounded border border-line px-1.5 font-sans text-xs font-medium text-fg-subtle sm:inline-block">/</kbd>
             }
           />
+          <Button variant="outline" size="sm" onClick={() => { setScanFeedback(null); setScanning(true); }} aria-label="Scan a label to find its order" title="Scan a label to find its order" className="px-2.5">
+            <Camera size={15} aria-hidden="true" />
+          </Button>
+          {scanning && (
+            <CameraScanner
+              title="Find an order"
+              feedback={scanFeedback}
+              onCode={(code) => void onScanned(code)}
+              onClose={() => setScanning(false)}
+            />
+          )}
           <Button
             ref={moreRef}
             variant="outline"

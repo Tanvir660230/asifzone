@@ -62,7 +62,7 @@ export async function middleware(req: NextRequest) {
   // Content-Security-Policy with a fresh nonce on every page response (lib/security/csp.ts). Next reads the nonce from the
   // request's CSP header and stamps it on its own scripts. Redirects carry no page, so they skip it.
   const nonce = createNonce();
-  const csp = buildContentSecurityPolicy({ nonce, apiOrigin: publicApiOrigin(), isDev: process.env.NODE_ENV === "development" });
+  const csp = buildContentSecurityPolicy({ nonce, apiOrigin: publicApiOrigin(), isDev: process.env.NODE_ENV === "development", admin: pathname.startsWith("/admin") });
   const pass = () => {
     const headers = new Headers(req.headers);
     headers.set("x-nonce", nonce);
