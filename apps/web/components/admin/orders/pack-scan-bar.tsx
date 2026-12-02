@@ -2,9 +2,11 @@
 
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, CircleAlert, ScanLine, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, CircleAlert, ScanLine, XCircle } from "lucide-react";
 import type { PackScanResponse, ParcelScanResult } from "@clothing-brand/shared";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-scans/camera-scanner";
 import { useScannerSound, type ScannerTone } from "@/components/admin/parcel-scans/scanner-sound";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getErrorMessage } from "@/lib/api-client";
@@ -13,6 +15,9 @@ import { cn } from "@/lib/utils";
 import { invalidateOrderQueries } from "./order-domain";
 
 type Line = PackScanResponse & { id: number; undone?: boolean };
+
+/** What the camera's answer strip shows for each pack-scan result. */
+const CAMERA_TONE: Record<ParcelScanResult, CameraFeedback["tone"]> = { ACCEPTED: "ok", ALREADY_PROCESSED: "warn", DUPLICATE: "warn", INVALID: "error", INELIGIBLE: "error" };
 
 const TONE: Record<ParcelScanResult, { sound: ScannerTone; icon: typeof CheckCircle2; className: string }> = {
   ACCEPTED: { sound: "scan", icon: CheckCircle2, className: "text-success-700" },
@@ -25,7 +30,8 @@ const TONE: Record<ParcelScanResult, { sound: ScannerTone; icon: typeof CheckCir
 /**
  * Pack scan, on the To pack view: a USB scanner types the label's code and Enter, and that order becomes Packed (the API
  * moves only a confirmed / processing order; everything else gets a plain answer). Focus stays in the box so the packer
- * can scan parcel after parcel; the last few answers stay listed, each packed one with an Undo.
+ * can scan parcel after parcel; the last few answers stay listed, each packed one with an Undo. On a phone, Camera
+ * scans the labels with the phone (the shared camera scanner), answering each one inside the camera view.
  */
 export function PackScanBar() {
   const queryClient = useQueryClient();
@@ -35,23 +41,29 @@ export function PackScanBar() {
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const seq = useRef(0);
+  const [camera, setCamera] = useState(false);
+  const [feedback, setFeedback] = useState<CameraFeedback | null>(null);
+  const packed = lines.filter((l) => l.result === "ACCEPTED" && !l.undone).length;
 
-  async function submit() {
-    const value = code.trim();
-    if (!value || busy) return;
+  async function submit(scanned?: string) {
+    const value = (scanned ?? code).trim();
+    if (!value || (busy && scanned === undefined)) return;
     setBusy(true);
-    setCode("");
+    if (scanned === undefined) setCode("");
+    if (scanned !== undefined) setFeedback({ tone: "busy", text: `Packing ${value}…` });
     try {
       const res = await adminOrdersApi.packByScan(value);
       play(TONE[res.result].sound);
+      setFeedback({ tone: CAMERA_TONE[res.result], text: res.message });
       setLines((prev) => [{ ...res, id: ++seq.current }, ...prev].slice(0, 5));
       if (res.result === "ACCEPTED") invalidateOrderQueries(queryClient, res.orderId);
     } catch (err) {
       play("failed");
+      setFeedback({ tone: "error", text: getErrorMessage(err, "Couldn't reach the server — scan it again") });
       setLines((prev) => [{ id: ++seq.current, result: "INVALID" as const, message: getErrorMessage(err, "Couldn't reach the server — scan it again") }, ...prev].slice(0, 5));
     } finally {
       setBusy(false);
-      inputRef.current?.focus();
+      if (!camera) inputRef.current?.focus();
     }
   }
 
@@ -92,6 +104,9 @@ export function PackScanBar() {
           autoFocus
           className="min-w-0 flex-1 sm:max-w-md"
         />
+        <Button type="button" variant="outline" onClick={() => { setFeedback(null); setCamera(true); }} aria-label="Scan with the camera" title="Scan with the camera">
+          <Camera size={16} aria-hidden="true" /> <span className="sm:hidden">Camera</span>
+        </Button>
         <p className="text-xs text-fg-subtle max-sm:w-full">Each scan marks that order Packed.</p>
       </form>
       {lines.length > 0 && (
@@ -113,6 +128,15 @@ export function PackScanBar() {
             );
           })}
         </ul>
+      )}
+      {camera && (
+        <CameraScanner
+          title="Scan to pack"
+          scannedCount={packed}
+          feedback={feedback}
+          onCode={(c) => void submit(c)}
+          onClose={() => setCamera(false)}
+        />
       )}
     </section>
   );

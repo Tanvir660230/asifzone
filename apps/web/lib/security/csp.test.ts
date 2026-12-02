@@ -45,5 +45,12 @@ describe("buildContentSecurityPolicy", () => {
     expect(script).toContain("'strict-dynamic'");
     expect(script).not.toContain("'unsafe-eval'");
     expect(script).not.toContain("'unsafe-inline'");
+    expect(script).not.toContain("'wasm-unsafe-eval'");
+  });
+
+  it("lets WebAssembly compile on admin pages only (the camera scanner's barcode reader), never JS eval", () => {
+    const admin = directive(buildContentSecurityPolicy({ nonce: "abc", apiOrigin: "https://tahafi.com", isDev: false, admin: true }), "script-src");
+    expect(admin).toContain("'wasm-unsafe-eval'");
+    expect(admin).not.toContain("'unsafe-eval'");
   });
 });
