@@ -43,6 +43,9 @@ export interface AdminAccount {
   lastActiveAt?: string | null;
   /** Devices signed in right now. */
   activeSessions?: number;
+  /** Own IP Call BD extension (browser calls); the password is never sent, only whether one is saved. */
+  sipExtension?: string | null;
+  hasSipPassword?: boolean;
 }
 
 export interface AdminInvite {

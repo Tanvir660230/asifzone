@@ -404,32 +404,39 @@ describe("expenses and recurring commitments (E7)", () => {
 
   it("a commitment period is paid once through a money movement; reversing the payment reopens it", async () => {
     const { business } = await getFinanceContext();
+    // Months relative to today: the schedule is a rolling window (three months back), so fixed months age out of it
+    // (this test broke on 2026-12-02 when September left the window).
+    const ym = (offset: number) => {
+      const [y, m] = businessToday(business).split("-").map(Number) as [number, number];
+      const d = new Date(Date.UTC(y, m - 1 + offset, 1));
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    };
+    const due = ym(-2);
     const rent = await prisma.ledgerAccount.findFirstOrThrow({ where: { businessId: business.id, code: "6100" } });
     const packaging = await prisma.ledgerAccount.findFirstOrThrow({ where: { businessId: business.id, code: "6800" } });
     const bankId = (await createFinancialAccount({ kind: "BANK", name: `Expense bank ${Date.now() % 100000}` } as never, OWNER)).id;
-    const c = await createCommitment({ name: "Shop rent", expenseAccountId: rent.id, amount: 2000, frequency: "MONTHLY", dayOfMonth: 1, startDate: "2026-08-01", financialAccountId: bankId, payee: "Landlord" }, OWNER);
-    // the schedule shows a rolling window of months: by November August has left it, so only September is asserted
-    expect(c.schedule.find((x) => x.periodKey === "2026-09")?.status).toBe("OVERDUE");
+    const c = await createCommitment({ name: "Shop rent", expenseAccountId: rent.id, amount: 2000, frequency: "MONTHLY", dayOfMonth: 1, startDate: `${ym(-3)}-01`, financialAccountId: bankId, payee: "Landlord" }, OWNER);
+    expect(c.schedule.find((x) => x.periodKey === due)?.status).toBe("OVERDUE");
 
-    const paid = await recordExpense({ commitmentId: c.id, periodKey: "2026-09", expenseDate: "2026-09-02" }, OWNER, "rent-sep");
-    expect(paid.expense).toMatchObject({ status: "POSTED", amount: 2000, costBehaviour: "FIXED", payee: "Landlord", periodKey: "2026-09" });
-    expect((await recordExpense({ commitmentId: c.id, periodKey: "2026-09", expenseDate: "2026-09-02" }, OWNER, "rent-sep")).replayed).toBe(true);
-    await expect(recordExpense({ commitmentId: c.id, periodKey: "2026-09" }, OWNER, "rent-sep-again")).rejects.toMatchObject({ statusCode: 409 });
-    await expect(recordExpense({ commitmentId: c.id, periodKey: "2026-11" }, OWNER, "rent-not-due-yet-bad")).resolves.toBeTruthy(); // paying ahead is allowed
-    await expect(recordExpense({ commitmentId: c.id, periodKey: "2026-07" }, OWNER, "rent-before-start")).rejects.toMatchObject({ statusCode: 400 });
+    const paid = await recordExpense({ commitmentId: c.id, periodKey: due, expenseDate: `${due}-02` }, OWNER, "rent-sep");
+    expect(paid.expense).toMatchObject({ status: "POSTED", amount: 2000, costBehaviour: "FIXED", payee: "Landlord", periodKey: due });
+    expect((await recordExpense({ commitmentId: c.id, periodKey: due, expenseDate: `${due}-02` }, OWNER, "rent-sep")).replayed).toBe(true);
+    await expect(recordExpense({ commitmentId: c.id, periodKey: due }, OWNER, "rent-sep-again")).rejects.toMatchObject({ statusCode: 409 });
+    await expect(recordExpense({ commitmentId: c.id, periodKey: ym(1) }, OWNER, "rent-not-due-yet-bad")).resolves.toBeTruthy(); // paying ahead is allowed
+    await expect(recordExpense({ commitmentId: c.id, periodKey: ym(-4) }, OWNER, "rent-before-start")).rejects.toMatchObject({ statusCode: 400 });
     const box = await recordExpense({ expenseAccountId: packaging.id, amount: 300, fromFinancialAccountId: bankId, description: "Mailer boxes", payee: "Box Co" }, OWNER, "boxes-1");
     expect(box.expense).toMatchObject({ costBehaviour: "VARIABLE", status: "POSTED" });
     await expect(prisma.expense.update({ where: { id: box.expense.id }, data: { payee: "x" } })).rejects.toThrow(/immutable/);
 
     const list = await listCommitments();
     const rentRow = list.commitments.find((x) => x.id === c.id)!;
-    expect(rentRow.schedule.find((x) => x.periodKey === "2026-09")).toMatchObject({ status: "PAID" });
+    expect(rentRow.schedule.find((x) => x.periodKey === due)).toMatchObject({ status: "PAID" });
     expect(list.totals.fixedMonthly).toBe(2000);
-    const sum = await expenseSummary({ from: "2026-09-01", to: "2026-12-31" });
+    const sum = await expenseSummary({ from: `${due}-01`, to: `${ym(2)}-01` });
     expect(sum.totals).toMatchObject({ fixed: 4000, variable: 300, total: 4300 });
 
     await reverseMovement(paid.expense.movementId, { reason: "Paid twice by mistake" }, OWNER);
-    expect((await listCommitments()).commitments.find((x) => x.id === c.id)!.schedule.find((x) => x.periodKey === "2026-09")).toMatchObject({ status: "OVERDUE" });
+    expect((await listCommitments()).commitments.find((x) => x.id === c.id)!.schedule.find((x) => x.periodKey === due)).toMatchObject({ status: "OVERDUE" });
     const r = await runReconciliation({ checks: ["ledger.integrity", "events.unposted"] }, OWNER);
     expect(r.results.every((x) => x.status === "MATCHED")).toBe(true);
   });

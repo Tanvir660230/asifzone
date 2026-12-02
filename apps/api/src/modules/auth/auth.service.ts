@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { googleOAuthClient } from "../../lib/google-oauth";
-import { ADMIN_ROLES, permissionsForRole, type AdminLoginInput, type AdminRoleName, type CreateAdminInviteInput, type UpdateAdminInput } from "@clothing-brand/shared";
+import { ADMIN_ROLES, permissionsForRole, type AdminLoginInput, type AdminRoleName, type AdminPhoneLineInput, type CreateAdminInviteInput, type UpdateAdminInput } from "@clothing-brand/shared";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
@@ -13,6 +13,8 @@ import { env } from "../../config/env";
 import { getProviders } from "../../providers/registry";
 import { MailProviderError } from "../../providers/errors";
 import { captureError } from "../../lib/observability/error-capture";
+import { sealIntegrationValue } from "../../lib/secret-box";
+import { sipPasswordField } from "../phone-calls/staff-line.service";
 
 
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -216,15 +218,17 @@ export function roleCatalog() {
 export async function listAdmins() {
   const now = new Date();
   const [admins, latest, live] = await Promise.all([
-    prisma.adminUser.findMany({ select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, totpEnabledAt: true }, orderBy: { createdAt: "asc" } }),
+    prisma.adminUser.findMany({ select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, totpEnabledAt: true, sipExtension: true, sipPassword: true }, orderBy: { createdAt: "asc" } }),
     prisma.refreshToken.groupBy({ by: ["adminId"], _max: { createdAt: true } }),
     prisma.refreshToken.groupBy({ by: ["adminId"], where: { revokedAt: null, expiresAt: { gt: now } }, _count: { _all: true } }),
   ]);
   const last = new Map(latest.map((r) => [r.adminId, r._max.createdAt]));
   const devices = new Map(live.map((r) => [r.adminId, r._count._all]));
-  return admins.map(({ totpEnabledAt, ...a }) => ({
+  return admins.map(({ totpEnabledAt, sipPassword, ...a }) => ({
     ...a,
     twoStepEnabled: Boolean(totpEnabledAt),
+    // Own IP Call BD line (Team page): the extension shows, the password never leaves the API.
+    hasSipPassword: Boolean(sipPassword),
     lastActiveAt: last.get(a.id)?.toISOString() ?? null,
     activeSessions: devices.get(a.id) ?? 0,
   }));
@@ -372,4 +376,18 @@ export async function acceptAdminInvite(token: string, password: string) {
 
   const refreshToken = await issueRefreshToken(admin.id);
   return { accessToken: signAccessToken({ adminId: admin.id, role: admin.role }), refreshToken, admin: { ...admin, permissions: permissionsForRole(admin.role) } };
+}
+
+/** Team › Phone line: an admin's own IP Call BD extension for the browser softphone (read by
+ * modules/phone-calls/staff-line.service.ts). Writes only the two SIP columns — never role, active or sign-in. `null`
+ * clears the line (the store line applies again); an omitted password keeps the saved one. */
+export async function setAdminPhoneLine(adminId: string, input: AdminPhoneLineInput): Promise<{ sipExtension: string | null; hasSipPassword: boolean }> {
+  const admin = await prisma.adminUser.findUnique({ where: { id: adminId }, select: { id: true } });
+  if (!admin) throw AppError.notFound("Admin not found");
+  const clear = input.extension === null || input.password === null;
+  const data = clear
+    ? { sipExtension: null, sipPassword: null }
+    : { sipExtension: input.extension, ...(input.password ? { sipPassword: sealIntegrationValue(sipPasswordField(adminId), input.password) } : {}) };
+  const row = await prisma.adminUser.update({ where: { id: adminId }, data, select: { sipExtension: true, sipPassword: true } });
+  return { sipExtension: row.sipExtension, hasSipPassword: Boolean(row.sipPassword) };
 }

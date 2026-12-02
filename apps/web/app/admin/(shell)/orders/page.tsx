@@ -22,6 +22,8 @@ import { useOrdersListState } from "@/components/admin/orders/use-orders-list-st
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getErrorMessage } from "@/lib/api-client";
 import { formatCount, formatStoreTime } from "@/lib/format";
+import { StartCallingButton } from "@/components/admin/softphone/start-calling-button";
+import { CallsLiveStrip } from "@/components/admin/softphone/calls-live-strip";
 import { rememberOrdersListUrl } from "@/lib/admin/orders-return";
 
 /** The Orders workspace: a live summary line, a filterable list (status tabs, work-queue views), bulk actions and the order
@@ -243,10 +245,16 @@ export default function OrdersPage() {
       {/* Call now (phase 3): one operator per order — "Take next call" claims the next one for 15 minutes and opens it. */}
       {state.queue === "callNow" && perms.manage && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface px-4 py-3">
-          <p className="text-sm text-fg-muted">Callbacks that are due come first, then the oldest orders. A taken order is yours for 15 minutes.</p>
-          <Button loading={takingNext} onClick={takeNext} data-testid="take-next-call" className="min-h-[44px]">
-            {!takingNext && <PhoneCall size={16} />} Take next call
-          </Button>
+          <div className="min-w-0 flex-1 basis-64 space-y-2">
+            <CallsLiveStrip />
+            <p className="text-sm text-fg-muted">Due callbacks come first, then older and bigger orders. A taken order is yours for 15 minutes.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <StartCallingButton />
+            <Button loading={takingNext} onClick={takeNext} data-testid="take-next-call" className="min-h-[44px]">
+              {!takingNext && <PhoneCall size={16} />} Take next call
+            </Button>
+          </div>
         </div>
       )}
 

@@ -332,6 +332,10 @@ model AdminUser {
   /// Display preferences per list (density, page size, hidden columns), keyed by list key — e.g. { "orders": {...} }.
   /// Shape: listPreferencesSchema in @clothing-brand/shared. Null = every list at its defaults.
   listPreferences        Json?
+  /// Own IP Call BD extension for the browser softphone (Team page). Both set = this admin calls on their own line;
+  /// otherwise the store line (Settings › Integrations) is used. The password is sealed (lib/secret-box.ts).
+  sipExtension           String?
+  sipPassword            String?
   createdAt              DateTime                   @default(now())
   updatedAt              DateTime                   @updatedAt
   refreshTokens          RefreshToken[]
@@ -343,6 +347,7 @@ model AdminUser {
   confirmationAssigned   Order[]                    @relation("OrderConfirmationAssignee")
   confirmationClaims     Order[]                    @relation("OrderConfirmationClaimedBy")
   confirmationAttempts   OrderConfirmationAttempt[] @relation("OrderConfirmationAttemptBy")
+  phoneCalls             PhoneCall[]                @relation("PhoneCallBy")
   handedOverOrders       Order[]                    @relation("OrderHandedOverBy")
   receivedBackOrders     Order[]                    @relation("OrderReceivedBackBy")
   parcelScanBatches      ParcelScanBatch[]          @relation("ParcelScanBatchCreatedBy")
@@ -1458,6 +1463,7 @@ model Order {
   /// Customer confirmation calls (Order Operations phase 3, modules/orders/confirmation.service.ts). The order stays
   /// PENDING until a call confirms or a person cancels; each call is an OrderConfirmationAttempt.
   confirmationAttempts         OrderConfirmationAttempt[]
+  phoneCalls                   PhoneCall[]
   /// Unanswered calls (no answer / off / busy) since the phone was last changed — toward the retry limit.
   confirmationUnreached        Int                        @default(0)
   /// Tries granted past the limit by an owner/manager's "one more try".
@@ -1609,6 +1615,36 @@ model OrderConfirmationAttempt {
   createdAt  DateTime   @default(now())
 
   @@index([orderId, createdAt])
+}
+
+/// One call made or taken in the admin browser softphone (IP Call BD). Written by the browser at the start and the end of the
+/// call; feeds the order's call list, automatic confirmation outcomes and the call report.
+model PhoneCall {
+  id          String     @id @default(cuid())
+  /// OUT | IN
+  direction   String
+  /// The number dialled or calling, local form (01XXXXXXXXX).
+  phone       String
+  orderId     String?
+  order       Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  adminId     String?
+  admin       AdminUser? @relation("PhoneCallBy", fields: [adminId], references: [id], onDelete: SetNull)
+  /// RINGING | ANSWERED | NO_ANSWER | BUSY | FAILED | CANCELLED | MISSED | DECLINED
+  result      String     @default("RINGING")
+  sipCode     Int?
+  startedAt   DateTime   @default(now())
+  answeredAt  DateTime?
+  endedAt     DateTime?
+  /// Talk time (answered to ended), seconds.
+  durationSec Int?
+  /// When the "we called you" SMS went out after this unanswered call (Settings › Integrations › IP Call BD); one per
+  /// order per store day.
+  smsSentAt   DateTime?
+
+  @@index([orderId, startedAt])
+  @@index([adminId, startedAt])
+  @@index([startedAt])
+  @@index([phone])
 }
 
 /// A dispatch or return scanning session (Order Operations phase 4). Scans collect in an OPEN batch; confirming it writes

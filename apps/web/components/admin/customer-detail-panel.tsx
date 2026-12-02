@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StoreBalanceCard } from "@/components/admin/customers/store-balance-card";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BackLink } from "@/components/ui/back-link";
@@ -36,6 +36,7 @@ import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { TAG_META } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
+import { CallLink } from "@/components/admin/softphone/call-link";
 
 interface CustomerDetailPanelProps {
   customerId: string;
@@ -169,11 +170,9 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
         <div data-phone-row="" className="flex flex-wrap items-center gap-2">
           {customer.phone && (
             <>
-              <a href={`tel:${customer.phone}`}>
-                <Button variant="outline" size="sm">
-                  <Phone size={14} /> Call
-                </Button>
-              </a>
+              <CallLink phone={customer.phone} name={customer.name} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <Phone size={14} /> Call
+              </CallLink>
               <a href={waLink(customer.phone, `Hi ${customer.name.split(" ")[0]}, `)} target="_blank" rel="noreferrer">
                 <Button variant="outline" size="sm">
                   <MessageCircle size={14} /> WhatsApp

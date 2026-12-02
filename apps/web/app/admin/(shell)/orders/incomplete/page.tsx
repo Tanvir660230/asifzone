@@ -31,6 +31,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import { formatCount, formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
+import { CallLink } from "@/components/admin/softphone/call-link";
 
 const leadKeys = {
   list: (view: "open" | "closed") => ["checkout-leads", view] as const,
@@ -199,9 +200,9 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
 
         {canAct && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <a href={`tel:${lead.phone}`} className={buttonVariants({ size: "sm" })}>
+            <CallLink phone={lead.phone} name={lead.name || undefined} className={buttonVariants({ size: "sm" })}>
               <Phone size={14} aria-hidden="true" /> Call
-            </a>
+            </CallLink>
             <a
               href={`https://wa.me/${toBdInternationalDigits(lead.phone)}?text=${encodeURIComponent(waText)}`}
               target="_blank"

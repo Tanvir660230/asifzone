@@ -24,6 +24,7 @@ import { StoreHistory } from "./store-history";
 import type { OrderPermissions } from "../order-domain";
 import { BlockedHint, DetailSection } from "./detail-section";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
+import { CallLink } from "@/components/admin/softphone/call-link";
 
 interface Draft {
   customerName: string;
@@ -178,9 +179,9 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
                 {order.altPhone && (
                   <p className="text-sm text-ink-500" data-testid="order-alt-phone">
                     Also{" "}
-                    <a href={`tel:${order.altPhone}`} className="tabular-nums text-fg underline-offset-2 hover:underline">
+                    <CallLink phone={order.altPhone} name={order.customerName} orderId={order.id} className="tabular-nums text-fg underline-offset-2 hover:underline">
                       {order.altPhone}
-                    </a>
+                    </CallLink>
                   </p>
                 )}
                 {order.customerEmail && <p className="truncate text-sm text-ink-500">{order.customerEmail}</p>}
@@ -188,9 +189,9 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
             </div>
             {!order.deletedAt && <StoreHistory orderId={order.id} advance={perms.recordPayment ? order : null} />}
             <div className="flex flex-wrap items-center gap-1.5">
-              <a href={`tel:${order.customerPhone}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <CallLink phone={order.customerPhone} name={order.customerName} orderId={order.id} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <Phone size={13} /> Call
-              </a>
+              </CallLink>
               <a href={waLink(order.customerPhone, `Hi ${order.customerName.split(" ")[0]}, `)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <MessageCircle size={13} /> WhatsApp
               </a>

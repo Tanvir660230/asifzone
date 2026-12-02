@@ -15,6 +15,7 @@ import { PeriodChip } from "@/components/admin/period-chip";
 import { CommandPalette, useCommandPaletteHotkey, useCreateCommands } from "@/components/admin/command-palette";
 import { NAV_ICONS } from "@/components/admin/nav-icons";
 import { ShortcutHelp } from "@/components/admin/shortcut-help";
+import { SoftphoneProvider } from "@/components/admin/softphone/softphone-provider";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/toast";
@@ -85,8 +86,10 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    // data-surface="admin": the Store Console's own tokens (Apple-style, light only), whatever the store's brand theme.
-    // On this element for the server render; portalled overlays get it from <body> (effect above).
+    // The browser softphone wraps the whole console: a call keeps going while staff move between pages.
+    <SoftphoneProvider>
+    {/* data-surface="admin": the Store Console's own tokens (Apple-style, light only), whatever the store's brand theme.
+        On this element for the server render; portalled overlays get it from <body> (effect above). */}
     <div
       data-surface="admin"
       data-shell=""
@@ -225,5 +228,6 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <Toaster />
     </div>
+    </SoftphoneProvider>
   );
 }

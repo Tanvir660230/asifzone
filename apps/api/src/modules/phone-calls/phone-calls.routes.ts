@@ -1,0 +1,74 @@
+import { Router } from "express";
+import { finishPhoneCallSchema, startPhoneCallSchema } from "@clothing-brand/shared";
+import { asyncHandler } from "../../lib/async-handler";
+import { AppError } from "../../lib/app-error";
+import { validate } from "../../middlewares/validate";
+import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
+import { finishPhoneCall, listPhoneCalls, lookupCaller, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
+
+/** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
+ * report across staff is the owner's (audit.read, like Team activity). */
+export const phoneCallsRouter = Router();
+
+const adminIdOf = (req: { admin?: { adminId: string } }) => {
+  if (!req.admin) throw AppError.unauthorized();
+  return req.admin.adminId;
+};
+
+phoneCallsRouter.post(
+  "/", requireAdmin, requirePermission("orders.read"), validate(startPhoneCallSchema),
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await startPhoneCall(adminIdOf(req), req.body));
+  }),
+);
+
+phoneCallsRouter.get(
+  "/", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    const orderId = typeof req.query.orderId === "string" ? req.query.orderId : "";
+    if (!orderId) throw AppError.badRequest("orderId is required");
+    res.json({ items: await listPhoneCalls(orderId) });
+  }),
+);
+
+phoneCallsRouter.get(
+  "/lookup", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    res.json(await lookupCaller(typeof req.query.phone === "string" ? req.query.phone : ""));
+  }),
+);
+
+// Call now live strip: who is on a call and today's totals (staff see their team's pace).
+phoneCallsRouter.get(
+  "/live", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.json(await phoneCallsLive());
+  }),
+);
+
+phoneCallsRouter.get(
+  "/stats", requireAdmin, requirePermission("audit.read"),
+  asyncHandler(async (req, res) => {
+    const to = typeof req.query.to === "string" ? new Date(req.query.to) : new Date();
+    const from = typeof req.query.from === "string" ? new Date(req.query.from) : new Date(to.getTime() - 7 * 86_400_000);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from >= to) throw AppError.badRequest("Invalid date range");
+    if (to.getTime() - from.getTime() > 366 * 86_400_000) throw AppError.badRequest("Pick a range of a year or less");
+    res.json(await phoneCallStats(from, to));
+  }),
+);
+
+phoneCallsRouter.post(
+  "/:id/answered", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    await markPhoneCallAnswered(String(req.params.id), adminIdOf(req));
+    res.json({ ok: true });
+  }),
+);
+
+phoneCallsRouter.patch(
+  "/:id", requireAdmin, requirePermission("orders.read"), validate(finishPhoneCallSchema),
+  asyncHandler(async (req, res) => {
+    await finishPhoneCall(String(req.params.id), adminIdOf(req), req.body);
+    res.json({ ok: true });
+  }),
+);

@@ -43,6 +43,7 @@ import { ApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
 import { TAG_META, primaryTag } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
+import { CallLink } from "@/components/admin/softphone/call-link";
 
 const PAGE_SIZE = 20;
 /** Segment tabs: plain text, the selected one on a soft grey capsule (same as the Orders status tabs). */
@@ -337,14 +338,15 @@ export default function CustomersPage() {
             >
               <MessageCircle size={16} />
             </a>
-            <a
-              href={`tel:${customer.phone}`}
+            <CallLink
+              phone={customer.phone}
+              name={customer.name}
               className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")}
               aria-label="Call"
               title="Call"
             >
               <Phone size={16} />
-            </a>
+            </CallLink>
           </>
         )}
       </>

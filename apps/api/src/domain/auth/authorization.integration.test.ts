@@ -60,6 +60,8 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/auth/admins",
   "PATCH /api/auth/admins/:id/active",
   "PATCH /api/auth/admins/:id",
+  "PATCH /api/auth/admins/:id/phone-line",
+  "GET /api/phone-calls/stats",
   "PATCH /api/auth/admins/:id/password",
   "DELETE /api/auth/admins/:id/2fa",
   "POST /api/auth/admins/:id/sessions/revoke",

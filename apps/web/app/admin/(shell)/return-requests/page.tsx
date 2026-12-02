@@ -23,6 +23,7 @@ import * as returnRequestsApi from "@/lib/api/admin-return-requests";
 import { useUrlState } from "@/hooks/use-url-state";
 import { urlParam } from "@/lib/url-state";
 import { approvalStatusBadgeVariant, formatPrice, formatStoreDate, orderStatusLabel } from "@/lib/format";
+import { CallLink } from "@/components/admin/softphone/call-link";
 import { ApiError } from "@/lib/api-client";
 
 const PAGE_SIZE = 20;
@@ -124,9 +125,16 @@ export default function AdminReturnRequestsPage() {
 
   const orderLink = (r: ReturnRequest) =>
     r.order ? (
-      <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-ink-900 hover:text-info-700 hover:underline">
-        {r.order.orderNumber}
-      </Link>
+      <span className="flex flex-col">
+        <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-ink-900 hover:text-info-700 hover:underline">
+          {r.order.orderNumber}
+        </Link>
+        {r.order.customerPhone && (
+          <CallLink phone={r.order.customerPhone} name={r.order.customerName} orderId={r.order.id} className="text-xs tabular-nums text-fg-muted underline-offset-2 hover:text-fg hover:underline">
+            {r.order.customerPhone}
+          </CallLink>
+        )}
+      </span>
     ) : (
       <span className="text-ink-400">—</span>
     );
