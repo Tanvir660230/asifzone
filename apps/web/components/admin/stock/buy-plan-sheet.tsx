@@ -137,8 +137,10 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
                       <li key={l.variantId} className={cn("grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5", l.owed > 0 && "bg-danger-50/40")} data-testid="buy-plan-line">
                         <ItemThumb imageUrl={l.imageUrl} name={l.productName} unit={l.unit} />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-fg">{l.name}</p>
-                          <p className={cn("truncate text-xs", l.owed > 0 ? "text-danger-700" : "text-fg-muted")}>{l.reason}</p>
+                          {/* the size is what matters on a phone: its own bold line under the product */}
+                          <p className="line-clamp-2 text-xs text-fg-muted">{l.productName}</p>
+                          <p className="truncate text-sm font-semibold text-fg">{[l.size, l.color].filter((x) => x && !/^(-|standard|default)$/i.test(x) && !l.productName.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(x.toLowerCase())).join(" · ") || l.name}</p>
+                          <p className={cn("line-clamp-2 text-xs", l.owed > 0 ? "text-danger-700" : "text-fg-muted")}>{l.reason}</p>
                         </div>
                         <div className="flex items-center gap-1">
                           <button type="button" aria-label={`One less ${l.name}`} onClick={() => setEdits((m) => new Map(m).set(l.variantId, Math.max(0, qtyOf(l) - 1)))} className="grid h-9 w-9 place-items-center rounded-lg bg-ink-900/[0.05]"><Minus className="h-3.5 w-3.5" /></button>

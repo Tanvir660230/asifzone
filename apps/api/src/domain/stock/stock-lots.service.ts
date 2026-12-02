@@ -1,5 +1,5 @@
 /**
- * Expiry lots (stock page phase 6, owner 2026-12-02): food (Nasihamart's honey, dates, oil), attar oil — anything that goes
+ * Expiry lots (stock page phase 6, owner 2026-12-02): food (honey, dates, oil), attar oil — anything that goes
  * off. A lot is "this many came in, they expire on this day". Nothing here moves stock: what is left of each lot is worked
  * out from the size's stock, assuming the earliest-expiring were sold first (FEFO) — so what is on the shelf sits in the
  * latest-expiring lots. The page lists what expires soon so it is sold, moved or written off in time.

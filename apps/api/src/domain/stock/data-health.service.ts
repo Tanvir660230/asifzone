@@ -3,7 +3,7 @@
  * same way on every installation — nothing here is forced to balance.
  *
  *   history   stock = the sum of the size's stock movements (docs/INVENTORY_INVARIANTS.md, INV-1). A size whose opening
- *             stock was set on the product before every change went through the history (Asif Zone: 66 sizes made on
+ *             stock was set on the product before every change went through the history (one store had 66 sizes made on
  *             7 Aug 2026 — stock 0, history −8 after selling all 8) shows the missing units.
  *   costing   stock = the costing position (valued + unvalued − issued short), once costing is live.
  *   unvalued  pieces on hand without a cost — not an error, but the stock value leaves them out.
@@ -15,6 +15,7 @@
  */
 import { prisma } from "../../config/prisma";
 import { getFinanceContext } from "../finance/finance-context";
+import { recordMissingOpening } from "../../modules/inventory/inventory.service";
 
 export interface HistoryGap {
   variantId: string;
@@ -94,7 +95,7 @@ export async function fixHistoryGaps(variantIds: string[], actor: { adminId: str
       const sum = await tx.stockMovement.aggregate({ where: { variantId: id }, _sum: { change: true } });
       const missing = row.stock - (sum._sum.change ?? 0);
       if (missing <= 0 || (costingFrom && row.createdAt >= costingFrom)) return false;
-      await tx.stockMovement.create({ data: { variantId: id, change: missing, reason: "IMPORT", adminId: actor.adminId, note: FIX_NOTE, sourceType: "DATA_HEALTH", createdAt: row.createdAt } });
+      await recordMissingOpening(tx, id, missing, { adminId: actor.adminId, note: FIX_NOTE, at: row.createdAt });
       return true;
     });
     if (done) fixed += 1;
