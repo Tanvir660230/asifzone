@@ -18,8 +18,8 @@ import { watchCallQuality, type CallQuality } from "./call-quality";
 /**
  * The admin's browser softphone (Settings › Integrations › IP Call BD, or the admin's own line from Team). A Call button
  * asks `resolveLine()` whether there is a line; if so it offers "Call in browser", which runs the call here over SIP /
- * WebRTC (sip.js, loaded on the first call). The phone registers once and stays registered while the admin is open, so a
- * customer ringing back reaches the browser too. One call at a time.
+ * WebRTC (sip.js, loaded when the admin opens). The phone registers a moment after the admin opens and stays registered,
+ * so a customer ringing back reaches the browser too. One call at a time.
  *
  * Every call is logged (PhoneCall, modules/phone-calls) and its result is announced to `useCallEnded` listeners — the
  * order's confirmation panel records "No answer" / "Busy" from it. The dialer works the Call now queue back to back.
@@ -84,6 +84,8 @@ type Sip = typeof import("sip.js");
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 const AUDIO_ONLY = { constraints: { audio: true, video: false } };
 const ENDED_LINGER_MS = 3500;
+/** How long after the admin opens the line registers in the background. */
+const BACKGROUND_REGISTER_MS = 2500;
 const ICE_GATHERING_TIMEOUT_MS = 1000;
 /** Store-local hours outside which a call asks first. */
 const CALL_HOURS = { from: 9, until: 21 };
@@ -126,7 +128,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const lingerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listenersRef = useRef(new Set<(e: CallEnded) => void>());
   /** The call being logged: its PhoneCall id (once created), result so far, when it started ringing, who it is for. */
-  const logRef = useRef<{ id: Promise<string | null>; result?: PhoneCallResult; sipCode?: number; ringingSince: number; orderId?: string; direction: "out" | "in"; answered: boolean; done: boolean } | null>(null);
+  const logRef = useRef<{ id: Promise<string | null>; rowId?: string; result?: PhoneCallResult; sipCode?: number; ringingSince: number; orderId?: string; direction: "out" | "in"; answered: boolean; done: boolean } | null>(null);
+  /** Each dial gets a number; cancelling while it connects moves the number on, and the dial stops at its next step. */
+  const attemptRef = useRef(0);
+  /** A call is connecting, ringing or live — an incoming ring meanwhile is refused as busy. */
+  const busyRef = useRef(false);
+  /** The registration in progress (one at a time: the background one at load and a dial may meet). */
+  const agentRef = useRef<Promise<{ sip: Sip; ua: UserAgent }> | null>(null);
   const stopQualityRef = useRef<(() => void) | null>(null);
   const pendingCallRef = useRef<{ number: string; options: CallOptions } | null>(null);
 
@@ -147,19 +155,22 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
 
   /** Starts the log row for a call; never blocks or fails the call itself. */
   const beginLog = useCallback((direction: "out" | "in", number: string, orderId?: string) => {
-    const id = callsApi
+    const log: NonNullable<typeof logRef.current> = { id: Promise.resolve(null), ringingSince: Date.now(), orderId, direction, answered: false, done: false };
+    log.id = callsApi
       .startPhoneCall({ direction: direction === "out" ? "OUT" : "IN", phone: number, orderId })
       .then((r) => {
+        log.rowId = r.id;
         refreshLive();
         return r.id;
       })
       .catch(() => null);
-    logRef.current = { id, ringingSince: Date.now(), orderId, direction, answered: false, done: false };
+    logRef.current = log;
   }, [refreshLive]);
 
   /** Ends the call: logs the result once, tells listeners, shows "Call ended" or the error. */
   const finish = useCallback((fallback: PhoneCallResult, error?: string) => {
     sessionRef.current = null;
+    busyRef.current = false;
     stopQualityRef.current?.();
     stopQualityRef.current = null;
     if (audioRef.current) audioRef.current.srcObject = null;
@@ -173,7 +184,9 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       if (log.direction === "in" && result === "CANCELLED") result = "MISSED";
       const sipCode = log.sipCode;
       void log.id.then((id) => {
-        if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered }).then(refreshLive, () => {});
+        // An incoming call carries the order caller ID found, so it shows on that order.
+        const orderId = log.direction === "in" ? log.orderId : undefined;
+        if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered, orderId }).then(refreshLive, () => {});
         const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result };
         listenersRef.current.forEach((l) => l(event));
       });
@@ -223,10 +236,17 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     [finish, playRemoteAudio],
   );
 
-  const ensureAgent = useCallback(
+  const registerAgent = useCallback(
     async (line: Extract<PhoneLine, { configured: true }>): Promise<{ sip: Sip; ua: UserAgent }> => {
       const sip = (sipRef.current ??= await import("sip.js"));
       if (uaRef.current?.isConnected() && registererRef.current?.state === sip.RegistererState.Registered) return { sip, ua: uaRef.current };
+      // A dropped or half-registered agent is stopped before a new one starts (one socket, one registration per tab).
+      if (uaRef.current) {
+        const old = uaRef.current;
+        uaRef.current = null;
+        registererRef.current = null;
+        void old.stop().catch(() => {});
+      }
 
       const uri = sip.UserAgent.makeURI(`sip:${line.extension}@${line.domain}`);
       if (!uri) throw new Error("The IP Call BD extension is not valid.");
@@ -242,15 +262,23 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         sessionDescriptionHandlerFactoryOptions: { peerConnectionConfiguration: { iceServers: ICE_SERVERS }, iceGatheringTimeout: ICE_GATHERING_TIMEOUT_MS },
         delegate: {
           onInvite: (invitation: Invitation) => {
-            if (sessionRef.current) {
+            if (sessionRef.current || busyRef.current) {
               invitation.reject({ statusCode: 486 }).catch(() => {});
               return;
             }
+            busyRef.current = true;
             const from = dialableNumber(invitation.remoteIdentity.uri.user ?? "") ?? "Unknown";
             if (lingerRef.current) clearTimeout(lingerRef.current);
             setCall({ phase: "incoming", direction: "in", number: from, name: invitation.remoteIdentity.displayName || undefined, muted: false });
             beginLog("in", from);
             watch(invitation, sip);
+            // Rung off because another phone on the line answered ("Call completed elsewhere", cause 200): not missed.
+            invitation.delegate = {
+              onCancel: (cancel) => {
+                const reason = cancel.request.getHeader("Reason") ?? "";
+                if (logRef.current && /cause=200|completed elsewhere/i.test(reason)) logRef.current.result = "ELSEWHERE";
+              },
+            };
             // Caller ID: who this is and their last order.
             callsApi
               .lookupCaller(from)
@@ -268,7 +296,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       });
       await ua.start();
       const registerer = new sip.Registerer(ua, { expires: 300 });
-      await new Promise<void>((resolve, reject) => {
+      const registered = new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("IP Call BD did not answer. Check the extension and password.")), 10_000);
         registerer.stateChange.addListener((state) => {
           if (state === sip.RegistererState.Registered) {
@@ -291,6 +319,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
             reject(err);
           });
       });
+      try {
+        await registered;
+      } catch (err) {
+        // Refused or no answer: close this socket rather than leave it open for the next try to pile onto.
+        void ua.stop().catch(() => {});
+        throw err;
+      }
       uaRef.current = ua;
       registererRef.current = registerer;
       return { sip, ua };
@@ -298,16 +333,32 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     [beginLog, finish, watch],
   );
 
+  const ensureAgent = useCallback(
+    (line: Extract<PhoneLine, { configured: true }>) => {
+      agentRef.current ??= registerAgent(line).finally(() => {
+        agentRef.current = null;
+      });
+      return agentRef.current;
+    },
+    [registerAgent],
+  );
+
   const dial = useCallback(
     (number: string, options: CallOptions) => {
       setCall({ phase: "connecting", direction: "out", number, name: options.name, orderId: options.orderId, muted: false });
+      const attempt = ++attemptRef.current;
+      const cancelled = () => attempt !== attemptRef.current;
+      busyRef.current = true;
       void (async () => {
         try {
           const line = await resolveLine();
+          if (cancelled()) return;
           if (!line.configured) throw new Error("IP Call BD is not set up. Add the line in Settings › Integrations.");
           const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
           probe.getTracks().forEach((t) => t.stop());
+          if (cancelled()) return;
           const { sip, ua } = await ensureAgent(line);
+          if (cancelled()) return;
           const target = sip.UserAgent.makeURI(`sip:${number}@${line.domain}`);
           if (!target) throw new Error("This phone number can't be dialled.");
           const inviter: Inviter = new sip.Inviter(ua, target, { earlyMedia: true, sessionDescriptionHandlerOptions: AUDIO_ONLY });
@@ -326,7 +377,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
             },
           });
         } catch (err) {
-          finish("FAILED", micErrorMessage(err));
+          if (!cancelled()) finish("FAILED", micErrorMessage(err));
         }
       })();
     },
@@ -367,9 +418,14 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     const session = sessionRef.current;
     const sip = sipRef.current;
     if (!session || !sip) {
+      // Still connecting (no call placed yet): stop the dial where it is.
+      attemptRef.current += 1;
+      busyRef.current = false;
       setCall(null);
       return;
     }
+    // The dial in progress stops reporting: a cancelled call ends as cancelled, not as the error its teardown raises.
+    attemptRef.current += 1;
     let result: PhoneCallResult = "CANCELLED";
     try {
       if (session.state === sip.SessionState.Established) {
@@ -446,6 +502,24 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stop = () => {
+      // A call still going when the tab closes: hang it up and send its end on a request that outlives the page.
+      const session = sessionRef.current;
+      const sip = sipRef.current;
+      const log = logRef.current;
+      if (session && sip) {
+        try {
+          if (session.state === sip.SessionState.Established) void session.bye();
+          else if (session instanceof sip.Inviter) void session.cancel();
+          else if (session instanceof sip.Invitation) void session.reject();
+        } catch {
+          /* already ending */
+        }
+      }
+      if (log && !log.done && log.rowId) {
+        log.done = true;
+        const result: PhoneCallResult = log.answered ? "ANSWERED" : log.direction === "in" ? "MISSED" : "CANCELLED";
+        void callsApi.finishPhoneCall(log.rowId, { result, answered: log.answered, orderId: log.direction === "in" ? log.orderId : undefined }, { keepalive: true }).catch(() => {});
+      }
       sessionRef.current = null;
       registererRef.current?.unregister().catch(() => {});
       uaRef.current?.stop().catch(() => {});
@@ -460,6 +534,17 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       if (lingerRef.current) clearTimeout(lingerRef.current);
     };
   }, []);
+
+  // With a line, the browser registers a moment after the admin opens — so a customer ringing back reaches it even before
+  // anyone has called out. Quietly: no line, no permission or a refused password just leaves it unregistered.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      resolveLine()
+        .then((line) => (line.configured ? ensureAgent(line) : undefined))
+        .catch(() => {});
+    }, BACKGROUND_REGISTER_MS);
+    return () => clearTimeout(t);
+  }, [ensureAgent, resolveLine]);
 
   // A normal hang-up fades on its own; an error or a no-answer stays (they carry follow-up actions).
   useEffect(() => {

@@ -3,7 +3,8 @@ import { isBdMobileLocal, normalizeBdPhone } from "./country/bd";
 
 /** Calls made or taken in the admin's browser softphone (IP Call BD). See apps/api modules/phone-calls. */
 
-export const PHONE_CALL_RESULTS = ["RINGING", "ANSWERED", "NO_ANSWER", "BUSY", "FAILED", "CANCELLED", "MISSED", "DECLINED"] as const;
+/** ELSEWHERE: an incoming ring another browser on the line answered (not a missed call). */
+export const PHONE_CALL_RESULTS = ["RINGING", "ANSWERED", "NO_ANSWER", "BUSY", "FAILED", "CANCELLED", "MISSED", "DECLINED", "ELSEWHERE"] as const;
 export type PhoneCallResult = (typeof PHONE_CALL_RESULTS)[number];
 
 export const PHONE_CALL_RESULT_LABELS: Readonly<Record<PhoneCallResult, string>> = {
@@ -15,6 +16,7 @@ export const PHONE_CALL_RESULT_LABELS: Readonly<Record<PhoneCallResult, string>>
   CANCELLED: "Cancelled",
   MISSED: "Missed",
   DECLINED: "Declined",
+  ELSEWHERE: "Answered by a colleague",
 };
 
 /** How long an outgoing call must ring before hanging up counts as "no answer" rather than a mis-tap. */
@@ -32,6 +34,8 @@ export const finishPhoneCallSchema = z.object({
   sipCode: z.number().int().min(100).max(699).optional(),
   /** The call was answered (sets answeredAt now unless already set). */
   answered: z.boolean().optional(),
+  /** An incoming call: the caller's order found by caller ID, so the call shows on that order. */
+  orderId: z.string().min(1).max(64).optional(),
 });
 export type FinishPhoneCallInput = z.infer<typeof finishPhoneCallSchema>;
 
