@@ -97,6 +97,8 @@ import { recordWaste, stockWasteSchema } from "../../domain/stock/waste.service"
 import { materialUsage } from "../../domain/stock/material-usage.service";
 import * as stockCounts from "../../domain/stock/count.service";
 import * as countSessions from "../../domain/stock/count-session.service";
+import { finalizeCountSession } from "../../domain/stock/count-session-final";
+import { cycleSuggestions } from "../../domain/stock/cycle-count";
 import type { FinanceActor } from "../../domain/finance/finance-audit";
 import { correctStockValues } from "../../domain/finance/stock-value-correction.service";
 import { setStockPolicy, stockHub } from "../../domain/stock/stock-hub.service";
@@ -315,7 +317,7 @@ ownerBooksRouter.post("/stock/counts", requirePermission("inventory.adjust"), va
 const countViewer = (req: Request) => ({ adminId: req.admin!.adminId, permissions: req.admin!.permissions });
 const countActor = async (req: Request) => (await actorOf(req)) as FinanceActor & { type: "ADMIN" };
 ownerBooksRouter.get("/stock/count-sessions", requirePermission("inventory.adjust"), asyncHandler(async (_req, res) => res.json(await countSessions.listCountSessions())));
-ownerBooksRouter.get("/stock/count-sessions/suggestions", requirePermission("inventory.adjust"), asyncHandler(async (_req, res) => res.json({ items: await countSessions.cycleSuggestions() })));
+ownerBooksRouter.get("/stock/count-sessions/suggestions", requirePermission("inventory.adjust"), asyncHandler(async (_req, res) => res.json({ items: await cycleSuggestions() })));
 ownerBooksRouter.post("/stock/count-sessions", requirePermission("inventory.adjust"), validate(createCountSessionSchema), asyncHandler(async (req, res) => res.status(201).json(await countSessions.createCountSession(req.body, await countActor(req)))));
 ownerBooksRouter.get("/stock/count-sessions/:id", requirePermission("inventory.adjust"), asyncHandler(async (req, res) => res.json(await countSessions.getCountSession(id(req), countViewer(req)))));
 ownerBooksRouter.post("/stock/count-sessions/:id/ops", requirePermission("inventory.adjust"), validate(countOpsSchema), asyncHandler(async (req, res) => res.json(await countSessions.applyCountOps(id(req), req.body, countViewer(req)))));
@@ -343,7 +345,7 @@ ownerBooksRouter.post("/stock/count-sessions/:id/cancel", requirePermission("inv
   await countSessions.cancelCountSession(id(req));
   res.json({ ok: true });
 }));
-ownerBooksRouter.post("/stock/count-sessions/:id/finalize", requirePermission("inventory.count_finalize"), asyncHandler(async (req, res) => res.json({ lines: await countSessions.finalizeCountSession(id(req), await countActor(req)) })));
+ownerBooksRouter.post("/stock/count-sessions/:id/finalize", requirePermission("inventory.count_finalize"), asyncHandler(async (req, res) => res.json({ lines: await finalizeCountSession(id(req), await countActor(req)) })));
 ownerBooksRouter.post("/stock/count-sessions/:id/correct", requirePermission("inventory.count_finalize"), asyncHandler(async (req, res) => res.status(201).json(await countSessions.correctCountSession(id(req), await countActor(req)))));
 // The overview: quantities for anyone who sees inventory; values and average costs only with costing.read.
 ownerBooksRouter.get("/stock", requirePermission("inventory.read"), asyncHandler(async (req, res) => res.json(await stockHub({ canSeeCost: req.admin!.permissions.includes("costing.read") }))));

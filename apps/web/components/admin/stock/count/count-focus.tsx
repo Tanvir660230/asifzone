@@ -69,8 +69,8 @@ export function CountFocus({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const minus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: -line.step }));
-  const plus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: line.step }));
+  const minus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: -line.step }), { disabled: !f || f.good <= 0, resetKey: line?.variantId });
+  const plus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: line.step }), { resetKey: line?.variantId });
 
   if (!line || !f || typeof document === "undefined") return null;
   const expected = seesExpected ? line.expected : null;
@@ -162,7 +162,6 @@ export function CountFocus({
             <button
               type="button"
               {...minus}
-              disabled={f.good <= 0}
               aria-label={`Minus ${line.step}`}
               className="flex h-20 w-20 items-center justify-center rounded-full border border-line-strong bg-surface text-fg shadow-sm transition-transform duration-fast active:scale-90 disabled:opacity-30"
             >

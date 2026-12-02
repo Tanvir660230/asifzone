@@ -254,8 +254,8 @@ export function CountProductFocus({
 }
 
 function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: CountSessionLineView; label: string; f: LineFigures; seesExpected: boolean; onChange: (variantId: string, field: CountField, change: { delta?: number }) => void; onType: () => void }) {
-  const minus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: -line.step }));
-  const plus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: line.step }));
+  const minus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: -line.step }), { disabled: f.good <= 0, resetKey: line.variantId });
+  const plus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: line.step }), { resetKey: line.variantId });
   const diff = seesExpected && f.counted && line.expected !== null ? f.good - line.expected : null;
   return (
     <li className="flex items-center gap-3 px-3.5 py-2.5">
@@ -267,7 +267,7 @@ function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: Cou
           {line.repeatShort && <span className="ml-1.5 text-warning-700">· often short</span>}
         </p>
       </div>
-      <button type="button" {...minus} disabled={f.good <= 0} aria-label={`${label} minus ${line.step}`} className="flex h-12 w-12 shrink-0 touch-manipulation select-none items-center justify-center rounded-full border border-line-strong bg-surface text-fg active:scale-90 disabled:opacity-30">
+      <button type="button" {...minus} aria-label={`${label} minus ${line.step}`} className="flex h-12 w-12 shrink-0 touch-manipulation select-none items-center justify-center rounded-full border border-line-strong bg-surface text-fg active:scale-90 disabled:opacity-30">
         <Minus size={20} />
       </button>
       <button type="button" onClick={onType} aria-label={`${label}: ${f.counted ? f.good : "not counted"}. Tap to type`} className={cn("min-w-[3.5rem] rounded-xl py-1 text-center text-3xl font-semibold tabular-nums tracking-tight", f.counted ? "text-fg" : "text-fg-subtle")}>

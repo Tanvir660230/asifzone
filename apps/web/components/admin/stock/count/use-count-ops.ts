@@ -20,6 +20,8 @@ export interface CountOp {
   setTo?: number;
 }
 type Figures = { good: number; damaged: number; counted: boolean };
+/** The server's figure for a line and when it last changed (its version). */
+type ServerFigures = Figures & { version: number };
 
 const FLUSH_MS = 700;
 const storeKey = (sessionId: string) => `stock-count-queue:${sessionId}`;
@@ -40,8 +42,9 @@ function apply(base: Figures, op: CountOp): Figures {
   return { ...base, [op.field]: next, counted: true };
 }
 
-export function useCountOps(sessionId: string, lines: CountSessionLineView[] | undefined, { closed, onClosed }: { closed: boolean; onClosed: () => void }) {
-  const [base, setBase] = useState<Map<string, Figures>>(new Map());
+export function useCountOps(sessionId: string, lines: CountSessionLineView[] | undefined, { closed, onClosed }: { closed: boolean; onClosed: (lostTaps: number) => void }) {
+  const [base, setBase] = useState<Map<string, ServerFigures>>(new Map());
+  const [waitingForFinal, setWaitingForFinal] = useState(false);
   const [queue, setQueue] = useState<CountOp[]>([]);
   const [online, setOnline] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,11 +53,22 @@ export function useCountOps(sessionId: string, lines: CountSessionLineView[] | u
   const queueRef = useRef<CountOp[]>([]);
   queueRef.current = queue;
 
-  // The server's figures whenever the session is (re)loaded.
+  // Server figures merge line by line, the newer version winning: a reload that read the database before our last taps
+  // landed can't take them off the screen. While taps are on their way the reload waits (they'd show twice).
+  const mergeServer = useCallback((incoming: Array<ServerFigures & { variantId: string }>) => {
+    setBase((b) => {
+      const next = new Map(b);
+      for (const l of incoming) {
+        const have = next.get(l.variantId);
+        if (!have || l.version >= have.version) next.set(l.variantId, { good: l.good, damaged: l.damaged, counted: l.counted, version: l.version });
+      }
+      return next;
+    });
+  }, []);
   useEffect(() => {
-    if (!lines) return;
-    setBase(new Map(lines.map((l) => [l.variantId, { good: l.good, damaged: l.damaged, counted: l.counted }])));
-  }, [lines]);
+    if (!lines || flushing.current) return;
+    mergeServer(lines);
+  }, [lines, mergeServer]);
 
   // A queue left by a closed tab or a dead battery comes back.
   useEffect(() => {
@@ -88,22 +102,23 @@ export function useCountOps(sessionId: string, lines: CountSessionLineView[] | u
       const r = await sendCountOps(sessionId, { ops: batch });
       const sent = new Set(batch.map((o) => o.id));
       setQueue((q) => q.filter((o) => !sent.has(o.id)));
-      setBase((b) => {
-        const next = new Map(b);
-        for (const l of r.lines) next.set(l.variantId, { good: l.good, damaged: l.damaged, counted: l.counted });
-        return next;
-      });
+      mergeServer(r.lines);
       setError(null);
       setOnline(true);
+      setWaitingForFinal(false);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) {
-        // Made final (or cancelled) by someone else: these taps can't go in any more.
+      const code = err instanceof ApiError ? (err.details as { code?: string; opId?: string } | undefined)?.code : undefined;
+      if (code === "COUNT_SESSION_FINALIZING") {
+        // The owner is making it final: keep the taps; they go in if the final stops and the count stays open.
+        setWaitingForFinal(true);
+      } else if (code === "COUNT_SESSION_CLOSED") {
+        const lost = queueRef.current.length;
         setQueue([]);
-        onClosed();
+        onClosed(lost);
       } else if (err instanceof ApiError && err.status === 400) {
-        // A tap the server can't take (an item no longer tracked): drop it, keep the rest.
-        const bad = batch[0]!;
-        setQueue((q) => q.filter((o) => o.id !== bad.id));
+        // A tap the server can't take (an item no longer tracked): drop that one, keep the rest.
+        const bad = (err.details as { opId?: string } | undefined)?.opId ?? batch[0]!.id;
+        setQueue((q) => q.filter((o) => o.id !== bad));
         setError(err.message);
       } else {
         setOnline(false);
@@ -111,16 +126,16 @@ export function useCountOps(sessionId: string, lines: CountSessionLineView[] | u
     } finally {
       flushing.current = false;
     }
-  }, [closed, onClosed, sessionId]);
+  }, [closed, mergeServer, onClosed, sessionId]);
 
   useEffect(() => {
     if (!queue.length || closed) return;
-    const t = setTimeout(() => void flush(), online ? FLUSH_MS : 5000);
+    const t = setTimeout(() => void flush(), online && !waitingForFinal ? FLUSH_MS : 5000);
     return () => clearTimeout(t);
-  }, [queue, online, flush, closed]);
+  }, [queue, online, flush, closed, waitingForFinal]);
 
   const figures = useMemo(() => {
-    const out = new Map(base);
+    const out = new Map<string, Figures>(base);
     for (const op of queue) out.set(op.variantId, apply(out.get(op.variantId) ?? { good: 0, damaged: 0, counted: false }, op));
     return out;
   }, [base, queue]);
@@ -148,5 +163,5 @@ export function useCountOps(sessionId: string, lines: CountSessionLineView[] | u
     return inverse.variantId;
   }, [push]);
 
-  return { figures, push, undo, canUndo: undoStack.current.length > 0, pending: queue.length, online, error, flush };
+  return { figures, push, undo, pending: queue.length, online, waitingForFinal, error, flush };
 }

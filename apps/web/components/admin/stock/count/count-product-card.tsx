@@ -165,9 +165,9 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
 
 /** − / + that act once on a tap and keep going while held (a big pile without fifty taps). */
 function StepButton({ onStep, disabled, label, className, children }: { onStep: () => void; disabled?: boolean; label: string; className: string; children: React.ReactNode }) {
-  const hold = useHoldRepeat(onStep);
+  const hold = useHoldRepeat(onStep, { disabled });
   return (
-    <button type="button" {...hold} disabled={disabled} aria-label={label} className={cn("flex h-11 w-11 touch-manipulation select-none items-center justify-center rounded-full transition-transform duration-fast active:scale-90 disabled:opacity-30", className)}>
+    <button type="button" {...hold} aria-label={label} className={cn("flex h-11 w-11 touch-manipulation select-none items-center justify-center rounded-full transition-transform duration-fast active:scale-90 disabled:opacity-30", className)}>
       {children}
     </button>
   );

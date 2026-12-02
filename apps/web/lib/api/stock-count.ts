@@ -14,7 +14,7 @@ export const listCountSessions = () => apiFetch<{ drafts: CountSessionSummary[];
 export const getCountSession = (id: string) => apiFetch<CountSessionView>(`${BASE}/${id}`);
 export const countSuggestions = () => apiFetch<{ items: CycleSuggestion[] }>(`${BASE}/suggestions`);
 export const createCountSession = (input: CreateCountSessionInput) => apiFetch<{ id: string }>(BASE, { method: "POST", body: input });
-export const sendCountOps = (id: string, input: CountOpsInput) => apiFetch<{ applied: number; skipped: number; lines: Array<{ variantId: string; good: number; damaged: number; counted: boolean }> }>(`${BASE}/${id}/ops`, { method: "POST", body: input });
+export const sendCountOps = (id: string, input: CountOpsInput) => apiFetch<{ applied: number; skipped: number; lines: Array<{ variantId: string; good: number; damaged: number; counted: boolean; version: number }> }>(`${BASE}/${id}/ops`, { method: "POST", body: input });
 export const updateCountLine = (id: string, variantId: string, input: CountLineUpdateInput) => apiFetch<{ ok: true }>(`${BASE}/${id}/lines/${variantId}`, { method: "PATCH", body: input });
 export const removeCountLine = (id: string, variantId: string) => apiFetch<{ ok: true }>(`${BASE}/${id}/lines/${variantId}`, { method: "DELETE" });
 export const addCountLines = (id: string, input: CountSessionAddLinesInput) => apiFetch<{ ok: true }>(`${BASE}/${id}/lines`, { method: "POST", body: input });

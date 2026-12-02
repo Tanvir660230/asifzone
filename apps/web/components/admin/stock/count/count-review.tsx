@@ -45,7 +45,9 @@ export function CountReview({
   const counted = rows.filter((r) => r.f.counted);
   const uncounted = rows.filter((r) => !r.f.counted);
   const differ = counted.filter((r) => r.diff !== null && r.diff !== 0).sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
-  const shortNoReason = differ.filter((r) => (r.diff ?? 0) < 0 && !r.l.reason && r.f.damaged === 0);
+  const LOSS = new Set(["DAMAGED", "LOST", "SAMPLE"]);
+  // A shortfall needs a reason unless damaged pieces cover all of it; a line over the books can't carry a loss reason.
+  const shortNoReason = differ.filter((r) => ((r.diff ?? 0) < 0 && !r.l.reason && -(r.diff ?? 0) > r.f.damaged) || ((r.diff ?? 0) > 0 && r.l.reason !== null && LOSS.has(r.l.reason)));
   const fullMissing = session.kind === "FULL" && uncounted.length > 0;
   // A product with some sizes counted and others not: the rest keep their old figure unless they are set to 0.
   const partial = [...new Set(counted.map((r) => r.l.productId))]

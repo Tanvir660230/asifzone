@@ -12,7 +12,7 @@ import { ensurePurchasingAccounting } from "../finance/purchasing-setup.service"
 import { updateBusinessSettings } from "../finance/chart.service";
 import { postOpeningBalances, saveOpeningInventory } from "../finance/opening-balances.service";
 import { approveCutover, draftCutover, postCutover } from "../finance/inventory-cutover.service";
-import { cycleSuggestions } from "./count-session.service";
+import { cycleSuggestions } from "./cycle-count";
 
 // Count sessions (owner 2026-12-02): count on a phone into a draft (+1 / −1 / a typed number, each tap once by its id),
 // staff blind, the owner or a manager makes it final — only then do stock and the books change, with what moved since
@@ -239,5 +239,82 @@ describe("cycle count suggestions", () => {
     const s = items.find((i) => i.variantId === cap);
     expect(s?.cycleClass).toMatch(/^[ABC]$/);
     expect(s?.reasons.length).toBeGreaterThan(0);
+  });
+});
+
+describe("audit fixes (2026-12-02)", () => {
+  let p1 = "";
+  let p2 = "";
+  beforeAll(async () => {
+    p1 = (await createStockedProduct({ stocks: [5], basePrice: 400 })).variants[0]!.id;
+    p2 = (await createStockedProduct({ stocks: [6], basePrice: 400 })).variants[0]!.id;
+  });
+
+  it("a wrong reason is refused before anything is booked, and fixing it lets the final go through (never stuck)", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [p1], name: `Vitest wrong reason ${RUN}` })).body.id as string;
+    await owner.ops(id, [op(p1, { setTo: 7 })]); // 2 over the books…
+    await owner.line(id, p1, { reason: "LOST" }); // …with a loss reason
+    const refused = await owner.finalize(id);
+    expect(refused.status).toBe(400);
+    expect(refused.body.details?.code).toBe("COUNT_REASON");
+    expect(await stock(p1)).toBe(5);
+    expect((await owner.get(id)).body.status).toBe("DRAFT");
+    await owner.line(id, p1, { reason: "FOUND" });
+    const ok = await owner.finalize(id);
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.lines[0]).toMatchObject({ difference: 2, outcome: "BOOKED" });
+    expect(await stock(p1)).toBe(7);
+  });
+
+  it("a later +1 keeps the figure the books had at the first count, so a sale in between isn't a gain", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [p1], name: `Vitest rebase ${RUN}` })).body.id as string;
+    await owner.ops(id, [op(p1, { setTo: 7 })]); // books 7, counted 7
+    const o = await placeOrder([{ variantId: p1, quantity: 1 }]);
+    await prisma.order.update({ where: { id: o.id }, data: { courierConsignmentId: `REB-${RUN}`, status: "SHIPPED" } }); // books 6
+    await owner.ops(id, [op(p1, { delta: 1 })]); // one more found behind the box → 8 counted at the 7 the books had
+    const r = await owner.finalize(id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.lines[0]).toMatchObject({ expected: 6, counted: 7, difference: 1 });
+  });
+
+  it("damaged pieces explain only as much of a shortfall as they cover", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [p2], name: `Vitest damaged ${RUN}` })).body.id as string;
+    await owner.ops(id, [op(p2, { setTo: 3 }), op(p2, { delta: 1, field: "damaged" })]); // 3 short, 1 damaged
+    const refused = await owner.finalize(id);
+    expect(refused.status).toBe(400);
+    expect(refused.body.details?.variantIds).toEqual([p2]);
+    await owner.ops(id, [op(p2, { setTo: 3, field: "damaged" })]); // all 3 damaged
+    expect((await owner.finalize(id)).status).toBe(200);
+    expect(await stock(p2)).toBe(3);
+  });
+
+  it("taps while the count is being made final are refused, not lost; a part-booked count can't be cancelled", async () => {
+    const owner = as("OWNER");
+    const id = (await owner.create({ kind: "CUSTOM", variantIds: [p2], name: `Vitest busy ${RUN}` })).body.id as string;
+    await prisma.stockCountSession.update({ where: { id }, data: { status: "FINALIZING" } });
+    const tap = await owner.ops(id, [op(p2, { delta: 1 })]);
+    expect(tap.status).toBe(409);
+    expect(tap.body.details?.code).toBe("COUNT_SESSION_FINALIZING");
+    expect((await owner.get(id)).body).toMatchObject({ status: "DRAFT", finalizing: true });
+    await prisma.stockCountSession.update({ where: { id }, data: { status: "DRAFT", result: { booked: [{ key: "k", lines: [] }] } } });
+    expect((await owner.cancel(id)).status).toBe(409);
+    await prisma.stockCountSession.update({ where: { id }, data: { result: {} } });
+    expect((await owner.cancel(id)).status).toBe(200);
+  });
+
+  it("staff can't open a count that isn't blind, and a correction doesn't show them the books' figure", async () => {
+    const staff = as("STAFF");
+    const created = await staff.create({ kind: "CUSTOM", variantIds: [p2], blind: false, name: `Vitest unblind ${RUN}` });
+    expect(created.status).toBe(201);
+    expect((await prisma.stockCountSession.findUniqueOrThrow({ where: { id: created.body.id } })).blind).toBe(true);
+    const finalId = (await prisma.stockCountSession.findFirstOrThrow({ where: { name: `Vitest damaged ${RUN}` } })).id;
+    const corr = (await as("OWNER").correct(finalId)).body.id as string;
+    expect(lineOf((await as("OWNER").get(corr)).body, p2)).toMatchObject({ previous: 3 });
+    expect(lineOf((await staff.get(corr)).body, p2)).toMatchObject({ previous: null, expected: null });
+    await as("OWNER").cancel(corr);
+    await as("OWNER").cancel(created.body.id);
   });
 });

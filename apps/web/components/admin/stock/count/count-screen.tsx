@@ -38,9 +38,10 @@ export function CountScreen({ id }: { id: string }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: countApi.countKeys.one(id), queryFn: () => countApi.getCountSession(id), refetchInterval: 20_000 });
   const s = q.data;
-  const closed = Boolean(s && s.status !== "DRAFT");
-  const onClosed = useCallback(() => {
-    toast.info("This count was finished or cancelled on another phone.");
+  const closed = Boolean(s && (s.status !== "DRAFT" || s.finalizing));
+  const onClosed = useCallback((lostTaps: number) => {
+    if (lostTaps) toast.warning(`This count was finished on another phone — your last ${lostTaps} tap${lostTaps === 1 ? " wasn't" : "s weren't"} saved.`);
+    else toast.info("This count was finished or cancelled on another phone.");
     void qc.invalidateQueries({ queryKey: countApi.countKeys.one(id) });
   }, [id, qc]);
   const ops = useCountOps(id, s?.linesView, { closed, onClosed });
@@ -245,6 +246,11 @@ export function CountScreen({ id }: { id: string }) {
       </div>
 
       {ops.error && <p className="mb-3 rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">{ops.error}</p>}
+      {(s.finalizing || ops.waitingForFinal) && s.status === "DRAFT" && (
+        <p role="status" className="mb-3 rounded-xl bg-info-50 px-3 py-2 text-sm text-info-800">
+          This count is being made final right now. Taps are kept on this phone until it&apos;s done.
+        </p>
+      )}
 
       {s.status === "FINAL" && s.result && <FinalSummary result={s.result} onCorrect={s.canFinalize ? async () => {
         try {

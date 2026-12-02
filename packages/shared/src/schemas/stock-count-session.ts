@@ -116,6 +116,8 @@ export interface CountSessionLineView {
   unitCost: number | null;
   /** Short in at least 2 of its last 3 counts — worth a careful look. */
   repeatShort: boolean;
+  /** Changes with every tap on the line; the phone keeps whichever figure is newer. */
+  version: number;
 }
 
 export interface CountSessionSummary {
@@ -145,6 +147,8 @@ export interface CountSessionResultLine {
 }
 
 export interface CountSessionView extends CountSessionSummary {
+  /** The owner or a manager is making it final right now: taps wait. */
+  finalizing: boolean;
   /** This viewer sees costs (costing.read): the review prices the differences. */
   seesCost: boolean;
   /** This viewer sees what the books expect (not blind, or allowed to finalize). */
