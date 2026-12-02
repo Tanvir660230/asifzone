@@ -43,7 +43,7 @@ export function DialerBar({ phone, name, orderId, enabled }: { phone: string; na
   return createPortal(
     <div
       role="status"
-      className="ui-floating fixed bottom-[calc(var(--dock-offset)+1rem)] right-4 z-overlay flex w-[min(20rem,calc(100vw-2rem))] flex-wrap items-center gap-2 p-3 text-sm text-fg animate-pop-in"
+      className="ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 lg:bottom-4 z-overlay flex w-[min(20rem,calc(100vw-2rem))] flex-wrap items-center gap-2 p-3 text-sm text-fg animate-pop-in"
     >
       <PhoneForwarded size={15} className="shrink-0 text-accent" aria-label="Calling next" />
       <span className="min-w-0 flex-1 truncate tabular-nums" title={name}>

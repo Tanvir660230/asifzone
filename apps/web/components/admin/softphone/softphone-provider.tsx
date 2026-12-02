@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { NO_ANSWER_MIN_RINGING_MS, type CallerLookup, type PhoneCallResult, type PhoneLine } from "@clothing-brand/shared";
 import type { Invitation, Inviter, Registerer, Session, UserAgent } from "sip.js";
 import { toast } from "@/components/ui/toast";
@@ -112,6 +113,8 @@ function storeHour(): number {
 
 export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const refreshLive = useCallback(() => void queryClient.invalidateQueries({ queryKey: ["phone-calls-live"] }), [queryClient]);
   const [call, setCall] = useState<CallState | null>(null);
   const [dialerActive, setDialerActive] = useState(false);
   const lineRef = useRef<Promise<PhoneLine> | null>(null);
@@ -146,10 +149,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const beginLog = useCallback((direction: "out" | "in", number: string, orderId?: string) => {
     const id = callsApi
       .startPhoneCall({ direction: direction === "out" ? "OUT" : "IN", phone: number, orderId })
-      .then((r) => r.id)
+      .then((r) => {
+        refreshLive();
+        return r.id;
+      })
       .catch(() => null);
     logRef.current = { id, ringingSince: Date.now(), orderId, direction, answered: false, done: false };
-  }, []);
+  }, [refreshLive]);
 
   /** Ends the call: logs the result once, tells listeners, shows "Call ended" or the error. */
   const finish = useCallback((fallback: PhoneCallResult, error?: string) => {
@@ -167,13 +173,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       if (log.direction === "in" && result === "CANCELLED") result = "MISSED";
       const sipCode = log.sipCode;
       void log.id.then((id) => {
-        if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered }).catch(() => {});
+        if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered }).then(refreshLive, () => {});
         const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result };
         listenersRef.current.forEach((l) => l(event));
       });
     }
     setCall((c) => (c ? { ...c, phase: "ended", result: c.result ?? result, error: c.error ?? error } : c));
-  }, []);
+  }, [refreshLive]);
 
   const playRemoteAudio = useCallback((session: Session) => {
     const pc = (session.sessionDescriptionHandler as { peerConnection?: RTCPeerConnection } | undefined)?.peerConnection;

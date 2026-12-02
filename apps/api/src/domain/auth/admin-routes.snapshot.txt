@@ -227,6 +227,7 @@ GET /api/payment-admin/sessions → payments.read
 GET /api/payment-admin/transactions → payments.read
 GET /api/payment-methods/ → content.manage
 GET /api/phone-calls/ → orders.read
+GET /api/phone-calls/live → orders.read
 GET /api/phone-calls/lookup → orders.read
 GET /api/phone-calls/stats → audit.read
 GET /api/product-families/ → catalog.manage

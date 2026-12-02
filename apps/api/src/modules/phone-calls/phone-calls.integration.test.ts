@@ -191,3 +191,17 @@ describe("message after an unanswered call", () => {
     }
   });
 });
+
+describe("live strip", () => {
+  it("shows who is on a call now and today's outgoing totals", async () => {
+    const owner = await asOwner();
+    const { id } = (await owner.post("/api/phone-calls", { direction: "OUT", phone: PHONE, orderId })).body;
+    const live = await owner.get("/api/phone-calls/live");
+    expect(live.status).toBe(200);
+    expect(live.body.onCall.some((c: { phone: string; customerName: string }) => c.phone === PHONE && c.customerName === "Caller Test")).toBe(true);
+    await owner.patch(`/api/phone-calls/${id}`, { result: "CANCELLED" });
+    const after = await owner.get("/api/phone-calls/live");
+    expect(after.body.onCall.some((c: { phone: string }) => c.phone === PHONE)).toBe(false);
+    expect(after.body.today.calls).toBeGreaterThanOrEqual(1);
+  });
+});

@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CallState } from "./softphone-provider";
+import { CallScript } from "./call-script";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
@@ -46,6 +47,13 @@ function statusText(call: CallState, elapsed: string): string {
   }
 }
 
+/** "Rafi Ahmed" → "RA", "Test call" → "TC"; null for no name (the phone icon stands in). */
+function initials(name?: string): string | null {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return null;
+  return (parts[0]![0]! + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
 const titleCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 interface SoftphoneDockProps {
@@ -81,25 +89,35 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
     <section
       role="region"
       aria-label="Phone call"
-      className="ui-floating fixed bottom-[calc(var(--dock-offset)+1rem)] right-4 z-overlay w-[min(20rem,calc(100vw-2rem))] p-4 animate-pop-in"
+      className="ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 lg:bottom-4 z-overlay w-[min(20rem,calc(100vw-2rem))] p-4 animate-pop-in"
     >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-            failed ? "bg-danger-50 text-danger-600" : unreached || call.phase === "late" ? "bg-warning-50 text-warning-700" : live ? "bg-accent/10 text-accent" : "bg-ink-900/[0.05] text-fg-muted",
+      <div className="flex items-center gap-3">
+        {/* The person, as the order page shows them (initials), with the call's state as a small badge. While it rings,
+            one soft ring breathes out from the avatar — the card's only motion. */}
+        <span aria-hidden="true" className="relative shrink-0">
+          {(call.phase === "ringing" || call.phase === "incoming") && (
+            <span className="absolute inset-0 rounded-full bg-accent/20 motion-safe:animate-ping" />
           )}
-        >
-          {call.phase === "late" ? <Moon size={18} /> : call.phase === "incoming" ? <PhoneIncoming size={18} /> : failed ? <PhoneOff size={18} /> : <Phone size={18} />}
+          <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-ink-900/[0.06] text-sm font-semibold text-fg">
+            {initials(call.name) ?? <Phone size={18} className="text-fg-muted" />}
+          </span>
+          <span
+            className={cn(
+              "absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-surface",
+              failed ? "bg-danger-600 text-white" : unreached || call.phase === "late" ? "bg-warning-500 text-white" : live ? "bg-success-600 text-white" : "bg-ink-400 text-white",
+            )}
+          >
+            {call.phase === "late" ? <Moon size={11} /> : call.phase === "incoming" ? <PhoneIncoming size={11} /> : failed || (!live && unreached) ? <PhoneOff size={11} /> : <Phone size={11} />}
+          </span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-fg">{title}</p>
-          {call.name && <p className="tabular-nums text-xs text-fg-muted">{call.number}</p>}
-          <p aria-live="polite" className={cn("mt-0.5 text-xs tabular-nums", failed ? "text-danger-600" : unreached ? "text-warning-700" : "text-fg-subtle")}>
-            {statusText(call, call.phase === "ended" ? frozen : elapsed)}
+          <p className="truncate text-base font-semibold leading-tight text-fg">{title}</p>
+          <p aria-live="polite" className={cn("mt-0.5 truncate text-xs tabular-nums", failed ? "text-danger-600" : unreached ? "text-warning-700" : "text-fg-muted")}>
+            {call.name && call.phase !== "active" ? `${call.number} · ` : ""}
+            {call.phase === "active" ? (call.name ? call.number : "On call") : statusText(call, call.phase === "ended" ? frozen : elapsed)}
           </p>
         </div>
+        {call.phase === "active" && <span className="shrink-0 text-lg font-semibold tabular-nums tracking-tight text-fg">{elapsed}</span>}
         {!live && (
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
             <X size={16} />
@@ -114,7 +132,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <>
               <p className="text-fg-muted">
                 {call.caller.orderCount} {call.caller.orderCount === 1 ? "order" : "orders"} · last{" "}
-                <span className="font-medium text-fg">{call.caller.lastOrder.orderNumber}</span>
+                <span className="whitespace-nowrap font-medium text-fg">{call.caller.lastOrder.orderNumber}</span>
               </p>
               <p className="text-fg-muted">
                 {titleCase(call.caller.lastOrder.status)} · {formatPriceWhole(call.caller.lastOrder.total)}
@@ -133,6 +151,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           )}
         </div>
       )}
+
+      {call.direction === "out" && call.orderId && (call.phase === "ringing" || call.phase === "active") && <CallScript orderId={call.orderId} />}
 
       {call.phase === "active" && (call.quality?.weakNetwork || call.quality?.micSilent) && (
         <ul className="mt-3 space-y-1 text-xs text-warning-700" role="status">
@@ -191,10 +211,10 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
 
       {call.phase === "incoming" && (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button variant="destructive" onClick={onHangUp}>
+          <Button variant="destructive" className="h-11 rounded-full" onClick={onHangUp}>
             <PhoneOff size={16} aria-hidden="true" /> Decline
           </Button>
-          <Button onClick={onAnswer}>
+          <Button className="h-11 rounded-full bg-success-600 hover:bg-success-700" onClick={onAnswer}>
             <Phone size={16} aria-hidden="true" /> Answer
           </Button>
         </div>
@@ -215,6 +235,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <Button
               variant="outline"
               size="icon"
+              className="h-11 w-11 rounded-full aria-pressed:border-ink-900 aria-pressed:bg-ink-900 aria-pressed:text-surface"
               onClick={onToggleMute}
               disabled={call.phase !== "active"}
               aria-pressed={call.muted}
@@ -226,6 +247,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <Button
               variant="outline"
               size="icon"
+              className="h-11 w-11 rounded-full aria-pressed:border-ink-900 aria-pressed:bg-ink-900 aria-pressed:text-surface"
               onClick={() => setKeypad((k) => !k)}
               disabled={call.phase !== "active"}
               aria-pressed={keypad}
@@ -234,7 +256,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             >
               <Grid3x3 size={17} />
             </Button>
-            <Button variant="destructive" className="ml-auto flex-1" onClick={onHangUp}>
+            <Button variant="destructive" className="ml-auto h-11 flex-1 rounded-full" onClick={onHangUp}>
               <PhoneOff size={16} aria-hidden="true" /> {call.phase === "active" ? "Hang up" : "Cancel"}
             </Button>
           </div>

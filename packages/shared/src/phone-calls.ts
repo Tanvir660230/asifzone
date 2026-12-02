@@ -83,3 +83,10 @@ export const adminPhoneLineSchema = z.object({
   password: z.string().min(1).max(128).nullable().optional(),
 });
 export type AdminPhoneLineInput = z.infer<typeof adminPhoneLineSchema>;
+
+/** Call now's live strip: who is on a call right now and how today is going. */
+export interface PhoneCallsLive {
+  onCall: Array<{ adminId: string | null; name: string; phone: string; customerName: string | null; since: string }>;
+  today: { calls: number; answered: number; talkSec: number };
+  byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number }>;
+}

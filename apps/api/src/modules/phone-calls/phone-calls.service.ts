@@ -8,6 +8,7 @@ import {
   type PhoneCallEntry,
   type PhoneCallResult,
   type PhoneCallStats,
+  type PhoneCallsLive,
   type StartPhoneCallInput,
 } from "@clothing-brand/shared";
 import { businessDate, businessDayStartUtc } from "@clothing-brand/shared";
@@ -247,4 +248,41 @@ export async function learnedCallingHour(): Promise<number | null> {
   const stats = await phoneCallStats(new Date(to.getTime() - 30 * 86_400_000), to);
   learnedHour = { value: bestCallingHour(stats.byHour), at: Date.now() };
   return learnedHour.value;
+}
+
+/** A call still open after this long lost its end signal (tab closed mid-call); it is not "on a call" any more. */
+const STALE_OPEN_CALL_MS = 60 * 60_000;
+
+/** Call now's live strip: open calls (who and with whom) and today's totals per person, store day. */
+export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCallsLive> {
+  const timeZone = await getTimezone();
+  const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
+  const [open, today] = await Promise.all([
+    prisma.phoneCall.findMany({
+      where: { endedAt: null, startedAt: { gt: new Date(now.getTime() - STALE_OPEN_CALL_MS) } },
+      orderBy: { startedAt: "asc" },
+      select: { adminId: true, phone: true, startedAt: true, answeredAt: true, admin: { select: { name: true } }, order: { select: { customerName: true } } },
+    }),
+    prisma.phoneCall.findMany({
+      where: { startedAt: { gte: dayStart }, direction: "OUT" },
+      select: { adminId: true, result: true, durationSec: true, admin: { select: { name: true } } },
+    }),
+  ]);
+  const staff = new Map<string, PhoneCallsLive["byStaff"][number]>();
+  const totals = { calls: 0, answered: 0, talkSec: 0 };
+  for (const c of today) {
+    const key = c.adminId ?? "";
+    const s = staff.get(key) ?? { adminId: c.adminId, name: c.admin?.name ?? "Former staff", calls: 0, answered: 0 };
+    s.calls += 1;
+    if (c.result === "ANSWERED") s.answered += 1;
+    staff.set(key, s);
+    totals.calls += 1;
+    if (c.result === "ANSWERED") totals.answered += 1;
+    totals.talkSec += c.durationSec ?? 0;
+  }
+  return {
+    onCall: open.map((c) => ({ adminId: c.adminId, name: c.admin?.name ?? "Someone", phone: c.phone, customerName: c.order?.customerName ?? null, since: (c.answeredAt ?? c.startedAt).toISOString() })),
+    today: totals,
+    byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
+  };
 }

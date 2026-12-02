@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallerLookup, FinishPhoneCallInput, PhoneCallEntry, PhoneCallStats, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallerLookup, FinishPhoneCallInput, PhoneCallEntry, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -29,4 +29,8 @@ export function getCallStats(from: string, to: string) {
 
 export function setAdminPhoneLine(adminId: string, input: AdminPhoneLineInput) {
   return apiFetch<{ sipExtension: string | null; hasSipPassword: boolean }>(`/api/auth/admins/${adminId}/phone-line`, { method: "PATCH", body: input });
+}
+
+export function getCallsLive() {
+  return apiFetch<PhoneCallsLive>("/api/phone-calls/live");
 }
