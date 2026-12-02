@@ -79,7 +79,11 @@ describe("scheduling an order", () => {
     const order = await newOrder("Sylhet");
     const before = Date.now();
     const held = await placeOrderHold(order.id, { reason: "ON_A_DATE", deliverOn: shiftDay(today, 1) }, owner);
-    expect(new Date(held.holdUntil!).getTime()).toBeLessThan(before + 5 * 60_000);
+    // send day is today: before 09:00 store time it waits for this morning's send, after that it comes back at once
+    const until = new Date(held.holdUntil!);
+    expect(businessDate(until, tz)).toBe(today);
+    if (storeHour(new Date(before)) >= 9) expect(until.getTime()).toBeLessThan(before + 5 * 60_000);
+    else expect(storeHour(until)).toBe(9);
     const late = await newOrder();
     await expect(placeOrderHold(late.id, { reason: "ON_A_DATE", deliverOn: shiftDay(today, -1) }, owner)).rejects.toMatchObject({ statusCode: 400 });
   });
