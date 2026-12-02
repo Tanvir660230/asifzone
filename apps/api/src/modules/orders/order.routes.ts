@@ -8,7 +8,7 @@ import {
   updateOrderStatusSchema,
   updateOrderDetailsSchema,
   holdOrderSchema,
-  placeOrderHoldSchema,
+  placeOrderHoldSchema, rescheduleOrderHoldSchema,
   adjustOrderPriceSchema,
   reconcilePartialDeliverySchema,
   doorShortfallSchema,
@@ -137,6 +137,7 @@ orderRouter.post("/:id/hold/clear", requireAdmin, requirePermission("orders.mana
 // Order hold (docs/ORDER_HOLD.md): the customer asked us to wait. A hold past the two-hold limit: orders.escalations (service).
 orderRouter.post("/:id/order-hold", requireAdmin, requirePermission("orders.manage"), validate(placeOrderHoldSchema), orderHoldController.place);
 orderRouter.post("/:id/order-hold/end", requireAdmin, requirePermission("orders.manage"), orderHoldController.end);
+orderRouter.post("/:id/order-hold/reschedule", requireAdmin, requirePermission("orders.manage"), validate(rescheduleOrderHoldSchema), orderHoldController.reschedule);
 orderRouter.get("/:id/confirmation", requireAdmin, requirePermission("orders.read"), confirmationController.state);
 orderRouter.post("/:id/confirmation-attempts", requireAdmin, requirePermission("orders.manage"), validate(recordConfirmationAttemptSchema), confirmationController.recordAttempt);
 orderRouter.post("/:id/confirmation/release", requireAdmin, requirePermission("orders.manage"), confirmationController.release);

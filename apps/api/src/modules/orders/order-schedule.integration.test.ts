@@ -6,7 +6,7 @@ import { prisma } from "../../config/prisma";
 import { signAccessToken } from "../../lib/jwt";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { cleanupFixtures, createStockedProduct, ownerId, placeOrder } from "../../test-fixtures";
-import { endOrderHold, placeOrderHold } from "./order-hold.service";
+import { endOrderHold, placeOrderHold, rescheduleOrderHold } from "./order-hold.service";
 import { listScheduledOrders, scheduledDueToday } from "./order-schedule.service";
 import { getOrderStats, updateOrderStatus } from "./order.service";
 
@@ -87,6 +87,33 @@ describe("scheduling an order", () => {
   it("over the 30-day limit is refused", async () => {
     const order = await newOrder();
     await expect(placeOrderHold(order.id, { reason: "ON_A_DATE", deliverOn: shiftDay(today, 40) }, owner)).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
+
+describe("changing the day (owner 2026-12-02 review: a date change must not count as another hold)", () => {
+  it("moves the same hold to the new send morning, keeps the hold count, and works past the hold limit", async () => {
+    const order = await newOrder("Chattogram");
+    await placeOrderHold(order.id, { reason: "ON_A_DATE", deliverOn: shiftDay(today, 5) }, owner);
+    const first = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    for (const days of [8, 6, 9]) {
+      const moved = await rescheduleOrderHold(order.id, { deliverOn: shiftDay(today, days) }, owner);
+      expect(businessDate(new Date(moved.holdUntil!), tz)).toBe(shiftDay(today, days - 2));
+    }
+    const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(row.holdCount).toBe(first.holdCount); // still one hold
+    expect(row.holdDeliverOn?.toISOString().slice(0, 10)).toBe(shiftDay(today, 9));
+    expect(row.holdReason).toBe("ON_A_DATE");
+    expect(await prisma.orderHold.count({ where: { orderId: order.id } })).toBe(1);
+    expect((await prisma.orderHold.findFirstOrThrow({ where: { orderId: order.id } })).deliverOn?.toISOString().slice(0, 10)).toBe(shiftDay(today, 9));
+    expect(row.followUpAt?.getTime()).toBe(row.holdUntil?.getTime());
+  });
+
+  it("refuses a day in the past, and an order no longer scheduled", async () => {
+    const order = await newOrder();
+    await placeOrderHold(order.id, { reason: "ON_A_DATE", deliverOn: shiftDay(today, 4) }, owner);
+    await expect(rescheduleOrderHold(order.id, { deliverOn: shiftDay(today, -1) }, owner)).rejects.toMatchObject({ statusCode: 400 });
+    await endOrderHold(order.id, owner);
+    await expect(rescheduleOrderHold(order.id, { deliverOn: shiftDay(today, 4) }, owner)).rejects.toMatchObject({ statusCode: 409 });
   });
 });
 

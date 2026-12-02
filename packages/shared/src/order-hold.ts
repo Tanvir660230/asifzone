@@ -144,6 +144,12 @@ export const placeOrderHoldSchema = z
   .refine((v) => v.reason !== "OTHER" || Boolean(v.note), { message: "Say why the order is on hold", path: ["note"] });
 export type PlaceOrderHoldInput = z.infer<typeof placeOrderHoldSchema>;
 
+/** Change the day of a scheduled order: the same hold, a new day (it isn't another hold — the hold limit doesn't move). */
+export const rescheduleOrderHoldSchema = z
+  .object({ deliverOn: day, reason: z.enum(ORDER_HOLD_REASONS).optional(), note: z.string().trim().max(500).optional() })
+  .refine((v) => v.reason !== "OTHER" || Boolean(v.note), { message: "Say why the order is on hold", path: ["note"] });
+export type RescheduleOrderHoldInput = z.infer<typeof rescheduleOrderHoldSchema>;
+
 /** The date rules, checked by the server against its own clock (the schema can't know "now"). */
 export function holdDateProblem(until: Date, now: Date): string | null {
   if (until.getTime() <= now.getTime()) return "Pick a date in the future";

@@ -574,6 +574,7 @@ POST /api/orders/:id/modifications → orders.manage
 POST /api/orders/:id/modifications/preview → orders.manage
 POST /api/orders/:id/order-hold → orders.manage
 POST /api/orders/:id/order-hold/end → orders.manage
+POST /api/orders/:id/order-hold/reschedule → orders.manage
 POST /api/orders/:id/payment-links → payments.record
 POST /api/orders/:id/payment-links/:linkId/cancel → payments.record
 POST /api/orders/:id/payment-links/:linkId/send → payments.record

@@ -189,6 +189,11 @@ export function placeOrderHold(id: string, input: { reason: string; until?: stri
 
 /** Ends the hold: the order returns to its queue and takes its stock back (409 when it sold out meanwhile). */
 /** Orders › Scheduled: every order waiting for its send day, by send day (order-schedule.service). */
+/** Scheduled › Change date: the same hold, a new day (POST /:id/order-hold/reschedule). */
+export function rescheduleOrderHold(id: string, input: { deliverOn: string; reason?: string; note?: string }) {
+  return apiFetch<{ order: Order }>(`/api/orders/${id}/order-hold/reschedule`, { method: "POST", body: input });
+}
+
 export function listScheduledOrders() {
   return apiFetch<{ today: string; orders: ScheduledOrder[] }>("/api/orders/scheduled");
 }

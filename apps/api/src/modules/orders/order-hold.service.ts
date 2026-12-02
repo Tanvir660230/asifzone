@@ -13,8 +13,7 @@ import {
   type OrderHoldOutcome,
   type OrderHoldReason,
   type OrderStatus,
-  type PlaceOrderHoldInput,
-} from "@clothing-brand/shared";
+  type PlaceOrderHoldInput, type RescheduleOrderHoldInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
@@ -119,6 +118,60 @@ export async function placeOrderHold(orderId: string, input: PlaceOrderHoldInput
         confirmationClaimedById: null,
         confirmationClaimedAt: null,
         statusHistory: { create: { status: row.status, note, changedByAdminId: adminId } },
+      },
+    });
+  });
+  notifyReplenished(replenished);
+  notifyStockMoved(moved);
+  return getOrderById(orderId);
+}
+
+/**
+ * Scheduled › Change date: the same hold moves to a new day — one transaction, so the order is never left unheld, and it
+ * doesn't count as another hold (the two-hold limit is about a customer putting it off again, not a corrected date).
+ * Stock: still reserved stays reserved unless the new day is far enough that a new hold would have released it; already
+ * released stays released (it is taken back when the order is sent, as before).
+ */
+export async function rescheduleOrderHold(orderId: string, input: RescheduleOrderHoldInput, adminId: string) {
+  const now = new Date();
+  const before = await getOrderById(orderId);
+  const advancePaid = holdAdvancePaid(before.payment.netPaid, Number(before.shippingFee));
+  const timeZone = await getTimezone();
+  const reason = input.reason ?? (before.holdReason as OrderHoldReason | null) ?? "ON_A_DATE";
+  const { until, deliverOn, sendDay } = holdTimes({ reason, deliverOn: input.deliverOn }, before.shippingDistrict, now, timeZone);
+  const dateProblem = holdDateProblem(until, now);
+  if (dateProblem) throw AppError.badRequest(dateProblem, { code: "HOLD_DATE" });
+
+  let moved: string[] = [];
+  let replenished: string[] = [];
+  await prisma.$transaction(async (tx) => {
+    const row = await lockHoldRow(tx, orderId);
+    if (row.deletedAt) throw AppError.badRequest("Restore this order before making changes");
+    if (!row.holdUntil) throw new AppError(409, "This order isn't scheduled any more — schedule it again", { code: "NOT_ON_HOLD" });
+    let released = row.holdStockReleased;
+    // The rule a new hold would follow, counting the holds before this one.
+    if (!released && !holdKeepsStock({ until, now, previousHolds: Math.max(0, row.holdCount - 1), advancePaid })) {
+      const result = await releaseOrderLines(tx, orderId, "release", { adminId, note: `Stock released — scheduled for ${deliverOn}` });
+      moved = result.released.map((r) => r.variantId);
+      replenished = result.replenished;
+      released = true;
+    }
+    const deliverOnDate = new Date(`${deliverOn}T00:00:00Z`);
+    const note = input.note === undefined ? undefined : input.note || null;
+    await tx.orderHold.updateMany({
+      where: { orderId, endedAt: null },
+      data: { until, deliverOn: deliverOnDate, reason, stockReleased: released, ...(note !== undefined ? { note } : {}) },
+    });
+    await tx.order.update({
+      where: { id: orderId },
+      data: {
+        holdUntil: until,
+        holdDeliverOn: deliverOnDate,
+        holdReason: reason,
+        ...(note !== undefined ? { holdNote: note } : {}),
+        holdStockReleased: released,
+        ...(row.status === "PENDING" ? { followUpAt: until, confirmationReprieveUntil: new Date(until.getTime() + 24 * 3_600_000) } : {}),
+        statusHistory: { create: { status: row.status, note: `Rescheduled — wants it on ${deliverOn}, send ${sendDay}${input.note ? `: ${input.note}` : ""}`, changedByAdminId: adminId } },
       },
     });
   });

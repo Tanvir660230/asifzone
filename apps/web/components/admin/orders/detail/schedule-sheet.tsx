@@ -83,14 +83,17 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
   const sendDay = deliverOn && !dateProblem ? scheduleSendDay(deliverOn, order.shippingDistrict, today) : null;
   const sendMorning = sendDay ? new Date(Math.max(businessDayStartUtc(sendDay, timezone).getTime() + SCHEDULE_SEND_HOUR * 3_600_000, Date.now() + 60_000)) : null;
   const advance = order.payment ? holdAdvancePaid(order.payment.netPaid, Number(order.shippingFee)) : false;
-  const keeps = sendMorning ? holdKeepsStock({ until: sendMorning, now: new Date(), previousHolds: order.holdCount ?? 0, advancePaid: advance }) : null;
-  const countBlocker = placeHoldBlocker({ ...order, holdUntil: null }, { canOverride: perms.escalations });
+  // Rescheduling: stock already back on sale stays so; otherwise the same rule as a new hold (this hold not counted).
+  const previousHolds = Math.max(0, (order.holdCount ?? 0) - (order.holdUntil ? 1 : 0));
+  const keeps = !sendMorning ? null : order.holdUntil && order.holdStockReleased ? false : holdKeepsStock({ until: sendMorning, now: new Date(), previousHolds, advancePaid: advance });
+  // Changing the day isn't another hold, so the hold limit only applies to a new schedule.
+  const countBlocker = order.holdUntil ? null : placeHoldBlocker({ ...order, holdUntil: null }, { canOverride: perms.escalations });
   const needsNote = reason === "OTHER" && note.trim().length < 3;
 
   const schedule = useMutation({
     mutationFn: async () => {
-      // Changing the date of a scheduled order: end the current schedule, then place the new one.
-      if (order.holdUntil) await adminOrdersApi.endOrderHold(order.id);
+      // A scheduled order keeps its hold and moves to the new day (one step on the server; not another hold).
+      if (order.holdUntil) return adminOrdersApi.rescheduleOrderHold(order.id, { deliverOn, reason, note: note.trim() || undefined });
       return adminOrdersApi.placeOrderHold(order.id, { reason, deliverOn, note: note.trim() || undefined });
     },
     onSuccess: () => {
