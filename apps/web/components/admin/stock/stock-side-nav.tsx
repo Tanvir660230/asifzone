@@ -13,6 +13,7 @@ const GROUPS: Array<{ label: string; items: Array<{ label: string; href: string;
     label: "Inventory",
     items: [
       { label: "Overview", href: "/admin/stock" },
+      { label: "Stock count", href: "/admin/stock/count", also: ["/admin/stock/count/[id]"] },
       { label: "Materials", href: "/admin/manufacturing/materials" },
       { label: "Movements", href: "/admin/inventory" },
     ],

@@ -1240,6 +1240,32 @@
       opacity: 1;
     }
   }
+
+  /* Stock count, one by one: the next item slides in from the side it came from (a swipe's direction). */
+  .ui-slide-from-right {
+    animation: ui-slide-from-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ui-slide-from-left {
+    animation: ui-slide-from-left 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes ui-slide-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes ui-slide-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-slide-from-right,
+    .ui-slide-from-left {
+      animation: none;
+    }
+  }
 }
 
 /* Tiptap output — both the editor surface and any read-only render of the same HTML (e.g. the

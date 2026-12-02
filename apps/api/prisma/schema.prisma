@@ -348,6 +348,8 @@ model AdminUser {
   confirmationClaims     Order[]                    @relation("OrderConfirmationClaimedBy")
   confirmationAttempts   OrderConfirmationAttempt[] @relation("OrderConfirmationAttemptBy")
   phoneCalls             PhoneCall[]                @relation("PhoneCallBy")
+  countSessions          StockCountSession[]        @relation("StockCountSessionBy")
+  countSessionsFinalized StockCountSession[]        @relation("StockCountSessionFinalizedBy")
   handedOverOrders       Order[]                    @relation("OrderHandedOverBy")
   receivedBackOrders     Order[]                    @relation("OrderReceivedBackBy")
   parcelScanBatches      ParcelScanBatch[]          @relation("ParcelScanBatchCreatedBy")
@@ -817,6 +819,7 @@ model ProductVariant {
   supplierInvoiceLines      SupplierInvoiceLine[]
   /// Owner's books §6.2: packing rules that use this material.
   packingRules              PackingRule[]              @relation("PackingRuleMaterial")
+  countSessionLines         StockCountSessionLine[]
 
   @@unique([productId, size, color])
   @@index([imageId])
@@ -7113,6 +7116,82 @@ enum StockCountApprovalStatus {
 /// A count loss waiting for the owner (docs/STOCK_HUB.md §7): recorded by someone without inventory.approve and worth at
 /// least FinanceBusiness.countLossApprovalThreshold. The count itself is kept (StockCount); approving applies the difference
 /// recorded here — never one worked out again — through the ordinary stock adjustment; rejecting moves nothing.
+/// A stock count done over time (count sessions): counted item by item on a phone, kept as a DRAFT that anyone may continue
+/// or correct, then made FINAL by the owner or a manager — only then are stock and the books changed (through the stock
+/// hub count, count.service recordCounts). A CORRECTION re-counts the items of a final session.
+model StockCountSession {
+  id            String                  @id @default(cuid())
+  name          String
+  /// FULL | CYCLE | CUSTOM | CORRECTION
+  kind          String                  @default("CUSTOM")
+  /// DRAFT | FINAL | CANCELLED
+  status        String                  @default("DRAFT")
+  /// Staff without inventory.count_finalize do not see what the books expect (no anchoring on the system figure).
+  blind         Boolean                 @default(true)
+  correctsId    String?
+  corrects      StockCountSession?      @relation("StockCountCorrection", fields: [correctsId], references: [id], onDelete: SetNull)
+  corrections   StockCountSession[]     @relation("StockCountCorrection")
+  /// Things found on the shelf that are not in the catalogue: [{ note, at, by }].
+  unknownItems  Json?
+  createdById   String?
+  createdBy     AdminUser?              @relation("StockCountSessionBy", fields: [createdById], references: [id], onDelete: SetNull)
+  finalizedById String?
+  finalizedBy   AdminUser?              @relation("StockCountSessionFinalizedBy", fields: [finalizedById], references: [id], onDelete: SetNull)
+  finalizedAt   DateTime?
+  /// What the final booked: per line expected / counted / difference / outcome, for the review after.
+  result        Json?
+  lines         StockCountSessionLine[]
+  ops           StockCountOp[]
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([status, updatedAt])
+}
+
+/// One item of a count session. good + damaged is what is on the shelf; only good stays sellable.
+model StockCountSessionLine {
+  id              String            @id @default(cuid())
+  sessionId       String
+  session         StockCountSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  variantId       String
+  variant         ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  good            Int               @default(0)
+  damaged         Int               @default(0)
+  /// Counted at least once (a typed 0 counts; an untouched line is "not counted yet").
+  counted         Boolean           @default(false)
+  /// What should have been on the shelf when this line was last counted (stock + parcels still on the shelf): sales and
+  /// dispatches between then and the final are carried over, so they never show as a loss or a gain.
+  expectedAtCount Int?
+  countedAt       DateTime?
+  /// Who has counted this line (admin ids) — two people on one item are shown.
+  countedByIds    String[]          @default([])
+  reason          String?
+  note            String?
+  /// Optional: where it was (shop / store room) — a note, not a location system.
+  location        String?
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([sessionId, variantId])
+  @@index([variantId])
+}
+
+/// Each tap of a count session (+1, -1, a typed number), applied once by its client id — so a phone that lost the network
+/// can resend its queue, and two people counting one item add up instead of overwriting each other.
+model StockCountOp {
+  id        String            @id
+  sessionId String
+  session   StockCountSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  variantId String
+  /// good | damaged
+  field     String
+  delta     Int?
+  setTo     Int?
+  adminId   String?
+  createdAt DateTime          @default(now())
+
+  @@index([sessionId, createdAt])
+}
+
 model StockCountApproval {
   id                 String                   @id @default(cuid())
   businessId         String

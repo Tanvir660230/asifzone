@@ -62,6 +62,7 @@ export const PERMISSIONS = [
   "inventory.read",
   "inventory.adjust",
   "inventory.approve", // a count loss over the limit (docs/STOCK_HUB.md §7) — OWNER only
+  "inventory.count_finalize", // a draft stock count (count sessions) is made final — OWNER and MANAGER; STAFF counts blind
   "ops.read", // outbox status, reliability report, drift reports
   "ops.repair", // outbox retry, payment-ledger repair, read-model rebuild
   // financial core (docs/FINANCE_PHASE_1.md §7) — OWNER-only until the owner decides on a finance role (F0-5)
@@ -131,6 +132,8 @@ export const OWNER_ONLY_PERMISSIONS = [
   "courier_costs.verify",
   // Stock: STAFF counts, but a count loss over the limit waits for the owner.
   "inventory.approve",
+  // Count sessions: STAFF counts (blind); the owner or a manager makes the count final.
+  "inventory.count_finalize",
 ] as const satisfies readonly Permission[];
 
 const ownerOnly = new Set<Permission>(OWNER_ONLY_PERMISSIONS);
