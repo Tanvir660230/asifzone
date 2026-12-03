@@ -137,6 +137,10 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/settings/integrations/webpush/generate-keys",
   "POST /api/settings/integrations/whatsapp/connect",
   "POST /api/settings/integrations/meta/import-history",
+  // Service keys for the Tahafi chat app (domain/auth/service-keys.ts): settings.manage, OWNER-only.
+  "GET /api/settings/service-keys",
+  "POST /api/settings/service-keys",
+  "POST /api/settings/service-keys/:id/revoke",
   "GET /api/sms-settings/",
   "PATCH /api/sms-settings/",
   "POST /api/ai/generate",

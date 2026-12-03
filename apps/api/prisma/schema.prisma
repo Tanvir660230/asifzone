@@ -340,6 +340,7 @@ model AdminUser {
   updatedAt              DateTime                   @updatedAt
   refreshTokens          RefreshToken[]
   auditLogs              AuditLog[]
+  serviceKeys            ServiceKey[]
   statusChanges          OrderStatusHistory[]
   reviewedReturnRequests ReturnRequest[]
   sentInvites            AdminInvite[]
@@ -402,6 +403,25 @@ model RefreshToken {
   replacedById String?
   userAgent    String?
   createdAt    DateTime  @default(now())
+
+  @@index([adminId])
+}
+
+/// A key a trusted program uses instead of a staff session (the Tahafi chat app, 2026-11-15). It acts as `admin` and
+/// opens only the routes in domain/auth/service-keys.ts (create a manual order, read orders by id). The key itself is
+/// shown once at creation; only its sha256 is stored.
+model ServiceKey {
+  id         String    @id @default(cuid())
+  name       String
+  /// sha256 of the full key (lib/token-hash.ts).
+  keyHash    String    @unique
+  /// The first characters, to recognise a key in lists and audit rows (azk_1a2b3c4d).
+  prefix     String
+  adminId    String
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
 
   @@index([adminId])
 }

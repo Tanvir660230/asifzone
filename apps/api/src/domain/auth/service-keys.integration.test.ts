@@ -1,0 +1,129 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import request from "supertest";
+import { app } from "../../app";
+import { prisma } from "../../config/prisma";
+import { signAccessToken } from "../../lib/jwt";
+import { cleanupFixtures, createStockedProduct, ownerId, RUN, trackOrder } from "../../test-fixtures";
+
+// Service keys (the Tahafi chat app, 2026-11-15): a desktop app sends chat orders the owner confirmed and reads their
+// status back. It cannot hold a staff session (15-minute cookies + CSRF), so it authenticates with a long random key
+// an OWNER creates in Settings → Integrations. A key opens exactly two routes and nothing else; it acts as the owner
+// who created it, with no more than orders.read / orders.manage.
+
+const CSRF = "vitest-csrf";
+const owner = (adminId: string) => {
+  const cookies = [`access_token=${signAccessToken({ adminId, role: "OWNER" })}`, `csrf_token=${CSRF}`];
+  return {
+    get: (url: string) => request(app).get(url).set("Cookie", cookies).set("X-CSRF-Token", CSRF),
+    post: (url: string, body: object = {}) => request(app).post(url).set("Cookie", cookies).set("X-CSRF-Token", CSRF).send(body),
+  };
+};
+const withKey = (key: string) => ({
+  get: (url: string) => request(app).get(url).set("Authorization", `Bearer ${key}`),
+  post: (url: string, body: object = {}, headers: Record<string, string> = {}) => request(app).post(url).set("Authorization", `Bearer ${key}`).set(headers).send(body),
+  patch: (url: string, body: object = {}) => request(app).patch(url).set("Authorization", `Bearer ${key}`).send(body),
+});
+
+let ownerAdmin: string;
+let staffAdmin: string;
+let key: string;
+let keyId: string;
+let variantId: string;
+
+const orderBody = (phone: string) => ({
+  items: [{ variantId, quantity: 1 }],
+  customerName: "Vitest Chat Order",
+  customerPhone: phone,
+  shippingDivision: "Dhaka",
+  shippingDistrict: "Dhaka",
+  shippingArea: "Mirpur",
+  shippingAddressLine: "House 10, Road 2",
+  paymentMethod: "COD",
+  confirmNow: true,
+  notes: "Chat order (Facebook)",
+});
+
+beforeAll(async () => {
+  ownerAdmin = await ownerId();
+  staffAdmin = (
+    await prisma.adminUser.create({ data: { name: `vitest staff ${RUN}`, email: `vitest-key-staff-${RUN}@example.com`, passwordHash: "x", role: "STAFF" } })
+  ).id;
+  variantId = ((await createStockedProduct({ stocks: [10], basePrice: 1390 })) as { variants: Array<{ id: string }> }).variants[0]!.id;
+  const res = await owner(ownerAdmin).post("/api/settings/service-keys", { name: `vitest chat app ${RUN}` });
+  expect(res.status).toBe(201);
+  key = res.body.key;
+  keyId = res.body.serviceKey.id;
+});
+
+afterAll(async () => {
+  await cleanupFixtures();
+  await prisma.serviceKey.deleteMany({ where: { name: { startsWith: "vitest" } } });
+  await prisma.auditLog.deleteMany({ where: { adminId: staffAdmin } });
+  await prisma.adminUser.deleteMany({ where: { id: staffAdmin } });
+  await prisma.$disconnect();
+});
+
+describe("service keys", () => {
+  it("an owner creates a key: it is shown once and only its hash is stored", async () => {
+    expect(key).toMatch(/^azk_[A-Za-z0-9_-]{40,}$/);
+    const row = await prisma.serviceKey.findUniqueOrThrow({ where: { id: keyId } });
+    expect(row.keyHash).not.toContain(key);
+    expect(key.startsWith(row.prefix)).toBe(true);
+    const list = await owner(ownerAdmin).get("/api/settings/service-keys");
+    expect(list.status).toBe(200);
+    expect(JSON.stringify(list.body)).not.toContain(key);
+    expect(list.body.serviceKeys.some((k: { id: string }) => k.id === keyId)).toBe(true);
+  });
+
+  it("staff cannot create keys", async () => {
+    const cookies = [`access_token=${signAccessToken({ adminId: staffAdmin, role: "STAFF" })}`, `csrf_token=${CSRF}`];
+    const res = await request(app).post("/api/settings/service-keys").set("Cookie", cookies).set("X-CSRF-Token", CSRF).send({ name: "vitest staff key" });
+    expect(res.status).toBe(403);
+  });
+
+  it("the key creates a confirmed order; the same idempotency key returns the same order", async () => {
+    const first = await withKey(key).post("/api/orders/admin", orderBody("01712345681"), { "Idempotency-Key": `vitest-chat-${RUN}-1` });
+    expect(first.status).toBe(201);
+    trackOrder(first.body.order.id);
+    expect(first.body.order.status).toBe("CONFIRMED");
+    const again = await withKey(key).post("/api/orders/admin", orderBody("01712345681"), { "Idempotency-Key": `vitest-chat-${RUN}-1` });
+    expect(again.body.order.id).toBe(first.body.order.id);
+    // The order's audit row says it came through the key.
+    const audit = await prisma.auditLog.findFirst({ where: { entityType: "orders", entityId: first.body.order.id }, orderBy: { createdAt: "desc" } });
+    expect((audit?.metadata as { viaKey?: string } | null)?.viaKey).toBe(key.slice(0, 12));
+  });
+
+  it("the key reads the status of orders by id", async () => {
+    const created = await withKey(key).post("/api/orders/admin", orderBody("01712345682"), { "Idempotency-Key": `vitest-chat-${RUN}-2` });
+    trackOrder(created.body.order.id);
+    const res = await withKey(key).post("/api/orders/bulk/get", { ids: [created.body.order.id] });
+    expect(res.status).toBe(200);
+    expect(res.body.orders[0].status).toBe("CONFIRMED");
+  });
+
+  it("every other route is closed to a key", async () => {
+    expect((await withKey(key).get("/api/orders")).status).toBe(403);
+    expect((await withKey(key).get("/api/settings/service-keys")).status).toBe(403);
+    expect((await withKey(key).post("/api/settings/service-keys", { name: "vitest x" })).status).toBe(403);
+    expect((await withKey(key).patch("/api/orders/anything/status", { status: "CANCELLED" })).status).toBe(403);
+    expect((await withKey(key).get("/api/products/stock-policy")).status).toBe(403);
+  });
+
+  it("a wrong key, a key without the prefix, or a revoked key is refused", async () => {
+    expect((await withKey("azk_wrongwrongwrongwrongwrongwrongwrongwrongwrong").post("/api/orders/bulk/get", { ids: [] })).status).toBe(401);
+    expect((await withKey("not-a-key").post("/api/orders/bulk/get", { ids: [] })).status).toBe(401);
+    const second = await owner(ownerAdmin).post("/api/settings/service-keys", { name: `vitest revoked ${RUN}` });
+    expect((await withKey(second.body.key).post("/api/orders/bulk/get", { ids: [] })).status).not.toBe(401);
+    const revoked = await owner(ownerAdmin).post(`/api/settings/service-keys/${second.body.serviceKey.id}/revoke`);
+    expect(revoked.status).toBe(200);
+    expect((await withKey(second.body.key).post("/api/orders/bulk/get", { ids: [] })).status).toBe(401);
+  });
+
+  it("a key stops working when its owner is deactivated", async () => {
+    const created = await owner(ownerAdmin).post("/api/settings/service-keys", { name: `vitest inactive ${RUN}` });
+    await prisma.serviceKey.update({ where: { id: created.body.serviceKey.id }, data: { adminId: staffAdmin } });
+    await prisma.adminUser.update({ where: { id: staffAdmin }, data: { isActive: false } });
+    expect((await withKey(created.body.key).post("/api/orders/bulk/get", { ids: [] })).status).toBe(401);
+    await prisma.adminUser.update({ where: { id: staffAdmin }, data: { isActive: true } });
+  });
+});

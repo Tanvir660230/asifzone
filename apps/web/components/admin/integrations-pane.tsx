@@ -15,6 +15,7 @@ import {
 import { FormSection } from "@/components/admin/form-section";
 import { ConnectWhatsApp } from "@/components/admin/inbox/connect-whatsapp";
 import { ImportPastChats } from "@/components/admin/inbox/import-past-chats";
+import { ServiceKeysSection } from "@/components/admin/service-keys-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -357,6 +358,7 @@ export function IntegrationsPane() {
           </FormSection>
         );
       })}
+      <ServiceKeysSection />
     </div>
   );
 }
