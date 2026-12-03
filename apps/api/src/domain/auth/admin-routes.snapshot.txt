@@ -547,6 +547,7 @@ POST /api/categories/reorder → catalog.manage
 POST /api/categories/upload-banner → catalog.manage
 POST /api/categories/upload-image → catalog.manage
 POST /api/checkout-leads/:id/actions → orders.manage
+POST /api/checkout-leads/:id/delivery-score → orders.manage
 POST /api/coupons/ → promotions.manage
 POST /api/coupons/:id/restore → promotions.manage
 POST /api/customers/admin → customers.manage
