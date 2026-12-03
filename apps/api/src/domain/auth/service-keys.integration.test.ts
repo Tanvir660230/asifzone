@@ -101,6 +101,17 @@ describe("service keys", () => {
     expect(res.body.orders[0].status).toBe("CONFIRMED");
   });
 
+  it("the key sends the price agreed in the chat (free delivery, agreed total)", async () => {
+    const res = await withKey(key).post(
+      "/api/orders/admin",
+      { ...orderBody("01712345683"), freeDelivery: true, finalTotal: 1350, pricingNote: "Agreed in the chat" },
+      { "Idempotency-Key": `vitest-chat-${RUN}-3` },
+    );
+    expect(res.status).toBe(201);
+    trackOrder(res.body.order.id);
+    expect(Number(res.body.order.total)).toBe(1350);
+  });
+
   it("every other route is closed to a key", async () => {
     expect((await withKey(key).get("/api/orders")).status).toBe(403);
     expect((await withKey(key).get("/api/settings/service-keys")).status).toBe(403);

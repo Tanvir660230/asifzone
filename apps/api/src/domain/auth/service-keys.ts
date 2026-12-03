@@ -14,15 +14,16 @@ import { resolveAdminIdentity, type AdminIdentity } from "./authorization";
  * - A key is only accepted as `Authorization: Bearer azk_…` on a request WITHOUT a session cookie (a browser
  *   request always goes the cookie + CSRF way). Bearer requests carry no ambient credentials, so CSRF does not apply.
  * - It opens only the routes below; every other route answers 403 before anything runs.
- * - It acts as the admin who created it, never with more than orders.read / orders.manage, and stops working when that
- *   admin is deactivated or the key is revoked.
+ * - It acts as the admin who created it, never with more than orders.read / orders.manage / orders.adjust_price (a chat
+ *   order is often at the price agreed in the chat: free delivery or a lower total), and stops working when that admin
+ *   is deactivated or the key is revoked.
  * - Only sha256(key) is stored; the key is shown once.
  */
 export const SERVICE_KEY_PREFIX = "azk_";
 
 /** "METHOD /full/path" a key may call. Nothing else. */
 export const SERVICE_KEY_ROUTES = new Set(["POST /api/orders/admin", "POST /api/orders/bulk/get"]);
-const KEY_PERMISSIONS: readonly Permission[] = ["orders.read", "orders.manage"];
+const KEY_PERMISSIONS: readonly Permission[] = ["orders.read", "orders.manage", "orders.adjust_price"];
 
 /** At most this many requests per key per minute (a chat shop sends a handful; a leaked key cannot flood). */
 const PER_MINUTE = 60;
