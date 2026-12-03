@@ -1,12 +1,12 @@
 import { dialableNumber, type CustomerTimeline, type CustomerTimelineEvent } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
-import { phoneVariants } from "./caller-card.service";
+import { customersOnNumber, phoneVariants } from "./caller-card.service";
 
 /**
  * A customer's history by phone number (2026-12-03 plan, PR 3): everything the ERP already records about this number,
  * merged into one newest-first list. One read, no writes. A number is the customer here — orders placed with it as the
- * main or other number, accounts with it, its calls, checkouts and chats — so a family phone shows every order on it.
+ * main or other number, accounts with it (its verified owner, else guest records), its calls, checkouts and chats — so a family phone shows every order on it.
  */
 
 const PER_SOURCE = 60;
@@ -38,7 +38,7 @@ export async function customerTimeline(raw: string, limit = 80, readChats = fals
       take: ORDERS_SCANNED,
       select: { id: true, orderNumber: true, total: true, createdAt: true },
     }),
-    prisma.customer.findMany({ where: { phone: byPhone }, select: { id: true } }),
+    customersOnNumber(byPhone, { id: true }),
     prisma.conversation.findMany({ where: { phone: byPhone }, select: { id: true } }),
   ]);
   const orderIds = orders.map((o) => o.id);

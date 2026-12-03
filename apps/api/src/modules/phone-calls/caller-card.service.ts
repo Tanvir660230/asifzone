@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@prisma/client";
+import type { OrderStatus, Prisma } from "@prisma/client";
 import {
   bdMobileOperator,
   businessDate,
@@ -37,6 +37,17 @@ export function phoneVariants(local: string): string[] {
   if (!isBdMobileLocal(local)) return [local];
   const intl = toBdInternationalDigits(local);
   return [local, intl, `+${intl}`, local.slice(1)];
+}
+
+/**
+ * The customer records on a number, oldest first. A phone proven by OTP has one owner (customer-identity.ts), and that record
+ * is the customer; unverified phones are contact data that may repeat (guest checkouts, a number typed by someone else), so
+ * they count only when nobody has proven the number.
+ */
+export async function customersOnNumber<S extends Prisma.CustomerSelect>(byPhone: { in: string[] }, select: S) {
+  const owners = await prisma.customer.findMany({ where: { phone: byPhone, phoneVerifiedAt: { not: null } }, orderBy: { createdAt: "asc" }, select });
+  if (owners.length) return owners;
+  return prisma.customer.findMany({ where: { phone: byPhone, phoneVerifiedAt: null }, orderBy: { createdAt: "asc" }, select });
 }
 
 interface OrderRow {
@@ -120,15 +131,11 @@ export async function callerCard(raw: string): Promise<CallerCard> {
         shippingDistrict: true, shippingArea: true, courierStatus: true, courierTrackingLink: true,
       },
     }),
-    prisma.customer.findFirst({
-      where: { phone: byPhone },
-      orderBy: { createdAt: "asc" },
-      select: {
-        id: true, name: true, phone: true, createdAt: true, isBlocked: true, codRisk: true, adminNotes: true,
-        deliverySuccessRate: true, deliveryCancellationRate: true, deliveryFraudReports: true, deliveryScoreCheckedAt: true,
-        fact: { select: { tags: true, netSpend: true } },
-      },
-    }),
+    customersOnNumber(byPhone, {
+      id: true, name: true, phone: true, createdAt: true, isBlocked: true, codRisk: true, adminNotes: true,
+      deliverySuccessRate: true, deliveryCancellationRate: true, deliveryFraudReports: true, deliveryScoreCheckedAt: true,
+      fact: { select: { tags: true, netSpend: true } },
+    }).then((found) => found[0] ?? null),
     prisma.employee.findFirst({ where: { phone: byPhone }, select: { name: true } }),
     prisma.supplier.findFirst({ where: { phone: byPhone }, select: { displayName: true } }),
     prisma.partner.findFirst({ where: { phone: byPhone }, select: { name: true } }),

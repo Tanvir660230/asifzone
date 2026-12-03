@@ -235,7 +235,9 @@ GET /api/payment-methods/ → content.manage
 GET /api/phone-calls/ → orders.read
 GET /api/phone-calls/live → orders.read
 GET /api/phone-calls/lookup → orders.read
+GET /api/phone-calls/missed → orders.read
 GET /api/phone-calls/stats → audit.read
+GET /api/phone-calls/timeline → orders.read
 GET /api/product-families/ → catalog.manage
 GET /api/product-families/:id → catalog.manage
 GET /api/products/ → catalog.read
@@ -864,6 +866,7 @@ PUT /api/catalog/size-guides/:id → catalog.configure
 PUT /api/catalog/sku-settings → catalog.configure
 PUT /api/homepage-sections/studio/draft → content.manage
 PUT /api/landing-pages/:id → promotions.manage
+PUT /api/phone-calls/:id/note → orders.read
 PUT /api/product-families/:id → catalog.manage
 PUT /api/targets/:month → settings.manage
 PUT /api/v1/admin/list-preferences/:list → (self)
