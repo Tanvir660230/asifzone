@@ -121,12 +121,35 @@ export interface CheckoutLeadDto {
   createdAt: string;
   closedAt: string | null;
   orderId: string | null;
-  /** The courier delivery score of this phone, when one was checked before. */
-  deliveryScore: { successRate: number; total: number } | null;
+  /** Steadfast's courier score for this phone — checked for the lead itself, else the one an earlier order got. Null:
+   * never checked. successRate null: the courier has no parcels for this phone yet (a new buyer, not a bad one). */
+  deliveryScore: LeadDeliveryScore | null;
   /** Earlier orders from this phone (any status). */
   earlierOrders: number;
+  /** How those earlier orders ended, in this store. */
+  history: { delivered: number; returned: number; cancelled: number; open: number };
   /** The signed link that puts this cart back on the shopper's phone. */
   resumeUrl: string;
+}
+
+export interface LeadDeliveryScore {
+  successRate: number | null;
+  cancellationRate: number | null;
+  /** Lower bound of the courier's parcel count ("25+" → 25). */
+  total: number;
+  volumeRange: string | null;
+  fraudReports: number;
+  checkedAt: string | null;
+}
+
+/** How risky a lead's courier score looks: "good" ≥ 80% delivered, "mixed" 60–79%, "risky" below 60% or any fraud report;
+ * "new" when the courier has never carried a parcel for this phone. */
+export function leadDeliveryRisk(score: LeadDeliveryScore | null): "good" | "mixed" | "risky" | "new" | null {
+  if (!score) return null;
+  if (score.fraudReports > 0) return "risky";
+  if (score.successRate === null || score.total === 0) return "new";
+  if (score.successRate >= 80) return "good";
+  return score.successRate >= 60 ? "mixed" : "risky";
 }
 
 export interface CheckoutLeadSummary {
@@ -139,6 +162,8 @@ export interface CheckoutLeadSummary {
   unreached: number;
   open: number;
   reasons: Array<{ reason: CheckoutLeadReason; count: number }>;
+  /** Where the leads came from — checkout, or each landing page — and how many of them ordered after all. */
+  bySource: Array<{ source: CheckoutLeadSource; landingSlug: string | null; captured: number; ordered: number; orderedValue: number }>;
 }
 
 /** The next moment inside calling hours at or after `at` (store time). Pure, for the server and tests. */

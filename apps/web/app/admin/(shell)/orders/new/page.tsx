@@ -1,6 +1,6 @@
 "use client";
 
-import { formatVariantLabel, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
+import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -147,6 +147,7 @@ export default function NewOrderPage() {
   // From an incomplete order (Orders › Incomplete › Create order): what the shopper typed and their bag fill in, once.
   const leadId = fromChat.get("lead") ?? undefined;
   const [leadName, setLeadName] = useState<string | null>(null);
+  const [leadRisk, setLeadRisk] = useState<CheckoutLeadDto | null>(null);
   useEffect(() => {
     if (!leadId) return;
     let cancelled = false;
@@ -155,6 +156,7 @@ export default function NewOrderPage() {
       .then(({ lead }) => {
         if (cancelled) return;
         setLeadName(lead.name ?? lead.phone);
+        if (leadDeliveryRisk(lead.deliveryScore) === "risky" || lead.history.returned + lead.history.cancelled > lead.history.delivered) setLeadRisk(lead);
         if (lead.name) setValue("customerName", lead.name);
         setValue("customerPhone", lead.phone);
         if (lead.email) setValue("customerEmail", lead.email);
@@ -379,6 +381,19 @@ export default function NewOrderPage() {
       {leadId && (
         <Alert variant="info" title="From an incomplete order" className="mb-5">
           {leadName ? `${leadName}'s` : "The shopper's"} details and bag are filled in — check the sizes and address with them. Saving closes the incomplete order as ordered.
+        </Alert>
+      )}
+
+      {leadRisk && (
+        <Alert variant="warning" title="Risky number — confirm before you send" className="mb-5">
+          {[
+            leadRisk.deliveryScore?.successRate != null && `The courier delivered only ${Math.round(leadRisk.deliveryScore.successRate)}% of this phone's parcels`,
+            leadRisk.deliveryScore && leadRisk.deliveryScore.fraudReports > 0 && `${leadRisk.deliveryScore.fraudReports} fraud report${leadRisk.deliveryScore.fraudReports === 1 ? "" : "s"}`,
+            leadRisk.history.returned + leadRisk.history.cancelled > 0 && `here: ${leadRisk.history.returned} returned, ${leadRisk.history.cancelled} cancelled of ${leadRisk.earlierOrders}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          . Confirm the order on the call, and consider taking the delivery charge in advance.
         </Alert>
       )}
 
