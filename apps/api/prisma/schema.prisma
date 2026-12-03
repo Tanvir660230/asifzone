@@ -1581,6 +1581,9 @@ model Order {
   holdCount         Int         @default(0)
   holds             OrderHold[]
 
+  /// The ad click and browser behind a storefront order (docs/AD_PIXELS.md, "Delivered purchases"); none for phone/chat orders.
+  attribution       OrderAttribution?
+
   @@index([status])
   @@index([customerId])
   @@index([createdAt, status])
@@ -7452,4 +7455,57 @@ model LabelBatchLine {
 
   @@unique([batchId, variantId])
   @@index([variantId])
+}
+
+/// The ad click and browser a storefront order came from, kept so the server can report what happened to the order
+/// later (delivered, partly delivered) to Meta, TikTok and Google — the shopper's browser is long gone by then.
+/// Written once, in the order's own transaction, from the checkout request (lib/meta/capi.ts metaContextFromRequest).
+/// IP and user agent are wiped after 90 days (lib/ad-signals/attribution.ts scrubOldAttribution); the click ids stay
+/// for reporting.
+model OrderAttribution {
+  orderId            String    @id
+  order              Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Meta `_fbp` / `_fbc` cookies.
+  fbp                String?
+  fbc                String?
+  /// TikTok `_ttp` cookie and ad click id.
+  ttp                String?
+  ttclid             String?
+  /// Google Ads click ids (web, iOS app-to-web, iOS web-to-app).
+  gclid              String?
+  gbraid             String?
+  wbraid             String?
+  /// The store's own `az_visitor` id.
+  visitorId          String?
+  clientIp           String?
+  userAgent          String?
+  /// An ad cookie or click id was present: the storefront only writes them after the shopper allowed ad tracking.
+  adConsent          Boolean   @default(false)
+  identityScrubbedAt DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
+/// One row per (order, platform, signal): what the ERP reported to an ad platform about an order's real outcome, or why
+/// it didn't. Read by Analytics › Marketing › Ad signals. Written only by lib/ad-signals/.
+model AdSignal {
+  id        String   @id @default(cuid())
+  orderId   String
+  /// META | TIKTOK | GOOGLE
+  platform  String
+  /// "delivered" (full or partial delivery, value = what the customer kept).
+  kind      String
+  /// SENT | SKIPPED | FAILED
+  status    String
+  /// Why it was skipped or how it failed — never personal data.
+  reason    String?
+  value     Decimal? @db.Decimal(14, 2)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([orderId, platform, kind])
+  @@index([createdAt])
+  @@index([platform, status])
 }

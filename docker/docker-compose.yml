@@ -93,6 +93,8 @@ services:
       META_PIXEL_ID: ${META_PIXEL_ID:-${NEXT_PUBLIC_META_PIXEL_ID:-}}
       # Browser-only ids, passed here only so Settings › Integrations can show they are set on the server.
       TIKTOK_PIXEL_ID: ${TIKTOK_PIXEL_ID:-${NEXT_PUBLIC_TIKTOK_PIXEL_ID:-}}
+      GOOGLE_ADS_ID: ${GOOGLE_ADS_ID:-}
+      GOOGLE_ADS_PURCHASE_LABEL: ${GOOGLE_ADS_PURCHASE_LABEL:-}
       CLARITY_ID: ${CLARITY_ID:-${NEXT_PUBLIC_CLARITY_ID:-}}
       META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
       META_API_VERSION: ${META_API_VERSION:-}
@@ -133,6 +135,8 @@ services:
       MEDIA_BASE_URL: ${MEDIA_BASE_URL:-/uploads}
       META_PIXEL_ID: ${META_PIXEL_ID:-${NEXT_PUBLIC_META_PIXEL_ID:-}}
       TIKTOK_PIXEL_ID: ${TIKTOK_PIXEL_ID:-${NEXT_PUBLIC_TIKTOK_PIXEL_ID:-}}
+      GOOGLE_ADS_ID: ${GOOGLE_ADS_ID:-}
+      GOOGLE_ADS_PURCHASE_LABEL: ${GOOGLE_ADS_PURCHASE_LABEL:-}
       CLARITY_ID: ${CLARITY_ID:-${NEXT_PUBLIC_CLARITY_ID:-}}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}}
       # The public half of the API's VAPID pair (the private half never leaves the api service).

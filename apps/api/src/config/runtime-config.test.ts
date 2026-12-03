@@ -11,6 +11,8 @@ const ASIF = {
   API_INTERNAL_URL: "http://api:4000",
   META_PIXEL_ID: "111",
   TIKTOK_PIXEL_ID: "T111",
+  GOOGLE_ADS_ID: "AW-111",
+  GOOGLE_ADS_PURCHASE_LABEL: "purchase111",
   CLARITY_ID: "c111",
   GOOGLE_CLIENT_ID: "g111.apps.googleusercontent.com",
   WEB_PUSH_PUBLIC_KEY: "vapid-public-111",
@@ -37,6 +39,8 @@ describe("runtime configuration", () => {
       mediaBaseUrl: "/uploads",
       metaPixelId: "111",
       tiktokPixelId: "T111",
+      googleAdsId: "AW-111",
+      googleAdsPurchaseLabel: "purchase111",
       clarityId: "c111",
       googleClientId: "g111.apps.googleusercontent.com",
       vapidPublicKey: "vapid-public-111",
@@ -49,6 +53,7 @@ describe("runtime configuration", () => {
     expect(b.mediaBaseUrl).toBe("https://cdn.client-b.example/uploads");
     expect(b.metaPixelId).toBe("222");
     expect(b.tiktokPixelId).toBe("");
+    expect(b.googleAdsId).toBe("");
     expect(b.theme).toBe("nasihamart");
   });
 

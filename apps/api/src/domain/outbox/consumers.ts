@@ -9,6 +9,7 @@ import { deliverAdminOrderAlertSms, deliverCustomerOrderSms } from "../../lib/or
 import { deliverPaymentConfirmationEmail } from "../../lib/order-mailer";
 import { processMetaPurchase } from "../../lib/meta/purchase";
 import { processTikTokPurchase } from "../../lib/tiktok/purchase";
+import { reportGoogleDelivered, reportMetaDelivered, reportTikTokDelivered } from "../../lib/ad-signals/delivered";
 import { getProviders } from "../../providers/registry";
 import { deliverPaymentLinkMessage } from "../../lib/payment-link-messages";
 import { deliverConversationReply } from "../../lib/conversation-reply";
@@ -152,6 +153,38 @@ export const OUTBOX_CONSUMERS = {
     },
     scrub: ({ orderId }) => ({ orderId }),
   } satisfies OutboxConsumer<{ orderId: string; context: Record<string, unknown> }>,
+
+  // Ad signal programme Phase 2 (lib/ad-signals/delivered.ts): the real outcome of a website order, once delivered.
+  "meta-capi-delivered": {
+    eventTypes: ["order.status_changed.v1"],
+    payload: orderIdPayload,
+    idempotency: "One intent per order (eventKey delivered:<orderId>) + Meta event_id delivered_<orderNumber> (Meta keeps one per id for 48 h).",
+    async handle({ orderId }) {
+      if (!getProviders().serverEvents.enabled()) return "disabled";
+      return reportMetaDelivered(orderId);
+    },
+  } satisfies OutboxConsumer<{ orderId: string }>,
+
+  "tiktok-events-delivered": {
+    eventTypes: ["order.status_changed.v1"],
+    payload: orderIdPayload,
+    idempotency: "One intent per order (eventKey delivered:<orderId>) + TikTok event_id delivered_<orderNumber> (TikTok keeps one per pixel + event + id for 48 h).",
+    async handle({ orderId }) {
+      if (!getProviders().tiktokServerEvents.enabled()) return "disabled";
+      return reportTikTokDelivered(orderId);
+    },
+  } satisfies OutboxConsumer<{ orderId: string }>,
+
+  "google-ads-delivered": {
+    eventTypes: ["order.status_changed.v1"],
+    payload: orderIdPayload,
+    idempotency:
+      "One intent per order (eventKey delivered:<orderId>) + Google transactionId = order number: a repeat for the same conversion action is treated as an adjustment of the same conversion, never a second one.",
+    async handle({ orderId }) {
+      if (!getProviders().googleConversions.enabled()) return "disabled";
+      return reportGoogleDelivered(orderId);
+    },
+  } satisfies OutboxConsumer<{ orderId: string }>,
 
   // Financial Core (docs/FINANCE_PHASE_1.md §5): posts a recorded FinancialEvent to the ledger. Not an external side effect,
   // but the same durable, retried, FAILED-surfacing delivery is exactly what event posting needs.

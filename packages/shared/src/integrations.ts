@@ -212,6 +212,37 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
     ],
   },
   {
+    id: "google_ads",
+    name: "Google Ads tag",
+    group: "marketing",
+    description: "Google Ads conversion tracking in the browser: purchases (with enhanced conversions) and remarketing.",
+    docsHint: "Google Ads › Goals › Conversions › your Purchase action › Tag setup › Install the tag yourself (send_to: 'AW-…/label')",
+    fields: [
+      { key: "GOOGLE_ADS_ID", label: "Tag ID", kind: "text", required: true, placeholder: "AW-123456789" },
+      {
+        key: "GOOGLE_ADS_PURCHASE_LABEL",
+        label: "Purchase conversion label",
+        kind: "text",
+        placeholder: "AbC-D_efG-h12_34-567",
+        help: "The part after the slash in send_to. Without it Google Ads still builds remarketing lists, but counts no purchases.",
+      },
+    ],
+  },
+  {
+    id: "google_ads_delivered",
+    name: "Google Ads delivered orders",
+    group: "marketing",
+    description: "Tells Google Ads which website orders were really delivered and for how much, from the server. Refused and cancelled parcels are never counted.",
+    docsHint:
+      "Google Ads › Goals › Conversions › New › Import › Other data sources or CRMs › Track conversions from clicks (the action id is in the URL: ctId=…). Google Cloud › IAM › Service accounts › Keys › JSON; add the service account's email to Google Ads › Admin › Access (Standard).",
+    fields: [
+      { key: "GOOGLE_ADS_CUSTOMER_ID", label: "Google Ads customer ID", kind: "text", required: true, placeholder: "123-456-7890" },
+      { key: "GOOGLE_ADS_DELIVERED_CONVERSION_ACTION_ID", label: "Delivered purchase conversion action ID", kind: "text", required: true, placeholder: "987654321" },
+      { key: "GOOGLE_DATA_MANAGER_KEY", label: "Service account key (JSON)", kind: "secret", required: true, help: "The whole JSON key file. Paste it as it is." },
+      { key: "GOOGLE_ADS_LOGIN_CUSTOMER_ID", label: "Manager account ID", kind: "text", help: "Only if the service account was added to a manager account instead of the store's own account." },
+    ],
+  },
+  {
     id: "clarity",
     name: "Microsoft Clarity",
     group: "marketing",
@@ -223,7 +254,7 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
     id: "tracking_consent",
     name: "Tracking consent",
     group: "marketing",
-    description: "When the Meta / TikTok pixels and Clarity may run in a shopper's browser. Server-side purchase events are not affected.",
+    description: "When the Meta / TikTok pixels, the Google Ads tag and Clarity may run in a shopper's browser. Server-side purchase events are not affected.",
     docsHint: "Your privacy policy should say which one this store uses",
     fields: [
       {
@@ -334,6 +365,8 @@ export const INTEGRATION_KEYS = [...INTEGRATION_FIELDS.keys()];
 export const PUBLIC_INTEGRATION_KEYS = {
   metaPixelId: "META_PIXEL_ID",
   tiktokPixelId: "TIKTOK_PIXEL_ID",
+  googleAdsId: "GOOGLE_ADS_ID",
+  googleAdsPurchaseLabel: "GOOGLE_ADS_PURCHASE_LABEL",
   clarityId: "CLARITY_ID",
   googleClientId: "GOOGLE_CLIENT_ID",
   vapidPublicKey: "WEB_PUSH_PUBLIC_KEY",

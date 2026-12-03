@@ -25,6 +25,11 @@ export interface MetaRequestContext {
   /** `az_visitor` cookie — the store's own 1-year visitor id (apps/web lib/analytics.ts). Sent hashed as external_id,
    * so even an anonymous shopper has one stable match key across visits, on Meta and TikTok alike. */
   visitorId?: string;
+  /** Google Ads click ids — the storefront's own `az_gclid` / `az_gbraid` / `az_wbraid` cookies (apps/web
+   * lib/pixels/google.ts), else the Google tag's `_gcl_aw` / `_gcl_gb`. Used for the delivered-order conversion. */
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
 }
 
 /** Hashed fields are arrays per Meta's spec; client_* / fbp / fbc are sent unhashed, as required. */
@@ -99,7 +104,30 @@ export function metaContextFromRequest(req: Request): MetaRequestContext {
     ttp: cleanTikTokCookie(cookies._ttp),
     ttclid: cleanTikTokCookie(cookies.ttclid),
     visitorId: typeof cookies.az_visitor === "string" && VISITOR_ID_PATTERN.test(cookies.az_visitor) ? cookies.az_visitor : undefined,
+    ...googleClickIds(cookies),
   };
+}
+
+// Google click ids are opaque url-safe tokens.
+const GOOGLE_CLICK_ID_PATTERN = /^[\w-]{10,200}$/;
+
+function cleanGoogleClickId(value: unknown): string | undefined {
+  return typeof value === "string" && GOOGLE_CLICK_ID_PATTERN.test(value) ? value : undefined;
+}
+
+/** The Google tag's conversion-linker cookies hold `GCL.<timestamp>.<click id>`. */
+function fromGclCookie(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const parts = value.split(".");
+  return parts.length >= 3 && parts[0] === "GCL" ? cleanGoogleClickId(parts.slice(2).join(".")) : undefined;
+}
+
+/** Our own cookies first (written by the storefront from the landing URL after consent), the Google tag's as fallback. */
+export function googleClickIds(cookies: Record<string, unknown>): Pick<MetaRequestContext, "gclid" | "gbraid" | "wbraid"> {
+  const gclid = cleanGoogleClickId(cookies.az_gclid) ?? fromGclCookie(cookies._gcl_aw);
+  const gbraid = cleanGoogleClickId(cookies.az_gbraid) ?? fromGclCookie(cookies._gcl_gb);
+  const wbraid = cleanGoogleClickId(cookies.az_wbraid);
+  return { ...(gclid ? { gclid } : {}), ...(gbraid ? { gbraid } : {}), ...(wbraid ? { wbraid } : {}) };
 }
 
 // A UUID (or the storefront's base36 fallback id) — anything else was not written by the storefront.

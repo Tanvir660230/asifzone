@@ -59,6 +59,8 @@ import { paginate } from "../../lib/paginate";
 import { notify } from "../../lib/notify";
 import type { CustomerTouchpoint } from "../../lib/order-sms";
 import { recordOutboxEvents, type OutboxIntent } from "../../domain/outbox/outbox";
+import { recordAttribution } from "../../lib/ad-signals/attribution";
+import { deliveredSignalIntents } from "../../lib/ad-signals/intents";
 import { incrementCouponUsage } from "../coupons/coupon.service";
 import { flashUnitsSold, priceProductsForDisplay, quoteCart, toQuoteDto, type PricedQuote, type PriceableProduct } from "../../domain/pricing/pricing.service";
 import { LEGACY_ZONE_KEYS, loadShippingZones } from "../../domain/pricing/pricing-config";
@@ -538,6 +540,8 @@ export async function insertOrderRecord(
     if (opts.gatewaySettlement) {
       intents.push({ aggregateType: "Order", aggregateId: created.id, eventType: "payment.settled.v1", consumer: "payment-receipt-email", eventKey: `order:${created.id}:paid`, payload: { orderId: created.id } });
     }
+    // The ad click behind a storefront order, kept for the delivered-order signals (lib/ad-signals/).
+    if (opts.metaContext) await recordAttribution(tx, created.id, opts.metaContext);
     if (opts.metaContext && getProviders().serverEvents.enabled()) {
       intents.push({ ...placed, consumer: "meta-capi-purchase", eventKey: `order:${created.id}`, payload: { orderId: created.id, context: { ...opts.metaContext } } });
     }
@@ -1553,6 +1557,9 @@ export async function applyOrderTransition(
   // D8 loyalty points are business truth: awarded / reversed IN this transaction (Phase 8), never after it.
   if (rule.awardPoints && order.customerId) await awardDeliveryPoints(tx, order.customerId, order.id, loyaltyBase(order, await getCurrency()));
   if (rule.reversesPoints && order.customerId) await reverseDeliveryPoints(tx, order.customerId, order.id, 1);
+
+  // A website order delivered: report the real outcome to the connected ad platforms (lib/ad-signals/delivered.ts).
+  await recordOutboxEvents(tx as AppTransactionClient, deliveredSignalIntents(orderId, from, to));
 
   // The customer's status SMS: an outbox intent committed with the transition, keyed by the history row just written.
   const deferSms = rule.customerSms === "SHIPPED" && actor.deferShippedSms;

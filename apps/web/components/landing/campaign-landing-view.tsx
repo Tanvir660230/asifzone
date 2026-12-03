@@ -118,7 +118,7 @@ export async function CampaignLandingView({ page, product, previewBanner }: { pa
 
   return (
     <LandingSelectionProvider product={product} defaultColor={content.defaultColor} defaultSize={content.defaultSize}>
-      <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} price={Number(shown.price)} />
+      <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} variantIds={product.variants.filter((v) => v.isActive !== false).map((v) => v.id)} price={Number(shown.price)} />
       {previewBanner}
       <LandingHeader settings={settings} tel={content.design.headerCall ? tel : null} />
       <main id="main-content" className={cn("flex-1", content.design.stickyCta ? "pb-28 lg:pb-0" : "")} lang="bn" data-testid="campaign-landing">

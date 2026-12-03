@@ -5,12 +5,14 @@ import { clarityConfigured } from "./clarity";
 import { hasAdTrackingConsent } from "./consent";
 import { pixelDebug } from "./debug";
 import { cartSignature, firedJustNow, firstTime, newEventId } from "./guards";
+import { rememberGoogleClickIds } from "./click-ids";
+import { googleAdsTag } from "./google";
 import { metaPixel } from "./meta";
 import { tiktokPixel } from "./tiktok";
 import type { ContactChannel, FunnelStep, PixelCustomer, PixelEvent, PixelEventContext, PixelLineItem, PixelProvider } from "./types";
 
 /** The storefront's one ad-tracking layer. Components call the typed pixel* functions below — never `fbq`/`ttq` — and
- * every business event fans out to each configured platform (Meta, TikTok) with ONE decision about whether it fires and
+ * every business event fans out to each configured platform (Meta, TikTok, Google Ads) with ONE decision about whether it fires and
  * ONE shared event id. Adding a platform = a provider file + an entry in PROVIDERS; consent = consent.ts (the shopper's
  * stored choice from the consent banner); a
  * server-side sender = reuse the event id (Purchase: purchaseEventId).
@@ -20,7 +22,7 @@ import type { ContactChannel, FunnelStep, PixelCustomer, PixelEvent, PixelEventC
 
 export type { PixelLineItem, ContactChannel, PixelCustomer, FunnelStep } from "./types";
 
-const PROVIDERS: PixelProvider[] = [metaPixel, tiktokPixel];
+const PROVIDERS: PixelProvider[] = [metaPixel, tiktokPixel, googleAdsTag];
 
 /** Whether this build has any third-party tracker at all (an ad pixel id or Clarity) — when none is configured there is
  * nothing to consent to, so the consent banner and its footer link stay hidden. */
@@ -43,6 +45,7 @@ export function configuredTrackerNames(): string[] {
   return [
     ...(metaPixel.enabled ? ["Meta"] : []),
     ...(tiktokPixel.enabled ? ["TikTok"] : []),
+    ...(googleAdsTag.enabled ? ["Google Ads"] : []),
     ...(clarityConfigured() ? ["Microsoft Clarity"] : []),
   ];
 }
@@ -171,12 +174,14 @@ function emit(event: PixelEvent, options: EmitOptions = {}): void {
 
 /** Called by <AdPixels /> on first load and every client-side route change. */
 export function pixelPageView(pathname: string): void {
+  // Google click ids are kept for the server's delivered-order conversion even when no browser Google tag is installed.
+  if (typeof window !== "undefined" && !isPixelExcludedPath(window.location.pathname) && hasAdTrackingConsent()) rememberGoogleClickIds();
   emit({ name: "PageView" }, { burstKey: `PageView:${pathname}` });
 }
 
-export function pixelViewContent(product: { productId: string; productName: string; price: number }): void {
+export function pixelViewContent(product: { productId: string; productName: string; price: number; variantIds?: string[] }): void {
   emit(
-    { name: "ViewContent", product: { id: product.productId, name: product.productName, price: product.price } },
+    { name: "ViewContent", product: { id: product.productId, name: product.productName, price: product.price, variantIds: product.variantIds } },
     { burstKey: `ViewContent:${product.productId}` },
   );
 }
