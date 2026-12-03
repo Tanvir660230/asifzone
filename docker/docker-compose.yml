@@ -146,6 +146,13 @@ services:
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
+    # The proxy is only restarted on a deploy, never recreated, so it never picked up the daemon's log limit: its access
+    # log reached 13 GB on 2026-12-03 (ad traffic). Capped here so it can't fill the disk again.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       - web
       - api

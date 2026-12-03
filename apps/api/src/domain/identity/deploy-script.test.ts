@@ -30,6 +30,7 @@ function deploy(stubs: { backup?: "ok" | "fail" | "empty"; migrate?: "ok" | "fai
       `do_switch() { echo switch >> "${calls}"; }`,
       `do_ready_probe() { echo ready >> "${calls}"; ${stubs.ready === "never" ? "return 1" : "true"}; }`,
       `do_restart_proxy() { echo proxy >> "${calls}"; }`,
+      `do_housekeeping() { :; }`,
     ].join("\n"),
   );
   const res = spawnSync(BASH, [posix(SCRIPT)], {
