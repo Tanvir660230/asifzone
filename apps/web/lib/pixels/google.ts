@@ -1,4 +1,4 @@
-import { normalizeMetaEmail, normalizeMetaPhone, splitMetaName } from "@clothing-brand/shared";
+import { BD_COUNTRY_CODE, normalizeMetaEmail, normalizeMetaPhone, splitMetaName } from "@clothing-brand/shared";
 import type { PixelCustomer, PixelEvent, PixelEventContext, PixelLineItem, PixelProvider } from "./types";
 import { publicRuntimeConfig } from "../runtime-config";
 
@@ -74,7 +74,7 @@ export function googleUserData(customer: PixelCustomer | null): Record<string, u
     ...(lastName ? { last_name: lastName } : {}),
     ...(customer.city?.trim() ? { city: customer.city.trim() } : {}),
     ...(customer.state?.trim() ? { region: customer.state.trim() } : {}),
-    country: "BD",
+    country: BD_COUNTRY_CODE,
   };
   if (!email && !phoneDigits) return null; // Google needs an email or a phone; a name alone matches nobody.
   return {
