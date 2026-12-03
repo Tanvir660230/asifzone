@@ -15,6 +15,7 @@ import { integrationSetting } from "../config/integration-overrides";
 import * as resend from "./email/resend";
 import * as metaCapi from "./events/meta-capi";
 import * as tiktokEvents from "./events/tiktok-events";
+import * as googleDataManager from "./events/google-data-manager";
 import * as eps from "./payment/eps";
 import * as sslcommerz from "./payment/sslcommerz";
 import * as webPush from "./push/web-push";
@@ -46,6 +47,7 @@ import type {
   SmsSender,
   SocialMessenger,
   TikTokServerEventSink,
+  GoogleConversionSink,
   SslcommerzGateway,
 } from "./capabilities";
 
@@ -151,6 +153,12 @@ const tiktokServerEvents: TikTokServerEventSink = {
   send: (event) => tiktokEvents.sendTikTokEvent(event),
 };
 
+const googleConversions: GoogleConversionSink = {
+  id: "google",
+  enabled: () => googleDataManager.isGoogleConversionsEnabled(),
+  send: (event) => googleDataManager.sendGoogleConversion(event),
+};
+
 const social: SocialMessenger = {
   whatsApp: (to, body) => metaGraph.postGraph(metaGraph.whatsAppTextRequest(to, body)),
   direct: (recipientId, body, { humanAgentTag }) => metaGraph.postGraph(metaGraph.pageMessageRequest(recipientId, body, humanAgentTag)),
@@ -180,6 +188,7 @@ export function buildProviders(selection: ProviderSelection): Providers {
     courier: courierProvider(selection.courier),
     serverEvents,
     tiktokServerEvents,
+    googleConversions,
     payments: buildPayments(selection.paymentGateways),
     adSpend: {
       id: "meta",
@@ -315,6 +324,14 @@ export function providerStatus(): ProviderStatusEntry[] {
       enabled: tiktokEvents.isTikTokEventsEnabled(),
       credentialsPresent: Boolean(env.tiktok.pixelId && env.tiktok.accessToken),
       available: tiktokEvents.isTikTokEventsEnabled(),
+      missingCredentials: [],
+    },
+    {
+      capability: "serverEvents",
+      provider: "google",
+      enabled: googleDataManager.isGoogleConversionsEnabled(),
+      credentialsPresent: googleDataManager.isGoogleConversionsConfigured(),
+      available: googleDataManager.isGoogleConversionsEnabled(),
       missingCredentials: [],
     },
   ];

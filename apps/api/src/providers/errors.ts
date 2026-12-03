@@ -93,3 +93,16 @@ export class ProviderConfigError extends Error {
     this.name = "ProviderConfigError";
   }
 }
+
+/** A failed Google Data Manager API request. `retryable` is true for network failures and Google's transient statuses
+ * (UNAVAILABLE, DEADLINE_EXCEEDED, INTERNAL, ABORTED, RESOURCE_EXHAUSTED per minute); a rejected request (bad field,
+ * permission, unknown conversion action) is permanent — Data Manager fails the whole request, so resending it can't help. */
+export class GoogleDataManagerError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+  ) {
+    super(message);
+    this.name = "GoogleDataManagerError";
+  }
+}

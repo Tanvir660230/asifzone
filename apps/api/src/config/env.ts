@@ -145,6 +145,18 @@ export const env = {
     get accessToken() { return integrationSetting("TIKTOK_ACCESS_TOKEN"); },
     get testEventCode() { return integrationSetting("TIKTOK_TEST_EVENT_CODE"); },
   },
+  // Optional — Google Ads delivered-order conversions through the Data Manager API (lib/ad-signals/google.ts). Inert until
+  // the customer id, the conversion action id and a service-account key are all set. Outside production every request
+  // is sent with validateOnly, so Google checks it but records nothing.
+  googleAds: {
+    /** The Google Ads account that owns the conversion action: 10 digits, dashes allowed. */
+    get customerId() { return integrationSetting("GOOGLE_ADS_CUSTOMER_ID").replace(/-/g, ""); },
+    /** A manager account the service account was added to instead, if any. */
+    get loginCustomerId() { return integrationSetting("GOOGLE_ADS_LOGIN_CUSTOMER_ID").replace(/-/g, ""); },
+    get deliveredConversionActionId() { return integrationSetting("GOOGLE_ADS_DELIVERED_CONVERSION_ACTION_ID"); },
+    /** The service account's JSON key file, pasted whole. */
+    get serviceAccountKey() { return integrationSetting("GOOGLE_DATA_MANAGER_KEY"); },
+  },
   // Order Operations Phase 0 (modules/courier/courier-sync-policy.ts): how far the courier-status poll may slow down once the
   // Steadfast webhook has been measured healthy — 0 (default) keeps full-pace polling whatever the webhook does; 1 allows
   // half pace after a healthy 48 h; 2 a quarter after a healthy week. Polling never stops. Raised by hand after the gate.

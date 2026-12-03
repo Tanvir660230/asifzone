@@ -149,7 +149,7 @@ export async function ProductPageView({ product: rawProduct, mode, previewStatus
           </Link>
         </div>
       )}
-      {live && <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} price={Number(productDisplayPrice(product).price)} />}
+      {live && <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} variantIds={product.variants.filter((v) => v.isActive !== false).map((v) => v.id)} price={Number(productDisplayPrice(product).price)} />}
       {/* The shared page frame; the recommendation sections below carry their own spacing, so no bottom padding here. */}
       <div className="ui-page pb-0 sm:pb-0 lg:pb-0">
         {live && (

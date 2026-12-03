@@ -1,4 +1,4 @@
-# Ad pixels (Meta + TikTok)
+# Ad pixels (Meta + TikTok + Google Ads)
 
 The storefront reports shopping events to Meta and TikTok through one layer, `apps/web/lib/pixels/`. Components never
 call `fbq` or `ttq` themselves.
@@ -10,13 +10,14 @@ lib/pixels/index.ts      typed pixel* helpers: gating, repeat guards, one event 
         ↓
 lib/pixels/meta.ts       → fbq   (+ server-side Conversions API for Purchase: apps/api/src/lib/meta/)
 lib/pixels/tiktok.ts     → ttq   (typed TikTokEventProperties, official base code port)
+lib/pixels/google.ts     → gtag  (Google Ads: purchase conversion + enhanced conversions + remarketing)
 ```
 
 | File | Role |
 | --- | --- |
 | `index.ts` | Public API (`pixelPageView`, `pixelViewContent`, `pixelSearch`, `pixelAddToCart`, `pixelInitiateCheckout`, `pixelAddPaymentInfo`, `pixelPurchase`, `pixelCompleteRegistration`, `pixelContact`). It decides once whether an event fires, then fans it out to every configured provider. |
 | `types.ts` | Platform-neutral `PixelEvent` union and the `PixelProvider` interface. |
-| `meta.ts`, `tiktok.ts` | Providers. They only translate. Each is inert until its pixel id is set at build time. |
+| `meta.ts`, `tiktok.ts`, `google.ts` | Providers. They only translate. Each is inert until its pixel id is set at build time. |
 | `guards.ts` | Repeat suppression (burst window, once per tab/browser) and event-id minting. |
 | `consent.ts` | The single consent gate: the shopper's stored choice from the consent banner (see below). |
 | `debug.ts` | Console trace of each decision (see Debugging). |
@@ -162,6 +163,106 @@ gh secret set NEXT_PUBLIC_TIKTOK_PIXEL_ID --body DB1ATB3C77U04C8M0SK0 --repo Tan
 
 The deploy job writes it into `docker/.env`, and `docker-compose.yml` passes it to the web build. For local dev,
 leave it blank in `apps/web/.env.local` so test browsing never reaches the real pixel.
+
+## Google Ads
+
+`lib/pixels/google.ts` loads gtag.js (after consent, like every tracker) once `GOOGLE_ADS_ID` is set in
+Settings › Integrations › Google Ads tag, or the environment.
+
+| Neutral event | Google event | Sent to |
+| --- | --- | --- |
+| PageView | `page_view` | the tag (`AW-…`) |
+| ViewContent | `view_item`: one item per active variant, `item_group_id` = product | the tag |
+| AddToCart / InitiateCheckout / AddPaymentInfo | `add_to_cart` / `begin_checkout` / `add_payment_info` | the tag |
+| Search / CompleteRegistration / Lead | `search` / `sign_up` / `generate_lead` | the tag |
+| Purchase | `purchase` with `transaction_id` = order number, value, items (cart data) | `AW-…/GOOGLE_ADS_PURCHASE_LABEL` |
+| Contact, Funnel | not sent | |
+
+- **Only Purchase is a conversion.** Everything else builds remarketing audiences. Without the label nothing is counted.
+- **No double counting:** Google keeps one conversion per `transaction_id`; the local once-per-order guard applies too.
+- **Enhanced conversions:** the shopper's email, phone (E.164, `+880…`), name and district go to `gtag('set',
+  'user_data')`; gtag.js hashes them in the browser. Turn on "Enhanced conversions → Google tag" on the conversion action.
+- **Item ids** are variant ids, the same `g:id` as the Merchant feed below, so dynamic remarketing shows the right item.
+
+### Merchant Center feed
+
+`/feeds/google-merchant.xml` (`app/feeds/google-merchant.xml/route.ts`, built by `lib/google-merchant-feed.ts`): every
+published product, one row per active variant, server-resolved price/sale price and stock, variant photo first. Products
+with no image are left out. A failed catalog read answers 503 so Merchant Center retries instead of delisting everything.
+
+Setup per store: Merchant Center › Products › Feeds › add → Scheduled fetch → `https://<store>/feeds/google-merchant.xml`,
+daily. Set shipping (Dhaka / outside Dhaka) and the return policy in Merchant Center itself. Link Merchant Center to the
+Google Ads account to run Shopping / Performance Max.
+
+Each row carries campaign-splitting labels filled from the store's own data: `custom_label_0` on-sale / full-price,
+`_1` in-stock / low-stock / out-of-stock, `_2` new-arrival (added in the last 30 days) / regular, `_3` price band
+(under-500, 500-999, 1000-1999, 2000-plus). Meta Commerce Manager and TikTok Catalog Manager read this same feed: add it
+there as a scheduled data feed too.
+
+## Delivered purchases (server, all three platforms)
+
+Almost every order is COD, so a placed-order Purchase is a promise. When an order moves into DELIVERED or
+PARTIALLY_DELIVERED (`applyOrderTransition`, any path: courier sync or by hand), the same transaction writes one outbox
+intent per connected platform (`lib/ad-signals/intents.ts`), carrying the delivery moment, and the worker reports the
+order (`lib/ad-signals/delivered.ts`; the events themselves are pure functions in `events.ts`):
+
+| Platform | What is sent | Consumer |
+|---|---|---|
+| Meta CAPI | custom event `DeliveredPurchase`, event id `delivered_<orderNumber>`, event time = delivery; skipped if that is over 7 days ago (Meta's limit) | `meta-capi-delivered` |
+| TikTok Events API | custom event `DeliveredPurchase` (reports and audiences; TikTok can't optimize on custom events) | `tiktok-events-delivered` |
+| Google Data Manager API | a conversion to the "Delivered purchase" action, transaction id = order number, click ids + hashed email and phone | `google-ads-delivered` |
+
+**Value** is real money: the amount the courier reports it collected; without one (prepaid, not reported yet) the
+order total for a full delivery and the kept lines for a partial one. The placed-order Purchase is unchanged; the
+delivered event is an extra conversion the owner can try as a campaign goal on one campaign first. Nothing changes a
+campaign goal automatically.
+
+**Consent.** The storefront mirrors the shopper's effective choice (what the pixels obey: the banner answer, else the
+store's rule) into the `az_ad_consent` cookie on every page view and the moment it changes; checkout stores it as
+`OrderAttribution.consent`. Only GRANTED orders are ever reported. A DENIED or UNKNOWN order keeps the decision and the
+store's visitor id, and nothing else: no ad ids, no IP, no user agent. A browser from before the cookie counts as
+GRANTED when it carries an ad cookie or click id (the storefront writes them only after Allow), else UNKNOWN. Declining
+also deletes the stored Google click ids. The placed-order server Purchase (lib/meta/purchase.ts, lib/tiktok/purchase.ts)
+does not check this yet; see the plan doc.
+
+**Once per order.** `AdSignal` is the ledger: one row per order and platform. A real SENT row is final, so a re-delivery
+after a correction, a duplicate courier push or a replayed intent never reports the order twice, even after the outbox
+row is deleted (30 days). A test send (Meta/TikTok test event code, Google validate-only) is recorded as `test` and does
+not close the ledger: the real send still happens when the store goes live. Skips and failures keep their reason;
+Google's request id is kept for support tickets.
+
+The click and browser ids are kept in `OrderAttribution` (written at checkout: `_fbc`, `_fbp`, `_ttp`, `ttclid`,
+`gclid` / `gbraid` / `wbraid` from the `az_g*` cookies the storefront sets from the landing URL, IP, user agent). IP and
+user agent are wiped after 90 days by the outbox worker's daily cleanup. **Analytics › Marketing › Ad signals** shows
+it all: per platform sent / test / skipped / failed and the value reported, how many website orders allowed ad tracking
+and carried each platform's ids, the latest problems, and the API version each connection uses.
+
+### Google setup per store
+
+1. Google Ads › Goals › Conversions › New › **Import** › "Manual import using API or uploads" › **Track conversions from
+   clicks**. Name it "Delivered purchase", category Purchase, value "use different values". Make it a *secondary* goal
+   at first. Its id (number in the URL, `ctId=`) is `GOOGLE_ADS_DELIVERED_CONVERSION_ACTION_ID`.
+2. Google Cloud: create a project, enable the **Data Manager API**, create a service account and a JSON key.
+3. Google Ads › Admin › Access and security: add the service account's email as a user with Standard access.
+4. Settings › Integrations › **Google Ads delivered orders**: customer id (10 digits), conversion action id, the JSON
+   key, and the manager (MCC) id only if access comes through one.
+
+Outside production the API is called with `validateOnly`, so nothing is recorded; the log says "validate only".
+
+### Audit before switching on
+
+`apps/api/scripts/ads-signal-audit.ts` prints, from the store's own database in one read-only transaction and as
+aggregates only: orders per week, COD share, outcomes of closed orders, delivered per week, days to deliver, repeat
+buyers, delivery rate per UTM source, attribution coverage and products missing a cost price.
+
+```
+cd apps/api && npx tsx scripts/ads-signal-audit.ts            # last 90 days
+npx tsx scripts/ads-signal-audit.ts --days 30 --json
+docker compose exec api npx tsx scripts/ads-signal-audit.ts   # in Docker
+```
+
+Meta suggests about 50 conversions per ad set per week before optimizing on an event; compare that with "delivered per
+week".
 
 ## Debugging and verification
 

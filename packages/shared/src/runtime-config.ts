@@ -23,6 +23,10 @@ export interface PublicRuntimeConfig {
   mediaBaseUrl: string;
   metaPixelId: string;
   tiktokPixelId: string;
+  /** Google Ads tag id (`AW-…`). Blank = Google Ads fully inert (apps/web lib/pixels/google.ts). */
+  googleAdsId: string;
+  /** The Purchase conversion action's label: the part after the slash in `send_to: 'AW-…/label'`. */
+  googleAdsPurchaseLabel: string;
   clarityId: string;
   googleClientId: string;
   /** VAPID public key for web-push subscriptions (the private half stays in the API). */
@@ -58,6 +62,8 @@ export const PUBLIC_RUNTIME_ENV: Readonly<Record<keyof PublicRuntimeConfig, read
   mediaBaseUrl: ["MEDIA_BASE_URL"],
   metaPixelId: ["META_PIXEL_ID", "NEXT_PUBLIC_META_PIXEL_ID"],
   tiktokPixelId: ["TIKTOK_PIXEL_ID", "NEXT_PUBLIC_TIKTOK_PIXEL_ID"],
+  googleAdsId: ["GOOGLE_ADS_ID"],
+  googleAdsPurchaseLabel: ["GOOGLE_ADS_PURCHASE_LABEL"],
   clarityId: ["CLARITY_ID", "NEXT_PUBLIC_CLARITY_ID"],
   googleClientId: ["GOOGLE_CLIENT_ID", "NEXT_PUBLIC_GOOGLE_CLIENT_ID"],
   vapidPublicKey: ["WEB_PUSH_PUBLIC_KEY", "NEXT_PUBLIC_VAPID_PUBLIC_KEY"],
@@ -72,6 +78,8 @@ const PUBLIC_DEFAULTS: PublicRuntimeConfig = {
   mediaBaseUrl: "/uploads",
   metaPixelId: "",
   tiktokPixelId: "",
+  googleAdsId: "",
+  googleAdsPurchaseLabel: "",
   clarityId: "",
   googleClientId: "",
   vapidPublicKey: "",

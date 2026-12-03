@@ -3,7 +3,8 @@ import { metaPurchaseEventId } from "@clothing-brand/shared";
 import { getCurrency } from "../../domain/config/commerce-settings";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
-import { normalizeEmail, normalizePhone, sha256, type MetaRequestContext } from "../meta/capi";
+import type { MetaRequestContext } from "../meta/capi";
+import { tiktokUser } from "./user";
 import { TikTokApiError } from "../../providers/errors";
 import type { TikTokServerEvent } from "../../providers/capabilities";
 import { getProviders } from "../../providers/registry";
@@ -28,18 +29,7 @@ export async function buildTikTokPurchaseEvent(orderId: string, context: MetaReq
   if (!order) return null;
   const currency = await getCurrency();
 
-  const email = order.customerEmail ? normalizeEmail(order.customerEmail) : null;
-  const phone = order.customerPhone ? normalizePhone(order.customerPhone) : null;
-  const user: TikTokServerEvent["user"] = {
-    ...(email ? { email: sha256(email) } : {}),
-    ...(phone ? { phone: sha256(`+${phone}`) } : {}),
-    // The visitor id, as the browser pixel's identify and every other server event use — one key per shopper on TikTok.
-    ...((context.visitorId ?? order.customerId) ? { external_id: sha256((context.visitorId ?? order.customerId)!) } : {}),
-    ...(context.clientIpAddress ? { ip: context.clientIpAddress } : {}),
-    ...(context.clientUserAgent ? { user_agent: context.clientUserAgent } : {}),
-    ...(context.ttp ? { ttp: context.ttp } : {}),
-    ...(context.ttclid ? { ttclid: context.ttclid } : {}),
-  };
+  const user = tiktokUser({ email: order.customerEmail, phone: order.customerPhone, externalId: order.customerId }, context);
 
   return {
     event: "Purchase",

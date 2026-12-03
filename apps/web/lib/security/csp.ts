@@ -46,11 +46,23 @@ const META_CAPI_GATEWAY = [
 /** fbevents.js sends an event too large for a beacon as a hidden form posted to /tr (blocked as "form-action" on live). */
 const META_PIXEL_FORM = "https://www.facebook.com/tr/";
 
+/** The Google Ads tag (lib/pixels/google.ts): gtag.js and its conversion / remarketing beacons. gtag also pings the
+ * shopper's country Google domain (google.com.bd) for remarketing lists, and runs one hidden frame on td.doubleclick.net. */
+const GOOGLE_ADS_CONNECT = [
+  "https://www.googletagmanager.com",
+  "https://www.google.com",
+  "https://www.google.com.bd",
+  "https://www.googleadservices.com",
+  "https://*.doubleclick.net",
+];
+const GOOGLE_ADS_FRAME = ["https://td.doubleclick.net", "https://www.googletagmanager.com"];
+
 const TRACKING_CONNECT = [
   "https://www.facebook.com",
   "https://connect.facebook.net",
   "https://*.tiktok.com",
   "https://*.tiktokw.us",
+  ...GOOGLE_ADS_CONNECT,
   "https://*.clarity.ms",
   ...META_CAPI_GATEWAY,
 ];
@@ -71,7 +83,7 @@ export function buildContentSecurityPolicy({ nonce, apiOrigin, isDev, admin = fa
     "img-src": ["'self'", "data:", "blob:", "https:", apiOrigin],
     "font-src": ["'self'", "data:", "https://*.tawk.to"],
     "connect-src": ["'self'", apiOrigin, ...TRACKING_CONNECT, ...LIVE_CHAT, GOOGLE_SIGN_IN, ...META_SIGNUP, ...IPCALL_SIP, ...(isDev ? ["ws:"] : [])],
-    "frame-src": ["'self'", "blob:", ...VIDEO_EMBEDS, GOOGLE_SIGN_IN, "https://*.tawk.to", ...META_SIGNUP],
+    "frame-src": ["'self'", "blob:", ...VIDEO_EMBEDS, GOOGLE_SIGN_IN, "https://*.tawk.to", ...META_SIGNUP, ...GOOGLE_ADS_FRAME],
     "media-src": ["'self'", "blob:", "https:", apiOrigin],
     "worker-src": ["'self'", "blob:"],
     "manifest-src": ["'self'"],

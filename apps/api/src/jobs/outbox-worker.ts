@@ -1,3 +1,4 @@
+import { scrubOldAttribution } from "../lib/ad-signals/attribution";
 import { cleanupExpiredCustomerSessions } from "../modules/customers/customer-sessions";
 import { createObservedWorker } from "../lib/observability/jobs";
 import { createQueue, queueConnection } from "../lib/queue";
@@ -37,6 +38,9 @@ export async function startOutboxWorker() {
         // Phase 11: the same daily tick drops customer refresh tokens whose family expired more than a day ago.
         const sessions = await cleanupExpiredCustomerSessions();
         if (sessions) logger.info(`[customer-sessions] retention: removed ${sessions} expired token(s)`);
+        // Ad signals: the shopper's IP and user agent kept with a website order are wiped after 90 days.
+        const scrubbed = await scrubOldAttribution();
+        if (scrubbed) logger.info(`[ad-signals] retention: wiped browser details from ${scrubbed} order attribution(s)`);
       }
     },
     { connection: queueConnection, concurrency: 5 },

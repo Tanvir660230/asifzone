@@ -92,7 +92,7 @@ async function AutomaticLandingView({ product }: { product: Product }) {
 
   return (
     <LandingSelectionProvider product={product}>
-      <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} price={Number(shown.price)} />
+      <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} variantIds={product.variants.filter((v) => v.isActive !== false).map((v) => v.id)} price={Number(shown.price)} />
 
       <LandingHeader settings={settings} tel={tel} />
 
