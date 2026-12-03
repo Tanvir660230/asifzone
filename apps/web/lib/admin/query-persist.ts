@@ -53,9 +53,28 @@ export async function clearConsoleCache(): Promise<void> {
   await run("readwrite", (s) => s.clear()).catch(() => undefined);
 }
 
-/** Only finished, successful answers; never the sign-in itself (the server hands that over fresh on every page load). */
+/**
+ * Read-only views only. An edit form fills its fields once from the first answer it gets, so a kept (older) answer would
+ * put yesterday's values into a form after a reload — the product wizard's e2e caught exactly that. So nothing is kept
+ * unless it is a list, a dashboard or a report that simply re-renders when the fresh answer arrives.
+ */
+const KEEP_ROOTS = ["admin-orders", "admin-order-stats", "checkout-leads", "notifications", "dashboard-recent-orders"];
+const KEEP_PREFIX = ["analytics-"];
+const KEEP_PAIRS: Record<string, string[]> = {
+  "stock-hub": ["overview", "health", "expected", "purchases"],
+  finance: ["center", "owner-home", "profit", "statements", "business", "spending", "cash-forecast"],
+};
+
+export function keepQuery(key: readonly unknown[]): boolean {
+  const [root, second] = key;
+  if (typeof root !== "string") return false;
+  if (KEEP_ROOTS.includes(root) || KEEP_PREFIX.some((p) => root.startsWith(p))) return true;
+  return typeof second === "string" && (KEEP_PAIRS[root]?.includes(second) ?? false);
+}
+
+/** Only finished, successful answers of the read-only views above. */
 function keep(query: { queryKey: readonly unknown[]; state: { status: string } }): boolean {
-  return query.state.status === "success" && query.queryKey[0] !== "current-admin";
+  return query.state.status === "success" && keepQuery(query.queryKey);
 }
 
 /** Drops the largest answers until the whole snapshot fits — a long order list must not push out everything else. */
