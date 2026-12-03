@@ -120,7 +120,9 @@ export function unitBounds(wMm: number, hMm: number): UnitBounds {
   }
   if (isSquareSticker(wMm, hMm)) {
     // Calm body like the large design; the name, phone and COD carry the hierarchy at 1.4-2.3×.
-    return { max: Math.min(widthPx / 22, 12.5), comfortable: 8, min: MIN_UNIT_PX };
+    // comfortable 7: on a 3" square, every product named in a slightly smaller body beats a bare "6 items" count (owner:
+    // staff must read the products); the name, phone and COD stay 1.4-2.3x the body.
+    return { max: Math.min(widthPx / 22, 12.5), comfortable: 7, min: MIN_UNIT_PX };
   }
   const byWidth = layout === "stack" ? widthPx / 17 : Math.min(widthPx / 24, (hMm * PX_PER_MM) / 11);
   const max = Math.max(MIN_UNIT_PX, Math.min(byWidth, 20));
