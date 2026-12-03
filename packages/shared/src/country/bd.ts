@@ -24,11 +24,9 @@ export const BD_DEFAULT_GATEWAY_CITY = BD_DHAKA;
 
 export const PHONE_REGEX = /^01[3-9]\d{8}$/;
 
-/** Folds the ways a customer actually types a BD mobile number — spaces/dashes, a "+880"/"880"/
- * "00880" country code, or a missing leading 0 — down to the one canonical "01XXXXXXXXX" form
- * everything else (SMS sending, order-tracking lookup, courier booking) compares against. Without
- * this, e.g. "+8801999454749" gets stored verbatim and BulkSMSBD silently rejects it later. */
-export function normalizeBdPhone(raw: string): string {
+/** The pre-2026-12 fold: ASCII digits only, "00"/"880" country code dropped, trunk 0 added. Kept as the first step of
+ * normalizeBdPhone so every number it ever accepted still comes out exactly the same. */
+function foldAsciiDigits(raw: string): string {
   let digits = raw.replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
   if (digits.startsWith("880")) digits = digits.slice(3);
@@ -36,7 +34,158 @@ export function normalizeBdPhone(raw: string): string {
   return digits;
 }
 
+/** Bangla (০-৯), Arabic (٠-٩) and Persian (۰-۹) digits → 0-9. NFKC first folds full-width digits (０-９) and drops
+ * the compatibility forms phones paste in. Everything else is left as it is. */
+export function toAsciiDigits(raw: string): string {
+  return raw.normalize("NFKC").replace(/[০-৯٠-٩۰-۹]/g, (c) => {
+    const code = c.charCodeAt(0);
+    if (code >= 0x09e6 && code <= 0x09ef) return String(code - 0x09e6);
+    if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
+    return String(code - 0x06f0);
+  });
+}
+
+/** Where one field holds several numbers: commas, slashes, semicolons, bars, new lines, or the words or / ও / বা / অথবা. */
+const PHONE_SEPARATOR = /[,;\/|\n]|\s(?:or|ও|বা)\s|অথবা/i;
+
+/** Every valid BD mobile in a piece of text, in the order written, without repeats — "01712345678, 01812345678",
+ * "০১৭১২৩৪৫৬৭৮ অথবা ০১৮১২৩৪৫৬৭৮" and two numbers typed with nothing between them (22 digits) all give two. */
+export function bdPhonesIn(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  const found: string[] = [];
+  for (const chunk of toAsciiDigits(raw).split(PHONE_SEPARATOR)) {
+    const digits = chunk.replace(/\D/g, "");
+    const glued = digits.length === 22 ? [digits.slice(0, 11), digits.slice(11)] : [];
+    for (const candidate of glued.length && glued.every((d) => PHONE_REGEX.test(d)) ? glued : [chunk]) {
+      const local = foldAsciiDigits(candidate);
+      if (PHONE_REGEX.test(local) && !found.includes(local)) found.push(local);
+    }
+  }
+  return found;
+}
+
+/** Folds the ways a customer actually types a BD mobile number — spaces/dashes, a "+880"/"880"/
+ * "00880" country code, a missing leading 0, Bangla/Arabic/full-width digits, or a second number in the same
+ * field — down to the one canonical "01XXXXXXXXX" form everything else (SMS sending, order-tracking lookup,
+ * courier booking) compares against. With several numbers the first one is returned (bdPhonesIn gives all).
+ * A number the old ASCII-only fold already read comes out unchanged, so nothing stored or matched before moves.
+ * Not a valid mobile → the digits folded the same way (callers check PHONE_REGEX). */
+export function normalizeBdPhone(raw: string): string {
+  const plain = foldAsciiDigits(raw);
+  if (PHONE_REGEX.test(plain)) return plain;
+  return bdPhonesIn(raw)[0] ?? foldAsciiDigits(toAsciiDigits(raw));
+}
+
 export const BD_PHONE_INVALID_MESSAGE = "Enter a valid Bangladeshi phone number";
+
+/** Why a typed number is not a BD mobile, so the form can say what to fix instead of one message for everything. */
+export type BdPhoneProblem = "empty" | "short" | "long" | "operator" | "landline" | "foreign" | "invalid";
+
+export interface BdPhoneReading {
+  /** The first valid mobile, 01XXXXXXXXX; null when there is none. */
+  phone: string | null;
+  /** A second valid mobile in the same text (the courier's other number); null when there is none. */
+  alt: string | null;
+  /** Set only when phone is null. */
+  problem: BdPhoneProblem | null;
+  /** The number read with letters typed for digits (O/o → 0, l/I → 1). A guess: shown to be confirmed, never saved. */
+  suggestion: string | null;
+}
+
+/** Reads what a customer or staff member typed into a phone field: the number(s), or what is wrong with it. */
+export function parseBdPhone(raw: string | null | undefined): BdPhoneReading {
+  const text = (raw ?? "").trim();
+  if (!/\S/.test(text)) return { phone: null, alt: null, problem: "empty", suggestion: null };
+  const phones = bdPhonesIn(text);
+  if (phones.length) return { phone: phones[0]!, alt: phones[1] ?? null, problem: null, suggestion: null };
+
+  const ascii = toAsciiDigits(text);
+  // No look-behind: older iPhone Safari cannot parse it, and this file ships to the storefront.
+  const lettersAsDigits = ascii.replace(/[OolI]/g,(c, i: number, s: string) => {
+    const before = i === 0 ? "" : s[i - 1]!;
+    const after = s[i + 1] ?? "";
+    const touchesDigit = /\d/.test(before) || /\d/.test(after);
+    const inNumber = (before === "" || /[\d\s-]/.test(before)) && /[\d\s-]/.test(after);
+    if (!touchesDigit || !inNumber) return c;
+    return c === "O" || c === "o" ? "0" : "1";
+  });
+  const guessed = lettersAsDigits !== ascii ? bdPhonesIn(lettersAsDigits)[0] ?? null : null;
+  const reading = (problem: BdPhoneProblem): BdPhoneReading => ({ phone: null, alt: null, problem, suggestion: guessed });
+
+  const digits = ascii.replace(/\D/g, "");
+  if (!digits) return reading(guessed ? "invalid" : "empty");
+  if (/^\s*(\+|00)(?!880)/.test(ascii)) return reading("foreign");
+  const local = foldAsciiDigits(ascii);
+  if (/^01[3-9]\d{0,7}$/.test(local)) return reading("short");
+  if (/^01[3-9]\d{9,}$/.test(local)) return reading("long");
+  if (/^01[0-2]\d{8}$/.test(local)) return reading("operator");
+  if (/^0[2-9]\d{5,9}$/.test(local)) return reading("landline");
+  return reading("invalid");
+}
+
+/** What each problem tells the person typing: English on the site and admin, Bangla on the ad landing pages. */
+export const BD_PHONE_PROBLEM_MESSAGES: Record<"en" | "bn", Record<BdPhoneProblem, string>> = {
+  en: {
+    empty: "Enter your mobile number",
+    short: "This number is missing a digit — a mobile number has 11 digits",
+    long: "This number has an extra digit — a mobile number has 11 digits",
+    operator: "Mobile numbers start with 013 to 019",
+    landline: "Enter a mobile number, not a landline",
+    foreign: "Enter a Bangladeshi mobile number for delivery",
+    invalid: BD_PHONE_INVALID_MESSAGE,
+  },
+  bn: {
+    empty: "মোবাইল নম্বর লিখুন",
+    short: "নম্বরে একটি সংখ্যা কম — মোবাইল নম্বর ১১ সংখ্যার",
+    long: "নম্বরে একটি সংখ্যা বেশি — মোবাইল নম্বর ১১ সংখ্যার",
+    operator: "মোবাইল নম্বর ০১৩ থেকে ০১৯ দিয়ে শুরু হয়",
+    landline: "ল্যান্ডলাইন নয়, মোবাইল নম্বর লিখুন",
+    foreign: "ডেলিভারির জন্য বাংলাদেশের মোবাইল নম্বর লিখুন",
+    invalid: "সঠিক মোবাইল নম্বর লিখুন",
+  },
+};
+
+/** The message for a typed number, or null when it is a valid mobile. */
+export function bdPhoneProblemMessage(raw: string | null | undefined, lang: "en" | "bn" = "en"): string | null {
+  const { problem } = parseBdPhone(raw);
+  return problem ? BD_PHONE_PROBLEM_MESSAGES[lang][problem] : null;
+}
+
+/** The mobile operator a number belongs to, from its prefix — shown beside the field so a typo in the prefix is seen. */
+export function bdMobileOperator(phone: string): string | null {
+  const prefix = normalizeBdPhone(phone).slice(0, 3);
+  const operators: Record<string, string> = {
+    "013": "Grameenphone",
+    "017": "Grameenphone",
+    "014": "Banglalink",
+    "019": "Banglalink",
+    "015": "Teletalk",
+    "016": "Airtel",
+    "018": "Robi",
+  };
+  return PHONE_REGEX.test(normalizeBdPhone(phone)) ? operators[prefix] ?? null : null;
+}
+
+/** A search box entry that is a phone number (not a name or an order number): digits in any script, spaces, dashes,
+ * a leading +. Lets searches fold it with normalizeBdPhone first. */
+export function looksLikePhoneQuery(raw: string): boolean {
+  return /^[+\d\s-]{4,}$/.test(toAsciiDigits(raw.trim()));
+}
+
+/** A request body whose `phoneKey` field holds two numbers and whose `altKey` is blank: the second number moves to
+ * `altKey`. Anything else is returned as it is, for the schema to judge. Used before validating order forms so a
+ * shopper who typed "017…, 018…" keeps both numbers instead of being refused. */
+export function moveSecondPhoneToAlt<T>(body: T, phoneKey = "customerPhone", altKey = "altPhone"): T {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const record = body as Record<string, unknown>;
+  const raw = record[phoneKey];
+  if (typeof raw !== "string") return body;
+  const [first, second] = bdPhonesIn(raw);
+  if (!first || !second) return body;
+  const alt = record[altKey];
+  const altBlank = alt === undefined || alt === null || (typeof alt === "string" && !alt.trim());
+  return { ...record, [phoneKey]: first, ...(altBlank ? { [altKey]: second } : {}) } as T;
+}
 
 /** "01XXXXXXXXX" (in any accepted input form) → "8801XXXXXXXXX": international digits, no "+", no trunk 0 — the
  * form BulkSMSBD, Meta CAPI and wa.me links take. Does not validate; callers that must reject non-mobiles check

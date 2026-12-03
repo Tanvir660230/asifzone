@@ -142,7 +142,8 @@ export type FunnelEventType =
   | "SIZE_ASSIST_OPENED"
   | "SIZE_ASSIST_COMPLETED"
   | "CHECKOUT_STARTED"
-  | "SHIPPING_INFO_ADDED";
+  | "SHIPPING_INFO_ADDED"
+  | "PHONE_INVALID";
 
 /** Fire-and-forget purchase-funnel event beacon (Sections 3 &amp; 5 BI) — journey/product-interest
  * steps that leave no other trace, especially for guest shoppers whose cart never touches the

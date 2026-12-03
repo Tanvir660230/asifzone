@@ -49,6 +49,8 @@ import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { resolveImageUrl } from "@/lib/image-url";
 import { sessionSet } from "@/lib/safe-storage";
 import { useLeadCapture } from "@/hooks/use-lead-capture";
+import { usePhoneSplit } from "@/hooks/use-phone-split";
+import { PhoneReadback } from "@/components/ui/phone-readback";
 import { clearCheckoutPrefill, peekCheckoutPrefill } from "@/lib/checkout-prefill";
 import { CheckoutLines } from "@/components/storefront/checkout-lines";
 
@@ -158,6 +160,7 @@ function CheckoutForm() {
     handleSubmit,
     reset,
     setValue,
+    getValues,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormValues>({
@@ -184,6 +187,13 @@ function CheckoutForm() {
   const epsPaymentEnabled = (settingsData?.settings.epsPaymentEnabled ?? false) && (settingsData?.settings.onlineGateways?.EPS_PG ?? true);
   const anyPaymentMethodEnabled = codEnabled || onlinePaymentEnabled || epsPaymentEnabled;
   const paymentMethod = watch("paymentMethod");
+  const customerPhoneValue = watch("customerPhone");
+  const phoneSplit = usePhoneSplit({
+    getAlt: () => getValues("altPhone"),
+    setPhone: (v) => setValue("customerPhone", v, { shouldValidate: true }),
+    setAlt: (v) => setValue("altPhone", v, { shouldValidate: true }),
+  });
+  const customerPhoneField = register("customerPhone", { onBlur: (e) => phoneSplit.onPhoneBlur(e.target.value) });
 
   // If the shopper had already picked a method and it gets turned off underneath them, fall back to
   // whichever method is still enabled. Doesn't fire for the initial unselected state — the shopper
@@ -655,8 +665,14 @@ function CheckoutForm() {
                   inputMode="tel"
                   autoComplete="tel"
                   aria-invalid={!!errors.customerPhone}
-                  aria-describedby={errors.customerPhone ? "customerPhone-error" : "customerPhone-hint"}
-                  {...register("customerPhone")}
+                  aria-describedby={errors.customerPhone ? "customerPhone-error customerPhone-readback" : "customerPhone-hint customerPhone-readback"}
+                  {...customerPhoneField}
+                />
+                <PhoneReadback
+                  id="customerPhone-readback"
+                  value={customerPhoneValue}
+                  movedSecond={phoneSplit.movedSecond}
+                  onUseSuggestion={(v) => setValue("customerPhone", v, { shouldValidate: true })}
                 />
                 {errors.customerPhone ? (
                   <p id="customerPhone-error" className="mt-1 text-xs text-danger-600">
@@ -667,7 +683,7 @@ function CheckoutForm() {
                     We&apos;ll call this number to confirm your order. If checkout doesn&apos;t finish, we keep it for a few days to help.
                   </p>
                 )}
-                <AltPhoneField id="altPhone" lang="en" className="mt-2" error={errors.altPhone?.message} inputProps={register("altPhone")} />
+                <AltPhoneField id="altPhone" lang="en" className="mt-2" error={errors.altPhone?.message} inputProps={register("altPhone")} forceOpen={phoneSplit.movedSecond} />
               </div>
               <div className="sm:col-span-2">
                 <Label htmlFor="customerEmail">Email (optional)</Label>

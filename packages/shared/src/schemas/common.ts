@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BD_PHONE_INVALID_MESSAGE, normalizeBdPhone, PHONE_REGEX } from "../country/bd";
+import { BD_PHONE_PROBLEM_MESSAGES, normalizeBdPhone, parseBdPhone, PHONE_REGEX } from "../country/bd";
 import { MEDIA_MOUNT } from "../media";
 
 export const slugSchema = z
@@ -67,23 +67,28 @@ export function nullableDate() {
   return z.preprocess(blankToNull, z.coerce.date().nullable().optional());
 }
 
-export function bdPhoneSchema(message = BD_PHONE_INVALID_MESSAGE) {
-  return z.preprocess(
-    (v) => (typeof v === "string" ? normalizeBdPhone(v) : v),
-    z.string().regex(PHONE_REGEX, message),
-  );
+/** A BD mobile typed any way (country code, spaces, Bangla digits, a second number after it) → "01XXXXXXXXX".
+ * A number that is not one is refused with what is wrong with it ("missing a digit", "starts with 013 to 019", …),
+ * in `lang`; a fixed `message` replaces those. The rule itself is packages/shared/src/country/bd.ts. */
+export function bdPhoneSchema(message?: string, lang: "en" | "bn" = "en") {
+  const texts = BD_PHONE_PROBLEM_MESSAGES[lang];
+  return z
+    .string({ required_error: message ?? texts.empty, invalid_type_error: message ?? texts.invalid })
+    .transform((raw, ctx) => {
+      const local = normalizeBdPhone(raw);
+      if (PHONE_REGEX.test(local)) return local;
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: message ?? texts[parseBdPhone(raw).problem ?? "invalid"] });
+      return z.NEVER;
+    });
 }
 
-/** Same as bdPhoneSchema, but blank/omitted stays null instead of failing validation — for
- * optional profile fields like the customer's own account phone. */
-export function nullableBdPhone() {
-  return z.preprocess(
-    (v) => {
-      const cleaned = blankToNull(v);
-      return typeof cleaned === "string" ? normalizeBdPhone(cleaned) : cleaned;
-    },
-    z.string().regex(PHONE_REGEX, BD_PHONE_INVALID_MESSAGE).nullable().optional(),
-  );
+/** Same as bdPhoneSchema, but blank/omitted (or only spaces) stays null instead of failing validation — for
+ * optional fields like the customer's own account phone or the courier's second number. */
+export function nullableBdPhone(message?: string, lang: "en" | "bn" = "en") {
+  return z.preprocess((v) => {
+    const cleaned = blankToNull(v);
+    return typeof cleaned === "string" && !cleaned.trim() ? null : cleaned;
+  }, bdPhoneSchema(message, lang).nullable().optional());
 }
 
 /** Catches well-formed-but-not-real numbers — the kind typed to get through a required field

@@ -50,7 +50,7 @@ export const trackFunnelEventSchema = z.object({
   sessionId: z.string().min(1).max(64),
   visitorId: z.string().min(1).max(64).optional(),
   // The landing page order form's stages (2026-11-24) show where ad visitors stop.
-  type: z.enum(["VARIANT_SELECTED", "ADD_TO_CART", "SIZE_ASSIST_OPENED", "SIZE_ASSIST_COMPLETED", "CHECKOUT_STARTED", "SHIPPING_INFO_ADDED"]),
+  type: z.enum(["VARIANT_SELECTED", "ADD_TO_CART", "SIZE_ASSIST_OPENED", "SIZE_ASSIST_COMPLETED", "CHECKOUT_STARTED", "SHIPPING_INFO_ADDED", "PHONE_INVALID"]),
   productId: nullableString(64),
   variantId: nullableString(64),
   path: nullableString(500),
