@@ -361,6 +361,33 @@ export async function scoreNewLeads(limit = 5, spacingMs = 3000, now: Date = new
   return done;
 }
 
+/** The bell: once per lead, when it is ready to call (15 quiet minutes, inside calling hours, nobody ordered from that
+ * phone since). One notification per run, naming who to call — never at night. Returns how many leads it named. */
+export async function notifyDueLeads(now: Date = new Date()): Promise<number> {
+  const timeZone = await getTimezone();
+  if (nextCallingMoment(now, timeZone).getTime() !== now.getTime()) return 0;
+  const due = (await listCheckoutLeads("open", now)).filter((l) => new Date(l.nextCallAt).getTime() <= now.getTime());
+  if (!due.length) return 0;
+  const told = new Set(
+    (await prisma.checkoutLead.findMany({ where: { id: { in: due.map((l) => l.id) }, dueNotifiedAt: { not: null } }, select: { id: true } })).map((r) => r.id),
+  );
+  const fresh = due.filter((l) => !told.has(l.id));
+  if (!fresh.length) return 0;
+  const names = fresh.slice(0, 3).map((l) => l.name || l.phone).join(", ") + (fresh.length > 3 ? ` and ${fresh.length - 3} more` : "");
+  await prisma.$transaction([
+    prisma.notification.create({
+      data: {
+        type: "order.incomplete_due",
+        title: fresh.length === 1 ? "1 incomplete order to call" : `${fresh.length} incomplete orders to call`,
+        body: names,
+        link: "/admin/orders/incomplete",
+      },
+    }),
+    prisma.checkoutLead.updateMany({ where: { id: { in: fresh.map((l) => l.id) } }, data: { dueNotifiedAt: now } }),
+  ]);
+  return fresh.length;
+}
+
 /** A call, a WhatsApp message or a decision on an open lead. */
 export async function recordCheckoutLeadAction(id: string, input: RecordCheckoutLeadActionInput, adminId: string): Promise<CheckoutLeadDto> {
   const now = new Date();
@@ -455,10 +482,23 @@ export async function checkoutLeadSummary(days = 30, now: Date = new Date()): Pr
   const since = new Date(now.getTime() - days * DAY);
   const rows = await prisma.checkoutLead.findMany({
     where: { createdAt: { gte: since } },
-    select: { status: true, outcome: true, reason: true, orderId: true },
+    select: { status: true, outcome: true, reason: true, orderId: true, source: true, landingSlug: true },
   });
   const orderIds = rows.map((r) => r.orderId).filter((id): id is string => Boolean(id));
-  const orders = orderIds.length ? await prisma.order.findMany({ where: { id: { in: orderIds } }, select: { total: true } }) : [];
+  const orders = orderIds.length ? await prisma.order.findMany({ where: { id: { in: orderIds } }, select: { id: true, total: true } }) : [];
+  const totalOf = new Map(orders.map((o) => [o.id, Number(o.total)]));
+  const sources = new Map<string, CheckoutLeadSummary["bySource"][number]>();
+  for (const r of rows) {
+    const slug = r.source === "LANDING" ? r.landingSlug : null;
+    const key = `${r.source}:${slug ?? ""}`;
+    const s = sources.get(key) ?? { source: r.source as CheckoutLeadSource, landingSlug: slug, captured: 0, ordered: 0, orderedValue: 0 };
+    s.captured++;
+    if (r.outcome === "ORDERED_ONLINE" || r.outcome === "ORDERED_BY_STAFF") {
+      s.ordered++;
+      s.orderedValue += r.orderId ? totalOf.get(r.orderId) ?? 0 : 0;
+    }
+    sources.set(key, s);
+  }
   const reasons = new Map<CheckoutLeadReason, number>();
   for (const r of rows) if (r.reason) reasons.set(r.reason as CheckoutLeadReason, (reasons.get(r.reason as CheckoutLeadReason) ?? 0) + 1);
   const count = (o: CheckoutLeadOutcome) => rows.filter((r) => r.outcome === o).length;
@@ -472,6 +512,7 @@ export async function checkoutLeadSummary(days = 30, now: Date = new Date()): Pr
     unreached: count("NO_ANSWER_LIMIT") + count("EXPIRED"),
     open: rows.filter((r) => r.status === "OPEN").length,
     reasons: [...reasons.entries()].map(([reason, n]) => ({ reason, count: n })).sort((a, b) => b.count - a.count),
+    bySource: [...sources.values()].sort((a, b) => b.captured - a.captured),
   };
 }
 

@@ -22,6 +22,7 @@ import {
   checkoutLeadSummary,
   getCheckoutLead,
   listCheckoutLeads,
+  notifyDueLeads,
   recordCheckoutLeadAction,
   resumeCheckoutLead,
   scoreNewLeads,
@@ -231,6 +232,34 @@ describe("delivery check (owner 2026-12-03: the call list must show the courier 
     const dto = await getCheckoutLead((await leadOf(p)).id);
     expect(dto.earlierOrders).toBe(1);
     expect(dto.history).toEqual({ delivered: 0, returned: 0, cancelled: 0, open: 1 });
+  });
+
+  it("the bell names leads ready to call once, never at night", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, name: "Bell Test", items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
+    await age(p, 40);
+    const noonDhaka = new Date(); // run "now" inside calling hours: 12:00 Dhaka today
+    noonDhaka.setUTCHours(6, 0, 0, 0);
+    await prisma.checkoutLead.updateMany({ where: { phone: p }, data: { lastActivityAt: new Date(noonDhaka.getTime() - 40 * MIN), createdAt: new Date(noonDhaka.getTime() - 40 * MIN), nextCallAt: new Date(noonDhaka.getTime() - 40 * MIN) } });
+    const night = new Date(noonDhaka.getTime() + 11 * 60 * MIN); // 23:00 Dhaka
+    expect(await notifyDueLeads(night)).toBe(0);
+    expect(await notifyDueLeads(noonDhaka)).toBeGreaterThanOrEqual(1);
+    expect((await leadOf(p)).dueNotifiedAt).not.toBeNull();
+    const n = await prisma.notification.findFirst({ where: { type: "order.incomplete_due" }, orderBy: { createdAt: "desc" } });
+    expect(n?.link).toBe("/admin/orders/incomplete");
+    const again = await notifyDueLeads(new Date(noonDhaka.getTime() + 10 * MIN));
+    const stillOurs = await prisma.notification.count({ where: { type: "order.incomplete_due", body: { contains: "Bell Test" }, createdAt: { gt: n!.createdAt } } });
+    expect(stillOurs).toBe(0);
+    expect(again).toBeGreaterThanOrEqual(0);
+  });
+
+  it("the summary splits leads by checkout and landing page", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "LANDING", landingSlug: "summary-src-test" });
+    const row = (await checkoutLeadSummary(30)).bySource.find((s) => s.landingSlug === "summary-src-test");
+    expect(row).toMatchObject({ source: "LANDING", captured: 1, ordered: 0 });
   });
 
   it("risk levels", () => {

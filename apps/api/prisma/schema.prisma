@@ -1586,6 +1586,8 @@ model CheckoutLead {
   deliveryVolumeRange      String?
   deliveryFraudReports     Int?
   deliveryScoreCheckedAt   DateTime?
+  /// When staff were told (bell) that this lead is ready to call — once per lead.
+  dueNotifiedAt            DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 

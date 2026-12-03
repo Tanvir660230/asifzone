@@ -17,6 +17,7 @@ import {
   type RecordCheckoutLeadActionInput,
 } from "@clothing-brand/shared";
 import { SearchInput } from "@/components/ui/search-input";
+import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -102,6 +103,39 @@ export default function IncompleteOrdersPage() {
           ))}
         </dl>
         <p className="mt-2 text-xs text-fg-muted">Last 30 days. “Ordered after all” counts orders placed online or entered here.</p>
+        {summary.data.bySource.length > 0 && (
+          <details className="group mt-3 rounded-xl border border-line-subtle bg-surface">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 text-sm font-medium text-fg">
+              Where they came from
+              <span className="text-xs font-normal text-fg-muted group-open:hidden">Checkout and each landing page</span>
+            </summary>
+            <div className="overflow-x-auto px-3.5 pb-3">
+              <Table className="min-w-[420px] tabular-nums">
+                <TableHead>
+                  <tr>
+                    <TableHeaderCell>Source</TableHeaderCell>
+                    <TableHeaderCell align="right">Left</TableHeaderCell>
+                    <TableHeaderCell align="right">Ordered after all</TableHeaderCell>
+                    <TableHeaderCell align="right">Brought in</TableHeaderCell>
+                  </tr>
+                </TableHead>
+                <tbody>
+                  {summary.data.bySource.map((s) => (
+                    <TableRow key={`${s.source}:${s.landingSlug ?? ""}`}>
+                      <TableCell>{s.source === "LANDING" ? `Landing page · ${s.landingSlug ?? "unnamed"}` : "Checkout"}</TableCell>
+                      <TableCell align="right">{formatCount(s.captured)}</TableCell>
+                      <TableCell align="right">
+                        {formatCount(s.ordered)}
+                        <span className="ml-1 text-xs text-fg-muted">({s.captured ? Math.round((s.ordered / s.captured) * 100) : 0}%)</span>
+                      </TableCell>
+                      <TableCell align="right">{formatPrice(s.orderedValue)}</TableCell>
+                    </TableRow>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </details>
+        )}
         </div>
       )}
 

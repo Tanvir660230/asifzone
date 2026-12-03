@@ -1,7 +1,7 @@
 import { createObservedWorker } from "../lib/observability/jobs";
 import { createQueue, queueConnection } from "../lib/queue";
 import { logger } from "../lib/observability/logger";
-import { scoreNewLeads, sweepCheckoutLeads } from "../modules/checkout-leads/checkout-lead.service";
+import { notifyDueLeads, scoreNewLeads, sweepCheckoutLeads } from "../modules/checkout-leads/checkout-lead.service";
 import { storeContext } from "../domain/metrics/store-time";
 import { DAILY_SCHEDULES, repeatFor } from "./daily-schedules";
 
@@ -14,9 +14,11 @@ export async function startCheckoutLeadSweepCron() {
   createObservedWorker(
     QUEUE_NAME,
     async (job) => {
-      // Every 10 minutes: the courier score of new leads, so the call list shows the risk before anyone dials.
+      // Every 10 minutes: the courier score of new leads (so the call list shows the risk before anyone dials), then the
+      // bell for leads that just became ready to call.
       if (job.name === "score") {
         await scoreNewLeads();
+        await notifyDueLeads();
         return;
       }
       const { expired, deleted } = await sweepCheckoutLeads();

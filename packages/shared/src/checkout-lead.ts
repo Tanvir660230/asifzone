@@ -162,6 +162,8 @@ export interface CheckoutLeadSummary {
   unreached: number;
   open: number;
   reasons: Array<{ reason: CheckoutLeadReason; count: number }>;
+  /** Where the leads came from — checkout, or each landing page — and how many of them ordered after all. */
+  bySource: Array<{ source: CheckoutLeadSource; landingSlug: string | null; captured: number; ordered: number; orderedValue: number }>;
 }
 
 /** The next moment inside calling hours at or after `at` (store time). Pure, for the server and tests. */
