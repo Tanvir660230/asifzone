@@ -23,7 +23,8 @@ function event(e: Partial<CustomerTimelineEvent> & Pick<CustomerTimelineEvent, "
   return { orderId: null, orderNumber: null, code: null, amount: null, text: null, by: null, direction: null, durationSec: null, ...e };
 }
 
-export async function customerTimeline(raw: string, limit = 80): Promise<CustomerTimeline> {
+/** `readChats`: the reader may read the inbox (content.manage); otherwise chat lines say only that a message came or went. */
+export async function customerTimeline(raw: string, limit = 80, readChats = false): Promise<CustomerTimeline> {
   const phone = dialableNumber(raw);
   if (!phone) throw AppError.badRequest("Not a phone number");
   const take = Math.min(Math.max(1, Math.floor(limit) || 80), MAX_LIMIT);
@@ -112,7 +113,7 @@ export async function customerTimeline(raw: string, limit = 80): Promise<Custome
       event({ id: `l:${l.id}`, kind: "LEAD", at: l.createdAt.toISOString(), ...withOrder(l.orderId), code: l.outcome ?? l.status, amount: Number(l.value), text: cut(l.note) }),
     ),
     ...messages.map((m) =>
-      event({ id: `m:${m.id}`, kind: "CHAT", at: m.createdAt.toISOString(), code: m.channel, direction: m.direction, text: cut(m.body), by: m.admin?.name ?? null }),
+      event({ id: `m:${m.id}`, kind: "CHAT", at: m.createdAt.toISOString(), code: m.channel, direction: m.direction, text: readChats ? cut(m.body) : null, by: m.admin?.name ?? null }),
     ),
   ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 

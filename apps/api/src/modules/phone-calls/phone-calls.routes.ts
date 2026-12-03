@@ -3,6 +3,7 @@ import { finishPhoneCallSchema, phoneCallNoteSchema, startPhoneCallSchema } from
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
+import { can } from "../../domain/auth/authorization";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
 import { callerCard } from "./caller-card.service";
@@ -46,7 +47,8 @@ phoneCallsRouter.get(
   "/timeline", requireAdmin, requirePermission("orders.read"),
   asyncHandler(async (req, res) => {
     const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : undefined;
-    res.json(await customerTimeline(typeof req.query.phone === "string" ? req.query.phone : "", limit));
+    // Chat text only for staff who may read the inbox.
+    res.json(await customerTimeline(typeof req.query.phone === "string" ? req.query.phone : "", limit, can(req.admin, "content.manage")));
   }),
 );
 

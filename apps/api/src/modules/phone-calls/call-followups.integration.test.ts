@@ -56,17 +56,17 @@ describe("call note", () => {
     const owner = await asOwner();
     const started = await owner.post("/api/phone-calls").send({ direction: "OUT", phone: RANG });
     const id = started.body.id as string;
-    expect((await owner.put(`/api/phone-calls/${id}/note`).send({ note: "  Wants size L, will pay on delivery " })).status).toBe(200);
+    expect((await owner.put(`/api/phone-calls/${id}/note`, { note: "  Wants size L, will pay on delivery " })).status).toBe(200);
     expect((await prisma.phoneCall.findUnique({ where: { id } }))?.note).toBe("Wants size L, will pay on delivery");
     const history = await owner.get(`/api/phone-calls/timeline?phone=${RANG}`);
     expect(history.body.events.find((e: { id: string }) => e.id === `c:${id}`)).toMatchObject({ text: "Wants size L, will pay on delivery" });
-    await owner.put(`/api/phone-calls/${id}/note`).send({ note: "" });
+    await owner.put(`/api/phone-calls/${id}/note`, { note: "" });
     expect((await prisma.phoneCall.findUnique({ where: { id } }))?.note).toBeNull();
   });
 
   it("nobody else can write on someone's call", async () => {
     const theirs = await prisma.phoneCall.create({ data: { direction: "OUT", phone: RANG, adminId: otherAdminId } });
-    const res = await (await asOwner()).put(`/api/phone-calls/${theirs.id}/note`).send({ note: "x" });
+    const res = await (await asOwner()).put(`/api/phone-calls/${theirs.id}/note`, { note: "x" });
     expect(res.status).toBe(403);
   });
 });

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../config/prisma";
 import { asOwner, cleanupFixtures, createStockedProduct, placeOrder } from "../../test-fixtures";
+import { customerTimeline } from "./customer-timeline.service";
 
 // A number's history (2026-12-03 plan, PR 3): GET /api/phone-calls/timeline merges orders, status changes,
 // confirmation calls, softphone calls, problems, checkouts and chats into one newest-first list.
@@ -9,6 +10,7 @@ const tail = String(Date.now()).slice(-8);
 const PHONE = `017${tail}`;
 let orderId = "";
 let leadId = "";
+let conversationId = "";
 
 beforeAll(async () => {
   const { variants } = await createStockedProduct({ stocks: [5] });
@@ -22,11 +24,16 @@ beforeAll(async () => {
     data: { phone: `+88${PHONE}`, items: [], value: 1500, source: "CHECKOUT", nextCallAt: t(10), createdAt: t(4) },
   });
   leadId = lead.id;
+  const convo = await prisma.conversation.create({
+    data: { channel: "WHATSAPP", subject: "Chat", contactName: "Timeline Rahim", phone: PHONE, messages: { create: { direction: "IN", channel: "WHATSAPP", body: "where is my parcel", createdAt: t(-5) } } },
+  });
+  conversationId = convo.id;
 });
 
 afterAll(async () => {
   await prisma.phoneCall.deleteMany({ where: { phone: PHONE } });
   await prisma.checkoutLead.deleteMany({ where: { id: leadId } });
+  await prisma.conversation.deleteMany({ where: { id: conversationId } });
   await cleanupFixtures();
   await prisma.$disconnect();
 });
@@ -37,12 +44,20 @@ describe("customer timeline", () => {
     expect(res.status).toBe(200);
     expect(res.body.phone).toBe(PHONE);
     const kinds = res.body.events.map((e: { kind: string }) => e.kind);
-    expect(kinds).toEqual(["LEAD", "CALL", "STATUS", "CONFIRM", "ORDER"]);
+    expect(kinds).toEqual(["LEAD", "CALL", "STATUS", "CONFIRM", "ORDER", "CHAT"]);
     expect(res.body.events[1]).toMatchObject({ kind: "CALL", code: "ANSWERED", direction: "OUT", durationSec: 64, orderId });
     expect(res.body.events[2]).toMatchObject({ kind: "STATUS", code: "CONFIRMED", text: "confirmed on call" });
     expect(res.body.events[3]).toMatchObject({ kind: "CONFIRM", code: "NO_ANSWER", orderNumber: expect.any(String) });
     expect(res.body.events[0]).toMatchObject({ kind: "LEAD", amount: 1500 });
     expect(res.body.more).toBe(false);
+  });
+
+  it("shows chat text only to staff who may read the inbox", async () => {
+    const owner = await asOwner();
+    const chat = (await owner.get(`/api/phone-calls/timeline?phone=${PHONE}`)).body.events.find((e: { kind: string }) => e.kind === "CHAT");
+    expect(chat).toMatchObject({ code: "WHATSAPP", direction: "IN", text: "where is my parcel" });
+    const hidden = (await customerTimeline(PHONE, 80, false)).events.find((e) => e.kind === "CHAT");
+    expect(hidden).toMatchObject({ code: "WHATSAPP", text: null });
   });
 
   it("cuts to the limit and says there is more", async () => {
