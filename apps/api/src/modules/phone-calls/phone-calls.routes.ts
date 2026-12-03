@@ -6,6 +6,7 @@ import { validate } from "../../middlewares/validate";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
 import { callerCard } from "./caller-card.service";
+import { customerTimeline } from "./customer-timeline.service";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -36,6 +37,15 @@ phoneCallsRouter.get(
   "/lookup", requireAdmin, requirePermission("orders.read"),
   asyncHandler(async (req, res) => {
     res.json(await callerCard(typeof req.query.phone === "string" ? req.query.phone : ""));
+  }),
+);
+
+// A number's whole history (orders, calls, confirmations, credit, problems, returns, checkouts, chats), newest first.
+phoneCallsRouter.get(
+  "/timeline", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : undefined;
+    res.json(await customerTimeline(typeof req.query.phone === "string" ? req.query.phone : "", limit));
   }),
 );
 

@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatPriceWhole, timeAgo } from "@/lib/format";
 import { TAG_META } from "@/lib/customer-tags";
 import { cn } from "@/lib/utils";
+import { CustomerHistoryButton } from "./customer-timeline";
 
 const CONTACT_LABEL = {
   STAFF: "Staff",
@@ -401,14 +402,25 @@ export function CallerCardPanel({
           </p>
         )}
 
-        {card.customerId && (
-          <Link
-            href={`/admin/customers/${card.customerId}`}
-            className="inline-block text-xs font-medium text-accent underline-offset-2 hover:underline"
-          >
-            Customer profile
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {(card.orderCount > 0 ||
+            card.lastCall ||
+            card.conversation ||
+            card.lead) && (
+            <CustomerHistoryButton
+              phone={card.phone}
+              name={card.customerName}
+            />
+          )}
+          {card.customerId && (
+            <Link
+              href={`/admin/customers/${card.customerId}`}
+              className="inline-block text-xs font-medium text-accent underline-offset-2 hover:underline"
+            >
+              Customer profile
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );

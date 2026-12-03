@@ -170,3 +170,38 @@ export interface PhoneCallsLive {
   today: { calls: number; answered: number; talkSec: number };
   byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number }>;
 }
+
+/**
+ * One line of a customer's history by phone number (GET /api/phone-calls/timeline): orders, status changes,
+ * confirmation calls, softphone calls, store credit, reported problems, returns and exchanges, unfinished checkouts
+ * and chat messages — newest first. Shown on the caller card, the order page and the customer page.
+ */
+export const CUSTOMER_TIMELINE_KINDS = ["ORDER", "STATUS", "CONFIRM", "CALL", "CREDIT", "ISSUE", "RETURN", "LEAD", "CHAT"] as const;
+export type CustomerTimelineKind = (typeof CUSTOMER_TIMELINE_KINDS)[number];
+
+export interface CustomerTimelineEvent {
+  id: string;
+  kind: CustomerTimelineKind;
+  at: string;
+  orderId: string | null;
+  orderNumber: string | null;
+  /** The event's own word: an order status, a call result, a confirmation outcome, a credit type, an issue kind,
+   * RETURN / EXCHANGE, a lead status, a chat channel. */
+  code: string | null;
+  /** Money moved or at stake (order total, credit, lead value). Credit is signed: + added, − used. */
+  amount: number | null;
+  /** Free text: a note, a reason, a message (cut to 160 characters). */
+  text: string | null;
+  /** Staff who did it, when known. */
+  by: string | null;
+  /** IN / OUT for calls and chat. */
+  direction: "IN" | "OUT" | null;
+  durationSec: number | null;
+}
+
+export interface CustomerTimeline {
+  phone: string;
+  events: CustomerTimelineEvent[];
+  /** More history exists than was returned. */
+  more: boolean;
+}
