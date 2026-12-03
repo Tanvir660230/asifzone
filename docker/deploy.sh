@@ -67,6 +67,17 @@ do_migrate()       { $COMPOSE run --rm api npx prisma migrate deploy; }
 do_switch()        { $COMPOSE up -d api web; }
 do_ready_probe()   { $COMPOSE exec -T api node -e "fetch('http://localhost:4000/health/ready').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"; }
 do_restart_proxy() { $COMPOSE restart nginx; }
+# Housekeeping after a good deploy (never fails it): on 2026-12-03 279 backups (5.8 GB) and unused images (4.5 GB) had
+# piled up. Keeps the newest KEEP_BACKUPS backups in this deploy's backup folder (every store on the server shares it)
+# and images used in the last week (a rollback window); running images are never removed.
+do_housekeeping() {
+  local dir keep="${KEEP_BACKUPS:-30}"
+  dir="$(dirname "$BACKUP_FILE")"
+  ls -1t "$dir"/predeploy-*.sql.gz 2>/dev/null | tail -n +"$((keep + 1))" | while IFS= read -r old; do
+    [ "$old" = "$BACKUP_FILE" ] || rm -f -- "$old"
+  done || true
+  docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+}
 
 if [ -n "${DEPLOY_HOOKS:-}" ]; then
   # shellcheck disable=SC1090
@@ -115,13 +126,6 @@ done
 echo "7/7 restart proxy"
 do_restart_proxy || fail "nginx restart failed"
 
-# Housekeeping (never fails the deploy): every deploy leaves a database backup and new images; on 2026-12-03 279
-# backups (5.8 GB) and unused images (4.5 GB) had piled up. Keep the newest KEEP_BACKUPS backups in this folder (every
-# store on the server shares it) and images used in the last week (a rollback window); running images are never removed.
-KEEP_BACKUPS="${KEEP_BACKUPS:-30}"
-ls -1t "$BACKUP_DIR"/predeploy-*.sql.gz 2>/dev/null | tail -n +"$((KEEP_BACKUPS + 1))" | while IFS= read -r old; do
-  [ "$old" = "$BACKUP_FILE" ] || rm -f -- "$old"
-done || true
-docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+do_housekeeping || true
 
 echo "DEPLOY OK ($SHA) — backup kept at $BACKUP_FILE"
