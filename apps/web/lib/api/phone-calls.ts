@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallerCard, CustomerTimeline, FinishPhoneCallInput, PhoneCallEntry, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -25,6 +25,14 @@ export function lookupCaller(phone: string) {
 
 export function getCustomerTimeline(phone: string, limit = 20) {
   return apiFetch<CustomerTimeline>(`/api/phone-calls/timeline?phone=${encodeURIComponent(phone)}&limit=${limit}`);
+}
+
+export function getMissedCalls() {
+  return apiFetch<{ items: MissedCallEntry[] }>("/api/phone-calls/missed");
+}
+
+export function setCallNote(id: string, note: string) {
+  return apiFetch<{ ok: true }>(`/api/phone-calls/${id}/note`, { method: "PUT", body: { note } });
 }
 
 export function getCallStats(from: string, to: string) {

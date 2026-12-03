@@ -27,7 +27,7 @@ export function CallsLiveStrip() {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [anyone]);
-  if (!data || (data.today.calls === 0 && !anyone)) return null;
+  if (!data || (data.today.calls === 0 && !anyone && !data.missedOpen)) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" data-testid="calls-live">
@@ -44,6 +44,12 @@ export function CallsLiveStrip() {
           <dt className="text-fg-muted">Talk</dt>
           <dd className="font-semibold tabular-nums text-fg">{talk(data.today.talkSec)}</dd>
         </div>
+        {data.missedOpen > 0 && (
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-fg-muted">To call back</dt>
+            <dd className="font-semibold tabular-nums text-warning-700">{data.missedOpen}</dd>
+          </div>
+        )}
       </dl>
       {anyone && (
         <ul className="flex flex-wrap gap-1.5" aria-label="On a call now">

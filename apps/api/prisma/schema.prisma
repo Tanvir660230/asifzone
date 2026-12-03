@@ -1720,6 +1720,8 @@ model PhoneCall {
   /// When the "we called you" SMS went out after this unanswered call (Settings › Integrations › IP Call BD); one per
   /// order per store day.
   smsSentAt   DateTime?
+  /// What was said, in a line or two, written by the person on the call (shown in the customer's history).
+  note        String?   @db.VarChar(500)
 
   @@index([orderId, startedAt])
   @@index([adminId, startedAt])

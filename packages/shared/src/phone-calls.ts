@@ -39,6 +39,22 @@ export const finishPhoneCallSchema = z.object({
 });
 export type FinishPhoneCallInput = z.infer<typeof finishPhoneCallSchema>;
 
+/** A line about what was said, by the person who made or took the call. Empty clears it. */
+export const phoneCallNoteSchema = z.object({ note: z.string().trim().max(500) });
+export type PhoneCallNoteInput = z.infer<typeof phoneCallNoteSchema>;
+
+/** A number that rang, nobody answered, and nobody has called back or reached since (GET /api/phone-calls/missed). */
+export interface MissedCallEntry {
+  phone: string;
+  /** The latest unanswered ring and how many rings since the last contact. */
+  lastRangAt: string;
+  rings: number;
+  customerName: string | null;
+  orderId: string | null;
+  orderNumber: string | null;
+  orderStatus: string | null;
+}
+
 
 export interface PhoneCallEntry {
   id: string;
@@ -49,6 +65,7 @@ export interface PhoneCallEntry {
   result: PhoneCallResult;
   startedAt: string;
   durationSec: number | null;
+  note: string | null;
 }
 
 /** Who is calling: the customer behind a number (incoming caller ID). */
@@ -169,6 +186,8 @@ export interface PhoneCallsLive {
   onCall: Array<{ adminId: string | null; name: string; phone: string; customerName: string | null; since: string }>;
   today: { calls: number; answered: number; talkSec: number };
   byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number }>;
+  /** Numbers that rang unanswered in the last 3 days and are not yet called back. */
+  missedOpen: number;
 }
 
 /**

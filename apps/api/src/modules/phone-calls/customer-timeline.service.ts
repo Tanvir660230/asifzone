@@ -57,7 +57,7 @@ export async function customerTimeline(raw: string, limit = 80): Promise<Custome
       where: { phone: byPhone },
       orderBy: { startedAt: "desc" },
       take: PER_SOURCE,
-      select: { id: true, orderId: true, direction: true, result: true, startedAt: true, durationSec: true, admin: { select: { name: true } } },
+      select: { id: true, orderId: true, direction: true, result: true, startedAt: true, durationSec: true, note: true, admin: { select: { name: true } } },
     }),
     customerIds.length
       ? prisma.customerCreditEntry.findMany({
@@ -98,7 +98,7 @@ export async function customerTimeline(raw: string, limit = 80): Promise<Custome
     ...calls.map((c) =>
       event({
         id: `c:${c.id}`, kind: "CALL", at: c.startedAt.toISOString(), ...withOrder(c.orderId), code: c.result,
-        direction: c.direction === "IN" ? "IN" : "OUT", durationSec: c.durationSec, by: c.admin?.name ?? null,
+        direction: c.direction === "IN" ? "IN" : "OUT", durationSec: c.durationSec, text: cut(c.note), by: c.admin?.name ?? null,
       }),
     ),
     ...credit.map((e) =>

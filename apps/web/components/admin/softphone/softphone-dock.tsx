@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { CallState } from "./softphone-provider";
 import { CallScript } from "./call-script";
 import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
+import { CallNoteField } from "./call-note-field";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
@@ -185,6 +186,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           </a>
         </div>
       )}
+
+      {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
 
       {call.phase === "incoming" && (
         <div className="mt-4 grid grid-cols-2 gap-2">

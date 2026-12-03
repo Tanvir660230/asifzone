@@ -25,6 +25,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import { formatCount, formatStoreTime } from "@/lib/format";
 import { StartCallingButton } from "@/components/admin/softphone/start-calling-button";
 import { CallsLiveStrip } from "@/components/admin/softphone/calls-live-strip";
+import { MissedCallsCard } from "@/components/admin/softphone/missed-calls-card";
 import { rememberOrdersListUrl } from "@/lib/admin/orders-return";
 
 /** The Orders workspace: a live summary line, a filterable list (status tabs, work-queue views), bulk actions and the order
@@ -258,6 +259,8 @@ export default function OrdersPage() {
           </div>
         </div>
       )}
+
+      {state.queue === "callNow" && perms.manage && <MissedCallsCard />}
 
       {/* To pack: the packing table scans each label as it goes on, and that order becomes Packed. */}
       {state.queue === "toPack" && perms.manage && <PackScanBar />}

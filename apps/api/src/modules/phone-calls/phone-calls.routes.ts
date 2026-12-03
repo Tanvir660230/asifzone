@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { finishPhoneCallSchema, startPhoneCallSchema } from "@clothing-brand/shared";
+import { finishPhoneCallSchema, phoneCallNoteSchema, startPhoneCallSchema } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
@@ -7,6 +7,7 @@ import { requireAdmin, requirePermission } from "../../middlewares/require-admin
 import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
 import { callerCard } from "./caller-card.service";
 import { customerTimeline } from "./customer-timeline.service";
+import { missedCallsToReturn, setPhoneCallNote } from "./call-followups.service";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -49,6 +50,14 @@ phoneCallsRouter.get(
   }),
 );
 
+// Numbers that rang unanswered and nobody has called back yet: the call-back list.
+phoneCallsRouter.get(
+  "/missed", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.json({ items: await missedCallsToReturn() });
+  }),
+);
+
 // Call now live strip: who is on a call and today's totals (staff see their team's pace).
 phoneCallsRouter.get(
   "/live", requireAdmin, requirePermission("orders.read"),
@@ -72,6 +81,15 @@ phoneCallsRouter.post(
   "/:id/answered", requireAdmin, requirePermission("orders.read"),
   asyncHandler(async (req, res) => {
     await markPhoneCallAnswered(String(req.params.id), adminIdOf(req));
+    res.json({ ok: true });
+  }),
+);
+
+// What was said on a call, by the person on it.
+phoneCallsRouter.put(
+  "/:id/note", requireAdmin, requirePermission("orders.read"), validate(phoneCallNoteSchema),
+  asyncHandler(async (req, res) => {
+    await setPhoneCallNote(String(req.params.id), adminIdOf(req), req.body.note);
     res.json({ ok: true });
   }),
 );

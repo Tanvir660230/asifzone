@@ -41,6 +41,8 @@ export interface CallState {
   muted: boolean;
   /** The caller card (both directions): undefined while it loads, null when it could not load. */
   caller?: CallerCard | null;
+  /** The logged call row once the call has ended (for its note). */
+  callId?: string | null;
   quality?: CallQuality;
 }
 
@@ -188,6 +190,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         const orderId = log.direction === "in" ? log.orderId : undefined;
         if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered, orderId }).then(refreshLive, () => {});
         const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result };
+        // Rings this browser never handled (answered elsewhere, missed) have no note to write.
+        if (id && result !== "ELSEWHERE" && result !== "MISSED") setCall((c) => (c && c.phase === "ended" && c.callId === undefined ? { ...c, callId: id } : c));
         listenersRef.current.forEach((l) => l(event));
       });
     }
