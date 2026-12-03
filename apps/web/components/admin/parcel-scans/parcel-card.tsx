@@ -5,6 +5,7 @@ import { AlertTriangle } from "lucide-react";
 import { PARCEL_STATE_LABELS, PARCEL_MONEY_REASON_LABELS, type ParcelMoneyReason, type ParcelState, type ParcelView } from "@clothing-brand/shared";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { formatPrice, formatStoreDateTime } from "@/lib/format";
+import { CallLink } from "@/components/admin/softphone/call-link";
 import { cn } from "@/lib/utils";
 
 /** The parcel the scanner opened (both modes): who it is for, where it stands, and every line with its counts. */
@@ -68,7 +69,10 @@ export function ParcelHeader({ parcel, compact = false }: { parcel: ParcelView; 
       </div>
       <p className="text-sm text-fg">
         <span className="font-medium">{parcel.customerName}</span>
-        <span className="text-fg-muted"> · {parcel.customerPhone}</span>
+        <span className="text-fg-muted"> · </span>
+        <CallLink phone={parcel.customerPhone} name={parcel.customerName} orderId={parcel.orderId} className="tabular-nums text-fg-muted underline-offset-2 hover:text-fg hover:underline">
+          {parcel.customerPhone}
+        </CallLink>
       </p>
       {!compact && <p className="text-sm text-fg-muted">{parcel.address}</p>}
       <ReportedIssues parcel={parcel} />

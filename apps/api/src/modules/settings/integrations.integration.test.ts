@@ -150,3 +150,39 @@ describe("Settings › Integrations", () => {
     expect(field.source).not.toBe("dashboard");
   });
 });
+
+describe("Phone line (IP Call BD softphone)", () => {
+  it("is not configured until the extension and password are saved", async () => {
+    const res = await (await asOwner()).get("/api/settings/phone-line");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ configured: false });
+  });
+
+  it("gives signed-in staff the line, never cached, with the server cleaned up", async () => {
+    const owner = await asOwner();
+    await owner.patch("/api/settings/integrations", { values: { IPCALL_SERVER: "https://Talk.IPCall.bd/", IPCALL_EXTENSION: "55500", IPCALL_PASSWORD: "line-secret-VALUE-42" } });
+    const res = await owner.get("/api/settings/phone-line");
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.body).toEqual({ configured: true, websocketUrl: "wss://talk.ipcall.bd/ws", domain: "talk.ipcall.bd", extension: "55500", password: "line-secret-VALUE-42" });
+
+    // The settings view still never shows the password.
+    const view = await owner.get("/api/settings/integrations");
+    expect(JSON.stringify(view.body)).not.toContain("line-secret-VALUE-42");
+    expect(view.body.integrations.find((i: { id: string }) => i.id === "ipcallbd").configured).toBe(true);
+  });
+
+  it("defaults the server, and refuses a host outside ipcall.bd", async () => {
+    const owner = await asOwner();
+    await owner.patch("/api/settings/integrations", { values: { IPCALL_EXTENSION: "55500", IPCALL_PASSWORD: "pw" } });
+    expect((await owner.get("/api/settings/phone-line")).body).toMatchObject({ configured: true, websocketUrl: "wss://talk.ipcall.bd/ws" });
+    await owner.patch("/api/settings/integrations", { values: { IPCALL_SERVER: "evil.example.com" } });
+    expect((await owner.get("/api/settings/phone-line")).body).toEqual({ configured: false });
+  });
+
+  it("is refused without a signed-in admin", async () => {
+    const res = await request(app).get("/api/settings/phone-line");
+    expect(res.status).toBe(401);
+    expect(JSON.stringify(res.body)).not.toContain("password");
+  });
+});

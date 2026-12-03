@@ -10,6 +10,10 @@ import {
   twoStepCodeSchema,
   twoStepLoginSchema,
 } from "@clothing-brand/shared";
+import { adminPhoneLineSchema } from "@clothing-brand/shared";
+import { asyncHandler } from "../../lib/async-handler";
+import { recordAudit } from "../../lib/audit";
+import { setAdminPhoneLine } from "./auth.service";
 import { validate } from "../../middlewares/validate";
 import { requireAdmin, requirePermission, requireSelf } from "../../middlewares/require-admin";
 import { loginRateLimit, refreshRateLimit } from "../../middlewares/rate-limit";
@@ -73,6 +77,16 @@ authRouter.patch(
   requirePermission("users.manage"),
   validate(setAdminPasswordSchema),
   setAdminPassword,
+);
+// Own IP Call BD line for the browser softphone (Team page). Audited without the password.
+authRouter.patch(
+  "/admins/:id/phone-line", requireAdmin, requirePermission("users.manage"), validate(adminPhoneLineSchema),
+  asyncHandler(async (req, res) => {
+    const result = await setAdminPhoneLine(String(req.params.id), req.body);
+    res.locals.auditHandled = true;
+    recordAudit({ adminId: req.admin?.adminId ?? null, action: "admin.phone_line_update", entityType: "admin", entityId: String(req.params.id), ipAddress: req.ip ?? null, metadata: { extension: result.sipExtension } });
+    res.json(result);
+  }),
 );
 authRouter.delete("/admins/:id/2fa", requireAdmin, requirePermission("users.manage"), resetAdminTwoStep);
 authRouter.post("/admins/:id/sessions/revoke", requireAdmin, requirePermission("users.manage"), revokeAdminSessions);

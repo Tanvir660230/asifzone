@@ -83,6 +83,20 @@ export function isLargeSticker(wMm: number, hMm: number): boolean {
   return short >= 68 && short <= 80 && long >= 88 && long <= 105;
 }
 
+/** The 3×3" square sticker (cell ≈ 72×72): its own two-column design in LabelCard — the delivery details beside a big,
+ * reliably scannable QR, a full-width COD row and one line per product — instead of the tall stack squeezed into a
+ * square. Bounded so no A4 cell, the 80×50 or the 75×100 ever take it. */
+export function isSquareSticker(wMm: number, hMm: number): boolean {
+  const short = Math.min(wMm, hMm);
+  const long = Math.max(wMm, hMm);
+  return short >= 60 && long <= 82 && long / short <= 1.12;
+}
+
+/** The square label's QR side in mm, quiet zone included. A Steadfast tracking link is 60 characters — a 33-module
+ * version-4 QR, 41 modules with the quiet zone — so 22mm gives ≈ 0.54mm (4+ thermal dots) per module: it scans off a
+ * phone or a gun even through a slightly soft print. The old stacked label gave it ≈ 13mm (2.5 dots), which didn't. */
+export const SQUARE_QR_MM = 22;
+
 export interface UnitBounds {
   /** Largest base unit worth trying — text bigger than this looks shouted, not designed. */
   max: number;
@@ -103,6 +117,12 @@ export function unitBounds(wMm: number, hMm: number): UnitBounds {
     // of the sticker blank at 10.7px); long orders still shrink to fit, as before.
     const max = Math.min(widthPx / (layout === "stack" ? 21.5 : 30), 12.5);
     return { max, comfortable: Math.min(max, 8), min: MIN_UNIT_PX };
+  }
+  if (isSquareSticker(wMm, hMm)) {
+    // Calm body like the large design; the name, phone and COD carry the hierarchy at 1.4-2.3×.
+    // comfortable 7: on a 3" square, every product named in a slightly smaller body beats a bare "6 items" count (owner:
+    // staff must read the products); the name, phone and COD stay 1.4-2.3x the body.
+    return { max: Math.min(widthPx / 22, 12.5), comfortable: 7, min: MIN_UNIT_PX };
   }
   const byWidth = layout === "stack" ? widthPx / 17 : Math.min(widthPx / 24, (hMm * PX_PER_MM) / 11);
   const max = Math.max(MIN_UNIT_PX, Math.min(byWidth, 20));

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import bcrypt from "bcryptjs";
-import { ORDER_QUEUE_FILTERS, recordConfirmationAttemptSchema, suggestedRetryAt, nextDayAt } from "@clothing-brand/shared";
+import { DEFAULT_CONFIRMATION_POLICY, ORDER_QUEUE_FILTERS, bestCallingHour, callPriority, recordConfirmationAttemptSchema, suggestedRetryAt, nextDayAt, withinCallingHours } from "@clothing-brand/shared";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
 import { signAccessToken } from "../../lib/jwt";
@@ -106,6 +106,35 @@ describe("retries and escalation", () => {
     expect(suggestedRetryAt(3, now, "Asia/Dhaka").toISOString()).toBe("2026-10-30T04:00:00.000Z");
     // Late at night (23:30 Dhaka = 17:30Z) the next day is the store's tomorrow, not UTC's.
     expect(nextDayAt(new Date("2026-10-29T17:30:00Z"), "Asia/Dhaka", 10).toISOString()).toBe("2026-10-30T04:00:00.000Z");
+  });
+
+  it("never suggests a retry outside calling hours (9:00–21:00 store time): late moves to the next morning, early to this morning", () => {
+    // 20:00 Dhaka + 2 h = 22:00 → next day 10:00.
+    expect(suggestedRetryAt(1, new Date("2026-10-29T14:00:00Z"), "Asia/Dhaka").toISOString()).toBe("2026-10-30T04:00:00.000Z");
+    // 03:34 Dhaka + 2 h = 05:34 (the live case, 2026-12-02) → the same day 10:00.
+    expect(suggestedRetryAt(1, new Date("2026-12-01T21:34:00Z"), "Asia/Dhaka").toISOString()).toBe("2026-12-02T04:00:00.000Z");
+    // 18:30 + 2 h = 20:30 is still inside: unchanged.
+    expect(suggestedRetryAt(2, new Date("2026-10-29T12:30:00Z"), "Asia/Dhaka").toISOString()).toBe("2026-10-29T14:30:00.000Z");
+    expect(withinCallingHours(new Date("2026-10-29T16:00:00Z"), "Asia/Dhaka", 11).toISOString()).toBe("2026-10-30T05:00:00.000Z");
+  });
+
+  it("calls a due callback first, then the older order, with value as a nudge", () => {
+    const now = new Date("2026-10-29T06:00:00Z");
+    const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
+    const callback = callPriority({ followUpAt: hoursAgo(0.1), createdAt: hoursAgo(1), total: 500 }, now);
+    const old = callPriority({ followUpAt: null, createdAt: hoursAgo(20), total: 800 }, now);
+    const big = callPriority({ followUpAt: null, createdAt: hoursAgo(5), total: 6000 }, now);
+    const small = callPriority({ followUpAt: null, createdAt: hoursAgo(12), total: 800 }, now);
+    expect(callback).toBeGreaterThan(old);
+    expect(old).toBeGreaterThan(big);
+    expect(big).toBeGreaterThan(small); // 5 h + 10 beats 12 h + 1.6
+  });
+
+  it("the next-morning retry uses the hour customers answer most, when the call log shows one", () => {
+    const policy = { ...DEFAULT_CONFIRMATION_POLICY, nextDayHour: 15 };
+    expect(suggestedRetryAt(3, new Date("2026-10-29T06:00:00Z"), "Asia/Dhaka", policy).toISOString()).toBe("2026-10-30T09:00:00.000Z");
+    expect(bestCallingHour([{ hour: 11, calls: 40, answered: 30 }, { hour: 15, calls: 25, answered: 22 }, { hour: 22, calls: 50, answered: 50 }, { hour: 9, calls: 3, answered: 3 }])).toBe(15);
+    expect(bestCallingHour([{ hour: 11, calls: 4, answered: 4 }])).toBeNull();
   });
 
   it("the 4th unanswered call escalates, stops automatic callbacks and never cancels", async () => {

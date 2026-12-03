@@ -3,27 +3,30 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft } from "lucide-react";
+import { ChevronDown, ChevronLeft, Copy, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
+import { listStockMovements } from "@/lib/api/inventory";
 import { recordStockWaste, stockKeys } from "@/lib/api/stock";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { listSuppliers, purchasingKeys } from "@/lib/api/purchasing";
 import { setItemSettings, type StockListItem } from "@/lib/api/stock-smart";
-import { formatBookDate, formatPrice } from "@/lib/format";
+import { formatBookDate, formatPrice, formatPriceWhole } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { ItemThumb } from "./item-thumb";
+import { CountState, LotsSection, SizePlan } from "./item-extras";
 import { BOUGHT_POLICY_WORDS } from "./policy-sheet";
 import { num, spacedUnit, variantWords } from "./stock-shared";
 
 /**
- * One item from the stock list (docs/STOCK_HUB.md §7): its figures and what to do with it. An attar size opens its full
- * history (the trace) and its selling rule; a material or product shows the reorder suggestion and the settings behind
- * it — usual supplier, days to arrive, days of stock to keep.
+ * One item from the stock list (docs/STOCK_HUB.md §7): its figures, stock value, available-vs-reserved split, recent
+ * movements and what to do with it. Reorder rules live in a collapsible section so the panel stays scannable.
  */
 export interface ItemActions {
   onTrace: () => void;
@@ -34,18 +37,29 @@ export interface ItemActions {
   onCount?: () => void;
 }
 
+const MOVEMENT_LABEL: Record<string, string> = {
+  ORDER: "Order",
+  CANCELLATION: "Cancelled",
+  RETURN: "Return",
+  RESTOCK: "Restock",
+  ADJUSTMENT: "Adjustment",
+  IMPORT: "Import",
+  DAMAGED: "Damaged",
+  LOST: "Lost",
+};
+
 const subtitleOf = (item: StockListItem) => (item.group === "FILL_TO_ORDER" ? `${spacedUnit(variantWords(item))} · filled when orders come` : item.group === "MATERIAL" ? "Material" : variantWords(item));
 
-/** On a phone: the item in a sheet. (On wide screens the page shows ItemDetail in its side column instead.) */
+/** On a phone / tablet: the item in a sheet. (From 1280px the page shows ItemRail in its side column instead.) */
 export function ItemPanel({ item, showCost, canAdjust, actions, onClose }: { item: StockListItem; showCost: boolean; canAdjust: boolean; actions: ItemActions; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={item.productName} description={subtitleOf(item)} widthClassName="max-w-lg">
-      <ItemDetail item={item} showCost={showCost} canAdjust={canAdjust} actions={actions} />
+      <ItemDetail key={item.variantId} item={item} showCost={showCost} canAdjust={canAdjust} actions={actions} />
     </Modal>
   );
 }
 
-/** The item beside the list on wide screens: its picture and name, then the same detail. */
+/** The item beside the list on laptop/desktop screens: its picture and name, then the same detail. */
 export function ItemRail({ item, showCost, canAdjust, actions, onClose }: { item: StockListItem; showCost: boolean; canAdjust: boolean; actions: ItemActions; onClose: () => void }) {
   return (
     <section aria-label={item.label} className="space-y-5" data-testid="stock-item-rail">
@@ -57,9 +71,20 @@ export function ItemRail({ item, showCost, canAdjust, actions, onClose }: { item
         <div className="min-w-0">
           <h2 className="text-lg font-semibold leading-snug tracking-tight text-fg">{item.productName}</h2>
           <p className="text-sm text-fg-muted">{subtitleOf(item)}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(item.sku).then(() => toast.success(`Copied ${item.sku}`)).catch(() => {});
+            }}
+            className="mt-0.5 inline-flex items-center gap-1 text-xs tabular-nums text-fg-subtle transition-colors duration-fast hover:text-fg"
+            title="Copy SKU"
+          >
+            <span>{item.sku}</span>
+            <Copy className="h-3 w-3" aria-hidden="true" />
+          </button>
         </div>
       </div>
-      <ItemDetail item={item} showCost={showCost} canAdjust={canAdjust} actions={actions} />
+      <ItemDetail key={item.variantId} item={item} showCost={showCost} canAdjust={canAdjust} actions={actions} />
     </section>
   );
 }
@@ -75,49 +100,136 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
     : (item.status === "OUT" || item.status === "LOW") && !attar && actions.onReorder
       ? <Button onClick={actions.onReorder} data-testid="stock-item-reorder-now">Reorder{item.reorder?.suggested ? ` ${num(item.reorder.suggested)}${unit || " pcs"}` : ""}</Button>
       : null;
+
+  // the four figures (phase 1): on the shelf = free + for orders; owed = sold past the shelf — never negative
+  const freeQty = item.figures.freeToSell;
+  const shelfTotal = item.figures.onShelf;
+  const freePct = shelfTotal > 0 ? Math.round((freeQty / shelfTotal) * 100) : 0;
+  const paceLabel = item.usedPerDay && item.usedPerDay > 0
+    ? `${num(item.usedPerDay >= 10 ? Math.round(item.usedPerDay) : Math.round(item.usedPerDay * 10) / 10)}/day`
+    : "No 30d use";
+
   return (
-      <div className="space-y-6" data-testid="stock-item-panel">
-        {(next || actions.onCount || canWaste) && (
+    <div className="space-y-5" data-testid="stock-item-panel">
+      {(next || actions.onCount || canWaste) && (
+        <div className="flex flex-wrap gap-2">
+          {next}
+          {actions.onCount && <Button variant="outline" onClick={actions.onCount} data-testid="stock-item-count">Count it</Button>}
+          {canWaste && <Button variant="ghost" onClick={() => setWasting(true)} data-testid="stock-item-waste">Wasted</Button>}
+        </div>
+      )}
+      {wasting && <WasteDialog item={item} unit={unit.trim() || "pcs"} onClose={() => setWasting(false)} />}
+
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line-subtle bg-line-subtle" data-testid="stock-item-figures">
+        <Figure label={attar ? "Filled" : "On the shelf"} value={`${num(item.figures.onShelf)}${unit}`} />
+        <Figure label="For orders" value={num(item.figures.forOrders)} sub="not yet with the courier" />
+        <Figure label="Free to sell" value={`${num(freeQty)}${unit}`} />
+        <Figure label={attar ? "To fill" : "Owed to customers"} value={num(item.figures.owed)} tone={item.figures.owed > 0 ? "danger" : undefined} />
+        <Figure
+          label={attar ? "Can sell" : "Lasts"}
+          value={attar ? (item.canSell === null ? "No limit" : num(item.canSell)) : item.daysLeft === null ? "—" : `${num(item.daysLeft)} days`}
+          sub={!attar ? paceLabel : undefined}
+        />
+        <Figure
+          label={showCost && item.value !== null ? "Stock value" : "Average cost"}
+          value={showCost ? (item.value !== null ? formatPriceWhole(item.value) : item.avgCost !== null ? formatPrice(item.avgCost) : "—") : "—"}
+          sub={showCost && item.value !== null && item.avgCost !== null ? `Avg ${formatPrice(item.avgCost)}` : undefined}
+        />
+      </dl>
+
+      <CountState item={item} />
+      {showCost && (item.unvaluedQty ?? 0) > 0 && (
+        <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700" data-testid="stock-item-unvalued">
+          {num(item.unvaluedQty!)} of these have no cost yet, so the stock value leaves them out. Receive them against a bill, or set their cost, to value them.
+        </p>
+      )}
+
+      {!attar && shelfTotal > 0 && item.reserved > 0 && (
+        <div className="space-y-1.5" data-testid="stock-item-shelf-split">
+          <div className="ui-stock-split-bar" role="img" aria-label={`${freePct}% free, ${100 - freePct}% reserved on orders`}>
+            <span className="h-full bg-success-600" style={{ width: `${freePct}%` }} />
+            <span className="h-full bg-warning-500" style={{ width: `${100 - freePct}%` }} />
+          </div>
+          <p className="flex justify-between text-xs tabular-nums text-fg-muted">
+            <span>Free: {num(freeQty)}{unit}</span>
+            <span>On orders: {num(item.reserved)}{unit}</span>
+          </p>
+        </div>
+      )}
+
+      {attar ? (
+        <div className="space-y-4">
+          {(item.policy?.owed ?? 0) > 0 && <p className="text-sm text-fg">{num(item.policy!.owed)} bottle{item.policy!.owed === 1 ? "" : "s"} sold and waiting to be filled.</p>}
+          {item.limitedBy && <p className="text-sm text-fg-muted">{item.limitedBy.name} runs out first — buy more of it to sell more.</p>}
           <div className="flex flex-wrap gap-2">
-            {next}
-            {actions.onCount && <Button variant="outline" onClick={actions.onCount} data-testid="stock-item-count">Count it</Button>}
-            {canWaste && <Button variant="ghost" onClick={() => setWasting(true)} data-testid="stock-item-waste">Wasted</Button>}
+            <Button variant="outline" onClick={onTrace} data-testid="stock-item-trace">Full history</Button>
+            {onPolicy && <Button variant="ghost" onClick={onPolicy} data-testid="stock-item-policy">Selling rule</Button>}
           </div>
-        )}
-        {wasting && <WasteDialog item={item} unit={unit.trim() || "pcs"} onClose={() => setWasting(false)} />}
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line-subtle">
-          <Figure label={attar ? "Filled" : "In stock"} value={`${num(Math.max(0, item.stock))}${unit}`} />
-          <Figure label="On orders" value={num(item.reserved)} />
-          <Figure label={attar ? "Can sell" : "Lasts"} value={attar ? (item.canSell === null ? "No limit" : num(item.canSell)) : item.daysLeft === null ? "—" : `${num(item.daysLeft)} days`} />
-          <Figure label="Average cost" value={showCost && item.avgCost !== null ? formatPrice(item.avgCost) : "—"} />
-        </dl>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {/* Bought to order: sold at zero, covered when the goods are received. */}
+          {item.group === "FINISHED" && (item.policy?.owed ?? 0) > 0 && (
+            <p className="text-sm text-fg">{num(item.policy!.owed)} sold and owed — receiving the goods covers {item.policy!.owed === 1 ? "it" : "them"}.</p>
+          )}
+          <ReorderSettings key={item.variantId} item={item} canAdjust={canAdjust} unit={unit} />
+          {item.group === "FINISHED" && onPolicy && (
+            <Button variant="ghost" onClick={onPolicy} data-testid="stock-item-policy">
+              Selling rule · {BOUGHT_POLICY_WORDS[item.policy?.policy ?? "TRACKED"].label}
+            </Button>
+          )}
+        </div>
+      )}
 
-        {attar ? (
-          <div className="space-y-4">
-            {(item.policy?.owed ?? 0) > 0 && <p className="text-sm text-fg">{num(item.policy!.owed)} bottle{item.policy!.owed === 1 ? "" : "s"} sold and waiting to be filled.</p>}
-            {item.limitedBy && <p className="text-sm text-fg-muted">{item.limitedBy.name} runs out first — buy more of it to sell more.</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={onTrace} data-testid="stock-item-trace">Full history</Button>
-              {onPolicy && <Button variant="ghost" onClick={onPolicy} data-testid="stock-item-policy">Selling rule</Button>}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {/* Bought to order: sold at zero, covered when the goods are received. */}
-            {item.group === "FINISHED" && (item.policy?.owed ?? 0) > 0 && (
-              <p className="text-sm text-fg">{num(item.policy!.owed)} sold and owed — receiving the goods covers {item.policy!.owed === 1 ? "it" : "them"}.</p>
-            )}
-            <ReorderSettings item={item} canAdjust={canAdjust} unit={unit} />
-            {item.group === "FINISHED" && onPolicy && (
-              <Button variant="ghost" onClick={onPolicy} data-testid="stock-item-policy">
-                Selling rule · {BOUGHT_POLICY_WORDS[item.policy?.policy ?? "TRACKED"].label}
-              </Button>
-            )}
-          </div>
-        )}
+      <LotsSection item={item} canAdjust={canAdjust} />
+      {item.group === "FINISHED" && <SizePlan item={item} />}
 
-        <Link href={`/admin/inventory?variantId=${item.variantId}`} className="inline-block text-sm font-medium text-fg underline underline-offset-4" data-testid="stock-item-movements">Every stock movement</Link>
+      <RecentMovements variantId={item.variantId} />
+    </div>
+  );
+}
+
+/** Inline last 5 ledger movements so staff can verify why stock is at its current count without leaving the hub. */
+function RecentMovements({ variantId }: { variantId: string }) {
+  const q = useQuery({
+    queryKey: ["stock-item-movements", variantId],
+    queryFn: () => listStockMovements({ variantId, pageSize: 5 }),
+    staleTime: 30_000,
+  });
+  const rows = q.data?.items ?? [];
+
+  return (
+    <div className="space-y-2 border-t border-line-subtle pt-4" data-testid="stock-item-recent">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold text-fg-muted">Recent movements</h3>
+        <Link href={`/admin/inventory?variantId=${variantId}`} className="text-xs font-medium text-fg underline underline-offset-4" data-testid="stock-item-movements">
+          Every stock movement
+        </Link>
       </div>
+      {q.isLoading ? (
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-4/5" />
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="text-xs text-fg-subtle">No recorded movements yet.</p>
+      ) : (
+        <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle bg-surface text-xs">
+          {rows.map((m) => (
+            <li key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
+              <div className="min-w-0">
+                <span className="font-medium text-fg">{MOVEMENT_LABEL[m.reason] ?? m.reason}</span>
+                <span className="ml-1.5 text-fg-subtle">{formatBookDate(m.createdAt.slice(0, 10))}</span>
+                {m.note && <p className="truncate text-fg-muted">{m.note}</p>}
+              </div>
+              <span className={cn("shrink-0 font-semibold tabular-nums", m.change > 0 ? "text-success-600" : m.change < 0 ? "text-danger-600" : "text-fg-muted")}>
+                {m.change > 0 ? `+${num(m.change)}` : num(m.change)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -138,6 +250,7 @@ function WasteDialog({ item, unit, onClose }: { item: StockListItem; unit: strin
       settleIdempotencyKey(formId);
       toast.success(r.replayed ? "Already recorded" : `${num(n)} ${unit} recorded as wasted`);
       void qc.invalidateQueries({ queryKey: stockKeys.all });
+      void qc.invalidateQueries({ queryKey: ["stock-item-movements", item.variantId] });
       onClose();
     },
     onError: (e) => toast.error(getErrorMessage(e, "That couldn't be recorded")),
@@ -157,17 +270,19 @@ function WasteDialog({ item, unit, onClose }: { item: StockListItem; unit: strin
   );
 }
 
-function Figure({ label, value }: { label: string; value: ReactNode }) {
+function Figure({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: string; tone?: "danger" }) {
   return (
-    <div className="bg-surface px-3 py-2.5">
+    <div className={cn("px-3 py-2.5", tone === "danger" ? "bg-danger-50" : "bg-surface")}>
       <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className="mt-0.5 text-base font-semibold tabular-nums text-fg">{value}</dd>
+      <dd className={cn("mt-0.5 text-base font-semibold tabular-nums", tone === "danger" ? "text-danger-700" : "text-fg")}>{value}</dd>
+      {sub && <dd className="mt-0.5 text-xs tabular-nums text-fg-subtle">{sub}</dd>}
     </div>
   );
 }
 
 function ReorderSettings({ item, canAdjust, unit }: { item: StockListItem; canAdjust: boolean; unit: string }) {
   const qc = useQueryClient();
+  const [expanded, setExpanded] = useState(false);
   const [supplier, setSupplier] = useState(item.settings.preferredSupplierId ?? "");
   const [lead, setLead] = useState(String(item.settings.leadTimeDays));
   const [cover, setCover] = useState(String(item.settings.coverDays));
@@ -191,8 +306,16 @@ function ReorderSettings({ item, canAdjust, unit }: { item: StockListItem; canAd
     onError: (e) => toast.error(getErrorMessage(e, "The settings couldn't be saved")),
   });
 
+  const supplierName = (suppliers.data?.suppliers ?? []).find((s) => s.id === supplier)?.displayName;
+  const ruleSummary = [
+    supplierName ?? null,
+    `${item.settings.leadTimeDays}d lead`,
+    `${item.settings.coverDays}d cover`,
+    item.settings.reorderPoint != null ? `Min ${num(item.settings.reorderPoint)}` : null,
+  ].filter(Boolean).join(" · ");
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <p className="text-sm text-fg" data-testid="stock-item-reorder">
         {item.reorder === null
           ? "Not used in the last 30 days, so there's nothing to reorder yet."
@@ -201,35 +324,56 @@ function ReorderSettings({ item, canAdjust, unit }: { item: StockListItem; canAd
             : `Reorder ${num(item.reorder.suggested)}${unit || " pcs"} by ${formatBookDate(item.reorder.orderBy)}.`}
       </p>
       {canAdjust && (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!leadBad && !coverBad && changed) save.mutate();
-          }}
-        >
-          <Field htmlFor="item-supplier" label="Usually bought from">
-            <Select id="item-supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)} disabled={suppliers.isLoading}>
-              <option value="">{suppliers.isLoading ? "Loading…" : "Not set — use the last supplier"}</option>
-              {(suppliers.data?.suppliers ?? []).map((s) => <option key={s.id} value={s.id}>{s.displayName}</option>)}
-            </Select>
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field htmlFor="item-lead" label="Days to arrive" error={leadBad ? "0 to 120 days" : undefined}>
-              <Input id="item-lead" inputMode="numeric" value={lead} onChange={(e) => setLead(e.target.value.replace(/\D/g, ""))} data-testid="item-lead" />
-            </Field>
-            <Field htmlFor="item-cover" label="Days of stock to keep" error={coverBad ? "7 to 180 days" : undefined}>
-              <Input id="item-cover" inputMode="numeric" value={cover} onChange={(e) => setCover(e.target.value.replace(/\D/g, ""))} data-testid="item-cover" />
-            </Field>
-            <Field htmlFor="item-point" label={`Reorder at (${unit.trim() || "pcs"})`} hint="Optional. At or below this it shows as low.">
-              <Input id="item-point" inputMode="numeric" value={point} placeholder="Not set" onChange={(e) => setPoint(e.target.value.replace(/\D/g, ""))} data-testid="item-reorder-point" />
-            </Field>
-            <Field htmlFor="item-safety" label={`Always keep (${unit.trim() || "pcs"})`} hint="Optional. Added on top of every reorder.">
-              <Input id="item-safety" inputMode="numeric" value={safety} placeholder="0" onChange={(e) => setSafety(e.target.value.replace(/\D/g, ""))} data-testid="item-safety-stock" />
-            </Field>
-          </div>
-          <Button type="submit" variant="outline" disabled={!changed || leadBad || coverBad} loading={save.isPending} data-testid="item-settings-save">Save settings</Button>
-        </form>
+        <div className="ui-stock-accordion">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+            className="ui-stock-accordion-trigger"
+            data-testid="item-rules-toggle"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold text-fg">Reorder rules</span>
+                <span className="block truncate text-xs tabular-nums text-fg-muted">{ruleSummary}</span>
+              </span>
+            </span>
+            <ChevronDown className={cn("h-4 w-4 shrink-0 text-fg-muted transition-transform duration-fast", expanded && "rotate-180")} aria-hidden="true" />
+          </button>
+
+          {expanded && (
+            <form
+              className="space-y-3 border-t border-line-subtle bg-surface p-3.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!leadBad && !coverBad && changed) save.mutate();
+              }}
+            >
+              <Field htmlFor="item-supplier" label="Usually bought from">
+                <Select id="item-supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)} disabled={suppliers.isLoading}>
+                  <option value="">{suppliers.isLoading ? "Loading…" : "Not set — use the last supplier"}</option>
+                  {(suppliers.data?.suppliers ?? []).map((s) => <option key={s.id} value={s.id}>{s.displayName}</option>)}
+                </Select>
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field htmlFor="item-lead" label="Days to arrive" error={leadBad ? "0 to 120 days" : undefined}>
+                  <Input id="item-lead" inputMode="numeric" value={lead} onChange={(e) => setLead(e.target.value.replace(/\D/g, ""))} data-testid="item-lead" />
+                </Field>
+                <Field htmlFor="item-cover" label="Days of stock to keep" error={coverBad ? "7 to 180 days" : undefined}>
+                  <Input id="item-cover" inputMode="numeric" value={cover} onChange={(e) => setCover(e.target.value.replace(/\D/g, ""))} data-testid="item-cover" />
+                </Field>
+                <Field htmlFor="item-point" label={`Reorder at (${unit.trim() || "pcs"})`} hint="Optional. At or below this it shows as low.">
+                  <Input id="item-point" inputMode="numeric" value={point} placeholder="Not set" onChange={(e) => setPoint(e.target.value.replace(/\D/g, ""))} data-testid="item-reorder-point" />
+                </Field>
+                <Field htmlFor="item-safety" label={`Always keep (${unit.trim() || "pcs"})`} hint="Optional. Added on top of every reorder.">
+                  <Input id="item-safety" inputMode="numeric" value={safety} placeholder="0" onChange={(e) => setSafety(e.target.value.replace(/\D/g, ""))} data-testid="item-safety-stock" />
+                </Field>
+              </div>
+              <Button type="submit" variant="outline" disabled={!changed || leadBad || coverBad} loading={save.isPending} data-testid="item-settings-save">Save settings</Button>
+            </form>
+          )}
+        </div>
       )}
     </div>
   );

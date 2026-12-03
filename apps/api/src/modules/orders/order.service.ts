@@ -26,7 +26,7 @@ import {
   clampNonNegative,
   subtract,
   transitionNeedsReason,
-  transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress } from "@clothing-brand/shared";
+  transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, shiftDay } from "@clothing-brand/shared";
 import type {
   CheckoutInput,
   AdminCreateOrderInput,
@@ -499,7 +499,7 @@ export async function insertOrderRecord(
 
     if (pricing.couponId) await incrementCouponUsage(tx, pricing.couponId);
     // Incomplete orders (docs/INCOMPLETE_ORDERS.md): this phone's open lead became this order.
-    await convertLeadsForOrder(tx, { id: created.id, customerPhone: created.customerPhone }, Boolean(opts.changedByAdminId));
+    await convertLeadsForOrder(tx, { id: created.id, customerPhone: created.customerPhone, sessionId: created.sessionId }, Boolean(opts.changedByAdminId));
 
     // Payment ledger (docs/PAYMENT_LEDGER.md): the settlement that pays for this order, in the same transaction.
     if (opts.gatewaySettlement) await recordGatewaySettlement(tx, { orderId: created.id, ...opts.gatewaySettlement });
@@ -783,7 +783,9 @@ export async function createManualOrder(input: AdminCreateOrderInput, adminId: s
     storeCreditCustomerId: input.useStoreCredit && input.customerId ? input.customerId : null,
   });
   // A replayed create (same idempotency key) lands here again with the same order: setting the link twice is harmless.
-  if (input.conversationId) await prisma.order.update({ where: { id: order.id }, data: { conversationId: input.conversationId } });
+  if (input.conversationId || input.heardFrom) {
+    await prisma.order.update({ where: { id: order.id }, data: { ...(input.conversationId ? { conversationId: input.conversationId } : {}), ...(input.heardFrom ? { heardFrom: input.heardFrom } : {}) } });
+  }
   // Entered from an incomplete order (Orders › Incomplete › Create order): that lead is now this order.
   if (input.checkoutLeadId) await markLeadOrderedByStaff(input.checkoutLeadId, order.id, adminId);
 
@@ -987,14 +989,17 @@ export async function retryPayment(orderNumber: string, phone: string, ipAddress
 /** "Now" and the store's confirmation policy — what the time-based queues (confirmation, needs action) are judged by. */
 export interface OrderWhereContext {
   now: Date;
+  /** The store's time zone: a "Placed from / to" day is that whole day in the store's calendar. */
+  timeZone: string;
   policy: ConfirmationPolicy;
   parcel: ParcelPolicy;
 }
 export async function orderWhereContext(now = new Date()): Promise<OrderWhereContext> {
-  const [policy, settings] = await Promise.all([getConfirmationPolicy(), getSettings()]);
+  const [policy, settings, timeZone] = await Promise.all([getConfirmationPolicy(), getSettings(), getTimezone()]);
   const s = settings as { stuckInTransitDays?: number; returnNotBackDays?: number };
   return {
     now,
+    timeZone,
     policy,
     parcel: { stuckInTransitDays: s.stuckInTransitDays ?? DEFAULT_PARCEL_POLICY.stuckInTransitDays, returnNotBackDays: s.returnNotBackDays ?? DEFAULT_PARCEL_POLICY.returnNotBackDays },
   };
@@ -1034,8 +1039,9 @@ function buildOrderWhere(query: OrderListQuery, ctx: OrderWhereContext) {
     ...(query.dateFrom || query.dateTo
       ? {
           createdAt: {
-            ...(query.dateFrom ? { gte: query.dateFrom } : {}),
-            ...(query.dateTo ? { lte: query.dateTo } : {}),
+            ...(query.dateFrom ? { gte: typeof query.dateFrom === "string" ? businessDayStartUtc(query.dateFrom, ctx.timeZone) : query.dateFrom } : {}),
+            // a day runs to the next day's start (exclusive); a timestamp is inclusive as before
+            ...(query.dateTo ? (typeof query.dateTo === "string" ? { lt: businessDayStartUtc(shiftDay(query.dateTo, 1), ctx.timeZone) } : { lte: query.dateTo }) : {}),
           },
         }
       : {}),
@@ -1329,7 +1335,8 @@ export async function getOrderStats() {
     // Powers the status-filter pills' "(N)" counts — one row per status that has at least one
     // order, zero-filled below for the rest so every pill always shows a count. The pills sit on the daily work list,
     // so they count what it lists: finished orders are counted apart, for Order history (order-history.ts).
-    prisma.order.groupBy({ by: ["status"], where: { deletedAt: null, ...orderInProgressWhere() }, _count: true }),
+    // A scheduled order (on hold for a day) sits on its own Scheduled tab, not in Pending / Confirmed.
+    prisma.order.groupBy({ by: ["status"], where: { deletedAt: null, holdUntil: null, ...orderInProgressWhere() }, _count: true }),
     prisma.order.groupBy({ by: ["status"], where: { deletedAt: null, ...orderFinishedWhere() }, _count: true }),
     // One count per quick filter, through the list's own where builder — a queue's badge is exactly what its filter shows.
     Promise.all(ORDER_QUEUE_IDS.map((id) => prisma.order.count({ where: buildOrderWhere(ORDER_QUEUE_FILTERS[id] as OrderListQuery, ctx) }))),

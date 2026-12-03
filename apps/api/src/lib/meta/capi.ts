@@ -22,6 +22,9 @@ export interface MetaRequestContext {
   ttp?: string;
   /** `ttclid` cookie — TikTok's ad click id, kept by the storefront from the landing URL (?ttclid=). */
   ttclid?: string;
+  /** `az_visitor` cookie — the store's own 1-year visitor id (apps/web lib/analytics.ts). Sent hashed as external_id,
+   * so even an anonymous shopper has one stable match key across visits, on Meta and TikTok alike. */
+  visitorId?: string;
 }
 
 /** Hashed fields are arrays per Meta's spec; client_* / fbp / fbc are sent unhashed, as required. */
@@ -69,6 +72,11 @@ function hashed(value: string | null | undefined): string[] | undefined {
   return value ? [sha256(value)] : undefined;
 }
 
+function externalIds(...ids: Array<string | null | undefined>): string[] | undefined {
+  const known = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  return known.length > 0 ? known.map(sha256) : undefined;
+}
+
 // fb.<subdomainIndex>.<creationTime>.<randomOrFbclid> — a cookie that doesn't look like this was
 // never written by the Pixel, so it's dropped rather than forwarded.
 const FB_COOKIE_PATTERN = /^fb\.[0-2]\.\d{10,16}\.[\w.-]{1,500}$/;
@@ -90,7 +98,23 @@ export function metaContextFromRequest(req: Request): MetaRequestContext {
     fbc: cleanFbCookie(cookies._fbc),
     ttp: cleanTikTokCookie(cookies._ttp),
     ttclid: cleanTikTokCookie(cookies.ttclid),
+    visitorId: typeof cookies.az_visitor === "string" && VISITOR_ID_PATTERN.test(cookies.az_visitor) ? cookies.az_visitor : undefined,
   };
+}
+
+// A UUID (or the storefront's base36 fallback id) — anything else was not written by the storefront.
+const VISITOR_ID_PATTERN = /^[\w-]{8,64}$/;
+
+/** Meta's documented fbc format for a click whose _fbc cookie the Pixel hasn't written yet: fb.1.<now ms>.<fbclid>.
+ * undefined when the page has no usable ?fbclid=. */
+export function fbcFromUrl(url: URL, now: Date): string | undefined {
+  const fbclid = url.searchParams.get("fbclid");
+  return cleanFbCookie(fbclid ? `fb.1.${now.getTime()}.${fbclid}` : undefined);
+}
+
+/** TikTok's click id from ?ttclid= on the page, for an event fired before the storefront stored it in its cookie. */
+export function ttclidFromUrl(url: URL): string | undefined {
+  return cleanTikTokCookie(url.searchParams.get("ttclid") ?? undefined);
 }
 
 // TikTok's browser id and click id are opaque tokens; anything that isn't one is dropped rather than forwarded.
@@ -121,7 +145,8 @@ export function buildUserData(customer: MetaCustomerInfo, context: MetaRequestCo
     ct: hashed(keys.ct),
     st: hashed(keys.st),
     country: hashed(keys.country),
-    external_id: hashed(customer.externalId),
+    // Meta takes several external ids: the customer account (when signed in) and the browser's visitor id.
+    external_id: externalIds(customer.externalId, context.visitorId),
     client_ip_address: context.clientIpAddress,
     client_user_agent: context.clientUserAgent,
     fbp: context.fbp,

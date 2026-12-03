@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { metaBrowserEventSchema } from "@clothing-brand/shared";
 import { buildBrowserEvent } from "./browser-event";
-import { sha256 } from "./capi";
+import { metaContextFromRequest, sha256 } from "./capi";
 
 const WEB = "https://asifzone.com";
 const NOW = new Date("2026-10-21T10:00:00Z");
@@ -63,6 +63,46 @@ describe("buildBrowserEvent", () => {
     expect(buildBrowserEvent(input({ eventSourceUrl: "not a url" }), ctx)).toBeNull();
     expect(buildBrowserEvent(input({ eventSourceUrl: `${WEB}/admin/orders` }), ctx)).toBeNull();
   });
+
+  it("adds the store's own visitor id as a second external_id, so anonymous browsing still has a stable match key", () => {
+    const event = buildBrowserEvent(input({ eventName: "ViewContent", customData: {} }), {
+      context: { clientUserAgent: "UA", visitorId: "vis-0f8e2c1a" },
+      externalId: "cust_1",
+      webOrigin: WEB,
+      now: NOW,
+    });
+    expect(event!.user_data.external_id).toEqual([sha256("cust_1"), sha256("vis-0f8e2c1a")]);
+    const anonymous = buildBrowserEvent(input({ eventName: "PageView", customData: {} }), {
+      context: { visitorId: "vis-0f8e2c1a" },
+      externalId: null,
+      webOrigin: WEB,
+      now: NOW,
+    });
+    expect(anonymous!.user_data.external_id).toEqual([sha256("vis-0f8e2c1a")]);
+  });
+
+  it("builds the ad click id (fbc) from ?fbclid= on the page when the Pixel hasn't written its _fbc cookie yet", () => {
+    const ctx = { context: {}, externalId: null, webOrigin: WEB, now: NOW };
+    const event = buildBrowserEvent(input({ eventName: "PageView", customData: {}, eventSourceUrl: `${WEB}/lp/haven?fbclid=IwAR0xyz_123` }), ctx);
+    expect(event!.user_data.fbc).toBe(`fb.1.${NOW.getTime()}.IwAR0xyz_123`);
+    // The cookie, when there is one, wins (it carries the original click time).
+    const withCookie = buildBrowserEvent(input({ eventName: "PageView", customData: {}, eventSourceUrl: `${WEB}/?fbclid=IwAR0xyz` }), {
+      ...ctx,
+      context: { fbc: "fb.1.1700000000000.IwAR0abc" },
+    });
+    expect(withCookie!.user_data.fbc).toBe("fb.1.1700000000000.IwAR0abc");
+    // Junk is never forwarded.
+    expect(buildBrowserEvent(input({ eventName: "PageView", customData: {}, eventSourceUrl: `${WEB}/?fbclid=%3Cscript%3E` }), ctx)!.user_data.fbc).toBeUndefined();
+  });
+});
+
+describe("metaContextFromRequest", () => {
+  it("reads the store's visitor cookie and drops anything that isn't one", () => {
+    const req = (cookies: Record<string, unknown>) => ({ cookies, ip: "203.0.113.9", get: () => "UA" }) as never;
+    expect(metaContextFromRequest(req({ az_visitor: "3f1c9a2e-5b7d-4e1a-9c3b-2d4e6f8a0b1c" })).visitorId).toBe("3f1c9a2e-5b7d-4e1a-9c3b-2d4e6f8a0b1c");
+    expect(metaContextFromRequest(req({ az_visitor: "<script>" })).visitorId).toBeUndefined();
+    expect(metaContextFromRequest(req({})).visitorId).toBeUndefined();
+  });
 });
 
 describe("metaBrowserEventSchema", () => {
@@ -71,5 +111,9 @@ describe("metaBrowserEventSchema", () => {
     expect(
       metaBrowserEventSchema.safeParse({ eventName: "PageView", eventId: "x", eventSourceUrl: WEB, customData: { em: "a@b.com" } }).success,
     ).toBe(false);
+  });
+
+  it("accepts Lead (an incomplete order: the shopper typed a valid phone)", () => {
+    expect(metaBrowserEventSchema.safeParse({ eventName: "Lead", eventId: "x", eventSourceUrl: WEB, customData: { content_type: "product", content_ids: ["v1"] } }).success).toBe(true);
   });
 });

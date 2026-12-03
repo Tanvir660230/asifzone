@@ -1,4 +1,6 @@
-import type { PixelEvent, PixelEventContext, PixelLineItem, PixelProvider } from "./types";
+import { normalizeMetaEmail, normalizeMetaPhone } from "@clothing-brand/shared";
+import type { PixelCustomer, PixelEvent, PixelEventContext, PixelLineItem, PixelProvider } from "./types";
+import { getVisitorId } from "../analytics";
 import { publicRuntimeConfig } from "../runtime-config";
 
 /** The one module that talks to the TikTok Pixel — it only translates the neutral events lib/pixels/index.ts dispatches
@@ -15,7 +17,10 @@ import { publicRuntimeConfig } from "../runtime-config";
  * same pixel + event name + event_id within 48h counts once. Purchase's id is deterministic per order (see
  * purchaseEventId in ./index.ts), which the server-side Events API sender (apps/api lib/tiktok/purchase.ts) reuses.
  *
- * Advanced matching (hashed email/phone) happens server-side in that sender, never in the browser.
+ * Advanced matching: `ttq.identify` with the SHA-256 of the shopper's email, E.164 phone and the store's visitor id —
+ * hashed here (Web Crypto) before anything leaves the browser, and normalized exactly as the server copies do
+ * (apps/api lib/tiktok/), so both halves of an event pair carry the same keys. Every event waits for a pending identify
+ * so it goes out with the identity attached.
  *
  * Inert (every call a no-op, nothing downloaded) until this installation's TIKTOK_PIXEL_ID is set (runtime configuration). */
 
@@ -48,6 +53,7 @@ export interface TikTokEventProperties {
   Purchase: TikTokCommerceProperties & { order_id: string };
   CompleteRegistration: Record<string, never>;
   Contact: Record<string, never>;
+  Lead: { contents: TikTokContent[]; content_type: "product" };
 }
 
 export type TikTokEventName = keyof TikTokEventProperties;
@@ -55,6 +61,7 @@ export type TikTokEventName = keyof TikTokEventProperties;
 interface Ttq {
   page(): void;
   track(event: string, properties?: object, options?: { event_id?: string }): void;
+  identify(user: { email?: string; phone_number?: string; external_id?: string }): void;
   load(pixelId: string, options?: object): void;
 }
 
@@ -154,10 +161,44 @@ function ensureLoaded(): boolean {
   return true;
 }
 
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Every identify and track runs through this chain, in order — so an event tracked right after the shopper became
+ * known waits the few milliseconds hashing takes and goes out with their identity. Never rejects. */
+let queue: Promise<void> = Promise.resolve();
+let identifiedAs = "";
+
+function identify(customer: PixelCustomer | null): void {
+  const email = customer?.email?.trim() ? normalizeMetaEmail(customer.email) : null;
+  const phone = customer?.phone ? normalizeMetaPhone(customer.phone) : null;
+  const visitor = getVisitorId() || null;
+  const key = [email, phone, visitor].join("|");
+  if (key === identifiedAs || (!email && !phone && !visitor)) return;
+  identifiedAs = key;
+  queue = queue.then(async () => {
+    try {
+      if (!globalThis.crypto?.subtle) return; // not a secure context (plain-http dev): the server copy still matches
+      const [em, ph, ext] = await Promise.all([email && sha256Hex(email), phone && sha256Hex(`+${phone}`), visitor && sha256Hex(visitor)]);
+      window.ttq!.identify({ ...(em ? { email: em } : {}), ...(ph ? { phone_number: ph } : {}), ...(ext ? { external_id: ext } : {}) });
+    } catch {
+      // tracking is best-effort
+    }
+  });
+}
+
 /** The typed entry point — the only place a `ttq.track` call is made. */
 export function trackTikTokEvent<E extends TikTokEventName>(event: E, properties: TikTokEventProperties[E], eventId: string): void {
   if (!ensureLoaded()) return;
-  window.ttq!.track(event, properties, { event_id: eventId });
+  queue = queue.then(() => {
+    try {
+      window.ttq!.track(event, properties, { event_id: eventId });
+    } catch {
+      // tracking is best-effort
+    }
+  });
 }
 
 function commerce(items: PixelLineItem[], currency: string): TikTokCommerceProperties {
@@ -170,6 +211,7 @@ function commerce(items: PixelLineItem[], currency: string): TikTokCommercePrope
 }
 
 function send(event: PixelEvent, ctx: PixelEventContext): void {
+  if (ensureLoaded()) identify(ctx.customer);
   switch (event.name) {
     case "PageView":
       // events.js also detects SPA history changes by itself and counts one Pageview per URL, deduplicating an explicit
@@ -212,6 +254,12 @@ function send(event: PixelEvent, ctx: PixelEventContext): void {
       return trackTikTokEvent("CompleteRegistration", {}, ctx.eventId);
     case "Contact":
       return trackTikTokEvent("Contact", {}, ctx.eventId);
+    case "Lead":
+      return trackTikTokEvent(
+        "Lead",
+        { contents: event.contentIds.map((id) => ({ content_id: id, content_type: "product" })), content_type: "product" },
+        ctx.eventId,
+      );
     case "Funnel":
       // Meta only: TikTok has no matching standard events and custom ones aren't optimised on.
       return;

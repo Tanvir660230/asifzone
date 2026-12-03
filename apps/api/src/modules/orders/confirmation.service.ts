@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import {
   CONFIRMATION_CLAIM_MINUTES,
+  callPriority,
   CONFIRMATION_ESCALATION_LABELS,
   CONFIRMATION_OUTCOME_LABELS,
   UNREACHED_OUTCOMES,
@@ -18,6 +19,7 @@ import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { applyOrderTransition, runTransitionSideEffects } from "./order.service";
 import { callNowWhere, getConfirmationPolicy, staleWhere } from "./confirmation-queues";
+import { learnedCallingHour } from "../phone-calls/phone-calls.service";
 
 /**
  * Customer confirmation calls (Order Operations plan, phase 3). Every call is one append-only OrderConfirmationAttempt;
@@ -70,7 +72,9 @@ async function adminName(id: string | null) {
  */
 export async function recordConfirmationAttempt(orderId: string, adminId: string, input: RecordConfirmationAttemptInput, opts: { canCancel: boolean }) {
   if (input.outcome === "DECLINED" && !opts.canCancel) throw AppError.forbidden("Cancelling an order needs the cancel permission — ask an owner or manager");
-  const [policy, timeZone] = await Promise.all([getConfirmationPolicy(), getTimezone()]);
+  const [basePolicy, timeZone, learnedHour] = await Promise.all([getConfirmationPolicy(), getTimezone(), learnedCallingHour()]);
+  // Next-morning retries go out at the hour customers answer most, once the browser call log shows one.
+  const policy = learnedHour === null ? basePolicy : { ...basePolicy, nextDayHour: learnedHour };
   const now = new Date();
   if (input.callbackAt && input.callbackAt.getTime() < now.getTime() - 60_000) throw AppError.badRequest("The callback time is in the past");
 
@@ -148,12 +152,17 @@ export async function claimNextConfirmation(adminId: string): Promise<{ orderId:
 
   const free: Prisma.OrderWhereInput = { OR: [{ confirmationClaimedAt: null }, { confirmationClaimedAt: { lt: new Date(now.getTime() - claimTtlMs) } }] };
   for (const assignee of [{ confirmationAssigneeId: adminId }, { confirmationAssigneeId: null }]) {
-    const candidates = await prisma.order.findMany({
+    const fetched = await prisma.order.findMany({
       where: { AND: [live, free, assignee] },
       orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }],
-      take: 10,
-      select: { id: true, orderNumber: true },
+      take: 20,
+      select: { id: true, orderNumber: true, followUpAt: true, createdAt: true, total: true },
     });
+    // Best first (callPriority: due callback, then age, then value); the database order breaks ties.
+    const candidates = fetched
+      .map((c, i) => ({ c, i, p: callPriority({ followUpAt: c.followUpAt, createdAt: c.createdAt, total: Number(c.total) }, now) }))
+      .sort((a, b) => b.p - a.p || a.i - b.i)
+      .map((x) => x.c);
     for (const c of candidates) {
       // The same conditions again, atomically: whoever's update lands first holds the claim.
       const { count } = await prisma.order.updateMany({

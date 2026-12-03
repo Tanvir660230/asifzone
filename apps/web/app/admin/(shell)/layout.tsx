@@ -15,10 +15,14 @@ import { PeriodChip } from "@/components/admin/period-chip";
 import { CommandPalette, useCommandPaletteHotkey, useCreateCommands } from "@/components/admin/command-palette";
 import { NAV_ICONS } from "@/components/admin/nav-icons";
 import { ShortcutHelp } from "@/components/admin/shortcut-help";
+import { SoftphoneProvider } from "@/components/admin/softphone/softphone-provider";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavAccess } from "@/hooks/use-nav-access";
+import { useCurrentAdmin } from "@/hooks/use-current-admin";
+import { useConsoleCache } from "@/lib/admin/query-persist";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse";
 import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
@@ -37,6 +41,8 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const access = useNavAccess();
+  // What this admin last saw paints at once on the next open, while fresh answers load (lib/admin/query-persist.ts).
+  useConsoleCache(useQueryClient(), useCurrentAdmin().data?.admin.id);
   const sidebar = useSidebarCollapse();
   useKeyboardFlag();
   // The module's pages under the toolbar whenever the sidebar isn't listing them: under a collapsed rail, and below lg.
@@ -85,8 +91,10 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    // data-surface="admin": the Store Console's own tokens (Apple-style, light only), whatever the store's brand theme.
-    // On this element for the server render; portalled overlays get it from <body> (effect above).
+    // The browser softphone wraps the whole console: a call keeps going while staff move between pages.
+    <SoftphoneProvider>
+    {/* data-surface="admin": the Store Console's own tokens (Apple-style, light only), whatever the store's brand theme.
+        On this element for the server render; portalled overlays get it from <body> (effect above). */}
     <div
       data-surface="admin"
       data-shell=""
@@ -225,5 +233,6 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <Toaster />
     </div>
+    </SoftphoneProvider>
   );
 }

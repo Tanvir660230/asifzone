@@ -33,7 +33,8 @@ export async function buildTikTokPurchaseEvent(orderId: string, context: MetaReq
   const user: TikTokServerEvent["user"] = {
     ...(email ? { email: sha256(email) } : {}),
     ...(phone ? { phone: sha256(`+${phone}`) } : {}),
-    ...(order.customerId ? { external_id: sha256(order.customerId) } : {}),
+    // The visitor id, as the browser pixel's identify and every other server event use — one key per shopper on TikTok.
+    ...((context.visitorId ?? order.customerId) ? { external_id: sha256((context.visitorId ?? order.customerId)!) } : {}),
     ...(context.clientIpAddress ? { ip: context.clientIpAddress } : {}),
     ...(context.clientUserAgent ? { user_agent: context.clientUserAgent } : {}),
     ...(context.ttp ? { ttp: context.ttp } : {}),

@@ -3,7 +3,7 @@
 import { forwardRef, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarClock, Camera, ChevronDown, SlidersHorizontal, Users, X } from "lucide-react";
 import {
   BD_DISTRICTS_BY_DIVISION,
   BD_DIVISIONS,
@@ -27,6 +27,8 @@ import { Select } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
 import { PageSizeSelect } from "@/components/admin/page-size-select";
+import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-scans/camera-scanner";
+import { resolveCode } from "@/lib/api/parcel-scans";
 import { SaveViewButton, applyQuery, currentViewQuery, useSavedViews } from "@/components/admin/filters";
 import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
@@ -38,7 +40,7 @@ import { useStickyToolbarHeight } from "./use-sticky-toolbar";
 import { ALL_BD_DISTRICTS, ORDER_QUEUE_LABELS, paymentMethodLabel } from "./order-filters";
 const FIRST_OUTCOME_STATUS: OrderStatus = "DELIVERED";
 /** Queues that mean "a person has to act" — the rest (COD, cancelled/returned) are only slices of the list. */
-const QUEUE_NEEDS_PERSON = new Set<string>(["needsAction", "callNow", "onHold", "confirmEscalated", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "followUpDue", "codPendingStale", "readyToBook", "toPack", "handoverPending", "courierIssue", "cancelledButPaid", "refundDue"]);
+const QUEUE_NEEDS_PERSON = new Set<string>(["needsAction", "callNow", "confirmEscalated", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "followUpDue", "codPendingStale", "readyToBook", "toPack", "handoverPending", "courierIssue", "cancelledButPaid", "refundDue"]);
 
 export function CountBadge({ value, inverted }: { value: number | undefined; inverted?: boolean }) {
   if (value === undefined) return null;
@@ -60,6 +62,26 @@ const viewOn = "border-accent bg-accent text-accent-fg";
 export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListState; stats: OrderStats | undefined; canSeeTrash: boolean }>(
   function OrdersFilterBar({ state, stats, canSeeTrash }, searchRef) {
     const [moreOpen, setMoreOpen] = useState(false);
+    // Scan a parcel label / tracking code / order QR with the phone to find its order.
+    const [scanning, setScanning] = useState(false);
+    const [scanFeedback, setScanFeedback] = useState<CameraFeedback | null>(null);
+    // A label, tracking code, order number or QR that names one order opens it; anything else (a phone, a SKU) becomes
+    // the search. Same resolver as the dispatch scanner, so every code it knows works here too.
+    const onScanned = async (code: string) => {
+      setScanFeedback({ tone: "busy", text: `Looking up ${code}…` });
+      try {
+        const r = await resolveCode(code, "DISPATCH");
+        if (r.kind === "ORDER" && r.orderId) {
+          setScanning(false);
+          state.openOrder(r.orderId);
+          return;
+        }
+      } catch {
+        // no scanner permission or offline: search for the code instead
+      }
+      setScanning(false);
+      state.setSearch(code);
+    };
     const barRef = useStickyToolbarHeight<HTMLDivElement>();
     const [viewsOpen, setViewsOpen] = useState(false);
     const viewsRef = useRef<HTMLButtonElement>(null);
@@ -70,13 +92,18 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
     const matchingSaved = saved.views.find((v) => currentViewQuery(v.query, { keepView: true }) === currentQuery);
     const moreRef = useRef<HTMLButtonElement>(null);
     const { more } = state;
-    const statusTotal = stats ? Object.values(stats.statusCounts).reduce((sum, n) => sum + n, 0) : undefined;
+    // Scheduled orders are counted on their own pill (not in Pending / Confirmed), so All adds them back.
+    const scheduledCount = stats?.queueCounts?.onHold;
+    const statusTotal = stats ? Object.values(stats.statusCounts).reduce((sum, n) => sum + n, 0) + (scheduledCount ?? 0) : undefined;
+    const scheduledOn = state.queue === "onHold";
     const active = state.view === "active";
     // Views on show: the selected one plus every queue where a person has work waiting. Empty or slice-only queues
     // (COD, cancelled/returned) sit under "More views", so the row stays a short to-do list instead of nine pills.
     const queueCount = (id: OrderQueueId) => stats?.queueCounts?.[id];
-    const shownQueues = ORDER_QUEUE_IDS.filter((id) => state.queue === id || (QUEUE_NEEDS_PERSON.has(id) && (queueCount(id) ?? 0) > 0));
-    const moreQueues = ORDER_QUEUE_IDS.filter((id) => !shownQueues.includes(id));
+    // Scheduled is a step in the status row (after Pending), not a view.
+    const viewQueues = ORDER_QUEUE_IDS.filter((id) => id !== "onHold");
+    const shownQueues = viewQueues.filter((id) => state.queue === id || (QUEUE_NEEDS_PERSON.has(id) && (queueCount(id) ?? 0) > 0));
+    const moreQueues = viewQueues.filter((id) => !shownQueues.includes(id));
     const returnsPending = stats?.returnRequestsPending ?? 0;
     // On the active list the status pills and the views row already show (pressed) what these chips would say.
     const chips = active ? state.chips.filter((c) => !c.key.startsWith("f.status:") && !c.key.startsWith("f.queue:")) : state.chips;
@@ -111,6 +138,17 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
               <kbd className="hidden rounded border border-line px-1.5 font-sans text-xs font-medium text-fg-subtle sm:inline-block">/</kbd>
             }
           />
+          <Button variant="outline" size="sm" onClick={() => { setScanFeedback(null); setScanning(true); }} aria-label="Scan a label to find its order" title="Scan a label to find its order" className="px-2.5">
+            <Camera size={15} aria-hidden="true" />
+          </Button>
+          {scanning && (
+            <CameraScanner
+              title="Find an order"
+              feedback={scanFeedback}
+              onCode={(code) => void onScanned(code)}
+              onClose={() => setScanning(false)}
+            />
+          )}
           <Button
             ref={moreRef}
             variant="outline"
@@ -250,6 +288,20 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                         {orderStatusShortLabel(s)}
                         <CountBadge value={stats?.statusCounts[s]} />
                       </button>
+                      {/* Scheduled (owner 2026-12-02): orders the customer wants on a later day, a step of their own. */}
+                      {s === "PENDING" && (
+                        <button
+                          type="button"
+                          aria-pressed={scheduledOn}
+                          onClick={() => state.selectQueue("onHold")}
+                          data-testid="orders-scheduled-pill"
+                          className={cn(tabBase, scheduledOn ? tabOn : tabOff)}
+                        >
+                          <CalendarClock size={14} aria-hidden="true" className={scheduledOn ? "text-fg" : "text-fg-subtle"} />
+                          Scheduled
+                          <CountBadge value={scheduledCount} />
+                        </button>
+                      )}
                     </span>
                   );
                 })}

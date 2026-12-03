@@ -1,11 +1,33 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+
+// The courier's fraud check: answered here, never the real Steadfast.
+const courier = vi.hoisted(() => ({ fail: false, calls: 0 }));
+vi.mock("../../providers/courier/steadfast", async (original) => ({
+  ...(await original<typeof import("../../providers/courier/steadfast")>()),
+  getSteadfastFraudCheck: vi.fn(async () => {
+    courier.calls++;
+    if (courier.fail) throw new Error("Steadfast is limiting fraud checks right now (HTTP 429)");
+    return { totalParcels: 25, volumeRange: "25+", successRate: 92, cancellationRate: 8, fraudReports: 0 };
+  }),
+}));
 import request from "supertest";
-import { nextCallingMoment, recordCheckoutLeadActionSchema } from "@clothing-brand/shared";
+import { leadDeliveryRisk, nextCallingMoment, recordCheckoutLeadActionSchema } from "@clothing-brand/shared";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
 import { cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { createManualOrder } from "../orders/order.service";
-import { captureCheckoutLead, checkoutLeadSummary, listCheckoutLeads, recordCheckoutLeadAction, resumeCheckoutLead, sweepCheckoutLeads } from "./checkout-lead.service";
+import {
+  captureCheckoutLead,
+  checkLeadDeliveryScore,
+  checkoutLeadSummary,
+  getCheckoutLead,
+  listCheckoutLeads,
+  notifyDueLeads,
+  recordCheckoutLeadAction,
+  resumeCheckoutLead,
+  scoreNewLeads,
+  sweepCheckoutLeads,
+} from "./checkout-lead.service";
 import { checkoutLeadCode } from "./checkout-lead-code";
 
 // Incomplete orders (docs/INCOMPLETE_ORDERS.md). Owner decisions 2026-11-22: a valid phone typed at checkout or on a
@@ -143,6 +165,110 @@ describe("the work list", () => {
       owner,
     );
     expect(await prisma.checkoutLead.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "CONVERTED", outcome: "ORDERED_BY_STAFF", orderId: order.id });
+  });
+
+  it("a staff order from a lead is credited to the lead's website visit (the ad that found the shopper)", async () => {
+    const variantId = await product();
+    const manual = (customerPhone: string, extra: Record<string, unknown> = {}) =>
+      createManualOrder(
+        { items: [{ variantId, quantity: 1 }], customerName: "Rafi", customerPhone, shippingDivision: "Dhaka", shippingDistrict: "Dhaka", shippingArea: "Mirpur", shippingAddressLine: "Road 2", paymentMethod: "COD", ...extra } as never,
+        owner,
+      );
+    // Called back from the list with a corrected number: credited by the lead's id.
+    const p1 = phone();
+    await captureCheckoutLead({ phone: p1, name: "Rafi", items: [{ variantId, quantity: 1 }], source: "LANDING", sessionId: "vt-lead-sess-1" } as never);
+    const { id } = await leadOf(p1);
+    const o1 = await manual(phone(), { checkoutLeadId: id, heardFrom: "TIKTOK" });
+    expect(await prisma.order.findUniqueOrThrow({ where: { id: o1.id }, select: { sessionId: true, heardFrom: true } })).toEqual({ sessionId: "vt-lead-sess-1", heardFrom: "TIKTOK" });
+    // The shopper phoned in on the same number: credited in the order's own transaction.
+    const p2 = phone();
+    await captureCheckoutLead({ phone: p2, name: "Rafi", items: [{ variantId, quantity: 1 }], source: "CHECKOUT", sessionId: "vt-lead-sess-2" } as never);
+    const o2 = await manual(p2);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o2.id } })).sessionId).toBe("vt-lead-sess-2");
+    // No lead, no invented visit.
+    const o3 = await manual(phone());
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o3.id } })).sessionId).toBeNull();
+  });
+});
+
+describe("delivery check (owner 2026-12-03: the call list must show the courier score)", () => {
+  it("Check asks the courier once and the score shows on the lead", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "LANDING", landingSlug: "jacket" });
+    const lead = await leadOf(p);
+    expect((await getCheckoutLead(lead.id)).deliveryScore).toBeNull();
+    courier.fail = false;
+    const dto = await checkLeadDeliveryScore(lead.id);
+    expect(dto.deliveryScore).toMatchObject({ successRate: 92, total: 25, volumeRange: "25+", fraudReports: 0 });
+    expect(leadDeliveryRisk(dto.deliveryScore)).toBe("good");
+  });
+
+  it("the background check scores unchecked leads and leaves them for the next run when the courier refuses", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
+    courier.fail = true;
+    expect(await scoreNewLeads(50, 0)).toBe(0);
+    expect((await leadOf(p)).deliveryScoreCheckedAt).toBeNull();
+    courier.fail = false;
+    await scoreNewLeads(50, 0);
+    expect((await leadOf(p)).deliverySuccessRate).toBe(92);
+    const before = courier.calls;
+    await scoreNewLeads(50, 0);
+    expect(courier.calls).toBe(before); // an already-scored lead is not asked again
+  });
+
+  it("the route needs orders.manage", async () => {
+    const res = await request(app).post("/api/checkout-leads/x/delivery-score");
+    expect(res.status).toBe(401);
+  });
+
+  it("shows how this phone's earlier orders here ended", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
+    await placeOrder([{ variantId, quantity: 1 }], { customerPhone: p });
+    const dto = await getCheckoutLead((await leadOf(p)).id);
+    expect(dto.earlierOrders).toBe(1);
+    expect(dto.history).toEqual({ delivered: 0, returned: 0, cancelled: 0, open: 1 });
+  });
+
+  it("the bell names leads ready to call once, never at night", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, name: "Bell Test", items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
+    await age(p, 40);
+    const noonDhaka = new Date(); // run "now" inside calling hours: 12:00 Dhaka today
+    noonDhaka.setUTCHours(6, 0, 0, 0);
+    await prisma.checkoutLead.updateMany({ where: { phone: p }, data: { lastActivityAt: new Date(noonDhaka.getTime() - 40 * MIN), createdAt: new Date(noonDhaka.getTime() - 40 * MIN), nextCallAt: new Date(noonDhaka.getTime() - 40 * MIN) } });
+    const night = new Date(noonDhaka.getTime() + 11 * 60 * MIN); // 23:00 Dhaka
+    expect(await notifyDueLeads(night)).toBe(0);
+    expect(await notifyDueLeads(noonDhaka)).toBeGreaterThanOrEqual(1);
+    expect((await leadOf(p)).dueNotifiedAt).not.toBeNull();
+    const n = await prisma.notification.findFirst({ where: { type: "order.incomplete_due" }, orderBy: { createdAt: "desc" } });
+    expect(n?.link).toBe("/admin/orders/incomplete");
+    const again = await notifyDueLeads(new Date(noonDhaka.getTime() + 10 * MIN));
+    const stillOurs = await prisma.notification.count({ where: { type: "order.incomplete_due", body: { contains: "Bell Test" }, createdAt: { gt: n!.createdAt } } });
+    expect(stillOurs).toBe(0);
+    expect(again).toBeGreaterThanOrEqual(0);
+  });
+
+  it("the summary splits leads by checkout and landing page", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "LANDING", landingSlug: "summary-src-test" });
+    const row = (await checkoutLeadSummary(30)).bySource.find((s) => s.landingSlug === "summary-src-test");
+    expect(row).toMatchObject({ source: "LANDING", captured: 1, ordered: 0 });
+  });
+
+  it("risk levels", () => {
+    const s = { successRate: 92, cancellationRate: 8, total: 25, volumeRange: "25+", fraudReports: 0, checkedAt: null };
+    expect(leadDeliveryRisk(null)).toBeNull();
+    expect(leadDeliveryRisk({ ...s, successRate: null, total: 0 })).toBe("new");
+    expect(leadDeliveryRisk({ ...s, successRate: 70 })).toBe("mixed");
+    expect(leadDeliveryRisk({ ...s, successRate: 40 })).toBe("risky");
+    expect(leadDeliveryRisk({ ...s, fraudReports: 1 })).toBe("risky");
   });
 });
 

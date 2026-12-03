@@ -20,6 +20,7 @@ import {
   CLOSED_ORDER_STATUSES,
   checkRefund,
   derivePaymentPosition,
+  doorCollectionLooksRefused,
   fromMajor,
   min,
   RETURN_CHARGE_ORDER_STATUSES,
@@ -285,20 +286,57 @@ export async function setSystemCourierCash(tx: Db, orderId: string, collected: P
   return true;
 }
 
-/** Puts the order on the decision list, with one timeline line. The caller holds the lock. */
+/**
+ * The courier collected less than was due on a delivered parcel (§5d), its cash already booked at what was collected.
+ * Owner rule (2026-12-01): what the courier collected is the price — so a lower figure is agreed at the door by itself:
+ * the total comes down by the shortfall (a price adjustment) and nothing waits. Two cases still wait for a person, with one
+ * timeline line: only the delivery charge (or next to nothing) came in — the customer most likely refused, whatever the
+ * courier's status says (doorCollectionLooksRefused) — or a posted payout already paid a different figure. A person's
+ * own decision (decideDoorShortfall) is never overridden. The caller holds the lock and refreshes the payment status.
+ */
 export async function markDoorShortfall(tx: Db, order: { id: string; status: string }, expected: Prisma.Decimal, collected: Prisma.Decimal, currency: string) {
-  await tx.order.update({
-    where: { id: order.id },
-    data: {
-      doorShortfallAt: new Date(),
-      statusHistory: {
-        create: {
-          status: order.status as never,
-          note: `The courier collected ${currency} ${collected.toFixed(2)} of ${currency} ${expected.toFixed(2)} — say why on the order (agreed price, still owed…)`,
+  const t = (v: Prisma.Decimal) => `${currency} ${v.toFixed(2)}`;
+  const { shippingFee, doorDecision } = await tx.order.findUniqueOrThrow({ where: { id: order.id }, select: { shippingFee: true, doorDecision: true } });
+  if (doorDecision) return;
+  const refused = doorCollectionLooksRefused(collected.toNumber(), expected.toNumber(), shippingFee.toNumber());
+  const paidOut = refused ? null : await courierPaidOutFor(tx, order.id);
+  if (!refused && collected.gt(0) && (!paidOut || paidOut.equals(collected))) {
+    const shortfall = expected.minus(collected);
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        priceAdjustment: { decrement: shortfall },
+        total: { decrement: shortfall },
+        doorShortfallAt: null,
+        doorDecision: "AGREED_PRICE",
+        doorDecidedAt: new Date(),
+        doorDecidedByAdminId: null,
+        statusHistory: {
+          create: {
+            status: "DELIVERED",
+            note: `Collected less: the price is what the courier collected — ${t(collected)}, ${t(shortfall)} less than ${t(expected)} (agreed at the door)`,
+          },
         },
       },
-    },
+    });
+    return;
+  }
+  const note = refused
+    ? `The courier collected only ${t(collected)} of ${t(expected)} — only the delivery charge, so the customer most likely refused the parcel. Check, then mark it refused (the parcel comes back) or say what it was`
+    : `The courier collected ${t(collected)} of ${t(expected)}, but Steadfast's payout paid ${t(paidOut!)} — say what it was on the order`;
+  await tx.order.update({
+    where: { id: order.id },
+    data: { doorShortfallAt: new Date(), statusHistory: { create: { status: order.status as never, note } } },
   });
+}
+
+/** A refused parcel (decideDoorShortfall REFUSED): the system's own courier cash on it was the return charge, not order
+ * money (§5a). Only the system's rows; money a person recorded is theirs to re-mark. The caller holds the lock and moves the
+ * order on. Returns what became the return charge. */
+export async function markCourierCashAsReturnCharge(tx: Db, orderId: string): Promise<Prisma.Decimal> {
+  const rows = await tx.payment.findMany({ where: { orderId, provider: "COD", status: "SUCCEEDED", purpose: "ORDER", recordedByAdminId: null } });
+  for (const r of rows) await tx.payment.update({ where: { id: r.id }, data: { purpose: "RETURN_CHARGE" } });
+  return rows.reduce((s, r) => s.plus(r.amount), new Prisma.Decimal(0));
 }
 
 /** Courier cash a person says came in (a shortfall decided as "collected in full"). The caller holds the order's lock. */

@@ -50,3 +50,8 @@ export function getCheckoutLeadSummary(days = 30) {
 export function recordCheckoutLeadAction(id: string, input: RecordCheckoutLeadActionInput) {
   return apiFetch<{ lead: CheckoutLeadDto }>(`/api/checkout-leads/${id}/actions`, { method: "POST", body: input });
 }
+
+/** Asks the courier (Steadfast) for this lead's delivery score now. */
+export function checkLeadDeliveryScore(id: string) {
+  return apiFetch<{ lead: CheckoutLeadDto }>(`/api/checkout-leads/${id}/delivery-score`, { method: "POST" });
+}

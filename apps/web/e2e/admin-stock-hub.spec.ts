@@ -243,23 +243,21 @@ test("a row opens the item; the page never scrolls sideways", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test("Reorder opens Received goods with the suggested amounts; a price far above last time asks for a check", async ({ page }) => {
+test("Reorder opens the buy list; Record purchase opens Received goods with its lines; a price far above last time asks for a check", async ({ page }) => {
   await login(page);
-  type Reorder = { items: Array<{ variantId: string; suggested: number; supplier: { id: string } | null; lastUnitCost: number | null }> } | null;
+  type Reorder = { items: Array<{ variantId: string }> } | null;
   const reorder = ((await (await page.request.get(`${API}/api/v1/finance/stock/today`)).json()) as { reorder: Reorder }).reorder;
   test.skip(!reorder || !(await overview(page)).costingActive, "nothing to reorder on this database");
   await page.getByTestId("today-reorder-open").click();
-  const sheet = page.getByTestId("reorder-sheet");
+  // the buy list (stock page phase 4): grouped by supplier, every line with why it is there
+  const sheet = page.getByTestId("buy-plan");
   await expect(sheet).toBeVisible(NAV);
-  await expect(sheet.getByTestId("reorder-row")).toHaveCount(reorder!.items.length);
-  const group = sheet.getByTestId("reorder-group").first();
-  const firstQty = await group.getByTestId("reorder-qty").first().inputValue();
-  await group.getByTestId("reorder-record").click();
+  await expect(sheet.getByTestId("buy-plan-line").first()).toBeVisible(NAV);
+  const group = sheet.getByTestId("buy-plan-group").first();
+  await group.getByTestId("buy-plan-record").click();
   const bought = page.getByRole("dialog", { name: "Received goods" });
   await expect(bought).toBeVisible(NAV);
   await expect(bought.getByTestId("bought-line").first()).toBeVisible();
-  const qty = bought.getByTestId("bought-qty").first();
-  if (await qty.isVisible()) await expect(qty).toHaveValue(firstQty);
 
   const last = bought.getByTestId("bought-last-price").first();
   if (await last.isVisible()) {

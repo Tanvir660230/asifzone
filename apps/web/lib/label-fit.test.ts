@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DETAIL_LEVELS, MIN_UNIT_PX, chooseLevel, gradeFit, isLargeSticker, pickLayout, searchUnit, unitBounds } from "./label-fit";
+import { DETAIL_LEVELS, MIN_UNIT_PX, chooseLevel, gradeFit, isLargeSticker, isSquareSticker, SQUARE_QR_MM, pickLayout, searchUnit, unitBounds } from "./label-fit";
 import { LABEL_TEMPLATES, resolveGeometry } from "./label-templates";
 
 describe("pickLayout", () => {
@@ -24,6 +24,22 @@ describe("isLargeSticker", () => {
     for (const id of ["sticker-80x50", "sticker-76x76", "sticker-51x76", "sticker-100x150", "sticker-60x40", "sticker-50x30", "a4-1up", "a4-2up", "a4-4up", "a4-6up", "a4-8up"]) {
       expect(cell(id), id).toBe(false);
     }
+  });
+});
+
+describe("isSquareSticker", () => {
+  it("takes only the 3×3\" sticker, and its QR is big enough to scan", () => {
+    const cell = (id: string) => {
+      const t = LABEL_TEMPLATES.find((x) => x.id === id)!;
+      const g = resolveGeometry(t, "portrait", t.defaultMarginMm);
+      return isSquareSticker(g.cellWmm, g.cellHmm);
+    };
+    expect(cell("sticker-76x76")).toBe(true);
+    for (const id of ["sticker-75x100", "sticker-100x75", "sticker-80x50", "sticker-51x76", "sticker-100x150", "sticker-60x40", "sticker-50x30", "a4-1up", "a4-2up", "a4-4up", "a4-6up", "a4-8up"]) {
+      expect(cell(id), id).toBe(false);
+    }
+    // A 60-character Steadfast link is a version-4 QR: 33 modules + 4 quiet each side. ≥ 0.5mm a module (4 dots at 203dpi).
+    expect(SQUARE_QR_MM / 41).toBeGreaterThanOrEqual(0.5);
   });
 });
 

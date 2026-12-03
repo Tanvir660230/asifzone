@@ -60,6 +60,11 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/auth/admins",
   "PATCH /api/auth/admins/:id/active",
   "PATCH /api/auth/admins/:id",
+  "PATCH /api/auth/admins/:id/phone-line",
+  // Count sessions: the owner or a manager makes a count final (or starts its correction).
+  "POST /api/v1/finance/stock/count-sessions/:id/finalize",
+  "POST /api/v1/finance/stock/count-sessions/:id/correct",
+  "GET /api/phone-calls/stats",
   "PATCH /api/auth/admins/:id/password",
   "DELETE /api/auth/admins/:id/2fa",
   "POST /api/auth/admins/:id/sessions/revoke",
@@ -132,6 +137,10 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/settings/integrations/webpush/generate-keys",
   "POST /api/settings/integrations/whatsapp/connect",
   "POST /api/settings/integrations/meta/import-history",
+  // Service keys for the Tahafi chat app (domain/auth/service-keys.ts): settings.manage, OWNER-only.
+  "GET /api/settings/service-keys",
+  "POST /api/settings/service-keys",
+  "POST /api/settings/service-keys/:id/revoke",
   "GET /api/sms-settings/",
   "PATCH /api/sms-settings/",
   "POST /api/ai/generate",
@@ -443,6 +452,8 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/v1/finance/clearing/:id",
   // smart stock page: a count loss over the limit is decided by the owner (inventory.approve)
   "POST /api/v1/finance/stock/approvals/:id/decision",
+  // stock data health: writing a missing opening line into the history is the owner's (inventory.approve)
+  "POST /api/v1/finance/stock/health/fix-history",
   // Try again on a booked parcel's fill — a fill is the owner's (manufacturing.approve), like Filled bottles
   "POST /api/v1/finance/stock/auto-fill-failures/:id/retry",
 ];

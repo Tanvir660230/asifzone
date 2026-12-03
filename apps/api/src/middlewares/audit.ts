@@ -53,7 +53,7 @@ export function auditMiddleware(req: Request, res: Response, next: NextFunction)
       entityType,
       entityId,
       ipAddress: req.ip ?? null,
-      metadata: { method: req.method, path: req.originalUrl },
+      metadata: { method: req.method, path: req.originalUrl, ...(req.admin.viaKey ? { viaKey: req.admin.viaKey } : {}) },
     });
   });
 

@@ -44,6 +44,7 @@ import { canMarkPacked, type OrderCommands } from "./use-order-commands";
 import type { OrderOptionalColumn, SortColumn } from "./use-orders-list-state";
 import { Thumbnail } from "@/components/admin/thumbnail";
 import { useShortcut } from "@/hooks/use-shortcut";
+import { CallLink } from "@/components/admin/softphone/call-link";
 
 export interface OrdersListProps {
   items: AdminOrderListItem[];
@@ -348,13 +349,15 @@ function CustomerCell({ order, commands, perms, risk }: { order: AdminOrderListI
         </span>
         {/* Never wrapped, and tap-to-call: a COD order is confirmed by phoning this number. */}
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-fg-subtle">
-          <a
-            href={`tel:${order.customerPhone}`}
+          <CallLink
+            phone={order.customerPhone}
+            name={order.customerName}
+            orderId={order.id}
             className="tap-target inline-flex min-h-6 items-center whitespace-nowrap tabular-nums underline-offset-2 hover:text-fg hover:underline"
             aria-label={`Call ${order.customerName} on ${order.customerPhone}`}
           >
             {order.customerPhone}
-          </a>
+          </CallLink>
           <DeliveryScoreBadge
             score={order.deliveryScore}
             onCheck={perms.manage && perms.courierConfigured ? () => commands.checkDeliveryScore([order], true) : undefined}
@@ -696,14 +699,16 @@ export function OrdersList(props: OrdersListProps) {
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-1">
                   {!order.deletedAt && (
-                    <a
-                      href={`tel:${order.customerPhone}`}
+                    <CallLink
+                      phone={order.customerPhone}
+                      name={order.customerName}
+                      orderId={order.id}
                       aria-label={`Call ${order.customerName} on ${order.customerPhone}`}
                       title={order.customerPhone}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent transition-colors duration-fast hover:bg-accent/10 active:bg-accent/15"
                     >
                       <Phone size={16} aria-hidden="true" />
-                    </a>
+                    </CallLink>
                   )}
                   {order.deletedAt ? (
                     perms.trash ? (

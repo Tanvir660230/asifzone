@@ -685,6 +685,8 @@ function sizeAssistFor(assist: { answers: FitAnswers; recommended: string }, cho
     chestIn: a.chestIn ?? null,
     usualSize: a.usualSize ?? null,
     overLayer: a.overLayer ?? false,
+    fullerBelly: a.fullerBelly ?? false,
+    by: "shopper",
     heightUnit: "ft-in",
     weightUnit: "kg",
     recommended: assist.recommended,

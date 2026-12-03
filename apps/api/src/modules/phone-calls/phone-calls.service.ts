@@ -1,0 +1,317 @@
+import {
+  bestCallingHour,
+  dialableNumber,
+  isBdMobileLocal,
+  toBdInternationalDigits,
+  type CallerLookup,
+  type FinishPhoneCallInput,
+  type PhoneCallEntry,
+  type PhoneCallResult,
+  type PhoneCallStats,
+  type PhoneCallsLive,
+  type StartPhoneCallInput,
+} from "@clothing-brand/shared";
+import { businessDate, businessDayStartUtc } from "@clothing-brand/shared";
+import { prisma } from "../../config/prisma";
+import { env } from "../../config/env";
+import { integrationSetting } from "../../config/integration-overrides";
+import { AppError } from "../../lib/app-error";
+import { captureError } from "../../lib/observability/error-capture";
+import { getTimezone } from "../../domain/config/commerce-settings";
+import { getProviders } from "../../providers/registry";
+import { getSettings } from "../settings/settings.service";
+import { getSmsSettings } from "../sms-settings/sms-settings.service";
+import { selfConfirmCode } from "../orders/self-confirm-code";
+
+/**
+ * The browser softphone's call log (components/admin/softphone). The admin's browser opens a row when a call starts and
+ * closes it when the call ends; only that admin may close it. Feeds the order's call list, the incoming caller ID and the
+ * call report. Logging never decides an order — confirmation outcomes go through the confirmation service.
+ */
+
+function localPhone(raw: string): string {
+  const phone = dialableNumber(raw);
+  if (!phone) throw AppError.badRequest("Not a phone number");
+  return phone;
+}
+
+/** The ways a local number may have been stored on an order. */
+function phoneVariants(local: string): string[] {
+  if (!isBdMobileLocal(local)) return [local];
+  const intl = toBdInternationalDigits(local);
+  return [local, intl, `+${intl}`, local.slice(1)];
+}
+
+/** A call still RINGING after this long lost its end (a tab closed mid-call, a crash): it is closed as FAILED. */
+const STALE_RINGING_MS = 2 * 60 * 60_000;
+
+export async function startPhoneCall(adminId: string, input: StartPhoneCallInput): Promise<{ id: string }> {
+  if (input.orderId) {
+    const order = await prisma.order.findUnique({ where: { id: input.orderId }, select: { id: true } });
+    if (!order) throw AppError.notFound("Order not found");
+  }
+  // This admin's calls that never got their end close now, so the report and the order lists don't show them ringing.
+  await prisma.phoneCall.updateMany({
+    where: { adminId, endedAt: null, startedAt: { lt: new Date(Date.now() - STALE_RINGING_MS) } },
+    data: { result: "FAILED", endedAt: new Date() },
+  });
+  const row = await prisma.phoneCall.create({
+    data: { direction: input.direction, phone: localPhone(input.phone), orderId: input.orderId ?? null, adminId },
+    select: { id: true },
+  });
+  return row;
+}
+
+async function ownOpenCall(id: string, adminId: string) {
+  const row = await prisma.phoneCall.findFirst({ where: { id, adminId } });
+  if (!row) throw AppError.notFound("Call not found");
+  return row;
+}
+
+/** The call was answered: starts the talk-time clock (once). */
+export async function markPhoneCallAnswered(id: string, adminId: string): Promise<void> {
+  const row = await ownOpenCall(id, adminId);
+  if (row.answeredAt || row.endedAt) return;
+  await prisma.phoneCall.update({ where: { id }, data: { answeredAt: new Date() } });
+}
+
+/** The call ended. The first result stands: a late duplicate (two hang-up signals) changes nothing. */
+export async function finishPhoneCall(id: string, adminId: string, input: FinishPhoneCallInput): Promise<void> {
+  const row = await ownOpenCall(id, adminId);
+  if (row.endedAt) return;
+  const now = new Date();
+  const answeredAt = row.answeredAt ?? (input.answered || input.result === "ANSWERED" ? now : null);
+  // An incoming call's order is known only after caller ID; it arrives with the end.
+  const orderId = row.direction === "IN" && !row.orderId && input.orderId && (await prisma.order.findUnique({ where: { id: input.orderId }, select: { id: true } })) ? input.orderId : undefined;
+  await prisma.phoneCall.update({
+    where: { id },
+    data: {
+      ...(orderId ? { orderId } : {}),
+      result: input.result,
+      sipCode: input.sipCode ?? null,
+      endedAt: now,
+      answeredAt,
+      durationSec: answeredAt ? Math.max(0, Math.round((now.getTime() - answeredAt.getTime()) / 1000)) : null,
+    },
+  });
+  if (row.direction === "IN" && input.result === "MISSED") await noteMissedCall(row.phone, now);
+  if (row.direction === "OUT" && row.orderId && (input.result === "NO_ANSWER" || input.result === "BUSY") && integrationSetting("IPCALL_UNANSWERED_SMS") === "on") {
+    // Never holds up the call log: a failed SMS is reported and the next unanswered call that day tries again.
+    void sendUnansweredSms(row.id, row.orderId, now).catch((err) => captureError(err, { msg: "[phone-calls] unanswered-call SMS failed:" }));
+  }
+}
+
+/**
+ * "We called to confirm your order" after an unanswered call — once per order per store day, on a pending order only,
+ * with the self-confirm link when the store has that on (the same link as the order-placed SMS).
+ */
+async function sendUnansweredSms(callId: string, orderId: string, now: Date): Promise<void> {
+  const timeZone = await getTimezone();
+  const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { orderNumber: true, customerName: true, customerPhone: true, status: true, paymentMethod: true } });
+  if (!order || order.status !== "PENDING") return;
+  // Claim the order's SMS for the day under a lock on the order, so two unanswered calls finishing at once send one.
+  const claimed = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`phone-call-sms:${orderId}`}))`;
+    if (await tx.phoneCall.findFirst({ where: { orderId, smsSentAt: { gte: dayStart } }, select: { id: true } })) return false;
+    await tx.phoneCall.update({ where: { id: callId }, data: { smsSentAt: now } });
+    return true;
+  });
+  if (!claimed) return;
+  const [store, sms] = await Promise.all([getSettings(), getSmsSettings()]);
+  const firstName = order.customerName.trim().split(/\s+/)[0] ?? "";
+  const link =
+    sms.customerSelfConfirmEnabled && order.paymentMethod === "COD" ? ` নিজে কনফার্ম করুন: ${env.webOrigin.replace(/\/$/, "")}/c/${selfConfirmCode(order.orderNumber)}` : "";
+  const body = `${store.storeName}: ${firstName ? `${firstName}, ` : ""}আপনার অর্ডার ${order.orderNumber} কনফার্ম করতে কল করেছিলাম। সুবিধামতো সময়ে কল ব্যাক করুন।${link}`;
+  try {
+    await getProviders().sms.send({ to: order.customerPhone, body });
+  } catch (err) {
+    await prisma.phoneCall.update({ where: { id: callId }, data: { smsSentAt: null } });
+    throw err;
+  }
+}
+
+/** Every admin browser on the line logs the same ring: one bell entry per caller per this window. */
+const MISSED_CALL_DEDUPE_MS = 3 * 60_000;
+
+/**
+ * A customer rang and nobody answered: a bell entry for staff (Open order / New order), and a pending order of theirs
+ * becomes due in Call now at once. Never changes anything else on the order.
+ */
+async function noteMissedCall(phone: string, now: Date): Promise<void> {
+  const since = new Date(now.getTime() - MISSED_CALL_DEDUPE_MS);
+  // Every browser on the line reports the same ring at the same moment: one of them notes it, under a lock on the number.
+  const first = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`missed-call:${phone}`}))`;
+    // Someone answered it after all (a PBX that doesn't say "answered elsewhere"), or it is already on the bell.
+    const answered = await tx.phoneCall.findFirst({ where: { phone, direction: "IN", result: { in: ["ANSWERED", "ELSEWHERE"] }, startedAt: { gt: since } }, select: { id: true } });
+    const noted = await tx.notification.findFirst({ where: { type: "order.missed_call", createdAt: { gt: since }, body: { contains: phone } }, select: { id: true } });
+    if (answered || noted) return false;
+    await tx.notification.create({ data: { type: "order.missed_call", title: "Missed call", body: phone } });
+    return true;
+  });
+  if (!first) return;
+  const caller = await lookupCaller(phone);
+  const pending = caller.lastOrder?.status === "PENDING" ? caller.lastOrder : null;
+  if (pending) {
+    await prisma.order.updateMany({
+      where: { id: pending.id, status: "PENDING", confirmationEscalatedAt: null, OR: [{ followUpAt: null }, { followUpAt: { gt: now } }] },
+      data: { followUpAt: now },
+    });
+  }
+  const who = caller.customerName ?? "an unknown number";
+  // The placeholder taken under the lock gets its words and link.
+  await prisma.notification.updateMany({
+    where: { type: "order.missed_call", title: "Missed call", body: phone, createdAt: { gt: since } },
+    data: {
+      title: `Missed call from ${who}`,
+      body: caller.lastOrder ? `${phone} · last order ${caller.lastOrder.orderNumber}${pending ? " — moved to Call now" : ""}` : `${phone} · no orders yet`,
+      link: caller.lastOrder ? `/admin/orders/${caller.lastOrder.id}` : `/admin/orders/new?phone=${encodeURIComponent(phone)}`,
+    },
+  });
+}
+
+/** A row the report counts as a call by this person: every outgoing call, and an incoming ring only when this browser
+ * dealt with it (answered or declined) — every browser on a shared line logs each ring. */
+const countsAsCall = (c: { direction: string; result: string }) => c.direction === "OUT" || c.result === "ANSWERED" || c.result === "DECLINED";
+
+export async function listPhoneCalls(orderId: string): Promise<PhoneCallEntry[]> {
+  const rows = await prisma.phoneCall.findMany({
+    where: { orderId },
+    orderBy: { startedAt: "desc" },
+    take: 20,
+    include: { admin: { select: { name: true } } },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    direction: r.direction as PhoneCallEntry["direction"],
+    phone: r.phone,
+    orderId: r.orderId,
+    adminName: r.admin?.name ?? null,
+    result: r.result as PhoneCallResult,
+    startedAt: r.startedAt.toISOString(),
+    durationSec: r.durationSec,
+  }));
+}
+
+/** Incoming caller ID: the customer behind a number and their latest order. */
+export async function lookupCaller(raw: string): Promise<CallerLookup> {
+  const phone = localPhone(raw);
+  const where = { customerPhone: { in: phoneVariants(phone) }, deletedAt: null };
+  const [orderCount, last] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findFirst({
+      where,
+      orderBy: { createdAt: "desc" },
+      select: { id: true, orderNumber: true, status: true, total: true, createdAt: true, customerName: true },
+    }),
+  ]);
+  return {
+    phone,
+    customerName: last?.customerName ?? null,
+    orderCount,
+    lastOrder: last ? { id: last.id, orderNumber: last.orderNumber, status: last.status, total: Number(last.total), createdAt: last.createdAt.toISOString() } : null,
+  };
+}
+
+/** Hour of day (0–23) of `date` in the store's time zone. */
+function localHour(date: Date, timeZone: string): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hour12: false }).format(date)) % 24;
+}
+
+/** The call report: calls, answers and talk time per staff (with confirmations they recorded) and answer rate by hour. */
+export async function phoneCallStats(from: Date, to: Date): Promise<PhoneCallStats> {
+  const [calls, confirmed, timeZone] = await Promise.all([
+    prisma.phoneCall.findMany({
+      where: { startedAt: { gte: from, lt: to } },
+      select: { adminId: true, direction: true, result: true, durationSec: true, startedAt: true, admin: { select: { name: true } } },
+    }),
+    prisma.orderConfirmationAttempt.groupBy({ by: ["adminId"], where: { outcome: "CONFIRMED", createdAt: { gte: from, lt: to } }, _count: { _all: true } }),
+    getTimezone(),
+  ]);
+
+  const staff = new Map<string, PhoneCallStats["byStaff"][number]>();
+  const byHour = Array.from({ length: 24 }, (_, hour) => ({ hour, calls: 0, answered: 0 }));
+  const totals = { calls: 0, answered: 0, talkSec: 0 };
+  for (const c of calls) {
+    if (!countsAsCall(c)) continue;
+    const key = c.adminId ?? "";
+    const s = staff.get(key) ?? { adminId: c.adminId, name: c.admin?.name ?? "Former staff", calls: 0, answered: 0, talkSec: 0, confirmed: 0 };
+    const answered = c.result === "ANSWERED";
+    s.calls += 1;
+    s.answered += answered ? 1 : 0;
+    s.talkSec += c.durationSec ?? 0;
+    staff.set(key, s);
+    totals.calls += 1;
+    totals.answered += answered ? 1 : 0;
+    totals.talkSec += c.durationSec ?? 0;
+    if (c.direction === "OUT") {
+      const h = byHour[localHour(c.startedAt, timeZone)]!;
+      h.calls += 1;
+      h.answered += answered ? 1 : 0;
+    }
+  }
+  for (const row of confirmed) {
+    const s = staff.get(row.adminId ?? "");
+    if (s) s.confirmed = row._count._all;
+  }
+  return {
+    from: from.toISOString(),
+    to: to.toISOString(),
+    totals,
+    byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
+    byHour,
+  };
+}
+
+const LEARNED_HOUR_TTL_MS = 60 * 60_000;
+let learnedHour: { value: number | null; at: number } | null = null;
+
+/** The calling hour customers have answered most over the last 30 days (null until the log is thick enough). Used for
+ * next-morning confirmation retries; recomputed at most hourly. */
+export async function learnedCallingHour(): Promise<number | null> {
+  if (learnedHour && Date.now() - learnedHour.at < LEARNED_HOUR_TTL_MS) return learnedHour.value;
+  const to = new Date();
+  const stats = await phoneCallStats(new Date(to.getTime() - 30 * 86_400_000), to);
+  learnedHour = { value: bestCallingHour(stats.byHour), at: Date.now() };
+  return learnedHour.value;
+}
+
+/** A call still open after this long lost its end signal (tab closed mid-call); it is not "on a call" any more. */
+const STALE_OPEN_CALL_MS = 60 * 60_000;
+
+/** Call now's live strip: open calls (who and with whom) and today's totals per person, store day. */
+export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCallsLive> {
+  const timeZone = await getTimezone();
+  const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
+  const [open, today] = await Promise.all([
+    prisma.phoneCall.findMany({
+      // On a call: dialling out, or an incoming call that was picked up (a ringing line isn't anyone's call yet).
+      where: { endedAt: null, startedAt: { gt: new Date(now.getTime() - STALE_OPEN_CALL_MS) }, OR: [{ direction: "OUT" }, { answeredAt: { not: null } }] },
+      orderBy: { startedAt: "asc" },
+      select: { adminId: true, phone: true, startedAt: true, answeredAt: true, admin: { select: { name: true } }, order: { select: { customerName: true } } },
+    }),
+    prisma.phoneCall.findMany({
+      where: { startedAt: { gte: dayStart } },
+      select: { adminId: true, direction: true, result: true, durationSec: true, admin: { select: { name: true } } },
+    }),
+  ]);
+  const staff = new Map<string, PhoneCallsLive["byStaff"][number]>();
+  const totals = { calls: 0, answered: 0, talkSec: 0 };
+  for (const c of today) {
+    if (!countsAsCall(c)) continue;
+    const key = c.adminId ?? "";
+    const s = staff.get(key) ?? { adminId: c.adminId, name: c.admin?.name ?? "Former staff", calls: 0, answered: 0 };
+    s.calls += 1;
+    if (c.result === "ANSWERED") s.answered += 1;
+    staff.set(key, s);
+    totals.calls += 1;
+    if (c.result === "ANSWERED") totals.answered += 1;
+    totals.talkSec += c.durationSec ?? 0;
+  }
+  return {
+    onCall: open.map((c) => ({ adminId: c.adminId, name: c.admin?.name ?? "Someone", phone: c.phone, customerName: c.order?.customerName ?? null, since: (c.answeredAt ?? c.startedAt).toISOString() })),
+    today: totals,
+    byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
+  };
+}

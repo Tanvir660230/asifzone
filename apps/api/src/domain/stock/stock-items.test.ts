@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classify, itemLabel, limitingMaterial, rankOf, suggestReorder } from "./stock-items.service";
+import { classify, compareStockItems, isIdleStock, itemLabel, limitingMaterial, lowByLeadTime, rankOf, shownByDefault, stockFigures, suggestReorder } from "./stock-items.service";
 
 // Smart stock page, task 2 (pure parts): status, reorder suggestion, urgency order and the material that limits a fill.
 
@@ -91,5 +91,83 @@ describe("review fixes", () => {
   it("a LOW item with no recent use sorts after ones that run out soon", () => {
     const low = (sku: string, daysLeft: number | null) => ({ status: "LOW" as const, owed: 0, daysLeft, name: sku, sku });
     expect([low("P", null), low("Q", 1), low("R", 9)].sort((a, b) => rankOf(a).localeCompare(rankOf(b))).map((r) => r.sku)).toEqual(["Q", "R", "P"]);
+  });
+});
+
+// Stock page phase 1 (owner 2026-12-02 "every number right, on every store"): the four figures of a size, "running low"
+// by the item's own days to arrive instead of one 10-day rule, and an empty size kept out of the everyday list.
+
+describe("stockFigures", () => {
+  it("on the shelf = free to sell + kept for orders; nothing is ever negative", () => {
+    expect(stockFigures({ stock: 6, reserved: 1 })).toEqual({ onShelf: 7, forOrders: 1, freeToSell: 6, owed: 0 });
+  });
+  it("sold past the shelf: the shelf is empty and the rest is owed to customers, not a −3 shelf", () => {
+    // Tahafi SL Black XL, 2 Dec: 3 orders, nothing on the shelf
+    expect(stockFigures({ stock: -3, reserved: 3 })).toEqual({ onShelf: 0, forOrders: 3, freeToSell: 0, owed: 3 });
+    expect(stockFigures({ stock: -2, reserved: 0 })).toEqual({ onShelf: 0, forOrders: 0, freeToSell: 0, owed: 2 });
+  });
+  it("partly covered: one on the shelf, two orders → one owed", () => {
+    expect(stockFigures({ stock: -1, reserved: 2 })).toEqual({ onShelf: 1, forOrders: 2, freeToSell: 0, owed: 1 });
+  });
+});
+
+describe("lowByLeadTime", () => {
+  it("low when what is left won't last until a new delivery arrives", () => {
+    expect(lowByLeadTime({ daysLeft: 2, group: "FINISHED", low: false }, { leadTimeDays: 3 })).toBe(true);
+    expect(lowByLeadTime({ daysLeft: 3, group: "FINISHED", low: false }, { leadTimeDays: 3 })).toBe(true);
+  });
+  it("not low at 8 days when goods come in 3 (the old fixed 10-day rule said low)", () => {
+    expect(lowByLeadTime({ daysLeft: 8, group: "FINISHED", low: true }, { leadTimeDays: 3 })).toBe(false);
+  });
+  it("a slow supplier makes the same days low", () => {
+    expect(lowByLeadTime({ daysLeft: 8, group: "MATERIAL", low: false }, { leadTimeDays: 14 })).toBe(true);
+  });
+  it("no recent use → not low; a fill-to-order size keeps its own rule (filled + makeable)", () => {
+    expect(lowByLeadTime({ daysLeft: null, group: "FINISHED", low: false }, { leadTimeDays: 3 })).toBe(false);
+    expect(lowByLeadTime({ daysLeft: 50, group: "FILL_TO_ORDER", low: true }, { leadTimeDays: 3 })).toBe(true);
+  });
+});
+
+describe("shownByDefault", () => {
+  it("the everyday list leaves out sizes with none in stock and no use (they are one tap away)", () => {
+    expect(shownByDefault("EMPTY")).toBe(false);
+    for (const s of ["NEEDS_FILL", "OUT", "LOW", "OK"] as const) expect(shownByDefault(s)).toBe(true);
+  });
+});
+
+describe("isIdleStock & compareStockItems", () => {
+  it("flags bought/finished stock with positive quantity, zero recent use and zero reserved", () => {
+    expect(isIdleStock({ group: "FINISHED", stock: 12, usedPerDay: 0, reserved: 0 })).toBe(true);
+    expect(isIdleStock({ group: "MATERIAL", stock: 500, usedPerDay: null, reserved: 0 })).toBe(true);
+    expect(isIdleStock({ group: "FILL_TO_ORDER", stock: 4, usedPerDay: 0, reserved: 0 })).toBe(false);
+    expect(isIdleStock({ group: "FINISHED", stock: 0, usedPerDay: 0, reserved: 0 })).toBe(false);
+    expect(isIdleStock({ group: "FINISHED", stock: 12, usedPerDay: 0.2, reserved: 0 })).toBe(false);
+    expect(isIdleStock({ group: "FINISHED", stock: 12, usedPerDay: 0, reserved: 2 })).toBe(false);
+  });
+
+  it("sorts deterministically by value_desc, days_asc, pace_desc, stock_asc and name_asc", () => {
+    const row = (sku: string, over: Record<string, unknown> = {}) => ({
+      status: "OK" as const,
+      policy: null,
+      daysLeft: null as number | null,
+      name: sku,
+      label: sku,
+      sku,
+      value: null as number | null,
+      usedPerDay: null as number | null,
+      stock: 10,
+      ...over,
+    });
+    const rows = [
+      row("Beta", { value: 500, daysLeft: 25, usedPerDay: 1.5, stock: 30 }),
+      row("Alpha", { value: 9000, daysLeft: 4, usedPerDay: 4.2, stock: 5 }),
+      row("Gamma", { value: 1200, daysLeft: null, usedPerDay: 0, stock: 18 }),
+    ];
+    expect([...rows].sort((a, b) => compareStockItems(a, b, "value_desc", true)).map((r) => r.sku)).toEqual(["Alpha", "Gamma", "Beta"]);
+    expect([...rows].sort((a, b) => compareStockItems(a, b, "value_desc", false)).map((r) => r.sku)).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect([...rows].sort((a, b) => compareStockItems(a, b, "days_asc", true)).map((r) => r.sku)).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect([...rows].sort((a, b) => compareStockItems(a, b, "pace_desc", true)).map((r) => r.sku)).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect([...rows].sort((a, b) => compareStockItems(a, b, "stock_asc", true)).map((r) => r.sku)).toEqual(["Alpha", "Gamma", "Beta"]);
+    expect([...rows].sort((a, b) => compareStockItems(a, b, "name_asc", true)).map((r) => r.sku)).toEqual(["Alpha", "Beta", "Gamma"]);
   });
 });

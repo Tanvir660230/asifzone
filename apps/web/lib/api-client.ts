@@ -54,6 +54,8 @@ interface RequestOptions {
   idempotencyKey?: string;
   /** React Query's signal: a superseded search (the next keystroke) aborts its request. */
   signal?: AbortSignal;
+  /** The request may outlive the page (sent while the tab closes). */
+  keepalive?: boolean;
 }
 
 /** The optional last argument of list/search API functions — pass React Query's `signal` through. */
@@ -122,12 +124,13 @@ function refreshSession(path: string): Promise<boolean> {
  * (15 min) by design, and callers (useCurrentAdmin/useCurrentCustomer) should only redirect to login
  * once this has already failed. */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}, _retried = false): Promise<T> {
-  const { method = "GET", body, isFormData = false, idempotencyKey, signal } = options;
+  const { method = "GET", body, isFormData = false, idempotencyKey, signal, keepalive } = options;
   const csrfToken = method === "GET" ? undefined : readCsrfCookie();
 
   const res = await fetch(`${apiBaseUrl()}${path}`, {
     method,
     signal,
+    keepalive,
     credentials: "include",
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),

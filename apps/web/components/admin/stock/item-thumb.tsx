@@ -17,8 +17,8 @@ function kindIcon(name: string, unit: string, attar: boolean): LucideIcon {
   return Boxes;
 }
 
-const SIZE = { sm: "h-9 w-9 rounded-lg", md: "h-11 w-11 rounded-xl", lg: "h-16 w-16 rounded-2xl" } as const;
-const ICON = { sm: "h-4 w-4", md: "h-5 w-5", lg: "h-7 w-7" } as const;
+const SIZE = { sm: "h-9 w-9 rounded-lg", md: "h-11 w-11 rounded-xl", lg: "h-16 w-16 rounded-2xl", xl: "h-28 w-28 rounded-3xl" } as const;
+const ICON = { sm: "h-4 w-4", md: "h-5 w-5", lg: "h-7 w-7", xl: "h-10 w-10" } as const;
 
 /** The item's picture, or — with none — a calm tile with the icon of what it is. */
 export function ItemThumb({ imageUrl, name, unit = "pcs", attar = false, size = "md", className }: { imageUrl: string | null; name: string; unit?: string; attar?: boolean; size?: keyof typeof SIZE; className?: string }) {

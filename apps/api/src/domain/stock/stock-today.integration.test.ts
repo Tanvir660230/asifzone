@@ -125,6 +125,19 @@ describe("Today", () => {
   it("T-4: GET /stock/today answers for staff", async () => {
     const res = await request(app).get("/api/v1/finance/stock/today").set("Cookie", [`access_token=${signAccessToken({ adminId: staffAdmin, role: "STAFF" })}`, `csrf_token=${CSRF}`]).set("X-CSRF-Token", CSRF);
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(["approvals", "count", "fill", "fillProblems", "lastFullCount", "reorder", "today"]);
+    expect(Object.keys(res.body).sort()).toEqual(["approvals", "count", "expiring", "fill", "fillProblems", "lastFullCount", "openCounts", "reorder", "shrinkage", "today", "waiting"]);
+  });
+});
+
+describe("Today: goods owed to customers (2026-12-02)", () => {
+  it("a bought item sold past its shelf is waiting for stock — not a bottle to fill", async () => {
+    const jacket = await createStockedProduct({ stocks: [0], basePrice: 1590 });
+    await prisma.product.update({ where: { id: jacket.product.id }, data: { stockPolicy: "UNLIMITED" } });
+    await placeOrder([{ variantId: jacket.variants[0]!.id, quantity: 2 }]);
+    const t = await stockToday({ canSeeCost: true });
+    const line = t.waiting?.lines.find((l) => l.variantId === jacket.variants[0]!.id);
+    expect(line).toMatchObject({ owed: 2 });
+    expect(t.waiting!.orders).toBeGreaterThanOrEqual(1);
+    expect(t.fill?.lines.some((l) => l.variantId === jacket.variants[0]!.id) ?? false).toBe(false);
   });
 });

@@ -9,6 +9,8 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   poweredByHeader: false,
+  // A new value on every build: the console's kept answers (lib/admin/query-persist.ts) are thrown away after a deploy.
+  env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },
   experimental: {
     optimizePackageImports: ["lucide-react", "@tanstack/react-query", "framer-motion"],
   },
@@ -27,9 +29,12 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [{ protocol: "http", hostname: "localhost" }],
-    // AVIF first — smaller than WebP for most product photography at equivalent quality; Next
-    // falls back to WebP (then the original format) for browsers that don't support it.
-    formats: ["image/avif", "image/webp"],
+    // WebP only (2026-12-03): Cloudflare caches optimised images at the edge (a quarter of all requests to the 1-vCPU
+    // server were images), and the Free plan's cache key can't tell an AVIF answer from a WebP one — with both, an old
+    // iPhone could be handed an AVIF it can't show. WebP works on every browser the stores see.
+    formats: ["image/webp"],
+    // Uploads get a new random name each time (never changed in place), so optimised copies can be kept for 30 days.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
   },
 };
 

@@ -148,6 +148,17 @@ export function checkCreditIssue(position: PaymentPosition, amount: Money): Cred
 /** A parcel the customer refused, in whole or in part — where a return charge (§5a) can arise. */
 export const RETURN_CHARGE_ORDER_STATUSES: readonly string[] = ["PARTIALLY_DELIVERED", "RETURNED", "CANCELLED"];
 
+/**
+ * A "delivered" parcel the courier collected less on (§5d): is the lower figure a price, or a refusal? Owner rule
+ * (2026-12-01): what the courier collected is the order's price — but when only the delivery charge (or next to nothing)
+ * came in, the customer did not take the goods, whatever the courier's status says. At or below the delivery charge, or
+ * under a quarter of what was to be collected, is never a bargain at the door. Amounts in major units; API and admin
+ * both use this one rule.
+ */
+export function doorCollectionLooksRefused(collected: number, expected: number, deliveryCharge: number): boolean {
+  return collected <= deliveryCharge || collected < expected * 0.25;
+}
+
 /** Statuses meaning "money was received and is at least partly still held" — the refund queue for cancelled orders. */
 export const MONEY_HELD_PAYMENT_STATUSES: readonly LedgerPaymentStatus[] = ["PAID", "PARTIALLY_PAID", "PARTIALLY_REFUNDED"];
 /** Statuses meaning "this order has at least one refund" — for reports that ask whether an order was refunded. */

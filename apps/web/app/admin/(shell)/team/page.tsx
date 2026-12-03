@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, ShieldOff, ShieldCheck, Pencil, KeyRound, Copy, Check, MoreHorizontal, LogOut, ShieldAlert, UserX } from "lucide-react";
+import { Plus, Trash2, ShieldOff, ShieldCheck, Pencil, KeyRound, Copy, Check, MoreHorizontal, LogOut, ShieldAlert, UserX, Headset } from "lucide-react";
+import { StaffLineForm } from "@/components/admin/softphone/staff-line-form";
 import {
   createAdminInviteSchema,
   updateAdminSchema,
@@ -199,11 +200,12 @@ function SetPasswordForm({
 }
 
 /** One teammate's actions, behind a ⋯ button: edit, password, 2-step reset, sign out everywhere, deactivate. */
-function MemberMenu({ admin, isSelf, onEdit, onPassword, onResetTwoStep, onSignOut, onToggleActive }: {
+function MemberMenu({ admin, isSelf, onEdit, onPassword, onPhoneLine, onResetTwoStep, onSignOut, onToggleActive }: {
   admin: AdminAccount;
   isSelf: boolean;
   onEdit: () => void;
   onPassword: () => void;
+  onPhoneLine: () => void;
   onResetTwoStep: () => void;
   onSignOut: () => void;
   onToggleActive: () => void;
@@ -213,6 +215,7 @@ function MemberMenu({ admin, isSelf, onEdit, onPassword, onResetTwoStep, onSignO
   const items: DropdownMenuItem[] = [
     { label: "Edit name, email, role", icon: Pencil, onClick: onEdit },
     { label: "Set a new password", icon: KeyRound, onClick: onPassword },
+    { label: admin.sipExtension ? `Phone line (ext. ${admin.sipExtension})` : "Phone line", icon: Headset, onClick: onPhoneLine },
     ...(admin.twoStepEnabled && !isSelf ? [{ label: "Reset 2-step sign-in", icon: ShieldAlert, onClick: onResetTwoStep }] : []),
     ...((admin.activeSessions ?? 0) > 0 && !isSelf ? [{ label: "Sign out of every device", icon: LogOut, onClick: onSignOut }] : []),
     ...(isSelf ? [] : [{ label: admin.isActive ? "Deactivate" : "Reactivate", icon: admin.isActive ? UserX : ShieldCheck, onClick: onToggleActive, destructive: admin.isActive }]),
@@ -282,6 +285,7 @@ export default function AdminTeamPage() {
   const [inviteResult, setInviteResult] = useState<{ email: string; emailSent: boolean; acceptUrl: string } | null>(null);
   const [editingAdmin, setEditingAdmin] = useState<AdminAccount | null>(null);
   const [passwordAdmin, setPasswordAdmin] = useState<AdminAccount | null>(null);
+  const [phoneAdmin, setPhoneAdmin] = useState<AdminAccount | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   // Roles holding every permission (from the API's role catalog, not a role name compared here): without 2-step sign-in
@@ -441,6 +445,7 @@ export default function AdminTeamPage() {
                       isSelf={isSelf}
                       onEdit={() => setEditingAdmin(admin)}
                       onPassword={() => setPasswordAdmin(admin)}
+                      onPhoneLine={() => setPhoneAdmin(admin)}
                       onResetTwoStep={() => handleResetTwoStep(admin)}
                       onSignOut={() => handleSignOut(admin)}
                       onToggleActive={() => handleToggleActive(admin)}
@@ -519,6 +524,22 @@ export default function AdminTeamPage() {
           <SetPasswordForm
             onCancel={() => setPasswordAdmin(null)}
             onSubmit={({ password }) => passwordMutation.mutateAsync({ id: passwordAdmin.id, password })}
+          />
+        )}
+      </Modal>
+
+      <Modal open={Boolean(phoneAdmin)} onClose={() => setPhoneAdmin(null)} title={phoneAdmin ? `Phone line for ${phoneAdmin.name}` : "Phone line"}>
+        {phoneAdmin && (
+          <StaffLineForm
+            adminId={phoneAdmin.id}
+            extension={phoneAdmin.sipExtension ?? null}
+            hasPassword={Boolean(phoneAdmin.hasSipPassword)}
+            onCancel={() => setPhoneAdmin(null)}
+            onDone={() => {
+              setPhoneAdmin(null);
+              void queryClient.invalidateQueries({ queryKey: ["admin-team"] });
+              toast.success("Phone line saved");
+            }}
           />
         )}
       </Modal>

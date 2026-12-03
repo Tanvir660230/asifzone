@@ -1001,6 +1001,76 @@
     @apply inline-block h-2 w-2 shrink-0 rounded-full bg-warning-500;
   }
 
+  /* ── Store Console Stock Hub recipes ────────────────────────────────────────────────────────
+     Shared layout and surface recipes for /admin/stock: KPI health strip, 1280px+ split workspace,
+     responsive stock list rows (2-row mobile card → multi-column desktop row), proportional shelf
+     bar, collapsible reorder rules, and reorder budget summary. Pure design tokens only. */
+  .ui-stock-kpi-grid {
+    @apply grid grid-cols-2 gap-3 lg:grid-cols-4;
+  }
+  .ui-stock-kpi {
+    @apply flex flex-col justify-between gap-2 rounded-2xl border border-line-subtle bg-surface p-3.5 text-left shadow-sm transition-[border-color,box-shadow,background-color] duration-fast ease-smooth sm:p-4;
+  }
+  .ui-stock-kpi-interactive {
+    @apply cursor-pointer hover:border-line hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40;
+  }
+  .ui-stock-kpi-interactive[data-active="true"] {
+    @apply border-accent/40 bg-accent/[0.04] ring-1 ring-accent/25;
+  }
+  .ui-stock-kpi-head {
+    @apply flex items-center justify-between gap-2;
+  }
+  .ui-stock-kpi-label {
+    @apply text-xs font-medium text-fg-muted;
+  }
+  .ui-stock-kpi-icon {
+    @apply grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface-muted text-fg-muted;
+  }
+  .ui-stock-kpi-value {
+    @apply text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl;
+  }
+  .ui-stock-kpi-sub {
+    @apply truncate text-xs tabular-nums text-fg-muted;
+  }
+  .ui-stock-idle-banner {
+    @apply flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-500/30 bg-warning-50 px-3.5 py-2.5 text-sm text-fg;
+  }
+  /* Dual-pane workspace activates at 1280px (laptop) and widens the right rail at 1440px+. */
+  .ui-stock-workspace {
+    @apply grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-7 min-[1440px]:grid-cols-[minmax(0,1fr)_24rem];
+  }
+  .ui-stock-rail {
+    @apply min-w-0 xl:sticky xl:self-start;
+    top: calc(var(--density-chrome, 4rem) + 1rem);
+  }
+  .ui-stock-row-shell {
+    @apply flex items-center gap-2 px-3 py-2.5 transition-colors duration-fast hover:bg-ink-900/[0.025] sm:px-4;
+  }
+  .ui-stock-row-shell[data-selected="true"] {
+    @apply bg-accent/[0.06] hover:bg-accent/[0.08];
+  }
+  .ui-stock-row-btn {
+    @apply grid min-w-0 flex-1 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-left focus-visible:outline-none md:grid-cols-[2.75rem_minmax(0,1fr)_6.5rem_8rem_6.5rem];
+  }
+  .ui-stock-row-btn-cost {
+    @apply grid min-w-0 flex-1 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-left focus-visible:outline-none md:grid-cols-[2.75rem_minmax(0,1fr)_6.5rem_6.25rem_7.5rem_6.25rem];
+  }
+  .ui-stock-quick-btn {
+    @apply hidden shrink-0 items-center rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-fast hover:border-ink-400 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:inline-flex;
+  }
+  .ui-stock-split-bar {
+    @apply flex h-2 w-full overflow-hidden rounded-full bg-ink-900/[0.07];
+  }
+  .ui-stock-accordion {
+    @apply overflow-hidden rounded-xl border border-line-subtle bg-surface-muted/40;
+  }
+  .ui-stock-accordion-trigger {
+    @apply flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors duration-fast hover:bg-ink-900/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40;
+  }
+  .ui-stock-budget-bar {
+    @apply flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-subtle bg-surface-muted/60 px-3.5 py-2.5 text-sm;
+  }
+
   /* ── Scroll reveal (components/storefront/reveal.tsx) ────────────────────────────────────────
      A scroll-driven animation: the element rises into place while it enters the viewport. No JavaScript and nothing is
      hidden up front — browsers without `animation-timeline` and readers who prefer reduced motion just see the content.
@@ -1238,6 +1308,32 @@
     }
     to {
       opacity: 1;
+    }
+  }
+
+  /* Stock count, one by one: the next item slides in from the side it came from (a swipe's direction). */
+  .ui-slide-from-right {
+    animation: ui-slide-from-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ui-slide-from-left {
+    animation: ui-slide-from-left 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes ui-slide-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes ui-slide-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-slide-from-right,
+    .ui-slide-from-left {
+      animation: none;
     }
   }
 }

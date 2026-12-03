@@ -11,6 +11,7 @@ import type {
 import { asyncHandler } from "../../lib/async-handler";
 import { metaContextFromRequest } from "../../lib/meta/capi";
 import { relayBrowserEvent } from "../../lib/meta/browser-event";
+import { relayTikTokBrowserEvent } from "../../lib/tiktok/browser-event";
 import { csvCell } from "../../lib/csv";
 import { AppError } from "../../lib/app-error";
 import * as analyticsService from "./analytics.service";
@@ -73,12 +74,13 @@ export const trackFunnelEvent = asyncHandler(async (req: Request, res: Response)
   res.status(204).end();
 });
 
-/** Server copy of a browser Pixel event (lib/meta/browser-event.ts) — answered at once; the send to Meta runs behind it. */
+/** Server copy of a browser pixel event — to Meta (lib/meta/browser-event.ts) and TikTok (lib/tiktok/browser-event.ts),
+ * each only when configured. Answered at once; the sends run behind it. */
 export const relayMetaEvent = (req: Request, res: Response) => {
-  relayBrowserEvent(req.body as MetaBrowserEventInput, {
-    context: metaContextFromRequest(req),
-    externalId: req.customer?.customerId ?? null,
-  });
+  const input = req.body as MetaBrowserEventInput;
+  const options = { context: metaContextFromRequest(req), externalId: req.customer?.customerId ?? null };
+  relayBrowserEvent(input, options);
+  relayTikTokBrowserEvent(input, options);
   res.status(204).end();
 };
 

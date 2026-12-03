@@ -48,6 +48,8 @@ DELETE /api/v1/finance/payroll/runs/:id/employees/:employeeId → finance.sensit
 DELETE /api/v1/finance/rate-cards/courier/:id → finance.configure
 DELETE /api/v1/finance/rate-cards/gateway/:id → finance.configure
 DELETE /api/v1/finance/settlements/:id → finance.transact
+DELETE /api/v1/finance/stock/count-sessions/:id/lines/:variantId → inventory.adjust
+DELETE /api/v1/finance/stock/lots/:id → inventory.adjust
 DELETE /api/v1/manufacturing/boms/:id → manufacturing.manage
 DELETE /api/v1/manufacturing/production-costs/:id → manufacturing.manage
 DELETE /api/v1/manufacturing/production-orders/:id → manufacturing.manage
@@ -216,6 +218,7 @@ GET /api/orders/:id/returns → orders.read
 GET /api/orders/door-shortfalls → orders.read
 GET /api/orders/exceptions → orders.read
 GET /api/orders/export/csv → orders.export
+GET /api/orders/scheduled → orders.read
 GET /api/orders/stats → orders.read
 GET /api/parcel-scans/automation → parcels.scan
 GET /api/parcel-scans/batches/:id → parcels.scan
@@ -229,6 +232,10 @@ GET /api/payment-admin/search → payments.read
 GET /api/payment-admin/sessions → payments.read
 GET /api/payment-admin/transactions → payments.read
 GET /api/payment-methods/ → content.manage
+GET /api/phone-calls/ → orders.read
+GET /api/phone-calls/live → orders.read
+GET /api/phone-calls/lookup → orders.read
+GET /api/phone-calls/stats → audit.read
 GET /api/product-families/ → catalog.manage
 GET /api/product-families/:id → catalog.manage
 GET /api/products/ → catalog.read
@@ -247,7 +254,9 @@ GET /api/return-requests/ → returns.manage
 GET /api/return-requests/:id/exchange-preview → returns.manage
 GET /api/reviews/admin → content.manage
 GET /api/settings/integrations → settings.manage
+GET /api/settings/phone-line → orders.read
 GET /api/settings/pricing-config-drift → ops.read
+GET /api/settings/service-keys → settings.manage
 GET /api/settings/shipping-zones → settings.manage
 GET /api/shipments/orders/:orderId → courier_costs.read
 GET /api/shipments/report → courier_costs.read
@@ -359,8 +368,17 @@ GET /api/v1/finance/statements/income → finance.read
 GET /api/v1/finance/stock → inventory.read
 GET /api/v1/finance/stock/activity → inventory.read
 GET /api/v1/finance/stock/approvals → inventory.read
+GET /api/v1/finance/stock/buy-plan → inventory.read
+GET /api/v1/finance/stock/count-sessions → inventory.adjust
+GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
+GET /api/v1/finance/stock/count-sessions/:id/catalog → inventory.adjust
+GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
+GET /api/v1/finance/stock/health → inventory.read
+GET /api/v1/finance/stock/insights/shrinkage → inventory.read
+GET /api/v1/finance/stock/insights/suppliers → inventory.read
 GET /api/v1/finance/stock/items → inventory.read
 GET /api/v1/finance/stock/items/:id/trace → inventory.read
+GET /api/v1/finance/stock/items/:variantId/lots → inventory.read
 GET /api/v1/finance/stock/orders/expected → purchasing.read
 GET /api/v1/finance/stock/production-home → inventory.read
 GET /api/v1/finance/stock/products/:id/kit → inventory.read
@@ -369,6 +387,7 @@ GET /api/v1/finance/stock/products/:id/stocking → inventory.read
 GET /api/v1/finance/stock/purchases → purchasing.read
 GET /api/v1/finance/stock/purchases/:id → purchasing.read
 GET /api/v1/finance/stock/reports/material-usage → inventory.read
+GET /api/v1/finance/stock/size-curve → inventory.read
 GET /api/v1/finance/stock/today → inventory.read
 GET /api/v1/finance/trial-balance → finance.read
 GET /api/v1/manufacturing/boms → manufacturing.read
@@ -424,6 +443,7 @@ PATCH /api/attributes/:id → catalog.manage
 PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage
 PATCH /api/auth/admins/:id/password → users.manage
+PATCH /api/auth/admins/:id/phone-line → users.manage
 PATCH /api/banners/:id → content.manage
 PATCH /api/banners/reorder → content.manage
 PATCH /api/bundles/:id → promotions.manage
@@ -447,6 +467,7 @@ PATCH /api/orders/:id/price → orders.adjust_price
 PATCH /api/orders/:id/reconcile-partial-delivery → orders.manage
 PATCH /api/orders/:id/status → orders.manage
 PATCH /api/payment-methods/:id → content.manage
+PATCH /api/phone-calls/:id → orders.read
 PATCH /api/products/:id → catalog.manage
 PATCH /api/products/:id/images/:imageId → catalog.manage
 PATCH /api/products/:id/images/reorder → catalog.manage
@@ -478,6 +499,8 @@ PATCH /api/v1/finance/payroll/components/:id → finance.sensitive
 PATCH /api/v1/finance/payroll/employees/:id → finance.sensitive
 PATCH /api/v1/finance/payroll/runs/:id/payslips/:payslipId → finance.sensitive
 PATCH /api/v1/finance/prepaid/:id → finance.transact
+PATCH /api/v1/finance/stock/count-sessions/:id → inventory.adjust
+PATCH /api/v1/finance/stock/count-sessions/:id/lines/:variantId → inventory.adjust
 PATCH /api/v1/manufacturing/boms/:id → manufacturing.manage
 PATCH /api/v1/manufacturing/cost-categories/:id → manufacturing.approve
 PATCH /api/v1/manufacturing/materials/:id → manufacturing.manage
@@ -528,6 +551,7 @@ POST /api/categories/reorder → catalog.manage
 POST /api/categories/upload-banner → catalog.manage
 POST /api/categories/upload-image → catalog.manage
 POST /api/checkout-leads/:id/actions → orders.manage
+POST /api/checkout-leads/:id/delivery-score → orders.manage
 POST /api/coupons/ → promotions.manage
 POST /api/coupons/:id/restore → promotions.manage
 POST /api/customers/admin → customers.manage
@@ -567,6 +591,7 @@ POST /api/orders/:id/modifications → orders.manage
 POST /api/orders/:id/modifications/preview → orders.manage
 POST /api/orders/:id/order-hold → orders.manage
 POST /api/orders/:id/order-hold/end → orders.manage
+POST /api/orders/:id/order-hold/reschedule → orders.manage
 POST /api/orders/:id/payment-links → payments.record
 POST /api/orders/:id/payment-links/:linkId/cancel → payments.record
 POST /api/orders/:id/payment-links/:linkId/send → payments.record
@@ -606,6 +631,8 @@ POST /api/payment-admin/ledger/repair → ops.repair
 POST /api/payment-methods/ → content.manage
 POST /api/payment-methods/reorder → content.manage
 POST /api/payment-methods/upload-logo → content.manage
+POST /api/phone-calls/ → orders.read
+POST /api/phone-calls/:id/answered → orders.read
 POST /api/product-families/ → catalog.manage
 POST /api/products/ → catalog.manage
 POST /api/products/:id/duplicate → catalog.manage
@@ -623,6 +650,8 @@ POST /api/redirects/ → storefront.configure
 POST /api/settings/integrations/meta/import-history → settings.manage
 POST /api/settings/integrations/webpush/generate-keys → settings.manage
 POST /api/settings/integrations/whatsapp/connect → settings.manage
+POST /api/settings/service-keys → settings.manage
+POST /api/settings/service-keys/:id/revoke → settings.manage
 POST /api/settings/shipping-zones → settings.manage
 POST /api/settings/upload-favicon → settings.manage
 POST /api/settings/upload-logo → settings.manage
@@ -755,8 +784,17 @@ POST /api/v1/finance/statement-imports → finance.transact
 POST /api/v1/finance/statement-imports/preview → finance.transact
 POST /api/v1/finance/stock/approvals/:id/decision → inventory.approve
 POST /api/v1/finance/stock/auto-fill-failures/:id/retry → manufacturing.approve
+POST /api/v1/finance/stock/count-sessions → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/cancel → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/correct → inventory.count_finalize
+POST /api/v1/finance/stock/count-sessions/:id/finalize → inventory.count_finalize
+POST /api/v1/finance/stock/count-sessions/:id/lines → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/ops → inventory.adjust
+POST /api/v1/finance/stock/count-sessions/:id/unknown-items → inventory.adjust
 POST /api/v1/finance/stock/counts → inventory.adjust
 POST /api/v1/finance/stock/fills → manufacturing.approve
+POST /api/v1/finance/stock/health/fix-history → inventory.approve
+POST /api/v1/finance/stock/lots → inventory.adjust
 POST /api/v1/finance/stock/orders → purchasing.manage
 POST /api/v1/finance/stock/orders/:id/deliveries → purchasing.receive
 POST /api/v1/finance/stock/purchases → purchasing.receive

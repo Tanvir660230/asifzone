@@ -9,6 +9,7 @@ import type {
 } from "@clothing-brand/shared";
 import { apiFetch } from "./api-client";
 import { clearAdminHint } from "./admin-hint";
+import { clearConsoleCache } from "./admin/query-persist";
 
 export interface AdminUser {
   id: string;
@@ -43,6 +44,9 @@ export interface AdminAccount {
   lastActiveAt?: string | null;
   /** Devices signed in right now. */
   activeSessions?: number;
+  /** Own IP Call BD extension (browser calls); the password is never sent, only whether one is saved. */
+  sipExtension?: string | null;
+  hasSipPassword?: boolean;
 }
 
 export interface AdminInvite {
@@ -88,11 +92,13 @@ export function revokeAllAdminSessions(id: string) {
 
 export function logoutAdmin() {
   clearAdminHint();
+  void clearConsoleCache();
   return apiFetch<void>("/api/auth/logout", { method: "POST" });
 }
 
 export function logoutAllDevices() {
   clearAdminHint();
+  void clearConsoleCache();
   return apiFetch<void>("/api/auth/logout-all", { method: "POST" });
 }
 

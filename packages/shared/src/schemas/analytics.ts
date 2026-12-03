@@ -91,8 +91,10 @@ export const analyticsQuerySchema = z.object({
 
 export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
 
-/** The browser Pixel events the Conversions API also receives a server copy of (apps/web/lib/pixels/meta.ts → POST
- * /api/analytics/meta-event). Purchase is not here: the API sends that one itself, from the stored order. */
+/** The browser pixel events the server also sends a copy of (apps/web/lib/pixels/meta.ts → POST
+ * /api/analytics/meta-event), to Meta's Conversions API and — every one but PageView — TikTok's Events API.
+ * Purchase is not here: the API sends that one itself, from the stored order. Lead = an incomplete order (the shopper
+ * typed a valid phone at checkout or on a landing page). */
 export const META_BROWSER_EVENTS = [
   "PageView",
   "ViewContent",
@@ -102,7 +104,10 @@ export const META_BROWSER_EVENTS = [
   "AddPaymentInfo",
   "CompleteRegistration",
   "Contact",
+  "Lead",
 ] as const;
+
+export type MetaBrowserEventName = (typeof META_BROWSER_EVENTS)[number];
 
 const metaContentSchema = z.object({
   id: z.string().min(1).max(64),

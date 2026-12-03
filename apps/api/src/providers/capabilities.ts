@@ -12,7 +12,7 @@
  * they describe data, they do not couple a caller to an implementation.
  */
 import type { MetaServerEvent } from "../lib/meta/capi";
-import type { TikTokServerEvent } from "./events/tiktok-events";
+import type { TikTokContentItem, TikTokServerEvent } from "./events/tiktok-events";
 import type { CreateConsignmentInput, SteadfastBulkResultItem, SteadfastConsignment, SteadfastFraudCheck } from "./courier/steadfast";
 import type { MailInput } from "./email/resend";
 import type { EpsCheck, EpsValidationResult, InitEpsSessionParams } from "./payment/eps";
@@ -74,7 +74,7 @@ export interface ServerEventSink {
   send(event: MetaServerEvent): Promise<{ eventsReceived: number }>;
 }
 
-export type { TikTokServerEvent };
+export type { TikTokContentItem, TikTokServerEvent };
 
 export interface TikTokServerEventSink {
   readonly id: "tiktok";

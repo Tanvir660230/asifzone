@@ -40,7 +40,7 @@ function ChannelRow({ row, maxSales, best }: { row: ChannelPerformanceRow; maxSa
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs tabular-nums sm:grid-cols-4">
         <div className="flex justify-between gap-2 sm:block">
           <dt className="text-fg-muted">Visits</dt>
-          <dd className="font-medium text-fg">{row.channel === null ? "—" : formatCount(row.sessions)}</dd>
+          <dd className="font-medium text-fg">{row.conversionRate === null ? "—" : formatCount(row.sessions)}</dd>
         </div>
         <div className="flex justify-between gap-2 sm:block">
           <dt className="text-fg-muted">Orders</dt>
@@ -82,7 +82,8 @@ export default function ChannelsView() {
   }
 
   const { channels, totals } = data;
-  const web = channels.filter((c) => c.channel !== null);
+  // Rows without visits (phone orders, and phone orders where the customer told staff the source) are not web traffic.
+  const web = channels.filter((c) => c.conversionRate !== null);
   const webOrders = web.reduce((s, c) => s + c.orders, 0);
   // "Best" is among the channels that bring people in (direct visitors already know the shop), and needs enough visits
   // to mean something — 1 order from 3 visits isn't a finding.

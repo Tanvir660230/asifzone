@@ -2,7 +2,7 @@ import { isStorefrontPath, type MetaBrowserEventInput } from "@clothing-brand/sh
 import { env } from "../../config/env";
 import { getProviders } from "../../providers/registry";
 import { logger } from "../observability/logger";
-import { buildUserData, type MetaRequestContext, type MetaServerEvent } from "./capi";
+import { buildUserData, fbcFromUrl, type MetaRequestContext, type MetaServerEvent } from "./capi";
 
 /** The server twin of a browser Pixel event (every one except Purchase — see purchase.ts for that). The storefront
  * posts each event it tracks to /api/analytics/meta-event with the same eventID, and Meta keeps one of the pair: the
@@ -18,21 +18,32 @@ interface BrowserEventOptions {
   now?: Date;
 }
 
-/** null = not a page of this store (another origin, or an admin/preview path), which is never reported. */
-export function buildBrowserEvent(input: MetaBrowserEventInput, options: BrowserEventOptions): MetaServerEvent | null {
+/** The event's page, when it is a storefront page of this store; null = another origin, an admin/preview path or not a
+ * URL at all, which is never reported (to any platform). */
+export function storefrontPageUrl(eventSourceUrl: string, webOrigin: string): URL | null {
   let url: URL;
   try {
-    url = new URL(input.eventSourceUrl);
+    url = new URL(eventSourceUrl);
   } catch {
     return null;
   }
-  if (url.origin !== new URL(options.webOrigin).origin || !isStorefrontPath(url.pathname)) return null;
+  return url.origin === new URL(webOrigin).origin && isStorefrontPath(url.pathname) ? url : null;
+}
+
+/** null = not a page of this store (another origin, or an admin/preview path), which is never reported. */
+export function buildBrowserEvent(input: MetaBrowserEventInput, options: BrowserEventOptions): MetaServerEvent | null {
+  const url = storefrontPageUrl(input.eventSourceUrl, options.webOrigin);
+  if (!url) return null;
+  const now = options.now ?? new Date();
+  // A shopper fresh off a Meta ad: the Pixel writes _fbc only once fbevents.js has run, so the first events' requests
+  // may not carry it yet — the click id is right there in the page URL.
+  const context = options.context.fbc ? options.context : { ...options.context, fbc: fbcFromUrl(url, now) };
 
   const customer = input.customer ?? {};
   const customData = input.customData ?? {};
   return {
     event_name: input.eventName,
-    event_time: Math.floor((options.now ?? new Date()).getTime() / 1000),
+    event_time: Math.floor(now.getTime() / 1000),
     event_id: input.eventId,
     action_source: "website",
     event_source_url: input.eventSourceUrl,
@@ -45,7 +56,7 @@ export function buildBrowserEvent(input: MetaBrowserEventInput, options: Browser
         state: customer.state ?? null,
         externalId: options.externalId,
       },
-      options.context,
+      context,
     ),
     ...(Object.keys(customData).length > 0 ? { custom_data: customData } : {}),
   };

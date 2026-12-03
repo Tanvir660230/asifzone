@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Minus, PersonStanding, Plus } from "lucide-react";
-import { formatHeight, recommendSize, type FitProfile, type FitResult, type SizeGuideData } from "@clothing-brand/shared";
+import { formatHeight, profileAsksBelly, recommendSize, type FitProfile, type FitResult, type SizeGuideData } from "@clothing-brand/shared";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -25,13 +25,16 @@ const FIT = {
   chestHint: "Around the fullest part, under the arms",
   usual: "Size you wear in other brands",
   layer: "I'll wear it over a panjabi or sweater",
+  belly: "Fuller around the stomach",
+  bellyHint: "Most of us carry a little extra here. It decides the size when you're near a limit.",
   waiting: "Enter your height and weight to see your size.",
   yourSize: "Your size",
   basis: (a: FitAnswers) => `For ${formatHeight(a.heightIn)} and ${a.weightKg} kg`,
   byChest: "Your chest measurement decided this one.",
   byUsual: (usual: string, size: string) => `You wear ${usual} elsewhere — here that's ${size}.`,
   upForLayer: "One size up, for room over a panjabi or sweater.",
-  looser: (size: string) => `Like it loose, or wearing a panjabi underneath? ${size} works too.`,
+  upForBelly: "One size up, for room around the stomach.",
+  looser: (size: string) => `Fuller around the stomach, or a panjabi underneath? Take ${size}.`,
   snug: (size: string) => `${size} also fits, a little snug under the arms.`,
   notMade: (size: string) => `This style isn't made in ${size}.`,
   soldOut: (size: string) => `${size} is sold out right now.`,
@@ -71,13 +74,16 @@ const FIT_BN: typeof FIT = {
   chestHint: "বগলের ঠিক নিচে, বুকের সবচেয়ে চওড়া জায়গায় ফিতা ঘুরিয়ে",
   usual: "অন্য ব্র্যান্ডে যে সাইজ পরেন",
   layer: "পাঞ্জাবি বা সোয়েটারের ওপর পরবেন",
+  belly: "পেটের দিকটা একটু ভারী",
+  bellyHint: "মাপ দুই সাইজের মাঝামাঝি হলে এটা দেখে সঠিক সাইজ বলব।",
   waiting: "উচ্চতা ও ওজন দিলে সাইজ দেখাবে।",
   yourSize: "সাইজ",
   basis: (a: FitAnswers) => `${bn(Math.floor(a.heightIn / 12))} ফুট ${bn(a.heightIn % 12)} ইঞ্চি, ${bn(a.weightKg)} কেজির জন্য`,
   byChest: "আপনার বুকের মাপ দেখে এই সাইজ।",
   byUsual: (usual: string, size: string) => `অন্য ব্র্যান্ডে ${usual} পরলে এখানে ${size}।`,
   upForLayer: "পাঞ্জাবি বা সোয়েটারের ওপর আরামে পরতে এক সাইজ বড়।",
-  looser: (size: string) => `ঢিলেঢালা পছন্দ করলে বা নিচে পাঞ্জাবি পরলে ${size}-ও ভালো হবে।`,
+  upForBelly: "পেটের দিকে আরাম রাখতে এক সাইজ বড়।",
+  looser: (size: string) => `পেটের দিকটা একটু ভারী হলে বা নিচে পাঞ্জাবি পরলে ${size} নিন।`,
   snug: (size: string) => `${size}-ও হবে, তবে বগলের নিচে একটু আঁটসাঁট।`,
   notMade: (size: string) => `এই ডিজাইনে ${size} সাইজ তৈরি হয় না।`,
   soldOut: (size: string) => `${size} এখন স্টকে নেই।`,
@@ -146,6 +152,8 @@ export function SizeFinder({ fit, chart, offered, sellable, onSelect, openReques
   const [chest, setChest] = useState("");
   const [usual, setUsual] = useState<string | null>(null);
   const [overLayer, setOverLayer] = useState(false);
+  const [fullerBelly, setFullerBelly] = useState(false);
+  const asksBelly = profileAsksBelly(fit);
   const [moreOpen, setMoreOpen] = useState(false);
   const ids = { feet: useId(), inches: useId(), weight: useId(), chest: useId(), more: useId() };
 
@@ -165,6 +173,7 @@ export function SizeFinder({ fit, chart, offered, sellable, onSelect, openReques
     if (saved.chestIn) setChest(String(saved.chestIn));
     setUsual(saved.usualSize ?? null);
     setOverLayer(Boolean(saved.overLayer));
+    setFullerBelly(Boolean(saved.fullerBelly));
     if (saved.chestIn || saved.usualSize || saved.overLayer) setMoreOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -173,7 +182,7 @@ export function SizeFinder({ fit, chart, offered, sellable, onSelect, openReques
   const chestIn = chest.trim() ? Number(chest) : null;
   const answers: FitAnswers | null =
     feet !== null && inches !== null && weight.trim() !== "" && Number.isFinite(weightKg)
-      ? { heightIn: feet * 12 + inches, weightKg, chestIn, usualSize: usual, overLayer }
+      ? { heightIn: feet * 12 + inches, weightKg, chestIn, usualSize: usual, overLayer, fullerBelly: asksBelly && fullerBelly }
       : null;
   const result: FitResult | null = answers ? recommendSize(fit, answers) : null;
   const size = result?.status === "ok" ? result.size : null;
@@ -195,6 +204,7 @@ export function SizeFinder({ fit, chart, offered, sellable, onSelect, openReques
     setChest("");
     setUsual(null);
     setOverLayer(false);
+    setFullerBelly(false);
   }
 
   const stepWeight = (d: number) => setWeight(String(Math.min(200, Math.max(30, (Number.isFinite(weightKg) && weight ? weightKg : 65) + d))));
@@ -286,6 +296,16 @@ export function SizeFinder({ fit, chart, offered, sellable, onSelect, openReques
             </div>
           </div>
 
+          {asksBelly && (
+            <label className="flex items-center justify-between gap-3" data-testid="size-finder-belly">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-ink-900">{T.belly}</span>
+                <span className="block text-xs text-ink-500">{T.bellyHint}</span>
+              </span>
+              <Switch checked={fullerBelly} onChange={setFullerBelly} aria-label={T.belly} />
+            </label>
+          )}
+
           <div className="rounded-2xl border border-ink-100">
             <button type="button" aria-expanded={moreOpen} aria-controls={ids.more} onClick={() => setMoreOpen((o) => !o)} className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-ink-800">
               {T.more}
@@ -339,7 +359,7 @@ function ResultView({ T, result, answers, fit, chart, made, sellable }: { T: typ
   const { size } = result;
   const garment = garmentLine(T, chart, size);
   const why =
-    result.source === "chest" ? T.byChest : result.source === "usual" && answers.usualSize ? T.byUsual(answers.usualSize, size) : result.upForLayer ? T.upForLayer : null;
+    result.source === "chest" ? T.byChest : result.source === "usual" && answers.usualSize ? T.byUsual(answers.usualSize, size) : result.upForLayer ? T.upForLayer : result.upForBelly ? T.upForBelly : null;
   const extra = result.alternative ? (result.alternative.kind === "looser" ? T.looser(result.alternative.size) : T.snug(result.alternative.size)) : null;
   return (
     <>

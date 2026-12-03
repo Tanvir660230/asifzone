@@ -1,6 +1,6 @@
 "use client";
 
-import { formatVariantLabel, isAvailable, isBdMobileLocal, maxSellableQuantity, normalizeBdPhone } from "@clothing-brand/shared";
+import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -14,6 +14,7 @@ import {
   type Product,
   type ProductVariant,
   type AdminCustomerListItem,
+  type SizeAssist,
 } from "@clothing-brand/shared";
 import { BackLink } from "@/components/ui/back-link";
 import { ordersListHref } from "@/lib/admin/orders-return";
@@ -22,11 +23,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DistrictAreaFields } from "@/components/admin/district-area-fields";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert } from "@/components/ui/alert";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import { PhoneHistoryCard } from "@/components/admin/orders/phone-history";
+import { StaffSizeCheck, type SizeCheckLine, type SizeSwapOption } from "@/components/admin/orders/staff-size-check";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as leadsApi from "@/lib/api/checkout-leads";
@@ -46,6 +49,7 @@ type FormValues = ReturnType<typeof formSchema.parse>;
 /** What staff picked — ids and quantities only. Every amount comes from the server quote (PRICING_INVARIANTS §7). */
 interface CartLine {
   variantId: string;
+  productId: string;
   productName: string;
   size: string;
   color: string;
@@ -113,6 +117,8 @@ export default function NewOrderPage() {
   const [freeDelivery, setFreeDelivery] = useState(false);
   const [customerPays, setCustomerPays] = useState("");
   const [pricingNote, setPricingNote] = useState("");
+  // "Where did you see us?" — credits a phone / chat order to the ad channel that found the customer (analytics › Channels).
+  const [heardFrom, setHeardFrom] = useState<OrderHeardFrom | "">("");
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
@@ -141,6 +147,7 @@ export default function NewOrderPage() {
   // From an incomplete order (Orders › Incomplete › Create order): what the shopper typed and their bag fill in, once.
   const leadId = fromChat.get("lead") ?? undefined;
   const [leadName, setLeadName] = useState<string | null>(null);
+  const [leadRisk, setLeadRisk] = useState<CheckoutLeadDto | null>(null);
   useEffect(() => {
     if (!leadId) return;
     let cancelled = false;
@@ -149,6 +156,7 @@ export default function NewOrderPage() {
       .then(({ lead }) => {
         if (cancelled) return;
         setLeadName(lead.name ?? lead.phone);
+        if (leadDeliveryRisk(lead.deliveryScore) === "risky" || lead.history.returned + lead.history.cancelled > lead.history.delivered) setLeadRisk(lead);
         if (lead.name) setValue("customerName", lead.name);
         setValue("customerPhone", lead.phone);
         if (lead.email) setValue("customerEmail", lead.email);
@@ -158,7 +166,7 @@ export default function NewOrderPage() {
         setItems(
           lead.items
             .filter((i) => i.available && i.maxQuantity > 0)
-            .map((i) => ({ variantId: i.variantId, productName: i.productName, size: i.size, color: i.color, maxQuantity: i.maxQuantity, quantity: Math.min(i.quantity, i.maxQuantity) })),
+            .map((i) => ({ variantId: i.variantId, productId: i.productId ?? "", productName: i.productName, size: i.size, color: i.color, maxQuantity: i.maxQuantity, quantity: Math.min(i.quantity, i.maxQuantity) })),
         );
       })
       .catch(() => !cancelled && setSubmitError("Couldn't load the incomplete order — fill the order in by hand."));
@@ -235,6 +243,7 @@ export default function NewOrderPage() {
         ...prev,
         {
           variantId: variant.id,
+          productId: product.id,
           productName: product.name,
           size: variant.sizeLabel ?? variant.size,
           color: variant.color,
@@ -256,6 +265,22 @@ export default function NewOrderPage() {
 
   function removeItem(variantId: string) {
     setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+  }
+
+  // Size check: what staff measured on the call, kept with the order; "Change to XL" swaps the line's size in place.
+  const [sizeAssist, setSizeAssist] = useState<SizeAssist | undefined>(undefined);
+  function swapSize(line: SizeCheckLine, to: SizeSwapOption) {
+    setItems((prev) => {
+      const from = prev.find((i) => i.variantId === line.variantId);
+      if (!from) return prev;
+      const already = prev.find((i) => i.variantId === to.variantId);
+      if (already) {
+        return prev
+          .filter((i) => i.variantId !== from.variantId)
+          .map((i) => (i.variantId === to.variantId ? { ...i, quantity: Math.min(i.quantity + from.quantity, i.maxQuantity) } : i));
+      }
+      return prev.map((i) => (i.variantId === from.variantId ? { ...i, variantId: to.variantId, size: to.size, maxQuantity: to.maxQuantity, quantity: Math.min(i.quantity, to.maxQuantity) } : i));
+    });
   }
 
   // The canonical server quote for exactly what will be submitted (items, coupon, address, linked customer) — the
@@ -323,6 +348,8 @@ export default function NewOrderPage() {
       quoteToken: quote?.token,
       ...(conversationId ? { conversationId } : {}),
       ...(leadId ? { checkoutLeadId: leadId } : {}),
+      ...(heardFrom ? { heardFrom } : {}),
+      ...(sizeAssist ? { sizeAssist } : {}),
       ...(staffPricing ? { freeDelivery, finalTotal: agreedValid ? agreed : undefined, pricingNote: pricingNote.trim() || null } : {}),
     };
     try {
@@ -354,6 +381,19 @@ export default function NewOrderPage() {
       {leadId && (
         <Alert variant="info" title="From an incomplete order" className="mb-5">
           {leadName ? `${leadName}'s` : "The shopper's"} details and bag are filled in — check the sizes and address with them. Saving closes the incomplete order as ordered.
+        </Alert>
+      )}
+
+      {leadRisk && (
+        <Alert variant="warning" title="Risky number — confirm before you send" className="mb-5">
+          {[
+            leadRisk.deliveryScore?.successRate != null && `The courier delivered only ${Math.round(leadRisk.deliveryScore.successRate)}% of this phone's parcels`,
+            leadRisk.deliveryScore && leadRisk.deliveryScore.fraudReports > 0 && `${leadRisk.deliveryScore.fraudReports} fraud report${leadRisk.deliveryScore.fraudReports === 1 ? "" : "s"}`,
+            leadRisk.history.returned + leadRisk.history.cancelled > 0 && `here: ${leadRisk.history.returned} returned, ${leadRisk.history.cancelled} cancelled of ${leadRisk.earlierOrders}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          . Confirm the order on the call, and consider taking the delivery charge in advance.
         </Alert>
       )}
 
@@ -492,6 +532,18 @@ export default function NewOrderPage() {
                 )}
               </div>
               <div className="sm:col-span-2">
+                <Label htmlFor="heardFrom">Where did they see us? (optional)</Label>
+                <Select id="heardFrom" value={heardFrom} onChange={(e) => setHeardFrom(isOrderHeardFrom(e.target.value) ? e.target.value : "")}>
+                  <option value="">Not asked</option>
+                  {ORDER_HEARD_FROM.map((v) => (
+                    <option key={v} value={v}>
+                      {ORDER_HEARD_FROM_LABELS[v]}
+                    </option>
+                  ))}
+                </Select>
+                <p className="ui-field-hint">Ask the customer — it shows which ads bring phone and chat orders.</p>
+              </div>
+              <div className="sm:col-span-2">
                 <Label htmlFor="notes">Order notes (optional)</Label>
                 <Textarea id="notes" rows={2} {...register("notes")} />
               </div>
@@ -603,6 +655,8 @@ export default function NewOrderPage() {
                 ))}
               </div>
             )}
+
+            {items.length > 0 && <StaffSizeCheck lines={items} onSwap={swapSize} onAssist={setSizeAssist} />}
           </div>
 
           {submitError && <p className="text-sm text-danger-600">{submitError}</p>}

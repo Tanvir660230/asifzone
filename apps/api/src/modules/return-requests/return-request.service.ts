@@ -36,6 +36,9 @@ const adminInclude = {
   order: {
     select: {
       ...include.order.select,
+      // Staff call the customer from the list (browser softphone); never in the customer's own view.
+      customerName: true,
+      customerPhone: true,
       items: { select: { id: true, productNameSnapshot: true, sizeSnapshot: true, colorSnapshot: true, quantity: true, restockedQuantity: true } },
     },
   },

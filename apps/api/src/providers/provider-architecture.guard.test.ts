@@ -72,6 +72,7 @@ export function loggedCredentialOffenders(sources: Source[]): string[] {
 
 const WEB_ENV_ALLOWLIST = new Set([
   "NEXT_PUBLIC_API_URL",
+  "NEXT_PUBLIC_BUILD_ID", // set at build time (next.config.mjs), not a secret
   "NEXT_PUBLIC_SITE_URL",
   "NEXT_PUBLIC_CLARITY_ID",
   "NEXT_PUBLIC_META_PIXEL_ID",

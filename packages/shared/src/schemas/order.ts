@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ORDER_HEARD_FROM } from "../order-heard-from";
 import { bdPhoneSchema, nullableBdPhone, nullableEmail, nullableString, paginationQuerySchema } from "./common";
 import { couponCartItemSchema } from "./coupon";
 import { BD_DIVISIONS } from "../country/bd";
@@ -57,6 +58,9 @@ export const sizeAssistSchema = z.object({
   chestIn: z.number().min(20).max(70).nullable().optional(),
   usualSize: z.string().trim().max(12).nullable().optional(),
   overLayer: z.boolean().optional(),
+  fullerBelly: z.boolean().optional(),
+  /** Who used the finder: the shopper (product / landing page) or staff on the call (Orders › New order). */
+  by: z.enum(["shopper", "staff"]).optional(),
   heightUnit: z.literal("ft-in").default("ft-in"),
   weightUnit: z.literal("kg").default("kg"),
   /** What the finder recommended. */
@@ -159,6 +163,10 @@ export const adminCreateOrderSchema = z.object({
   conversationId: z.string().cuid().optional(),
   /** Made from an incomplete order (docs/INCOMPLETE_ORDERS.md): that lead is closed as ordered. */
   checkoutLeadId: z.string().cuid().optional(),
+  /** Where the customer says they saw the shop ("কোথায় দেখেছেন?") — attributes a phone/chat order to a channel. */
+  heardFrom: z.enum(ORDER_HEARD_FROM).optional(),
+  /** Staff's size check on the call (height/weight → the size the table gives), kept like the shopper's finder. */
+  sizeAssist: sizeAssistSchema.optional(),
 });
 
 function csvToStatusArray(value: unknown) {
@@ -211,8 +219,10 @@ export const orderListQuerySchema = paginationQuerySchema.extend({
   scope: z.enum(["active", "history"]).optional(),
   // Exception Center (docs/WAREHOUSE_OPERATIONS.md §5): parcels whose facts disagree or waited too long (order-exceptions.ts).
   exception: z.enum(ORDER_EXCEPTION_IDS).optional(),
-  dateFrom: z.coerce.date().optional(),
-  dateTo: z.coerce.date().optional(),
+  // A day (YYYY-MM-DD) means that whole day in the store's calendar — the server turns it into its start / the next
+  // day's start (order.service); a full timestamp is taken as given.
+  dateFrom: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.coerce.date()]).optional(),
+  dateTo: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.coerce.date()]).optional(),
   // Daily-pulse drill-down (docs/METRICS_REGISTRY.md §4.5): the orders that reached a step on a business date — e.g. every
   // parcel sent to the courier on 2026-10-04. Both are needed; the list is exactly the set the pulse counted.
   opsEvent: z.enum(["confirmed", "booked", "delivered", "partially_delivered", "returned", "cancelled"]).optional(),
@@ -319,8 +329,9 @@ export const adjustOrderPriceSchema = z.object({
 });
 
 /** A delivered COD order whose courier collected less than the order says: what it was (docs/PAYMENT_LEDGER.md §5d).
- * `collected` is only used when Steadfast never said an amount. */
-export const DOOR_DECISIONS = ["AGREED_PRICE", "STILL_OWED", "COLLECTED_IN_FULL"] as const;
+ * `collected` is only used when Steadfast never said an amount. REFUSED: the customer did not take the goods (only the
+ * delivery charge came in) — the order is returned and what was collected is the return charge (§5a). */
+export const DOOR_DECISIONS = ["AGREED_PRICE", "STILL_OWED", "COLLECTED_IN_FULL", "REFUSED"] as const;
 export const doorShortfallSchema = z.object({
   decision: z.enum(DOOR_DECISIONS),
   collected: z.coerce.number().min(0).max(1_000_000).optional().nullable(),

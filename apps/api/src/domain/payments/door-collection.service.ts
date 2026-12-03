@@ -7,15 +7,21 @@
  *   AGREED_PRICE       the price was lowered: the total comes down by the shortfall (price adjustment), so the sale is
  *                      what was collected;
  *   STILL_OWED         the customer still owes it: the total stays and the balance is due;
- *   COLLECTED_IN_FULL  Steadfast's figure is wrong: the rest is recorded as courier cash by that person.
+ *   COLLECTED_IN_FULL  Steadfast's figure is wrong: the rest is recorded as courier cash by that person;
+ *   REFUSED            the customer did not take the goods (only the delivery charge came in): the order is returned —
+ *                      its units come back when the parcel is received — and what was collected is the return charge.
+ * Owner rule (2026-12-01): a lower figure that is a real price is agreed by itself on delivery (markDoorShortfall); only a
+ * likely refusal, or one a payout disagrees with, waits here for a person.
  * Only the system's own payment row is ever replaced (voided, kept for the record); money a person recorded never is.
  */
 import { Prisma } from "@prisma/client";
-import type { DoorShortfallInput } from "@clothing-brand/shared";
+import { doorCollectionLooksRefused, type DoorShortfallInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { getCurrency } from "../config/commerce-settings";
-import { courierPaidOutFor, markDoorShortfall, recordCourierCashByStaff, refreshPaymentStatus, setSystemCourierCash } from "./payment-ledger.service";
+// Called only inside functions, never at load: the import cycle through order.service is harmless.
+import { applyOrderTransition, runTransitionSideEffects, type OrderTransitionOutcome } from "../../modules/orders/order.service";
+import { courierPaidOutFor, markCourierCashAsReturnCharge, markDoorShortfall, recordCourierCashByStaff, refreshPaymentStatus, setSystemCourierCash } from "./payment-ledger.service";
 
 type Tx = Prisma.TransactionClient;
 const D = Prisma.Decimal;
@@ -91,15 +97,19 @@ export interface DoorShortfall {
   recorded: boolean;
   /** What a posted payout paid for it, when one names it. */
   paidOut: number | null;
+  /** The order's delivery charge. */
+  deliveryCharge: number;
+  /** Only the delivery charge (or next to nothing) came in: the customer most likely refused (doorCollectionLooksRefused). */
+  looksRefused: boolean;
 }
 
 /** Delivered orders whose courier collected less than the order says, not decided yet: those marked when they were
  * delivered, and older ones whose delivery push in the webhook log carried a lower amount. Read-only. */
 export async function doorShortfalls(limit = 200): Promise<DoorShortfall[]> {
   const rows = await prisma.$queryRaw<
-    Array<{ id: string; orderNumber: string; customerName: string; statusChangedAt: Date; total: Prisma.Decimal; other: Prisma.Decimal; collected: Prisma.Decimal; waiting: boolean; paidOut: Prisma.Decimal | null }>
+    Array<{ id: string; orderNumber: string; customerName: string; statusChangedAt: Date; total: Prisma.Decimal; shippingFee: Prisma.Decimal; other: Prisma.Decimal; collected: Prisma.Decimal; waiting: boolean; paidOut: Prisma.Decimal | null }>
   >`
-    SELECT o.id, o."orderNumber", o."customerName", o."statusChangedAt", o.total,
+    SELECT o.id, o."orderNumber", o."customerName", o."statusChangedAt", o.total, o."shippingFee",
       COALESCE((SELECT sum(p.amount) FROM "Payment" p WHERE p."orderId" = o.id AND p.status = 'SUCCEEDED' AND p.purpose = 'ORDER' AND p.provider <> 'COD'), 0) AS other,
       COALESCE(o."courierCodNow", e."codAmount") AS collected,
       o."doorShortfallAt" IS NOT NULL AS waiting,
@@ -119,10 +129,13 @@ export async function doorShortfalls(limit = 200): Promise<DoorShortfall[]> {
     .map((r) => {
       const expected = Prisma.Decimal.max(new D(0), new D(r.total).minus(r.other));
       const collected = new D(r.collected);
+      const deliveryCharge = Number(r.shippingFee);
       return {
         orderId: r.id, orderNumber: r.orderNumber, customerName: r.customerName, deliveredAt: r.statusChangedAt,
         expected: Number(expected), collected: Number(collected), shortfall: Number(expected.minus(collected)), recorded: r.waiting,
         paidOut: r.paidOut === null ? null : Number(r.paidOut),
+        deliveryCharge,
+        looksRefused: doorCollectionLooksRefused(Number(collected), Number(expected), deliveryCharge),
       };
     })
     .filter((r) => r.shortfall > 0)
@@ -147,6 +160,7 @@ export async function decideDoorShortfall(orderId: string, input: DoorShortfallI
   const note = input.note.trim();
   if (note.length < 3) throw AppError.badRequest("Say why, in a few words");
   const currency = await getCurrency();
+  let outcome: OrderTransitionOutcome | null = null;
   await prisma.$transaction(async (tx) => {
     const order = await lock(tx, orderId);
     if (order.deletedAt) throw AppError.conflict("Restore this order first");
@@ -167,7 +181,14 @@ export async function decideDoorShortfall(orderId: string, input: DoorShortfallI
     }
 
     let said: string;
-    if (input.decision === "COLLECTED_IN_FULL") {
+    if (input.decision === "REFUSED") {
+      // What came in was the courier's charge, not the price: booked at Steadfast's figure, then re-marked as the return
+      // charge — before the order is returned, so nothing reads as money owed back.
+      await setSystemCourierCash(tx, orderId, collected, `Steadfast collected ${t(collected)}, not ${t(expected)}`);
+      const charge = await markCourierCashAsReturnCharge(tx, orderId);
+      await refreshPaymentStatus(tx, orderId, currency);
+      said = charge.gt(0) ? `the customer refused the parcel — ${t(charge)} kept as the return charge` : "the customer refused the parcel";
+    } else if (input.decision === "COLLECTED_IN_FULL") {
       const have = await tx.payment.aggregate({ where: { orderId, provider: "COD", status: "SUCCEEDED", purpose: "ORDER" }, _sum: { amount: true } });
       const rest = expected.minus(have._sum.amount ?? 0);
       if (rest.gt(0)) await recordCourierCashByStaff(tx, orderId, rest, adminId);
@@ -189,5 +210,10 @@ export async function decideDoorShortfall(orderId: string, input: DoorShortfallI
       },
     });
     await refreshPaymentStatus(tx, orderId, currency);
+    if (input.decision === "REFUSED") {
+      // Returned: its units are a decision to come back, stock waits for the parcel (receiveReturnedParcel).
+      outcome = await applyOrderTransition(tx, orderId, { status: "RETURNED", note: `Refused at the door — ${note}` }, { adminId });
+    }
   });
+  if (outcome) await runTransitionSideEffects(outcome);
 }

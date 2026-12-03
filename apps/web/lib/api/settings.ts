@@ -127,3 +127,27 @@ export function importPastChats(days: number) {
 export function generateWebPushKeys() {
   return apiFetch<IntegrationsView>("/api/settings/integrations/webpush/generate-keys", { method: "POST" });
 }
+
+/** Service keys (Settings › Integrations › Chat app): a trusted program, e.g. the Tahafi chat app, sends confirmed orders. */
+export interface ServiceKeyRow {
+  id: string;
+  name: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  admin: { name: string } | null;
+}
+
+export function listServiceKeys() {
+  return apiFetch<{ serviceKeys: ServiceKeyRow[] }>("/api/settings/service-keys");
+}
+
+/** The full key is in this response only; it is never shown again. */
+export function createServiceKey(name: string) {
+  return apiFetch<{ key: string; serviceKey: Pick<ServiceKeyRow, "id" | "name" | "prefix" | "createdAt"> }>("/api/settings/service-keys", { method: "POST", body: { name } });
+}
+
+export function revokeServiceKey(id: string) {
+  return apiFetch<{ serviceKey: { id: string; revokedAt: string | null } }>(`/api/settings/service-keys/${id}/revoke`, { method: "POST" });
+}

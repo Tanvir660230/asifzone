@@ -69,23 +69,57 @@ function zonedParts(at: Date, timeZone: string) {
   return { year: parts.year!, month: parts.month!, day: parts.day!, hour: parts.hour! % 24, minute: parts.minute!, second: parts.second! };
 }
 
-/** The instant at `hour`:00 store time on the day after `now` (store calendar). */
-export function nextDayAt(now: Date, timeZone: string, hour: number): Date {
+/** The instant at `hour`:00 store time, `dayOffset` days after `now`'s store-calendar day. */
+function dayAt(now: Date, timeZone: string, dayOffset: number, hour: number): Date {
   const p = zonedParts(now, timeZone);
-  const wallUtc = Date.UTC(p.year, p.month - 1, p.day + 1, hour, 0, 0);
+  const wallUtc = Date.UTC(p.year, p.month - 1, p.day + dayOffset, hour, 0, 0);
   // The zone's offset at that wall time, found by reading the wall time back (exact outside a DST jump).
   const back = zonedParts(new Date(wallUtc), timeZone);
   const offset = Date.UTC(back.year, back.month - 1, back.day, back.hour, back.minute, back.second) - wallUtc;
   return new Date(wallUtc - offset);
 }
 
+/** The instant at `hour`:00 store time on the day after `now` (store calendar). */
+export function nextDayAt(now: Date, timeZone: string, hour: number): Date {
+  return dayAt(now, timeZone, 1, hour);
+}
+
+/** Store-local hours customers are called in (the softphone asks before calling outside them, owner 2026-12-02). */
+export const CALLING_HOURS = { from: 9, until: 21 } as const;
+
+const clampToCallingHours = (hour: number) => Math.min(Math.max(hour, CALLING_HOURS.from), CALLING_HOURS.until - 1);
+
+/** `at` if it falls inside calling hours; otherwise the next calling morning at `morningHour` (an early hour → the same
+ * day, a late one → the next day). */
+export function withinCallingHours(at: Date, timeZone: string, morningHour: number = DEFAULT_CONFIRMATION_POLICY.nextDayHour): Date {
+  const { hour } = zonedParts(at, timeZone);
+  if (hour >= CALLING_HOURS.from && hour < CALLING_HOURS.until) return at;
+  return dayAt(at, timeZone, hour < CALLING_HOURS.from ? 0 : 1, clampToCallingHours(morningHour));
+}
+
+/** Outgoing calls needed in an hour before its answer rate is trusted. */
+const MIN_CALLS_FOR_BEST_HOUR = 20;
+
+/** The calling hour customers answer most (from the call log's answer rate by store-local hour), or null while the log
+ * is too thin to tell. Ties go to the earlier hour. */
+export function bestCallingHour(byHour: ReadonlyArray<{ hour: number; calls: number; answered: number }>): number | null {
+  let best: { hour: number; rate: number } | null = null;
+  for (const h of byHour) {
+    if (h.hour < CALLING_HOURS.from || h.hour >= CALLING_HOURS.until || h.calls < MIN_CALLS_FOR_BEST_HOUR) continue;
+    const rate = h.answered / h.calls;
+    if (!best || rate > best.rate || (rate === best.rate && h.hour < best.hour)) best = { hour: h.hour, rate };
+  }
+  return best?.hour ?? null;
+}
+
 /**
- * The suggested retry after an unanswered call: +retryMinutes after the 1st and 2nd, then the next day at nextDayHour.
- * `unreachedAfter` counts this call. The operator may pick another time.
+ * The suggested retry after an unanswered call: +retryMinutes after the 1st and 2nd, then the next day at nextDayHour —
+ * never outside calling hours (a retry that would land at night moves to the next calling morning). `unreachedAfter`
+ * counts this call. The operator may pick another time.
  */
 export function suggestedRetryAt(unreachedAfter: number, now: Date, timeZone: string, policy: ConfirmationPolicy = DEFAULT_CONFIRMATION_POLICY): Date {
-  if (unreachedAfter <= 2) return new Date(now.getTime() + policy.retryMinutes * 60_000);
-  return nextDayAt(now, timeZone, policy.nextDayHour);
+  if (unreachedAfter <= 2) return withinCallingHours(new Date(now.getTime() + policy.retryMinutes * 60_000), timeZone, policy.nextDayHour);
+  return nextDayAt(now, timeZone, clampToCallingHours(policy.nextDayHour));
 }
 
 /** What an attempt does to the order's confirmation state. Pure — the service applies it inside the order's lock. */
@@ -171,4 +205,16 @@ export interface OrderConfirmationState {
   /** The suggested retry if the next call goes unanswered (for the panel's default). */
   suggestedRetryAt: string;
   policy: ConfirmationPolicy;
+}
+
+/**
+ * Who to call next in Call now ("Take next call" / Start calling): a due callback first (the customer is waiting for it),
+ * then the older order (closer to the age escalation), with the order's value as a nudge — ৳500 counts as an hour of
+ * age, up to ten hours. Higher is sooner.
+ */
+export function callPriority(order: { followUpAt: Date | null; createdAt: Date; total: number }, now: Date): number {
+  const due = order.followUpAt !== null && order.followUpAt.getTime() <= now.getTime() ? 100 : 0;
+  const ageHours = Math.min(72, Math.max(0, (now.getTime() - order.createdAt.getTime()) / 3_600_000));
+  const value = Math.min(10, Math.max(0, order.total) / 500);
+  return due + ageHours + value;
 }

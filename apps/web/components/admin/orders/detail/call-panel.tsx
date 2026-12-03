@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Check, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, Check, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   CALLBACK_OUTCOMES,
@@ -32,6 +32,11 @@ import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, orderKeys, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 import { DetailSection } from "./detail-section";
+import { ScheduleSheet } from "./schedule-sheet";
+import { CallLink } from "@/components/admin/softphone/call-link";
+import { DialerBar } from "@/components/admin/softphone/dialer-bar";
+import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
+import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
 const OUTCOME_BUTTONS: { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" }[] = [
@@ -70,6 +75,7 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
     refetchInterval: pending ? 30_000 : false,
   });
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [scheduling, setScheduling] = useState(false);
   useEffect(() => setDraft(null), [order.id]);
   const { data: me } = useCurrentAdmin();
   // After a call is saved, the next customer is one tap away — no trip back to the list.
@@ -99,11 +105,14 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
     toast.error(getErrorMessage(err, "Couldn't save the call"));
     void refetch();
   };
+  const softphone = useSoftphone();
   const record = useMutation({
     mutationFn: (input: { outcome: ConfirmationOutcome; note?: string; callbackAt?: string }) => adminOrdersApi.recordConfirmationAttempt(order.id, input),
     onSuccess: (s, input) => {
       onDone(s);
       setJustSaved(true);
+      // Back-to-back calling: once this call is written down, move to the next customer.
+      if (softphone?.dialer.active) setTimeout(() => softphone.dialer.next(), 1200);
       if (input.outcome === "CONFIRMED") toast.success(`${order.orderNumber} confirmed`);
       else if (input.outcome === "DECLINED") toast.success(`${order.orderNumber} cancelled — ${input.note}`);
       else if (s.escalatedAt) toast.warning(`${order.orderNumber} escalated — an owner or manager decides next`);
@@ -125,6 +134,14 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
       void refetch();
     },
     onError,
+  });
+
+  // A browser call that nobody answered (or that was busy) is written down by itself — the operator only taps what was
+  // said on calls that got through. Never confirms or cancels on its own.
+  const autoRecordable = pending && perms.manage && Boolean(state) && !(state?.escalatedAt || state?.staleEscalated);
+  useCallEnded((e) => {
+    if (e.orderId !== order.id || e.direction !== "out" || !autoRecordable || record.isPending) return;
+    if (e.result === "NO_ANSWER" || e.result === "BUSY") record.mutate({ outcome: e.result, note: "Browser call" });
   });
 
   if (!pending && !(state && state.attempts.length > 0)) return null;
@@ -169,12 +186,15 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
 
           {pending && perms.manage && !escalated && (
             <>
-              <a
-                href={`tel:${order.customerPhone}`}
+              <DialerBar phone={order.customerPhone} name={order.customerName} orderId={order.id} enabled={!claimedByOther} />
+              <CallLink
+                phone={order.customerPhone}
+                name={order.customerName}
+                orderId={order.id}
                 className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-semibold text-accent-fg transition-opacity hover:opacity-90"
               >
                 <Phone size={18} aria-hidden="true" /> Call {order.customerPhone}
-              </a>
+              </CallLink>
               {draft ? (
                 <DraftForm draft={draft} setDraft={setDraft} busy={busy} onSave={() => record.mutate({ outcome: draft.outcome, note: draft.note.trim() || undefined, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : undefined })} />
               ) : (
@@ -192,7 +212,24 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
                       {Icon && <Icon size={15} aria-hidden="true" />} {CONFIRMATION_OUTCOME_LABELS[outcome]}
                     </Button>
                   ))}
+                  {/* The customer wants it on a later day: schedule it (it comes back on its send morning). */}
+                  {!order.holdUntil && (
+                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center sm:col-span-3" disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
+                      <CalendarClock size={15} aria-hidden="true" /> Wants it on a later day
+                    </Button>
+                  )}
                 </div>
+              )}
+              {scheduling && (
+                <ScheduleSheet
+                  order={order}
+                  perms={perms}
+                  onClose={() => setScheduling(false)}
+                  onDone={() => {
+                    // Back-to-back calling moves on, as after any outcome.
+                    if (softphone?.dialer.active) setTimeout(() => softphone.dialer.next(), 1200);
+                  }}
+                />
               )}
               {state.claimedBy && !claimedByOther && (
                 <button type="button" className="text-xs text-fg-muted underline-offset-2 hover:underline" onClick={() => release.mutate()}>
@@ -211,6 +248,7 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
           )}
 
           <AttemptHistory state={state} />
+          <OrderCallLog orderId={order.id} />
         </div>
       )}
     </DetailSection>

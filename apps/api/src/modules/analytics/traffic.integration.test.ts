@@ -17,7 +17,7 @@ async function pageview(session: string, at: Date, data: { referrer?: string; ut
   await prisma.pageView.create({ data: { sessionId: session, createdAt: at, path: data.path ?? "/", referrer: data.referrer ?? null, utmSource: data.utmSource ?? null, utmMedium: data.utmMedium ?? null, visitorId: data.visitorId ?? null } });
 }
 
-async function orderFrom(session: string | null, at: Date) {
+async function orderFrom(session: string | null, at: Date, heardFrom?: string) {
   const { variants } = await createStockedProduct({ stocks: [5], basePrice: 500 });
   const o = await createManualOrder(
     {
@@ -29,6 +29,7 @@ async function orderFrom(session: string | null, at: Date) {
       shippingArea: "Uttara",
       shippingAddressLine: "House 1",
       paymentMethod: "COD",
+      ...(heardFrom ? { heardFrom } : {}),
     } as never,
     await ownerId(),
   );
@@ -54,6 +55,7 @@ beforeAll(async () => {
   await orderFrom(sid("direct"), local(DAY, "11:10"));
   await orderFrom(sid("fbad"), local(DAY, "09:30"));
   await orderFrom(null, local(DAY, "12:00")); // a phone order
+  await orderFrom(null, local(DAY, "12:30"), "TIKTOK"); // a phone order; the customer told staff they saw a TikTok
 });
 
 afterAll(async () => {
@@ -79,7 +81,16 @@ describe("traffic channels", () => {
     expect(by["direct:organic"]).toMatchObject({ sessions: 2, orders: 1 });
     expect(by.none).toMatchObject({ orders: 1, conversionRate: null, label: "No website visit (phone, admin)" });
     expect(by["facebook:paid"]!.conversionRate).toBe(2);
-    expect(totals).toMatchObject({ orders: 4, reattributedFromDirect: 1 });
+    expect(totals).toMatchObject({ orders: 5, reattributedFromDirect: 1 });
+  });
+
+  it("a phone order whose customer told staff the source gets its own row under that channel, without visits", async () => {
+    const { channels } = await getChannelPerformance(undefined, from, to);
+    const told = channels.find((c) => c.key === "told:TIKTOK");
+    expect(told).toMatchObject({ label: "TikTok · told staff", channel: "tiktok", paid: false, sessions: 0, orders: 1, conversionRate: null });
+    // It is not mixed into the visit-based TikTok rows, and the plain phone order stays under "No website visit".
+    expect(channels.find((c) => c.key === "tiktok:paid" || c.key === "tiktok:organic")).toBeUndefined();
+    expect(channels.find((c) => c.key === "none")!.orders).toBe(1);
   });
 
   it("never stores a pageview from a bot", async () => {
