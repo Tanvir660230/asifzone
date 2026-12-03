@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Order, OrderPaymentSummary, StoreSettings } from "@clothing-brand/shared";
 import { formatPrice, paymentStatusLabel } from "@/lib/format";
-import { DETAIL_LEVELS, LABEL_RENDER_SCALE, chooseLevel, isLargeSticker, pickLayout, searchUnit, unitBounds, type DetailLevel, type FitResult } from "@/lib/label-fit";
+import { DETAIL_LEVELS, LABEL_RENDER_SCALE, SQUARE_QR_MM, chooseLevel, isLargeSticker, isSquareSticker, pickLayout, searchUnit, unitBounds, type DetailLevel, type FitResult } from "@/lib/label-fit";
 import { StoreLogoImage } from "@/components/store-logo-image";
 import { BarcodeSvg } from "./barcode-svg";
 import { QrCodeSvg } from "./qr-code-svg";
@@ -114,7 +114,9 @@ export function LabelCard({ order, store, wMm, hMm, printedAt, onReady }: LabelC
       className="flex flex-col overflow-hidden bg-white p-[0.15em] font-sans leading-[1.22] text-ink-900 [overflow-wrap:anywhere] [text-rendering:geometricPrecision] [&>*]:shrink-0"
       style={{ width: `${wMm * LABEL_RENDER_SCALE}mm`, height: `${hMm * LABEL_RENDER_SCALE}mm` }}
     >
-      {isLargeSticker(wMm, hMm) ? (
+      {isSquareSticker(wMm, hMm) ? (
+        <SquareLabel view={view} detail={detail} onBarcodeReady={handleBarcodeReady} />
+      ) : isLargeSticker(wMm, hMm) ? (
         layout === "stack" ? (
           <LargeTallLabel view={view} detail={detail} onBarcodeReady={handleBarcodeReady} />
         ) : (
@@ -572,6 +574,104 @@ function LargeWideLabel({ view, detail, onBarcodeReady }: PartProps) {
       <LargeItems view={view} detail={detail} twoColumns className="mt-[0.5em] px-[0.8em]" />
       <div className="min-h-0 flex-1" aria-hidden />
       <LargeBarcode view={view} heightEm={detail.slimBarcode ? 2.2 : 2.8} onReady={onBarcodeReady} className="mt-[0.45em]" />
+    </>
+  );
+}
+
+/* ───────────── 3×3" square sticker — the Panels design, two columns ─────────────
+ * Owner 2026-12-03: the stacked label squeezed into a square printed a QR too small to scan (≈13mm for a 60-character
+ * tracking link) and products too small to read. Same panels as the large sticker (the owner's pick), arranged for a
+ * square: "Deliver to" beside a fixed 22mm QR, the COD on one full-width row, one line per product with its size and
+ * colour boxed, and the barcode along the bottom. The QR is sized in mm, not em, so the fit engine never shrinks it. */
+
+/** COD on one row: caption left, amount right — a square has width to spare but little height. */
+function SquareCod({ view, className = "" }: { view: LabelView; className?: string }) {
+  const frame = `flex items-center justify-between gap-[0.6em] ${PANEL} px-[0.7em] py-[0.35em] ${className}`;
+  if (view.cod > 0) {
+    return (
+      <div className={frame}>
+        <Caption>Collect · COD</Caption>
+        <span className="whitespace-nowrap text-[2.1em] font-bold leading-none tracking-[-0.02em] tabular-nums">{formatPrice(view.cod)}</span>
+      </div>
+    );
+  }
+  const settled = view.order.paymentMethod === "COD" || view.order.paymentStatus === "PAID";
+  return (
+    <div className={frame}>
+      <Caption>Payment</Caption>
+      <span className="whitespace-nowrap text-right leading-none">
+        <span className="text-[1.5em] font-bold uppercase">{settled ? "Paid" : "Online"}</span>
+        <span className="ml-[0.5em] text-[0.8em] font-medium">{settled ? "Collect nothing" : view.paidCaption}</span>
+      </span>
+    </div>
+  );
+}
+
+/** One line per product: qty badge, the name, then size and colour in an outlined box so the packer finds them at a
+ * glance (owner: the staff couldn't read the product details). A long list falls back to LargeItems' inline run / count. */
+function SquareItems({ view, detail, className = "" }: { view: LabelView; detail: DetailLevel; className?: string }) {
+  const { items } = view.order;
+  if (items.length === 0) return null;
+  if (typeof detail.items !== "number") return <LargeItems view={view} detail={detail} className={className} />;
+  const shown = items.slice(0, detail.items);
+  const more = items.length - shown.length;
+  return (
+    <div className={className}>
+      <div className="flex items-baseline justify-between border-b-[0.08em] border-ink-900 pb-[0.25em]">
+        <Caption>In this parcel</Caption>
+        <p className="whitespace-nowrap leading-none">
+          <span className="text-[0.62em] font-semibold uppercase tracking-[0.12em]">
+            {items.length} item{items.length === 1 ? "" : "s"} ·{" "}
+          </span>
+          <span className="text-[1.05em] font-bold tabular-nums">{view.pieces}</span>
+          <span className="text-[0.72em] font-medium"> pc{view.pieces === 1 ? "" : "s"}</span>
+        </p>
+      </div>
+      <div className="mt-[0.35em] grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-[0.5em] gap-y-[0.3em] leading-[1.22]">
+        {shown.map((item) => (
+          <div key={item.id} className="contents">
+            <QtyBadge qty={item.quantity} />
+            <p lang="bn" className="pt-[0.12em]">
+              <span className="font-semibold">{item.productNameSnapshot}</span>
+              {item.sizeSnapshot && (
+                <span className="ml-[0.4em] inline-block rounded-[0.3em] border-[0.1em] border-ink-900 px-[0.35em] text-[0.95em] font-bold leading-[1.25]">{item.sizeSnapshot}</span>
+              )}
+              {item.colorSnapshot && <span className="ml-[0.4em] font-semibold">{item.colorSnapshot}</span>}
+            </p>
+          </div>
+        ))}
+        {more > 0 && <span className="col-span-full font-semibold">+{more} more item{more === 1 ? "" : "s"}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** 3×3": header; Deliver to beside the QR (courier + parcel id under it); COD row; note; items; barcode. */
+function SquareLabel({ view, detail, onBarcodeReady }: PartProps) {
+  const { order } = view;
+  const qr = detail.qr !== "none" ? order.courierTrackingLink : null;
+  const side = `${SQUARE_QR_MM * LABEL_RENDER_SCALE}mm`;
+  return (
+    <>
+      <LargeHeader view={view} detail={detail} />
+      <div className="mt-[0.5em] flex items-stretch gap-[0.4em]">
+        <DeliverTo view={view} className="min-w-0 flex-1" />
+        {qr && (
+          <div className="flex shrink-0 flex-col items-center justify-center tabular-nums">
+            {/* The QR's own 4-module quiet zone is the white margin round it. */}
+            <div style={{ width: side, height: side }}>
+              <QrCodeSvg value={qr} size={164} fill />
+            </div>
+            <Caption className="-mt-[0.1em] whitespace-nowrap">{order.carrier ?? "Parcel"}</Caption>
+            <p className="mt-[0.25em] whitespace-nowrap text-[0.9em] font-bold leading-none">{order.courierConsignmentId}</p>
+          </div>
+        )}
+      </div>
+      <SquareCod view={view} className="mt-[0.5em]" />
+      <LargeNote order={order} className="mt-[0.45em]" />
+      <SquareItems view={view} detail={detail} className="mt-[0.5em] px-[0.3em]" />
+      <div className="min-h-0 flex-1" aria-hidden />
+      <Barcode view={view} heightEm={detail.slimBarcode ? 2.2 : 2.8} digitsEm={0.9} onReady={onBarcodeReady} className="mt-[0.4em]" />
     </>
   );
 }
