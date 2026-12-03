@@ -27,7 +27,7 @@ const GAIN_REASONS: Array<{ value: CountReason; label: string }> = [{ value: "FO
 const GROUP_TITLE: Record<StockGroupKey, string> = { MATERIAL: "Materials", FILL_TO_ORDER: "Filled attar bottles", FINISHED: "Sells as is" };
 const ORDER: StockGroupKey[] = ["MATERIAL", "FILL_TO_ORDER", "FINISHED"];
 
-/** Counted: what is on the shelf. Expected = stock + units on orders not yet booked with the courier (still on the shelf). */
+/** Counted: what is on the shelf. Expected = stock + units on orders not yet packed — booked with the courier or not, they are still on the shelf. */
 export function CountedSheet({ overview, onClose }: { overview: StockOverview; onClose: () => void }) {
   const qc = useQueryClient();
   const formId = useRef(`stock-counted:${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).current;
@@ -176,7 +176,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
           <SearchInput value={query} onChange={setQuery} placeholder="Find an item…" aria-label="Find an item to count" />
           <Field htmlFor="counted-date" label="Counted on"><Input id="counted-date" type="date" value={date} max={todayLocal()} onChange={(e) => setDate(e.target.value)} /></Field>
         </div>
-        <p className="text-xs text-fg-muted">Expected = in stock + on orders not yet handed to the courier (they are still on the shelf).</p>
+        <p className="text-xs text-fg-muted">Expected = in stock + on orders not yet packed (they are still on the shelf, even when the courier is booked).</p>
         {sections.length === 0 && <p className="text-sm text-fg-muted">Nothing matches &ldquo;{query}&rdquo;.</p>}
         {sections.map((s) => (
           <section key={s.key} aria-labelledby={`count-${s.key}`} className="space-y-2">

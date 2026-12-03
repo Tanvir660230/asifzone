@@ -20,8 +20,8 @@ import { listRoutes, routePermission } from "../../test-routes";
 import { expectedOnShelf, lastFullCount, recordCounts, reservedNotDispatched } from "./count.service";
 import { stockHub } from "./stock-hub.service";
 
-// Stock hub Task 6 (docs/STOCK_HUB.md §2 "Counted"): expected on the shelf = stock + units on orders not yet booked with
-// the courier; a difference is booked at the running average as DAMAGED / LOST (loss) or ADJUSTMENT (found, count fix).
+// Stock hub Task 6 (docs/STOCK_HUB.md §2 "Counted"): expected on the shelf = stock + units on orders not yet packed (booked with
+// the courier or not); a difference is booked at the running average as DAMAGED / LOST (loss) or ADJUSTMENT (found, count fix).
 
 const CSRF = "vitest-csrf";
 let OWNER: FinanceActor;
@@ -80,15 +80,20 @@ describe("Counted", () => {
 
   it("count with unpacked orders: stock 3, 2 reserved, 5 counted → no movement, no false loss", async () => {
     await placeOrder([{ variantId: shirt, quantity: 2 }]);
-    // an order already booked with the courier has left the shelf: it isn't reserved
+    // a packed or shipped order has left the shelf: it isn't reserved
+    const shipped = await placeOrder([{ variantId: shirt, quantity: 1 }]);
+    await prisma.order.update({ where: { id: shipped.id }, data: { courierConsignmentId: `CNT-${RUN}`, status: "SHIPPED" } });
+    const packed = await placeOrder([{ variantId: shirt, quantity: 1 }]);
+    await prisma.order.update({ where: { id: packed.id }, data: { status: "PACKED" } });
+    // booking the courier only fetches a parcel id — the goods stay on the shelf until the order is packed
     const booked = await placeOrder([{ variantId: shirt, quantity: 1 }]);
-    await prisma.order.update({ where: { id: booked.id }, data: { courierConsignmentId: `CNT-${RUN}`, status: "SHIPPED" } });
-    expect(await stock(shirt)).toBe(2);
-    expect((await reservedNotDispatched(prisma, [shirt])).get(shirt)).toBe(2);
-    const r = await post({ lines: [{ variantId: shirt, counted: 4 }] }, `cnt-shirt-${RUN}`);
+    await prisma.order.update({ where: { id: booked.id }, data: { courierConsignmentId: `CNT-B-${RUN}`, status: "PROCESSING" } });
+    expect(await stock(shirt)).toBe(0);
+    expect((await reservedNotDispatched(prisma, [shirt])).get(shirt)).toBe(3);
+    const r = await post({ lines: [{ variantId: shirt, counted: 3 }] }, `cnt-shirt-${RUN}`);
     expect(r.status, JSON.stringify(r.body)).toBe(201);
-    expect(r.body.lines).toEqual([{ variantId: shirt, expected: 4, counted: 4, difference: 0, movementId: null, pendingApprovalId: null }]);
-    expect(await stock(shirt)).toBe(2);
+    expect(r.body.lines).toEqual([{ variantId: shirt, expected: 3, counted: 3, difference: 0, movementId: null, pendingApprovalId: null }]);
+    expect(await stock(shirt)).toBe(0);
     expect(await movements(shirt)).toHaveLength(0);
     expect(await prisma.stockCount.count({ where: { variantId: shirt } })).toBe(1);
   });
