@@ -31,3 +31,16 @@ describe("rememberGoogleClickIds", () => {
     expect(cookies).toEqual([]);
   });
 });
+
+describe("forgetGoogleClickIds", () => {
+  it("expires the stored click ids when the shopper declines", async () => {
+    const writes: string[] = [];
+    vi.stubGlobal("document", {
+      cookie: "az_gclid=Cj0KCQiA_abc-123; az_visitor=v1",
+    });
+    Object.defineProperty(document, "cookie", { get: () => "az_gclid=Cj0KCQiA_abc-123; az_visitor=v1", set: (v: string) => void writes.push(v) });
+    const { forgetGoogleClickIds } = await import("./click-ids");
+    forgetGoogleClickIds();
+    expect(writes).toEqual(["az_gclid=; Max-Age=0; Path=/; SameSite=Lax"]);
+  });
+});

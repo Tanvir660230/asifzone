@@ -203,24 +203,39 @@ there as a scheduled data feed too.
 
 Almost every order is COD, so a placed-order Purchase is a promise. When an order moves into DELIVERED or
 PARTIALLY_DELIVERED (`applyOrderTransition`, any path: courier sync or by hand), the same transaction writes one outbox
-intent per connected platform (`lib/ad-signals/intents.ts`), and the worker reports the order:
+intent per connected platform (`lib/ad-signals/intents.ts`), carrying the delivery moment, and the worker reports the
+order (`lib/ad-signals/delivered.ts`; the events themselves are pure functions in `events.ts`):
 
 | Platform | What is sent | Consumer |
 |---|---|---|
-| Meta CAPI | custom event `DeliveredPurchase`, event id `delivered_<orderNumber>`, event time = now | `meta-capi-delivered` |
+| Meta CAPI | custom event `DeliveredPurchase`, event id `delivered_<orderNumber>`, event time = delivery; skipped if that is over 7 days ago (Meta's limit) | `meta-capi-delivered` |
 | TikTok Events API | custom event `DeliveredPurchase` (reports and audiences; TikTok can't optimize on custom events) | `tiktok-events-delivered` |
 | Google Data Manager API | a conversion to the "Delivered purchase" action, transaction id = order number, click ids + hashed email and phone | `google-ads-delivered` |
 
-Value: the order total, or for a partial delivery the collected amount (else the kept lines). Only website orders are
-reported. The placed-order Purchase is unchanged; the delivered event is an extra conversion the owner can try as a
-campaign goal on one campaign first. Nothing changes a campaign goal automatically.
+**Value** is real money: the amount the courier reports it collected; without one (prepaid, not reported yet) the
+order total for a full delivery and the kept lines for a partial one. The placed-order Purchase is unchanged; the
+delivered event is an extra conversion the owner can try as a campaign goal on one campaign first. Nothing changes a
+campaign goal automatically.
 
-The click and browser ids are kept with the order in `OrderAttribution` (written at checkout: `_fbc`, `_fbp`, `_ttp`,
-`ttclid`, `gclid` / `gbraid` / `wbraid` from the `az_g*` cookies the storefront sets from the landing URL, IP, user agent).
-IP and user agent are wiped after 90 days by the outbox worker's daily cleanup; after that Meta skips the order.
-Every send, skip (with its reason) or failure is logged once per order and platform in `AdSignal`, shown in
-**Analytics › Marketing › Ad signals** with the share of website orders that carried each platform's ids and the API
-version each connection uses.
+**Consent.** The storefront mirrors the shopper's effective choice (what the pixels obey: the banner answer, else the
+store's rule) into the `az_ad_consent` cookie on every page view and the moment it changes; checkout stores it as
+`OrderAttribution.consent`. Only GRANTED orders are ever reported. A DENIED or UNKNOWN order keeps the decision and the
+store's visitor id, and nothing else: no ad ids, no IP, no user agent. A browser from before the cookie counts as
+GRANTED when it carries an ad cookie or click id (the storefront writes them only after Allow), else UNKNOWN. Declining
+also deletes the stored Google click ids. The placed-order server Purchase (lib/meta/purchase.ts, lib/tiktok/purchase.ts)
+does not check this yet; see the plan doc.
+
+**Once per order.** `AdSignal` is the ledger: one row per order and platform. A real SENT row is final, so a re-delivery
+after a correction, a duplicate courier push or a replayed intent never reports the order twice, even after the outbox
+row is deleted (30 days). A test send (Meta/TikTok test event code, Google validate-only) is recorded as `test` and does
+not close the ledger: the real send still happens when the store goes live. Skips and failures keep their reason;
+Google's request id is kept for support tickets.
+
+The click and browser ids are kept in `OrderAttribution` (written at checkout: `_fbc`, `_fbp`, `_ttp`, `ttclid`,
+`gclid` / `gbraid` / `wbraid` from the `az_g*` cookies the storefront sets from the landing URL, IP, user agent). IP and
+user agent are wiped after 90 days by the outbox worker's daily cleanup. **Analytics › Marketing › Ad signals** shows
+it all: per platform sent / test / skipped / failed and the value reported, how many website orders allowed ad tracking
+and carried each platform's ids, the latest problems, and the API version each connection uses.
 
 ### Google setup per store
 

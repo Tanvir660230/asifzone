@@ -32,9 +32,10 @@ describe("getAdSignals", () => {
     const b = await order({ clientUserAgent: "Mozilla/5.0", gclid: "Cj0KCQiA_signals_1" });
     await prisma.adSignal.createMany({
       data: [
-        { orderId: a.id, platform: "META", kind: "delivered", status: "SENT", value: 900 },
-        { orderId: b.id, platform: "META", kind: "delivered", status: "FAILED", reason: "Meta 500: try again", value: 900 },
-        { orderId: b.id, platform: "GOOGLE", kind: "delivered", status: "SKIPPED", reason: "not a website order", value: 900 },
+        { orderId: a.id, platform: "META", kind: "DELIVERED", status: "SENT", value: 900 },
+        { orderId: a.id, platform: "TIKTOK", kind: "DELIVERED", status: "SENT", test: true, value: 900 },
+        { orderId: b.id, platform: "META", kind: "DELIVERED", status: "FAILED", reason: "Meta 500: try again", value: 900 },
+        { orderId: b.id, platform: "GOOGLE", kind: "DELIVERED", status: "SKIPPED", reason: "nothing Google can match on", value: 900 },
       ],
     });
 
@@ -45,6 +46,9 @@ describe("getAdSignals", () => {
     expect(meta.failed - metaBefore.failed).toBe(1);
     expect(meta.valueSent - metaBefore.valueSent).toBe(900);
     expect(report.platforms.map((p) => p.platform)).toEqual(["META", "TIKTOK", "GOOGLE"]);
+    const tiktok = report.platforms.find((p) => p.platform === "TIKTOK")!;
+    const tiktokBefore = before.platforms.find((p) => p.platform === "TIKTOK")!;
+    expect([tiktok.sent - tiktokBefore.sent, tiktok.test - tiktokBefore.test]).toEqual([0, 1]);
 
     expect(report.coverage.websiteOrders - before.coverage.websiteOrders).toBe(2);
     expect(report.coverage.metaClick - before.coverage.metaClick).toBe(1);
@@ -53,7 +57,6 @@ describe("getAdSignals", () => {
 
     const issue = report.recentIssues.find((i) => i.orderId === b.id && i.platform === "META");
     expect(issue).toMatchObject({ status: "FAILED", reason: "Meta 500: try again", orderNumber: b.orderNumber });
-    // Phone orders are skipped by design; listing them would bury the real problems.
-    expect(report.recentIssues.some((i) => i.reason === "not a website order")).toBe(false);
+    expect(report.recentIssues.find((i) => i.orderId === b.id && i.platform === "GOOGLE")).toMatchObject({ status: "SKIPPED", reason: "nothing Google can match on" });
   });
 });

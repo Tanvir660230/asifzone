@@ -202,3 +202,19 @@ Suggested build order: 0 → 1 → 2 → 4 → 7 → 5 → 3. Each phase is one 
 | 7 Signal health | page built | Analytics › Marketing › Ad signals (`ad-signals.service.ts`, `ad-signals-view.tsx`). Google spend and the deprecation job: not built |
 | 5 Customer lists | not built | |
 | 3 Profit value | not built | |
+
+### Review of the first build (2026-12-04) and what changed
+
+| Found | Fixed by |
+|---|---|
+| Consent was guessed from the presence of ad cookies; a declined shopper's IP, user agent and hashed contact still went to Meta and TikTok | Storefront mirrors the effective choice into `az_ad_consent`; `OrderAttribution.consent` (GRANTED / DENIED / UNKNOWN); only GRANTED is reported; without consent nothing but the decision is stored; declining deletes the Google click ids |
+| "Once per order" rested on the outbox row, deleted after 30 days; a test send would have blocked the real one | `AdSignal` is the ledger: a real SENT row is final, a test send is marked `test` and does not count |
+| Event time was the moment the worker ran, drifting with retries; Meta's 7-day limit unguarded | The intent carries the delivery moment (fallback: the order's status history); Meta skips past 7 days with a reason |
+| Full delivery reported the order total even when the courier collected something else | Value = collected amount when reported, else total / kept lines |
+| Platform, kind and status were free text; AdSignal had no foreign key | Postgres enums and a cascading relation to Order |
+| TikTok's user block was copied in three places | One `tiktokUser()` (lib/tiktok/user.ts) for browser events, Purchase and DeliveredPurchase |
+| Event building and sending in one module, untestable without a DB | Pure builders in `events.ts` with unit tests; `delivered.ts` does I/O only |
+
+**Open decision for each store's owner:** the existing placed-order server Purchase (Meta and TikTok, built before this
+programme) still sends without checking the consent choice. Making it follow `OrderAttribution.consent` too is a small
+change, but it lowers the Purchase count those platforms see, so it is the owner's call.

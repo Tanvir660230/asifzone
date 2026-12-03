@@ -49,3 +49,42 @@ describe("tracking consent", () => {
     expect((await consent()).hasAdTrackingConsent()).toBe(false);
   });
 });
+
+describe("the consent cookie the server reads", () => {
+  function withCookies(stored: string | null) {
+    browser(stored);
+    const writes: string[] = [];
+    let jar = "";
+    (window as unknown as { location: { protocol: string } }).location = { protocol: "https:" };
+    vi.stubGlobal("document", {
+      get cookie() {
+        return jar;
+      },
+      set cookie(value: string) {
+        writes.push(value);
+        jar = value.split(";")[0]!;
+      },
+    });
+    return writes;
+  }
+
+  it("mirrors what the pixels obey right now, and writes only when it changes", async () => {
+    mode = "notice";
+    const writes = withCookies(null);
+    const c = await consent();
+    c.syncAdConsentCookie();
+    c.syncAdConsentCookie();
+    expect(writes).toEqual(["az_ad_consent=granted; Max-Age=31536000; Path=/; SameSite=Lax; Secure"]);
+  });
+
+  it("follows the shopper's choice the moment they make it", async () => {
+    mode = "ask";
+    const writes = withCookies(null);
+    vi.stubGlobal("CustomEvent", class {});
+    (window as unknown as { dispatchEvent: () => void }).dispatchEvent = () => {};
+    const c = await consent();
+    c.syncAdConsentCookie();
+    c.setAdTrackingConsent("granted");
+    expect(writes.map((w) => w.split(";")[0])).toEqual(["az_ad_consent=denied", "az_ad_consent=granted"]);
+  });
+});

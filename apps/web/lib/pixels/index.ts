@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { metaPurchaseEventId, normalizeBdPhone, normalizeMetaEmail, type Order } from "@clothing-brand/shared";
 import { getStoreConfig } from "../store-config";
 import { clarityConfigured } from "./clarity";
-import { hasAdTrackingConsent } from "./consent";
+import { hasAdTrackingConsent, syncAdConsentCookie } from "./consent";
 import { pixelDebug } from "./debug";
 import { cartSignature, firedJustNow, firstTime, newEventId } from "./guards";
-import { rememberGoogleClickIds } from "./click-ids";
+import { forgetGoogleClickIds, rememberGoogleClickIds } from "./click-ids";
 import { googleAdsTag } from "./google";
 import { metaPixel } from "./meta";
 import { tiktokPixel } from "./tiktok";
@@ -174,8 +174,13 @@ function emit(event: PixelEvent, options: EmitOptions = {}): void {
 
 /** Called by <AdPixels /> on first load and every client-side route change. */
 export function pixelPageView(pathname: string): void {
-  // Google click ids are kept for the server's delivered-order conversion even when no browser Google tag is installed.
-  if (typeof window !== "undefined" && !isPixelExcludedPath(window.location.pathname) && hasAdTrackingConsent()) rememberGoogleClickIds();
+  if (typeof window !== "undefined" && !isPixelExcludedPath(window.location.pathname)) {
+    // The server reads the shopper's choice at checkout (apps/api lib/ad-signals/attribution.ts).
+    syncAdConsentCookie();
+    // Google click ids are kept for the server's delivered-order conversion even when no browser Google tag is installed.
+    if (hasAdTrackingConsent()) rememberGoogleClickIds();
+    else forgetGoogleClickIds();
+  }
   emit({ name: "PageView" }, { burstKey: `PageView:${pathname}` });
 }
 

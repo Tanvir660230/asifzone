@@ -30,6 +30,9 @@ export interface MetaRequestContext {
   gclid?: string;
   gbraid?: string;
   wbraid?: string;
+  /** `az_ad_consent` cookie — the shopper's ad-tracking choice as the storefront's pixels obey it (apps/web
+   * lib/pixels/consent.ts). Absent for a browser that has not loaded a storefront page since it was introduced. */
+  adConsent?: "granted" | "denied";
 }
 
 /** Hashed fields are arrays per Meta's spec; client_* / fbp / fbc are sent unhashed, as required. */
@@ -105,6 +108,7 @@ export function metaContextFromRequest(req: Request): MetaRequestContext {
     ttclid: cleanTikTokCookie(cookies.ttclid),
     visitorId: typeof cookies.az_visitor === "string" && VISITOR_ID_PATTERN.test(cookies.az_visitor) ? cookies.az_visitor : undefined,
     ...googleClickIds(cookies),
+    ...(cookies.az_ad_consent === "granted" || cookies.az_ad_consent === "denied" ? { adConsent: cookies.az_ad_consent } : {}),
   };
 }
 

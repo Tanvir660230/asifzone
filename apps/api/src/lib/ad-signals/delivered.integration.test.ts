@@ -9,6 +9,7 @@ import { overrideIntegrationsForTests } from "../../config/integration-overrides
 import { createOrder, updateOrderStatus } from "../../modules/orders/order.service";
 import { getProviders } from "../../providers/registry";
 import { checkout, cleanupFixtures, createStockedProduct, ownerId } from "../../test-fixtures";
+import type { MetaRequestContext } from "../meta/capi";
 import { scrubOldAttribution } from "./attribution";
 import { reportGoogleDelivered, reportMetaDelivered, reportTikTokDelivered } from "./delivered";
 
@@ -47,7 +48,7 @@ afterAll(async () => {
   await cleanupFixtures();
 });
 
-async function websiteOrder(context: Record<string, string> = CONTEXT, quantity = 2) {
+async function websiteOrder(context: MetaRequestContext = CONTEXT, quantity = 2) {
   const order = await createOrder(checkout([{ variantId, quantity }], { customerPhone: "01712345678", customerEmail: "Rahim.Uddin+eid@Gmail.com" }), null, { metaContext: context });
   orderIds.push(order.id);
   return order;
@@ -59,27 +60,39 @@ async function deliver(orderId: string, to: "DELIVERED" | "PARTIALLY_DELIVERED" 
   await updateOrderStatus(orderId, { status: to }, admin);
 }
 
-/** All three platforms connected (test mode), with live sends allowed. */
-function connectAll() {
+/** All three platforms connected, with live sends allowed. `testMode` sets Meta's and TikTok's test event codes. */
+function connectAll({ testMode = true } = {}) {
   live.on = true;
   return overrideIntegrationsForTests({
     META_PIXEL_ID: "1234567890",
     META_ACCESS_TOKEN: "meta-token",
-    META_TEST_EVENT_CODE: "TEST1",
+    META_TEST_EVENT_CODE: testMode ? "TEST1" : "",
     TIKTOK_PIXEL_ID: "CPIXEL123",
     TIKTOK_ACCESS_TOKEN: "tt-token",
-    TIKTOK_TEST_EVENT_CODE: "TEST2",
+    TIKTOK_TEST_EVENT_CODE: testMode ? "TEST2" : "",
     GOOGLE_ADS_CUSTOMER_ID: "123-456-7890",
     GOOGLE_ADS_DELIVERED_CONVERSION_ACTION_ID: "987654321",
     GOOGLE_DATA_MANAGER_KEY: SERVICE_KEY,
   });
 }
 
+async function withAll<T>(fn: () => Promise<T>, options?: { testMode?: boolean }): Promise<T> {
+  const restore = connectAll(options);
+  try {
+    return await fn();
+  } finally {
+    restore();
+  }
+}
+
+const ledger = (orderId: string, platform: "META" | "TIKTOK" | "GOOGLE") => prisma.adSignal.findUnique({ where: { orderId_platform_kind: { orderId, platform, kind: "DELIVERED" } } });
+const deliveredIntents = (orderId: string) => prisma.outboxEvent.findMany({ where: { aggregateId: orderId, consumer: { endsWith: "-delivered" } }, select: { consumer: true, eventKey: true, payload: true } });
+
 describe("order attribution", () => {
   it("keeps the ad click with a website order, in the order's transaction", async () => {
     const order = await websiteOrder();
     const row = await prisma.orderAttribution.findUniqueOrThrow({ where: { orderId: order.id } });
-    expect(row).toMatchObject({ fbc: CONTEXT.fbc, ttclid: CONTEXT.ttclid, gclid: CONTEXT.gclid, clientIp: CONTEXT.clientIpAddress, adConsent: true });
+    expect(row).toMatchObject({ consent: "GRANTED", fbc: CONTEXT.fbc, ttclid: CONTEXT.ttclid, gclid: CONTEXT.gclid, clientIp: CONTEXT.clientIpAddress });
   });
 
   it("keeps nothing for an order without a browser behind it", async () => {
@@ -88,9 +101,16 @@ describe("order attribution", () => {
     expect(await prisma.orderAttribution.findUnique({ where: { orderId: order.id } })).toBeNull();
   });
 
-  it("marks no consent when only IP and user agent came (no ad cookie was allowed)", async () => {
-    const order = await websiteOrder({ clientIpAddress: "203.0.113.9", clientUserAgent: "Mozilla/5.0" });
-    expect((await prisma.orderAttribution.findUniqueOrThrow({ where: { orderId: order.id } })).adConsent).toBe(false);
+  it("keeps only the decision when the shopper declined ad tracking — no ids, IP or user agent", async () => {
+    const order = await websiteOrder({ ...CONTEXT, adConsent: "denied" });
+    expect(await prisma.orderAttribution.findUniqueOrThrow({ where: { orderId: order.id } })).toMatchObject({
+      consent: "DENIED",
+      visitorId: CONTEXT.visitorId,
+      fbc: null,
+      gclid: null,
+      clientIp: null,
+      userAgent: null,
+    });
   });
 
   it("wipes IP and user agent after 90 days, keeping the click ids", async () => {
@@ -104,115 +124,137 @@ describe("order attribution", () => {
 });
 
 describe("delivered purchase intents", () => {
-  it("queues one intent per connected platform when a parcel is delivered, and none before", async () => {
-    const restore = connectAll();
-    try {
+  it("queues one intent per connected platform when a parcel is delivered, carrying the delivery moment", () =>
+    withAll(async () => {
       const order = await websiteOrder();
-      const intents = () => prisma.outboxEvent.findMany({ where: { aggregateId: order.id, consumer: { endsWith: "-delivered" } }, select: { consumer: true, eventKey: true } });
       for (const s of ["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED"] as const) await updateOrderStatus(order.id, { status: s }, admin);
-      expect(await intents()).toEqual([]);
+      expect(await deliveredIntents(order.id)).toEqual([]);
       await prisma.order.update({ where: { id: order.id }, data: { courierConsignmentId: `C-${order.id}`, courierBookedAt: new Date() } });
+      const before = Date.now();
       await updateOrderStatus(order.id, { status: "DELIVERED" }, admin);
-      const queued = await intents();
+      const queued = await deliveredIntents(order.id);
       expect(queued.map((i) => i.consumer).sort()).toEqual(["google-ads-delivered", "meta-capi-delivered", "tiktok-events-delivered"]);
       expect(new Set(queued.map((i) => i.eventKey))).toEqual(new Set([`delivered:${order.id}`]));
-    } finally {
-      restore();
-    }
-  });
+      const deliveredAt = new Date((queued[0]!.payload as { deliveredAt: string }).deliveredAt).getTime();
+      expect(deliveredAt).toBeGreaterThanOrEqual(before - 1000);
+    }));
 
-  it("queues nothing when no platform is connected", async () => {
-    const order = await websiteOrder();
-    await deliver(order.id);
-    expect(await prisma.outboxEvent.count({ where: { aggregateId: order.id, consumer: { endsWith: "-delivered" } } })).toBe(0);
+  it("queues nothing for a shopper who declined ad tracking, or when no platform is connected", async () => {
+    const declined = await withAll(async () => {
+      const order = await websiteOrder({ ...CONTEXT, adConsent: "denied" });
+      await deliver(order.id);
+      return order;
+    });
+    expect(await deliveredIntents(declined.id)).toEqual([]);
+    const unconnected = await websiteOrder();
+    await deliver(unconnected.id);
+    expect(await deliveredIntents(unconnected.id)).toEqual([]);
   });
 });
 
 describe("delivered purchase sends", () => {
-  it("Meta: a DeliveredPurchase at the delivery moment, with the kept value and the stored click", async () => {
-    const restore = connectAll();
-    try {
+  it("Meta: a DeliveredPurchase timed at the delivery, from the stored click; a test send is marked as such", () =>
+    withAll(async () => {
       const order = await websiteOrder();
       await deliver(order.id);
+      const deliveredAt = new Date(Date.now() - 2 * 3_600_000);
       const send = vi.spyOn(getProviders().serverEvents, "send").mockResolvedValue({ eventsReceived: 1 });
-      const before = Math.floor(Date.now() / 1000);
-      expect(await reportMetaDelivered(order.id)).toBe("sent");
-      const event = send.mock.calls[0]![0];
-      expect(event).toMatchObject({
+      expect(await reportMetaDelivered({ orderId: order.id, deliveredAt: deliveredAt.toISOString() })).toBe("sent");
+      expect(send.mock.calls[0]![0]).toMatchObject({
         event_name: "DeliveredPurchase",
+        event_time: Math.floor(deliveredAt.getTime() / 1000),
         event_id: `delivered_${order.orderNumber}`,
-        action_source: "website",
         user_data: { fbc: CONTEXT.fbc, fbp: CONTEXT.fbp, client_ip_address: CONTEXT.clientIpAddress, ph: [sha("8801712345678")] },
         custom_data: { value: Number(order.total), order_id: order.orderNumber, content_ids: [variantId] },
       });
-      expect(event.event_time).toBeGreaterThanOrEqual(before);
-      expect(await prisma.adSignal.findFirstOrThrow({ where: { orderId: order.id, platform: "META" } })).toMatchObject({ status: "SENT", reason: "test event" });
-    } finally {
-      restore();
-    }
-  });
+      expect(await ledger(order.id, "META")).toMatchObject({ status: "SENT", test: true, occurredAt: deliveredAt });
+    }));
 
-  it("Google: the gclid, hashed Google-normalized email and E.164 phone, order number as transaction id", async () => {
-    const restore = connectAll();
-    try {
+  it("an intent without a delivery time takes it from the order's history", () =>
+    withAll(async () => {
       const order = await websiteOrder();
       await deliver(order.id);
-      const send = vi.spyOn(getProviders().googleConversions, "send").mockResolvedValue({ requestId: "r1", validateOnly: true });
-      expect(await reportGoogleDelivered(order.id)).toBe("sent");
+      const history = await prisma.orderStatusHistory.findFirstOrThrow({ where: { orderId: order.id, status: "DELIVERED" } });
+      const send = vi.spyOn(getProviders().tiktokServerEvents, "send").mockResolvedValue();
+      await reportTikTokDelivered({ orderId: order.id });
+      expect(send.mock.calls[0]![0].event_time).toBe(Math.floor(history.createdAt.getTime() / 1000));
+    }));
+
+  it("Google: click id, hashed Google-normalized email and E.164 phone, Google's request id kept", () =>
+    withAll(async () => {
+      const order = await websiteOrder();
+      await deliver(order.id);
+      const send = vi.spyOn(getProviders().googleConversions, "send").mockResolvedValue({ requestId: "req-1", validateOnly: true });
+      expect(await reportGoogleDelivered({ orderId: order.id })).toBe("sent");
       expect(send.mock.calls[0]![0]).toMatchObject({
         transactionId: order.orderNumber,
-        eventSource: "WEB",
         conversionValue: Number(order.total),
         currency: "BDT",
-        adIdentifiers: { gclid: CONTEXT.gclid, landingPageDeviceInfo: { ipAddress: CONTEXT.clientIpAddress } },
+        adIdentifiers: { gclid: CONTEXT.gclid },
         userData: { userIdentifiers: [{ emailAddress: sha("rahimuddin@gmail.com") }, { phoneNumber: sha("+8801712345678") }] },
         consent: { adUserData: "CONSENT_GRANTED" },
       });
-      expect(await prisma.adSignal.findFirstOrThrow({ where: { orderId: order.id, platform: "GOOGLE" } })).toMatchObject({ status: "SENT", reason: "validate only (not production)" });
-    } finally {
-      restore();
-    }
-  });
+      expect(await ledger(order.id, "GOOGLE")).toMatchObject({ status: "SENT", test: true, providerRef: "req-1" });
+    }));
 
-  it("partial delivery reports only what the customer kept", async () => {
-    const restore = connectAll();
-    try {
+  it("partial delivery reports only what the customer kept", () =>
+    withAll(async () => {
       const order = await websiteOrder(CONTEXT, 2);
       await deliver(order.id, "PARTIALLY_DELIVERED");
       await prisma.orderItem.updateMany({ where: { orderId: order.id }, data: { returnedQuantity: 1 } });
       const send = vi.spyOn(getProviders().tiktokServerEvents, "send").mockResolvedValue();
-      expect(await reportTikTokDelivered(order.id)).toBe("sent");
+      expect(await reportTikTokDelivered({ orderId: order.id })).toBe("sent");
       expect(send.mock.calls[0]![0].properties).toMatchObject({ value: PRICE, contents: [{ content_id: variantId, quantity: 1, price: PRICE }] });
-    } finally {
-      restore();
-    }
-  });
+    }));
 
-  it("skips a phone order and logs why", async () => {
-    const restore = connectAll();
-    try {
-      const order = await createOrder(checkout([{ variantId, quantity: 1 }], { customerPhone: "01712345678" }), null);
-      orderIds.push(order.id);
+  it("the ledger: a real send is final, a test send is not", () =>
+    withAll(
+      async () => {
+        const order = await websiteOrder();
+        await deliver(order.id);
+        await prisma.adSignal.create({ data: { orderId: order.id, platform: "TIKTOK", kind: "DELIVERED", status: "SENT", test: true, attempts: 1 } });
+        const send = vi.spyOn(getProviders().tiktokServerEvents, "send").mockResolvedValue();
+        expect(await reportTikTokDelivered({ orderId: order.id })).toBe("sent");
+        expect(await ledger(order.id, "TIKTOK")).toMatchObject({ status: "SENT", test: false, attempts: 2 });
+        expect(await reportTikTokDelivered({ orderId: order.id })).toBe("skipped");
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(await ledger(order.id, "TIKTOK")).toMatchObject({ status: "SENT", attempts: 2 });
+      },
+      { testMode: false },
+    ));
+
+  it("Meta: a delivery older than Meta's 7-day limit is skipped, not failed", () =>
+    withAll(async () => {
+      const order = await websiteOrder();
       await deliver(order.id);
       const send = vi.spyOn(getProviders().serverEvents, "send");
-      expect(await reportMetaDelivered(order.id)).toBe("skipped");
+      const old = new Date(Date.now() - 8 * 86_400_000).toISOString();
+      expect(await reportMetaDelivered({ orderId: order.id, deliveredAt: old })).toBe("skipped");
       expect(send).not.toHaveBeenCalled();
-      expect(await prisma.adSignal.findFirstOrThrow({ where: { orderId: order.id, platform: "META" } })).toMatchObject({ status: "SKIPPED", reason: "not a website order" });
-    } finally {
-      restore();
-    }
-  });
+      expect(await ledger(order.id, "META")).toMatchObject({ status: "SKIPPED", reason: "delivered more than 7 days ago (Meta's limit)" });
+    }));
 
-  it("logs a failure and lets the outbox retry it", async () => {
-    const restore = connectAll();
-    try {
+  it("sends nothing for a phone order, or for a shopper who declined", () =>
+    withAll(async () => {
+      const phone = await createOrder(checkout([{ variantId, quantity: 1 }], { customerPhone: "01712345678" }), null);
+      orderIds.push(phone.id);
+      await deliver(phone.id);
+      const declined = await websiteOrder({ ...CONTEXT, adConsent: "denied" });
+      await deliver(declined.id);
+      const send = vi.spyOn(getProviders().serverEvents, "send");
+      expect(await reportMetaDelivered({ orderId: phone.id })).toBe("skipped");
+      expect(await reportMetaDelivered({ orderId: declined.id })).toBe("skipped");
+      expect(send).not.toHaveBeenCalled();
+      expect(await ledger(phone.id, "META")).toBeNull();
+      expect(await ledger(declined.id, "META")).toMatchObject({ status: "SKIPPED", reason: "shopper did not allow ad tracking" });
+    }));
+
+  it("logs a failure and lets the outbox retry it", () =>
+    withAll(async () => {
       const order = await websiteOrder();
       await deliver(order.id);
       vi.spyOn(getProviders().serverEvents, "send").mockRejectedValue(new Error("socket hang up"));
-      await expect(reportMetaDelivered(order.id)).rejects.toThrow("socket hang up");
-      expect(await prisma.adSignal.findFirstOrThrow({ where: { orderId: order.id, platform: "META" } })).toMatchObject({ status: "FAILED", reason: "socket hang up", attempts: 1 });
-    } finally {
-      restore();
-    }
-  });
+      await expect(reportMetaDelivered({ orderId: order.id })).rejects.toThrow("socket hang up");
+      expect(await ledger(order.id, "META")).toMatchObject({ status: "FAILED", reason: "socket hang up", attempts: 1 });
+    }));
 });

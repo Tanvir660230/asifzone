@@ -1559,7 +1559,7 @@ export async function applyOrderTransition(
   if (rule.reversesPoints && order.customerId) await reverseDeliveryPoints(tx, order.customerId, order.id, 1);
 
   // A website order delivered: report the real outcome to the connected ad platforms (lib/ad-signals/delivered.ts).
-  await recordOutboxEvents(tx as AppTransactionClient, deliveredSignalIntents(orderId, from, to));
+  await recordOutboxEvents(tx as AppTransactionClient, await deliveredSignalIntents(tx, orderId, from, to));
 
   // The customer's status SMS: an outbox intent committed with the transition, keyed by the history row just written.
   const deferSms = rule.customerSms === "SHIPPED" && actor.deferShippedSms;

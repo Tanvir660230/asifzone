@@ -1,3 +1,4 @@
+import type { AdPlatform, AdSignalStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
 import { resolveLegacyWindow, utcInstant } from "../../domain/metrics/store-time";
@@ -5,15 +6,16 @@ import { getProviders } from "../../providers/registry";
 
 /**
  * Analytics › Marketing › Ad signals: is the store telling its ad platforms the truth, and is it getting through?
- *   - per platform: connected or not, test or live, and the delivered-purchase reports in the period (sent / skipped /
- *     failed, value reported);
- *   - match coverage: of the website orders placed in the period, how many carried each platform's click or browser id;
+ *   - per platform: connected or not, test or live, and the delivered-purchase reports in the period (sent / test /
+ *     skipped / failed, value reported);
+ *   - match coverage: of the website orders placed in the period, how many allowed ad tracking and carried each
+ *     platform's click or browser id;
  *   - the latest reports that were skipped or failed, with the reason;
  *   - the API version each connection uses, so an outdated one is visible.
  * Reads only the store's own tables (OrderAttribution, AdSignal, Order). No personal data leaves this endpoint.
  */
 
-export type SignalPlatform = "META" | "TIKTOK" | "GOOGLE";
+export type SignalPlatform = AdPlatform;
 
 export interface AdSignalsReport {
   range: { from: string; to: string };
@@ -23,13 +25,15 @@ export interface AdSignalsReport {
     /** live = real conversions; test = Meta/TikTok test event code set; validate = Google outside production. */
     mode: "live" | "test" | "validate" | "off";
     apiVersion: string;
+    /** Real sends (test sends are counted apart). */
     sent: number;
+    test: number;
     skipped: number;
     failed: number;
     valueSent: number;
   }>;
-  coverage: { websiteOrders: number; metaClick: number; metaBrowser: number; tiktokClick: number; googleClick: number; consent: number };
-  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; status: "SKIPPED" | "FAILED"; reason: string; at: string }>;
+  coverage: { websiteOrders: number; consent: number; metaClick: number; metaBrowser: number; tiktokClick: number; googleClick: number };
+  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; status: Exclude<AdSignalStatus, "SENT">; reason: string; at: string }>;
 }
 
 const PLATFORMS: SignalPlatform[] = ["META", "TIKTOK", "GOOGLE"];
@@ -48,64 +52,64 @@ function platformState(platform: SignalPlatform): Pick<AdSignalsReport["platform
   return { connected, mode: !connected ? "off" : env.nodeEnv === "production" ? "live" : "validate", apiVersion: "Data Manager v1" };
 }
 
+type CoverageRow = Record<keyof AdSignalsReport["coverage"], bigint>;
+
 export async function getAdSignals(days?: number, dateFrom?: Date, dateTo?: Date): Promise<AdSignalsReport> {
   const range = await resolveLegacyWindow(days, dateFrom, dateTo);
-  const from = utcInstant(range.startUtc);
-  const to = utcInstant(range.endUtc);
+  const inRange = { gte: range.startUtc, lt: range.endUtc };
 
-  const [byStatus, coverage, issues] = await Promise.all([
-    prisma.adSignal.groupBy({
-      by: ["platform", "status"],
-      where: { createdAt: { gte: range.startUtc, lt: range.endUtc } },
-      _count: { _all: true as const },
-      _sum: { value: true },
-    }),
-    prisma.$queryRaw<Array<Record<keyof AdSignalsReport["coverage"], bigint>>>`
+  const [byStatus, [coverage], issues] = await Promise.all([
+    prisma.adSignal.groupBy({ by: ["platform", "status", "test"], where: { createdAt: inRange }, _count: { _all: true }, _sum: { value: true } }),
+    prisma.$queryRaw<CoverageRow[]>`
       SELECT count(*)::bigint "websiteOrders",
+             count(*) FILTER (WHERE a.consent = 'GRANTED')::bigint "consent",
              count(*) FILTER (WHERE a.fbc IS NOT NULL)::bigint "metaClick",
              count(*) FILTER (WHERE a.fbp IS NOT NULL)::bigint "metaBrowser",
              count(*) FILTER (WHERE a.ttclid IS NOT NULL)::bigint "tiktokClick",
-             count(*) FILTER (WHERE a.gclid IS NOT NULL OR a.gbraid IS NOT NULL OR a.wbraid IS NOT NULL)::bigint "googleClick",
-             count(*) FILTER (WHERE a."adConsent")::bigint "consent"
+             count(*) FILTER (WHERE a.gclid IS NOT NULL OR a.gbraid IS NOT NULL OR a.wbraid IS NOT NULL)::bigint "googleClick"
       FROM "OrderAttribution" a JOIN "Order" o ON o.id = a."orderId"
-      WHERE o."deletedAt" IS NULL AND o."createdAt" >= ${from} AND o."createdAt" < ${to}`,
+      WHERE o."deletedAt" IS NULL AND o."createdAt" >= ${utcInstant(range.startUtc)} AND o."createdAt" < ${utcInstant(range.endUtc)}`,
     prisma.adSignal.findMany({
-      where: { status: { in: ["SKIPPED", "FAILED"] }, updatedAt: { gte: range.startUtc, lt: range.endUtc }, NOT: { reason: "not a website order" } },
+      where: { status: { in: ["SKIPPED", "FAILED"] }, updatedAt: inRange },
       orderBy: { updatedAt: "desc" },
       take: 12,
-      select: { orderId: true, platform: true, status: true, reason: true, updatedAt: true },
+      select: { orderId: true, platform: true, status: true, reason: true, updatedAt: true, order: { select: { orderNumber: true } } },
     }),
   ]);
 
-  const numbers = await prisma.order.findMany({ where: { id: { in: issues.map((i) => i.orderId) } }, select: { id: true, orderNumber: true } });
-  const orderNumber = new Map(numbers.map((o) => [o.id, o.orderNumber]));
-  const rows = byStatus as Array<{ platform: string; status: string; _count: { _all: number }; _sum: { value: unknown } }>;
-  const count = (platform: string, status: string) => rows.find((r) => r.platform === platform && r.status === status);
-  const c = coverage[0];
+  const total = (platform: SignalPlatform, match: (r: (typeof byStatus)[number]) => boolean) =>
+    byStatus
+      .filter((r) => r.platform === platform && match(r))
+      .reduce((acc, r) => ({ n: acc.n + (r._count?._all ?? 0), value: acc.value + Number(r._sum?.value ?? 0) }), { n: 0, value: 0 });
+  const count = (key: keyof CoverageRow) => Number(coverage?.[key] ?? 0);
 
   return {
     range: { from: range.startUtc.toISOString(), to: range.endUtc.toISOString() },
-    platforms: PLATFORMS.map((platform) => ({
-      platform,
-      ...platformState(platform),
-      sent: count(platform, "SENT")?._count._all ?? 0,
-      skipped: count(platform, "SKIPPED")?._count._all ?? 0,
-      failed: count(platform, "FAILED")?._count._all ?? 0,
-      valueSent: Number(count(platform, "SENT")?._sum.value ?? 0),
-    })),
+    platforms: PLATFORMS.map((platform) => {
+      const sent = total(platform, (r) => r.status === "SENT" && !r.test);
+      return {
+        platform,
+        ...platformState(platform),
+        sent: sent.n,
+        test: total(platform, (r) => r.status === "SENT" && r.test).n,
+        skipped: total(platform, (r) => r.status === "SKIPPED").n,
+        failed: total(platform, (r) => r.status === "FAILED").n,
+        valueSent: sent.value,
+      };
+    }),
     coverage: {
-      websiteOrders: Number(c?.websiteOrders ?? 0),
-      metaClick: Number(c?.metaClick ?? 0),
-      metaBrowser: Number(c?.metaBrowser ?? 0),
-      tiktokClick: Number(c?.tiktokClick ?? 0),
-      googleClick: Number(c?.googleClick ?? 0),
-      consent: Number(c?.consent ?? 0),
+      websiteOrders: count("websiteOrders"),
+      consent: count("consent"),
+      metaClick: count("metaClick"),
+      metaBrowser: count("metaBrowser"),
+      tiktokClick: count("tiktokClick"),
+      googleClick: count("googleClick"),
     },
     recentIssues: issues.map((i) => ({
       orderId: i.orderId,
-      orderNumber: orderNumber.get(i.orderId) ?? "—",
-      platform: i.platform as SignalPlatform,
-      status: i.status as "SKIPPED" | "FAILED",
+      orderNumber: i.order.orderNumber,
+      platform: i.platform,
+      status: i.status as Exclude<AdSignalStatus, "SENT">,
       reason: i.reason ?? "",
       at: i.updatedAt.toISOString(),
     })),

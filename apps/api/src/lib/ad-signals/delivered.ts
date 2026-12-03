@@ -1,240 +1,152 @@
 import { UnrecoverableError } from "bullmq";
-import type { OrderStatus, Prisma } from "@prisma/client";
+import type { AdPlatform, AdSignal } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
 import { getCurrency } from "../../domain/config/commerce-settings";
 import { getProviders } from "../../providers/registry";
 import { GoogleDataManagerError, MetaApiError, TikTokApiError } from "../../providers/errors";
-import type { GoogleConversionEvent, TikTokServerEvent } from "../../providers/capabilities";
-import { buildUserData, normalizeEmail, normalizePhone, sha256, type MetaServerEvent } from "../meta/capi";
 import { logger } from "../observability/logger";
-import { contextFromAttribution } from "./attribution";
+import {
+  buildGoogleDelivered,
+  buildMetaDelivered,
+  buildTikTokDelivered,
+  DELIVERED_STATES,
+  META_MAX_EVENT_AGE_MS,
+  signalOrderInclude,
+  type DeliveredEventInput,
+} from "./events";
 
 /**
- * "Delivered purchase": the server tells each ad platform which website orders were really delivered, and for how much,
- * when the courier (or staff) marks the parcel delivered. In a cash-on-delivery market a placed order is only a promise
- * — about a third never become full revenue — so this is the signal the ads should learn from
- * (docs/superpowers/plans/2026-12-04-ad-signal-programme.md, Phase 2).
+ * "Delivered purchase": tells each connected ad platform which website orders were really delivered, and for how much
+ * (docs/superpowers/plans/2026-12-04-ad-signal-programme.md, Phase 2; the events themselves: ./events.ts). In a
+ * cash-on-delivery market a placed order is only a promise, so this is the signal the ads should learn from. The
+ * placed-order Purchase is untouched.
  *
- *   - Meta Conversions API: custom event `DeliveredPurchase` (a custom conversion can be built on it and a campaign
- *     optimized for it). event_time is the delivery moment, so Meta's 7-day limit never bites.
- *   - TikTok Events API: custom event `DeliveredPurchase` (TikTok uses custom events for reporting and audiences only).
- *   - Google Ads (Data Manager API): an offline conversion on the store's "Delivered purchase" action, matched by the
- *     Google click id and hashed phone / email. Refused parcels are never sent, so they never count.
+ * Run by the outbox consumers (meta-capi-delivered, tiktok-events-delivered, google-ads-delivered), one per platform,
+ * from an intent written in the delivery transition's own transaction (./intents.ts). AdSignal is the ledger: one row
+ * per order and platform, and a real (non-test) SENT row is final — a later re-delivery, a duplicate courier push or a
+ * replayed intent never reports the order twice, even after the outbox row is gone.
  *
- * The placed-order Purchase is untouched. Only orders with a storefront attribution (OrderAttribution) are reported —
- * phone and chat orders have no ad click behind them. Each send is an outbox intent written in the delivery transition's
- * own transaction (one per platform, keyed by order), and each outcome is logged in AdSignal.
+ * Sent only for a website order whose shopper allowed ad tracking (OrderAttribution.consent GRANTED), and only while the
+ * order is still delivered when the worker gets to it.
  */
 
-export const DELIVERED_EVENT = "DeliveredPurchase";
-export type AdPlatform = "META" | "TIKTOK" | "GOOGLE";
-
-const DELIVERED_STATES: OrderStatus[] = ["DELIVERED", "PARTIALLY_DELIVERED"];
-
-/** The transition that makes an order "delivered" for the ads: into a delivered state from any other. A partial
- * corrected to full (or back) is not a second delivery. */
-export function isDeliveredTransition(from: OrderStatus, to: OrderStatus): boolean {
-  return DELIVERED_STATES.includes(to) && !DELIVERED_STATES.includes(from);
+/** The outbox payload: the order, and when it was delivered (absent in intents written before it was added). */
+export interface DeliveredJob {
+  orderId: string;
+  deliveredAt?: string;
 }
 
-const orderForSignal = {
-  items: { select: { variantId: true, quantity: true, returnedQuantity: true, priceSnapshot: true } },
-  attribution: true,
-} satisfies Prisma.OrderInclude;
+export type ReportResult = "sent" | "skipped";
 
-type SignalOrder = Prisma.OrderGetPayload<{ include: typeof orderForSignal }>;
+type Attempt = { status: "SENT"; value: number; test: boolean; providerRef?: string } | { status: "SKIPPED"; reason: string };
 
-export interface KeptLine {
-  variantId: string;
-  quantity: number;
-  price: number;
+type Sender = (input: DeliveredEventInput, now: Date) => Promise<Attempt>;
+
+interface LedgerEntry {
+  status: AdSignal["status"];
+  reason?: string | null;
+  value?: number | null;
+  test?: boolean;
+  occurredAt?: Date | null;
+  providerRef?: string | null;
 }
 
-/** What the customer kept and what it was worth. A full delivery is the order total. A partial one is the cash the
- * courier collected, or — when nothing was collected (prepaid) or not yet reported — the kept lines' value. */
-export function deliveredValue(order: Pick<SignalOrder, "status" | "total" | "courierCollectedAmount" | "items">): { value: number; lines: KeptLine[] } {
-  const lines = order.items
-    .map((i) => ({ variantId: i.variantId, quantity: order.status === "PARTIALLY_DELIVERED" ? i.quantity - i.returnedQuantity : i.quantity, price: Number(i.priceSnapshot) }))
-    .filter((l) => l.quantity > 0);
-  if (order.status !== "PARTIALLY_DELIVERED") return { value: Number(order.total), lines };
-  const collected = Number(order.courierCollectedAmount ?? 0);
-  const keptGoods = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
-  return { value: Math.round((collected > 0 ? collected : keptGoods) * 100) / 100, lines };
-}
-
-const eventId = (orderNumber: string) => `delivered_${orderNumber}`;
-const sourceUrl = (orderNumber: string) => `${env.webOrigin}/order-confirmation/${encodeURIComponent(orderNumber)}`;
-
-export function buildMetaDelivered(order: SignalOrder, currency: string, now: Date): MetaServerEvent | null {
-  const context = contextFromAttribution(order.attribution);
-  // Meta requires the browser's user agent on a website event; it is wiped 90 days after the order.
-  if (!context.clientUserAgent) return null;
-  const { value, lines } = deliveredValue(order);
-  const contents = lines.map((l) => ({ id: l.variantId, quantity: l.quantity, item_price: l.price }));
-  return {
-    event_name: DELIVERED_EVENT,
-    event_time: Math.floor(now.getTime() / 1000),
-    event_id: eventId(order.orderNumber),
-    action_source: "website",
-    event_source_url: sourceUrl(order.orderNumber),
-    user_data: buildUserData(
-      {
-        email: order.customerEmail,
-        phone: order.customerPhone,
-        fullName: order.customerName,
-        city: order.shippingDistrict,
-        state: order.shippingDivision,
-        externalId: order.customerId,
-      },
-      context,
-    ),
-    custom_data: {
-      currency,
-      value,
-      order_id: order.orderNumber,
-      content_type: "product",
-      content_ids: [...new Set(contents.map((c) => c.id))],
-      contents,
-      num_items: contents.reduce((sum, c) => sum + c.quantity, 0),
-    },
+async function writeLedger(orderId: string, platform: AdPlatform, entry: LedgerEntry): Promise<void> {
+  const data = {
+    status: entry.status,
+    reason: entry.reason ?? null,
+    value: entry.value ?? null,
+    test: entry.test ?? false,
+    occurredAt: entry.occurredAt ?? null,
+    providerRef: entry.providerRef ?? null,
   };
-}
-
-export function buildTikTokDelivered(order: SignalOrder, currency: string, now: Date): TikTokServerEvent {
-  const context = contextFromAttribution(order.attribution);
-  const { value, lines } = deliveredValue(order);
-  const email = order.customerEmail ? normalizeEmail(order.customerEmail) : null;
-  const phone = order.customerPhone ? normalizePhone(order.customerPhone) : null;
-  const externalId = context.visitorId ?? order.customerId;
-  return {
-    event: DELIVERED_EVENT,
-    event_time: Math.floor(now.getTime() / 1000),
-    event_id: eventId(order.orderNumber),
-    user: {
-      ...(email ? { email: sha256(email) } : {}),
-      ...(phone ? { phone: sha256(`+${phone}`) } : {}),
-      ...(externalId ? { external_id: sha256(externalId) } : {}),
-      ...(context.clientIpAddress ? { ip: context.clientIpAddress } : {}),
-      ...(context.clientUserAgent ? { user_agent: context.clientUserAgent } : {}),
-      ...(context.ttp ? { ttp: context.ttp } : {}),
-      ...(context.ttclid ? { ttclid: context.ttclid } : {}),
-    },
-    page: { url: sourceUrl(order.orderNumber) },
-    properties: {
-      currency,
-      value,
-      order_id: order.orderNumber,
-      content_type: "product",
-      contents: lines.map((l) => ({ content_id: l.variantId, quantity: l.quantity, price: l.price })),
-    },
-  };
-}
-
-/** Google's normalization for email before hashing: lowercase, trimmed; for gmail.com / googlemail.com also without
- * dots and without a "+tag" in the name part (developers.google.com/data-manager/api/devguides/concepts/formatting). */
-export function googleEmail(raw: string): string {
-  const email = raw.trim().toLowerCase();
-  const at = email.lastIndexOf("@");
-  if (at < 1) return email;
-  const [name, domain] = [email.slice(0, at), email.slice(at + 1)];
-  if (domain !== "gmail.com" && domain !== "googlemail.com") return email;
-  return `${name.split("+")[0]!.replace(/\./g, "")}@${domain}`;
-}
-
-export function buildGoogleDelivered(order: SignalOrder, currency: string, now: Date): GoogleConversionEvent {
-  const context = contextFromAttribution(order.attribution);
-  const { value } = deliveredValue(order);
-  const phone = order.customerPhone ? normalizePhone(order.customerPhone) : null;
-  const identifiers = [
-    ...(order.customerEmail?.trim() ? [{ emailAddress: sha256(googleEmail(order.customerEmail)) }] : []),
-    ...(phone ? [{ phoneNumber: sha256(`+${phone}`) }] : []),
-  ];
-  const device = {
-    ...(context.clientUserAgent ? { userAgent: context.clientUserAgent } : {}),
-    ...(context.clientIpAddress ? { ipAddress: context.clientIpAddress } : {}),
-  };
-  const adIdentifiers = {
-    ...(context.gclid ? { gclid: context.gclid } : {}),
-    ...(context.gbraid ? { gbraid: context.gbraid } : {}),
-    ...(context.wbraid ? { wbraid: context.wbraid } : {}),
-    ...(Object.keys(device).length ? { landingPageDeviceInfo: device } : {}),
-  };
-  return {
-    transactionId: order.orderNumber,
-    eventTimestamp: now.toISOString(),
-    eventSource: "WEB",
-    conversionValue: value,
-    currency,
-    ...(Object.keys(adIdentifiers).length ? { adIdentifiers } : {}),
-    ...(identifiers.length ? { userData: { userIdentifiers: identifiers } } : {}),
-    // Click ids exist only when the shopper allowed ad tracking; without that, consent is left unstated.
-    ...(order.attribution?.adConsent ? { consent: { adUserData: "CONSENT_GRANTED", adPersonalization: "CONSENT_GRANTED" } as const } : {}),
-  };
-}
-
-// ── Sending ───────────────────────────────────────────────────────────────────────────────────
-
-type SignalOutcome = { status: "SENT" | "SKIPPED"; reason?: string; value?: number };
-
-async function logSignal(orderId: string, platform: AdPlatform, status: "SENT" | "SKIPPED" | "FAILED", reason: string | null, value: number | null) {
   await prisma.adSignal.upsert({
-    where: { orderId_platform_kind: { orderId, platform, kind: "delivered" } },
-    create: { orderId, platform, kind: "delivered", status, reason, value, attempts: 1 },
-    update: { status, reason, value, attempts: { increment: 1 } },
+    where: { orderId_platform_kind: { orderId, platform, kind: "DELIVERED" } },
+    create: { orderId, platform, kind: "DELIVERED", ...data, attempts: 1 },
+    update: { ...data, attempts: { increment: 1 } },
   });
 }
 
-const PERMANENT = (err: unknown) =>
-  (err instanceof MetaApiError || err instanceof TikTokApiError || err instanceof GoogleDataManagerError) && !err.retryable;
+const isPermanent = (err: unknown) => (err instanceof MetaApiError || err instanceof TikTokApiError || err instanceof GoogleDataManagerError) && !err.retryable;
 
-async function report(platform: AdPlatform, orderId: string, send: (order: SignalOrder, currency: string, now: Date) => Promise<SignalOutcome>) {
-  const order = await prisma.order.findUnique({ where: { id: orderId }, include: orderForSignal });
-  if (!order || order.deletedAt) return "skipped" as const;
-  if (!order.attribution) {
-    await logSignal(orderId, platform, "SKIPPED", "not a website order", null);
-    return "skipped" as const;
-  }
-  if (!DELIVERED_STATES.includes(order.status)) {
-    await logSignal(orderId, platform, "SKIPPED", `order is ${order.status.toLowerCase()} now`, null);
-    return "skipped" as const;
-  }
+/** The delivery moment: from the intent, else the first delivered entry in the order's history, else now. */
+async function deliveredAtOf(job: DeliveredJob, now: Date): Promise<Date> {
+  const fromJob = job.deliveredAt ? new Date(job.deliveredAt) : null;
+  if (fromJob && !Number.isNaN(fromJob.getTime())) return fromJob;
+  const first = await prisma.orderStatusHistory.findFirst({
+    where: { orderId: job.orderId, status: { in: [...DELIVERED_STATES] } },
+    orderBy: { createdAt: "asc" },
+    select: { createdAt: true },
+  });
+  return first?.createdAt ?? now;
+}
+
+async function report(platform: AdPlatform, job: DeliveredJob, send: Sender): Promise<ReportResult> {
+  const now = new Date();
+  const [order, ledger] = await Promise.all([
+    prisma.order.findUnique({ where: { id: job.orderId }, include: signalOrderInclude }),
+    prisma.adSignal.findUnique({ where: { orderId_platform_kind: { orderId: job.orderId, platform, kind: "DELIVERED" } } }),
+  ]);
+  if (!order || order.deletedAt || !order.attribution) return "skipped";
+  if (ledger?.status === "SENT" && !ledger.test) return "skipped";
+
+  const skip = async (reason: string): Promise<ReportResult> => {
+    await writeLedger(order.id, platform, { status: "SKIPPED", reason });
+    return "skipped";
+  };
+  if (order.attribution.consent !== "GRANTED") return skip("shopper did not allow ad tracking");
+  if (!DELIVERED_STATES.includes(order.status)) return skip(`order is ${order.status.toLowerCase().replace(/_/g, " ")} now`);
+
+  const deliveredAt = await deliveredAtOf(job, now);
   try {
-    const outcome = await send(order, await getCurrency(), new Date());
-    await logSignal(orderId, platform, outcome.status, outcome.reason ?? null, outcome.value ?? null);
-    if (outcome.status === "SENT") logger.info(`[ad-signals] ${platform} delivered purchase sent for ${order.orderNumber}${outcome.reason ? ` (${outcome.reason})` : ""}`);
-    return outcome.status === "SENT" ? ("sent" as const) : ("skipped" as const);
+    const attempt = await send({ order, currency: await getCurrency(), deliveredAt, webOrigin: env.webOrigin }, now);
+    if (attempt.status === "SKIPPED") return skip(attempt.reason);
+    await writeLedger(order.id, platform, {
+      status: "SENT",
+      value: attempt.value,
+      test: attempt.test,
+      occurredAt: deliveredAt,
+      providerRef: attempt.providerRef,
+      reason: attempt.test ? "test send" : null,
+    });
+    logger.info(`[ad-signals] ${platform} delivered purchase sent for ${order.orderNumber}${attempt.test ? " (test)" : ""}`);
+    return "sent";
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await logSignal(orderId, platform, "FAILED", message.slice(0, 500), null);
+    const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
     logger.error(`[ad-signals] ${platform} delivered purchase for ${order.orderNumber} failed: ${message}`);
-    if (PERMANENT(err)) throw new UnrecoverableError(message);
+    // The ledger is bookkeeping: failing to write it must not hide the send's own error from the retry logic.
+    await writeLedger(order.id, platform, { status: "FAILED", reason: message, occurredAt: deliveredAt }).catch((ledgerErr) =>
+      logger.error(`[ad-signals] could not record the failure for ${order.orderNumber}: ${ledgerErr instanceof Error ? ledgerErr.message : String(ledgerErr)}`),
+    );
+    if (isPermanent(err)) throw new UnrecoverableError(message);
     throw err;
   }
 }
 
-export function reportMetaDelivered(orderId: string) {
-  return report("META", orderId, async (order, currency, now) => {
-    const event = buildMetaDelivered(order, currency, now);
+export function reportMetaDelivered(job: DeliveredJob): Promise<ReportResult> {
+  return report("META", job, async (input, now) => {
+    if (now.getTime() - input.deliveredAt.getTime() > META_MAX_EVENT_AGE_MS) return { status: "SKIPPED", reason: "delivered more than 7 days ago (Meta's limit)" };
+    const event = buildMetaDelivered(input);
     if (!event) return { status: "SKIPPED", reason: "browser details already wiped (over 90 days)" };
     await getProviders().serverEvents.send(event);
-    return { status: "SENT", value: Number(event.custom_data?.value), ...(env.meta.testEventCode ? { reason: "test event" } : {}) };
+    return { status: "SENT", value: Number(event.custom_data?.value ?? 0), test: Boolean(env.meta.testEventCode) };
   });
 }
 
-export function reportTikTokDelivered(orderId: string) {
-  return report("TIKTOK", orderId, async (order, currency, now) => {
-    const event = buildTikTokDelivered(order, currency, now);
+export function reportTikTokDelivered(job: DeliveredJob): Promise<ReportResult> {
+  return report("TIKTOK", job, async (input) => {
+    const event = buildTikTokDelivered(input);
     await getProviders().tiktokServerEvents.send(event);
-    return { status: "SENT", value: event.properties.value, ...(env.tiktok.testEventCode ? { reason: "test event" } : {}) };
+    return { status: "SENT", value: event.properties.value ?? 0, test: Boolean(env.tiktok.testEventCode) };
   });
 }
 
-export function reportGoogleDelivered(orderId: string) {
-  return report("GOOGLE", orderId, async (order, currency, now) => {
-    const event = buildGoogleDelivered(order, currency, now);
-    if (!event.adIdentifiers && !event.userData) return { status: "SKIPPED", reason: "nothing Google can match on" };
-    const { validateOnly } = await getProviders().googleConversions.send(event);
-    return { status: "SENT", value: event.conversionValue, ...(validateOnly ? { reason: "validate only (not production)" } : {}) };
+export function reportGoogleDelivered(job: DeliveredJob): Promise<ReportResult> {
+  return report("GOOGLE", job, async (input) => {
+    const event = buildGoogleDelivered(input);
+    if (!event) return { status: "SKIPPED", reason: "nothing Google can match on" };
+    const { requestId, validateOnly } = await getProviders().googleConversions.send(event);
+    return { status: "SENT", value: event.conversionValue, test: validateOnly, providerRef: requestId || undefined };
   });
 }

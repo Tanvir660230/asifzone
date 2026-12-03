@@ -80,7 +80,7 @@ async function main() {
             `SELECT count(*) n, count(*) FILTER (WHERE a.fbc IS NOT NULL) fbc, count(*) FILTER (WHERE a.fbp IS NOT NULL) fbp,
                     count(*) FILTER (WHERE a.ttclid IS NOT NULL) ttclid,
                     count(*) FILTER (WHERE a.gclid IS NOT NULL OR a.gbraid IS NOT NULL OR a.wbraid IS NOT NULL) google_click,
-                    count(*) FILTER (WHERE a."adConsent") consent
+                    count(*) FILTER (WHERE a.consent = 'GRANTED') consent
              FROM "OrderAttribution" a JOIN "Order" o ON o.id = a."orderId" WHERE ${live}`,
             since,
           )

@@ -46,6 +46,7 @@ export function setAdTrackingConsent(decision: AdTrackingConsent): void {
   } catch {
     // can't persist — the choice still applies to this page view through the event below
   }
+  syncAdConsentCookie();
   window.dispatchEvent(new CustomEvent<AdTrackingConsent>(CHANGE_EVENT, { detail: decision }));
 }
 
@@ -61,4 +62,23 @@ export const OPEN_CONSENT_PREFERENCES_EVENT = "az:open-tracking-consent";
 
 export function openTrackingPreferences(): void {
   window.dispatchEvent(new Event(OPEN_CONSENT_PREFERENCES_EVENT));
+}
+
+/** The effective choice, mirrored into a first-party cookie so the server knows it too: the decision lives in this
+ * browser's storage, but an order's later server events (delivered purchase, apps/api lib/ad-signals/) are sent long
+ * after the shopper left. `granted` / `denied` is what the pixels obey right now (an explicit choice, else the store's
+ * rule), so the server never sends more than the browser would. One year, like the stored choice. */
+const COOKIE = "az_ad_consent";
+const COOKIE_MAX_AGE_S = 365 * 24 * 60 * 60;
+
+export function syncAdConsentCookie(): void {
+  try {
+    if (typeof document === "undefined") return;
+    const value = hasAdTrackingConsent() ? "granted" : "denied";
+    if (document.cookie.split("; ").includes(`${COOKIE}=${value}`)) return;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${COOKIE}=${value}; Max-Age=${COOKIE_MAX_AGE_S}; Path=/; SameSite=Lax${secure}`;
+  } catch {
+    // cookies blocked: the server falls back to "unknown" and sends nothing personal
+  }
 }

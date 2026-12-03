@@ -20,3 +20,12 @@ export function rememberGoogleClickIds(search: string = window.location.search):
     // tracking is best-effort
   }
 }
+
+/** A shopper who declines ad tracking (or withdraws it) leaves no Google click id behind for the server to send. */
+export function forgetGoogleClickIds(): void {
+  try {
+    for (const param of PARAMS) if (document.cookie.includes(`az_${param}=`)) document.cookie = `az_${param}=; Max-Age=0; Path=/; SameSite=Lax`;
+  } catch {
+    // tracking is best-effort
+  }
+}

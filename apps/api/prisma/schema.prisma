@@ -1582,7 +1582,9 @@ model Order {
   holds             OrderHold[]
 
   /// The ad click and browser behind a storefront order (docs/AD_PIXELS.md, "Delivered purchases"); none for phone/chat orders.
-  attribution       OrderAttribution?
+  attribution OrderAttribution?
+  /// What the ERP reported to the ad platforms about this order (lib/ad-signals/).
+  adSignals   AdSignal[]
 
   @@index([status])
   @@index([customerId])
@@ -1610,37 +1612,37 @@ model Order {
 /// left without ordering. One OPEN lead per phone (partial unique index in the migration). Never holds stock; closed after
 /// 3 days, deleted after 30 (a do-not-contact phone is kept, emptied, so it is never called again).
 model CheckoutLead {
-  id                  String    @id @default(cuid())
-  phone               String
-  name                String?
-  email               String?
-  shippingDistrict    String?
-  shippingArea        String?
-  shippingAddressLine String?
+  id                       String    @id @default(cuid())
+  phone                    String
+  name                     String?
+  email                    String?
+  shippingDistrict         String?
+  shippingArea             String?
+  shippingAddressLine      String?
   /// [{ variantId, quantity }] as the shopper left it.
-  items               Json
+  items                    Json
   /// What the cart was worth when last seen (variant price, else base price) — for sorting and the report.
-  value               Decimal   @default(0) @db.Decimal(12, 2)
+  value                    Decimal   @default(0) @db.Decimal(12, 2)
   /// CHECKOUT | LANDING
-  source              String
-  landingSlug         String?
-  sessionId           String?
-  customerId          String?
+  source                   String
+  landingSlug              String?
+  sessionId                String?
+  customerId               String?
   /// OPEN | CONVERTED | CLOSED
-  status              String    @default("OPEN")
+  status                   String    @default("OPEN")
   /// ORDERED_ONLINE | ORDERED_BY_STAFF | NOT_INTERESTED | DO_NOT_CONTACT | NO_ANSWER_LIMIT | EXPIRED
-  outcome             String?
+  outcome                  String?
   /// Why a shopper said no (CHECKOUT_LEAD_REASONS).
-  reason              String?
+  reason                   String?
   /// Unanswered calls so far.
-  attempts            Int       @default(0)
-  note                String?
+  attempts                 Int       @default(0)
+  note                     String?
   /// When staff may call next (always inside calling hours).
-  nextCallAt          DateTime
-  lastActivityAt      DateTime  @default(now())
-  orderId             String?
-  closedAt            DateTime?
-  closedById          String?
+  nextCallAt               DateTime
+  lastActivityAt           DateTime  @default(now())
+  orderId                  String?
+  closedAt                 DateTime?
+  closedById               String?
   /// Steadfast's courier score for this phone (the same check an order gets), so a call starts knowing the risk.
   deliverySuccessRate      Float?
   deliveryCancellationRate Float?
@@ -1649,8 +1651,8 @@ model CheckoutLead {
   deliveryScoreCheckedAt   DateTime?
   /// When staff were told (bell) that this lead is ready to call — once per lead.
   dueNotifiedAt            DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
   @@index([phone])
   @@index([status, nextCallAt])
@@ -7457,14 +7459,40 @@ model LabelBatchLine {
   @@index([variantId])
 }
 
+/// The shopper's ad-tracking choice when the order was placed, as the storefront's consent banner recorded it
+/// (`az_ad_consent` cookie, apps/web lib/pixels/consent.ts). UNKNOWN: an older browser session that never wrote it.
+enum AdConsent {
+  GRANTED
+  DENIED
+  UNKNOWN
+}
+
+enum AdPlatform {
+  META
+  TIKTOK
+  GOOGLE
+}
+
+enum AdSignalKind {
+  /// Full or partial delivery; value = what the customer kept.
+  DELIVERED
+}
+
+enum AdSignalStatus {
+  SENT
+  SKIPPED
+  FAILED
+}
+
 /// The ad click and browser a storefront order came from, kept so the server can report what happened to the order
 /// later (delivered, partly delivered) to Meta, TikTok and Google — the shopper's browser is long gone by then.
-/// Written once, in the order's own transaction, from the checkout request (lib/meta/capi.ts metaContextFromRequest).
-/// IP and user agent are wiped after 90 days (lib/ad-signals/attribution.ts scrubOldAttribution); the click ids stay
-/// for reporting.
+/// Written once, in the order's own transaction, from the checkout request (lib/ad-signals/attribution.ts). When the
+/// shopper declined ad tracking only the decision is kept: no ids, no IP, no user agent. IP and user agent are wiped
+/// after 90 days (scrubOldAttribution); the click ids stay for reporting.
 model OrderAttribution {
   orderId            String    @id
   order              Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  consent            AdConsent @default(UNKNOWN)
   /// Meta `_fbp` / `_fbc` cookies.
   fbp                String?
   fbc                String?
@@ -7479,31 +7507,35 @@ model OrderAttribution {
   visitorId          String?
   clientIp           String?
   userAgent          String?
-  /// An ad cookie or click id was present: the storefront only writes them after the shopper allowed ad tracking.
-  adConsent          Boolean   @default(false)
   identityScrubbedAt DateTime?
   createdAt          DateTime  @default(now())
 
   @@index([createdAt])
 }
 
-/// One row per (order, platform, signal): what the ERP reported to an ad platform about an order's real outcome, or why
-/// it didn't. Read by Analytics › Marketing › Ad signals. Written only by lib/ad-signals/.
+/// The ledger of what the ERP told an ad platform about an order's real outcome, or why it didn't: one row per (order,
+/// platform, kind), so a SENT row is final and a later re-delivery is never reported twice — this outlives the outbox
+/// row (deleted after 30 days). Read by Analytics › Marketing › Ad signals. Written only by lib/ad-signals/.
 model AdSignal {
-  id        String   @id @default(cuid())
-  orderId   String
-  /// META | TIKTOK | GOOGLE
-  platform  String
-  /// "delivered" (full or partial delivery, value = what the customer kept).
-  kind      String
-  /// SENT | SKIPPED | FAILED
-  status    String
+  id          String         @id @default(cuid())
+  orderId     String
+  order       Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  platform    AdPlatform
+  kind        AdSignalKind
+  status      AdSignalStatus
+  /// A test send (Meta/TikTok test event code, Google validate-only): it does not close the ledger, so the real send
+  /// still happens once the store goes live.
+  test        Boolean        @default(false)
   /// Why it was skipped or how it failed — never personal data.
-  reason    String?
-  value     Decimal? @db.Decimal(14, 2)
-  attempts  Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  reason      String?
+  value       Decimal?       @db.Decimal(14, 2)
+  /// The moment the order was delivered; the event time every platform receives.
+  occurredAt  DateTime?
+  /// The platform's own id for the request (Google requestId), for support tickets.
+  providerRef String?
+  attempts    Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   @@unique([orderId, platform, kind])
   @@index([createdAt])

@@ -27,7 +27,7 @@ const MODE: Record<AdSignalsReport["platforms"][number]["mode"], { label: string
 
 function PlatformCard({ p }: { p: AdSignalsReport["platforms"][number] }) {
   const mode = MODE[p.mode];
-  const total = p.sent + p.skipped + p.failed;
+  const total = p.sent + p.test + p.skipped + p.failed;
   return (
     <Card className="p-3.5 sm:p-4">
       <div className="flex items-start justify-between gap-2">
@@ -41,6 +41,12 @@ function PlatformCard({ p }: { p: AdSignalsReport["platforms"][number] }) {
           <p className="pt-2 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{n(p.sent)}</p>
           <p className="text-xs text-fg-muted">delivered orders reported{p.valueSent > 0 ? ` · ${formatPrice(Math.round(p.valueSent))}` : ""}</p>
           <dl className="mt-3 flex gap-4 text-xs">
+            {p.test > 0 && (
+              <div>
+                <dt className="text-fg-muted">Test sends</dt>
+                <dd className="font-medium tabular-nums text-fg">{n(p.test)}</dd>
+              </div>
+            )}
             <div>
               <dt className="text-fg-muted">Skipped</dt>
               <dd className="font-medium tabular-nums text-fg">{n(p.skipped)}</dd>
@@ -134,6 +140,12 @@ export default function AdSignalsView() {
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-fg-muted">Of {n(c.websiteOrders)} website orders placed in this period, how many an ad platform can tie to its ad.</p>
+                <CoverageRow
+                  label="Allowed ad tracking"
+                  part={c.consent}
+                  whole={c.websiteOrders}
+                  note="Only these orders are ever reported to an ad platform. The rest declined or never answered the banner."
+                />
                 <CoverageRow label="Meta ad click" part={c.metaClick} whole={c.websiteOrders} note="Came from a Facebook or Instagram ad (fbclid)." />
                 <CoverageRow label="Meta browser id" part={c.metaBrowser} whole={c.websiteOrders} note="Meta can match the shopper even without a click." />
                 <CoverageRow label="TikTok ad click" part={c.tiktokClick} whole={c.websiteOrders} note="Came from a TikTok ad (ttclid)." />
@@ -184,7 +196,8 @@ export default function AdSignalsView() {
               </TableContainer>
             )}
             <p className="mt-3 text-xs leading-relaxed text-fg-muted">
-              A failed report is retried automatically. Skipped is normal for test mode and for orders whose browser details were wiped after 90 days.
+              A failed report is retried automatically, and each order is reported once per platform. Test sends don&apos;t count as reported: the
+              real send still happens when the store goes live.
             </p>
           </CardContent>
         </Card>
