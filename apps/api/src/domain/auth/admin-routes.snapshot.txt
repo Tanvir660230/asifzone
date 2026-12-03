@@ -253,6 +253,7 @@ GET /api/reviews/admin → content.manage
 GET /api/settings/integrations → settings.manage
 GET /api/settings/phone-line → orders.read
 GET /api/settings/pricing-config-drift → ops.read
+GET /api/settings/service-keys → settings.manage
 GET /api/settings/shipping-zones → settings.manage
 GET /api/shipments/orders/:orderId → courier_costs.read
 GET /api/shipments/report → courier_costs.read
@@ -642,6 +643,8 @@ POST /api/redirects/ → storefront.configure
 POST /api/settings/integrations/meta/import-history → settings.manage
 POST /api/settings/integrations/webpush/generate-keys → settings.manage
 POST /api/settings/integrations/whatsapp/connect → settings.manage
+POST /api/settings/service-keys → settings.manage
+POST /api/settings/service-keys/:id/revoke → settings.manage
 POST /api/settings/shipping-zones → settings.manage
 POST /api/settings/upload-favicon → settings.manage
 POST /api/settings/upload-logo → settings.manage

@@ -3,12 +3,14 @@ import type { Permission } from "@clothing-brand/shared";
 import { AppError } from "../lib/app-error";
 import { verifyAccessToken } from "../lib/jwt";
 import { can, resolveAdminIdentity, type AdminIdentity } from "../domain/auth/authorization";
+import { authenticateServiceKey, bearerServiceKey } from "../domain/auth/service-keys";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
-      admin?: AdminIdentity;
+      /** viaKey: set when a service key, not a staff session, authenticated the request (domain/auth/service-keys.ts). */
+      admin?: AdminIdentity & { viaKey?: string };
     }
   }
 }
@@ -17,7 +19,17 @@ declare global {
  * admin's current role comes from the database (see domain/auth/authorization.ts). No identity → 401. */
 export async function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   const token = req.cookies?.access_token as string | undefined;
-  if (!token) return next(AppError.unauthorized("Login required"));
+  if (!token) {
+    // A trusted program's key (never alongside a session cookie: a browser request always goes the cookie + CSRF way).
+    const key = bearerServiceKey(req);
+    if (!key) return next(AppError.unauthorized("Login required"));
+    try {
+      req.admin = await authenticateServiceKey(req, key);
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  }
 
   let adminId: string;
   try {

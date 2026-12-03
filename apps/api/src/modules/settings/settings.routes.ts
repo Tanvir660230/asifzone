@@ -18,6 +18,8 @@ import * as settingsController from "./settings.controller";
 import { recordAudit } from "../../lib/audit";
 import { adminOwnLine } from "../phone-calls/staff-line.service";
 import { generateWebPushKeys, getIntegrationsView, getPhoneLine, updateIntegrations } from "./integrations.service";
+import { z } from "zod";
+import { createServiceKey, listServiceKeys, revokeServiceKey } from "../../domain/auth/service-keys";
 
 export const settingsRouter = Router();
 
@@ -57,6 +59,33 @@ settingsRouter.patch(
     res.locals.auditHandled = true;
     recordAudit({ adminId: req.admin?.adminId ?? null, action: "settings.integrations_update", entityType: "settings", entityId: "integrations", ipAddress: req.ip ?? null, metadata: { keys } });
     res.json(getIntegrationsView());
+  }),
+);
+// Service keys (Settings › Integrations › Chat app): a trusted program (the Tahafi chat app) sends confirmed chat orders
+// and reads their status (domain/auth/service-keys.ts). OWNER-only; the key is in the create response once, never again.
+const createServiceKeySchema = z.object({ name: z.string().trim().min(1).max(80) }).strict();
+settingsRouter.get(
+  "/service-keys", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (_req, res) => {
+    res.json({ serviceKeys: await listServiceKeys() });
+  }),
+);
+settingsRouter.post(
+  "/service-keys", requireAdmin, requirePermission("settings.manage"), validate(createServiceKeySchema),
+  asyncHandler(async (req, res) => {
+    const created = await createServiceKey(req.body.name, req.admin!.adminId);
+    res.locals.auditHandled = true;
+    recordAudit({ adminId: req.admin!.adminId, action: "settings.service_key_create", entityType: "settings", entityId: created.serviceKey.id, ipAddress: req.ip ?? null, metadata: { name: created.serviceKey.name, prefix: created.serviceKey.prefix } });
+    res.status(201).json(created);
+  }),
+);
+settingsRouter.post(
+  "/service-keys/:id/revoke", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (req, res) => {
+    const revoked = await revokeServiceKey(req.params.id!);
+    res.locals.auditHandled = true;
+    recordAudit({ adminId: req.admin!.adminId, action: "settings.service_key_revoke", entityType: "settings", entityId: revoked.id, ipAddress: req.ip ?? null });
+    res.json({ serviceKey: revoked });
   }),
 );
 // Connect WhatsApp (Social Inbox): finishes Meta's Embedded Signup and saves the number, token and account id.
