@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Order, OrderPaymentSummary, StoreSettings } from "@clothing-brand/shared";
-import { formatPrice, paymentStatusLabel } from "@/lib/format";
-import { DETAIL_LEVELS, LABEL_RENDER_SCALE, SQUARE_QR_MM, chooseLevel, isLargeSticker, isSquareSticker, pickLayout, searchUnit, unitBounds, type DetailLevel, type FitResult } from "@/lib/label-fit";
+import type { StoreSettings } from "@clothing-brand/shared";
+import { formatPrice } from "@/lib/format";
+import { DETAIL_LEVELS, LABEL_RENDER_SCALE, chooseLevel, isLargeSticker, isSquareSticker, pickLayout, searchUnit, unitBounds, type DetailLevel, type FitResult } from "@/lib/label-fit";
 import { StoreLogoImage } from "@/components/store-logo-image";
 import { BarcodeSvg } from "./barcode-svg";
+import { Barcode, Caption, Icon, LargeNote, PANEL, PhoneDigits, QtyBadge, buildView, thanaDistrict, variantOf, type LabelOrder, type LabelView, type PartProps } from "./label-parts";
 import { QrCodeSvg } from "./qr-code-svg";
+import { SquareLabel } from "./label-square";
 
-type LabelOrder = Order & { payment: OrderPaymentSummary };
 
 /** font-normal / medium / semibold / bold / extrabold — every weight the labels below use. A weight missing here is
  * measured in a fallback face and prints wider than the fit allowed for (the large label's medium address did). */
@@ -131,55 +132,12 @@ export function LabelCard({ order, store, wMm, hMm, printedAt, onReady }: LabelC
   );
 }
 
-interface LabelView {
-  order: LabelOrder;
-  store: StoreSettings | undefined;
-  booked: boolean;
-  barcodeValue: string;
-  cod: number;
-  paidCaption: string;
-  areaLine: string;
-  pieces: number;
-  printed: string;
-  date: string;
-}
-
-function buildView(order: LabelOrder, store: StoreSettings | undefined, printedAt: Date): LabelView {
-  const booked = Boolean(order.courierConsignmentId);
-  const timeZone = store?.timezone || undefined;
-  const stamp = (d: Date, withTime: boolean) =>
-    new Intl.DateTimeFormat("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "2-digit",
-      ...(withTime ? { hour: "numeric", minute: "2-digit", hour12: true } : {}),
-      timeZone,
-    }).format(d);
-  return {
-    order,
-    store,
-    booked,
-    barcodeValue: booked && order.trackingNumber ? order.trackingNumber : order.orderNumber,
-    cod: order.payment.codToCollect,
-    paidCaption:
-      order.paymentMethod === "COD" ? "Paid — collect nothing" : order.paymentStatus === "PAID" ? "Paid online — collect nothing" : `Online — ${paymentStatusLabel(order.paymentStatus)}`,
-    areaLine: [order.shippingArea, order.shippingDistrict, order.shippingDivision].filter(Boolean).join(", "),
-    pieces: order.items.reduce((sum, item) => sum + item.quantity, 0),
-    printed: stamp(printedAt, true),
-    date: stamp(new Date(order.courierBookedAt ?? order.createdAt), false),
-  };
-}
 
 /** The QR's side in em: its full size, or ~80% of it once the fit engine trades QR size for text. */
 function qrEm(detail: DetailLevel, full: number): number {
   return detail.qr === "small" ? Math.round(full * 0.8 * 10) / 10 : full;
 }
 
-interface PartProps {
-  view: LabelView;
-  detail: DetailLevel;
-  onBarcodeReady: () => void;
-}
 
 /** Portrait and square labels (2×3", 3×3", 4×6", A4 4-up/6-up/1-up). */
 function StackLabel({ view, detail, onBarcodeReady }: PartProps) {
@@ -269,63 +227,6 @@ function WideLabel({ view, detail, onBarcodeReady }: PartProps) {
  * thin rules, no solid blocks except the small thana tag. Every size is in em, so the fit engine scales and trims it like
  * every other label. */
 
-/** Thana first, then district — the owner's order; the division isn't needed on a parcel. */
-function thanaDistrict(order: LabelOrder): { thana: string | null; district: string | null } {
-  const thana = order.shippingArea?.trim() || null;
-  const district = order.shippingDistrict?.trim() || null;
-  return { thana, district: district && district !== thana ? district : null };
-}
-
-const PANEL = "rounded-[0.6em] border-[0.12em] border-ink-900";
-
-/** Line icons (stroke only, so a thermal head prints a clean outline). */
-function Icon({ name, className = "" }: { name: "user" | "phone" | "pin" | "alert"; className?: string }) {
-  const paths = {
-    user: (
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21a8 8 0 0 1 16 0" />
-      </>
-    ),
-    phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />,
-    pin: (
-      <>
-        <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
-        <circle cx="12" cy="9.5" r="2.5" />
-      </>
-    ),
-    alert: (
-      <>
-        <path d="M12 3l9.5 17h-19z" />
-        <path d="M12 10v4M12 17.5v.01" />
-      </>
-    ),
-  };
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`h-[1em] w-[1em] shrink-0 ${className}`}>
-      {paths[name]}
-    </svg>
-  );
-}
-
-/** A Bangladeshi mobile number as 01XXX XXXXXX — the way people read it out — with a gap, not a character, between the
- * groups, so the digits stay exactly as typed. Anything else prints as is. */
-function PhoneDigits({ phone }: { phone: string }) {
-  const m = /^(\+?88)?(01\d{3})(\d{6})$/.exec(phone.replace(/[\s-]/g, ""));
-  if (!m) return <>{phone}</>;
-  return (
-    <>
-      {m[1] && <span className="mr-[0.3em]">{m[1]}</span>}
-      <span className="mr-[0.32em]">{m[2]}</span>
-      {m[3]}
-    </>
-  );
-}
-
-/** Small uppercase caption. */
-function Caption({ children, className = "" }: { children: string; className?: string }) {
-  return <p className={`text-[0.6em] font-semibold uppercase leading-none tracking-[0.12em] ${className}`}>{children}</p>;
-}
 
 /** Logo left; right: the store's phone (owner: the company number, not the courier, belongs up here) over the order
  * number. */
@@ -441,35 +342,10 @@ function ParcelBox({ view, detail, qrEm: full, className = "" }: { view: LabelVi
   );
 }
 
-function LargeNote({ order, className = "" }: { order: LabelOrder; className?: string }) {
-  if (!order.courierNoteForLabel) return null;
-  return (
-    <p lang="bn" className={`grid grid-cols-[1.09em_minmax(0,1fr)] gap-x-[0.54em] px-[0.87em] text-[0.92em] font-semibold leading-[1.3] ${className}`}>
-      <span className="flex h-[1.28em] items-center">
-        <Icon name="alert" />
-      </span>
-      <span className="min-w-0">{order.courierNoteForLabel}</span>
-    </p>
-  );
-}
-
-/** How many pieces of this product, big and boxed so the packer reads it at a glance (owner: "koy pc" bigger). */
-function QtyBadge({ qty }: { qty: number }) {
-  return (
-    // One inline run inside a centred box: the number and "pc" share a text baseline, the box centres the run.
-    <span className="inline-flex h-[1.5em] min-w-[2.6em] items-center justify-center rounded-[0.4em] border-[0.12em] border-ink-900 px-[0.3em] leading-none tabular-nums">
-      <span className="whitespace-nowrap">
-        <span className="text-[1.1em] font-bold">{qty}</span>
-        <span className="ml-[0.12em] text-[0.72em] font-medium">pc</span>
-      </span>
-    </span>
-  );
-}
 
 function LargeItems({ view, detail, className = "", twoColumns = false }: { view: LabelView; detail: DetailLevel; className?: string; twoColumns?: boolean }) {
   const { items } = view.order;
   if (items.length === 0) return null;
-  const variantOf = (item: (typeof items)[number]) => [item.sizeSnapshot, item.colorSnapshot].filter(Boolean).join(", ");
   // Total pieces big on the right (the number the packer counts), the product count small beside it.
   const head = (
     <div className="flex items-baseline justify-between border-b-[0.08em] border-ink-900 pb-[0.25em]">
@@ -578,264 +454,6 @@ function LargeWideLabel({ view, detail, onBarcodeReady }: PartProps) {
   );
 }
 
-/* ───────────── 3×3" square sticker — the owner's own design ─────────────
- * Owner 2026-12-03 drew this one (from our first square draft): a rounded frame round the whole sticker; logo | phone over
- * order no.; a "Deliver to" panel with a black slanted tab beside a fixed 22mm QR; COD with the amount white on a black
- * slanted block; "In this parcel" tab; one row per product with a black qty badge and the size boxed; the barcode along the
- * bottom. The drawing's light-grey fills are outlines here — a thermal head prints grey as a dither. The QR is sized in mm,
- * not em, so the fit engine never shrinks it (22mm ≈ 0.54mm a module for a 60-character Steadfast link). */
-
-const RULE = "border-ink-900";
-
-/** Small filled / line icons for the square label (stroke icons come from Icon). */
-function SquareIcon({ name, className = "" }: { name: "wallet" | "pinFill" | "bank"; className?: string }) {
-  if (name === "pinFill") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden className={`h-[1em] w-[1em] shrink-0 ${className}`}>
-        <path fill="currentColor" fillRule="evenodd" d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15.2 12 22 12 22s7.5-6.8 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 10.2a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4z" />
-      </svg>
-    );
-  }
-  const paths = {
-    wallet: (
-      <>
-        <path d="M4 7.5V18a2 2 0 0 0 2 2h14V9.5H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h11V3.5" />
-        <path d="M16.5 14.7h.01" strokeWidth={3.2} />
-      </>
-    ),
-    bank: <path d="M3 9.5 12 4l9 5.5M4.5 20h15M6.5 11v6.5M10 11v6.5M14 11v6.5M17.5 11v6.5" />,
-  };
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`h-[1em] w-[1em] shrink-0 ${className}`}>
-      {paths[name]}
-    </svg>
-  );
-}
-
-/** A tab with its right edge cut on the slant: solid black with white text, or (outline) a black edge round white. */
-function SlantTab({ children, outline = false, className = "" }: { children: string; outline?: boolean; className?: string }) {
-  const text = "block whitespace-nowrap text-[0.78em] font-bold uppercase leading-none tracking-[0.14em]";
-  if (!outline) {
-    return (
-      <span className={`inline-block rounded-tl-[0.55em] bg-ink-900 py-[0.38em] pl-[0.85em] pr-[1.7em] text-white ${className}`} style={{ clipPath: "polygon(0 0, calc(100% - 1.2em) 0, 100% 100%, 0 100%)" }}>
-        <span className={text}>{children}</span>
-      </span>
-    );
-  }
-  // Outline: a black slanted shape with a white one inset by the stroke — the drawing's grey tab, without the grey.
-  return (
-    <span className={`inline-block rounded-tl-[0.5em] bg-ink-900 pl-[0.09em] pt-[0.09em] ${className}`} style={{ clipPath: "polygon(0 0, calc(100% - 1.25em) 0, 100% 100%, 0 100%)" }}>
-      <span className="block rounded-tl-[0.42em] bg-white py-[0.3em] pl-[0.7em] pr-[1.75em]" style={{ clipPath: "polygon(0 0, calc(100% - 1.38em) 0, calc(100% - 0.13em) 100%, 0 100%)" }}>
-        <span className={text}>{children}</span>
-      </span>
-    </span>
-  );
-}
-
-/** Logo | (phone over order number). */
-function SquareHeader({ view, detail }: { view: LabelView; detail: DetailLevel }) {
-  const { store, order } = view;
-  const name = store?.storeName ?? "Store";
-  const wordmark = <span className="text-[1.6em] font-extrabold uppercase leading-none tracking-[0.04em]">{name}</span>;
-  return (
-    <div className={`flex items-center justify-between gap-[0.7em] border-b-[0.1em] ${RULE} pb-[0.5em]`}>
-      {store?.logoUrl && detail.logo ? (
-        <StoreLogoImage src={store.logoUrl} alt={name} className="shrink-0 [&_img]:object-left" style={{ height: "2.5em", width: "9em" }} fallback={wordmark} />
-      ) : (
-        wordmark
-      )}
-      <div className="flex items-center gap-[0.75em]">
-        <span aria-hidden className="h-[2.5em] w-[0.08em] shrink-0 bg-ink-900" />
-        <div className="flex flex-col items-end leading-none tabular-nums">
-          {store?.contactPhone && (
-            <p className="flex items-center gap-[0.4em] whitespace-nowrap text-[1.2em] font-bold">
-              <Icon name="phone" className="text-[0.95em]" />
-              {store.contactPhone}
-            </p>
-          )}
-          <p className={`${store?.contactPhone ? "mt-[0.35em]" : ""} whitespace-nowrap text-[0.78em] font-medium tracking-[0.08em]`}>{order.orderNumber}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Rider's panel: black "Deliver to" tab, name, phone, address, then thana | district in an outlined pill. */
-function SquareDeliver({ view, className = "" }: { view: LabelView; className?: string }) {
-  const { order } = view;
-  const { thana, district } = thanaDistrict(order);
-  return (
-    <div className={`overflow-hidden rounded-[0.6em] border-[0.09em] ${RULE} ${className}`}>
-      <div className={`border-b-[0.09em] ${RULE} leading-none`}>
-        <SlantTab className="-mb-[0.09em]">Deliver to</SlantTab>
-      </div>
-      <div className="grid grid-cols-[1.1em_minmax(0,1fr)] gap-x-[0.55em] px-[0.65em] pb-[0.6em] pt-[0.5em]">
-        <span className="flex h-[1.6em] items-center">
-          <Icon name="user" className="text-[1.1em]" />
-        </span>
-        <p lang="bn" className="text-[1.45em] font-bold leading-[1.1]">{order.customerName}</p>
-
-        <span className="mt-[0.25em] flex h-[1.5em] items-center">
-          <Icon name="phone" className="text-[1.1em]" />
-        </span>
-        <p className="mt-[0.25em] whitespace-nowrap text-[1.4em] font-bold leading-[1.07] tabular-nums">
-          <PhoneDigits phone={order.customerPhone} />
-        </p>
-
-        <span className="mt-[0.3em] flex h-[1.3em] items-center">
-          <Icon name="pin" className="text-[1.1em]" />
-        </span>
-        <p lang="bn" className="mt-[0.3em] text-[0.98em] font-medium leading-[1.33]">{order.shippingAddressLine}</p>
-
-        {(thana || district) && (
-          <p className="col-span-2 mt-[0.5em] flex w-fit max-w-full items-center rounded-[0.5em] border-[0.09em] border-ink-900 px-[0.6em] py-[0.2em] text-[0.82em] uppercase leading-[1.25] tracking-[0.05em]">
-            {thana && (
-              <>
-                <SquareIcon name="pinFill" className="mr-[0.35em]" />
-                <span className="font-bold">{thana}</span>
-              </>
-            )}
-            {thana && district && <span aria-hidden className="mx-[0.6em] h-[1em] w-[0.09em] shrink-0 bg-ink-900" />}
-            {district && (
-              <>
-                <SquareIcon name="bank" className="mr-[0.35em]" />
-                <span className="font-medium">{district}</span>
-              </>
-            )}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** COD: wallet + caption left, the amount white on a black slanted block right. Paid / online orders say so instead. */
-function SquareCod({ view, className = "" }: { view: LabelView; className?: string }) {
-  const due = view.cod > 0;
-  const settled = view.order.paymentMethod === "COD" || view.order.paymentStatus === "PAID";
-  const block = due ? formatPrice(view.cod) : settled ? "PAID" : "ONLINE";
-  return (
-    <div className={`flex items-stretch border-y-[0.09em] ${RULE} ${className}`}>
-      <div className="flex min-w-0 flex-1 items-center gap-[0.55em] py-[0.45em] pl-[0.35em]">
-        <SquareIcon name="wallet" className="text-[1.7em]" />
-        <div className="min-w-0 leading-none">
-          <p className="whitespace-nowrap text-[0.95em] font-bold uppercase tracking-[0.1em]">{due ? "Collect · COD" : "Payment"}</p>
-          {!due && <p className="mt-[0.3em] text-[0.78em] font-medium leading-tight">{settled ? "Collect nothing" : view.paidCaption}</p>}
-        </div>
-      </div>
-      <div className="-my-[0.09em] flex items-center rounded-r-[0.55em] bg-ink-900 pl-[1.9em] pr-[0.75em] text-white" style={{ clipPath: "polygon(1.3em 0, 100% 0, 100% 100%, 0 100%)" }}>
-        <span className="whitespace-nowrap text-[2.3em] font-extrabold leading-none tracking-[-0.01em] tabular-nums">{block}</span>
-      </div>
-    </div>
-  );
-}
-
-/** How many pieces, white on black. */
-function SquareQty({ qty }: { qty: number }) {
-  return (
-    <span className="inline-flex h-[1.55em] min-w-[2.7em] items-center justify-center rounded-[0.35em] bg-ink-900 px-[0.35em] leading-none text-white tabular-nums">
-      <span className="whitespace-nowrap">
-        <span className="text-[1.1em] font-bold">{qty}</span>
-        <span className="ml-[0.12em] text-[0.75em] font-semibold">pc</span>
-      </span>
-    </span>
-  );
-}
-
-function SizeBox({ size }: { size: string }) {
-  return <span className="ml-[0.4em] inline-block rounded-[0.3em] border-[0.1em] border-ink-900 px-[0.35em] font-bold leading-[1.25]">{size}</span>;
-}
-
-/** "In this parcel" tab + count, then one row per product (1-3), two columns (4+), or LargeItems' inline run / count
- * once the fit engine needs the room. */
-function SquareItems({ view, detail, className = "" }: { view: LabelView; detail: DetailLevel; className?: string }) {
-  const { items } = view.order;
-  if (items.length === 0) return null;
-  const head = (
-    <div className={`flex items-end justify-between border-b-[0.08em] ${RULE}`}>
-      <SlantTab outline className="-mb-[0.08em]">In this parcel</SlantTab>
-      <p className="whitespace-nowrap pb-[0.25em] leading-none">
-        <span className="text-[0.75em] font-bold uppercase tracking-[0.08em]">
-          {items.length} item{items.length === 1 ? "" : "s"} ·{" "}
-        </span>
-        <span className="text-[1.2em] font-bold tabular-nums">{view.pieces}</span>
-        <span className="text-[0.8em] font-medium"> pc{view.pieces === 1 ? "" : "s"}</span>
-      </p>
-    </div>
-  );
-  if (typeof detail.items !== "number") {
-    if (detail.items === "summary") return <div className={className}>{head}</div>;
-    return (
-      <div className={className}>
-        {head}
-        <p lang="bn" className="mt-[0.35em] text-[0.88em] leading-[1.3]">
-          {items.map((item, i) => (
-            <span key={item.id}>
-              {i > 0 && <span className="font-bold"> / </span>}
-              <span className="font-bold tabular-nums">{item.quantity} pc</span> {item.productNameSnapshot}
-              {[item.sizeSnapshot, item.colorSnapshot].filter(Boolean).length > 0 && <span className="font-bold"> · {[item.sizeSnapshot, item.colorSnapshot].filter(Boolean).join(", ")}</span>}
-            </span>
-          ))}
-        </p>
-      </div>
-    );
-  }
-  const shown = items.slice(0, detail.items);
-  const more = items.length - shown.length;
-  const twoCols = shown.length >= 4;
-  return (
-    <div className={className}>
-      {head}
-      <div className={`mt-[0.4em] grid ${twoCols ? "grid-cols-2 gap-x-[0.7em] text-[0.88em]" : "grid-cols-1 text-[1.05em]"} gap-y-[0.32em] leading-[1.22]`}>
-        {shown.map((item) => (
-          <div key={item.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-[0.5em]">
-            <SquareQty qty={item.quantity} />
-            <p lang="bn" className="pt-[0.14em]">
-              <span className="font-semibold">{item.productNameSnapshot}</span>
-              {item.sizeSnapshot && <SizeBox size={item.sizeSnapshot} />}
-              {item.colorSnapshot && <span className="ml-[0.4em] font-medium">{item.colorSnapshot}</span>}
-            </p>
-          </div>
-        ))}
-        {more > 0 && <span className="col-span-full font-semibold">+{more} more item{more === 1 ? "" : "s"}</span>}
-      </div>
-    </div>
-  );
-}
-
-/** 3×3": everything inside one rounded frame. */
-function SquareLabel({ view, detail, onBarcodeReady }: PartProps) {
-  const { order } = view;
-  const qr = detail.qr !== "none" ? order.courierTrackingLink : null;
-  const side = `${SQUARE_QR_MM * LABEL_RENDER_SCALE}mm`;
-  return (
-    <div className="flex flex-1 flex-col rounded-[0.9em] border-[0.15em] border-ink-900 px-[0.75em] pb-[0.4em] pt-[0.55em] [&>*]:shrink-0">
-      <SquareHeader view={view} detail={detail} />
-      <div className="mt-[0.55em] flex items-stretch gap-[0.55em]">
-        <SquareDeliver view={view} className="min-w-0 flex-1" />
-        {qr && (
-          <>
-            <span aria-hidden className="w-[0.08em] shrink-0 bg-ink-900" />
-            <div className="flex shrink-0 flex-col items-center justify-center tabular-nums">
-              {/* The QR's own 4-module quiet zone is the white margin round it. */}
-              <div style={{ width: side, height: side }}>
-                <QrCodeSvg value={qr} size={164} fill />
-              </div>
-              <p className="-mt-[0.1em] whitespace-nowrap text-[0.72em] font-semibold uppercase leading-none tracking-[0.22em]">{order.carrier ?? "Parcel"}</p>
-              <p className="mt-[0.35em] whitespace-nowrap rounded-full border-[0.09em] border-ink-900 px-[0.6em] py-[0.18em] text-[1.05em] font-bold leading-none">{order.courierConsignmentId}</p>
-            </div>
-          </>
-        )}
-      </div>
-      <SquareCod view={view} className="mt-[0.55em]" />
-      <LargeNote order={order} className="mt-[0.45em]" />
-      <SquareItems view={view} detail={detail} className="mt-[0.5em]" />
-      <div className="min-h-0 flex-1" aria-hidden />
-      <Barcode view={view} heightEm={detail.slimBarcode ? 2.3 : 2.9} digitsEm={1.05} onReady={onBarcodeReady} className="mt-[0.4em] px-[3%]" />
-    </div>
-  );
-}
-
 /** Logo (or wordmark) left; right: the store's phone — or, on wide labels, the order number (it has no info table
  * row there once space runs out, and the courier asks for it more than the shop's number). `logoEm` 0 = the fit
  * engine dropped the logo image: the wordmark takes its place. */
@@ -862,18 +480,6 @@ function Header({ view, logoEm, rightText }: { view: LabelView; logoEm: number; 
   );
 }
 
-function Barcode({ view, heightEm, digitsEm, onReady, className }: { view: LabelView; heightEm: number; digitsEm: number; onReady: () => void; className: string }) {
-  return (
-    <div className={className}>
-      <div style={{ height: `${heightEm}em` }}>
-        <BarcodeSvg value={view.barcodeValue} height={60} width={2} onReady={onReady} fill />
-      </div>
-      <p className="mt-[0.15em] text-center font-bold leading-none tracking-[0.16em] tabular-nums" style={{ fontSize: `${digitsEm}em` }}>
-        {view.barcodeValue}
-      </p>
-    </div>
-  );
-}
 
 function InfoTable({ view }: { view: LabelView }) {
   const { order } = view;
