@@ -1580,6 +1580,12 @@ model CheckoutLead {
   orderId             String?
   closedAt            DateTime?
   closedById          String?
+  /// Steadfast's courier score for this phone (the same check an order gets), so a call starts knowing the risk.
+  deliverySuccessRate      Float?
+  deliveryCancellationRate Float?
+  deliveryVolumeRange      String?
+  deliveryFraudReports     Int?
+  deliveryScoreCheckedAt   DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 

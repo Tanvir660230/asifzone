@@ -16,8 +16,11 @@ import {
   type CheckoutLeadSource,
   type CheckoutLeadStatus,
   type CheckoutLeadSummary,
+  type LeadDeliveryScore,
   type RecordCheckoutLeadActionInput,
 } from "@clothing-brand/shared";
+import { getProviders } from "../../providers/registry";
+import { logger } from "../../lib/observability/logger";
 import { prisma, type Db } from "../../config/prisma";
 import { env } from "../../config/env";
 import { AppError } from "../../lib/app-error";
@@ -173,15 +176,62 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
   const [customers, orderCounts] = await Promise.all([
     // The courier score of the customer behind this phone's earlier orders (read-only context for the call — never identity).
     prisma.order.findMany({
-      where: { customerPhone: { in: phones }, customerId: { not: null }, customer: { deliverySuccessRate: { not: null } } },
+      where: { customerPhone: { in: phones }, customerId: { not: null }, customer: { deliveryScoreCheckedAt: { not: null } } },
       distinct: ["customerPhone"],
       orderBy: { createdAt: "desc" },
-      select: { customerPhone: true, customer: { select: { deliverySuccessRate: true, deliveryTotalParcels: true } } },
+      select: {
+        customerPhone: true,
+        customer: {
+          select: { deliverySuccessRate: true, deliveryCancellationRate: true, deliveryTotalParcels: true, deliveryVolumeRange: true, deliveryFraudReports: true, deliveryScoreCheckedAt: true },
+        },
+      },
     }),
-    prisma.order.groupBy({ by: ["customerPhone"], where: { customerPhone: { in: phones }, deletedAt: null }, _count: { _all: true } }),
+    prisma.order.groupBy({ by: ["customerPhone", "status"], where: { customerPhone: { in: phones }, deletedAt: null }, _count: { _all: true } }),
   ]);
-  const score = new Map(customers.map((o) => [o.customerPhone, { successRate: o.customer!.deliverySuccessRate!, total: o.customer!.deliveryTotalParcels ?? 0 }]));
-  const earlier = new Map(orderCounts.map((o) => [o.customerPhone, o._count._all]));
+  const score = new Map(
+    customers.map((o) => {
+      const c = o.customer!;
+      return [
+        o.customerPhone,
+        {
+          successRate: c.deliverySuccessRate,
+          cancellationRate: c.deliveryCancellationRate,
+          total: c.deliveryTotalParcels ?? 0,
+          volumeRange: c.deliveryVolumeRange,
+          fraudReports: c.deliveryFraudReports ?? 0,
+          checkedAt: c.deliveryScoreCheckedAt?.toISOString() ?? null,
+        } satisfies LeadDeliveryScore,
+      ];
+    }),
+  );
+  const history = new Map<string, CheckoutLeadDto["history"]>();
+  for (const g of orderCounts) {
+    const h = history.get(g.customerPhone) ?? { delivered: 0, returned: 0, cancelled: 0, open: 0 };
+    const n = g._count._all;
+    if (g.status === "DELIVERED" || g.status === "PARTIALLY_DELIVERED") h.delivered += n;
+    else if (g.status === "RETURNED" || g.status === "REFUNDED") h.returned += n;
+    else if (g.status === "CANCELLED") h.cancelled += n;
+    else h.open += n;
+    history.set(g.customerPhone, h);
+  }
+  const own = (r: LeadRow): LeadDeliveryScore | null =>
+    r.deliveryScoreCheckedAt
+      ? {
+          successRate: r.deliverySuccessRate,
+          cancellationRate: r.deliveryCancellationRate,
+          total: parseInt(r.deliveryVolumeRange ?? "", 10) || 0,
+          volumeRange: r.deliveryVolumeRange,
+          fraudReports: r.deliveryFraudReports ?? 0,
+          checkedAt: r.deliveryScoreCheckedAt.toISOString(),
+        }
+      : null;
+  // The newer of the lead's own check and the one an earlier order got.
+  const scoreOf = (r: LeadRow): LeadDeliveryScore | null => {
+    const a = own(r);
+    const b = score.get(r.phone) ?? null;
+    if (!a || !b) return a ?? b;
+    return (a.checkedAt ?? "") >= (b.checkedAt ?? "") ? a : b;
+  };
   return Promise.all(
     rows.map(async (r) => {
       const items = await enrichItems(r.items as unknown as StoredItem[]);
@@ -208,8 +258,12 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
         createdAt: r.createdAt.toISOString(),
         closedAt: r.closedAt?.toISOString() ?? null,
         orderId: r.orderId,
-        deliveryScore: score.get(r.phone) ?? null,
-        earlierOrders: earlier.get(r.phone) ?? 0,
+        deliveryScore: scoreOf(r),
+        earlierOrders: (() => {
+          const h = history.get(r.phone);
+          return h ? h.delivered + h.returned + h.cancelled + h.open : 0;
+        })(),
+        history: history.get(r.phone) ?? { delivered: 0, returned: 0, cancelled: 0, open: 0 },
         resumeUrl: `${storeUrl()}/checkout/resume/${checkoutLeadCode(r.id)}`,
       };
     }),
@@ -249,6 +303,62 @@ export async function getCheckoutLead(id: string): Promise<CheckoutLeadDto> {
   const row = await prisma.checkoutLead.findUnique({ where: { id } });
   if (!row) throw AppError.notFound("This incomplete order no longer exists");
   return (await toDtos([row]))[0]!;
+}
+
+/** Asks the courier (Steadfast fraud check) about this lead's phone and keeps the answer on every open lead of that phone.
+ * The same check an order gets right after checkout; nothing about the shopper changes. Throws when the courier is not set
+ * up or refuses (rate limit) — the button shows that message. */
+export async function checkLeadDeliveryScore(id: string): Promise<CheckoutLeadDto> {
+  const row = await prisma.checkoutLead.findUnique({ where: { id }, select: { phone: true } });
+  if (!row) throw AppError.notFound("This incomplete order no longer exists");
+  await scoreLeadPhone(row.phone);
+  return getCheckoutLead(id);
+}
+
+async function scoreLeadPhone(phone: string) {
+  const result = await getProviders().courier.deliveryScore(normalizeBdPhone(phone));
+  await prisma.checkoutLead.updateMany({
+    where: { phone, status: "OPEN" },
+    data: {
+      deliverySuccessRate: result.successRate,
+      deliveryCancellationRate: result.cancellationRate,
+      deliveryVolumeRange: result.volumeRange ?? (result.totalParcels > 0 ? String(result.totalParcels) : null),
+      deliveryFraudReports: result.fraudReports,
+      deliveryScoreCheckedAt: new Date(),
+    },
+  });
+}
+
+/** Background: every open lead gets its courier score before anyone calls, a few at a time (Steadfast answers a burst with
+ * HTTP 429). A phone an earlier order already scored in the last 30 days is skipped — that score is shown instead. */
+export async function scoreNewLeads(limit = 5, spacingMs = 3000, now: Date = new Date()): Promise<number> {
+  const rows = await prisma.checkoutLead.findMany({
+    where: { status: "OPEN", deliveryScoreCheckedAt: null, createdAt: { gte: new Date(now.getTime() - CHECKOUT_LEAD_OPEN_DAYS * DAY) } },
+    orderBy: { createdAt: "desc" },
+    distinct: ["phone"],
+    select: { phone: true },
+    take: limit * 3,
+  });
+  if (!rows.length) return 0;
+  const recent = await prisma.order.findMany({
+    where: { customerPhone: { in: rows.map((r) => r.phone) }, customer: { deliveryScoreCheckedAt: { gte: new Date(now.getTime() - 30 * DAY) } } },
+    select: { customerPhone: true },
+    distinct: ["customerPhone"],
+  });
+  const known = new Set(recent.map((o) => o.customerPhone));
+  let done = 0;
+  for (const { phone } of rows.filter((r) => !known.has(r.phone)).slice(0, limit)) {
+    if (done > 0) await new Promise((resolve) => setTimeout(resolve, spacingMs));
+    try {
+      await scoreLeadPhone(phone);
+      done++;
+    } catch (err) {
+      // Not set up, or Steadfast is limiting us: try again on the next run.
+      logger.info("[checkout-leads] courier score skipped", { detail: err instanceof Error ? err.message : String(err) });
+      break;
+    }
+  }
+  return done;
 }
 
 /** A call, a WhatsApp message or a decision on an open lead. */

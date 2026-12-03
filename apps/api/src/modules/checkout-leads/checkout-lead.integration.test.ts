@@ -1,11 +1,32 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+
+// The courier's fraud check: answered here, never the real Steadfast.
+const courier = vi.hoisted(() => ({ fail: false, calls: 0 }));
+vi.mock("../../providers/courier/steadfast", async (original) => ({
+  ...(await original<typeof import("../../providers/courier/steadfast")>()),
+  getSteadfastFraudCheck: vi.fn(async () => {
+    courier.calls++;
+    if (courier.fail) throw new Error("Steadfast is limiting fraud checks right now (HTTP 429)");
+    return { totalParcels: 25, volumeRange: "25+", successRate: 92, cancellationRate: 8, fraudReports: 0 };
+  }),
+}));
 import request from "supertest";
-import { nextCallingMoment, recordCheckoutLeadActionSchema } from "@clothing-brand/shared";
+import { leadDeliveryRisk, nextCallingMoment, recordCheckoutLeadActionSchema } from "@clothing-brand/shared";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
 import { cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { createManualOrder } from "../orders/order.service";
-import { captureCheckoutLead, checkoutLeadSummary, listCheckoutLeads, recordCheckoutLeadAction, resumeCheckoutLead, sweepCheckoutLeads } from "./checkout-lead.service";
+import {
+  captureCheckoutLead,
+  checkLeadDeliveryScore,
+  checkoutLeadSummary,
+  getCheckoutLead,
+  listCheckoutLeads,
+  recordCheckoutLeadAction,
+  resumeCheckoutLead,
+  scoreNewLeads,
+  sweepCheckoutLeads,
+} from "./checkout-lead.service";
 import { checkoutLeadCode } from "./checkout-lead-code";
 
 // Incomplete orders (docs/INCOMPLETE_ORDERS.md). Owner decisions 2026-11-22: a valid phone typed at checkout or on a
@@ -166,6 +187,59 @@ describe("the work list", () => {
     // No lead, no invented visit.
     const o3 = await manual(phone());
     expect((await prisma.order.findUniqueOrThrow({ where: { id: o3.id } })).sessionId).toBeNull();
+  });
+});
+
+describe("delivery check (owner 2026-12-03: the call list must show the courier score)", () => {
+  it("Check asks the courier once and the score shows on the lead", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "LANDING", landingSlug: "jacket" });
+    const lead = await leadOf(p);
+    expect((await getCheckoutLead(lead.id)).deliveryScore).toBeNull();
+    courier.fail = false;
+    const dto = await checkLeadDeliveryScore(lead.id);
+    expect(dto.deliveryScore).toMatchObject({ successRate: 92, total: 25, volumeRange: "25+", fraudReports: 0 });
+    expect(leadDeliveryRisk(dto.deliveryScore)).toBe("good");
+  });
+
+  it("the background check scores unchecked leads and leaves them for the next run when the courier refuses", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
+    courier.fail = true;
+    expect(await scoreNewLeads(50, 0)).toBe(0);
+    expect((await leadOf(p)).deliveryScoreCheckedAt).toBeNull();
+    courier.fail = false;
+    await scoreNewLeads(50, 0);
+    expect((await leadOf(p)).deliverySuccessRate).toBe(92);
+    const before = courier.calls;
+    await scoreNewLeads(50, 0);
+    expect(courier.calls).toBe(before); // an already-scored lead is not asked again
+  });
+
+  it("the route needs orders.manage", async () => {
+    const res = await request(app).post("/api/checkout-leads/x/delivery-score");
+    expect(res.status).toBe(401);
+  });
+
+  it("shows how this phone's earlier orders here ended", async () => {
+    const variantId = await product();
+    const p = phone();
+    await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
+    await placeOrder([{ variantId, quantity: 1 }], { customerPhone: p });
+    const dto = await getCheckoutLead((await leadOf(p)).id);
+    expect(dto.earlierOrders).toBe(1);
+    expect(dto.history).toEqual({ delivered: 0, returned: 0, cancelled: 0, open: 1 });
+  });
+
+  it("risk levels", () => {
+    const s = { successRate: 92, cancellationRate: 8, total: 25, volumeRange: "25+", fraudReports: 0, checkedAt: null };
+    expect(leadDeliveryRisk(null)).toBeNull();
+    expect(leadDeliveryRisk({ ...s, successRate: null, total: 0 })).toBe("new");
+    expect(leadDeliveryRisk({ ...s, successRate: 70 })).toBe("mixed");
+    expect(leadDeliveryRisk({ ...s, successRate: 40 })).toBe("risky");
+    expect(leadDeliveryRisk({ ...s, fraudReports: 1 })).toBe("risky");
   });
 });
 

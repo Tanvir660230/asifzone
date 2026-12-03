@@ -21,7 +21,8 @@ month ended without an order and left nothing to call. Owner decisions of 2026-1
   checkout, median 2 — waiting 30 would only add about 1 %), only inside **calling hours 10:00–21:00** store time (a lead from the
   night waits for 10:00), and disappears once **any order from that phone** exists (online, staff-entered, inbox).
 - Order: due to call first, then those who reached the address step, then cart value.
-- Each card: name, phone, source, address, items (sold-out ones marked), value, earlier orders, a low courier score.
+- Each card: name, phone, source (and landing page), address, items (sold-out ones marked), value, how this phone's earlier orders here ended (delivered / returned / cancelled / in progress), and the Steadfast delivery check (good ≥80%, mixed 60–79%, risky <60% or any fraud report, or new to the courier). The check runs in the background every 10 minutes for new leads (5 at a time, paced for Steadfast's rate limit) and from the card's Check delivery / Recheck button.
+- Search by phone or name; quick filters: Call now, Gave address, Risky (courier risky, or more returned+cancelled than delivered here).
 - Actions: **Call** (tel:), **WhatsApp** (prefilled Bangla message with the resume link; logged on the lead),
   **Create order** (opens New order filled in; saving closes the lead as ordered on the call), **No answer**,
   **Not interested** (a reason is required — price, delivery charge, just looking… — or "asked not to call again").

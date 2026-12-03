@@ -4,17 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Phone, PhoneOff, ShoppingBag, UserX } from "lucide-react";
+import { MessageCircle, Phone, PhoneOff, ShieldCheck, ShoppingBag, UserX } from "lucide-react";
 import {
   CHECKOUT_LEAD_OUTCOME_LABELS,
   CHECKOUT_LEAD_REASONS,
   CHECKOUT_LEAD_REASON_LABELS,
   checkoutLeadWhatsAppText,
+  leadDeliveryRisk,
   toBdInternationalDigits,
   type CheckoutLeadDto,
   type CheckoutLeadReason,
   type RecordCheckoutLeadActionInput,
 } from "@clothing-brand/shared";
+import { SearchInput } from "@/components/ui/search-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,9 +53,13 @@ export default function IncompleteOrdersPage() {
   const summary = useQuery({ queryKey: leadKeys.summary, queryFn: () => leadsApi.getCheckoutLeadSummary(30) });
   const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000 });
   const storeName = settings.data?.settings.storeName ?? "";
-  const leads = list.data?.leads ?? [];
+  const all = list.data?.leads ?? [];
   const now = Date.now();
-  const due = leads.filter((l) => new Date(l.nextCallAt).getTime() <= now);
+  const due = all.filter((l) => new Date(l.nextCallAt).getTime() <= now);
+  const [search, setSearch] = useState("");
+  const [show, setShow] = useState<LeadFilter>("all");
+  const leads = all.filter((l) => matchesFilter(l, show, now) && matchesSearch(l, search));
+  const counts = Object.fromEntries(LEAD_FILTERS.map((f) => [f.id, all.filter((l) => matchesFilter(l, f.id, now)).length])) as Record<LeadFilter, number>;
 
   return (
     <ListPage
@@ -99,6 +105,35 @@ export default function IncompleteOrdersPage() {
         </div>
       )}
 
+      {all.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Phone or name"
+            data-page-search=""
+            wrapperClassName="min-w-0 flex-1 basis-48 sm:w-64 sm:flex-none sm:basis-auto"
+          />
+          <div data-phone-row="" role="group" aria-label="Show" className="flex items-center gap-1.5">
+            {LEAD_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={show === f.id}
+                onClick={() => setShow(f.id)}
+                className={cn(
+                  "min-h-[36px] shrink-0 rounded-full border px-3.5 text-sm",
+                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
+                )}
+              >
+                {f.label}
+                <span className={cn("ml-1.5 tabular-nums", show === f.id ? "opacity-80" : "text-fg-muted")}>{formatCount(counts[f.id])}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {list.isLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -107,6 +142,18 @@ export default function IncompleteOrdersPage() {
         </div>
       ) : list.error ? (
         <ErrorState onRetry={() => list.refetch()} />
+      ) : all.length > 0 && leads.length === 0 ? (
+        <EmptyState
+          icon={ShoppingBag}
+          variant="bordered"
+          title="No one matches"
+          description="Try another phone or name, or show everyone."
+          action={
+            <Button variant="outline" size="sm" onClick={() => (setSearch(""), setShow("all"))}>
+              Show everyone
+            </Button>
+          }
+        />
       ) : leads.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
@@ -153,15 +200,15 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
             <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg">
               {lead.name || "No name given"}
               {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Reached the address</span>}
-              {lead.earlierOrders > 0 && <span className="rounded-full bg-info-100 px-2 py-0.5 text-xs font-medium text-info-700">{lead.earlierOrders} earlier order{lead.earlierOrders === 1 ? "" : "s"}</span>}
-              {lead.deliveryScore && lead.deliveryScore.successRate < 60 && (
-                <span className="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-700">Courier score {Math.round(lead.deliveryScore.successRate)}%</span>
-              )}
             </p>
             <p className="mt-0.5 text-sm tabular-nums text-fg-muted">
-              {lead.phone} · {lead.source === "LANDING" ? "Landing page" : "Checkout"} · left {timeAgo(lead.lastActivityAt)}
+              {lead.phone} · {lead.source === "LANDING" ? `Landing page${lead.landingSlug ? ` (${lead.landingSlug})` : ""}` : "Checkout"} · left {timeAgo(lead.lastActivityAt)}
             </p>
             {address && <p className="mt-0.5 text-sm text-fg-muted">{address}</p>}
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <DeliveryCheck lead={lead} canCheck={canAct} />
+              <OrderHistory lead={lead} />
+            </div>
           </div>
           <div className="text-right">
             <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(lead.value)}</p>
@@ -227,6 +274,109 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
       </Card>
       {asking && <NotInterestedDialog busy={act.isPending} onClose={() => setAsking(null)} onSave={(input) => act.mutate(input, { onSuccess: () => setAsking(null) })} />}
     </li>
+  );
+}
+
+type LeadFilter = "all" | "due" | "address" | "risky";
+const LEAD_FILTERS: Array<{ id: LeadFilter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "due", label: "Call now" },
+  { id: "address", label: "Gave address" },
+  { id: "risky", label: "Risky" },
+];
+
+function matchesFilter(lead: CheckoutLeadDto, filter: LeadFilter, now: number): boolean {
+  if (filter === "due") return lead.status === "OPEN" && new Date(lead.nextCallAt).getTime() <= now;
+  if (filter === "address") return lead.complete;
+  if (filter === "risky") return leadDeliveryRisk(lead.deliveryScore) === "risky" || lead.history.returned + lead.history.cancelled > lead.history.delivered;
+  return true;
+}
+
+function matchesSearch(lead: CheckoutLeadDto, search: string): boolean {
+  const q = search.trim().toLowerCase();
+  if (!q) return true;
+  const digits = q.replace(/\D/g, "");
+  return (lead.name ?? "").toLowerCase().includes(q) || (digits.length >= 3 && lead.phone.replace(/\D/g, "").includes(digits));
+}
+
+const RISK_STYLE = {
+  good: "bg-success-100 text-success-700",
+  mixed: "bg-warning-100 text-warning-700",
+  risky: "bg-danger-50 text-danger-700",
+  new: "bg-ink-900/[0.05] text-fg-muted",
+} as const;
+
+/** Steadfast's delivery check for this phone: the same score an order gets. Not checked yet → a button (it is also run in
+ * the background every 10 minutes). */
+function DeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; canCheck: boolean }) {
+  const queryClient = useQueryClient();
+  const check = useMutation({
+    mutationFn: () => leadsApi.checkLeadDeliveryScore(lead.id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["checkout-leads"] }),
+    onError: (err) => toast.error(getErrorMessage(err, "Couldn't check with the courier")),
+  });
+  const score = lead.deliveryScore;
+  const risk = leadDeliveryRisk(score);
+  if (!score || !risk) {
+    return canCheck ? (
+      <Button variant="outline" size="sm" loading={check.isPending} onClick={() => check.mutate()}>
+        <ShieldCheck size={14} aria-hidden="true" /> Check delivery
+      </Button>
+    ) : (
+      <span className="text-xs text-fg-muted">Delivery not checked yet</span>
+    );
+  }
+  const label =
+    risk === "new"
+      ? "New to courier — no parcels yet"
+      : `Delivered ${Math.round(score.successRate ?? 0)}% of ${score.volumeRange ?? score.total} parcels`;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span
+        className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums", RISK_STYLE[risk])}
+        title={score.checkedAt ? `Checked ${formatStoreDateTime(score.checkedAt)}` : undefined}
+      >
+        <ShieldCheck size={13} aria-hidden="true" />
+        {label}
+      </span>
+      {score.fraudReports > 0 && (
+        <span className="rounded-full bg-danger-50 px-2.5 py-1 text-xs font-medium text-danger-700">
+          {score.fraudReports} fraud report{score.fraudReports === 1 ? "" : "s"}
+        </span>
+      )}
+      {canCheck && (
+        <button
+          type="button"
+          onClick={() => check.mutate()}
+          disabled={check.isPending}
+          className="min-h-[32px] rounded-md px-1.5 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline disabled:opacity-50"
+        >
+          {check.isPending ? "Checking…" : "Recheck"}
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** How this phone's earlier orders in this store ended. */
+function OrderHistory({ lead }: { lead: CheckoutLeadDto }) {
+  if (lead.earlierOrders === 0) return <span className="text-xs text-fg-muted">First time here</span>;
+  const h = lead.history;
+  const parts: Array<{ text: string; bad?: boolean }> = [];
+  if (h.delivered) parts.push({ text: `${h.delivered} delivered` });
+  if (h.returned) parts.push({ text: `${h.returned} returned`, bad: true });
+  if (h.cancelled) parts.push({ text: `${h.cancelled} cancelled`, bad: true });
+  if (h.open) parts.push({ text: `${h.open} in progress` });
+  return (
+    <span className="text-xs tabular-nums text-fg-muted">
+      Here: {lead.earlierOrders} order{lead.earlierOrders === 1 ? "" : "s"} —{" "}
+      {parts.map((p, i) => (
+        <span key={p.text}>
+          {i > 0 && " · "}
+          <span className={cn(p.bad && "font-medium text-danger-700")}>{p.text}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 

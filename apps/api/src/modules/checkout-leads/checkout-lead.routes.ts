@@ -66,6 +66,15 @@ checkoutLeadRouter.get(
 );
 
 checkoutLeadRouter.post(
+  "/:id/delivery-score",
+  requireAdmin,
+  requirePermission("orders.manage"),
+  asyncHandler(async (req: Request, res: Response) => {
+    res.json({ lead: await leads.checkLeadDeliveryScore(req.params.id!) });
+  }),
+);
+
+checkoutLeadRouter.post(
   "/:id/actions",
   requireAdmin,
   requirePermission("orders.manage"),
