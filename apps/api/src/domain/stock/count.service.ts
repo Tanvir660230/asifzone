@@ -1,9 +1,9 @@
 /**
  * Stock hub — Counted (docs/STOCK_HUB.md §2). What is on the shelf is compared with what should be:
  *
- *   expected on the shelf = stock + units on orders not yet booked with the courier
+ *   expected on the shelf = stock + units on orders not yet packed (booked with the courier or not)
  *
- * (an order takes its units out of stock when it is placed, but they stay on the shelf until the parcel leaves — so a count
+ * (an order takes its units out of stock when it is placed, but they stay on the shelf until it is packed — so a count
  * made while orders wait unpacked shows no false loss). Each line is kept as a StockCount (the existing record of counts),
  * and a difference is booked through inventory.service: a loss at the running average (DAMAGED / LOST as they are, a sample
  * given away as ADJUSTMENT noted "sample"); a gain (FOUND / COUNT_FIX, as ADJUSTMENT) comes in unvalued — no income is
@@ -32,19 +32,23 @@ import { financeTransaction } from "../finance/finance-tx";
 import { holdLossForApprovalInTx } from "./count-approval.service";
 import { claimEntry, completeEntry, findEntry, fingerprintOf, releaseEntry, renewLease, saveSteps, unitOf, variantLabel } from "./hub-entry";
 
-/** Order statuses whose units are still on the shelf (packed at most; not yet handed to the courier). */
-export const ON_SHELF_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"] as const;
+/** Order statuses whose units are still loose on the shelf. Booking the courier only fetches a parcel id — the goods stay
+ * on the shelf until the order is packed; PACKED (bagged, off the shelf) and later have left it. */
+export const ON_SHELF_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING"] as const;
+
+/** Fill-to-order lines still waiting for the courier (packed at most, not yet booked) — fill readiness, unchanged. */
+export const AWAITING_COURIER_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"] as const;
 
 export function expectedOnShelf(stock: number, reservedNotDispatched: number): number {
   return stock + reservedNotDispatched;
 }
 
-/** Units per variant on orders not in Trash, not cancelled, without a courier consignment, still PENDING…PACKED —
- * less what was already put back. `variantIds` limits the answer. */
+/** Units per variant on orders not in Trash, not cancelled, not yet packed (PENDING…PROCESSING, booked with the courier
+ * or not) — less what was already put back. `variantIds` limits the answer. */
 export async function reservedNotDispatched(db: Db, variantIds?: string[]): Promise<Map<string, number>> {
   const rows = await db.orderItem.groupBy({
     by: ["variantId"],
-    where: { ...(variantIds ? { variantId: { in: variantIds } } : {}), order: { deletedAt: null, courierConsignmentId: null, status: { in: [...ON_SHELF_STATUSES] } } },
+    where: { ...(variantIds ? { variantId: { in: variantIds } } : {}), order: { deletedAt: null, status: { in: [...ON_SHELF_STATUSES] } } },
     _sum: { quantity: true, restockedQuantity: true },
   });
   const out = new Map<string, number>();

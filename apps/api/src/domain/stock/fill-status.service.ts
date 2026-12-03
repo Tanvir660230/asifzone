@@ -10,7 +10,7 @@
  * 3 with 1 bottle filled reads 1 of 3. Nothing is reserved by this: it is how the shop would pack today, oldest first.
  */
 import { prisma, type Db } from "../../config/prisma";
-import { ON_SHELF_STATUSES } from "./count.service";
+import { AWAITING_COURIER_STATUSES } from "./count.service";
 
 export type FillReadiness = "READY" | "PARTLY_FILLED" | "AWAITING_FILL";
 
@@ -42,7 +42,7 @@ export async function waitingLines(db: Db = prisma, variantIds?: string[]): Prom
   const fillIds = (await db.productVariant.findMany({ where: { ...(variantIds ? { id: { in: variantIds } } : {}), product: { fillToOrder: true } }, select: { id: true } })).map((v) => v.id);
   if (!fillIds.length) return [];
   const items = await db.orderItem.findMany({
-    where: { variantId: { in: fillIds }, order: { deletedAt: null, courierConsignmentId: null, status: { in: [...ON_SHELF_STATUSES] } } },
+    where: { variantId: { in: fillIds }, order: { deletedAt: null, courierConsignmentId: null, status: { in: [...AWAITING_COURIER_STATUSES] } } },
     select: { id: true, variantId: true, quantity: true, restockedQuantity: true, order: { select: { id: true, orderNumber: true, createdAt: true } } },
     orderBy: [{ order: { createdAt: "asc" } }, { id: "asc" }],
   });

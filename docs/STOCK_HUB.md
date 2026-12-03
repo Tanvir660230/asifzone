@@ -20,7 +20,7 @@ Nothing is typed over. Once stock costing is live, the product form no longer ed
   first). Extras are spread over the lines by value, so the average cost includes transport.
 - **Filled** → the existing quick refill: oil, bottle, box and sticker leave stock at their average cost, filled bottles
   come in at that exact cost; a fill the materials can't cover is refused with what is short.
-- **Counted** → expected on the shelf = stock + units on orders not yet booked with the courier (they are still on
+- **Counted** → expected on the shelf = stock + units on orders not yet packed — PENDING…PROCESSING, booked with the courier or not (they are still on
   the shelf). A difference is booked at the average cost as DAMAGED / LOST (loss) or ADJUSTMENT (found, count fix).
 - **Website availability** for fill-to-order products (§3), refreshed after every purchase, fill, count and order.
 - **Packaging per parcel**, when a parcel leaves: one black poly on every parcel (a packing rule; the material leaves

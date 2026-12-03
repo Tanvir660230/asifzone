@@ -14,7 +14,7 @@
  */
 import { addDays } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
-import { lastFullCount, ON_SHELF_STATUSES } from "./count.service";
+import { AWAITING_COURIER_STATUSES, lastFullCount } from "./count.service";
 import { getFinanceContext } from "../finance/finance-context";
 import { openAutoFillFailures } from "./auto-fill.service";
 import { listApprovals } from "./count-approval.service";
@@ -73,7 +73,7 @@ export async function stockToday(viewer: { canSeeCost: boolean }) {
   let waiting = null;
   if (waitingItems.length) {
     const orders = await prisma.order.count({
-      where: { deletedAt: null, courierConsignmentId: null, status: { in: [...ON_SHELF_STATUSES] }, items: { some: { variantId: { in: waitingItems.map((i) => i.variantId) } } } },
+      where: { deletedAt: null, courierConsignmentId: null, status: { in: [...AWAITING_COURIER_STATUSES] }, items: { some: { variantId: { in: waitingItems.map((i) => i.variantId) } } } },
     });
     waiting = {
       pieces: waitingItems.reduce((s, i) => s + i.figures.owed, 0),
@@ -84,7 +84,7 @@ export async function stockToday(viewer: { canSeeCost: boolean }) {
   let fill = null;
   if (owed.length) {
     const orders = await prisma.order.count({
-      where: { deletedAt: null, courierConsignmentId: null, status: { in: [...ON_SHELF_STATUSES] }, items: { some: { variantId: { in: owed.map((i) => i.variantId) } } } },
+      where: { deletedAt: null, courierConsignmentId: null, status: { in: [...AWAITING_COURIER_STATUSES] }, items: { some: { variantId: { in: owed.map((i) => i.variantId) } } } },
     });
     const short = [...claimed.entries()]
       .map(([materialId, need]) => ({ m: byId.get(materialId), need: Math.ceil(need - 1e-9) }))
