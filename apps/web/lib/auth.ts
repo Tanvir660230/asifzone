@@ -9,6 +9,7 @@ import type {
 } from "@clothing-brand/shared";
 import { apiFetch } from "./api-client";
 import { clearAdminHint } from "./admin-hint";
+import { clearConsoleCache } from "./admin/query-persist";
 
 export interface AdminUser {
   id: string;
@@ -91,11 +92,13 @@ export function revokeAllAdminSessions(id: string) {
 
 export function logoutAdmin() {
   clearAdminHint();
+  void clearConsoleCache();
   return apiFetch<void>("/api/auth/logout", { method: "POST" });
 }
 
 export function logoutAllDevices() {
   clearAdminHint();
+  void clearConsoleCache();
   return apiFetch<void>("/api/auth/logout-all", { method: "POST" });
 }
 
