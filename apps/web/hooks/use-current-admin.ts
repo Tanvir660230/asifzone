@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { getCurrentAdmin } from "@/lib/auth";
 import { ApiError } from "@/lib/api-client";
 import { clearAdminHint, setAdminHint } from "@/lib/admin-hint";
+import { clearConsoleCache } from "@/lib/admin/query-persist";
 
 /** Verifies the access-token cookie actually holds a valid, non-expired admin session (the edge middleware only checks the cookie is present). Redirects to login if verification fails. */
 export function useCurrentAdmin() {
@@ -19,6 +20,7 @@ export function useCurrentAdmin() {
   useEffect(() => {
     if (query.error instanceof ApiError && query.error.status === 401) {
       clearAdminHint();
+      void clearConsoleCache();
       router.replace("/admin/login");
     }
   }, [query.error, router]);

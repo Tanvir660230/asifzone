@@ -9,6 +9,8 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   poweredByHeader: false,
+  // A new value on every build: the console's kept answers (lib/admin/query-persist.ts) are thrown away after a deploy.
+  env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },
   experimental: {
     optimizePackageImports: ["lucide-react", "@tanstack/react-query", "framer-motion"],
   },

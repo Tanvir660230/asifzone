@@ -19,7 +19,10 @@ import { SoftphoneProvider } from "@/components/admin/softphone/softphone-provid
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavAccess } from "@/hooks/use-nav-access";
+import { useCurrentAdmin } from "@/hooks/use-current-admin";
+import { useConsoleCache } from "@/lib/admin/query-persist";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse";
 import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
@@ -38,6 +41,8 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const access = useNavAccess();
+  // What this admin last saw paints at once on the next open, while fresh answers load (lib/admin/query-persist.ts).
+  useConsoleCache(useQueryClient(), useCurrentAdmin().data?.admin.id);
   const sidebar = useSidebarCollapse();
   useKeyboardFlag();
   // The module's pages under the toolbar whenever the sidebar isn't listing them: under a collapsed rail, and below lg.
