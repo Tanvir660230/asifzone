@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallerLookup, FinishPhoneCallInput, PhoneCallEntry, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallerCard, FinishPhoneCallInput, PhoneCallEntry, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -20,7 +20,7 @@ export function listOrderCalls(orderId: string) {
 }
 
 export function lookupCaller(phone: string) {
-  return apiFetch<CallerLookup>(`/api/phone-calls/lookup?phone=${encodeURIComponent(phone)}`);
+  return apiFetch<CallerCard>(`/api/phone-calls/lookup?phone=${encodeURIComponent(phone)}`);
 }
 
 export function getCallStats(from: string, to: string) {

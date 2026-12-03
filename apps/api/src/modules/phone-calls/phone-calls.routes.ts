@@ -4,7 +4,8 @@ import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
-import { finishPhoneCall, listPhoneCalls, lookupCaller, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
+import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
+import { callerCard } from "./caller-card.service";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -34,7 +35,7 @@ phoneCallsRouter.get(
 phoneCallsRouter.get(
   "/lookup", requireAdmin, requirePermission("orders.read"),
   asyncHandler(async (req, res) => {
-    res.json(await lookupCaller(typeof req.query.phone === "string" ? req.query.phone : ""));
+    res.json(await callerCard(typeof req.query.phone === "string" ? req.query.phone : ""));
   }),
 );
 

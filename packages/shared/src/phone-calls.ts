@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isBdMobileLocal, normalizeBdPhone } from "./country/bd";
+import { isBdMobileLocal, normalizeBdPhone, toAsciiDigits } from "./country/bd";
 
 /** Calls made or taken in the admin's browser softphone (IP Call BD). See apps/api modules/phone-calls. */
 
@@ -59,6 +59,82 @@ export interface CallerLookup {
   lastOrder: { id: string; orderNumber: string; status: string; total: number; createdAt: string } | null;
 }
 
+/** Why a caller is most likely calling, read from their orders, checkout and chats — a hint for staff, never an action. */
+export const CALLER_REASONS = [
+  "CONFIRM", // an order waiting for its confirmation call
+  "WHERE_IS_PARCEL", // a parcel on the way
+  "AFTER_DELIVERY", // delivered in the last 7 days: size, exchange, a problem
+  "RETURNED", // a parcel came back in the last 14 days
+  "FINISH_ORDER", // started checkout and stopped
+  "FROM_CHAT", // no order, but a WhatsApp / Messenger / Instagram chat
+  "REPEAT_BUYER", // bought before, nothing open
+  "NEW", // never seen
+] as const;
+export type CallerReason = (typeof CALLER_REASONS)[number];
+
+export const CALLER_REASON_LABELS: Readonly<Record<CallerReason, string>> = {
+  CONFIRM: "Order to confirm",
+  WHERE_IS_PARCEL: "Asking about a parcel",
+  AFTER_DELIVERY: "Just received an order",
+  RETURNED: "A parcel came back",
+  FINISH_ORDER: "Stopped at checkout",
+  FROM_CHAT: "Messaged us",
+  REPEAT_BUYER: "Bought before",
+  NEW: "New number",
+};
+
+/** Someone the business knows who is not a customer: shown instead of the customer card. */
+export type CallerContactKind = "STAFF" | "SUPPLIER" | "PARTNER";
+
+export interface CallerOrderSummary {
+  id: string;
+  orderNumber: string;
+  status: string;
+  total: number;
+  createdAt: string;
+  customerName: string;
+  /** The courier's own word for where the parcel is (Steadfast status), when booked. */
+  courierStatus: string | null;
+  courierTrackingLink: string | null;
+  /** The number called is this order's other number, not its main one. */
+  viaAltPhone: boolean;
+}
+
+/** Everything staff see when a number rings or is dialled (GET /api/phone-calls/lookup). Extends CallerLookup. */
+export interface CallerCard extends CallerLookup {
+  /** "Grameenphone", "Robi", … from the prefix. */
+  operator: string | null;
+  /** Staff, supplier or partner with this number. Their name only — no balances on the call card. */
+  contact: { kind: CallerContactKind; name: string } | null;
+  /** Different names ordered with this number (a family phone): more than one means "ask who is calling". */
+  names: string[];
+  /** The customer account with this number, when there is one. */
+  customerId: string | null;
+  /** The ERP's own customer tags (VIP, REPEAT, SUSPICIOUS, COD_RISK, …) and the reasons behind any risk tag. */
+  tags: string[];
+  riskSignals: string[];
+  stats: { delivered: number; returned: number; cancelled: number; open: number; spent: number; firstOrderAt: string | null };
+  /** Steadfast's fraud check for this number, as last fetched (never fetched during a call). */
+  courierScore: { successRate: number | null; cancellationRate: number | null; fraudReports: number | null; checkedAt: string } | null;
+  storeCredit: number;
+  /** Notes staff wrote on the customer (Customer.adminNotes). */
+  note: string | null;
+  /** Where the last order went. */
+  lastPlace: { district: string; area: string } | null;
+  /** Orders not yet delivered, cancelled or returned — newest first. */
+  openOrders: CallerOrderSummary[];
+  /** The latest finished orders (up to 3). */
+  recentOrders: CallerOrderSummary[];
+  reason: { kind: CallerReason; orderId: string | null };
+  /** An unfinished checkout with this number. */
+  lead: { id: string; value: number; lastActivityAt: string } | null;
+  /** The latest chat with this number. */
+  conversation: { id: string; channel: string; lastMessageAt: string | null } | null;
+  /** Calls from or to this number today (store time) and the last one before this. */
+  callsToday: number;
+  lastCall: { startedAt: string; direction: "OUT" | "IN"; result: PhoneCallResult; adminName: string | null } | null;
+}
+
 export interface PhoneCallStats {
   from: string;
   to: string;
@@ -74,7 +150,7 @@ export interface PhoneCallStats {
  * Returns null when nothing dialable is left.
  */
 export function dialableNumber(raw: string): string | null {
-  const digits = raw.replace(/\D/g, "");
+  const digits = toAsciiDigits(raw).replace(/\D/g, "");
   if (!digits) return null;
   const local = normalizeBdPhone(raw);
   return isBdMobileLocal(local) ? local : digits;
