@@ -20,6 +20,7 @@ import {
   reclassifyPaymentSchema,
   voidPaymentSchema,
   bulkOrderIdsSchema,
+  ordersByPhoneSchema,
   confirmationDecisionSchema,
   recordConfirmationAttemptSchema,
   bulkOrderStatusSchema,
@@ -127,6 +128,8 @@ orderRouter.post(
   orderController.bulkCheckDeliveryScore,
 );
 orderRouter.post("/bulk/get", requireAdmin, requirePermission("orders.read"), validate(bulkOrderIdsSchema), orderController.bulkGet);
+// The chat app's "has this phone ordered before?" (service key; minimal fields, see getOrdersByPhones).
+orderRouter.post("/bulk/by-phone", requireAdmin, requirePermission("orders.read"), validate(ordersByPhoneSchema), orderController.byPhone);
 // Collected less (docs/PAYMENT_LEDGER.md §5d): delivered parcels whose courier collected less than the order says.
 orderRouter.get("/door-shortfalls", requireAdmin, requirePermission("orders.read"), orderController.doorShortfalls);
 orderRouter.get("/:id", requireAdmin, requirePermission("orders.read"), orderController.getOne);
