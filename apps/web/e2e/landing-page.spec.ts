@@ -50,7 +50,8 @@ test.describe("product landing page", () => {
     if (new Set(product.variants.map((v) => v.color)).size > 1) await page.getByRole("button", { name: variant.color, exact: true }).first().click();
     await page.getByTestId("landing-submit").click();
     await expect(page.getByText("আপনার নাম লিখুন")).toBeVisible();
-    await expect(page.getByText(/সঠিক মোবাইল নম্বর দিন/)).toBeVisible();
+    // The one BD phone rule (2026-12-03) names what is wrong; a blank number is asked for.
+    await expect(page.locator("#lp-phone-error")).toHaveText(/মোবাইল নম্বর লিখুন/);
     // District and thana are optional (2026-11-24): only the address is asked for.
     await expect(page.getByText(/বাসা, রোড ও এলাকার নাম লিখুন/)).toBeVisible();
     await expect(page.locator("#lp-district-error")).toHaveCount(0);

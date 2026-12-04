@@ -20,6 +20,8 @@ import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import { useCodOrder, type CodOrderCopy } from "@/hooks/use-cod-order";
 import { useLeadCapture } from "@/hooks/use-lead-capture";
+import { usePhoneSplit } from "@/hooks/use-phone-split";
+import { PhoneReadback } from "@/components/ui/phone-readback";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
@@ -31,7 +33,7 @@ import type { CartItem } from "@/store/cart";
 
 const formSchema = z.object({
   customerName: z.string().trim().min(2, "Please enter your name").max(200),
-  customerPhone: bdPhoneSchema("Enter an 11-digit mobile number, e.g. 01712345678"),
+  customerPhone: bdPhoneSchema(),
   altPhone: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), bdPhoneSchema("Enter an 11-digit number, or leave it blank").optional()),
   shippingDistrict: z.string(),
   shippingArea: z.string(),
@@ -117,9 +119,16 @@ function SheetPanel({ item, onClose, fees, currency }: { item: CartItem; onClose
     register,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues: { shippingDistrict: "", shippingArea: "" } });
+  const customerPhoneValue = watch("customerPhone");
+  const phoneSplit = usePhoneSplit({
+    getAlt: () => getValues("altPhone"),
+    setPhone: (v) => setValue("customerPhone", v, { shouldValidate: true }),
+    setAlt: (v) => setValue("altPhone", v, { shouldValidate: true }),
+  });
   const district = watch("shippingDistrict");
   const area = watch("shippingArea");
 
@@ -266,7 +275,7 @@ function SheetPanel({ item, onClose, fees, currency }: { item: CartItem; onClose
               className="h-12 text-base tabular-nums"
               aria-invalid={!!errors.customerPhone}
               aria-describedby={errors.customerPhone ? "qo-phone-error" : "qo-phone-hint"}
-              {...register("customerPhone")}
+              {...register("customerPhone", { onBlur: (e) => phoneSplit.onPhoneBlur(e.target.value) })}
             />
             {errors.customerPhone ? (
               fieldError("qo-phone", errors.customerPhone.message)
@@ -275,7 +284,8 @@ function SheetPanel({ item, onClose, fees, currency }: { item: CartItem; onClose
                 We call this number to confirm your order.
               </p>
             )}
-            <AltPhoneField id="qo-alt-phone" lang="en" className="mt-2" error={errors.altPhone?.message} inputProps={register("altPhone")} />
+            <PhoneReadback value={customerPhoneValue} movedSecond={phoneSplit.movedSecond} onUseSuggestion={(v) => setValue("customerPhone", v, { shouldValidate: true })} />
+            <AltPhoneField id="qo-alt-phone" lang="en" className="mt-2" error={errors.altPhone?.message} inputProps={register("altPhone")} forceOpen={phoneSplit.movedSecond} />
           </div>
           <div>
             <Label htmlFor="qo-address">Full address</Label>
