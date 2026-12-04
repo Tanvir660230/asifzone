@@ -916,6 +916,55 @@ export async function getOrdersByIds(ids: string[]) {
   return ids.map((id) => byId.get(id)).filter((o): o is NonNullable<typeof o> => Boolean(o));
 }
 
+/** Most orders returned per phone by getOrdersByPhones (newest first). */
+export const ORDERS_PER_PHONE = 20;
+
+/**
+ * A phone's orders for the Tahafi chat app (service key, 2026-12-04): enough to see "already ordered ORD-…, delivered /
+ * returned / cancelled" next to a chat. Deliberately small: no address, email, notes, payments or courier data, so the
+ * key that opens it learns nothing the chat itself did not already show. Trash (deletedAt) is left out.
+ */
+export async function getOrdersByPhones(phones: string[], sinceDays: number) {
+  const unique = [...new Set(phones)];
+  const since = new Date(Date.now() - sinceDays * 86_400_000);
+  const rows = await prisma.order.findMany({
+    where: { customerPhone: { in: unique }, deletedAt: null, createdAt: { gte: since } },
+    orderBy: { createdAt: "desc" },
+    take: unique.length * ORDERS_PER_PHONE,
+    select: {
+      id: true,
+      orderNumber: true,
+      customerPhone: true,
+      customerName: true,
+      status: true,
+      total: true,
+      heardFrom: true,
+      createdAt: true,
+      statusChangedAt: true,
+      items: { select: { productNameSnapshot: true, sizeSnapshot: true, colorSnapshot: true, quantity: true, returnedQuantity: true } },
+    },
+  });
+  const perPhone = new Map<string, number>();
+  return rows
+    .filter((o) => {
+      const n = perPhone.get(o.customerPhone) ?? 0;
+      perPhone.set(o.customerPhone, n + 1);
+      return n < ORDERS_PER_PHONE;
+    })
+    .map((o) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      phone: o.customerPhone,
+      customerName: o.customerName,
+      status: o.status,
+      total: Number(o.total),
+      heardFrom: o.heardFrom,
+      createdAt: o.createdAt,
+      statusChangedAt: o.statusChangedAt,
+      items: o.items.map((i) => ({ name: i.productNameSnapshot, size: i.sizeSnapshot, color: i.colorSnapshot, quantity: i.quantity, returned: i.returnedQuantity })),
+    }));
+}
+
 /** Ownership-checked order detail for a logged-in customer's own order page. Attaches live
  * per-item availability (current price/stock/image) via the same manual variantId -> Product join
  * used elsewhere in this file (OrderItem has no Prisma relation to ProductVariant, only a plain

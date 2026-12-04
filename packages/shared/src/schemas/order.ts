@@ -236,6 +236,13 @@ export const orderListQuerySchema = paginationQuerySchema.extend({
 
 export const bulkOrderIdsSchema = z.object({ ids: z.array(z.string().cuid()).min(1).max(500) });
 
+/** The Tahafi chat app (2026-12-04): "has this phone ordered on the website, and how did it go?" before a chat
+ * order is taken again. Phones in the body, not the URL, so they stay out of access logs. */
+export const ordersByPhoneSchema = z.object({
+  phones: z.array(bdPhoneSchema()).min(1).max(50),
+  sinceDays: z.coerce.number().int().min(1).max(730).default(365),
+});
+
 /** Owner decision D22 (docs/BUSINESS_DECISIONS.md, 2026-10-08): an admin cancelling an order says why. The reason is the status
  * note, so it lands on the order timeline and in the audit trail. Courier reports and customer self-cancel write their
  * own note and don't come through these schemas. */
