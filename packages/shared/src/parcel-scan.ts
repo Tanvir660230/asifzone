@@ -471,3 +471,87 @@ export function lookupScanCode(index: ScanIndex, raw: string): ScanManifestParce
 /** The parcel-operations queues (Order list filters), counted with the same predicates the list uses. */
 export const PARCEL_QUEUES = ["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue"] as const;
 export type ParcelQueue = (typeof PARCEL_QUEUES)[number];
+
+// ─── Returns history (GET /api/parcel-scans/returns-history) ───
+
+/** The longest range one history request covers: a quarter. */
+export const RETURNS_HISTORY_MAX_DAYS = 93;
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+/** A store-day range (both ends included), or a search across the last year when `q` is given. */
+export const returnsHistoryQuerySchema = z.object({ from: isoDay, to: isoDay, q: z.string().trim().max(100).optional() });
+export type ReturnsHistoryQuery = z.infer<typeof returnsHistoryQuerySchema>;
+
+/** How a parcel came back: the receipt's outcome, or SCANNED when it was only scanned back (quick receipt, no inspection). */
+export type ReturnsHistoryOutcome = "FULL_RETURN" | "PARTIAL" | "RETURN" | "NOT_DELIVERED" | "SCANNED";
+
+/** Pieces by the condition they came back in. `wrong` holds wrong and other items (something not ours, or unknown). */
+export interface ReturnPieces {
+  good: number;
+  damaged: number;
+  missing: number;
+  wrong: number;
+}
+
+export interface ReturnsHistoryParcel {
+  /** The receipt id, or `scan:<orderId>` for a parcel only scanned back. */
+  key: string;
+  receiptId: string | null;
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  area: string;
+  at: string;
+  /** Store-local YYYY-MM-DD. */
+  day: string;
+  by: string | null;
+  outcome: ReturnsHistoryOutcome;
+  items: Array<ReturnPieces & { name: string; size: string | null; color: string | null }>;
+  pieces: ReturnPieces;
+  /** What the pieces back are worth at the order's prices — payments.read only. */
+  value: number | null;
+  /** Return charges recorded on the order — payments.read only. */
+  returnCharge: number | null;
+  note: string | null;
+  /** A later correction moved pieces between conditions; the counts above already include it. */
+  corrected: boolean;
+  /** Other parcels this phone sent back in the 180 days before this one. */
+  earlierReturns: number;
+}
+
+export interface ReturnsHistoryDay {
+  day: string;
+  parcels: number;
+  pieces: ReturnPieces;
+  value: number | null;
+  returnCharge: number | null;
+}
+
+export interface ReturnsHistory {
+  from: string;
+  to: string;
+  /** Searched by `q` across the last year instead of the range. */
+  searched: boolean;
+  /** More parcels matched than one answer holds; the newest are listed. */
+  truncated: boolean;
+  totals: {
+    parcels: number;
+    pieces: ReturnPieces;
+    value: number | null;
+    returnCharge: number | null;
+    notDelivered: number;
+    /** Parcels handed to the courier on the same days — the return rate's denominator. */
+    handedOver: number;
+  };
+  /** Every day of the range, oldest first — zero days included, so a strip of days reads at a glance. */
+  days: ReturnsHistoryDay[];
+  /** Newest first. */
+  parcels: ReturnsHistoryParcel[];
+  insights: {
+    /** What comes back most in the range (good + damaged + missing + wrong pieces). */
+    items: Array<{ name: string; size: string | null; color: string | null; pieces: number }>;
+    /** Phones that sent back more than one parcel in the last 180 days, with a parcel in this range. */
+    customers: Array<{ phone: string; name: string; parcels: number }>;
+  };
+}

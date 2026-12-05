@@ -474,9 +474,10 @@ export function ReceiveStation() {
       {(summary || queues.length > 0) && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {summary && (
-            <span className="rounded-full bg-surface px-3 py-1.5 text-fg-muted ring-1 ring-line-subtle" data-testid="receive-today-summary">
+            <Link href="/admin/orders/returns-history" className="rounded-full bg-surface px-3 py-1.5 text-fg-muted ring-1 ring-line-subtle hover:text-fg hover:ring-line-strong" data-testid="receive-today-summary">
               Today: {formatCount(summary.receivedBackToday)} received back · {formatCount(summary.handedOverToday)} handed over
-            </span>
+              <span className="ml-1.5 font-medium text-fg">History →</span>
+            </Link>
           )}
           {queues.map((q) => (
             <Link key={q.id} href={q.href} className="rounded-full bg-surface px-3 py-1.5 text-fg ring-1 ring-line-subtle hover:ring-line-strong">

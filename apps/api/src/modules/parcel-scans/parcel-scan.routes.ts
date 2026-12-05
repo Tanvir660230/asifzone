@@ -12,6 +12,8 @@ import {
   receiveParcelSchema,
   recordScanSchema,
   resolveParcelCodeSchema,
+  returnsHistoryQuerySchema,
+  type ReturnsHistoryQuery,
 } from "@clothing-brand/shared";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
@@ -24,6 +26,7 @@ import { latestCourierAutomation, runCourierAutomation } from "./courier-automat
 import { linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
 import { correctParcelReceipt, getParcelView, receiveParcel } from "./parcel-receive.service";
 import { bulkReceiveParcels } from "./parcel-bulk-receive.service";
+import { returnsHistory } from "./returns-history.service";
 
 /** /api/parcel-scans — dispatch and return scanning (Order Operations phase 4) and the scanner page's receive and
  * inspect. parcels.scan for scanning and looking (a scan records a physical handover / receipt only); returns.manage to
@@ -65,6 +68,13 @@ parcelScanRouter.post(
     const key = idempotencyKeyOf(req);
     if (!key && !req.body.dryRun) throw AppError.badRequest("Idempotency-Key header is required", { code: "IDEMPOTENCY_KEY_REQUIRED" });
     res.json(await bulkReceiveParcels(req.body, req.admin!, `bulk:${key ?? "preview"}`));
+  }),
+);
+/** What came back, by store day: receipts (corrections applied) and parcels only scanned back. Read-only. */
+parcelScanRouter.get(
+  "/returns-history", requirePermission("parcels.scan"), validate(returnsHistoryQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json(await returnsHistory(req.query as unknown as ReturnsHistoryQuery, req.admin!));
   }),
 );
 parcelScanRouter.post(

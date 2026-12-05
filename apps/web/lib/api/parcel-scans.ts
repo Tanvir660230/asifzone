@@ -10,6 +10,8 @@ import type {
   ParcelView,
   ScanManifest,
   ReceiveParcelInput,
+  ReturnsHistory,
+  ReturnsHistoryQuery,
 } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import { idempotencyKeyFor } from "../idempotency";
@@ -52,6 +54,12 @@ export function correctReceipt(receiptId: string, input: CorrectParcelReceiptInp
     body: input,
     idempotencyKey: idempotencyKeyFor(`parcel-correct:${receiptId}`, input),
   });
+}
+
+/** What came back, by store day — or a search (order, phone, name) across the last year. */
+export function returnsHistory(query: ReturnsHistoryQuery) {
+  const params = new URLSearchParams({ from: query.from, to: query.to, ...(query.q ? { q: query.q } : {}) });
+  return apiFetch<ReturnsHistory>(`/api/parcel-scans/returns-history?${params}`);
 }
 
 /** Tie a code the scanner doesn't know to an order, so its next scan opens it. */
