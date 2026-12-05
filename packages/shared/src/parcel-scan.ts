@@ -400,6 +400,56 @@ export interface ParcelScanBatchView {
   events: ParcelScanEventRow[];
 }
 
+/**
+ * The dispatch manifest (GET /api/parcel-scans/manifest): every parcel a dispatch scan may meet today, with each code
+ * that names it and what a scan would answer now. The phone judges a scan against it at once — sound, colour and
+ * vibration in a few milliseconds — and the server still records and confirms every scan; when the two disagree, the
+ * server's answer wins and is shown.
+ */
+export interface ScanManifestParcel {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  area: string;
+  itemCount: number;
+  /** Every code that names this parcel exactly: our order number, our label, the consignment id, Steadfast's QR link. */
+  codes: string[];
+  /** What a dispatch scan would answer now: ACCEPTED, or why not (cancelled, on hold, not confirmed, handed over…). */
+  verdict: { result: ParcelScanResult; message: string };
+  /** The open batch that already holds this parcel: a scan in any other batch answers "already in …'s batch". */
+  openBatch: { id: string; by: string | null } | null;
+}
+
+export interface ScanManifest {
+  generatedAt: string;
+  parcels: ScanManifestParcel[];
+}
+
+export type ScanIndex = ReadonlyMap<string, ScanManifestParcel>;
+
+/** Codes compare case-insensitively except Steadfast's QR link, whose token is case-sensitive (as on the server). */
+const indexKey = (code: string) => (/^https?:\/\//i.test(code) ? code : code.toUpperCase());
+
+export function buildScanIndex(parcels: readonly ScanManifestParcel[]): ScanIndex {
+  const index = new Map<string, ScanManifestParcel>();
+  for (const parcel of parcels) {
+    for (const code of parcel.codes) {
+      const normalized = normalizeScanCode(code);
+      if (normalized) index.set(indexKey(normalized), parcel);
+    }
+  }
+  return index;
+}
+
+/** The parcel a scanned code names in the manifest, tried like the server's resolver (scanCodeCandidates), or null. */
+export function lookupScanCode(index: ScanIndex, raw: string): ScanManifestParcel | null {
+  for (const candidate of scanCodeCandidates(raw)) {
+    const hit = index.get(indexKey(candidate));
+    if (hit) return hit;
+  }
+  return null;
+}
+
 /** The parcel-operations queues (Order list filters), counted with the same predicates the list uses. */
 export const PARCEL_QUEUES = ["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue"] as const;
 export type ParcelQueue = (typeof PARCEL_QUEUES)[number];

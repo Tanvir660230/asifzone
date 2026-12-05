@@ -8,6 +8,7 @@ import type {
   ParcelScanEventRow,
   ParcelScanKind,
   ParcelView,
+  ScanManifest,
   ReceiveParcelInput,
 } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
@@ -110,6 +111,11 @@ export interface DispatchSummary {
   receivedBackToday: number;
   remainingTotal: number;
   remaining: DispatchRemainingParcel[];
+}
+
+/** Every parcel a dispatch scan may meet, with its codes and verdict: the station answers scans from it instantly. */
+export function dispatchManifest() {
+  return apiFetch<ScanManifest>("/api/parcel-scans/manifest");
 }
 
 export function dispatchSummary() {

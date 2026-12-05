@@ -129,6 +129,13 @@ parcelScanRouter.post(
     res.json(await scans.cancelBatch(req.params.id!));
   }),
 );
+/** Every parcel a dispatch scan may meet, with its codes and verdict — the phone answers scans from it instantly. */
+parcelScanRouter.get(
+  "/manifest", requirePermission("parcels.scan"),
+  asyncHandler(async (_req, res) => {
+    res.json(await scans.dispatchManifest());
+  }),
+);
 parcelScanRouter.get(
   "/summary", requirePermission("parcels.scan"),
   asyncHandler(async (_req, res) => {
