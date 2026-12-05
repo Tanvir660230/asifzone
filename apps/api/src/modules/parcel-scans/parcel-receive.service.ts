@@ -26,7 +26,9 @@ import { refuseDeliveredParcelInTx } from "../../domain/payments/door-collection
 import { syncOrderShipments, syncOrderShipmentsSafely } from "../../domain/shipments/shipment-sync";
 import { updateShipmentCostsInTx } from "../../domain/shipments/shipment.service";
 import {
+  adjustVariantStockInTx,
   afterAdjustment,
+  type AdjustResult,
   notifyReplenished,
   notifyStockMoved,
   reverseStockMovementInTx,
@@ -195,6 +197,33 @@ async function expectedCodOf(db: Tx | typeof prisma, order: Pick<ViewOrder, "id"
   return Math.max(0, Number(order.total) - Number(prepaid._sum.amount ?? 0));
 }
 
+/** The shop items named as what came back instead, per order line, with a label a person reads ("Haven Jacket · XL ·
+ * Black (HJ-XL-BLK)"). Refused when one isn't a shop item, or more are named than came back wrong on the line. */
+async function identifyCameInstead(tx: Tx, lines: Array<{ item: { id: string }; wrong: number; cameInstead?: Array<{ variantId: string; quantity: number; damaged: boolean }> }>) {
+  const wanted = lines.flatMap((l) => l.cameInstead ?? []);
+  const out = new Map<string, Array<{ variantId: string; sku: string; label: string; quantity: number; damaged: boolean }>>();
+  if (!wanted.length) return out;
+  const variants = await tx.productVariant.findMany({
+    where: { id: { in: [...new Set(wanted.map((c) => c.variantId))] } },
+    select: { id: true, sku: true, size: true, color: true, product: { select: { name: true } } },
+  });
+  const byId = new Map(variants.map((v) => [v.id, v]));
+  for (const l of lines) {
+    const came = l.cameInstead ?? [];
+    if (!came.length) continue;
+    if (came.reduce((s, c) => s + c.quantity, 0) > l.wrong) throw AppError.badRequest("More items are identified than came back wrong", { code: "MORE_THAN_WRONG" });
+    out.set(
+      l.item.id,
+      came.map((c) => {
+        const v = byId.get(c.variantId);
+        if (!v) throw AppError.badRequest("That item isn't in the shop", { code: "UNKNOWN_VARIANT" });
+        return { variantId: v.id, sku: v.sku, label: `${[v.product.name, v.size, v.color].filter(Boolean).join(" · ")} (${v.sku})`, quantity: c.quantity, damaged: c.damaged };
+      }),
+    );
+  }
+  return out;
+}
+
 /** What Steadfast says the rider collected on a parcel marked delivered: its changed COD when below the booked one (the
  * cut that hides a return), else nothing — a parcel back in hand brought no money. */
 async function riderCollected(o: Pick<ViewOrder, "id" | "paymentMethod" | "total" | "courierCodNow">): Promise<number> {
@@ -331,7 +360,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
   if (!head) throw AppError.notFound("Order not found");
   const [currency, timeZone, courierReturnFee] = await Promise.all([getCurrency(), getTimezone(), getCourierReturnFee(head.shippingDistrict, head.shippingDivision)]);
 
-  let outcome: { receiptId: string; transitions: OrderTransitionOutcome[]; replenished: string[]; moved: string[]; recordedMoney: boolean };
+  let outcome: { receiptId: string; transitions: OrderTransitionOutcome[]; replenished: string[]; moved: string[]; recordedMoney: boolean; adjusted: AdjustResult[] };
   try {
     outcome = await prisma.$transaction(
       async (tx) => {
@@ -422,11 +451,13 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         }
 
         // ─── 3. The inspection ───
+        const instead = await identifyCameInstead(tx, lines);
         const findings: string[] = [];
         for (const l of lines) {
           const name = `${l.item.productNameSnapshot}${l.item.sizeSnapshot ? ` ${l.item.sizeSnapshot}` : ""}`;
+          const came = [...(instead.get(l.item.id) ?? []).map((c) => `${c.quantity} × ${c.label}${c.damaged ? " (damaged)" : ""}`), l.note].filter(Boolean).join(", ");
           if (l.missing) findings.push(`${l.missing} × ${name} missing`);
-          if (l.wrong) findings.push(`${l.wrong} × ${name}: a different item came back${l.note ? ` (${l.note})` : ""}`);
+          if (l.wrong) findings.push(`${l.wrong} × ${name}: a different item came back${came ? ` (${came})` : ""}`);
           if (l.other) findings.push(`${l.other} × ${name}: ${l.note || "other"}`);
           else if (l.note && !l.wrong) findings.push(`${name}: ${l.note}`);
         }
@@ -442,6 +473,23 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         );
         const damagedMovements = new Map<string, string[]>();
         for (const w of inspected.writeOffMovements) if (w.ref) damagedMovements.set(w.ref, [...(damagedMovements.get(w.ref) ?? []), w.id]);
+
+        // ─── 3b. What came back instead (owner D2): the ordered unit stays waiting — it is with the customer. A sellable
+        // piece of ours comes into stock with no value of its own (held unvalued and raised for the books, like a count
+        // gain — never income); a damaged one is only recorded. ───
+        const adjusted: AdjustResult[] = [];
+        for (const [orderItemId, came] of instead) {
+          const ordered = byId.get(orderItemId)!;
+          for (const [n, c] of came.entries()) {
+            if (c.damaged) continue;
+            adjusted.push(
+              await adjustVariantStockInTx(tx, c.variantId, c.quantity, "ADJUSTMENT", viewer.adminId, `Came back on ${o.orderNumber} instead of ${ordered.skuSnapshot}`, {
+                source: { type: "ParcelCameInstead", id: `${idempotencyKey}:${orderItemId}:${n}` },
+                unvaluedGain: true,
+              }),
+            );
+          }
+        }
 
         // ─── 4. Money ───
         const paymentIds: string[] = [];
@@ -510,6 +558,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
               wrong: l.wrong,
               other: l.other,
               note: l.note ?? null,
+              cameInstead: instead.get(l.item.id) ?? [],
               damagedMovementIds: damagedMovements.get(l.item.id) ?? [],
             })) as unknown as Prisma.InputJsonValue,
             expectedCod: money || expectedCod ? expectedCod : null,
@@ -520,7 +569,14 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
             paymentIds,
           },
         });
-        return { receiptId: receipt.id, transitions, replenished: inspected.replenished, moved: inspected.moved, recordedMoney: recordedMoney || notDelivered };
+        return {
+          receiptId: receipt.id,
+          transitions,
+          replenished: inspected.replenished,
+          moved: [...inspected.moved, ...adjusted.map((a) => a.variant.id)],
+          recordedMoney: recordedMoney || notDelivered,
+          adjusted,
+        };
       },
       { timeout: 30_000 },
     );
@@ -534,6 +590,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
   }
 
   for (const t of outcome.transitions) await runTransitionSideEffects(t).catch((err) => captureError(err, { msg: `[scanner] side effects for ${input.orderId}:` }));
+  for (const a of outcome.adjusted) afterAdjustment(a);
   notifyReplenished(outcome.replenished);
   notifyStockMoved(outcome.moved);
   // What Steadfast reported the rider collected becomes the return charge once the customer kept nothing — skipped when

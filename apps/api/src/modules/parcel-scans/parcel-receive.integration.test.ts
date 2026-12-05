@@ -5,7 +5,7 @@ import { asOwner, assertInventoryInvariants, cleanupFixtures, createStockedProdu
 import { changeOrderStatus } from "../orders/order.service";
 import { getOrderPaymentSummary, settleCourierCollected } from "../../domain/payments/payment-ledger.service";
 import { confirmBatch, createBatch, recordScan } from "./parcel-scan.service";
-import { linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
+import { findShopVariants, linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
 import { correctParcelReceipt, getParcelView, receiveParcel } from "./parcel-receive.service";
 
 // The unified scanner (docs/ORDER_OPERATIONS.md "Receive and inspect", owner decisions D1–D6): every code on a real parcel
@@ -331,6 +331,49 @@ describe("other states", () => {
     await prisma.order.update({ where: { id: o.id }, data: { courierCollectedAmount: 120, courierCollectedAt: new Date() } });
     expect(await settleCourierCollected(o.id)).toBe("SETTLED");
     expect((await getOrderPaymentSummary(o.id)).returnCharge).toBe(120);
+  });
+});
+
+describe("a different item came back (owner D2)", () => {
+  it("the piece that came instead is identified and goes into stock; the ordered unit stays waiting with the customer", async () => {
+    const o = await shipped();
+    const { variants } = await createStockedProduct({ stocks: [5], basePrice: 900 });
+    const instead = variants[0]!.id;
+    const insteadSku = (await prisma.productVariant.findUniqueOrThrow({ where: { id: instead } })).sku;
+    const ordered = o.variantIds[0]!;
+    const [orderedBefore, insteadBefore] = [await stockOf(ordered), await stockOf(instead)];
+
+    const r = await receive(o.id, { outcome: "FULL_RETURN", lines: [{ ...line(o.items[0]!.id, { wrong: 1 }), cameInstead: [{ variantId: instead, quantity: 1, damaged: false }] }] });
+    expect(await stockOf(instead)).toBe(insteadBefore + 1);
+    expect(await stockOf(ordered)).toBe(orderedBefore);
+    expect(r.parcel.receive).toMatchObject({ mode: "INSPECT", awaitingUnits: 1 });
+    const saved = await prisma.parcelReceipt.findUniqueOrThrow({ where: { id: r.receipt.id } });
+    expect((saved.lines as Array<{ cameInstead: Array<{ variantId: string; label: string }> }>)[0]!.cameInstead).toEqual([expect.objectContaining({ variantId: instead, label: expect.stringContaining(insteadSku) })]);
+    const movement = await prisma.stockMovement.findFirstOrThrow({ where: { variantId: instead, sourceType: "ParcelCameInstead" } });
+    expect(movement).toMatchObject({ change: 1, reason: "ADJUSTMENT" });
+    await assertInventoryInvariants(instead);
+    await assertInventoryInvariants(ordered);
+  });
+
+  it("a damaged piece is only recorded, and naming more pieces than came back wrong is refused", async () => {
+    const o = await shipped(2);
+    const { variants } = await createStockedProduct({ stocks: [5], basePrice: 900 });
+    const instead = variants[0]!.id;
+    const before = await stockOf(instead);
+    await expect(
+      receive(o.id, { outcome: "FULL_RETURN", lines: [{ ...line(o.items[0]!.id, { wrong: 1, good: 1 }), cameInstead: [{ variantId: instead, quantity: 2, damaged: false }] }] }),
+    ).rejects.toMatchObject({ statusCode: 400, details: { code: "MORE_THAN_WRONG" } });
+    await receive(o.id, { outcome: "FULL_RETURN", lines: [{ ...line(o.items[0]!.id, { wrong: 1, good: 1 }), cameInstead: [{ variantId: instead, quantity: 1, damaged: true }] }] });
+    expect(await stockOf(instead)).toBe(before);
+  });
+
+  it("finds the item by its sticker code, a link ending in the SKU, or a search", async () => {
+    const { variants } = await createStockedProduct({ stocks: [1], basePrice: 400 });
+    const v = await prisma.productVariant.findUniqueOrThrow({ where: { id: variants[0]!.id }, include: { product: true } });
+    expect(await findShopVariants(v.sku.toLowerCase())).toEqual([expect.objectContaining({ variantId: v.id, sku: v.sku })]);
+    expect(await findShopVariants(`https://shop.example/p/${v.sku}`)).toEqual([expect.objectContaining({ variantId: v.id })]);
+    expect((await findShopVariants(v.product.name)).map((m) => m.variantId)).toContain(v.id);
+    expect(await findShopVariants("x")).toEqual([]);
   });
 });
 

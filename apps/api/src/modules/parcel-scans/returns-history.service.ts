@@ -10,11 +10,13 @@ import {
   type ReturnsHistoryOutcome,
   type ReturnsHistoryParcel,
   type ReturnsHistoryQuery,
+  type ReturnsWaitingParcel,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import type { AdminIdentity } from "../../domain/auth/authorization";
 import { getTimezone } from "../../domain/config/commerce-settings";
+import { parcelQueueWhere } from "../orders/parcel-queues";
 
 /**
  * Returns history — what came back, by store day (Orders › Returns history). Read-only: it reads the receipts the scanner
@@ -44,7 +46,7 @@ const ORDER_SELECT = {
 } as const satisfies Prisma.OrderSelect;
 
 type OrderRow = Prisma.OrderGetPayload<{ select: typeof ORDER_SELECT }>;
-type ReceiptLine = { orderItemId: string; good?: number; damaged?: number; missing?: number; wrong?: number; other?: number };
+type ReceiptLine = { orderItemId: string; good?: number; damaged?: number; missing?: number; wrong?: number; other?: number; cameInstead?: Array<{ label: string; quantity: number }> };
 type CorrectionLine = { orderItemId: string; from: "GOOD" | "DAMAGED"; to: "GOOD" | "DAMAGED" | "UNRESOLVED"; quantity: number };
 
 const zero = (): ReturnPieces => ({ good: 0, damaged: 0, missing: 0, wrong: 0 });
@@ -78,7 +80,7 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
   const end = q ? now : businessDayStartUtc(addDays(query.to, 1), tz);
   const orderWhere: Prisma.OrderWhereInput = { deletedAt: null, ...(q ? searchWhere(q) : {}) };
 
-  const [receipts, scannedOnly, handedOver] = await Promise.all([
+  const [receipts, scannedOnly, handedOver, waiting] = await Promise.all([
     prisma.parcelReceipt.findMany({
       where: { kind: "RECEIPT", createdAt: { gte: start, lt: end }, order: orderWhere },
       orderBy: { createdAt: "desc" },
@@ -103,6 +105,7 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
       select: { ...ORDER_SELECT, receivedBackAt: true, receivedBackBy: { select: { name: true } } },
     }),
     q ? Promise.resolve(0) : prisma.order.count({ where: { deletedAt: null, handedOverAt: { gte: start, lt: end } } }),
+    waitingOnCustomer(now),
   ]);
 
   const canSeeMoney = viewer.permissions.includes("payments.read");
@@ -110,8 +113,10 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
 
   for (const r of receipts) {
     const counts = new Map<string, ReturnPieces>();
+    const instead = new Map<string, string[]>();
     for (const l of r.lines as unknown as ReceiptLine[]) {
       counts.set(l.orderItemId, { good: l.good ?? 0, damaged: l.damaged ?? 0, missing: l.missing ?? 0, wrong: (l.wrong ?? 0) + (l.other ?? 0) });
+      if (l.cameInstead?.length) instead.set(l.orderItemId, l.cameInstead.map((c) => `${c.quantity} × ${c.label}`));
     }
     for (const c of r.corrections) {
       for (const l of c.lines as unknown as CorrectionLine[]) {
@@ -121,11 +126,11 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
         p[CORRECTION_BUCKET[l.to]] += l.quantity;
       }
     }
-    rows.push(parcelRow(r.order, counts, { key: r.id, receiptId: r.id, at: r.createdAt, by: r.admin?.name ?? null, outcome: (r.outcome ?? "RETURN") as ReturnsHistoryOutcome, note: r.note, corrected: r.corrections.length > 0 }, tz, canSeeMoney));
+    rows.push(parcelRow(r.order, counts, instead, { key: r.id, receiptId: r.id, at: r.createdAt, by: r.admin?.name ?? null, outcome: (r.outcome ?? "RETURN") as ReturnsHistoryOutcome, note: r.note, corrected: r.corrections.length > 0 }, tz, canSeeMoney));
   }
   for (const o of scannedOnly) {
     const counts = new Map(o.items.map((i) => [i.id, { ...zero(), good: i.restockedQuantity }]));
-    rows.push(parcelRow(o, counts, { key: `scan:${o.id}`, receiptId: null, at: o.receivedBackAt!, by: o.receivedBackBy?.name ?? null, outcome: "SCANNED", note: null, corrected: false }, tz, canSeeMoney));
+    rows.push(parcelRow(o, counts, new Map(), { key: `scan:${o.id}`, receiptId: null, at: o.receivedBackAt!, by: o.receivedBackBy?.name ?? null, outcome: "SCANNED", note: null, corrected: false }, tz, canSeeMoney));
   }
   rows.sort((a, b) => b.atMs - a.atMs);
   const truncated = rows.length > MAX_PARCELS;
@@ -175,6 +180,7 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
     },
     days,
     parcels,
+    waiting,
     insights: { items: topItems(parcels), customers: repeats.customers },
   };
 }
@@ -182,12 +188,13 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
 function parcelRow(
   o: OrderRow,
   counts: Map<string, ReturnPieces>,
+  instead: Map<string, string[]>,
   meta: { key: string; receiptId: string | null; at: Date; by: string | null; outcome: ReturnsHistoryOutcome; note: string | null; corrected: boolean },
   tz: string,
   canSeeMoney: boolean,
 ) {
   const items = o.items
-    .map((i) => ({ name: i.productNameSnapshot, size: i.sizeSnapshot, color: i.colorSnapshot, price: Number(i.priceSnapshot), ...(counts.get(i.id) ?? zero()) }))
+    .map((i) => ({ name: i.productNameSnapshot, size: i.sizeSnapshot, color: i.colorSnapshot, price: Number(i.priceSnapshot), cameInstead: instead.get(i.id) ?? [], ...(counts.get(i.id) ?? zero()) }))
     .filter((i) => pieceCount(i) > 0);
   const pieces = items.reduce((s, i) => addPieces(s, i), zero());
   return {
@@ -209,6 +216,35 @@ function parcelRow(
     note: meta.note,
     corrected: meta.corrected,
   };
+}
+
+/** WAITING_MAX parcels, oldest first: received on the scanner with pieces still out (the order is still "To inspect"), read
+ * from the latest receipt — what was missing and what came back instead. */
+const WAITING_MAX = 50;
+async function waitingOnCustomer(now: Date): Promise<ReturnsWaitingParcel[]> {
+  const orders = await prisma.order.findMany({
+    where: { deletedAt: null, ...parcelQueueWhere("inspectionPending", now), parcelReceipts: { some: { kind: "RECEIPT" } } },
+    orderBy: { receivedBackAt: "asc" },
+    take: WAITING_MAX,
+    select: {
+      ...ORDER_SELECT,
+      parcelReceipts: { where: { kind: "RECEIPT" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true, lines: true } },
+    },
+  });
+  return orders.flatMap((o) => {
+    const last = o.parcelReceipts[0];
+    if (!last) return [];
+    const byItem = new Map((last.lines as unknown as ReceiptLine[]).map((l) => [l.orderItemId, l]));
+    const items = o.items.flatMap((i) => {
+      const l = byItem.get(i.id);
+      const missing = l?.missing ?? 0;
+      const wrong = (l?.wrong ?? 0) + (l?.other ?? 0);
+      if (!missing && !wrong) return [];
+      return [{ name: i.productNameSnapshot, size: i.sizeSnapshot, color: i.colorSnapshot, missing, wrong, cameInstead: (l?.cameInstead ?? []).map((c) => `${c.quantity} × ${c.label}`) }];
+    });
+    if (!items.length) return [];
+    return [{ orderId: o.id, orderNumber: o.orderNumber, customerName: o.customerName, customerPhone: o.customerPhone, since: last.createdAt.toISOString(), items }];
+  });
 }
 
 /** Return charges recorded on these orders (settled, not reversed). */

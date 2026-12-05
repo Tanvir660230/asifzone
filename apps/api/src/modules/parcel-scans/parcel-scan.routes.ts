@@ -23,7 +23,7 @@ import { getTimezone } from "../../domain/config/commerce-settings";
 import { idempotencyKeyOf } from "../orders/order.controller";
 import * as scans from "./parcel-scan.service";
 import { latestCourierAutomation, runCourierAutomation } from "./courier-automation.service";
-import { linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
+import { findShopVariants, linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
 import { correctParcelReceipt, getParcelView, receiveParcel } from "./parcel-receive.service";
 import { bulkReceiveParcels } from "./parcel-bulk-receive.service";
 import { returnsHistory } from "./returns-history.service";
@@ -68,6 +68,13 @@ parcelScanRouter.post(
     const key = idempotencyKeyOf(req);
     if (!key && !req.body.dryRun) throw AppError.badRequest("Idempotency-Key header is required", { code: "IDEMPOTENCY_KEY_REQUIRED" });
     res.json(await bulkReceiveParcels(req.body, req.admin!, `bulk:${key ?? "preview"}`));
+  }),
+);
+/** What came back instead of an ordered item: a sticker scan or a search. */
+parcelScanRouter.get(
+  "/variants", requirePermission("returns.manage"), validate(z.object({ q: z.string().trim().max(500) }), "query"),
+  asyncHandler(async (req, res) => {
+    res.json({ variants: await findShopVariants(String(req.query.q)) });
   }),
 );
 /** What came back, by store day: receipts (corrections applied) and parcels only scanned back. Read-only. */

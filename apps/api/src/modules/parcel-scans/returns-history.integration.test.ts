@@ -39,13 +39,13 @@ async function shipped(quantity: number, opts: { price?: number; phone?: string 
   return prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { items: { orderBy: { id: "asc" } } } });
 }
 
-async function receiveAll(orderId: string, counts: { good?: number; damaged?: number; missing?: number }) {
+async function receiveAll(orderId: string, counts: { good?: number; damaged?: number; missing?: number; wrong?: number }) {
   const card = await getParcelView(orderId, viewer());
   const input: ReceiveParcelInput = {
     orderId,
     version: card.version,
     outcome: "FULL_RETURN",
-    lines: card.lines.map((l) => ({ orderItemId: l.orderItemId, kept: 0, good: counts.good ?? 0, damaged: counts.damaged ?? 0, missing: counts.missing ?? 0, wrong: 0, other: 0 })),
+    lines: card.lines.map((l) => ({ orderItemId: l.orderItemId, kept: 0, good: counts.good ?? 0, damaged: counts.damaged ?? 0, missing: counts.missing ?? 0, wrong: counts.wrong ?? 0, other: 0 })),
   } as ReceiveParcelInput;
   return receiveParcel(input, viewer(), key());
 }
@@ -101,6 +101,17 @@ describe("returns history", () => {
     expect(h.parcels.find((p) => p.orderId === second.id)!.earlierReturns).toBe(1);
     expect(h.parcels.find((p) => p.orderId === first.id)!.earlierReturns).toBe(0);
     expect(h.insights.customers).toEqual([expect.objectContaining({ phone, parcels: 2 })]);
+  });
+
+  it("a parcel received with pieces still out waits on the customer until it is settled", async () => {
+    const o = await shipped(2);
+    await receiveAll(o.id, { good: 1, wrong: 1 });
+    const h = await returnsHistory({ from: today, to: today }, viewer());
+    expect(h.waiting.find((w) => w.orderId === o.id)).toMatchObject({ orderNumber: o.orderNumber, items: [expect.objectContaining({ wrong: 1, missing: 0 })] });
+
+    // The piece comes back later: received again, nothing is waiting.
+    await receiveAll(o.id, { good: 1 });
+    expect((await returnsHistory({ from: today, to: today }, viewer())).waiting.map((w) => w.orderId)).not.toContain(o.id);
   });
 
   it("hides money from a viewer without payments.read, and refuses a range that is backwards or too long", async () => {

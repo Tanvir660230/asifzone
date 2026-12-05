@@ -14,6 +14,7 @@ import {
   type ReturnsHistoryDay,
   type ReturnsHistoryOutcome,
   type ReturnsHistoryParcel,
+  type ReturnsWaitingParcel,
 } from "@clothing-brand/shared";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -174,6 +175,7 @@ export function ReturnsHistory() {
             <>
               {data.days.length > 1 && <DayStrip days={data.days} selected={day} onSelect={(d) => setDay((cur) => (cur === d ? null : d))} />}
               <Figures history={data} day={selectedDay} />
+              {!day && data.waiting.length > 0 && <WaitingOnCustomer waiting={data.waiting} />}
               {!day && <Insights history={data} />}
             </>
           )}
@@ -272,6 +274,63 @@ function Figure({ label, value, sub }: { label: string; value: string; sub?: str
       <p className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight text-fg">{value}</p>
       {sub && <p className="truncate text-xs text-fg-subtle">{sub}</p>}
     </div>
+  );
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Parcels received with pieces still out: a different item came back, or something was missing. Our piece is with the
+ * customer (or lost on the way) — call them, and receive it on Returns in when it comes back. Oldest first.
+ */
+function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? waiting : waiting.slice(0, 3);
+  const now = Date.now();
+  return (
+    <section className="rounded-2xl border border-warning-200 bg-surface p-4" aria-labelledby="returns-waiting" data-testid="returns-waiting">
+      <h2 id="returns-waiting" className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+        <AlertTriangle size={15} className="text-warning-700" aria-hidden="true" />
+        Our pieces still out · {waiting.length}
+      </h2>
+      <p className="mt-0.5 text-xs text-fg-muted">A different item came back, or something was missing. Call the customer; receive it on Returns in when it comes back.</p>
+      <ul className="mt-2 divide-y divide-line-subtle">
+        {shown.map((w) => {
+          const days = Math.floor((now - new Date(w.since).getTime()) / DAY_MS);
+          return (
+            <li key={w.orderId} className="py-2.5">
+              <div className="flex items-center gap-2">
+                <Link href={`/admin/orders/${w.orderId}`} className="min-w-0 truncate font-mono text-sm font-medium text-fg underline-offset-2 hover:underline">
+                  {w.orderNumber}
+                </Link>
+                <span className={cn("shrink-0 text-xs tabular-nums", days >= 3 ? "font-medium text-warning-800" : "text-fg-muted")}>{days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`}</span>
+                <span className="ml-auto flex shrink-0 items-center">
+                  <ContactButtons phone={w.customerPhone} name={w.customerName} orderId={w.orderId} />
+                </span>
+              </div>
+              <p className="truncate text-sm text-fg-muted">{w.customerName}</p>
+              <ul className="mt-1 space-y-0.5">
+                {w.items.map((i, n) => (
+                  <li key={n} className="text-xs text-fg-muted">
+                    <span className="text-fg">
+                      {i.name}
+                      {(i.size || i.color) && ` · ${[i.size, i.color].filter(Boolean).join(" · ")}`}
+                    </span>
+                    {i.wrong > 0 && ` — ${i.wrong} with the customer${i.cameInstead.length ? `, ${i.cameInstead.join(", ")} came instead` : ", something else came back"}`}
+                    {i.missing > 0 && ` — ${i.missing} missing`}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+      {waiting.length > 3 && (
+        <button type="button" onClick={() => setAll((a) => !a)} className="mt-1 min-h-[40px] text-sm font-medium text-fg-muted hover:text-fg" aria-expanded={all}>
+          {all ? "Show fewer" : `Show all ${waiting.length}`}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -403,6 +462,7 @@ function ParcelRow({ parcel: p }: { parcel: ReturnsHistoryParcel }) {
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     <PieceChips pieces={i} />
                   </div>
+                  {i.cameInstead.length > 0 && <p className="mt-1 text-xs text-fg-muted">Came back instead: {i.cameInstead.join(", ")}</p>}
                 </li>
               ))}
             </ul>

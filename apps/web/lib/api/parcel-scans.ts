@@ -12,6 +12,7 @@ import type {
   ReceiveParcelInput,
   ReturnsHistory,
   ReturnsHistoryQuery,
+  ShopVariantMatch,
 } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import { idempotencyKeyFor } from "../idempotency";
@@ -60,6 +61,11 @@ export function correctReceipt(receiptId: string, input: CorrectParcelReceiptInp
 export function returnsHistory(query: ReturnsHistoryQuery) {
   const params = new URLSearchParams({ from: query.from, to: query.to, ...(query.q ? { q: query.q } : {}) });
   return apiFetch<ReturnsHistory>(`/api/parcel-scans/returns-history?${params}`);
+}
+
+/** What came back instead of an ordered item: a sticker code names one; anything else searches SKUs and names. */
+export function findShopVariants(q: string) {
+  return apiFetch<{ variants: ShopVariantMatch[] }>(`/api/parcel-scans/variants?${new URLSearchParams({ q })}`);
 }
 
 /** Tie a code the scanner doesn't know to an order, so its next scan opens it. */

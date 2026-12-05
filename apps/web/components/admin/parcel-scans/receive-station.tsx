@@ -27,6 +27,7 @@ import { Alert } from "@/components/ui/alert";
 import { formatCount, formatPrice, formatStoreDate, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, orderKeys } from "@/components/admin/orders/order-domain";
+import { CameInsteadPicker, type CameInstead } from "./came-instead-picker";
 import { CameraScanner } from "./camera-scanner";
 import { ParcelHeader, ParcelHistory } from "./parcel-card";
 import { ScannerBar } from "./scanner-bar";
@@ -41,8 +42,9 @@ import { useWedgeScanner } from "./use-wedge-scanner";
  * server says so. A scan only opens a parcel: no return record is ever created by scanning.
  */
 
-type Counts = { kept: number; good: number; damaged: number; missing: number; wrong: number; other: number; note: string };
-const EMPTY: Counts = { kept: 0, good: 0, damaged: 0, missing: 0, wrong: 0, other: 0, note: "" };
+/** One line's entries. `instead`: the shop items named as what came back for the `wrong` units. */
+type Counts = { kept: number; good: number; damaged: number; missing: number; wrong: number; other: number; note: string; instead: CameInstead[] };
+const EMPTY: Counts = { kept: 0, good: 0, damaged: 0, missing: 0, wrong: 0, other: 0, note: "", instead: [] };
 const FINDINGS = [
   { key: "good", label: "Good", hint: "Back on the shelf" },
   { key: "damaged", label: "Damaged", hint: "Written off" },
@@ -237,7 +239,18 @@ export function ReceiveStation() {
       ...(parcel.receive.mode === "DECIDE_OUTCOME" && form.outcome ? { outcome: form.outcome } : {}),
       lines: parcel.lines.map((l) => {
         const c = form.lines[l.orderItemId] ?? EMPTY;
-        return { orderItemId: l.orderItemId, kept: c.kept, good: c.good, damaged: c.damaged, missing: c.missing, wrong: c.wrong, other: c.other, note: c.note.trim() || null };
+        const cameInstead = c.wrong > 0 ? c.instead.map(({ variantId, quantity, damaged }) => ({ variantId, quantity, damaged })) : [];
+        return {
+          orderItemId: l.orderItemId,
+          kept: c.kept,
+          good: c.good,
+          damaged: c.damaged,
+          missing: c.missing,
+          wrong: c.wrong,
+          other: c.other,
+          ...(cameInstead.length ? { cameInstead } : {}),
+          note: c.note.trim() || null,
+        };
       }),
       ...(plan.money ? { money: plan.money } : {}),
       ...(plan.notDelivered ? { notDelivered: plan.notDelivered } : {}),
@@ -653,8 +666,16 @@ export function ReceiveStation() {
                               Report issue (damaged / missing / wrong)
                             </button>
                           )}
+                          {c.wrong > 0 && <CameInsteadPicker wrong={c.wrong} itemName={l.name} value={c.instead} onChange={(instead) => setLine(l.orderItemId, { instead })} />}
                           {(c.wrong > 0 || c.other > 0) && (
-                            <Input className="mt-2" placeholder={c.wrong ? "What came back instead?" : "What did you find?"} value={c.note} maxLength={300} onChange={(e) => setLine(l.orderItemId, { note: e.target.value })} aria-label={`Note for ${l.name}`} />
+                            <Input
+                              className="mt-2"
+                              placeholder={c.wrong ? "Not ours? Describe what came back (optional)" : "What did you find?"}
+                              value={c.note}
+                              maxLength={300}
+                              onChange={(e) => setLine(l.orderItemId, { note: e.target.value })}
+                              aria-label={`Note for ${l.name}`}
+                            />
                           )}
                           {over && <p className="mt-1 text-xs text-danger-700">Only {cap} can come back — you entered {used}.</p>}
                         </>
@@ -756,6 +777,7 @@ function validate(parcel: ParcelView, form: FormState) {
     const c = form.lines[l.orderItemId] ?? EMPTY;
     const used = c.good + c.damaged + c.missing + c.wrong + c.other;
     if (used > capOf(l, c, parcel)) return fail(`${l.name}: more than can come back.`);
+    if (c.instead.reduce((n, x) => n + x.quantity, 0) > c.wrong) return fail(`${l.name}: more items are named than came back wrong.`);
     accounted += used;
     kept += c.kept;
   }

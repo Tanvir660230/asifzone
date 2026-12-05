@@ -289,22 +289,39 @@ export const PARCEL_MONEY_REASON_LABELS: Record<ParcelMoneyReason, string> = {
 const units = z.number().int().min(0).max(10_000);
 const amount = z.number().min(0).max(10_000_000);
 
-export const receiveParcelLineSchema = z.object({
-  orderItemId: z.string().min(1),
-  /** DECIDE_OUTCOME / RECONCILE: units the customer kept (they stay sold). */
-  kept: units.default(0),
-  /** Back in hand and sellable — the only units that become sellable stock. */
-  good: units.default(0),
-  /** Back in hand but unsellable — taken in and written off at the line's cost. */
-  damaged: units.default(0),
-  /** Not in the parcel — stays waiting (a courier claim); written off as lost later, by hand, if ever (owner D1). */
-  missing: units.default(0),
-  /** Something else came back in its place — the ordered unit stays waiting; the note says what came (owner D2). */
-  wrong: units.default(0),
-  /** Any other finding — stays waiting, with the note. */
-  other: units.default(0),
-  note: z.string().trim().max(300).nullish(),
+/** One of our items that came back in place of an ordered unit (owner D2), identified on the scanner by its sticker or a
+ * search. Sellable: it comes into stock (with no value of its own — held for the books like a count gain). Damaged: only
+ * recorded. The ordered unit it replaced stays waiting: it is with the customer. */
+export const cameInsteadSchema = z.object({
+  variantId: z.string().min(1),
+  quantity: z.number().int().min(1).max(10_000),
+  damaged: z.boolean().default(false),
 });
+export type CameInsteadInput = z.infer<typeof cameInsteadSchema>;
+
+export const receiveParcelLineSchema = z
+  .object({
+    orderItemId: z.string().min(1),
+    /** DECIDE_OUTCOME / RECONCILE: units the customer kept (they stay sold). */
+    kept: units.default(0),
+    /** Back in hand and sellable — the only units that become sellable stock. */
+    good: units.default(0),
+    /** Back in hand but unsellable — taken in and written off at the line's cost. */
+    damaged: units.default(0),
+    /** Not in the parcel — stays waiting (a courier claim); written off as lost later, by hand, if ever (owner D1). */
+    missing: units.default(0),
+    /** Something else came back in its place — the ordered unit stays waiting; the note says what came (owner D2). */
+    wrong: units.default(0),
+    /** Any other finding — stays waiting, with the note. */
+    other: units.default(0),
+    /** What came back instead of the `wrong` units, when it is one of ours. */
+    cameInstead: z.array(cameInsteadSchema).max(10).optional(),
+    note: z.string().trim().max(300).nullish(),
+  })
+  .refine((l) => (l.cameInstead ?? []).reduce((s, c) => s + c.quantity, 0) <= l.wrong, {
+    message: "More items are identified than came back wrong",
+    path: ["cameInstead"],
+  });
 export type ReceiveParcelLineInput = z.infer<typeof receiveParcelLineSchema>;
 
 export const receiveParcelSchema = z
@@ -472,6 +489,15 @@ export function lookupScanCode(index: ScanIndex, raw: string): ScanManifestParce
 export const PARCEL_QUEUES = ["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue"] as const;
 export type ParcelQueue = (typeof PARCEL_QUEUES)[number];
 
+/** A shop item found by its sticker code or a search (GET /api/parcel-scans/variants) — what came back instead. */
+export interface ShopVariantMatch {
+  variantId: string;
+  sku: string;
+  name: string;
+  size: string;
+  color: string;
+}
+
 // ─── Returns history (GET /api/parcel-scans/returns-history) ───
 
 /** The longest range one history request covers: a quarter. */
@@ -507,7 +533,8 @@ export interface ReturnsHistoryParcel {
   day: string;
   by: string | null;
   outcome: ReturnsHistoryOutcome;
-  items: Array<ReturnPieces & { name: string; size: string | null; color: string | null }>;
+  /** Per item, with what came back instead of its wrong pieces ("1 × Haven Jacket · XL · Black (HJ-XL)"). */
+  items: Array<ReturnPieces & { name: string; size: string | null; color: string | null; cameInstead: string[] }>;
   pieces: ReturnPieces;
   /** What the pieces back are worth at the order's prices — payments.read only. */
   value: number | null;
@@ -526,6 +553,18 @@ export interface ReturnsHistoryDay {
   pieces: ReturnPieces;
   value: number | null;
   returnCharge: number | null;
+}
+
+/** A parcel received with pieces still out — a different item came back, or something was missing — so our piece is
+ * with the customer (or lost on the way) until it is settled. Oldest first. */
+export interface ReturnsWaitingParcel {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  /** When the parcel was received with pieces short. */
+  since: string;
+  items: Array<{ name: string; size: string | null; color: string | null; missing: number; wrong: number; cameInstead: string[] }>;
 }
 
 export interface ReturnsHistory {
@@ -548,6 +587,8 @@ export interface ReturnsHistory {
   days: ReturnsHistoryDay[];
   /** Newest first. */
   parcels: ReturnsHistoryParcel[];
+  /** Whatever the range: received parcels whose pieces are still out — follow up with the customer. */
+  waiting: ReturnsWaitingParcel[];
   insights: {
     /** What comes back most in the range (good + damaged + missing + wrong pieces). */
     items: Array<{ name: string; size: string | null; color: string | null; pieces: number }>;
