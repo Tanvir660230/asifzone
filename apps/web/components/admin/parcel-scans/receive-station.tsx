@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronUp, CloudOff, History, Link2, Minus, PackageOpen, Plus, ScanLine, XCircle, Zap } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronUp, CloudOff, History, Link2, Minus, PackageOpen, Plus, ScanLine, X, XCircle, Zap } from "lucide-react";
 import {
   PARCEL_MONEY_REASONS,
   PARCEL_MONEY_REASON_LABELS,
@@ -671,7 +671,7 @@ export function ReceiveStation() {
             <>
               <Textarea placeholder="Note for the timeline (optional)" value={form.note} maxLength={500} rows={2} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} aria-label="Receipt note" />
               {plan.problem && <p className="text-sm text-warning-800" data-testid="receive-problem">{plan.problem}</p>}
-              <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-line bg-surface/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+              <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-line bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-wrap sm:border-0 sm:bg-transparent sm:p-0">
                 <Button className="min-h-[48px] flex-1 gap-1.5 sm:hidden" disabled={!plan.ok || saving || !online} loading={saving} onClick={() => void confirm({ scanNext: true })} data-testid="confirm-and-scan-next">
                   <Camera size={16} aria-hidden="true" />
                   Confirm &amp; next
@@ -683,8 +683,10 @@ export function ReceiveStation() {
                 <Button className="hidden min-h-[48px] sm:inline-flex" disabled={!plan.ok || saving || !online} loading={saving} onClick={() => void confirm()} data-testid="confirm-receipt">
                   Physically received — confirm (Ctrl+Enter)
                 </Button>
-                <Button className="min-h-[48px] shrink-0" variant="outline" onClick={() => { setView({ kind: "idle" }); setHeld(null); }}>
-                  Cancel
+                {/* Phones: one row — Cancel shrinks to its icon. */}
+                <Button className="min-h-[48px] shrink-0 px-3 sm:px-4" variant="outline" aria-label="Cancel" onClick={() => { setView({ kind: "idle" }); setHeld(null); }}>
+                  <X size={18} aria-hidden="true" className="sm:hidden" />
+                  <span className="hidden sm:inline">Cancel</span>
                 </Button>
               </div>
             </>
@@ -873,7 +875,7 @@ function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelView; form
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
         <label className="block">
           <span className="text-xs font-medium text-fg">Rider collected</span>
           <Input
