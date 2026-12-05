@@ -312,11 +312,12 @@ describe("other states", () => {
     await changeOrderStatus(early.id, { status: "CANCELLED", note: "Customer changed their mind" }, owner);
     expect((await view(early.id)).receive.mode).toBe("NOTHING");
 
+    // Delivered on cash on delivery, yet in hand: it is offered as "not delivered", and never received without saying so.
     const d = await shipped(1);
     await changeOrderStatus(d.id, { status: "DELIVERED", note: null }, owner);
     const card = await view(d.id);
-    expect(card).toMatchObject({ state: "DELIVERED", receive: { mode: "NOTHING" } });
-    await expect(receive(d.id, { lines: [line(d.items[0]!.id, { good: 1 })] })).rejects.toMatchObject({ statusCode: 409 });
+    expect(card).toMatchObject({ state: "DELIVERED", receive: { mode: "NOT_DELIVERED" } });
+    await expect(receive(d.id, { lines: [line(d.items[0]!.id, { good: 1 })] })).rejects.toMatchObject({ statusCode: 400, details: { code: "NOT_DELIVERED_REQUIRED" } });
   });
 
   it("each line carries its unit price, so the screen can tell an item's price from a delivery charge", async () => {
@@ -330,6 +331,78 @@ describe("other states", () => {
     await prisma.order.update({ where: { id: o.id }, data: { courierCollectedAmount: 120, courierCollectedAt: new Date() } });
     expect(await settleCourierCollected(o.id)).toBe("SETTLED");
     expect((await getOrderPaymentSummary(o.id)).returnCharge).toBe(120);
+  });
+});
+
+describe("marked delivered, but the parcel came back", () => {
+  /** Delivered the way Steadfast's update delivers it — no person, so the COD is the system's own booking. */
+  async function deliveredByCourier(opts: { codNow?: number } = {}) {
+    const o = await shipped(1, { price: 1000 });
+    await changeOrderStatus(o.id, { status: "DELIVERED", note: null });
+    if (opts.codNow !== undefined) await prisma.order.update({ where: { id: o.id }, data: { courierCodNow: opts.codNow } });
+    return o;
+  }
+
+  it("the rider cut the COD to 0 and marked it delivered: the owner marks it not delivered — sale reversed, goods back in stock", async () => {
+    const o = await deliveredByCourier({ codNow: 0 });
+    expect((await getOrderPaymentSummary(o.id)).paid).toBeGreaterThan(0);
+    const stockBefore = await stockOf(o.variantIds[0]!);
+    expect((await view(o.id)).receive).toMatchObject({ mode: "NOT_DELIVERED", notDelivered: { collected: 0, canConfirm: true } });
+
+    const res = await receive(o.id, { notDelivered: { collected: 0, note: "Rider marked delivered, COD 0" }, lines: [line(o.items[0]!.id, { good: 1 })] });
+
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: o.id } });
+    expect(after).toMatchObject({ status: "RETURNED", doorDecision: "REFUSED" });
+    const money = await getOrderPaymentSummary(o.id);
+    expect(money).toMatchObject({ paid: 0, returnCharge: 0, refundDue: 0 });
+    expect(await stockOf(o.variantIds[0]!)).toBe(stockBefore + 1);
+    expect(res.receipt).toMatchObject({ outcome: "NOT_DELIVERED", statusBefore: "DELIVERED", statusAfter: "RETURNED", actualCollected: 0 });
+    expect((await view(o.id)).receive.mode).toBe("NOTHING");
+    await assertInventoryInvariants(o.variantIds[0]!);
+  });
+
+  it("what the rider did collect (the delivery charge) is kept as the return charge; a damaged piece is written off", async () => {
+    const o = await deliveredByCourier({ codNow: 120 });
+    expect((await view(o.id)).receive.notDelivered).toMatchObject({ collected: 120 });
+    const stockBefore = await stockOf(o.variantIds[0]!);
+    await receive(o.id, { notDelivered: { collected: 120, note: "Refused, paid the delivery charge" }, lines: [line(o.items[0]!.id, { damaged: 1 })] });
+    expect(await getOrderPaymentSummary(o.id)).toMatchObject({ paid: 0, returnCharge: 120, refundDue: 0 });
+    expect(await stockOf(o.variantIds[0]!)).toBe(stockBefore);
+    await assertInventoryInvariants(o.variantIds[0]!);
+  });
+
+  it("only the owner or a manager may reverse the sale; staff can't, and nothing changes", async () => {
+    const o = await deliveredByCourier({ codNow: 0 });
+    const staff = { adminId: owner, permissions: permissionsForRole("STAFF") };
+    expect(permissionsForRole("MANAGER")).toContain("returns.reverse_sale");
+    expect((await getParcelView(o.id, staff)).receive.notDelivered).toMatchObject({ canConfirm: false });
+    await expect(receive(o.id, { notDelivered: { collected: 0, note: "staff try" }, lines: [line(o.items[0]!.id, { good: 1 })] }, key(), staff)).rejects.toMatchObject({
+      statusCode: 403,
+      details: { code: "MONEY_PERMISSION" },
+    });
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("DELIVERED");
+  });
+
+  it("courier cash a person recorded is never replaced here: refused with the way out, nothing half-done", async () => {
+    const o = await shipped(1, { price: 1000 });
+    await changeOrderStatus(o.id, { status: "DELIVERED", note: null }, owner); // a person marked it delivered
+    const stockBefore = await stockOf(o.variantIds[0]!);
+    await expect(receive(o.id, { notDelivered: { collected: 0, note: "came back" }, lines: [line(o.items[0]!.id, { good: 1 })] })).rejects.toMatchObject({
+      statusCode: 409,
+      details: { code: "MONEY_RECORDED_BY_PERSON" },
+    });
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: o.id } });
+    expect(after.status).toBe("DELIVERED");
+    expect(after.doorDecision).toBeNull();
+    expect(await stockOf(o.variantIds[0]!)).toBe(stockBefore);
+  });
+
+  it("'not delivered' is refused on a parcel that isn't marked delivered", async () => {
+    const o = await shipped(1);
+    await expect(receive(o.id, { outcome: "FULL_RETURN", notDelivered: { collected: 0, note: "wrong mode" }, lines: [line(o.items[0]!.id, { good: 1 })] })).rejects.toMatchObject({
+      statusCode: 400,
+      details: { code: "NOT_MARKED_DELIVERED" },
+    });
   });
 });
 

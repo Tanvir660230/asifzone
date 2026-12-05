@@ -22,6 +22,7 @@ import { captureError } from "../../lib/observability/error-capture";
 import type { AdminIdentity } from "../../domain/auth/authorization";
 import { getCurrency, getTimezone } from "../../domain/config/commerce-settings";
 import { courierPaidOutFor, orderMoneyInTx, recordManualPaymentInTx, settleCourierCollected } from "../../domain/payments/payment-ledger.service";
+import { refuseDeliveredParcelInTx } from "../../domain/payments/door-collection.service";
 import { syncOrderShipments, syncOrderShipmentsSafely } from "../../domain/shipments/shipment-sync";
 import { updateShipmentCostsInTx } from "../../domain/shipments/shipment.service";
 import {
@@ -82,6 +83,7 @@ const ORDER_VIEW = {
   courierStatus: true,
   courierBookedAt: true,
   courierCollectedAmount: true,
+  courierCodNow: true,
   partialDeliveryReconciledAt: true,
   handedOverAt: true,
   handedOverBy: { select: { name: true } },
@@ -99,7 +101,7 @@ const CUSTOMER_RETURN_STATUSES: OrderStatus[] = ["DELIVERED", "PARTIALLY_DELIVER
 const PRE_SHIP: OrderStatus[] = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"];
 
 /** What receiving does for this order now, and how many units of each line may still come back. */
-function receivePlan(o: Pick<ViewOrder, "status" | "deletedAt" | "courierConsignmentId" | "partialDeliveryReconciledAt" | "receivedBackAt" | "items">): {
+function receivePlan(o: Pick<ViewOrder, "status" | "deletedAt" | "paymentMethod" | "courierConsignmentId" | "partialDeliveryReconciledAt" | "receivedBackAt" | "items">): {
   mode: ParcelReceiveMode;
   awaiting: Map<string, number>;
   message: string;
@@ -123,8 +125,18 @@ function receivePlan(o: Pick<ViewOrder, "status" | "deletedAt" | "courierConsign
   if (o.status === "CANCELLED" && !o.receivedBackAt) {
     return { mode: "NOTHING", awaiting, message: "Cancelled before it was marked shipped — its stock went back then, so this parcel adds nothing. Shelve it; nothing to record" };
   }
+  // Marked delivered, yet the parcel is in hand: on cash on delivery that is a parcel the customer never took (refused, or
+  // the rider cut the COD and marked it delivered) — confirmed here. A prepaid one was paid for: its return is recorded
+  // on the order, with its refund.
+  if (o.status === "DELIVERED" && o.paymentMethod === "COD" && o.courierConsignmentId) {
+    return {
+      mode: "NOT_DELIVERED",
+      awaiting: all((i) => i.quantity - i.restockedQuantity),
+      message: "The courier marked this parcel delivered, but it is here — if the customer never took it, mark it not delivered",
+    };
+  }
   if (o.status === "DELIVERED" || (o.status === "REFUNDED" && o.items.every((i) => i.returnedQuantity === 0))) {
-    return { mode: "NOTHING", awaiting, message: "Delivered and no return is recorded — record the customer's return on the order first" };
+    return { mode: "NOTHING", awaiting, message: "Delivered and paid — record the customer's return on the order first" };
   }
   return { mode: "NOTHING", awaiting, message: "Everything that was coming back has already been received" };
 }
@@ -181,6 +193,13 @@ async function expectedCodOf(db: Tx | typeof prisma, order: Pick<ViewOrder, "id"
   if (order.paymentMethod !== "COD") return 0;
   const prepaid = await db.payment.aggregate({ where: { orderId: order.id, status: "SUCCEEDED", purpose: "ORDER", provider: { not: "COD" } }, _sum: { amount: true } });
   return Math.max(0, Number(order.total) - Number(prepaid._sum.amount ?? 0));
+}
+
+/** What Steadfast says the rider collected on a parcel marked delivered: its changed COD when below the booked one (the
+ * cut that hides a return), else nothing — a parcel back in hand brought no money. */
+async function riderCollected(o: Pick<ViewOrder, "id" | "paymentMethod" | "total" | "courierCodNow">): Promise<number> {
+  const now = toNum(o.courierCodNow);
+  return now !== null && now < (await expectedCodOf(prisma, o)) ? now : 0;
 }
 
 /** The scanner's parcel card (GET /api/parcel-scans/parcels/:orderId). Money only for payments.read. */
@@ -263,7 +282,12 @@ export async function getParcelView(orderId: string, viewer: Viewer): Promise<Pa
     receivedBack: o.receivedBackAt ? { at: o.receivedBackAt.toISOString(), by: o.receivedBackBy?.name ?? null } : null,
     inspectedAt: o.returnInspectedAt?.toISOString() ?? null,
     lines,
-    receive: { mode: plan.mode, awaitingUnits: [...plan.awaiting.values()].reduce((s, n) => s + n, 0), message: plan.message },
+    receive: {
+      mode: plan.mode,
+      awaitingUnits: [...plan.awaiting.values()].reduce((s, n) => s + n, 0),
+      message: plan.message,
+      ...(plan.mode === "NOT_DELIVERED" ? { notDelivered: { collected: await riderCollected(o), canConfirm: viewer.permissions.includes("returns.reverse_sale") } } : {}),
+    },
     money: canSeeMoney
       ? {
           expectedCod: await expectedCodOf(prisma, o),
@@ -296,6 +320,12 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
   if (money?.courierCharge !== undefined && money?.courierCharge !== null && !viewer.permissions.includes("courier_costs.record")) {
     throw new AppError(403, "Entering the courier charge needs the Courier costs permission", { code: "CHARGE_PERMISSION" });
   }
+  if (input.notDelivered && !viewer.permissions.includes("returns.reverse_sale")) {
+    throw new AppError(403, "Marking a delivered parcel not delivered reverses the sale — only an owner or a manager can do it", { code: "MONEY_PERMISSION" });
+  }
+  if (input.notDelivered && money) {
+    throw AppError.badRequest("What the rider collected is entered once, under Not delivered", { code: "MONEY_TWICE" });
+  }
 
   const head = await prisma.order.findUnique({ where: { id: input.orderId }, select: { shippingDistrict: true, shippingDivision: true } });
   if (!head) throw AppError.notFound("Order not found");
@@ -306,7 +336,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
     outcome = await prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${input.orderId} FOR UPDATE`;
-        const o = await tx.order.findUniqueOrThrow({ where: { id: input.orderId }, select: ORDER_VIEW });
+        let o = await tx.order.findUniqueOrThrow({ where: { id: input.orderId }, select: ORDER_VIEW });
         const [receiptCount, moneyRows] = await Promise.all([
           tx.parcelReceipt.count({ where: { orderId: o.id } }),
           tx.payment.findMany({ where: COURIER_MONEY_WHERE(o.id), select: { id: true, amount: true } }),
@@ -321,8 +351,21 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
             { code: "PARCEL_CHANGED" },
           );
         }
-        const plan = receivePlan(o);
+        let plan = receivePlan(o);
         if (plan.mode === "NOTHING") throw new AppError(409, plan.message, { code: "NOTHING_TO_RECEIVE" });
+        const statusBefore = o.status;
+        const transitions: OrderTransitionOutcome[] = [];
+
+        // ─── 0. Marked delivered but here: the sale is reversed first, then it is received like any return ───
+        const notDelivered = plan.mode === "NOT_DELIVERED";
+        if (notDelivered) {
+          if (!input.notDelivered) throw AppError.badRequest("Confirm that the customer never took this parcel", { code: "NOT_DELIVERED_REQUIRED" });
+          transitions.push(await refuseDeliveredParcelInTx(tx, o.id, input.notDelivered, viewer.adminId, currency));
+          o = await tx.order.findUniqueOrThrow({ where: { id: input.orderId }, select: ORDER_VIEW });
+          plan = receivePlan(o);
+        } else if (input.notDelivered) {
+          throw AppError.badRequest("Only a parcel marked delivered can be marked not delivered", { code: "NOT_MARKED_DELIVERED" });
+        }
 
         // ─── Validate the lines against what may still come back ───
         const byId = new Map(o.items.map((i) => [i.id, i]));
@@ -356,8 +399,6 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         if (accounted === 0) throw AppError.badRequest("Say what came back — good, damaged, missing, wrong or other", { code: "NOTHING_ENTERED" });
 
         // ─── 1–2. The outcome ───
-        const transitions: OrderTransitionOutcome[] = [];
-        const statusBefore = o.status;
         if (plan.mode === "DECIDE_OUTCOME") {
           if (fullReturn) {
             transitions.push(
@@ -457,7 +498,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
             kind: "RECEIPT",
             code: input.code?.trim() || null,
             idempotencyKey,
-            outcome: plan.mode === "DECIDE_OUTCOME" ? (fullReturn ? "FULL_RETURN" : "PARTIAL") : plan.mode === "RECONCILE" ? "PARTIAL" : "RETURN",
+            outcome: notDelivered ? "NOT_DELIVERED" : plan.mode === "DECIDE_OUTCOME" ? (fullReturn ? "FULL_RETURN" : "PARTIAL") : plan.mode === "RECONCILE" ? "PARTIAL" : "RETURN",
             statusBefore,
             statusAfter: after.status,
             lines: lines.map((l) => ({
@@ -472,14 +513,14 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
               damagedMovementIds: damagedMovements.get(l.item.id) ?? [],
             })) as unknown as Prisma.InputJsonValue,
             expectedCod: money || expectedCod ? expectedCod : null,
-            actualCollected: money ? money.actualCollected : null,
+            actualCollected: money ? money.actualCollected : (input.notDelivered?.collected ?? null),
             courierCharge: money?.courierCharge ?? null,
             reason: money?.reason ?? null,
-            note: input.note?.trim() || null,
+            note: [input.notDelivered ? `Not delivered: ${input.notDelivered.note.trim()}` : null, input.note?.trim() || null].filter(Boolean).join(" — ") || null,
             paymentIds,
           },
         });
-        return { receiptId: receipt.id, transitions, replenished: inspected.replenished, moved: inspected.moved, recordedMoney };
+        return { receiptId: receipt.id, transitions, replenished: inspected.replenished, moved: inspected.moved, recordedMoney: recordedMoney || notDelivered };
       },
       { timeout: 30_000 },
     );

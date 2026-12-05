@@ -85,12 +85,7 @@ export function ReceiveStation() {
   const [online, setOnline] = useState(true);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [held, setHeld] = useState<string | null>(null);
-  const [form, setForm] = useState<{ outcome: "FULL_RETURN" | "PARTIAL" | null; lines: Record<string, Counts>; money: { actual: string; charge: string; reason: ParcelMoneyReason | ""; note: string }; note: string }>({
-    outcome: null,
-    lines: {},
-    money: { actual: "", charge: "", reason: "", note: "" },
-    note: "",
-  });
+  const [form, setForm] = useState<FormState>(() => emptyForm(null));
   const [saving, setSaving] = useState(false);
   const [correcting, setCorrecting] = useState<string | null>(null);
   const [expandedIssues, setExpandedIssues] = useState<Record<string, boolean>>({});
@@ -129,8 +124,7 @@ export function ReceiveStation() {
 
   const openParcel = useCallback(async (orderId: string, scanned: string | null, matchedBy: ParcelResolveResult["matchedBy"]) => {
     const parcel = await scansApi.getParcel(orderId);
-    // Money that pays for an item: start on "kept some", so the person says which one instead of receiving it all back.
-    setForm({ outcome: keptLikely(parcel) !== null ? "PARTIAL" : null, lines: Object.fromEntries(parcel.lines.map((l) => [l.orderItemId, { ...EMPTY }])), money: { actual: "", charge: "", reason: "", note: "" }, note: "" });
+    setForm(emptyForm(parcel));
     setExpandedIssues({});
     setView({ kind: "parcel", parcel, code: scanned, matchedBy });
     return parcel;
@@ -188,6 +182,7 @@ export function ReceiveStation() {
         if (result.kind === "ORDER" && result.orderId) {
           const parcel = await openParcel(result.orderId, value, result.matchedBy);
           if (parcel.receive.mode === "NOTHING") say("duplicate", `${parcel.orderNumber}: ${parcel.receive.message}`, "Already received");
+          else if (parcel.receive.mode === "NOT_DELIVERED") say("invalid", `${parcel.orderNumber}: marked delivered, but it's here — check it`, "Marked delivered. Check it");
           else if ((parcel.reportedIssues ?? []).length > 0) say("scan", `${parcel.orderNumber}: customer reported ${parcel.reportedIssues.map((i) => i.kindLabel.toLowerCase()).join(", ")}`, "Warning, customer reported a problem. Check the item");
           else if (keptLikely(parcel) !== null) say("scan", `${parcel.orderNumber} · ${parcel.customerName}`, "Warning, customer likely kept an item");
           else say("scan", `${parcel.orderNumber} · ${parcel.customerName}`, "Parcel opened");
@@ -245,6 +240,7 @@ export function ReceiveStation() {
         return { orderItemId: l.orderItemId, kept: c.kept, good: c.good, damaged: c.damaged, missing: c.missing, wrong: c.wrong, other: c.other, note: c.note.trim() || null };
       }),
       ...(plan.money ? { money: plan.money } : {}),
+      ...(plan.notDelivered ? { notDelivered: plan.notDelivered } : {}),
       note: form.note.trim() || null,
     };
     setSaving(true);
@@ -536,7 +532,13 @@ export function ReceiveStation() {
           <div
             className={cn(
               "rounded-xl px-3.5 py-2.5 text-sm",
-              parcel.receive.mode === "NOTHING" ? "bg-surface-muted text-fg-muted" : parcel.receive.mode === "INSPECT" ? "bg-info-50 text-info-800" : "bg-warning-50 text-warning-800",
+              parcel.receive.mode === "NOTHING"
+                ? "bg-surface-muted text-fg-muted"
+                : parcel.receive.mode === "INSPECT"
+                  ? "bg-info-50 text-info-800"
+                  : parcel.receive.mode === "NOT_DELIVERED"
+                    ? "bg-danger-50 text-danger-700"
+                    : "bg-warning-50 text-warning-800",
             )}
             data-testid="receive-mode"
             data-mode={parcel.receive.mode}
@@ -562,6 +564,8 @@ export function ReceiveStation() {
               </Button>
             </div>
           )}
+          {parcel.receive.mode === "NOT_DELIVERED" && <NotDeliveredPanel parcel={parcel} form={form} setForm={setForm} />}
+
           {parcel.receive.mode === "DECIDE_OUTCOME" && (
             <fieldset>
               <legend className="text-sm font-semibold text-fg">Did the customer keep anything?</legend>
@@ -661,7 +665,7 @@ export function ReceiveStation() {
             </ul>
           </div>
 
-          {parcel.receive.mode !== "NOTHING" && parcel.money && <MoneyPanel parcel={parcel} form={form} setForm={setForm} plan={plan} />}
+          {parcel.receive.mode !== "NOTHING" && parcel.receive.mode !== "NOT_DELIVERED" && parcel.money && <MoneyPanel parcel={parcel} form={form} setForm={setForm} plan={plan} />}
 
           {parcel.receive.mode !== "NOTHING" && (
             <>
@@ -729,10 +733,19 @@ function capOf(l: ParcelLineView, c: Counts, parcel: ParcelView) {
   return decides(parcel) ? Math.max(0, l.ordered - l.received - c.kept) : l.awaiting;
 }
 
-function validate(parcel: ParcelView, form: { outcome: "FULL_RETURN" | "PARTIAL" | null; lines: Record<string, Counts>; money: { actual: string; charge: string; reason: ParcelMoneyReason | ""; note: string } }) {
-  const fail = (problem: string) => ({ ok: false as const, problem, money: null, expected: parcel.money?.expectedCod ?? 0 });
+function validate(parcel: ParcelView, form: FormState) {
+  const fail = (problem: string) => ({ ok: false as const, problem, money: null, notDelivered: null, expected: parcel.money?.expectedCod ?? 0 });
   const expected = parcel.money?.expectedCod ?? 0;
-  if (parcel.receive.mode === "NOTHING") return { ok: false as const, problem: null, money: null, expected };
+  if (parcel.receive.mode === "NOTHING") return { ok: false as const, problem: null, money: null, notDelivered: null, expected };
+  let notDelivered: ReceiveParcelInput["notDelivered"] | null = null;
+  if (parcel.receive.mode === "NOT_DELIVERED") {
+    if (!parcel.receive.notDelivered?.canConfirm) return fail("Only the owner or a manager can mark a delivered parcel not delivered — ask one of them.");
+    const collected = Number(form.notDelivered.collected);
+    if (form.notDelivered.collected.trim() === "" || !Number.isFinite(collected) || collected < 0) return fail("Enter what the rider collected — 0 if nothing.");
+    const note = [form.notDelivered.reason, form.notDelivered.note.trim()].filter(Boolean).join(" — ");
+    if (note.length < 3) return fail("Say why the parcel is back.");
+    notDelivered = { collected, note };
+  }
   if (parcel.receive.mode === "DECIDE_OUTCOME" && !form.outcome) return fail("Choose whether the customer kept anything.");
   let accounted = 0;
   let kept = 0;
@@ -754,7 +767,7 @@ function validate(parcel: ParcelView, form: { outcome: "FULL_RETURN" | "PARTIAL"
     if (actual !== expected && !form.money.reason) return fail("The amount differs from the expected COD — choose a reason.");
     money = { actualCollected: actual, courierCharge: charge, reason: form.money.reason || null, note: form.money.note.trim() || null };
   }
-  return { ok: true as const, problem: null, money, expected };
+  return { ok: true as const, problem: null, money: notDelivered ? null : money, notDelivered, expected };
 }
 
 function summarise(lines: Array<{ good?: number; damaged?: number; missing?: number; wrong?: number; other?: number; kept?: number }>) {
@@ -798,7 +811,93 @@ function Stepper({ label, hint, value, max, onChange, testId }: { label: string;
   );
 }
 
-type FormState = { outcome: "FULL_RETURN" | "PARTIAL" | null; lines: Record<string, Counts>; money: { actual: string; charge: string; reason: ParcelMoneyReason | ""; note: string }; note: string };
+type FormState = {
+  outcome: "FULL_RETURN" | "PARTIAL" | null;
+  lines: Record<string, Counts>;
+  money: { actual: string; charge: string; reason: ParcelMoneyReason | ""; note: string };
+  /** NOT_DELIVERED: what the rider collected (prefilled from Steadfast) and why the parcel is back. */
+  notDelivered: { collected: string; reason: string; note: string };
+  note: string;
+};
+
+/** A fresh form for a parcel just opened. Money that pays for an item starts on "kept some", so the person says which
+ * one instead of receiving it all back. */
+function emptyForm(parcel: ParcelView | null): FormState {
+  return {
+    outcome: parcel && keptLikely(parcel) !== null ? "PARTIAL" : null,
+    lines: Object.fromEntries((parcel?.lines ?? []).map((l) => [l.orderItemId, { ...EMPTY }])),
+    money: { actual: "", charge: "", reason: "", note: "" },
+    notDelivered: { collected: String(parcel?.receive.notDelivered?.collected ?? 0), reason: "", note: "" },
+    note: "",
+  };
+}
+
+/** Why a parcel marked delivered is back — one tap; a few words more are optional. */
+const NOT_DELIVERED_REASONS = ["Customer refused at the door", "Rider set the COD to 0", "Customer couldn't be reached", "Wrong or incomplete address"] as const;
+
+/**
+ * A parcel the courier marked delivered, physically back. Saying "not delivered" reverses the sale (the order becomes
+ * Returned), keeps what the rider collected as the return charge, and the items below are received like any return.
+ * Only the owner or a manager may do it; anyone else sees who to ask.
+ */
+function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelView; form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>> }) {
+  const info = parcel.receive.notDelivered;
+  const set = (patch: Partial<FormState["notDelivered"]>) => setForm((f) => ({ ...f, notDelivered: { ...f.notDelivered, ...patch } }));
+  if (!info?.canConfirm) {
+    return (
+      <Alert variant="warning" title="Ask the owner or a manager" data-testid="not-delivered-locked">
+        The courier marked this parcel delivered. Marking it not delivered reverses the sale, so only the owner or a manager can do it. Keep the parcel aside until then.
+      </Alert>
+    );
+  }
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-danger-200 bg-danger-50/40 p-3.5" data-testid="not-delivered">
+      <legend className="sr-only">Not delivered</legend>
+      <div>
+        <p className="text-sm font-semibold text-fg">The customer never took it?</p>
+        <p className="mt-0.5 text-xs text-fg-muted">Confirming reverses the sale. What the rider collected stays as the return charge, and the items you count below go back into stock.</p>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Why it came back">
+        {NOT_DELIVERED_REASONS.map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => set({ reason: form.notDelivered.reason === r ? "" : r })}
+            aria-pressed={form.notDelivered.reason === r}
+            className={cn(
+              "min-h-[40px] rounded-full px-3.5 text-sm transition-colors",
+              form.notDelivered.reason === r ? "bg-accent text-accent-fg" : "bg-surface text-fg ring-1 ring-line hover:ring-line-strong",
+            )}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2">
+        <label className="block">
+          <span className="text-xs font-medium text-fg">Rider collected</span>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            value={form.notDelivered.collected}
+            onChange={(e) => set({ collected: e.target.value })}
+            className="mt-1 h-11 tabular-nums"
+            aria-describedby="not-delivered-collected-hint"
+            data-testid="not-delivered-collected"
+          />
+        </label>
+        <label className="block">
+          <span className="text-xs font-medium text-fg">More detail (optional)</span>
+          <Input value={form.notDelivered.note} maxLength={200} onChange={(e) => set({ note: e.target.value })} className="mt-1 h-11" placeholder="e.g. COD changed to 0 by the rider" />
+        </label>
+      </div>
+      <p id="not-delivered-collected-hint" className="text-xs text-fg-subtle">
+        {info.collected > 0 ? `Steadfast says the rider collected ${formatPrice(info.collected)}.` : "Steadfast shows nothing collected — leave 0 unless the rider handed over money."}
+      </p>
+    </fieldset>
+  );
+}
 
 function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView; form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>>; plan: { expected: number } }) {
   const m = parcel.money!;

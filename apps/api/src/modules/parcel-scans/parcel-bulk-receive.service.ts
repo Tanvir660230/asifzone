@@ -35,6 +35,11 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
       rows.push({ ...base, action: "SKIP", units: 0, collected: null, reason: view.receive.message });
       continue;
     }
+    // Marked delivered: reversing the sale is a person's decision, one parcel at a time.
+    if (view.receive.mode === "NOT_DELIVERED") {
+      rows.push({ ...base, action: "SKIP", units: 0, collected: null, reason: "Marked delivered — open it on its own to mark it not delivered" });
+      continue;
+    }
     const decides = view.receive.mode === "DECIDE_OUTCOME" || view.receive.mode === "RECONCILE";
     const lines = view.lines
       .map((l) => ({ orderItemId: l.orderItemId, units: decides ? l.ordered - l.received : l.awaiting }))

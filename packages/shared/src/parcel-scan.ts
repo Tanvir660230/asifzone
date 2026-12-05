@@ -173,9 +173,13 @@ export const PARCEL_STATE_LABELS: Record<ParcelState, string> = {
  *   stays sold.
  * - RECONCILE — the courier said partly delivered and nobody has said what the customer kept: the operator does, here.
  * - INSPECT — a return already decided (cancelled after shipping, returned, reconciled): only the inspection is left.
- * - NOTHING — nothing is waiting to come back (delivered with no return recorded, or everything already received).
+ * - NOT_DELIVERED — the courier marked a cash-on-delivery parcel delivered, yet it is here: the customer never took it
+ *   (refused at the door, or the rider cut the COD to nothing and marked it delivered). The owner or a manager
+ *   (returns.reverse_sale) confirms it: the sale is reversed, what the rider collected becomes the return charge, and the
+ *   units are inspected as for any return.
+ * - NOTHING — nothing is waiting to come back (everything already received, or a prepaid order with no return recorded).
  */
-export type ParcelReceiveMode = "DECIDE_OUTCOME" | "RECONCILE" | "INSPECT" | "NOTHING";
+export type ParcelReceiveMode = "DECIDE_OUTCOME" | "RECONCILE" | "INSPECT" | "NOT_DELIVERED" | "NOTHING";
 
 export interface ParcelLineView {
   orderItemId: string;
@@ -229,7 +233,13 @@ export interface ParcelView {
   receivedBack: { at: string; by: string | null } | null;
   inspectedAt: string | null;
   lines: ParcelLineView[];
-  receive: { mode: ParcelReceiveMode; awaitingUnits: number; message: string };
+  receive: {
+    mode: ParcelReceiveMode;
+    awaitingUnits: number;
+    message: string;
+    /** NOT_DELIVERED only: what Steadfast says the rider collected (often 0), and whether this viewer may confirm it. */
+    notDelivered?: { collected: number; canConfirm: boolean };
+  };
   /** Present only for staff who may see money (payments.read). */
   money: {
     expectedCod: number;
@@ -305,6 +315,14 @@ export const receiveParcelSchema = z
     code: z.string().trim().max(500).nullish(),
     /** DECIDE_OUTCOME only: the customer kept nothing (FULL_RETURN) or kept some (PARTIAL). */
     outcome: z.enum(["FULL_RETURN", "PARTIAL"]).optional(),
+    /** NOT_DELIVERED only (returns.reverse_sale): the customer never took the parcel. `collected` is what the rider took in —
+     * kept as the return charge; the sale is reversed. */
+    notDelivered: z
+      .object({
+        collected: amount,
+        note: z.string().trim().min(3, "Say what happened, in a few words").max(300),
+      })
+      .optional(),
     lines: z.array(receiveParcelLineSchema).min(1).max(200),
     /** Money the courier handed over for this parcel (payments.record). Omitted = none recorded here. */
     money: z
