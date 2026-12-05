@@ -96,7 +96,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
       {room > 0 ? (
         <div className="relative">
           <div className="flex items-center gap-2">
-            <SearchInput value={term} onChange={setTerm} placeholder="Scan the sticker or search the item" aria-label="Find what came back instead" wrapperClassName="min-w-0 flex-1" data-testid="came-instead-search" />
+            <SearchInput value={term} onChange={setTerm} placeholder="Scan the sticker or search the item…" aria-label="Find what came back instead" wrapperClassName="min-w-0 flex-1" data-testid="came-instead-search" />
             <Button
               variant="outline"
               size="icon"

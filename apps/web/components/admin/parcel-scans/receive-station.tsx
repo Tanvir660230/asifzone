@@ -671,7 +671,7 @@ export function ReceiveStation() {
                           {(c.wrong > 0 || c.other > 0) && (
                             <Input
                               className="mt-2"
-                              placeholder={c.wrong ? "Not ours? Describe what came back (optional)" : "What did you find?"}
+                              placeholder={c.wrong ? "Not ours? Describe what came back…" : "What did you find?"}
                               value={c.note}
                               maxLength={300}
                               onChange={(e) => setLine(l.orderItemId, { note: e.target.value })}

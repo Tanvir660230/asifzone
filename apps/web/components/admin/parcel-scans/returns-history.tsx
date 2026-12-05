@@ -129,7 +129,7 @@ export function ReturnsHistory() {
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Order, phone or name"
+            placeholder="Order, phone or name…"
             aria-label="Search returns"
             wrapperClassName="min-w-0 flex-1"
             data-testid="returns-history-search"
