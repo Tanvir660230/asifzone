@@ -3,6 +3,7 @@ import { permissionsForRole, type ParcelView, type ReceiveParcelInput } from "@c
 import { prisma } from "../../config/prisma";
 import { asOwner, assertInventoryInvariants, cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { changeOrderStatus } from "../orders/order.service";
+import { parcelQueueWhere } from "../orders/parcel-queues";
 import { getOrderPaymentSummary, settleCourierCollected } from "../../domain/payments/payment-ledger.service";
 import { confirmBatch, createBatch, recordScan } from "./parcel-scan.service";
 import { findShopVariants, linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
@@ -402,6 +403,18 @@ describe("marked delivered, but the parcel came back", () => {
     expect(res.receipt).toMatchObject({ outcome: "NOT_DELIVERED", statusBefore: "DELIVERED", statusAfter: "RETURNED", actualCollected: 0 });
     expect((await view(o.id)).receive.mode).toBe("NOTHING");
     await assertInventoryInvariants(o.variantIds[0]!);
+  });
+
+  it("a parcel marked delivered with the COD cut to 0 is on the Delivered, COD 0 list until it is received as not delivered", async () => {
+    const o = await deliveredByCourier({ codNow: 0 });
+    const listed = () => prisma.order.count({ where: { id: o.id, ...parcelQueueWhere("deliveredUnpaid", new Date()) } });
+    expect(await listed()).toBe(1);
+    // A delivered parcel Steadfast still shows the full COD for is not on it.
+    const paid = await deliveredByCourier({ codNow: 1000 });
+    expect(await prisma.order.count({ where: { id: paid.id, ...parcelQueueWhere("deliveredUnpaid", new Date()) } })).toBe(0);
+
+    await receive(o.id, { notDelivered: { collected: 0, note: "Rider marked delivered, COD 0" }, lines: [line(o.items[0]!.id, { good: 1 })] });
+    expect(await listed()).toBe(0);
   });
 
   it("what the rider did collect (the delivery charge) is kept as the return charge; a damaged piece is written off", async () => {

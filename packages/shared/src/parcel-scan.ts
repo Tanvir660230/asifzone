@@ -486,7 +486,7 @@ export function lookupScanCode(index: ScanIndex, raw: string): ScanManifestParce
 }
 
 /** The parcel-operations queues (Order list filters), counted with the same predicates the list uses. */
-export const PARCEL_QUEUES = ["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue"] as const;
+export const PARCEL_QUEUES = ["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "deliveredUnpaid"] as const;
 export type ParcelQueue = (typeof PARCEL_QUEUES)[number];
 
 /** A shop item found by its sticker code or a search (GET /api/parcel-scans/variants) — what came back instead. */

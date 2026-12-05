@@ -334,6 +334,7 @@ export function ReceiveStation() {
     { id: "inspectionPending", label: "To inspect", n: queueCount("inspectionPending"), href: "/admin/orders?f.queue=inspectionPending" },
     { id: "scanDiscrepancy", label: "Discrepancy", n: queueCount("scanDiscrepancy"), href: "/admin/orders?f.queue=scanDiscrepancy" },
     { id: "returnOverdue", label: "Return overdue", n: queueCount("returnOverdue"), href: "/admin/orders?f.queue=returnOverdue" },
+    { id: "deliveredUnpaid", label: "Delivered, COD 0", n: queueCount("deliveredUnpaid"), href: "/admin/orders?f.queue=deliveredUnpaid" },
   ].filter((q) => q.n > 0);
 
   return (

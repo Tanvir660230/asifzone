@@ -56,7 +56,7 @@ export interface AdminOrderListParams {
   /** Order hold (docs/ORDER_HOLD.md): "on" = held orders only, "off" = none on hold. */
   hold?: "on" | "off";
   /** Parcel-operations queues (phase 4). */
-  parcelQueue?: "handoverPending" | "comingBack" | "inspectionPending" | "scanDiscrepancy" | "stuckInTransit" | "returnOverdue";
+  parcelQueue?: "handoverPending" | "comingBack" | "inspectionPending" | "scanDiscrepancy" | "stuckInTransit" | "returnOverdue" | "deliveredUnpaid";
   /** "active": the daily work list — finished orders left out. "history": only finished orders (Order history). */
   scope?: "active" | "history";
   dateFrom?: string;

@@ -76,6 +76,7 @@ const COPY: Record<ParcelScanKind, { title: string; confirm: (n: number) => stri
       { id: "inspectionPending", label: "To inspect" },
       { id: "scanDiscrepancy", label: "Discrepancy" },
       { id: "returnOverdue", label: "Return overdue" },
+      { id: "deliveredUnpaid", label: "Delivered, COD 0" },
     ],
   },
 };
