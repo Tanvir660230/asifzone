@@ -235,7 +235,7 @@ function DayStrip({ days, selected, onSelect }: { days: ReturnsHistoryDay[]; sel
             <span className="flex h-12 w-2.5 items-end overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
               <span className={cn("w-full rounded-full", on ? "bg-surface" : "bg-accent")} style={{ height: d.parcels ? `${Math.max(12, (d.parcels / max) * 100)}%` : 0 }} />
             </span>
-            <span className="text-[11px] leading-none">{dayLabel(d.day, { weekday: "narrow" })}</span>
+            <span className="text-xs leading-none">{dayLabel(d.day, { weekday: "narrow" })}</span>
             <span className={cn("text-xs font-medium leading-none tabular-nums", on ? "text-surface" : "text-fg")}>{dayLabel(d.day, { day: "numeric" })}</span>
           </button>
         );
