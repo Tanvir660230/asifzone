@@ -91,7 +91,7 @@ describe("caller ID", () => {
 
   it("an unknown number has no customer", async () => {
     const res = await (await asOwner()).get("/api/phone-calls/lookup?phone=01300000000");
-    expect(res.body).toEqual({ phone: "01300000000", customerName: null, orderCount: 0, lastOrder: null });
+    expect(res.body).toMatchObject({ phone: "01300000000", customerName: null, orderCount: 0, lastOrder: null });
   });
 });
 

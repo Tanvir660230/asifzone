@@ -22,6 +22,7 @@ import { getProviders } from "../../providers/registry";
 import { getSettings } from "../settings/settings.service";
 import { getSmsSettings } from "../sms-settings/sms-settings.service";
 import { selfConfirmCode } from "../orders/self-confirm-code";
+import { missedCallsToReturn } from "./call-followups.service";
 
 /**
  * The browser softphone's call log (components/admin/softphone). The admin's browser opens a row when a call starts and
@@ -191,6 +192,7 @@ export async function listPhoneCalls(orderId: string): Promise<PhoneCallEntry[]>
     result: r.result as PhoneCallResult,
     startedAt: r.startedAt.toISOString(),
     durationSec: r.durationSec,
+    note: r.note,
   }));
 }
 
@@ -284,7 +286,7 @@ const STALE_OPEN_CALL_MS = 60 * 60_000;
 export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCallsLive> {
   const timeZone = await getTimezone();
   const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
-  const [open, today] = await Promise.all([
+  const [open, today, missed] = await Promise.all([
     prisma.phoneCall.findMany({
       // On a call: dialling out, or an incoming call that was picked up (a ringing line isn't anyone's call yet).
       where: { endedAt: null, startedAt: { gt: new Date(now.getTime() - STALE_OPEN_CALL_MS) }, OR: [{ direction: "OUT" }, { answeredAt: { not: null } }] },
@@ -295,6 +297,7 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
       where: { startedAt: { gte: dayStart } },
       select: { adminId: true, direction: true, result: true, durationSec: true, admin: { select: { name: true } } },
     }),
+    missedCallsToReturn(now),
   ]);
   const staff = new Map<string, PhoneCallsLive["byStaff"][number]>();
   const totals = { calls: 0, answered: 0, talkSec: 0 };
@@ -313,5 +316,6 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
     onCall: open.map((c) => ({ adminId: c.adminId, name: c.admin?.name ?? "Someone", phone: c.phone, customerName: c.order?.customerName ?? null, since: (c.answeredAt ?? c.startedAt).toISOString() })),
     today: totals,
     byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
+    missedOpen: missed.length,
   };
 }

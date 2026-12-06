@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { normalizeBdPhone } from "@clothing-brand/shared";
+import { looksLikePhoneQuery, normalizeBdPhone } from "@clothing-brand/shared";
 import type {
   PaymentSessionListQuery,
   PaymentSessionRow,
@@ -39,8 +39,8 @@ function between(from?: Date, to?: Date) {
  */
 export async function listPaymentSessions(query: PaymentSessionListQuery) {
   const s = query.search;
-  // A phone typed any way (+880…, 01…) matches the stored local form.
-  const phone = s && /^[+\d\s-]{4,}$/.test(s) ? normalizeBdPhone(s) : s;
+  // A phone typed any way (+880…, 01…, Bangla digits) matches the stored local form.
+  const phone = s && looksLikePhoneQuery(s) ? normalizeBdPhone(s) : s;
   const where: Prisma.PaymentSessionWhereInput = {
     ...(query.status ? { status: query.status } : {}),
     ...(query.provider ? { provider: query.provider } : {}),

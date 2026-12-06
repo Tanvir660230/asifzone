@@ -2,11 +2,11 @@ import { Router } from "express";
 import * as orderHoldController from "./order-hold.controller";
 import {
   packScanSchema,
-  checkoutSchema,
+  checkoutRequestSchema,
   adminCreateOrderSchema,
   orderListQuerySchema,
   updateOrderStatusSchema,
-  updateOrderDetailsSchema,
+  updateOrderDetailsRequestSchema,
   holdOrderSchema,
   placeOrderHoldSchema, rescheduleOrderHoldSchema,
   adjustOrderPriceSchema,
@@ -56,7 +56,7 @@ orderRouter.post(
   "/",
   orderCreateRateLimit,
   attachCustomerIfPresent,
-  validate(checkoutSchema),
+  validate(checkoutRequestSchema),
   orderController.create,
 );
 orderRouter.post("/track", orderTrackRateLimit, validate(trackOrderSchema), orderController.track);
@@ -135,7 +135,7 @@ orderRouter.get("/door-shortfalls", requireAdmin, requirePermission("orders.read
 orderRouter.get("/:id", requireAdmin, requirePermission("orders.read"), orderController.getOne);
 orderRouter.patch("/:id/status", requireAdmin, requirePermission("orders.manage"), validate(updateOrderStatusSchema), orderController.updateStatus);
 orderRouter.get("/:id/courier-note", requireAdmin, requirePermission("orders.read"), orderController.getCourierNote);
-orderRouter.patch("/:id/details", requireAdmin, requirePermission("orders.manage"), validate(updateOrderDetailsSchema), orderController.updateDetails);
+orderRouter.patch("/:id/details", requireAdmin, requirePermission("orders.manage"), validate(updateOrderDetailsRequestSchema), orderController.updateDetails);
 orderRouter.post("/:id/courier-update-done", requireAdmin, requirePermission("orders.manage"), orderController.courierUpdateDone);
 orderRouter.post("/:id/hold", requireAdmin, requirePermission("orders.manage"), validate(holdOrderSchema), orderController.hold);
 orderRouter.post("/:id/hold/clear", requireAdmin, requirePermission("orders.manage"), orderController.clearHold);

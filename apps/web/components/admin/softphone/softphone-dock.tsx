@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Grid3x3, MessageCircle, Mic, MicOff, Moon, Phone, PhoneIncoming, PhoneOff, Plus, WifiOff, X } from "lucide-react";
+import { AlertTriangle, Grid3x3, MessageCircle, Mic, MicOff, Moon, Phone, PhoneIncoming, PhoneOff, WifiOff, X } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS, toBdInternationalDigits } from "@clothing-brand/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CallState } from "./softphone-provider";
 import { CallScript } from "./call-script";
+import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
+import { CallNoteField } from "./call-note-field";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
@@ -54,7 +54,6 @@ function initials(name?: string): string | null {
   return (parts[0]![0]! + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-const titleCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 interface SoftphoneDockProps {
   call: CallState;
@@ -89,7 +88,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
     <section
       role="region"
       aria-label="Phone call"
-      className="ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 lg:bottom-4 z-overlay w-[min(20rem,calc(100vw-2rem))] p-4 animate-pop-in"
+      className="ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 lg:bottom-4 z-overlay flex max-h-[calc(100dvh-49px-env(safe-area-inset-bottom,0px)-1.5rem)] w-[min(20rem,calc(100vw-2rem))] flex-col p-4 animate-pop-in lg:max-h-[calc(100dvh-2rem)] lg:w-[26rem]"
     >
       <div className="flex items-center gap-3">
         {/* The person, as the order page shows them (initials), with the call's state as a small badge. While it rings,
@@ -125,34 +124,13 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         )}
       </div>
 
-      {/* Caller ID for incoming calls: who this is and their latest order. */}
-      {call.direction === "in" && call.caller !== undefined && (call.phase === "incoming" || call.phase === "active") && (
-        <div className="mt-3 rounded-lg bg-ink-900/[0.04] px-3 py-2 text-sm">
-          {call.caller?.lastOrder ? (
-            <>
-              <p className="text-fg-muted">
-                {call.caller.orderCount} {call.caller.orderCount === 1 ? "order" : "orders"} · last{" "}
-                <span className="whitespace-nowrap font-medium text-fg">{call.caller.lastOrder.orderNumber}</span>
-              </p>
-              <p className="text-fg-muted">
-                {titleCase(call.caller.lastOrder.status)} · {formatPriceWhole(call.caller.lastOrder.total)}
-              </p>
-              <Link href={`/admin/orders/${call.caller.lastOrder.id}`} className="mt-1 inline-block font-medium text-accent underline-offset-2 hover:underline">
-                Open order
-              </Link>
-            </>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-fg-muted">New number, no orders yet</span>
-              <Link href={`/admin/orders/new?phone=${encodeURIComponent(call.number)}`} className="inline-flex items-center gap-1 font-medium text-accent underline-offset-2 hover:underline">
-                <Plus size={14} aria-hidden="true" /> New order
-              </Link>
-            </div>
-          )}
+      {/* The caller card while the call is live (both directions); scrolls inside the dock so the controls stay put. */}
+      {(call.phase === "incoming" || call.phase === "connecting" || call.phase === "ringing" || call.phase === "active") && (
+        <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+          {call.caller === undefined ? <CallerCardSkeleton /> : <CallerCardPanel card={call.caller} number={call.number} />}
+          {call.direction === "out" && call.orderId && (call.phase === "ringing" || call.phase === "active") && <CallScript orderId={call.orderId} />}
         </div>
       )}
-
-      {call.direction === "out" && call.orderId && (call.phase === "ringing" || call.phase === "active") && <CallScript orderId={call.orderId} />}
 
       {call.phase === "active" && (call.quality?.weakNetwork || call.quality?.micSilent) && (
         <ul className="mt-3 space-y-1 text-xs text-warning-700" role="status">
@@ -208,6 +186,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           </a>
         </div>
       )}
+
+      {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
 
       {call.phase === "incoming" && (
         <div className="mt-4 grid grid-cols-2 gap-2">

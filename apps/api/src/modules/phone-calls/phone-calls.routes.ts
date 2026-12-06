@@ -1,10 +1,14 @@
 import { Router } from "express";
-import { finishPhoneCallSchema, startPhoneCallSchema } from "@clothing-brand/shared";
+import { finishPhoneCallSchema, phoneCallNoteSchema, startPhoneCallSchema } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
+import { can } from "../../domain/auth/authorization";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
-import { finishPhoneCall, listPhoneCalls, lookupCaller, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
+import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
+import { callerCard } from "./caller-card.service";
+import { customerTimeline } from "./customer-timeline.service";
+import { missedCallsToReturn, setPhoneCallNote } from "./call-followups.service";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -34,7 +38,25 @@ phoneCallsRouter.get(
 phoneCallsRouter.get(
   "/lookup", requireAdmin, requirePermission("orders.read"),
   asyncHandler(async (req, res) => {
-    res.json(await lookupCaller(typeof req.query.phone === "string" ? req.query.phone : ""));
+    res.json(await callerCard(typeof req.query.phone === "string" ? req.query.phone : ""));
+  }),
+);
+
+// A number's whole history (orders, calls, confirmations, credit, problems, returns, checkouts, chats), newest first.
+phoneCallsRouter.get(
+  "/timeline", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : undefined;
+    // Chat text only for staff who may read the inbox.
+    res.json(await customerTimeline(typeof req.query.phone === "string" ? req.query.phone : "", limit, can(req.admin, "content.manage")));
+  }),
+);
+
+// Numbers that rang unanswered and nobody has called back yet: the call-back list.
+phoneCallsRouter.get(
+  "/missed", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.json({ items: await missedCallsToReturn() });
   }),
 );
 
@@ -61,6 +83,15 @@ phoneCallsRouter.post(
   "/:id/answered", requireAdmin, requirePermission("orders.read"),
   asyncHandler(async (req, res) => {
     await markPhoneCallAnswered(String(req.params.id), adminIdOf(req));
+    res.json({ ok: true });
+  }),
+);
+
+// What was said on a call, by the person on it.
+phoneCallsRouter.put(
+  "/:id/note", requireAdmin, requirePermission("orders.read"), validate(phoneCallNoteSchema),
+  asyncHandler(async (req, res) => {
+    await setPhoneCallNote(String(req.params.id), adminIdOf(req), req.body.note);
     res.json({ ok: true });
   }),
 );

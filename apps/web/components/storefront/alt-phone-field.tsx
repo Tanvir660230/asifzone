@@ -20,6 +20,7 @@ export function AltPhoneField({
   error,
   inputProps,
   className,
+  forceOpen = false,
 }: {
   id: string;
   lang: "en" | "bn";
@@ -27,9 +28,12 @@ export function AltPhoneField({
   /** react-hook-form's register("altPhone"). */
   inputProps: ComponentProps<typeof Input>;
   className?: string;
+  /** Show the field even if the shopper did not open it — a second number from the phone field was moved into it. */
+  forceOpen?: boolean;
 }) {
   const t = COPY[lang];
-  const [open, setOpen] = useState(Boolean(error));
+  const [opened, setOpen] = useState(Boolean(error));
+  const open = opened || forceOpen;
   if (!open) {
     return (
       <button
@@ -55,7 +59,7 @@ export function AltPhoneField({
         placeholder="01XXXXXXXXX"
         aria-invalid={!!error}
         aria-describedby={`${id}-hint`}
-        autoFocus
+        autoFocus={!forceOpen}
         {...inputProps}
       />
       <p id={`${id}-hint`} className={error ? "mt-1 text-xs text-danger-600" : "mt-1 text-xs text-fg-muted"}>

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Gift,
   Phone,
+  PhoneCall,
   MessageCircle,
   Send,
   Ban,
@@ -21,6 +22,7 @@ import {
 import { toBdInternationalDigits } from "@clothing-brand/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StoreBalanceCard } from "@/components/admin/customers/store-balance-card";
+import { CustomerTimelineList } from "@/components/admin/softphone/customer-timeline";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -517,6 +519,20 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   );
   const timelineSection = (
     <>
+
+      {customer.phone && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <PhoneCall size={16} className="text-ink-500" /> Calls, chats and orders
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CustomerTimelineList phone={customer.phone} />
+          </CardContent>
+        </Card>
+      )}
+
       {customer.timeline.length > 0 && (
         <Card>
           <CardHeader>

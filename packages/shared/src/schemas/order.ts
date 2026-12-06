@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ORDER_HEARD_FROM } from "../order-heard-from";
 import { bdPhoneSchema, nullableBdPhone, nullableEmail, nullableString, paginationQuerySchema } from "./common";
 import { couponCartItemSchema } from "./coupon";
-import { BD_DIVISIONS } from "../country/bd";
+import { BD_DIVISIONS, moveSecondPhoneToAlt } from "../country/bd";
 import { ORDER_EXCEPTION_IDS } from "../order-exceptions";
 
 export const orderStatusEnum = z.enum([
@@ -103,6 +103,11 @@ export const checkoutSchema = z.object({
   /** The size finder's answers and result, when the shopper used it (landing pages). */
   sizeAssist: sizeAssistSchema.optional(),
 });
+
+/** The checkout as the API receives it: a second number typed into the phone field ("017…, 018…", "০১৭… অথবা ০১৮…")
+ * moves to the blank alt number before validation, so the shopper keeps both instead of being refused. The form
+ * itself uses checkoutSchema (its fields are picked and omitted there). */
+export const checkoutRequestSchema = z.preprocess((body) => moveSecondPhoneToAlt(body), checkoutSchema);
 
 /** The canonical quote request (POST /api/v1/checkout/quote): what to price, never a price. Address fields are
  * optional — without them the quote says shipping is calculated once an address is chosen. */
@@ -319,6 +324,9 @@ export const updateOrderDetailsSchema = z.object({
   shippingArea: z.string().trim().max(120).optional(), // thana is optional (2026-11-24)
   shippingAddressLine: z.string().min(1).max(500).optional(),
 });
+
+/** Order details as the API receives them — the same second-number move as checkoutRequestSchema. */
+export const updateOrderDetailsRequestSchema = z.preprocess((body) => moveSecondPhoneToAlt(body), updateOrderDetailsSchema);
 
 /** "Hold — call back later": the outcome of a confirmation call that was neither a clear yes
  * (→ CONFIRMED) nor a clear no (→ CANCELLED) — order.status is deliberately left untouched. */

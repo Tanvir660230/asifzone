@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { NO_ANSWER_MIN_RINGING_MS, type CallerLookup, type PhoneCallResult, type PhoneLine } from "@clothing-brand/shared";
+import { NO_ANSWER_MIN_RINGING_MS, type CallerCard, type PhoneCallResult, type PhoneLine } from "@clothing-brand/shared";
 import type { Invitation, Inviter, Registerer, Session, UserAgent } from "sip.js";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
@@ -39,8 +39,10 @@ export interface CallState {
   /** Shown with a "Call from phone" fallback. */
   error?: string;
   muted: boolean;
-  /** Incoming caller ID. */
-  caller?: CallerLookup | null;
+  /** The caller card (both directions): undefined while it loads, null when it could not load. */
+  caller?: CallerCard | null;
+  /** The logged call row once the call has ended (for its note). */
+  callId?: string | null;
   quality?: CallQuality;
 }
 
@@ -188,6 +190,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         const orderId = log.direction === "in" ? log.orderId : undefined;
         if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered, orderId }).then(refreshLive, () => {});
         const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result };
+        // Rings this browser never handled (answered elsewhere, missed) have no note to write.
+        if (id && result !== "ELSEWHERE" && result !== "MISSED") setCall((c) => (c && c.phase === "ended" && c.callId === undefined ? { ...c, callId: id } : c));
         listenersRef.current.forEach((l) => l(event));
       });
     }
@@ -279,12 +283,14 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
                 if (logRef.current && /cause=200|completed elsewhere/i.test(reason)) logRef.current.result = "ELSEWHERE";
               },
             };
-            // Caller ID: who this is and their last order.
+            // The caller card: who this is, what is open and why they most likely call. The call is logged on the
+            // order the card points at (the reason's order, else their newest).
             callsApi
               .lookupCaller(from)
               .then((caller) => {
-                setCall((c) => (c?.number === from ? { ...c, caller, name: c.name ?? caller.customerName ?? undefined, orderId: caller.lastOrder?.id } : c));
-                if (logRef.current && caller.lastOrder) logRef.current.orderId = caller.lastOrder.id;
+                const orderId = caller.reason.orderId ?? caller.lastOrder?.id;
+                setCall((c) => (c?.number === from ? { ...c, caller, name: c.name ?? caller.contact?.name ?? caller.customerName ?? undefined, orderId } : c));
+                if (logRef.current && orderId) logRef.current.orderId = orderId;
               })
               .catch(() => setCall((c) => (c?.number === from ? { ...c, caller: null } : c)));
           },
@@ -346,6 +352,11 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const dial = useCallback(
     (number: string, options: CallOptions) => {
       setCall({ phase: "connecting", direction: "out", number, name: options.name, orderId: options.orderId, muted: false });
+      // The same caller card on an outgoing call, so staff see what is open before the customer picks up.
+      callsApi
+        .lookupCaller(number)
+        .then((caller) => setCall((c) => (c?.number === number && c.direction === "out" ? { ...c, caller } : c)))
+        .catch(() => setCall((c) => (c?.number === number && c.direction === "out" ? { ...c, caller: null } : c)));
       const attempt = ++attemptRef.current;
       const cancelled = () => attempt !== attemptRef.current;
       busyRef.current = true;
