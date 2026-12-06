@@ -353,11 +353,16 @@ const DAY_MS = 86_400_000;
 /** More than a busy day's parcels, few enough for a phone to hold and search in a blink. */
 export const MANIFEST_MAX = 1500;
 
+/** Parcels that came back or were called off: in the manifest for a fortnight so a rider is stopped at once. A delivered
+ * parcel isn't — it can't be on the dispatch table, and a stray scan of one is still answered by the server. */
+const MANIFEST_STOPPED: OrderStatus[] = ["CANCELLED", "RETURNED", "REFUNDED"];
+
 /**
- * The dispatch manifest (packages/shared ScanManifest): every parcel a dispatch scan may meet, each with all the codes
- * that name it and the verdict judge() gives it now. Booked parcels not handed over yet, plus the ones a rider must NOT
- * take — cancelled or closed in the last fortnight — and the ones handed over in the last three days, so a parcel scanned
- * twice says "already handed over" at once. The phone answers from it instantly; recordScan stays the authority.
+ * The dispatch manifest (packages/shared ScanManifest): every parcel a dispatch scan is likely to meet, each with all the
+ * codes that name it and the verdict judge() gives it now — booked in the last 30 days and not handed over yet, the ones a
+ * rider must NOT take (cancelled / returned in the last fortnight), and the ones handed over in the last three days, so a
+ * parcel scanned twice says "already handed over" at once. Kept small (a phone downloads it every couple of minutes); a
+ * code that isn't in it is answered by recordScan, which stays the authority.
  */
 export async function dispatchManifest(now: Date = new Date()): Promise<ScanManifest> {
   const timeZone = await getTimezone();
@@ -367,8 +372,8 @@ export async function dispatchManifest(now: Date = new Date()): Promise<ScanMani
       deletedAt: null,
       courierConsignmentId: { not: null },
       OR: [
-        { handedOverAt: null, status: { notIn: DISPATCH_CLOSED }, createdAt: { gte: since(90) } },
-        { handedOverAt: null, status: { in: DISPATCH_CLOSED }, statusChangedAt: { gte: since(14) } },
+        { handedOverAt: null, status: { notIn: DISPATCH_CLOSED }, courierBookedAt: { gte: since(30) } },
+        { handedOverAt: null, status: { in: MANIFEST_STOPPED }, statusChangedAt: { gte: since(14) } },
         { handedOverAt: { gte: since(3) } },
       ],
     },

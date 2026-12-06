@@ -122,10 +122,10 @@ export function ReturnsHistory() {
   };
 
   return (
-    <div className="max-w-3xl pb-24 lg:pb-8">
+    <div className="max-w-6xl pb-24 lg:pb-8">
       {/* Sticky controls: search and range stay in reach while the list scrolls under them. */}
-      <div className="sticky top-0 z-sticky -mx-4 bg-canvas/95 px-4 pb-3 pt-3 backdrop-blur-sm sm:-mx-6 sm:px-6">
-        <div className="flex items-center gap-2">
+      <div className="sticky top-0 z-sticky -mx-4 bg-canvas/95 px-4 pb-3 pt-3 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:flex lg:items-center lg:gap-3">
+        <div className="flex min-w-0 items-center gap-2 lg:flex-1">
           <SearchInput
             value={search}
             onChange={setSearch}
@@ -139,7 +139,7 @@ export function ReturnsHistory() {
           </Button>
         </div>
         {!searching && (
-          <div className="-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0" role="group" aria-label="Range">
+          <div className="-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:mt-0 lg:shrink-0" role="group" aria-label="Range">
             {PRESETS.map((p) => (
               <button
                 key={p.id}
@@ -166,22 +166,35 @@ export function ReturnsHistory() {
       ) : !data ? (
         <HistorySkeleton />
       ) : (
-        <div className={cn("space-y-4 transition-opacity", history.isFetching && "opacity-70")} aria-busy={history.isFetching}>
+        <div
+          className={cn(
+            "space-y-4 transition-opacity lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start lg:gap-x-6 lg:gap-y-4 lg:space-y-0",
+            history.isFetching && "opacity-70",
+          )}
+          aria-busy={history.isFetching}
+        >
           {searching ? (
-            <p className="text-sm text-fg-muted" role="status">
+            <p className="text-sm text-fg-muted lg:col-span-2" role="status">
               {data.parcels.length ? `${formatCount(data.parcels.length)} ${data.parcels.length === 1 ? "parcel" : "parcels"} back in the last year for “${q}”` : null}
             </p>
           ) : (
             <>
-              {data.days.length > 1 && <DayStrip days={data.days} selected={day} onSelect={(d) => setDay((cur) => (cur === d ? null : d))} />}
-              <Figures history={data} day={selectedDay} />
-              {!day && data.waiting.length > 0 && <WaitingOnCustomer waiting={data.waiting} />}
-              {!day && <Insights history={data} />}
+              {data.days.length > 1 && (
+                <div className="lg:col-start-1 lg:row-start-1">
+                  <DayStrip days={data.days} selected={day} onSelect={(d) => setDay((cur) => (cur === d ? null : d))} />
+                </div>
+              )}
+              <aside aria-label="Summary" className="space-y-4 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+                <Figures history={data} day={selectedDay} />
+                {!day && data.waiting.length > 0 && <WaitingOnCustomer waiting={data.waiting} />}
+                {!day && <Insights history={data} />}
+              </aside>
             </>
           )}
 
-          {data.truncated && <p className="rounded-xl bg-info-50 px-3 py-2 text-sm text-info-800">Showing the newest 500 parcels. Pick a shorter range to see the rest.</p>}
+          {data.truncated && <p className="rounded-xl bg-info-50 px-3 py-2 text-sm text-info-800 lg:col-start-1">Showing the newest 500 parcels. Pick a shorter range to see the rest.</p>}
 
+          <div className={searching ? "lg:col-span-2" : "lg:col-start-1"}>
           {shown.length === 0 ? (
             searching ? (
               <EmptyState icon={SearchX} variant="bordered" title="Nothing came back for that" description="Check the order number or phone — the search looks through the last year." />
@@ -201,6 +214,7 @@ export function ReturnsHistory() {
           ) : (
             <ParcelList parcels={shown} />
           )}
+          </div>
         </div>
       )}
     </div>
@@ -235,7 +249,7 @@ function DayStrip({ days, selected, onSelect }: { days: ReturnsHistoryDay[]; sel
             <span className="flex h-12 w-2.5 items-end overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
               <span className={cn("w-full rounded-full", on ? "bg-surface" : "bg-accent")} style={{ height: d.parcels ? `${Math.max(12, (d.parcels / max) * 100)}%` : 0 }} />
             </span>
-            <span className="text-xs leading-none">{dayLabel(d.day, { weekday: "narrow" })}</span>
+            <span className="text-xs leading-none">{dayLabel(d.day, { weekday: "short" })}</span>
             <span className={cn("text-xs font-medium leading-none tabular-nums", on ? "text-surface" : "text-fg")}>{dayLabel(d.day, { day: "numeric" })}</span>
           </button>
         );
@@ -250,17 +264,17 @@ function Figures({ history, day }: { history: History; day: ReturnsHistoryDay | 
   const pieces = day ? day.pieces : history.totals.pieces;
   const charge = day ? day.returnCharge : history.totals.returnCharge;
   const value = day ? day.value : history.totals.value;
-  const rate = !day && history.totals.handedOver > 0 ? Math.round((history.totals.parcels / history.totals.handedOver) * 100) : null;
+  const rate = !day && history.totals.booked > 0 ? Math.round((history.totals.parcels / history.totals.booked) * 100) : null;
   const notDelivered = day ? null : history.totals.notDelivered;
   return (
     <section aria-label="Figures" className="rounded-2xl border border-line-subtle bg-surface p-4">
       <p className="text-xs font-medium text-fg-muted">
         {day ? dayLabel(day.day, { weekday: "long", day: "numeric", month: "long" }) : `${dayLabel(history.from, { day: "numeric", month: "short" })} – ${dayLabel(history.to, { day: "numeric", month: "short" })}`}
       </p>
-      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+      <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 lg:grid-cols-2">
         <Figure label="Parcels back" value={formatCount(parcels)} sub={notDelivered ? `${notDelivered} not delivered` : undefined} />
         <Figure label="Pieces" value={formatCount(pieceTotal(pieces))} sub={pieces.damaged + pieces.missing + pieces.wrong ? `${pieces.good} good · ${pieces.damaged + pieces.missing + pieces.wrong} need a look` : pieces.good ? "all good" : undefined} />
-        {rate !== null ? <Figure label="Return rate" value={`${rate}%`} sub={`of ${formatCount(history.totals.handedOver)} handed over`} /> : value !== null && <Figure label="Worth" value={formatPriceWhole(value)} sub="at order prices" />}
+        {rate !== null ? <Figure label="Return rate" value={`${rate}%`} sub={`vs ${formatCount(history.totals.booked)} booked`} /> : value !== null && <Figure label="Worth" value={formatPriceWhole(value)} sub="at order prices" />}
         {charge !== null && <Figure label="Return charge" value={formatPriceWhole(charge)} sub="collected on returns" />}
       </div>
     </section>
@@ -309,15 +323,19 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
                 </span>
               </div>
               <p className="truncate text-sm text-fg-muted">{w.customerName}</p>
-              <ul className="mt-1 space-y-0.5">
+              <ul className="mt-1.5 space-y-1.5">
                 {w.items.map((i, n) => (
-                  <li key={n} className="text-xs text-fg-muted">
-                    <span className="text-fg">
+                  <li key={n} className="text-sm">
+                    <p className="line-clamp-2 break-words text-fg">
                       {i.name}
-                      {(i.size || i.color) && ` · ${[i.size, i.color].filter(Boolean).join(" · ")}`}
-                    </span>
-                    {i.wrong > 0 && ` — ${i.wrong} with the customer${i.cameInstead.length ? `, ${i.cameInstead.join(", ")} came instead` : ", something else came back"}`}
-                    {i.missing > 0 && ` — ${i.missing} missing`}
+                      {(i.size || i.color) && <span className="text-fg-muted"> · {[i.size, i.color].filter(Boolean).join(" · ")}</span>}
+                    </p>
+                    {i.wrong > 0 && (
+                      <p className="text-xs text-warning-800">
+                        {i.wrong} with the customer · {i.cameInstead.length ? `came instead: ${i.cameInstead.join(", ")}` : "something else came back"}
+                      </p>
+                    )}
+                    {i.missing > 0 && <p className="text-xs text-warning-800">{i.missing} missing</p>}
                   </li>
                 ))}
               </ul>
@@ -339,7 +357,7 @@ function Insights({ history }: { history: History }) {
   const { items, customers } = history.insights;
   if (!items.length && !customers.length) return null;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
       {items.length > 0 && (
         <section className="rounded-2xl border border-line-subtle bg-surface p-4" aria-labelledby="returns-top-items">
           <h2 id="returns-top-items" className="text-sm font-semibold text-fg">
@@ -348,7 +366,7 @@ function Insights({ history }: { history: History }) {
           <ol className="mt-2 space-y-1.5">
             {items.map((i) => (
               <li key={`${i.name}|${i.size}|${i.color}`} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate text-fg">
+                <span className="line-clamp-2 min-w-0 break-words text-fg">
                   {i.name}
                   {(i.size || i.color) && <span className="text-fg-muted"> · {[i.size, i.color].filter(Boolean).join(" · ")}</span>}
                 </span>
@@ -369,7 +387,7 @@ function Insights({ history }: { history: History }) {
             {customers.map((c) => (
               <li key={c.phone} className="flex items-center gap-2 py-1.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-fg">{c.name || c.phone}</p>
+                  <p className="line-clamp-2 break-words text-sm text-fg">{c.name || c.phone}</p>
                   <p className="text-xs tabular-nums text-fg-muted">
                     {c.phone} · {c.parcels} parcels back
                   </p>
@@ -491,7 +509,7 @@ function ParcelRow({ parcel: p }: { parcel: ReturnsHistoryParcel }) {
             )}
           </dl>
           <div className="flex items-center gap-1">
-            <Link href={`/admin/orders/${p.orderId}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1")}>
+            <Link href={`/admin/orders/${p.orderId}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1 sm:flex-none")}>
               Open order
             </Link>
             <ContactButtons phone={p.customerPhone} name={p.customerName} orderId={p.orderId} />

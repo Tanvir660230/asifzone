@@ -80,7 +80,7 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
   const end = q ? now : businessDayStartUtc(addDays(query.to, 1), tz);
   const orderWhere: Prisma.OrderWhereInput = { deletedAt: null, ...(q ? searchWhere(q) : {}) };
 
-  const [receipts, scannedOnly, handedOver, waiting] = await Promise.all([
+  const [receipts, scannedOnly, booked, waiting] = await Promise.all([
     prisma.parcelReceipt.findMany({
       where: { kind: "RECEIPT", createdAt: { gte: start, lt: end }, order: orderWhere },
       orderBy: { createdAt: "desc" },
@@ -104,7 +104,7 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
       take: MAX_PARCELS + 1,
       select: { ...ORDER_SELECT, receivedBackAt: true, receivedBackBy: { select: { name: true } } },
     }),
-    q ? Promise.resolve(0) : prisma.order.count({ where: { deletedAt: null, handedOverAt: { gte: start, lt: end } } }),
+    q ? Promise.resolve(0) : prisma.order.count({ where: { deletedAt: null, courierConsignmentId: { not: null }, courierBookedAt: { gte: start, lt: end } } }),
     waitingOnCustomer(now),
   ]);
 
@@ -176,7 +176,7 @@ export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer)
       value: canSeeMoney ? round2(parcels.reduce((s, p) => s + (p.value ?? 0), 0)) : null,
       returnCharge: canSeeMoney ? round2(parcels.reduce((s, p) => s + (p.returnCharge ?? 0), 0)) : null,
       notDelivered: parcels.filter((p) => p.outcome === "NOT_DELIVERED").length,
-      handedOver,
+      booked,
     },
     days,
     parcels,
