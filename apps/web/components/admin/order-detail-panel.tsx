@@ -45,7 +45,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
   const [dialog, setDialog] = useState<"modify" | "return" | null>(null);
   useEffect(() => setDialog(null), [orderId]);
 
-  const outer = variant === "page" ? "mx-auto max-w-6xl space-y-5" : "space-y-4 p-4 sm:p-5";
+  const outer = variant === "page" ? "space-y-5" : "space-y-4 p-4 sm:p-5";
 
   if (error) {
     const notFound = error instanceof ApiError && error.status === 404;

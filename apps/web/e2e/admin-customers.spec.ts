@@ -39,7 +39,7 @@ test.describe("admin customer management", () => {
 
   test("search narrows the customer list", async ({ page }) => {
     await page.goto("/admin/customers");
-    await page.getByPlaceholder(/search name, phone, email, order/i).fill("zzz_no_such_customer_zzz");
+    await page.getByLabel("Search customers").fill("zzz_no_such_customer_zzz");
     // An active search shows the "no results for your filter" empty state, distinct from the
     // plain "No customers yet" shown when the whole list is empty. Both the table and card-list
     // layouts render their own copy (only one visible via CSS), so scope to the visible one.

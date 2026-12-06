@@ -10,6 +10,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { activeFilterChips, filterOptions, removeChipPatch, setFilterPatch, type FilterDefinition, type FilterValues } from "@/lib/admin/filters";
 import { cn } from "@/lib/utils";
+import { chipBase, chipOff, chipOn } from "./chip-styles";
 
 /**
  * The shared filter bar (P1.8): search, quick filters as toggle pills, the rest in a "More filters" popover, and the
@@ -83,6 +84,21 @@ export function FilterBar({
               <span className="mr-1 shrink-0 text-sm font-medium text-fg-subtle" aria-hidden="true">
                 {def.label}
               </span>
+              {/* "All" first, as on Orders and Customers, so the group always shows what the list is filtered by. */}
+              {(() => {
+                const current = values[def.key];
+                const none = Array.isArray(current) ? current.length === 0 : !current;
+                return (
+                  <button
+                    type="button"
+                    aria-pressed={none}
+                    onClick={() => onChange(setFilterPatch(defs, def.key, def.kind === "multi" ? [] : ""))}
+                    className={cn(chipBase, none ? chipOn : chipOff)}
+                  >
+                    All
+                  </button>
+                );
+              })()}
               {filterOptions(def, values).map((option) => {
             const current = values[def.key];
             const on = Array.isArray(current) ? current.includes(option.value) : current === option.value;
@@ -93,10 +109,7 @@ export function FilterBar({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange(setFilterPatch(defs, def.key, next))}
-                className={cn(
-                  "flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium transition-colors duration-fast ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
-                  on ? "bg-ink-900/[0.08] text-fg" : "text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg",
-                )}
+                className={cn(chipBase, on ? chipOn : chipOff)}
               >
                 {option.label}
               </button>

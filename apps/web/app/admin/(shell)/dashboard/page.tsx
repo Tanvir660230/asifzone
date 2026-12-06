@@ -43,7 +43,7 @@ function SectionHeader({ title, action }: { title: string; action?: React.ReactN
 
 function SectionLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="flex shrink-0 items-center gap-0.5 text-sm font-medium text-accent hover:underline">
+    <Link href={href} className="ui-hit flex shrink-0 items-center gap-0.5 text-sm font-medium text-accent hover:underline">
       {children} <ArrowUpRight size={13} aria-hidden />
     </Link>
   );

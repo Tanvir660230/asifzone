@@ -23,7 +23,7 @@ export function Sparkline({ data, className }: { data: number[]; className?: str
   return (
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={className}>
       <path d={area} fill="currentColor" opacity={0.14} stroke="none" />
-      <path d={line} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

@@ -44,15 +44,19 @@ export function OrderProgress({ order }: { order: Order }) {
     return history.find((h) => STEPS[index]!.reachedBy.includes(h.status))?.createdAt;
   };
 
+  const currentLabel = current === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : STEPS[current]?.label;
+
   return (
-    <nav aria-label="Order progress" className="overflow-x-auto rounded-xl border border-line bg-surface px-5 py-4 shadow">
-      <ol className="flex min-w-[560px] items-start">
+    <nav aria-label="Order progress" className="rounded-xl border border-line bg-surface px-4 py-4 shadow sm:px-5">
+      {/* All five steps on every width: a phone shows the dots only, with the current step named in one line below. */}
+      <ol className="flex items-start">
         {STEPS.map((step, i) => {
-          const done = i < current;
-          const here = i === current;
+          // A delivered order has finished the path: its last step is ticked, not left waiting as "current".
+          const done = i < current || (i === current && order.status === "DELIVERED");
+          const here = i === current && !done;
           const at = i <= current ? reachedAt(i) : undefined;
           return (
-            <li key={step.label} className="relative flex flex-1 flex-col items-center text-center" aria-current={here ? "step" : undefined}>
+            <li key={step.label} className="relative flex flex-1 flex-col items-center text-center" aria-current={i === current ? "step" : undefined}>
               {i > 0 && (
                 <span className={cn("absolute right-1/2 top-[11px] h-0.5 w-full", i <= current ? "bg-accent" : "bg-line")} aria-hidden />
               )}
@@ -66,14 +70,19 @@ export function OrderProgress({ order }: { order: Order }) {
               >
                 {done ? <Check size={13} strokeWidth={3} aria-hidden /> : i + 1}
               </span>
-              <span className={cn("mt-2 text-sm", here ? "font-semibold text-fg" : done ? "font-medium text-fg" : "text-fg-subtle")}>
+              <span className={cn("mt-2 text-sm max-sm:sr-only", here ? "font-semibold text-fg" : done ? "font-medium text-fg" : "text-fg-subtle")}>
                 {i === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : step.label}
               </span>
-              <span className="mt-0.5 text-xs text-fg-subtle">{at ? formatStoreDateTime(at) : " "}</span>
+              <span className="mt-0.5 text-xs text-fg-subtle max-sm:hidden">{at ? formatStoreDateTime(at) : " "}</span>
             </li>
           );
         })}
       </ol>
+      <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5 text-sm sm:hidden" aria-hidden>
+        <span className="font-semibold text-fg">{currentLabel}</span>
+        {reachedAt(current) && <span className="text-fg-muted">· {formatStoreDateTime(reachedAt(current)!)}</span>}
+        {current < STEPS.length - 1 && <span className="basis-full text-fg-subtle">Next: {STEPS[current + 1]!.label}</span>}
+      </p>
     </nav>
   );
 }

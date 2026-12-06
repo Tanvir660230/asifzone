@@ -1,1 +1,33 @@
-{}
+{
+  "app/admin/(invoice)/finance/payroll/runs/[id]/payslips/page.tsx": {
+    "centredColumn": 3
+  },
+  "app/admin/(shell)/marketing/landing-pages/[id]/page.tsx": {
+    "centredColumn": 1,
+    "backLink": 1
+  },
+  "app/admin/(shell)/orders/new/page.tsx": {
+    "backLink": 1
+  },
+  "app/admin/(shell)/orders/print-labels/page.tsx": {
+    "centredColumn": 2
+  },
+  "app/admin/(shell)/products/families/[id]/page.tsx": {
+    "backLink": 1
+  },
+  "components/admin/finance/owner-home.tsx": {
+    "centredColumn": 1
+  },
+  "components/admin/orders/detail/detail-header.tsx": {
+    "backLink": 1
+  },
+  "components/admin/product-builder/live-preview-frame.tsx": {
+    "centredColumn": 5
+  },
+  "components/admin/stock/count/count-screen.tsx": {
+    "centredColumn": 2
+  },
+  "components/admin/studio/homepage-preview-frame.tsx": {
+    "centredColumn": 2
+  }
+}

@@ -143,7 +143,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
           </Button>
         </span>
       }
-      className="mx-auto max-w-3xl"
+      className="max-w-3xl"
     >
 
       <Card>

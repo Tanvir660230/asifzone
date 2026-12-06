@@ -406,6 +406,8 @@ export function OrdersList(props: OrdersListProps) {
   // Keyboard (the registry's list shortcuts): J/K move the highlighted row, Enter opens it, X selects it. Bound only while
   // focus is inside the table, like DataTable, so nothing else on the page competes for the keys.
   const [focused, setFocused] = useState(false);
+  // The courier's own words under the sync banner, one click away so the banner stays one line above the list.
+  const [syncDetail, setSyncDetail] = useState(false);
   // Enter/X only while the table itself has focus: on a button inside a row, Enter must stay that button's.
   const [onTable, setOnTable] = useState(false);
   // The highlight follows the ORDER, not the row number: the 30 s refresh hands over a new list, and the row the admin
@@ -441,7 +443,7 @@ export function OrdersList(props: OrdersListProps) {
   return (
     <>
       {syncProblem && (
-        <p role="status" data-testid="courier-sync-banner" className="mt-3 flex items-start gap-2 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2.5 text-sm text-warning-700">
+        <p role="status" data-testid="courier-sync-banner" className="mt-3 flex items-start gap-2 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2 text-sm text-warning-700">
           <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0">
             Courier status isn’t updating for {formatCount(syncProblem.count)} orders — usually the courier key needs checking.{" "}
@@ -462,8 +464,17 @@ export function OrdersList(props: OrdersListProps) {
                 .
               </>
             )}
-            {/* The courier's own words, for whoever fixes it — quiet, under the plain sentence. */}
-            <span className="mt-1 block break-all text-xs text-warning-700">Courier said: {syncProblem.message}</span>
+            {/* The courier's own words, for whoever fixes it — one click away, quiet, under the plain sentence. */}
+            {" "}
+            <button
+              type="button"
+              aria-expanded={syncDetail}
+              onClick={() => setSyncDetail((v) => !v)}
+              className="ui-hit whitespace-nowrap text-xs font-medium text-warning-700 underline-offset-2 hover:underline"
+            >
+              {syncDetail ? "Hide courier's message" : "Courier's message"}
+            </button>
+            {syncDetail && <span className="mt-1 block break-all text-xs text-warning-700">Courier said: {syncProblem.message}</span>}
           </span>
         </p>
       )}

@@ -9,7 +9,7 @@ export default function NewProductPage() {
   const { data } = useQuery({ queryKey: ["categories"], queryFn: () => categoriesApi.listCategories() });
 
   return (
-    <div className="mx-auto max-w-[1600px]">
+    <div className="max-w-[1600px]">
       <PageHeader eyebrow="Product Builder" title="Add product" />
       <ProductBuilder categories={data?.categories ?? []} />
     </div>

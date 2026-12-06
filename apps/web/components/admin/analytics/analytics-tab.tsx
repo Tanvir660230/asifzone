@@ -3,6 +3,10 @@
 import { Suspense, type ComponentType, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/page-header";
+import { ModuleTabs } from "@/components/admin/module-tabs";
+import { DateRangePicker } from "@/components/admin/date-range-picker";
+import { ReportsSheet } from "@/components/admin/analytics/reports-sheet";
+import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { SegmentedControl } from "@/components/ui/tabs";
 
 export interface AnalyticsView {
@@ -24,6 +28,7 @@ function AnalyticsTabInner({ title, description, views, lead }: AnalyticsTabProp
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const { range, setRange } = useBiDateRange();
   const current = views.find((v) => v.value === searchParams.get("view")) ?? views[0]!;
 
   // The default view keeps a clean URL; another view is ?view=<value> (shareable, back-button friendly).
@@ -36,15 +41,28 @@ function AnalyticsTabInner({ title, description, views, lead }: AnalyticsTabProp
   }
 
   const View = current.Component;
+  // The anatomy every admin page shares: the title with the report period on its right (one period for every Analytics
+  // tab), the view switch as the filter row, then the content. Nothing sits above the title.
   return (
-    <div className="space-y-6">
-      <PageHeader title={title} description={description} className="mb-0" />
-      {lead}
+    <div className="space-y-5">
+      <PageHeader
+        title={title}
+        description={description}
+        className="mb-0"
+        action={
+          <div className="flex items-center gap-2 print:hidden">
+            <ReportsSheet />
+            <DateRangePicker value={range} onChange={setRange} />
+          </div>
+        }
+      />
+      <ModuleTabs className="" aria-label="Analytics tabs" />
       {views.length > 1 && (
-        <div className="print:hidden">
+        <div data-phone-row="" className="print:hidden">
           <SegmentedControl aria-label={`${title} views`} size="md" value={current.value} onChange={setView} options={views.map((v) => ({ value: v.value, label: v.label }))} />
         </div>
       )}
+      {lead}
       {/* React.lazy, not next/dynamic: next/dynamic adds a <link rel=preload> without the CSP nonce, which the strict
           policy blocks (a console error, and no preload); lazy chunks load through webpack's runtime under 'strict-dynamic'. */}
       <Suspense fallback={<AnalyticsViewSkeleton />}>

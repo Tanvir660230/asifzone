@@ -26,7 +26,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { BackLink } from "@/components/ui/back-link";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { SmsComposer } from "@/components/admin/sms-composer";
@@ -40,7 +39,8 @@ import { CallLink } from "@/components/admin/softphone/call-link";
 
 interface CustomerDetailPanelProps {
   customerId: string;
-  onClose: () => void;
+  /** Kept for callers; the page goes back through the top bar (breadcrumb on desktop, back arrow on phones). */
+  onClose?: () => void;
   variant?: "page" | "drawer";
   /** Scrolls to and focuses the Send SMS box once the customer loads — set when opened from the
    * row's dedicated "Send SMS" action, so it does something distinct from the plain "View" action. */
@@ -51,7 +51,7 @@ function waLink(phone: string, message: string): string {
   return `https://wa.me/${toBdInternationalDigits(phone)}?text=${encodeURIComponent(message)}`;
 }
 
-export function CustomerDetailPanel({ customerId: id, onClose, variant = "page", focusSms }: CustomerDetailPanelProps) {
+export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms }: CustomerDetailPanelProps) {
   const { sms: smsAvailable } = useProviderCapabilities(); // Phase 12 D-4: the SMS composer only when SMS is configured
   const queryClient = useQueryClient();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -111,7 +111,7 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Failed to send SMS"),
   });
 
-  const outerClassName = variant === "page" ? "mx-auto max-w-4xl space-y-6" : "space-y-5 p-5";
+  const outerClassName = variant === "page" ? "space-y-5" : "space-y-5 p-5";
 
   if (isLoading || !data) {
     return (
@@ -139,9 +139,11 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
     fieldsMutation.mutate({ codRisk: !customer.codRisk });
   }
 
-  return (
-    <div className={outerClassName}>
-      {variant === "page" && <BackLink onClick={onClose} label="Back to Customers" />}
+  // The page reads like the order page (one record layout across the console): title and actions, then the work on
+  // the left (purchases, orders, messages, history) and the reference on the right (balance, addresses, points, notes).
+  // The drawer keeps one column.
+  const headerSection = (
+    <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +201,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           </Button>
         </div>
       </div>
-
+    </>
+  );
+  const riskSection = (
+    <>
       {customer.riskSignals.length > 0 && (
         <div className="flex items-start gap-2 rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
           <Radar size={16} className="mt-0.5 shrink-0" />
@@ -213,7 +218,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           </div>
         </div>
       )}
-
+    </>
+  );
+  const purchasesSection = (
+    <>
       <Card>
         <CardHeader>
           <CardTitle>Purchases</CardTitle>
@@ -236,9 +244,15 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           </div>
         </CardContent>
       </Card>
-
+    </>
+  );
+  const balanceSection = (
+    <>
       <StoreBalanceCard customerId={customer.id} />
-
+    </>
+  );
+  const favSection = (
+    <>
       {customer.favoriteProducts.length > 0 && (
         <Card>
           <CardHeader>
@@ -262,7 +276,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           </CardContent>
         </Card>
       )}
-
+    </>
+  );
+  const smsSection = (
+    <>
       {smsAvailable && (
       <Card>
         <CardHeader>
@@ -300,7 +317,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
         </CardContent>
       </Card>
       )}
-
+    </>
+  );
+  const smsHistorySection = (
+    <>
       {customer.smsHistory.length > 0 && (
         <Card>
           <CardHeader>
@@ -335,7 +355,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           </CardContent>
         </Card>
       )}
-
+    </>
+  );
+  const notesSection = (
+    <>
       <Card>
         <CardHeader>
           <CardTitle>Internal notes</CardTitle>
@@ -359,8 +382,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           </div>
         </CardContent>
       </Card>
-
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+    </>
+  );
+  const addressesSection = (
+    <>
         <Card>
           <CardHeader>
             <CardTitle>Addresses ({customer.addresses.length})</CardTitle>
@@ -381,7 +406,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
             ))}
           </CardContent>
         </Card>
-
+    </>
+  );
+  const pointsSection = (
+    <>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -396,7 +424,7 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
                 placeholder="+/- points"
                 value={pointsDelta}
                 onChange={(e) => setPointsDelta(e.target.value)}
-                className="w-24"
+                className="w-28"
               />
               <Input
                 placeholder="Reason"
@@ -428,8 +456,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
             )}
           </CardContent>
         </Card>
-      </div>
-
+    </>
+  );
+  const ordersSection = (
+    <>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -456,7 +486,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           ))}
         </CardContent>
       </Card>
-
+    </>
+  );
+  const wishlistSection = (
+    <>
       {customer.wishlistItems.length > 0 && (
         <Card>
           <CardHeader>
@@ -480,7 +513,10 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
           </CardContent>
         </Card>
       )}
-
+    </>
+  );
+  const timelineSection = (
+    <>
       {customer.timeline.length > 0 && (
         <Card>
           <CardHeader>
@@ -504,6 +540,49 @@ export function CustomerDetailPanel({ customerId: id, onClose, variant = "page",
             </Timeline>
           </CardContent>
         </Card>
+      )}
+    </>
+  );
+
+  return (
+    <div className={outerClassName}>
+      {headerSection}
+      {variant === "page" ? (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
+          <div className="min-w-0 space-y-5">
+            {riskSection}
+            {purchasesSection}
+            {ordersSection}
+            {smsSection}
+            {smsHistorySection}
+            {timelineSection}
+          </div>
+          <aside className="min-w-0 space-y-5">
+            {balanceSection}
+            {addressesSection}
+            {pointsSection}
+            {notesSection}
+            {favSection}
+            {wishlistSection}
+          </aside>
+        </div>
+      ) : (
+        <>
+          {riskSection}
+          {purchasesSection}
+          {balanceSection}
+          {favSection}
+          {smsSection}
+          {smsHistorySection}
+          {notesSection}
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            {addressesSection}
+            {pointsSection}
+          </div>
+          {ordersSection}
+          {wishlistSection}
+          {timelineSection}
+        </>
       )}
       {confirmDialog}
     </div>

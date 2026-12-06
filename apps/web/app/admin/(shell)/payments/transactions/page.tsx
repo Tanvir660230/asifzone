@@ -67,7 +67,7 @@ export default function PaymentTransactionsPage() {
           onChange={filters.setFilters}
           search={filters.search}
           onSearchChange={filters.setSearch}
-          searchPlaceholder="Search order #, customer, phone…"
+          searchPlaceholder="Order, customer or phone"
           onClearAll={filters.clearAll}
         />
         <TableContainer>

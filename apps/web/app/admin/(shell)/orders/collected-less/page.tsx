@@ -31,7 +31,7 @@ export default function CollectedLessPage() {
       eyebrow="Orders"
       title="Collected less"
       description="The courier collected less than these orders say. Say why for each: the order's total, payment and the books follow."
-      className="mx-auto max-w-2xl"
+      className="max-w-2xl"
       tabs={false}
     >
       {list.isError ? (

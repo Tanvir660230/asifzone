@@ -899,16 +899,34 @@
   /* A page title names the page; it does not headline it (owner, 2026-11-12: "size efficiency"). From tablet width the
      title sits on one compact row with its actions, and the page's content starts right under it. */
   @media (min-width: 640px) {
+    /* The title's line is as tall as the buttons beside it (40px) and both hang from the top, so the title sits at the
+       same height on every page — with or without a description under it — and the buttons line up with its text
+       (owner, 2026-12-04: alignment). */
     [data-surface="admin"] [data-page-header] {
-      @apply mb-5 items-center;
+      @apply mb-5 items-start;
     }
     [data-surface="admin"] [data-page-header] h1 {
       font-size: 1.5rem;
-      line-height: 1.875rem;
+      line-height: 2.5rem;
       letter-spacing: -0.02em;
     }
     [data-surface="admin"] [data-page-description] {
       @apply mt-0.5;
+    }
+    /* Every button in a page's title row is one height (Button `md`), whatever size the page passed, so the top right of
+       every page lines up the same way (owner, 2026-12-04: alignment). Square icon buttons stay square. */
+    [data-surface="admin"] [data-page-actions] :is(button, a):is(.h-8, .h-9, .h-10, .h-11, .h-12) {
+      height: 2.5rem;
+    }
+    [data-surface="admin"] [data-page-actions] :is(button, a):is(.px-3, .px-6) {
+      padding-inline: 1rem;
+    }
+    [data-surface="admin"] [data-page-actions] :is(button, a):is(.w-8, .w-9, .w-10, .w-11, .w-12) {
+      width: 2.5rem;
+      padding-inline: 0;
+    }
+    [data-surface="admin"] [data-page-actions] :is(button, a).text-base {
+      font-size: 0.875rem;
     }
   }
   /* Table rows at the compact row height, for every table in the console, whichever padding step the page wrote
@@ -922,6 +940,11 @@
     [data-surface="admin"] table:not([data-surface="storefront"] *) thead th:is(.py-3, .py-3\.5, .py-4) {
       padding-top: 0.5625rem;
       padding-bottom: 0.5625rem;
+    }
+    /* One row height across the console: a one-line row is the density row (40px), whatever its cells hold; a row with
+       a 36px picture or a second line grows from there. A row's height acts as its minimum in a table. */
+    [data-surface="admin"] table:not([data-surface="storefront"] *) tbody > tr.ui-table-row {
+      height: var(--density-row, 2.5rem);
     }
   }
 
@@ -1008,26 +1031,41 @@
   .ui-stock-kpi-grid {
     @apply grid grid-cols-2 gap-3 lg:grid-cols-4;
   }
+  /* Stock's figures draw like the console's one number card (components/admin/metric-card.tsx): label, big number, one
+     quiet line, no icon tile; an amber or red dot only when something waits (owner, 2026-12-04: one card). */
   .ui-stock-kpi {
-    @apply flex flex-col justify-between gap-2 rounded-2xl border border-line-subtle bg-surface p-3.5 text-left shadow-sm transition-[border-color,box-shadow,background-color] duration-fast ease-smooth sm:p-4;
+    @apply flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 text-left shadow transition-[border-color,box-shadow,background-color] duration-fast ease-smooth;
   }
   .ui-stock-kpi-interactive {
-    @apply cursor-pointer hover:border-line hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40;
+    @apply cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40;
   }
   .ui-stock-kpi-interactive[data-active="true"] {
     @apply border-accent/40 bg-accent/[0.04] ring-1 ring-accent/25;
   }
   .ui-stock-kpi-head {
-    @apply flex items-center justify-between gap-2;
+    @apply flex items-center gap-1.5;
   }
   .ui-stock-kpi-label {
-    @apply text-xs font-medium text-fg-muted;
+    @apply truncate text-sm font-medium text-fg-muted;
   }
+  /* The old icon tile is gone; a tinted one (danger / warning) shows as the waiting dot before the label. */
   .ui-stock-kpi-icon {
-    @apply grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface-muted text-fg-muted;
+    @apply hidden;
+  }
+  .ui-stock-kpi-icon:is(.bg-danger-100, .bg-warning-100) {
+    @apply -order-1 block h-2 w-2 shrink-0 rounded-full;
+  }
+  .ui-stock-kpi-icon.bg-danger-100 {
+    @apply bg-danger-500;
+  }
+  .ui-stock-kpi-icon.bg-warning-100 {
+    @apply bg-warning-500;
+  }
+  .ui-stock-kpi-icon > svg {
+    @apply hidden;
   }
   .ui-stock-kpi-value {
-    @apply text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl;
+    @apply text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg;
   }
   .ui-stock-kpi-sub {
     @apply truncate text-xs tabular-nums text-fg-muted;

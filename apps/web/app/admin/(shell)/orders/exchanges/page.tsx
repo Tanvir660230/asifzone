@@ -49,7 +49,7 @@ export default function ExchangesPage() {
       eyebrow="Orders"
       title="Exchanges"
       description="Size and colour swaps at the customer's door. Open each order to set what happened."
-      className="mx-auto max-w-3xl"
+      className="max-w-3xl"
       tabs={false}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show">

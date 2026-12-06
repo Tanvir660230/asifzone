@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { MetricCard } from "@/components/admin/metric-card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -204,23 +205,25 @@ function Delta({ diff, good, text, className }: { diff: number; good: "up" | "do
 function Kpi({ label, value, prior, good, note, href }: { label: string; value: number; prior: number | null; good: "up" | "down"; note: string; href: string }) {
   const diff = prior === null ? 0 : Math.round(value - prior);
   const better = good === "up" ? diff > 0 : diff < 0;
+  // The console's one number card; the change against the period before is in taka, so it rides in the quiet line.
   return (
-    <Link href={href} className="group block" aria-label={`${label}: ${money(value)}`}>
-      <Card className="flex h-full flex-col p-3.5 transition-colors duration-fast group-hover:border-line-strong sm:p-5">
-        <p className="flex items-center justify-between gap-2 text-sm font-medium text-fg-muted">
-          {label}
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-300 group-hover:text-accent max-sm:hidden" aria-hidden />
-        </p>
-        <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:pt-2 sm:text-2xl">{money(value)}</p>
-        <p className="mt-1 text-xs text-fg-muted">{note}</p>
-        {prior !== null && diff !== 0 && (
-          <p className={cn("mt-auto flex items-center gap-0.5 pt-2 text-xs font-semibold tabular-nums", better ? "text-success-700" : "text-danger-600")}>
-            {diff > 0 ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /> : <ArrowDownRight className="h-3.5 w-3.5" aria-hidden />}
-            {money(Math.abs(diff))}<span className="font-normal text-fg-muted">&nbsp;vs before</span>
-          </p>
-        )}
-      </Card>
-    </Link>
+    <MetricCard
+      label={label}
+      value={money(value)}
+      href={href}
+      detail={
+        <>
+          {note}
+          {prior !== null && diff !== 0 && (
+            <span className={cn("ml-2 inline-flex items-center gap-0.5 font-semibold tabular-nums", better ? "text-success-700" : "text-danger-600")}>
+              {diff > 0 ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /> : <ArrowDownRight className="h-3.5 w-3.5" aria-hidden />}
+              {money(Math.abs(diff))}
+              <span className="font-normal text-fg-muted">&nbsp;vs before</span>
+            </span>
+          )}
+        </>
+      }
+    />
   );
 }
 

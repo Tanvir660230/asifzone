@@ -55,16 +55,16 @@ export function OwnerHome() {
 
   return (
     <div className="space-y-7" data-testid="owner-home">
-      <div className="flex items-center justify-between gap-3">
-        {d ? (
+      {/* Month and New only once there are figures: New opens a sheet that needs them, so before the books start it
+          would be a dead button alone on its row. */}
+      {d && (
+        <div className="flex items-center justify-between gap-3">
           <Select aria-label="Month" className="min-w-0 flex-1 sm:w-auto sm:flex-none" value={month ?? d.month.month} onChange={(e) => setMonth(e.target.value)}>
             {lastMonths(d.today, 6).map((m, i) => <option key={m} value={m}>{i === 0 ? `This month (${monthName(m)})` : monthName(m, { month: "long", year: "numeric" })}</option>)}
           </Select>
-        ) : (
-          <span />
-        )}
-        <Button className="shrink-0 rounded-full" onClick={() => setAdding({})} data-testid="owner-add"><Plus className="h-4 w-4" /> New</Button>
-      </div>
+          <Button className="shrink-0 rounded-full" onClick={() => setAdding({})} data-testid="owner-add"><Plus className="h-4 w-4" /> New</Button>
+        </div>
+      )}
 
       {notStarted && (
         <div className="rounded-2xl border border-line-subtle bg-surface p-6 text-center shadow-sm" data-testid="owner-home-not-started">

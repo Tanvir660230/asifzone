@@ -26,6 +26,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
+import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-styles";
 import { PageSizeSelect } from "@/components/admin/page-size-select";
 import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-scans/camera-scanner";
 import { resolveCode } from "@/lib/api/parcel-scans";
@@ -49,9 +50,10 @@ export function CountBadge({ value, inverted }: { value: number | undefined; inv
 
 /** Status tabs: plain text, the selected ones on a soft grey capsule — colour stays in the table's status column. */
 // Focus uses the global :focus-visible outline (DESIGN_SYSTEM §5.4) — a 40% ring was too faint to see (2.6:1).
-export const tabBase = "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors duration-fast ease-smooth";
-export const tabOn = "bg-ink-900/[0.08] text-fg";
-export const tabOff = "text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg";
+/** Status pills: the console's one filter chip (components/admin/filters/chip-styles.ts). */
+export const tabBase = chipBase;
+export const tabOn = chipOn;
+export const tabOff = chipOff;
 
 /** Views (work queues): white capsules; a queue that needs a person and has work in it shows an amber dot. */
 const viewBase = "flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors duration-fast ease-smooth";
@@ -129,8 +131,8 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
           )}
           <SearchInput
             ref={searchRef}
-            wrapperClassName="min-w-0 flex-1 sm:w-72 sm:flex-none lg:w-64"
-            placeholder="Search order, phone, tracking code…"
+            wrapperClassName="min-w-0 flex-1 sm:w-72 sm:flex-none"
+            placeholder="Order, phone or tracking code"
             aria-label="Search orders"
             value={state.search}
             onChange={state.setSearch}

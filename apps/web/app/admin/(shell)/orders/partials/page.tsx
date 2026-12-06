@@ -46,7 +46,7 @@ export default function SettlePartialsPage() {
       eyebrow="Orders"
       title="Settle part deliveries"
       description="The courier delivered part of these parcels. Say what came back for each — stock and the books follow. Units go back on the shelf when you receive the parcel."
-      className="mx-auto max-w-2xl"
+      className="max-w-2xl"
       tabs={false}
     >
       {list.isError ? (
