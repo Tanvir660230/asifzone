@@ -3,7 +3,8 @@ import { env } from "../../config/env";
 import type { TikTokContentItem, TikTokServerEvent } from "../../providers/capabilities";
 import { getProviders } from "../../providers/registry";
 import { logger } from "../observability/logger";
-import { normalizeEmail, normalizePhone, sha256, ttclidFromUrl, type MetaRequestContext } from "../meta/capi";
+import { ttclidFromUrl, type MetaRequestContext } from "../meta/capi";
+import { tiktokUser } from "./user";
 import { storefrontPageUrl } from "../meta/browser-event";
 
 /** The TikTok Events API twin of a browser pixel event — what lib/meta/browser-event.ts is for Meta, from the very same
@@ -75,24 +76,13 @@ export function buildTikTokBrowserEvent(input: MetaBrowserEventInput, options: T
 
   const { context } = options;
   const customer = input.customer ?? {};
-  const email = customer.email?.trim() ? normalizeEmail(customer.email) : null;
-  const phone = customer.phone ? normalizePhone(customer.phone) : null;
-  const externalId = context.visitorId ?? options.externalId;
   const ttclid = context.ttclid ?? ttclidFromUrl(url);
 
   return {
     event,
     event_time: Math.floor((options.now ?? new Date()).getTime() / 1000),
     event_id: input.eventId,
-    user: {
-      ...(email ? { email: sha256(email) } : {}),
-      ...(phone ? { phone: sha256(`+${phone}`) } : {}),
-      ...(externalId ? { external_id: sha256(externalId) } : {}),
-      ...(context.clientIpAddress ? { ip: context.clientIpAddress } : {}),
-      ...(context.clientUserAgent ? { user_agent: context.clientUserAgent } : {}),
-      ...(context.ttp ? { ttp: context.ttp } : {}),
-      ...(ttclid ? { ttclid } : {}),
-    },
+    user: tiktokUser({ email: customer.email, phone: customer.phone, externalId: options.externalId }, { ...context, ttclid }),
     page: { url: input.eventSourceUrl },
     properties: tiktokProperties(input),
   };

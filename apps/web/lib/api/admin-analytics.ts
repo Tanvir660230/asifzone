@@ -1163,6 +1163,22 @@ export function getAdReturns(dateFrom: Date, dateTo: Date) {
   return apiFetch<AdReturnsReport>(`/api/analytics/ad-returns${windowParams({ dateFrom, dateTo })}`);
 }
 
+// ─── Ad signals: what the store reports to its ad platforms about real outcomes ───────────────────────────────────────
+
+export type SignalPlatform = "META" | "TIKTOK" | "GOOGLE";
+
+export interface AdSignalsReport {
+  range: { from: string; to: string };
+  platforms: Array<{ platform: SignalPlatform; connected: boolean; mode: "live" | "test" | "validate" | "off"; apiVersion: string; sent: number; test: number; skipped: number; failed: number; valueSent: number }>;
+  coverage: { websiteOrders: number; consent: number; metaClick: number; metaBrowser: number; tiktokClick: number; googleClick: number };
+  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; status: "SKIPPED" | "FAILED"; reason: string; at: string }>;
+}
+
+/** Delivered-purchase reports per platform, match coverage of website orders, and the latest skipped or failed reports. */
+export function getAdSignals(dateFrom: Date, dateTo: Date) {
+  return apiFetch<AdSignalsReport>(`/api/analytics/ad-signals${windowParams({ dateFrom, dateTo })}`);
+}
+
 // ─── Cancellations before sending (order-outcomes programme PR 2) ────────────────────────────────────────────────────
 
 export interface CancelBreakdownRow {

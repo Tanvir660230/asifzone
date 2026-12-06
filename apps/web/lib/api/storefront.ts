@@ -127,6 +127,19 @@ export function listStorefrontProducts(params: Partial<StorefrontProductQuery> =
   return storefrontFetch<StorefrontProductResult>(`/api/products/storefront?${query.toString()}`, REVALIDATE_SECONDS, ["products:listing"]).then(cardProducts);
 }
 
+/** Every published product in full (descriptions, all variants), for the Merchant Center feed — not the card shape the
+ * listings get. Pages of 100, at most 5,000 products. */
+export async function listAllStorefrontProductsFull(): Promise<Product[]> {
+  const pageSize = 100;
+  const products: Product[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const result = await storefrontFetch<StorefrontProductResult>(`/api/products/storefront?page=${page}&pageSize=${pageSize}`, REVALIDATE_SECONDS, ["products:listing"]);
+    products.push(...result.items);
+    if (result.items.length < pageSize) break;
+  }
+  return products;
+}
+
 export interface StorefrontFacets {
   sizes: string[];
   colors: { color: string; colorHex: string | null }[];

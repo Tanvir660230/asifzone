@@ -153,6 +153,62 @@ async function collectedFor(tx: Tx, order: Locked, said: number | null | undefin
   return said === null || said === undefined ? null : new D(said);
 }
 
+/** What came in on a refused parcel was the courier's charge, not the price: booked at Steadfast's figure, then re-marked
+ * as the return charge — before the order is returned, so nothing reads as money owed back. Says what was booked. */
+async function bookRefusal(tx: Tx, orderId: string, collected: Prisma.Decimal, expected: Prisma.Decimal, currency: string): Promise<string> {
+  const t = (v: Prisma.Decimal) => `${currency} ${v.toFixed(2)}`;
+  await setSystemCourierCash(tx, orderId, collected, `Steadfast collected ${t(collected)}, not ${t(expected)}`);
+  const charge = await markCourierCashAsReturnCharge(tx, orderId);
+  await refreshPaymentStatus(tx, orderId, currency);
+  return charge.gt(0) ? `the customer refused the parcel — ${t(charge)} kept as the return charge` : "the customer refused the parcel";
+}
+
+/**
+ * A parcel the courier marked delivered is physically back — the customer never took it: refused at the door, or the
+ * rider cut the COD to nothing (no commission on a return) and marked it delivered anyway. The sale is reversed as a
+ * refusal: what the rider collected (often nothing) becomes the return charge, the order is RETURNED, and its units wait
+ * for the receipt the caller is writing. Inside the caller's transaction; returns the transition for its side effects.
+ *
+ * Refused, so nothing is half-done, when: the order isn't a delivered cash-on-delivery one; a decision was already made
+ * on its door collection; a person recorded its courier cash (never replaced here — change it on Payments first); or a
+ * posted Steadfast payout paid a different figure than `collected`.
+ */
+export async function refuseDeliveredParcelInTx(
+  tx: Tx,
+  orderId: string,
+  input: { collected: number; note: string },
+  adminId: string,
+  currency: string,
+): Promise<OrderTransitionOutcome> {
+  const t = (v: Prisma.Decimal) => `${currency} ${v.toFixed(2)}`;
+  const order = await lock(tx, orderId);
+  if (order.deletedAt) throw AppError.conflict("Restore this order first");
+  if (order.status !== "DELIVERED" || order.paymentMethod !== "COD") throw new AppError(409, "Only a delivered cash-on-delivery parcel can be marked not delivered", { code: "NOT_DELIVERED_COD" });
+  if (order.doorDecision) throw new AppError(409, "What was collected on this parcel was already decided — change it on the order", { code: "ALREADY_DECIDED" });
+  const expected = await expectedCod(tx, order);
+  const collected = new D(input.collected);
+  if (collected.gt(expected)) throw AppError.badRequest(`The rider can't have collected more than the COD (${t(expected)})`, { code: "MORE_THAN_COD" });
+  const byPerson = await tx.payment.aggregate({ where: { orderId, provider: "COD", status: "SUCCEEDED", purpose: "ORDER", recordedByAdminId: { not: null } }, _sum: { amount: true } });
+  if (byPerson._sum.amount?.gt(0)) {
+    throw new AppError(409, `${t(byPerson._sum.amount)} of courier cash on this order was recorded by a person — void it on the order's Payments first`, { code: "MONEY_RECORDED_BY_PERSON" });
+  }
+  const paidOut = await courierPaidOutFor(tx, orderId);
+  if (paidOut && !paidOut.equals(collected)) {
+    throw new AppError(409, `Steadfast's payout paid ${t(paidOut)} for this parcel, not ${t(collected)}`, { code: "PAYOUT_DISAGREES", paidOut: Number(paidOut), claimed: Number(collected) });
+  }
+
+  const said = await bookRefusal(tx, orderId, collected, expected, currency);
+  const note = input.note.trim();
+  await tx.order.update({
+    where: { id: orderId },
+    data: {
+      doorShortfallAt: null, doorDecision: "REFUSED", doorDecidedAt: new Date(), doorDecidedByAdminId: adminId,
+      statusHistory: { create: { status: "DELIVERED", note: `Marked delivered, but the parcel came back: ${said} — ${note}`, changedByAdminId: adminId } },
+    },
+  });
+  return applyOrderTransition(tx, orderId, { status: "RETURNED", note: `Not delivered — the parcel came back (${note})` }, { adminId });
+}
+
 export async function decideDoorShortfall(orderId: string, input: DoorShortfallInput, viewer: { adminId: string; permissions: readonly string[] }) {
   const { adminId } = viewer;
   // The route requires orders.adjust_price; the payment rows this writes need the payments permission too.
@@ -182,12 +238,7 @@ export async function decideDoorShortfall(orderId: string, input: DoorShortfallI
 
     let said: string;
     if (input.decision === "REFUSED") {
-      // What came in was the courier's charge, not the price: booked at Steadfast's figure, then re-marked as the return
-      // charge — before the order is returned, so nothing reads as money owed back.
-      await setSystemCourierCash(tx, orderId, collected, `Steadfast collected ${t(collected)}, not ${t(expected)}`);
-      const charge = await markCourierCashAsReturnCharge(tx, orderId);
-      await refreshPaymentStatus(tx, orderId, currency);
-      said = charge.gt(0) ? `the customer refused the parcel — ${t(charge)} kept as the return charge` : "the customer refused the parcel";
+      said = await bookRefusal(tx, orderId, collected, expected, currency);
     } else if (input.decision === "COLLECTED_IN_FULL") {
       const have = await tx.payment.aggregate({ where: { orderId, provider: "COD", status: "SUCCEEDED", purpose: "ORDER" }, _sum: { amount: true } });
       const rest = expected.minus(have._sum.amount ?? 0);

@@ -31,7 +31,7 @@ export interface PixelCustomer {
 
 export type PixelEvent =
   | { name: "PageView" }
-  | { name: "ViewContent"; product: { id: string; name: string; price: number } }
+  | { name: "ViewContent"; product: { id: string; name: string; price: number; /** The product's active variant ids (Google Ads remarketing matches the feed's variant rows). */ variantIds?: string[] } }
   | { name: "Search"; query: string }
   | { name: "AddToCart"; item: PixelLineItem }
   | { name: "InitiateCheckout"; items: PixelLineItem[] }

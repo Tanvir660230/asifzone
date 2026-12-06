@@ -22,10 +22,13 @@ import { captureError } from "../../lib/observability/error-capture";
 import type { AdminIdentity } from "../../domain/auth/authorization";
 import { getCurrency, getTimezone } from "../../domain/config/commerce-settings";
 import { courierPaidOutFor, orderMoneyInTx, recordManualPaymentInTx, settleCourierCollected } from "../../domain/payments/payment-ledger.service";
+import { refuseDeliveredParcelInTx } from "../../domain/payments/door-collection.service";
 import { syncOrderShipments, syncOrderShipmentsSafely } from "../../domain/shipments/shipment-sync";
 import { updateShipmentCostsInTx } from "../../domain/shipments/shipment.service";
 import {
+  adjustVariantStockInTx,
   afterAdjustment,
+  type AdjustResult,
   notifyReplenished,
   notifyStockMoved,
   reverseStockMovementInTx,
@@ -82,6 +85,7 @@ const ORDER_VIEW = {
   courierStatus: true,
   courierBookedAt: true,
   courierCollectedAmount: true,
+  courierCodNow: true,
   partialDeliveryReconciledAt: true,
   handedOverAt: true,
   handedOverBy: { select: { name: true } },
@@ -99,7 +103,7 @@ const CUSTOMER_RETURN_STATUSES: OrderStatus[] = ["DELIVERED", "PARTIALLY_DELIVER
 const PRE_SHIP: OrderStatus[] = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"];
 
 /** What receiving does for this order now, and how many units of each line may still come back. */
-function receivePlan(o: Pick<ViewOrder, "status" | "deletedAt" | "courierConsignmentId" | "partialDeliveryReconciledAt" | "receivedBackAt" | "items">): {
+function receivePlan(o: Pick<ViewOrder, "status" | "deletedAt" | "paymentMethod" | "courierConsignmentId" | "partialDeliveryReconciledAt" | "receivedBackAt" | "items">): {
   mode: ParcelReceiveMode;
   awaiting: Map<string, number>;
   message: string;
@@ -123,8 +127,18 @@ function receivePlan(o: Pick<ViewOrder, "status" | "deletedAt" | "courierConsign
   if (o.status === "CANCELLED" && !o.receivedBackAt) {
     return { mode: "NOTHING", awaiting, message: "Cancelled before it was marked shipped — its stock went back then, so this parcel adds nothing. Shelve it; nothing to record" };
   }
+  // Marked delivered, yet the parcel is in hand: on cash on delivery that is a parcel the customer never took (refused, or
+  // the rider cut the COD and marked it delivered) — confirmed here. A prepaid one was paid for: its return is recorded
+  // on the order, with its refund.
+  if (o.status === "DELIVERED" && o.paymentMethod === "COD" && o.courierConsignmentId) {
+    return {
+      mode: "NOT_DELIVERED",
+      awaiting: all((i) => i.quantity - i.restockedQuantity),
+      message: "The courier marked this parcel delivered, but it is here — if the customer never took it, mark it not delivered",
+    };
+  }
   if (o.status === "DELIVERED" || (o.status === "REFUNDED" && o.items.every((i) => i.returnedQuantity === 0))) {
-    return { mode: "NOTHING", awaiting, message: "Delivered and no return is recorded — record the customer's return on the order first" };
+    return { mode: "NOTHING", awaiting, message: "Delivered and paid — record the customer's return on the order first" };
   }
   return { mode: "NOTHING", awaiting, message: "Everything that was coming back has already been received" };
 }
@@ -181,6 +195,40 @@ async function expectedCodOf(db: Tx | typeof prisma, order: Pick<ViewOrder, "id"
   if (order.paymentMethod !== "COD") return 0;
   const prepaid = await db.payment.aggregate({ where: { orderId: order.id, status: "SUCCEEDED", purpose: "ORDER", provider: { not: "COD" } }, _sum: { amount: true } });
   return Math.max(0, Number(order.total) - Number(prepaid._sum.amount ?? 0));
+}
+
+/** The shop items named as what came back instead, per order line, with a label a person reads ("Haven Jacket · XL ·
+ * Black (HJ-XL-BLK)"). Refused when one isn't a shop item, or more are named than came back wrong on the line. */
+async function identifyCameInstead(tx: Tx, lines: Array<{ item: { id: string }; wrong: number; cameInstead?: Array<{ variantId: string; quantity: number; damaged: boolean }> }>) {
+  const wanted = lines.flatMap((l) => l.cameInstead ?? []);
+  const out = new Map<string, Array<{ variantId: string; sku: string; label: string; quantity: number; damaged: boolean }>>();
+  if (!wanted.length) return out;
+  const variants = await tx.productVariant.findMany({
+    where: { id: { in: [...new Set(wanted.map((c) => c.variantId))] } },
+    select: { id: true, sku: true, size: true, color: true, product: { select: { name: true } } },
+  });
+  const byId = new Map(variants.map((v) => [v.id, v]));
+  for (const l of lines) {
+    const came = l.cameInstead ?? [];
+    if (!came.length) continue;
+    if (came.reduce((s, c) => s + c.quantity, 0) > l.wrong) throw AppError.badRequest("More items are identified than came back wrong", { code: "MORE_THAN_WRONG" });
+    out.set(
+      l.item.id,
+      came.map((c) => {
+        const v = byId.get(c.variantId);
+        if (!v) throw AppError.badRequest("That item isn't in the shop", { code: "UNKNOWN_VARIANT" });
+        return { variantId: v.id, sku: v.sku, label: `${[v.product.name, v.size, v.color].filter(Boolean).join(" · ")} (${v.sku})`, quantity: c.quantity, damaged: c.damaged };
+      }),
+    );
+  }
+  return out;
+}
+
+/** What Steadfast says the rider collected on a parcel marked delivered: its changed COD when below the booked one (the
+ * cut that hides a return), else nothing — a parcel back in hand brought no money. */
+async function riderCollected(o: Pick<ViewOrder, "id" | "paymentMethod" | "total" | "courierCodNow">): Promise<number> {
+  const now = toNum(o.courierCodNow);
+  return now !== null && now < (await expectedCodOf(prisma, o)) ? now : 0;
 }
 
 /** The scanner's parcel card (GET /api/parcel-scans/parcels/:orderId). Money only for payments.read. */
@@ -263,7 +311,12 @@ export async function getParcelView(orderId: string, viewer: Viewer): Promise<Pa
     receivedBack: o.receivedBackAt ? { at: o.receivedBackAt.toISOString(), by: o.receivedBackBy?.name ?? null } : null,
     inspectedAt: o.returnInspectedAt?.toISOString() ?? null,
     lines,
-    receive: { mode: plan.mode, awaitingUnits: [...plan.awaiting.values()].reduce((s, n) => s + n, 0), message: plan.message },
+    receive: {
+      mode: plan.mode,
+      awaitingUnits: [...plan.awaiting.values()].reduce((s, n) => s + n, 0),
+      message: plan.message,
+      ...(plan.mode === "NOT_DELIVERED" ? { notDelivered: { collected: await riderCollected(o), canConfirm: viewer.permissions.includes("returns.reverse_sale") } } : {}),
+    },
     money: canSeeMoney
       ? {
           expectedCod: await expectedCodOf(prisma, o),
@@ -296,17 +349,23 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
   if (money?.courierCharge !== undefined && money?.courierCharge !== null && !viewer.permissions.includes("courier_costs.record")) {
     throw new AppError(403, "Entering the courier charge needs the Courier costs permission", { code: "CHARGE_PERMISSION" });
   }
+  if (input.notDelivered && !viewer.permissions.includes("returns.reverse_sale")) {
+    throw new AppError(403, "Marking a delivered parcel not delivered reverses the sale — only an owner or a manager can do it", { code: "MONEY_PERMISSION" });
+  }
+  if (input.notDelivered && money) {
+    throw AppError.badRequest("What the rider collected is entered once, under Not delivered", { code: "MONEY_TWICE" });
+  }
 
   const head = await prisma.order.findUnique({ where: { id: input.orderId }, select: { shippingDistrict: true, shippingDivision: true } });
   if (!head) throw AppError.notFound("Order not found");
   const [currency, timeZone, courierReturnFee] = await Promise.all([getCurrency(), getTimezone(), getCourierReturnFee(head.shippingDistrict, head.shippingDivision)]);
 
-  let outcome: { receiptId: string; transitions: OrderTransitionOutcome[]; replenished: string[]; moved: string[]; recordedMoney: boolean };
+  let outcome: { receiptId: string; transitions: OrderTransitionOutcome[]; replenished: string[]; moved: string[]; recordedMoney: boolean; adjusted: AdjustResult[] };
   try {
     outcome = await prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${input.orderId} FOR UPDATE`;
-        const o = await tx.order.findUniqueOrThrow({ where: { id: input.orderId }, select: ORDER_VIEW });
+        let o = await tx.order.findUniqueOrThrow({ where: { id: input.orderId }, select: ORDER_VIEW });
         const [receiptCount, moneyRows] = await Promise.all([
           tx.parcelReceipt.count({ where: { orderId: o.id } }),
           tx.payment.findMany({ where: COURIER_MONEY_WHERE(o.id), select: { id: true, amount: true } }),
@@ -321,8 +380,21 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
             { code: "PARCEL_CHANGED" },
           );
         }
-        const plan = receivePlan(o);
+        let plan = receivePlan(o);
         if (plan.mode === "NOTHING") throw new AppError(409, plan.message, { code: "NOTHING_TO_RECEIVE" });
+        const statusBefore = o.status;
+        const transitions: OrderTransitionOutcome[] = [];
+
+        // ─── 0. Marked delivered but here: the sale is reversed first, then it is received like any return ───
+        const notDelivered = plan.mode === "NOT_DELIVERED";
+        if (notDelivered) {
+          if (!input.notDelivered) throw AppError.badRequest("Confirm that the customer never took this parcel", { code: "NOT_DELIVERED_REQUIRED" });
+          transitions.push(await refuseDeliveredParcelInTx(tx, o.id, input.notDelivered, viewer.adminId, currency));
+          o = await tx.order.findUniqueOrThrow({ where: { id: input.orderId }, select: ORDER_VIEW });
+          plan = receivePlan(o);
+        } else if (input.notDelivered) {
+          throw AppError.badRequest("Only a parcel marked delivered can be marked not delivered", { code: "NOT_MARKED_DELIVERED" });
+        }
 
         // ─── Validate the lines against what may still come back ───
         const byId = new Map(o.items.map((i) => [i.id, i]));
@@ -356,8 +428,6 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         if (accounted === 0) throw AppError.badRequest("Say what came back — good, damaged, missing, wrong or other", { code: "NOTHING_ENTERED" });
 
         // ─── 1–2. The outcome ───
-        const transitions: OrderTransitionOutcome[] = [];
-        const statusBefore = o.status;
         if (plan.mode === "DECIDE_OUTCOME") {
           if (fullReturn) {
             transitions.push(
@@ -381,11 +451,13 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         }
 
         // ─── 3. The inspection ───
+        const instead = await identifyCameInstead(tx, lines);
         const findings: string[] = [];
         for (const l of lines) {
           const name = `${l.item.productNameSnapshot}${l.item.sizeSnapshot ? ` ${l.item.sizeSnapshot}` : ""}`;
+          const came = [...(instead.get(l.item.id) ?? []).map((c) => `${c.quantity} × ${c.label}${c.damaged ? " (damaged)" : ""}`), l.note].filter(Boolean).join(", ");
           if (l.missing) findings.push(`${l.missing} × ${name} missing`);
-          if (l.wrong) findings.push(`${l.wrong} × ${name}: a different item came back${l.note ? ` (${l.note})` : ""}`);
+          if (l.wrong) findings.push(`${l.wrong} × ${name}: a different item came back${came ? ` (${came})` : ""}`);
           if (l.other) findings.push(`${l.other} × ${name}: ${l.note || "other"}`);
           else if (l.note && !l.wrong) findings.push(`${name}: ${l.note}`);
         }
@@ -401,6 +473,23 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         );
         const damagedMovements = new Map<string, string[]>();
         for (const w of inspected.writeOffMovements) if (w.ref) damagedMovements.set(w.ref, [...(damagedMovements.get(w.ref) ?? []), w.id]);
+
+        // ─── 3b. What came back instead (owner D2): the ordered unit stays waiting — it is with the customer. A sellable
+        // piece of ours comes into stock with no value of its own (held unvalued and raised for the books, like a count
+        // gain — never income); a damaged one is only recorded. ───
+        const adjusted: AdjustResult[] = [];
+        for (const [orderItemId, came] of instead) {
+          const ordered = byId.get(orderItemId)!;
+          for (const [n, c] of came.entries()) {
+            if (c.damaged) continue;
+            adjusted.push(
+              await adjustVariantStockInTx(tx, c.variantId, c.quantity, "ADJUSTMENT", viewer.adminId, `Came back on ${o.orderNumber} instead of ${ordered.skuSnapshot}`, {
+                source: { type: "ParcelCameInstead", id: `${idempotencyKey}:${orderItemId}:${n}` },
+                unvaluedGain: true,
+              }),
+            );
+          }
+        }
 
         // ─── 4. Money ───
         const paymentIds: string[] = [];
@@ -457,7 +546,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
             kind: "RECEIPT",
             code: input.code?.trim() || null,
             idempotencyKey,
-            outcome: plan.mode === "DECIDE_OUTCOME" ? (fullReturn ? "FULL_RETURN" : "PARTIAL") : plan.mode === "RECONCILE" ? "PARTIAL" : "RETURN",
+            outcome: notDelivered ? "NOT_DELIVERED" : plan.mode === "DECIDE_OUTCOME" ? (fullReturn ? "FULL_RETURN" : "PARTIAL") : plan.mode === "RECONCILE" ? "PARTIAL" : "RETURN",
             statusBefore,
             statusAfter: after.status,
             lines: lines.map((l) => ({
@@ -469,17 +558,25 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
               wrong: l.wrong,
               other: l.other,
               note: l.note ?? null,
+              cameInstead: instead.get(l.item.id) ?? [],
               damagedMovementIds: damagedMovements.get(l.item.id) ?? [],
             })) as unknown as Prisma.InputJsonValue,
             expectedCod: money || expectedCod ? expectedCod : null,
-            actualCollected: money ? money.actualCollected : null,
+            actualCollected: money ? money.actualCollected : (input.notDelivered?.collected ?? null),
             courierCharge: money?.courierCharge ?? null,
             reason: money?.reason ?? null,
-            note: input.note?.trim() || null,
+            note: [input.notDelivered ? `Not delivered: ${input.notDelivered.note.trim()}` : null, input.note?.trim() || null].filter(Boolean).join(" — ") || null,
             paymentIds,
           },
         });
-        return { receiptId: receipt.id, transitions, replenished: inspected.replenished, moved: inspected.moved, recordedMoney };
+        return {
+          receiptId: receipt.id,
+          transitions,
+          replenished: inspected.replenished,
+          moved: [...inspected.moved, ...adjusted.map((a) => a.variant.id)],
+          recordedMoney: recordedMoney || notDelivered,
+          adjusted,
+        };
       },
       { timeout: 30_000 },
     );
@@ -493,6 +590,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
   }
 
   for (const t of outcome.transitions) await runTransitionSideEffects(t).catch((err) => captureError(err, { msg: `[scanner] side effects for ${input.orderId}:` }));
+  for (const a of outcome.adjusted) afterAdjustment(a);
   notifyReplenished(outcome.replenished);
   notifyStockMoved(outcome.moved);
   // What Steadfast reported the rider collected becomes the return charge once the customer kept nothing — skipped when

@@ -23,6 +23,7 @@ import { getProductActions } from "./product-actions.service";
 import { getWhyChanged } from "./why-changed.service";
 import { getTeamActivity } from "./team-activity.service";
 import { getAdReturns } from "./ad-returns.service";
+import { getAdSignals } from "./ad-signals.service";
 
 // req.query has already been through analyticsQuerySchema (see analytics.routes.ts) by the time
 // any handler below runs — coerced to numbers and bounded (days: 1-365, limit: 1-100) — so this
@@ -545,4 +546,10 @@ export const adReturns = asyncHandler(async (req: Request, res: Response) => {
 export const teamActivity = asyncHandler(async (req: Request, res: Response) => {
   const { days, dateFrom, dateTo } = query(req);
   res.json(await getTeamActivity(days, dateFrom, dateTo));
+});
+
+/** Ad signals health: what the store reports to Meta, TikTok and Google about real order outcomes, and match coverage. */
+export const adSignals = asyncHandler(async (req: Request, res: Response) => {
+  const { days, dateFrom, dateTo } = query(req);
+  res.json(await getAdSignals(days, dateFrom, dateTo));
 });

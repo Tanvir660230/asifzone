@@ -12,6 +12,8 @@ import {
   receiveParcelSchema,
   recordScanSchema,
   resolveParcelCodeSchema,
+  returnsHistoryQuerySchema,
+  type ReturnsHistoryQuery,
 } from "@clothing-brand/shared";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
@@ -21,9 +23,10 @@ import { getTimezone } from "../../domain/config/commerce-settings";
 import { idempotencyKeyOf } from "../orders/order.controller";
 import * as scans from "./parcel-scan.service";
 import { latestCourierAutomation, runCourierAutomation } from "./courier-automation.service";
-import { linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
+import { findShopVariants, linkParcelCode, resolveParcelCode } from "./parcel-resolve.service";
 import { correctParcelReceipt, getParcelView, receiveParcel } from "./parcel-receive.service";
 import { bulkReceiveParcels } from "./parcel-bulk-receive.service";
+import { returnsHistory } from "./returns-history.service";
 
 /** /api/parcel-scans — dispatch and return scanning (Order Operations phase 4) and the scanner page's receive and
  * inspect. parcels.scan for scanning and looking (a scan records a physical handover / receipt only); returns.manage to
@@ -65,6 +68,20 @@ parcelScanRouter.post(
     const key = idempotencyKeyOf(req);
     if (!key && !req.body.dryRun) throw AppError.badRequest("Idempotency-Key header is required", { code: "IDEMPOTENCY_KEY_REQUIRED" });
     res.json(await bulkReceiveParcels(req.body, req.admin!, `bulk:${key ?? "preview"}`));
+  }),
+);
+/** What came back instead of an ordered item: a sticker scan or a search. */
+parcelScanRouter.get(
+  "/variants", requirePermission("returns.manage"), validate(z.object({ q: z.string().trim().max(500) }), "query"),
+  asyncHandler(async (req, res) => {
+    res.json({ variants: await findShopVariants(String(req.query.q)) });
+  }),
+);
+/** What came back, by store day: receipts (corrections applied) and parcels only scanned back. Read-only. */
+parcelScanRouter.get(
+  "/returns-history", requirePermission("parcels.scan"), validate(returnsHistoryQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json(await returnsHistory(req.query as unknown as ReturnsHistoryQuery, req.admin!));
   }),
 );
 parcelScanRouter.post(
@@ -127,6 +144,13 @@ parcelScanRouter.post(
   "/batches/:id/cancel", requirePermission("parcels.scan"),
   asyncHandler(async (req, res) => {
     res.json(await scans.cancelBatch(req.params.id!));
+  }),
+);
+/** Every parcel a dispatch scan may meet, with its codes and verdict — the phone answers scans from it instantly. */
+parcelScanRouter.get(
+  "/manifest", requirePermission("parcels.scan"),
+  asyncHandler(async (_req, res) => {
+    res.json(await scans.dispatchManifest());
   }),
 );
 parcelScanRouter.get(

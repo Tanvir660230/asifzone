@@ -39,6 +39,14 @@ describe("buildContentSecurityPolicy", () => {
     expect(connect.filter((h) => h.startsWith("wss:")).every((h) => h.endsWith("ipcall.bd") || h.endsWith("tawk.to"))).toBe(true);
   });
 
+  it("lets the Google Ads tag send conversions and remarketing hits (including google.com.bd)", () => {
+    const connect = directive(csp, "connect-src");
+    for (const host of ["https://www.googletagmanager.com", "https://www.google.com", "https://www.google.com.bd", "https://www.googleadservices.com", "https://*.doubleclick.net"]) {
+      expect(connect).toContain(host);
+    }
+    expect(directive(csp, "frame-src")).toContain("https://td.doubleclick.net");
+  });
+
   it("keeps scripts nonce-only in production", () => {
     const script = directive(csp, "script-src");
     expect(script).toContain("'nonce-abc'");

@@ -13,6 +13,7 @@
  */
 import type { MetaServerEvent } from "../lib/meta/capi";
 import type { TikTokContentItem, TikTokServerEvent } from "./events/tiktok-events";
+import type { GoogleConversionEvent } from "./events/google-data-manager";
 import type { CreateConsignmentInput, SteadfastBulkResultItem, SteadfastConsignment, SteadfastFraudCheck } from "./courier/steadfast";
 import type { MailInput } from "./email/resend";
 import type { EpsCheck, EpsValidationResult, InitEpsSessionParams } from "./payment/eps";
@@ -81,6 +82,17 @@ export interface TikTokServerEventSink {
   /** Configured and allowed to send from this environment (same rule as Meta). */
   enabled(): boolean;
   send(event: TikTokServerEvent): Promise<void>;
+}
+
+export type { GoogleConversionEvent };
+
+/** Google Ads offline conversions (delivered orders) through the Data Manager API. */
+export interface GoogleConversionSink {
+  readonly id: "google";
+  /** Configured and allowed to reach Google from this process. */
+  enabled(): boolean;
+  /** Outside production the request is validate-only (`validateOnly: true` in the result). */
+  send(event: GoogleConversionEvent): Promise<{ requestId: string; validateOnly: boolean }>;
 }
 
 // ── Payment gateways ───────────────────────────────────────────────────────────────────────────
@@ -186,6 +198,7 @@ export interface Providers {
   courier: CourierProvider;
   serverEvents: ServerEventSink;
   tiktokServerEvents: TikTokServerEventSink;
+  googleConversions: GoogleConversionSink;
   payments: PaymentGateways;
   adSpend: AdSpendSource;
   tiktokAdSpend: AdSpendSource;
