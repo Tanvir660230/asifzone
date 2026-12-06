@@ -63,7 +63,7 @@ export default function ProductionOrdersPage() {
     >
       {setup.data && !setup.data.readiness.ready && <SetupNotice canSetUp={can("finance.configure")} />}
       <div className="flex flex-wrap gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Search number, product or producer" wrapperClassName="w-full sm:w-72" />
+        <SearchInput value={q} onChange={setQ} placeholder="Number, product or producer" wrapperClassName="w-full sm:w-72" />
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-48">
           <option value="">Every status</option>
           {(Object.keys(MO_STATUS_LABEL) as ProductionOrderStatus[]).map((s) => <option key={s} value={s}>{MO_STATUS_LABEL[s]}</option>)}

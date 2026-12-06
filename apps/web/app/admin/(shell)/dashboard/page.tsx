@@ -140,19 +140,19 @@ export default function DashboardPage() {
   return (
     <div className="space-y-10 lg:space-y-7">
       {/* Greeting — a plain large title on the canvas, the page's one primary action beside it */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-fg-muted">{dateLabel || " "}</p>
-          <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight text-fg lg:text-2xl">
+          <h1 className="text-2xl font-semibold leading-tight tracking-tight text-fg sm:leading-10">
             {greeting}
             {admin ? `, ${firstName(admin.name)}` : ""}
           </h1>
+          <p className="mt-0.5 text-sm text-fg-muted">{dateLabel || " "}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {activeVisitors && (
             <Link
               href={canAnalytics ? "/admin/analytics/marketing?view=visitors" : "#"}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-surface px-3.5 text-sm font-medium text-fg-muted shadow ring-1 ring-line transition-colors hover:text-fg"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-3 sm:px-3.5 text-sm font-medium text-fg-muted shadow ring-1 ring-line transition-colors hover:text-fg"
             >
               <span className="relative flex h-2 w-2 shrink-0">
                 {activeVisitors.count > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-500 opacity-60" />}

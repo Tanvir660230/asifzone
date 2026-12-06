@@ -54,7 +54,6 @@ export default function ReconciliationRunPage() {
     <div className="space-y-6">
       <PageHeader
         title={`${account?.name ?? "Account"} · ${r.periodStart} → ${r.periodEnd}`}
-        eyebrow="Bank reconciliation"
         action={<Badge variant={r.status === "COMPLETED" ? "success" : r.status === "ABANDONED" ? "neutral" : "warning"}>{r.status.replace("_", " ").toLowerCase()}</Badge>}
       />
 

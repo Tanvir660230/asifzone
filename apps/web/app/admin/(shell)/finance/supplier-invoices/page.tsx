@@ -86,7 +86,7 @@ export default function SupplierInvoicesPage() {
       className="space-y-4"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Search number, reference or supplier" wrapperClassName="w-full sm:w-72" />
+        <SearchInput value={q} onChange={setQ} placeholder="Number, reference or supplier" wrapperClassName="w-full sm:w-72" />
         <Select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)} className="w-full sm:w-40">
           <option value="">Bills and credits</option>
           <option value="INVOICE">Bills</option>

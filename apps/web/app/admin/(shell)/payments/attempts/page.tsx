@@ -82,7 +82,7 @@ export default function PaymentAttemptsPage() {
           onChange={filters.setFilters}
           search={filters.search}
           onSearchChange={filters.setSearch}
-          searchPlaceholder="Phone, order #, gateway reference…"
+          searchPlaceholder="Phone, order or reference"
           onClearAll={filters.clearAll}
         />
         <TableContainer>

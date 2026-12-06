@@ -118,7 +118,7 @@ export default function SocialLinksPage() {
             {links.map((link, index) => {
               const meta = SOCIAL_PLATFORM_META[link.platform];
               return (
-                <li key={link.id} className="flex items-center gap-4 px-4 py-3">
+                <li key={link.id} className="flex items-center gap-2.5 px-4 py-3 sm:gap-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink-200 text-ink-700">
                     <SocialIcon platform={link.platform} size={16} />
                   </span>
@@ -151,7 +151,7 @@ export default function SocialLinksPage() {
                       checked={link.isActive}
                       onChange={(e) => updateMutation.mutate({ id: link.id, isActive: e.target.checked })}
                     />
-                    Active
+                    <span className="max-sm:sr-only">Active</span>
                   </label>
                   <button onClick={() => handleDelete(link)} className="shrink-0 text-ink-400 hover:text-danger-600" aria-label="Delete">
                     <Trash2 size={14} />

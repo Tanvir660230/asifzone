@@ -351,7 +351,7 @@ export default function ProductsPage() {
           onChange={filters.setFilters}
           search={filters.search}
           onSearchChange={filters.setSearch}
-          searchPlaceholder="Search name or SKU…"
+          searchPlaceholder="Name or SKU"
           onClearAll={filters.clearAll}
           leading={
             <SegmentedControl

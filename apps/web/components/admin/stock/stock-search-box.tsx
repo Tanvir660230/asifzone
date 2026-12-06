@@ -71,7 +71,7 @@ export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: s
           aria-controls={listId}
           aria-activedescendant={open && items[active] ? `${listId}-${active}` : undefined}
           aria-label="Find in stock"
-          placeholder="Name or SKU, e.g. “zayan 12”"
+          placeholder="Name or SKU"
           value={value}
           onChange={(e) => { onChange(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}

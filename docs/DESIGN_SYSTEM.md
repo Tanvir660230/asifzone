@@ -199,6 +199,10 @@ action that fills it; filtered-empty offers Clear filters. Error: a plain senten
 — never a raw code. Success: a toast naming the result. Estimated or incomplete: a badge on the number and a line saying
 what is missing, linking to the fix. Permission: hidden in navigation; reached by link, `PermissionState`.
 
+**Sizes that line up.** Fields, small buttons and icon buttons share one height (`h-control`, 34px); the title row's
+buttons are 40px; a scan field is 48px (`!h-12`). The title is the first thing on the page, so a label or date goes under
+it, never above. Cards share one padding and heading size (`--card-px`, `[data-card-title]`).
+
 **Phone.** Bottom bar Home, Orders, Inbox, Stock, More; lists become cards; quick sheets full screen with a large Save;
 tables over four columns get a column picker, never a horizontal page scroll; touch targets at least 44 px. Every page
 works at 375 px. Two ways to reach 44 px without redesigning a dense row: an isolated inline text action (a row's

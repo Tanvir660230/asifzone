@@ -140,7 +140,7 @@ export default function SearchSynonymsPage() {
           leading={<Search size={16} />}
           value={testQuery}
           onChange={(e) => setTestQuery(e.target.value)}
-          placeholder="Type what a customer would search, e.g. ator"
+          placeholder="Customer's search, e.g. ator"
           autoComplete="off"
         />
         {debouncedQuery && preview.data && (

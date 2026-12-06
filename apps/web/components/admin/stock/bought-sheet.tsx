@@ -550,8 +550,8 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
       <div className="space-y-5" data-testid="purchase-page">
         <div className="max-w-4xl">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-fg">{title}</h1>
-            <p className="mt-1 text-sm text-fg-muted">{description}</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-fg sm:leading-10">{title}</h1>
+            <p className="mt-0.5 text-sm text-fg-muted">{description}</p>
           </div>
           {draftNote && <p className="mt-1 text-xs text-fg-subtle" data-testid="purchase-draft-note">{draftNote}</p>}
         </div>

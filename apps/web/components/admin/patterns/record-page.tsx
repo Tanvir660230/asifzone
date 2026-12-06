@@ -31,7 +31,7 @@ export function RecordPage({ back, title, subtitle, status, actions, aside, chil
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="min-w-0 font-display text-display-sm text-fg">{title}</h1>
+              <h1 className="min-w-0 font-display text-display-sm text-fg sm:text-2xl sm:leading-10">{title}</h1>
               {status}
             </div>
             {subtitle && <p className="mt-1 text-sm text-fg-muted">{subtitle}</p>}

@@ -180,7 +180,7 @@ export function StockList({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <SegmentedControl
             aria-label="Show"
@@ -202,7 +202,7 @@ export function StockList({
               onClick={() => pushUrl({ idle: !idle, status: !idle ? "ALL" : status, sort: !idle && showCost && sort === "urgency" ? "value_desc" : sort })}
               data-testid="stock-filter-idle"
               className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-fast",
+                "inline-flex h-control items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-fast",
                 idle
                   ? "border-warning-500/35 bg-warning-100 text-warning-700"
                   : "border-line-subtle bg-surface text-fg-muted hover:border-line hover:text-fg",
@@ -219,7 +219,7 @@ export function StockList({
               aria-label="Sort stock"
               value={effectiveSort}
               onChange={(e) => pushUrl({ sort: e.target.value as StockSort })}
-              className="!h-9 min-w-[10.5rem] pl-8 text-xs"
+              className="min-w-[10.5rem] pl-8 text-xs"
               data-testid="stock-sort"
             >
               <option value="urgency">Urgent first</option>

@@ -54,10 +54,10 @@ export function DetailHeader({
       : [{ label: "Move to Trash", icon: Trash2, destructive: true, onClick: () => commands.trash(order) }];
 
   return (
-    <header className="space-y-4">
+    <header className="flex flex-col gap-4">
       {/* On desktop the toolbar's breadcrumb (Orders › Order) is the way back. */}
       {variant === "page" && (
-        <div className="md:hidden">
+        <div data-back-link="" className="md:hidden">
           <BackLink onClick={onClose} label="Back to Orders" />
         </div>
       )}
@@ -81,7 +81,7 @@ export function DetailHeader({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Heading className="text-2xl font-semibold tracking-tight text-fg">{order.orderNumber}</Heading>
+            <Heading className="text-2xl font-semibold tracking-tight text-fg sm:leading-10">{order.orderNumber}</Heading>
             <OrderStatusBadge status={order.status} />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-500">

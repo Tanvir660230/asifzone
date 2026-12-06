@@ -385,7 +385,7 @@ export default function TemplatesPage() {
                         {def && <span className="ml-2 text-xs text-ink-400">{ATTRIBUTE_DATA_TYPE_LABELS[def.dataType]}</span>}
                         {def?.isArchived && <Badge className="ml-2">Archived</Badge>}
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-4 pr-2">
                         <button type="button" onClick={() => moveAttr(i, -1)} disabled={i === 0} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900 disabled:opacity-30")} aria-label={`Move ${def?.label} up`}>
                           <ArrowUp size={15} />
                         </button>

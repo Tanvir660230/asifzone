@@ -43,7 +43,6 @@ export default function SettlePartialsPage() {
   const remaining = queue.length;
   return (
     <ListPage
-      eyebrow="Orders"
       title="Settle part deliveries"
       description="The courier delivered part of these parcels. Say what came back for each — stock and the books follow. Units go back on the shelf when you receive the parcel."
       className="max-w-2xl"
