@@ -19,7 +19,7 @@ const QUERY_KEY = ["settings-service-keys"];
 
 /**
  * Chat app keys: a trusted program (the Tahafi chat app) creates the chat orders the owner confirmed and reads their
- * status, without a staff login. A key opens only those two actions; it is shown once, then only its first characters.
+ * status, without a staff login. A key opens only those actions (and reading a phone's past orders); it is shown once, then only its first characters.
  */
 export function ServiceKeysSection() {
   const queryClient = useQueryClient();

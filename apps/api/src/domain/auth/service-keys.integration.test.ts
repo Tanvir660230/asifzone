@@ -7,7 +7,7 @@ import { cleanupFixtures, createStockedProduct, ownerId, RUN, trackOrder } from 
 
 // Service keys (the Tahafi chat app, 2026-11-15): a desktop app sends chat orders the owner confirmed and reads their
 // status back. It cannot hold a staff session (15-minute cookies + CSRF), so it authenticates with a long random key
-// an OWNER creates in Settings → Integrations. A key opens exactly two routes and nothing else; it acts as the owner
+// an OWNER creates in Settings → Integrations. A key opens exactly three routes and nothing else (since 2026-12-04 also a phone's past orders); it acts as the owner
 // who created it, with no more than orders.read / orders.manage.
 
 const CSRF = "vitest-csrf";
@@ -99,6 +99,23 @@ describe("service keys", () => {
     const res = await withKey(key).post("/api/orders/bulk/get", { ids: [created.body.order.id] });
     expect(res.status).toBe(200);
     expect(res.body.orders[0].status).toBe("CONFIRMED");
+  });
+
+  it("the key reads a phone's past orders, without the address", async () => {
+    const created = await withKey(key).post("/api/orders/admin", orderBody("01712345684"), { "Idempotency-Key": `vitest-chat-${RUN}-4` });
+    trackOrder(created.body.order.id);
+    // Any usual way of writing the number finds it.
+    const res = await withKey(key).post("/api/orders/bulk/by-phone", { phones: ["+880 1712-345684", "01712345699"] });
+    expect(res.status).toBe(200);
+    const mine = res.body.orders.filter((o: { id: string }) => o.id === created.body.order.id);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ orderNumber: created.body.order.orderNumber, phone: "01712345684", status: "CONFIRMED" });
+    expect(mine[0].items[0]).toMatchObject({ quantity: 1 });
+    expect(JSON.stringify(res.body)).not.toContain("House 10");
+    expect(mine[0]).not.toHaveProperty("shippingAddressLine");
+    // Too many phones, or a number that is not a mobile, is refused.
+    expect((await withKey(key).post("/api/orders/bulk/by-phone", { phones: Array.from({ length: 51 }, () => "01712345684") })).status).toBe(400);
+    expect((await withKey(key).post("/api/orders/bulk/by-phone", { phones: ["12345"] })).status).toBe(400);
   });
 
   it("the key sends the price agreed in the chat (free delivery, agreed total)", async () => {
