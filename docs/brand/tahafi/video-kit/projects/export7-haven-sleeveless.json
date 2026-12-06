@@ -1,0 +1,471 @@
+{
+  "name": "export7-haven-sleeveless",
+  "source": "C:/Users/tanvi/Downloads/Tahafi New export 7.mov",
+  "music": "C:/Users/tanvi/Downloads/Music/Wedding Nasheed Muhammad Al Muqit (English Lyrics).mp3",
+  "out": "C:/Users/tanvi/Downloads/JACKET RAW VIDEO - Edited/tahafi-haven-sleeveless-export7-4k.mp4",
+  "fps": 24,
+  "start": 0.8333,
+  "end": 73.6667,
+  "endCard": 3.625,
+  "audio": {
+    "denoiseModel": "bd.rnnn",
+    "denoiseMix": 0.95,
+    "musicStart": 0,
+    "musicUnder": 0.11,
+    "musicEnd": 0.32,
+    "musicRamp": 1.6
+  },
+  "zoom": {
+    "push": [
+      0.9,
+      3.96,
+      0.035
+    ],
+    "punches": [
+      11.08,
+      17.42,
+      45.96,
+      64.45,
+      69.7
+    ],
+    "amount": 0.06
+  },
+  "leaks": [
+    3.96,
+    11.08,
+    17.42,
+    22.25,
+    39.25,
+    45.96,
+    47.6,
+    53.35,
+    69.7,
+    73.6667
+  ],
+  "topBar": {
+    "from": 4
+  },
+  "brand": {
+    "phone": "01813048872",
+    "web": "tahafi.com",
+    "chips": [
+      "ক্যাশ অন ডেলিভারি",
+      "সারা দেশে ডেলিভারি"
+    ]
+  },
+  "product": {
+    "name": "Haven Sleeveless Jacket"
+  },
+  "blocks": [
+    {
+      "at": [
+        0.8333,
+        3.85
+      ],
+      "instant": "all",
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "দেখতে একই হলেও",
+          "size": 45
+        },
+        {
+          "t": "*কোয়ালিটি* _এক না_",
+          "size": 74,
+          "punch": true
+        }
+      ]
+    },
+    {
+      "at": [
+        4.05,
+        7.45
+      ],
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "*কোয়ালিটি* দেখে নিন",
+          "size": 50
+        }
+      ]
+    },
+    {
+      "at": [
+        7.7,
+        10.95
+      ],
+      "kicker": "Tahafi · Haven",
+      "kickerLatin": true,
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "Haven Sleeveless Jacket",
+          "size": 48,
+          "font": "lat",
+          "weight": 700
+        }
+      ]
+    },
+    {
+      "at": [
+        11.15,
+        17.25
+      ],
+      "num": "০১",
+      "kicker": "কাপড়",
+      "icon": "layers",
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "*৩-লেয়ার* বন্ডেড ফেব্রিক",
+          "size": 50
+        }
+      ]
+    },
+    {
+      "at": [
+        17.5,
+        21.6
+      ],
+      "num": "০২",
+      "kicker": "সুরক্ষা",
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "*ওয়াটারপ্রুফ*",
+          "size": 50
+        }
+      ]
+    },
+    {
+      "at": [
+        22.3,
+        24.7
+      ],
+      "num": "০৩",
+      "kicker": "উষ্ণতা",
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "ভেতরে নরম *শেরপা লোম*",
+          "size": 50
+        }
+      ]
+    },
+    {
+      "at": [
+        64.45,
+        67.9
+      ],
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "*১ টাকাও*",
+          "size": 99
+        },
+        {
+          "t": "অগ্রিম লাগবে _না_",
+          "size": 54
+        }
+      ]
+    },
+    {
+      "at": [
+        68,
+        73.3
+      ],
+      "stagger": 0.12,
+      "cta": true,
+      "ctaAt": 69.6,
+      "lines": [
+        {
+          "t": "*চেক করে* তারপর নিন",
+          "size": 54
+        }
+      ]
+    }
+  ],
+  "pointers": [
+    {
+      "at": [
+        41.5,
+        44.4
+      ],
+      "dot": [
+        548,
+        560
+      ],
+      "label": [
+        640,
+        330
+      ],
+      "num": "০৪",
+      "kicker": "পকেট",
+      "title": "জিপার চেস্ট পকেট",
+      "sub": "দরকারি জিনিস থাকে নিরাপদে"
+    }
+  ],
+  "colors": {
+    "at": [
+      47.6,
+      53.35
+    ],
+    "step": 0.82,
+    "title": "চমৎকার *৬টি রঙ*",
+    "imageDir": "C:/Users/tanvi/Downloads/Tahafi True Colour Images",
+    "pattern": "tahafi-haven-sl-{key}-{view}.jpg",
+    "views": [
+      [
+        "main",
+        "সামনে"
+      ],
+      [
+        "b-lining",
+        "ভেতরে নরম লোম"
+      ],
+      [
+        "c-detail",
+        "ক্লোজআপ"
+      ]
+    ],
+    "list": [
+      {
+        "key": "navy",
+        "name": "Navy Blue",
+        "hex": "#222c4a"
+      },
+      {
+        "key": "olive",
+        "name": "Olive",
+        "hex": "#5a6630"
+      },
+      {
+        "key": "black",
+        "name": "Black",
+        "hex": "#151515"
+      },
+      {
+        "key": "dark-ash",
+        "name": "Dark Ash",
+        "hex": "#4d5a6d"
+      },
+      {
+        "key": "coffee",
+        "name": "Coffee",
+        "hex": "#3e2c24"
+      },
+      {
+        "key": "light-ash",
+        "name": "Light Ash",
+        "hex": "#8e9aa8"
+      }
+    ]
+  },
+  "size": {
+    "at": [
+      53.55,
+      58.3
+    ],
+    "hits": [
+      53.6,
+      54,
+      54.45,
+      55,
+      55.7
+    ],
+    "rows": [
+      [
+        "M",
+        40,
+        26
+      ],
+      [
+        "L",
+        42,
+        27
+      ],
+      [
+        "XL",
+        44,
+        28
+      ],
+      [
+        "XXL",
+        46,
+        29
+      ],
+      [
+        "XXXL",
+        48,
+        30
+      ]
+    ],
+    "pill": {
+      "at": [
+        58.35,
+        62.4
+      ],
+      "text": "ওজন ও উচ্চতা জানান, পারফেক্ট সাইজটি আমরা পাঠিয়ে দেব"
+    }
+  },
+  "gradeFile": "grade-premium-light.txt",
+  "finder": {
+    "at": [
+      58.45,
+      62.4
+    ],
+    "scale": 0.85
+  },
+  "blocksFull": [
+    {
+      "at": [
+        0.8333,
+        3.85
+      ],
+      "instant": "all",
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "দেখতে একই হলেও",
+          "size": 60
+        },
+        {
+          "t": "*কোয়ালিটি* _এক না_",
+          "size": 98,
+          "punch": true
+        }
+      ]
+    },
+    {
+      "at": [
+        4.05,
+        7.45
+      ],
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "কেনার আগে",
+          "size": 60
+        },
+        {
+          "t": "*কোয়ালিটি* দেখে নিন",
+          "size": 66
+        }
+      ]
+    },
+    {
+      "at": [
+        7.7,
+        10.95
+      ],
+      "kicker": "Tahafi · Haven",
+      "kickerLatin": true,
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "Haven Sleeveless Jacket",
+          "size": 64,
+          "font": "lat",
+          "weight": 700
+        }
+      ],
+      "sub": "প্রিমিয়াম কোয়ালিটির কটি-স্টাইল জ্যাকেট"
+    },
+    {
+      "at": [
+        11.15,
+        17.25
+      ],
+      "num": "০১",
+      "kicker": "কাপড়",
+      "icon": "layers",
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "*৩-লেয়ার* বন্ডেড",
+          "size": 66
+        },
+        {
+          "t": "ফেব্রিক",
+          "size": 66
+        }
+      ],
+      "sub": "অরিজিনাল ইমপোর্টেড কাপড়"
+    },
+    {
+      "at": [
+        17.5,
+        21.6
+      ],
+      "num": "০২",
+      "kicker": "সুরক্ষা",
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "বৃষ্টি, কুয়াশায়",
+          "size": 66
+        },
+        {
+          "t": "*ওয়াটারপ্রুফ*",
+          "size": 66
+        }
+      ],
+      "sub": "পানি পড়লে গড়িয়ে যায়"
+    },
+    {
+      "at": [
+        22.3,
+        24.7
+      ],
+      "num": "০৩",
+      "kicker": "উষ্ণতা",
+      "stagger": 0.12,
+      "lines": [
+        {
+          "t": "ভেতরে নরম *শেরপা লোম*",
+          "size": 66
+        }
+      ],
+      "sub": "প্রচণ্ড শীতেও উষ্ণ ও আরামদায়ক"
+    },
+    {
+      "at": [
+        64.45,
+        67.9
+      ],
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "*১ টাকাও*",
+          "size": 132
+        },
+        {
+          "t": "অগ্রিম লাগবে _না_",
+          "size": 72
+        }
+      ],
+      "sub": "শুধু অর্ডার করুন"
+    },
+    {
+      "at": [
+        68,
+        73.3
+      ],
+      "stagger": 0.12,
+      "cta": true,
+      "ctaAt": 69.6,
+      "lines": [
+        {
+          "t": "ডেলিভারি ম্যানের সামনে",
+          "size": 56
+        },
+        {
+          "t": "*চেক করে* তারপর নিন",
+          "size": 72
+        }
+      ]
+    }
+  ],
+  "compact": 0.75,
+  "align": "center"
+}

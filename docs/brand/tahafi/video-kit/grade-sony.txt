@@ -1,0 +1,1 @@
+eq=contrast=1.06:saturation=1.04:gamma=0.985,unsharp=7:7:0.35,vignette=a=0.18
