@@ -93,7 +93,7 @@ export default function SpendingPage() {
     <ListPage
       title="Spending"
       description="Everything the store spent, by day. Goods count on the day you bought them."
-      className="mx-auto max-w-3xl"
+      className="max-w-3xl"
       tabs={false}
       action={
         canRecord ? (

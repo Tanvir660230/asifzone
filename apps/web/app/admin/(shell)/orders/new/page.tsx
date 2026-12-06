@@ -433,7 +433,7 @@ export default function NewOrderPage() {
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
                   <Input
                     id="customerSearch"
-                    placeholder="Search by name, phone or email…"
+                    placeholder="Name, phone or email"
                     value={customerQuery}
                     onChange={(e) => setCustomerQuery(e.target.value)}
                     className="pl-8"
@@ -561,7 +561,7 @@ export default function NewOrderPage() {
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
               <Input
                 aria-label="Search products to add"
-                placeholder="Search products by name or SKU…"
+                placeholder="Product name or SKU"
                 value={productQuery}
                 onChange={(e) => setProductQuery(e.target.value)}
                 className="pl-8"

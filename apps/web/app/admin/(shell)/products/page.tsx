@@ -432,7 +432,7 @@ export default function ProductsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex min-w-[220px] items-center gap-3">
-                          <Thumb p={p} className="h-11 w-11 rounded-lg" />
+                          <Thumb p={p} className="h-9 w-9 rounded-md" />
                           <div className="min-w-0">
                             {trash ? (
                               <p className="truncate font-medium text-fg">{p.name}</p>

@@ -194,7 +194,7 @@ export function CountScreen({ id }: { id: string }) {
   ];
 
   return (
-    <div className="mx-auto max-w-2xl pb-24 lg:pb-0">
+    <div className="max-w-2xl pb-24 lg:pb-0">
       {/* Sticky header: where you are, how far, and search — the counting list scrolls under it. */}
       <div className="sticky top-0 z-sticky -mx-4 bg-canvas/95 px-4 pb-3 pt-2 backdrop-blur-sm sm:-mx-6 sm:px-6">
         <div className="flex items-center gap-2">

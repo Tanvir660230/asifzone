@@ -245,7 +245,7 @@ export default function SystemHealthPage() {
                 </span>,
                 v.currentStock,
                 v.ledgerSum,
-                <Link key="l" href={`/admin/inventory?tab=movements&variantId=${v.variantId}`} className="whitespace-nowrap text-accent hover:underline">
+                <Link key="l" href={`/admin/inventory?tab=movements&variantId=${v.variantId}`} className="ui-hit whitespace-nowrap text-accent hover:underline">
                   Movements
                 </Link>,
               ])}

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { BackLink } from "@/components/ui/back-link";
 import { cn } from "@/lib/utils";
 
 interface RecordPageProps {
-  /** Where the record's list lives ("Purchase orders"). */
+  /** Where the record's list lives ("Purchase orders"). The shell shows the way back (the top bar's breadcrumb on
+   * desktop, its back arrow on phones), as on the order page, so the page draws no second back link. */
   back: { href: string; label: string };
   /** The record's name or number. */
   title: ReactNode;
@@ -20,15 +20,14 @@ interface RecordPageProps {
 }
 
 /**
- * The record page anatomy of DESIGN_SYSTEM §6: a back link to the list, then one header row — title with its status,
- * a line of facts, the next actions on the right — then the record's sections (optionally beside an aside). Every
- * record (a purchase order, a production run, a supplier's account) reads the same way.
+ * The record page anatomy of DESIGN_SYSTEM §6, the same as the order page: one header row — title with its status,
+ * a line of facts, the next actions on the right — then the record's sections, beside a 300–360px side column when
+ * there is one. Every record (an order, a customer, a purchase order, a production run) reads the same way.
  */
 export function RecordPage({ back, title, subtitle, status, actions, aside, children, className }: RecordPageProps) {
   return (
-    <div data-pattern="record-page" className={cn("space-y-6", className)}>
-      <div className="space-y-3">
-        <BackLink href={back.href} label={back.label} />
+    <div data-pattern="record-page" data-back={back.href} className={cn("space-y-5", className)}>
+      <div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -41,9 +40,9 @@ export function RecordPage({ back, title, subtitle, status, actions, aside, chil
         </div>
       </div>
       {aside ? (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="min-w-0 space-y-6 lg:col-span-2">{children}</div>
-          <aside className="min-w-0 space-y-4">{aside}</aside>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
+          <div className="min-w-0 space-y-5">{children}</div>
+          <aside className="min-w-0 space-y-5">{aside}</aside>
         </div>
       ) : (
         children

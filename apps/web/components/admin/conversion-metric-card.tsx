@@ -7,7 +7,8 @@ interface ConversionMetricCardProps {
   label: string;
   value: string;
   caption?: string;
-  icon: ReactNode;
+  /** Kept for callers; the number card draws no icon. */
+  icon?: ReactNode;
   tone?: "default" | "warning" | "accent";
   /** 0-100 — renders a fill bar under the value, for rate-based metrics (conversion, bounce). */
   pct?: number;
@@ -15,29 +16,28 @@ interface ConversionMetricCardProps {
   trendPct?: number | null;
 }
 
-/** The corner icon and the bar carry the tone; the rest of the card is the shared metric-card language (StatTile). */
+/** The bar carries the tone (and an amber dot for "warning"); the rest is the console's number card. */
 const TONE = {
-  default: { icon: "text-ink-400", bar: "bg-accent" },
-  warning: { icon: "text-warning-600", bar: "bg-warning-500" },
-  accent: { icon: "text-accent", bar: "bg-accent" },
+  default: { bar: "bg-accent" },
+  warning: { bar: "bg-warning-500" },
+  accent: { bar: "bg-accent" },
 };
 
-export function ConversionMetricCard({ label, value, caption, icon, tone = "default", pct, trendPct }: ConversionMetricCardProps) {
+export function ConversionMetricCard({ label, value, caption, tone = "default", pct, trendPct }: ConversionMetricCardProps) {
   const t = TONE[tone];
   const hasTrend = trendPct !== null && trendPct !== undefined && Number.isFinite(trendPct);
   const isUp = hasTrend && trendPct! >= 0;
 
   return (
-    <Card className="flex h-full flex-col p-5">
-      <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-fg-muted">{label}</p>
-        <span className={cn("shrink-0 [&>svg]:h-4 [&>svg]:w-4", t.icon)} aria-hidden>
-          {icon}
-        </span>
+    // The console's number card (components/admin/metric-card.tsx) with a fill bar for a rate; no corner icon.
+    <Card className="flex h-full flex-col rounded-xl p-4">
+      <div className="flex items-center gap-1.5">
+        {tone === "warning" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />}
+        <p className="min-w-0 flex-1 truncate text-sm font-medium text-fg-muted">{label}</p>
       </div>
 
-      <div className="flex flex-wrap items-baseline gap-x-2 pt-2">
-        <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-fg">{value}</p>
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+        <p className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</p>
         {hasTrend && (
           <span className={cn("flex shrink-0 items-center gap-0.5 text-xs font-semibold", isUp ? "text-success-700" : "text-danger-600")}>
             {isUp ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
@@ -45,7 +45,7 @@ export function ConversionMetricCard({ label, value, caption, icon, tone = "defa
           </span>
         )}
       </div>
-      {caption && <p className="mt-1 text-xs text-fg-muted">{caption}</p>}
+      {caption && <p className="mt-2.5 text-xs text-fg-muted">{caption}</p>}
 
       {pct !== undefined && (
         <div className="mt-auto pt-4">

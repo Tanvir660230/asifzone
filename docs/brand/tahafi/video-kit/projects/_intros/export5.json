@@ -1,0 +1,58 @@
+{
+  "name": "export5-haven-sleeveless",
+  "source": "C:/Users/tanvi/Downloads/JACKET RAW VIDEO/Sleeveless/Tahafi New export 5.mov",
+  "out": "C:/Users/tanvi/Downloads/JACKET RAW VIDEO - Edited/tahafi-haven-sleeveless-export5-4k.mp4",
+  "start": 0,
+  "end": 75,
+  "topBar": {
+    "from": 3.8
+  },
+  "zoom": {
+    "punches": [
+      3.667
+    ]
+  },
+  "leaks": [
+    3.667
+  ],
+  "introBlocks": [
+    {
+      "at": [
+        0,
+        3.55
+      ],
+      "instant": "all",
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "অনলাইনে জ্যাকেট কিনবেন,",
+          "size": 56
+        },
+        {
+          "t": "*সাইজ নিয়ে চিন্তিত?*",
+          "size": 76
+        }
+      ]
+    },
+    {
+      "at": [
+        3.75,
+        9.3
+      ],
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "_নো টেনশন!_",
+          "size": 96
+        }
+      ],
+      "sub": "ওজন ও উচ্চতা লিখে পাঠান, পারফেক্ট সাইজটি আমরা পাঠিয়ে দেব"
+    }
+  ],
+  "seo": {
+    "hook": "অনলাইনে জ্যাকেট কিনবেন, সাইজ নিয়ে চিন্তিত? নো টেনশন! ওজন ও উচ্চতা জানালেই সঠিক সাইজ।",
+    "yt": "Sleeveless Jacket Price in Bangladesh | সাইজ নিয়ে চিন্তা নেই! শীতের কটি জ্যাকেট | Tahafi Haven",
+    "fb": "সাইজ নিয়ে চিন্তা নেই! শীতের কটি জ্যাকেট, ওয়াটারপ্রুফ",
+    "campaign": "haven_sl_export5"
+  }
+}

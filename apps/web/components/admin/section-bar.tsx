@@ -22,7 +22,7 @@ type SectionBarModel = NonNullable<ReturnType<typeof sectionBarFor>>;
  */
 export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "always" | "compact" }) {
   const badges = useNavBadges();
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLElement>(null);
 
   // Keep the current page's tab in view on narrow screens, where the row scrolls.
   const activeHref = bar?.activeHref;
@@ -45,9 +45,9 @@ export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "
   }
 
   return (
-    <nav aria-label={`${bar.module.label} pages`} className={cn("border-t border-ink-900/[0.05] print:hidden", mode === "compact" && "lg:hidden")}>
-      <HScrollShadow edgeFrom="from-surface">
-        <div ref={scrollRef} className="flex h-section-bar items-stretch gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:px-page-compact lg:px-page [&::-webkit-scrollbar]:hidden">
+    <nav ref={scrollRef} aria-label={`${bar.module.label} pages`} className={cn("border-t border-ink-900/[0.05] print:hidden", mode === "compact" && "lg:hidden")}>
+      {/* The tab row itself is the scroller HScrollShadow watches, so a fade shows when tabs run past the edge. */}
+      <HScrollShadow edgeFrom="from-surface" className="flex h-section-bar items-stretch gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:px-page-compact lg:px-page [&::-webkit-scrollbar]:hidden">
           {bar.tabs.map(({ node, href }) => {
             const active = href === bar.activeHref;
             const badge = node.badge ? badges[node.badge] : 0;
@@ -81,7 +81,6 @@ export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "
               </Link>
             );
           })}
-        </div>
       </HScrollShadow>
     </nav>
   );

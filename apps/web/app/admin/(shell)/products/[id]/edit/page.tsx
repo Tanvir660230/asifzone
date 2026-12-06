@@ -24,7 +24,7 @@ export default function EditProductPage() {
   if (isError) return <ErrorState variant="bordered" title="Couldn't load this product" onRetry={() => void refetch()} />;
   if (isLoading || !productData) {
     return (
-      <div className="mx-auto max-w-[1600px] space-y-5" aria-busy="true" aria-label="Loading product">
+      <div className="max-w-[1600px] space-y-5" aria-busy="true" aria-label="Loading product">
         <Skeleton className="h-10 w-72" />
         <Skeleton className="h-24 rounded-2xl" />
         <Skeleton className="h-28 rounded-2xl" />
@@ -37,7 +37,7 @@ export default function EditProductPage() {
   const pill = buttonVariants({ variant: "outline", size: "sm" });
 
   return (
-    <div className="mx-auto max-w-[1600px]">
+    <div className="max-w-[1600px]">
       <PageHeader
         eyebrow="Product Builder"
         title={`Edit ${product.name}`}

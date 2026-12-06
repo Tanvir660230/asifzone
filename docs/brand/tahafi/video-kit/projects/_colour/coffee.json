@@ -1,0 +1,242 @@
+{
+ "music": "C:/Users/tanvi/Downloads/Music/Wedding Nasheed Muhammad Al Muqit (English Lyrics).mp3",
+ "endCard": 3.6,
+ "audio": {
+  "denoiseModel": "bd.rnnn",
+  "denoiseMix": 0.95,
+  "musicStart": 0.205,
+  "musicUnder": 1,
+  "musicEnd": 1,
+  "musicRamp": 1.6
+ },
+ "brand": {
+  "phone": "01813048872",
+  "web": "tahafi.com",
+  "chips": [
+   "ক্যাশ অন ডেলিভারি",
+   "সারা দেশে ডেলিভারি"
+  ]
+ },
+ "product": {
+  "name": "Haven Winter Jacket"
+ },
+ "gradeFile": "grade-sony.txt",
+ "align": "center",
+ "name": "colour-coffee",
+ "source": "C:\\Users\\tanvi\\AppData\\Local\\Temp\\tahafi-video\\colour-coffee-src.mkv",
+ "out": "C:\\Users\\tanvi\\Downloads\\JACKET RAW VIDEO - Edited\\single-colour\\tahafi-sleeveless-coffee-4k.mp4",
+ "fps": 25,
+ "start": 0,
+ "end": 18,
+ "crf": 12,
+ "preset": "slow",
+ "zoom": {
+  "punches": [
+   7.2,
+   9.6,
+   12,
+   14.4
+  ],
+  "amount": 0.035
+ },
+ "leaks": [
+  2.4,
+  9.6,
+  12,
+  14.4,
+  18
+ ],
+ "topBar": {
+  "from": 2.4
+ },
+ "callouts": [
+  {
+   "at": [
+    2.55,
+    4.85
+   ],
+   "dot": [
+    464,
+    259
+   ],
+   "dot2": [
+    480,
+    248
+   ],
+   "label": [
+    310,
+    228
+   ],
+   "side": "l",
+   "t": "উঁচু কলার",
+   "s": "গলায় বাতাস ঢোকে না"
+  },
+  {
+   "at": [
+    2.95,
+    4.85
+   ],
+   "dot": [
+    518,
+    497
+   ],
+   "dot2": [
+    566,
+    544
+   ],
+   "label": [
+    720,
+    347
+   ],
+   "side": "r",
+   "t": "বুকে *চেইন* পকেট"
+  },
+  {
+   "at": [
+    4.949999999999999,
+    7.1
+   ],
+   "dot": [
+    313,
+    821
+   ],
+   "dot2": [
+    346,
+    875
+   ],
+   "label": [
+    270,
+    671
+   ],
+   "side": "l",
+   "t": "চেইন পকেট"
+  },
+  {
+   "at": [
+    5.1,
+    7.1
+   ],
+   "dot": [
+    702,
+    810
+   ],
+   "dot2": [
+    670,
+    875
+   ],
+   "label": [
+    815,
+    680
+   ],
+   "side": "r",
+   "t": "চেইন পকেট"
+  }
+ ],
+ "blocks": [
+  {
+   "at": [
+    0,
+    2.3
+   ],
+   "instant": "all",
+   "stagger": 0.08,
+   "lines": [
+    {
+     "t": "হাতা কাটা",
+     "size": 40
+    },
+    {
+     "t": "*Coffee*",
+     "size": 84,
+     "font": "lat",
+     "weight": 700,
+     "punch": true
+    }
+   ]
+  },
+  {
+   "at": [
+    4.949999999999999,
+    7.1000000000000005
+   ],
+   "stagger": 0.08,
+   "lines": [
+    {
+     "t": "দুই পাশে *চেইন* পকেট",
+     "size": 54
+    }
+   ]
+  },
+  {
+   "at": [
+    7.3,
+    9.5
+   ],
+   "stagger": 0.08,
+   "lines": [
+    {
+     "t": "চেইন আটকানো, *জিনিস পড়বে না*",
+     "size": 50
+    }
+   ]
+  },
+  {
+   "at": [
+    9.7,
+    11.9
+   ],
+   "stagger": 0.08,
+   "lines": [
+    {
+     "t": "পেছনের দিক",
+     "size": 56
+    }
+   ]
+  },
+  {
+   "at": [
+    12.1,
+    14.3
+   ],
+   "stagger": 0.08,
+   "lines": [
+    {
+     "t": "ভেতরে নরম *শেরপা*",
+     "size": 56
+    }
+   ]
+  },
+  {
+   "at": [
+    14.5,
+    16.15
+   ],
+   "stagger": 0.08,
+   "lines": [
+    {
+     "t": "*১ টাকাও*",
+     "size": 92
+    },
+    {
+     "t": "অগ্রিম লাগবে _না_",
+     "size": 52
+    }
+   ]
+  },
+  {
+   "at": [
+    16.25,
+    17.95
+   ],
+   "stagger": 0.08,
+   "cta": true,
+   "ctaAt": 16.4,
+   "lines": [
+    {
+     "t": "*চেক করে* তারপর নিন",
+     "size": 54
+    }
+   ]
+  }
+ ]
+}

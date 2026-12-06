@@ -854,6 +854,8 @@ type District = keyof typeof BD_DIVISION_BY_DISTRICT;
 
 /** Other English spellings people write (old names, short forms). Official names match on their own. */
 const EN_ALIASES: Record<string, string[]> = {
+  // Slips of the thumb seen on orders (a next to q / s), and the old spelling.
+  Dhaka: ["dhakq", "dhaks", "dhka", "dhakaa", "dacca"],
   Chattogram: ["chittagong", "ctg", "chattagram"],
   Cumilla: ["comilla"],
   Jashore: ["jessore"],
@@ -995,6 +997,13 @@ const EN_DHAKA_AREAS: [string, string][] = [
   "demra", "pallabi", "kafrul", "adabor", "dhamrai", "dohar", "hazaribagh", "kamrangirchar", "shahbag", "paltan",
 ].map((a) => [normEn(a), "Dhaka"] as [string, string]);
 
+/** Well-known places that are not thanas, read only when the address names no district and no thana (2026-12-07: orders
+ * that reached staff without a district). Whole words only: "টঙ্গী" must not match "টঙ্গীবাড়ী" (Munshiganj). */
+const LANDMARK_PATTERNS: [string, string][] = Object.entries({
+  Dhaka: ["green road", "baipail", "bypail", "dholaipar", "dholaipaar", "গ্রীন রোড", "বাইপাইল", "ধোলাইপাড়", "ধোলাইপাড়"],
+  Gazipur: ["tongi", "টঙ্গী", "টংগী"],
+}).flatMap(([district, names]) => names.map((n) => [normBn(normEn(n)), district] as [string, string]));
+
 function found(patterns: [string, string][], text: string): Set<string> {
   const hits = new Set<string>();
   for (const [p, d] of patterns) if (text.includes(p)) hits.add(d);
@@ -1020,7 +1029,13 @@ export function guessDistrictFromAddress(text: string | null | undefined): Guess
   const en = normEn(text);
   const bn = normBn(en);
   const byName = new Set([...found(EN_PATTERNS, en), ...found(BN_PATTERNS, bn)]);
-  const district = byName.size ? pick(byName) : pick(new Set([...found(EN_DHAKA_AREAS, en), ...found(EN_AREA_PATTERNS, en), ...found(BN_AREA_PATTERNS, bn)]));
+  let hits = byName.size ? byName : new Set([...found(EN_DHAKA_AREAS, en), ...found(EN_AREA_PATTERNS, en), ...found(BN_AREA_PATTERNS, bn)]);
+  if (!hits.size) {
+    // A thana named in the address outranks a landmark elsewhere; "Tongi" (East or West) and its landmark agree.
+    const thanas = new Set(areaHits(en, bn).map((h) => h.district));
+    hits = new Set([...found(LANDMARK_PATTERNS, bn)].filter((d) => !thanas.size || thanas.has(d)));
+  }
+  const district = pick(hits);
   if (!district) return null;
   const division = BD_DIVISION_BY_DISTRICT[district];
   return division ? { district, division } : null;

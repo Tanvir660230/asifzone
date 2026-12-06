@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const iconButtonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center rounded-full transition-[background-color,color,box-shadow,transform] duration-fast ease-smooth active:scale-95 disabled:pointer-events-none disabled:opacity-30",
+  "ui-hit inline-flex shrink-0 items-center justify-center rounded-full transition-[background-color,color,box-shadow,transform] duration-fast ease-smooth active:scale-95 disabled:pointer-events-none disabled:opacity-30",
   {
     variants: {
       variant: {

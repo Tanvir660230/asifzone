@@ -37,7 +37,7 @@ export function DistrictAreaFields({
           value={value.area}
           onChange={(area) => onChange(nextDistrictArea(value, { area }))}
           options={areaOptions}
-          placeholder={value.district ? "Search area/thana…" : "Search area/thana (any district)…"}
+          placeholder={value.district ? "Area / thana" : "Area / thana, any district"}
         />
       </Field>
     </>

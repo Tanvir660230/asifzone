@@ -499,7 +499,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
               onChange={(e) => setCode(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              placeholder="Scan, or type a code and press Enter"
+              placeholder="Scan or type a code"
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="characters"

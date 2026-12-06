@@ -123,7 +123,7 @@ export default function OrderHistoryPage() {
           <SearchInput
             ref={searchRef}
             wrapperClassName="min-w-0 flex-1 sm:w-80 sm:flex-none"
-            placeholder="Order, phone or tracking code"
+            placeholder="Order, phone or tracking"
             aria-label="Search order history"
             value={state.search}
             onChange={state.setSearch}

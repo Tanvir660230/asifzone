@@ -217,9 +217,10 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
             <SectionBar bar={sectionBar} mode={sectionBarMode} />
           </div>
           <main id="main-content" tabIndex={-1} className="flex-1 outline-none px-4 pb-6 pt-4 sm:px-page sm:pb-8 sm:pt-5 print:p-0">
-            {/* Full screen for data pages; one centered column for forms (pageWidthFor). The 2400px ceiling only matters on
-                ultra-wide monitors, where a single table row would otherwise be too long to follow. */}
-            <div className={cn("mx-auto w-full", pageWidthFor(pathname) === "form" ? "max-w-[880px]" : "max-w-[2400px]")}>
+            {/* Full screen for data pages; one narrower column for forms (pageWidthFor). Both start at the page's left edge,
+                so the title, the first field and the first column sit in the same place on every page (owner, 2026-12-04:
+                alignment). The 2400px ceiling only matters on ultra-wide monitors, where a row would be too long to follow. */}
+            <div className={cn("w-full", pageWidthFor(pathname) === "form" ? "max-w-[880px]" : "max-w-[2400px]")}>
               {children}
             </div>
           </main>

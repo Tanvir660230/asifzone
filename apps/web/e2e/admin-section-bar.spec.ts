@@ -52,7 +52,7 @@ test.describe("admin section bar", () => {
     if (page.viewportSize()!.width >= 640) {
       const barBox = await orders.boundingBox();
       await page.locator("main").evaluate((main) => main.parentElement?.scrollBy(0, 900));
-      const filterSearch = page.getByPlaceholder(/Search order/);
+      const filterSearch = page.getByLabel("Search orders");
       await expect(filterSearch).toBeInViewport();
       const searchBox = await filterSearch.boundingBox();
       expect(searchBox!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height);

@@ -19,6 +19,13 @@ const RULES = {
   fontSize: { re: /\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g, fix: "use the type scale (text-xs, text-sm, text-caption …)" },
   uppercase: { re: /\buppercase\b/g, fix: "labels are sentence case; drop `uppercase tracking-*`" },
   rawColour: { re: /-\[#[0-9a-fA-F]{3,8}\]/g, fix: "use a colour token (bg-surface, text-fg-muted …)" },
+  // Alignment pass (2026-12-04): every page starts at the shell's left edge under its title, so a page column is never
+  // centred on its own, and the way back is the breadcrumb / phone navigation bar, not a "Back to …" link on the page.
+  centredColumn: {
+    re: /className="[^"]*\b(?:mx-auto\b[^"]*\bmax-w-|max-w-[^\s"]+[^"]*\bmx-auto\b)/g,
+    fix: "page columns sit on the shell's left edge; drop `mx-auto` (the shell sets the width)",
+  },
+  backLink: { re: /<BackLink\b/g, fix: "the breadcrumb and the phone navigation bar lead back; pass `back` to RecordPage instead" },
 } as const;
 type Rule = keyof typeof RULES;
 type Counts = Partial<Record<Rule, number>>;
@@ -57,7 +64,7 @@ describe("admin style drift (ratchet)", () => {
   }
   const baseline = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as Record<string, Counts>;
 
-  it("no admin file gains hand-picked font sizes, capitals or raw colours", () => {
+  it("no admin file gains hand-picked font sizes, capitals, raw colours, centred columns or back links", () => {
     const grew: string[] = [];
     for (const [file, counts] of Object.entries(current)) {
       for (const rule of Object.keys(counts) as Rule[]) {

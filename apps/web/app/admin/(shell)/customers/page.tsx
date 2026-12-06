@@ -44,13 +44,13 @@ import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
 import { TAG_META, primaryTag } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-styles";
 
 const PAGE_SIZE = 20;
-/** Segment tabs: plain text, the selected one on a soft grey capsule (same as the Orders status tabs). */
-const SEGMENT_BASE =
-  "flex h-8 shrink-0 items-center rounded-full px-3 text-sm font-medium transition-colors duration-fast ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
-const SEGMENT_ON = "bg-ink-900/[0.08] text-fg";
-const SEGMENT_OFF = "text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg";
+/** Segment tabs: the console's one filter chip (components/admin/filters/chip-styles.ts), as on Orders. */
+const SEGMENT_BASE = chipBase;
+const SEGMENT_ON = chipOn;
+const SEGMENT_OFF = chipOff;
 
 const TAG_OPTIONS: CustomerTag[] = [
   "NEW",
@@ -384,7 +384,8 @@ export default function CustomersPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
             wrapperClassName="min-w-0 flex-1 basis-48 sm:w-72 sm:flex-none sm:basis-auto"
-            placeholder="Search name, phone, email, order #…"
+            placeholder="Name, phone, email or order"
+            aria-label="Search customers"
             value={search}
             onChange={(value) => {
               setSearch(value);
@@ -635,7 +636,7 @@ export default function CustomersPage() {
                         onClick={() => setDrawer({ id: customer.id })}
                         className="flex items-center gap-3 text-left"
                       >
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink-100 text-xs font-semibold text-ink-700">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-100 text-xs font-semibold text-ink-700">
                           {initials(customer.name)}
                         </span>
                         <span className="max-w-[180px] truncate whitespace-nowrap font-medium text-ink-900 hover:text-info-600 hover:underline" title={customer.name}>{customer.name}</span>

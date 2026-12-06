@@ -1,0 +1,84 @@
+{
+  "name": "export6-haven-sleeveless",
+  "source": "C:/Users/tanvi/Downloads/JACKET RAW VIDEO/Sleeveless/Tahafi New export 6.mov",
+  "out": "C:/Users/tanvi/Downloads/JACKET RAW VIDEO - Edited/tahafi-haven-sleeveless-export6-4k.mp4",
+  "start": 0.1667,
+  "end": 77.5,
+  "topBar": {
+    "from": 4
+  },
+  "zoom": {
+    "push": [
+      0.2,
+      3.83,
+      0.035
+    ],
+    "punches": [
+      8.042
+    ]
+  },
+  "leaks": [
+    3.833,
+    8.042
+  ],
+  "introBlocks": [
+    {
+      "at": [
+        0.1667,
+        5.35
+      ],
+      "instant": "all",
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "শীতে এমন পোশাক খুঁজছেন,",
+          "size": 56
+        },
+        {
+          "t": "যা রাখবে *উষ্ণ ও আরামে?*",
+          "size": 68
+        }
+      ]
+    },
+    {
+      "at": [
+        5.5,
+        8.4
+      ],
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "সাথে দেবে",
+          "size": 56
+        },
+        {
+          "t": "*স্টাইলিশ* লুক?",
+          "size": 84
+        }
+      ]
+    },
+    {
+      "at": [
+        8.55,
+        11.85
+      ],
+      "stagger": 0.1,
+      "lines": [
+        {
+          "t": "তাহলে আপনার জন্য",
+          "size": 56
+        },
+        {
+          "t": "*প্রিমিয়াম* কটি-স্টাইল জ্যাকেট",
+          "size": 64
+        }
+      ]
+    }
+  ],
+  "seo": {
+    "hook": "শীতে এমন পোশাক খুঁজছেন, যা রাখবে উষ্ণ ও আরামে, সাথে দেবে স্টাইলিশ লুক?",
+    "yt": "Koti Jacket Price in Bangladesh | উষ্ণ, আরামদায়ক আর স্টাইলিশ শীতের কটি | Tahafi Haven",
+    "fb": "উষ্ণ, আরামদায়ক আর স্টাইলিশ: প্রিমিয়াম কটি-স্টাইল জ্যাকেট",
+    "campaign": "haven_sl_export6"
+  }
+}
