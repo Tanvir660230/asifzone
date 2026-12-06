@@ -580,8 +580,9 @@ export interface ReturnsHistory {
     value: number | null;
     returnCharge: number | null;
     notDelivered: number;
-    /** Parcels handed to the courier on the same days — the return rate's denominator. */
-    handedOver: number;
+    /** Parcels booked with the courier on the same days — the return rate's denominator (every parcel is booked; not
+     * every store scans its handovers). */
+    booked: number;
   };
   /** Every day of the range, oldest first — zero days included, so a strip of days reads at a glance. */
   days: ReturnsHistoryDay[];

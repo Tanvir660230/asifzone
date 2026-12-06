@@ -144,7 +144,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   const { data: stats } = useQuery({ queryKey: orderKeys.stats, queryFn: getOrderStats, refetchInterval: 60_000 });
   const { data: summary } = useQuery({ queryKey: ["parcel-scan-summary"], queryFn: scansApi.dispatchSummary, refetchInterval: 60_000 });
   const { data: automation } = useQuery({ queryKey: ["courier-automation"], queryFn: scansApi.latestAutomation, staleTime: 5 * 60_000 });
-  const { data: manifest } = useQuery({ queryKey: MANIFEST_KEY, queryFn: scansApi.dispatchManifest, enabled: kind === "DISPATCH", refetchInterval: 60_000, staleTime: 30_000 });
+  const { data: manifest } = useQuery({ queryKey: MANIFEST_KEY, queryFn: scansApi.dispatchManifest, enabled: kind === "DISPATCH", refetchInterval: 120_000, staleTime: 60_000 });
   const scanIndex = useMemo(() => (manifest ? buildScanIndex(manifest.parcels) : null), [manifest]);
   const parcelById = useMemo(() => new Map((manifest?.parcels ?? []).map((p) => [p.orderId, p])), [manifest]);
 

@@ -206,7 +206,6 @@ export async function refuseDeliveredParcelInTx(
       statusHistory: { create: { status: "DELIVERED", note: `Marked delivered, but the parcel came back: ${said} — ${note}`, changedByAdminId: adminId } },
     },
   });
-  await refreshPaymentStatus(tx, orderId, currency);
   return applyOrderTransition(tx, orderId, { status: "RETURNED", note: `Not delivered — the parcel came back (${note})` }, { adminId });
 }
 

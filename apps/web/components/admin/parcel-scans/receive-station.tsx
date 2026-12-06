@@ -544,6 +544,9 @@ export function ReceiveStation() {
           <ParcelHeader parcel={parcel} />
           {view.kind === "parcel" && view.matchedBy && <p className="text-xs text-fg-subtle">Opened by: {SCAN_MATCH_LABELS[view.matchedBy]}</p>}
 
+          {parcel.receive.mode === "NOT_DELIVERED" ? (
+            <NotDeliveredPanel parcel={parcel} form={form} setForm={setForm} />
+          ) : (
           <div
             className={cn(
               "rounded-xl px-3.5 py-2.5 text-sm",
@@ -551,15 +554,14 @@ export function ReceiveStation() {
                 ? "bg-surface-muted text-fg-muted"
                 : parcel.receive.mode === "INSPECT"
                   ? "bg-info-50 text-info-800"
-                  : parcel.receive.mode === "NOT_DELIVERED"
-                    ? "bg-danger-50 text-danger-700"
-                    : "bg-warning-50 text-warning-800",
+                  : "bg-warning-50 text-warning-800",
             )}
             data-testid="receive-mode"
             data-mode={parcel.receive.mode}
           >
             {parcel.receive.message}
           </div>
+          )}
 
           {keptLikely(parcel) !== null && (
             <Alert variant="warning" title="The customer probably kept something" data-testid="kept-likely">
@@ -579,7 +581,6 @@ export function ReceiveStation() {
               </Button>
             </div>
           )}
-          {parcel.receive.mode === "NOT_DELIVERED" && <NotDeliveredPanel parcel={parcel} form={form} setForm={setForm} />}
 
           {parcel.receive.mode === "DECIDE_OUTCOME" && (
             <fieldset>
@@ -871,17 +872,21 @@ function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelView; form
   const set = (patch: Partial<FormState["notDelivered"]>) => setForm((f) => ({ ...f, notDelivered: { ...f.notDelivered, ...patch } }));
   if (!info?.canConfirm) {
     return (
-      <Alert variant="warning" title="Ask the owner or a manager" data-testid="not-delivered-locked">
+      <Alert variant="warning" title="Courier says delivered — ask the owner or a manager" data-testid="not-delivered-locked">
         The courier marked this parcel delivered. Marking it not delivered reverses the sale, so only the owner or a manager can do it. Keep the parcel aside until then.
       </Alert>
     );
   }
   return (
-    <fieldset className="space-y-3 rounded-xl border border-danger-200 bg-danger-50/40 p-3.5" data-testid="not-delivered">
+    <fieldset className="space-y-3 rounded-xl border border-danger-200 bg-danger-50/40 p-3.5 [&>legend+*]:!mt-0" data-testid="not-delivered">
       <legend className="sr-only">Not delivered</legend>
       <div>
-        <p className="text-sm font-semibold text-fg">The customer never took it?</p>
-        <p className="mt-0.5 text-xs text-fg-muted">Confirming reverses the sale. What the rider collected stays as the return charge, and the items you count below go back into stock.</p>
+        <p className="text-sm font-semibold text-fg" data-testid="receive-mode" data-mode="NOT_DELIVERED">
+          The courier says delivered — but the parcel is here
+        </p>
+        <p className="mt-0.5 text-xs text-fg-muted">
+          If the customer never took it, confirm below: the sale is reversed, what the rider collected stays as the return charge, and the items you count go back into stock.
+        </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Why it came back">
         {NOT_DELIVERED_REASONS.map((r) => (
