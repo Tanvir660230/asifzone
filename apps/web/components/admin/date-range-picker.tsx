@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover } from "@/components/ui/popover";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export interface DateRange {
@@ -194,7 +195,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
         ref={anchorRef}
         type="button"
         onClick={() => (open ? closePicker() : openPicker())}
-        className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-ink-100 bg-ink-50/60 px-3.5 py-1.5 text-xs font-semibold text-ink-700 transition-all duration-200 ease-smooth hover:text-ink-900"
+        className={buttonVariants({ variant: "outline", size: "sm", className: "max-sm:px-2.5 max-sm:text-xs" })}
       >
         <Calendar size={14} />
         {formatShort(value.from)} – {formatShort(value.to)}

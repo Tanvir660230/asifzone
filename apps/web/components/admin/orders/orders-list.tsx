@@ -694,7 +694,7 @@ export function OrdersList(props: OrdersListProps) {
                 {/* Where it stands, and the single most common next step one tap away; everything else in the ⋯ menu. */}
                 {/* Two groups: where it stands (wraps under itself on a narrow phone) and the actions, which never get cut off. */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                  <div className="flex min-w-min flex-1 flex-wrap items-center gap-1.5">
                     <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} />
                     <HoldChip holdUntil={order.holdUntil} />
                     {order.courierConsignmentId && !courierEchoesStatus(order) && <CourierCell order={order} compact hideSyncError={hideSync(order)} />}
