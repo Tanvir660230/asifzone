@@ -519,7 +519,6 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   );
   const timelineSection = (
     <>
-
       {customer.phone && (
         <Card>
           <CardHeader>
