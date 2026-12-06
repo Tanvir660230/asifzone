@@ -7,11 +7,14 @@ import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronUp, CircleSlas
 import {
   PARCEL_SCAN_RESULT_LABELS,
   SCAN_MATCH_LABELS,
+  buildScanIndex,
+  lookupScanCode,
   type ParcelScanBatchView,
   type ParcelScanEventRow,
   type ParcelScanKind,
   type ParcelScanResult,
   type ParcelView,
+  type ScanManifestParcel,
 } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,9 +36,24 @@ import { useScannerSound, useScannerVoice, type ScannerTone } from "./scanner-so
  * a sound and a screen-reader announcement. Scans are queued on the device with their own id, so twenty fast scans are
  * never lost, and a scan made offline waits (clearly marked) until the server has judged it; confirming stays off until
  * every scan has an answer. Confirming writes the handover / receipt — never stock, money or the order's status.
+ *
+ * Dispatch answers from the manifest (every parcel the rider may take, with all its codes): the beep, colour and
+ * vibration come in milliseconds, before the server has replied; the server's answer still decides, and is announced
+ * only when it differs. A Steadfast label carries a QR and a barcode for the same parcel, and the camera reads both: the
+ * second code of a parcel already in the batch is dropped without a sound — one parcel, one beep.
  */
 
-type Pending = { clientScanId: string; code: string; at: string; state: "sending" | "waiting" | "failed"; error?: string };
+type Pending = {
+  clientScanId: string;
+  code: string;
+  at: string;
+  state: "sending" | "waiting" | "failed";
+  error?: string;
+  /** The parcel the manifest named, when it did. */
+  orderId?: string;
+  /** What was already announced from the manifest — the server's answer is announced again only if it differs. */
+  announced?: ParcelScanResult;
+};
 
 const COPY: Record<ParcelScanKind, { title: string; confirm: (n: number) => string; done: string; empty: string; queues: { id: string; label: string }[] }> = {
   DISPATCH: {
@@ -58,9 +76,12 @@ const COPY: Record<ParcelScanKind, { title: string; confirm: (n: number) => stri
       { id: "inspectionPending", label: "To inspect" },
       { id: "scanDiscrepancy", label: "Discrepancy" },
       { id: "returnOverdue", label: "Return overdue" },
+      { id: "deliveredUnpaid", label: "Delivered, COD 0" },
     ],
   },
 };
+
+const MANIFEST_KEY = ["parcel-scan-manifest"] as const;
 
 const RESULT_TONE: Record<ParcelScanResult, "ok" | "warn" | "error"> = { ACCEPTED: "ok", DUPLICATE: "warn", ALREADY_PROCESSED: "warn", INVALID: "error", INELIGIBLE: "error" };
 
@@ -68,7 +89,7 @@ const RESULT_TONE: Record<ParcelScanResult, "ok" | "warn" | "error"> = { ACCEPTE
 const RESULT_SOUND: Record<ParcelScanResult, ScannerTone> = { ACCEPTED: "scan", DUPLICATE: "duplicate", ALREADY_PROCESSED: "duplicate", INVALID: "unknown", INELIGIBLE: "invalid" };
 
 /** Short spoken phrase for optional voice feedback — concise so fast scanning stays crisp. */
-function voicePhraseForScan(kind: ParcelScanKind, event: ParcelScanEventRow): string {
+function voicePhraseForScan(kind: ParcelScanKind, event: Pick<ParcelScanEventRow, "result" | "message" | "discrepancy"> | { result: ParcelScanResult; message: string; discrepancy?: boolean }): string {
   if (event.result === "ACCEPTED") return event.discrepancy ? "Added, check discrepancy" : "Added";
   if (event.result === "DUPLICATE") return "Duplicate";
   if (event.result === "ALREADY_PROCESSED") return kind === "DISPATCH" ? "Already handed over" : "Already received";
@@ -100,7 +121,9 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   const [peekId, setPeekId] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState<Map<string, number>>(new Map());
-  const { data: peek } = useQuery({ queryKey: ["parcel-peek", peekId], queryFn: () => scansApi.getParcel(peekId!), enabled: kind === "DISPATCH" && Boolean(peekId) });
+  // The parcel's lines are fetched only when the operator opens them — never on every scan.
+  const [peekOpen, setPeekOpen] = useState(false);
+  const { data: peek } = useQuery({ queryKey: ["parcel-peek", peekId], queryFn: () => scansApi.getParcel(peekId!), enabled: kind === "DISPATCH" && Boolean(peekId) && (peekOpen || checking) });
   const [code, setCode] = useState("");
   const [batch, setBatch] = useState<ParcelScanBatchView | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
@@ -111,7 +134,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
     queueRef.current = fn(queueRef.current);
     setPending(queueRef.current);
   }, []);
-  const [last, setLast] = useState<{ tone: "ok" | "warn" | "error" | "waiting"; text: string } | null>(null);
+  const [last, setLast] = useState<{ tone: "ok" | "warn" | "error" | "waiting"; text: string; stop?: boolean } | null>(null);
   const [online, setOnline] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [finished, setFinished] = useState<ParcelScanBatchView | null>(null);
@@ -121,6 +144,9 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   const { data: stats } = useQuery({ queryKey: orderKeys.stats, queryFn: getOrderStats, refetchInterval: 60_000 });
   const { data: summary } = useQuery({ queryKey: ["parcel-scan-summary"], queryFn: scansApi.dispatchSummary, refetchInterval: 60_000 });
   const { data: automation } = useQuery({ queryKey: ["courier-automation"], queryFn: scansApi.latestAutomation, staleTime: 5 * 60_000 });
+  const { data: manifest } = useQuery({ queryKey: MANIFEST_KEY, queryFn: scansApi.dispatchManifest, enabled: kind === "DISPATCH", refetchInterval: 60_000, staleTime: 30_000 });
+  const scanIndex = useMemo(() => (manifest ? buildScanIndex(manifest.parcels) : null), [manifest]);
+  const parcelById = useMemo(() => new Map((manifest?.parcels ?? []).map((p) => [p.orderId, p])), [manifest]);
 
   // Resume this operator's open batch; restore scans still queued on this device (made offline before a refresh).
   const loadBatch = useCallback(async () => {
@@ -204,6 +230,8 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
 
   const batchRef = useRef<ParcelScanBatchView | null>(null);
   batchRef.current = batch;
+  // The parcels accepted in this batch, read by submit() between renders.
+  const acceptedRef = useRef<ReadonlySet<string>>(new Set());
   const ensureBatch = useCallback(async () => {
     if (batchRef.current && batchRef.current.status === "OPEN") return batchRef.current;
     const created = await scansApi.createBatch(kind);
@@ -211,6 +239,22 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
     setBatch(created);
     return created;
   }, [kind]);
+
+  /** One answer: colour and words on screen, its sound and vibration, and (when on) a short spoken phrase. A duplicate
+   * in this batch stays quiet — it is the same parcel read twice, nothing the operator must act on. */
+  const announce = useCallback(
+    (result: ParcelScanResult, text: string, phrase: string) => {
+      setLast({ tone: RESULT_TONE[result], text, stop: result === "INELIGIBLE" });
+      if (result === "DUPLICATE") return;
+      play(RESULT_SOUND[result]);
+      speak(phrase);
+    },
+    [play, speak],
+  );
+  const showParcel = useCallback((orderId: string) => {
+    setPeekId(orderId);
+    setChecked(new Map());
+  }, []);
 
   // One sender at a time, in scan order: the server's answers come back in the order the parcels were scanned.
   const sending = useRef(false);
@@ -227,15 +271,11 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
           const event = await scansApi.recordScan(b.id, next.code, next.clientScanId);
           setQueue((cur) => cur.filter((p) => p.clientScanId !== next.clientScanId));
           setBatch((cur) => (cur ? { ...cur, events: [event, ...cur.events.filter((e) => e.clientScanId !== event.clientScanId)], accepted: cur.accepted + (event.result === "ACCEPTED" ? 1 : 0) } : cur));
-          const tone = RESULT_TONE[event.result];
-          play(RESULT_SOUND[event.result]);
-          speak(voicePhraseForScan(kind, event));
-          // The message already names the order or the problem; "Added" is said once, for an accepted scan.
-          setLast({ tone, text: event.result === "ACCEPTED" ? `Added — ${event.message}` : event.message });
-          if (event.orderId) {
-            setPeekId(event.orderId);
-            setChecked(new Map());
+          // Already announced from the manifest and the server agrees: nothing more to say.
+          if (next.announced !== event.result) {
+            announce(event.result, event.result === "ACCEPTED" ? `Added — ${event.message}` : event.message, voicePhraseForScan(kind, event));
           }
+          if (event.orderId && event.result === "ACCEPTED" && !next.announced) showParcel(event.orderId);
         } catch (err) {
           const transient = !(err instanceof ApiError) || err.status === 0 || err.status >= 500 || err.status === 429;
           if (transient) {
@@ -260,7 +300,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
     } finally {
       sending.current = false;
     }
-  }, [ensureBatch, kind, play, setQueue, speak]);
+  }, [announce, ensureBatch, kind, play, setQueue, showParcel, speak]);
 
   // Retry what is waiting when the connection comes back, and every few seconds while anything waits.
   const waitingCount = pending.filter((p) => p.state === "waiting").length;
@@ -282,8 +322,22 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       setCode("");
       return;
     }
-    setQueue((cur) => [...cur, { clientScanId: newScanId(), code: value, at: new Date().toISOString(), state: "waiting" }]);
     setCode("");
+    const scanned: Pending = { clientScanId: newScanId(), code: value, at: new Date().toISOString(), state: "waiting" };
+    const parcel = scanIndex ? lookupScanCode(scanIndex, value) : null;
+    if (parcel) {
+      // The other code of a parcel already scanned (QR + barcode on one label): one parcel, one beep.
+      if (acceptedRef.current.has(parcel.orderId) || queueRef.current.some((p) => p.orderId === parcel.orderId)) return;
+      const elsewhere = parcel.openBatch && parcel.openBatch.id !== batchRef.current?.id;
+      const verdict = elsewhere
+        ? { result: "ALREADY_PROCESSED" as const, message: `${parcel.orderNumber} is already in ${parcel.openBatch!.by ? `${parcel.openBatch!.by}'s` : "another"} open batch` }
+        : parcel.verdict;
+      announce(verdict.result, verdict.result === "ACCEPTED" ? `Added — ${verdict.message}` : verdict.message, voicePhraseForScan(kind, { result: verdict.result, message: verdict.message }));
+      if (verdict.result === "ACCEPTED") showParcel(parcel.orderId);
+      scanned.orderId = parcel.orderId;
+      scanned.announced = verdict.result;
+    }
+    setQueue((cur) => [...cur, scanned]);
     queueMicrotask(() => void flush());
   }
 
@@ -317,6 +371,9 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       batchRef.current = null;
       invalidateOrderQueries(queryClient);
       void queryClient.invalidateQueries({ queryKey: ["parcel-scan-summary"] });
+      void queryClient.invalidateQueries({ queryKey: MANIFEST_KEY });
+      setPeekId(null);
+      setPeekOpen(false);
       play("success");
       speak(`Confirmed ${done.accepted} ${done.accepted === 1 ? "parcel" : "parcels"}`);
       toast.success(`${done.accepted} parcel${done.accepted === 1 ? "" : "s"} confirmed`);
@@ -356,6 +413,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   const events = useMemo(() => (batch?.events ?? []).filter((e) => !e.voided), [batch]);
   const accepted = events.filter((e) => e.result === "ACCEPTED").length;
   const acceptedOrderIds = useMemo(() => new Set(events.filter((e) => e.result === "ACCEPTED" && e.orderId).map((e) => e.orderId!)), [events]);
+  acceptedRef.current = acceptedOrderIds;
   const unanswered = pending.filter((p) => p.state !== "failed").length;
   const canConfirm = Boolean(batch) && accepted > 0 && unanswered === 0 && online && !confirming;
   const dispatchMetrics = useMemo(() => {
@@ -522,7 +580,11 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         </p>
       )}
 
-      {kind === "DISPATCH" && peek && <DispatchParcel parcel={peek} checking={checking} checked={checked} onCheck={(on) => { setChecking(on); setChecked(new Map()); }} />}
+      {kind === "DISPATCH" && peekId && (peekOpen || checking) && peek ? (
+        <DispatchParcel parcel={peek} checking={checking} checked={checked} onCheck={(on) => { setChecking(on); setChecked(new Map()); }} onClose={() => { setPeekOpen(false); setChecking(false); }} />
+      ) : kind === "DISPATCH" && peekId && parcelById.get(peekId) ? (
+        <LastParcel parcel={parcelById.get(peekId)!} loading={peekOpen && !peek} onOpen={() => setPeekOpen(true)} />
+      ) : null}
 
       <section aria-label="Scans in this batch" className="rounded-2xl border border-line-subtle bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-4 py-3">
@@ -611,7 +673,19 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
 
 /** The parcel just scanned for dispatch: who it is for, what should be in it, where it stands — and, when switched on, a
  * content check (scan each item's SKU; the counts must reach what was ordered). The check writes nothing. */
-function DispatchParcel({ parcel, checking, checked, onCheck }: { parcel: ParcelView; checking: boolean; checked: Map<string, number>; onCheck: (on: boolean) => void }) {
+function DispatchParcel({
+  parcel,
+  checking,
+  checked,
+  onCheck,
+  onClose,
+}: {
+  parcel: ParcelView;
+  checking: boolean;
+  checked: Map<string, number>;
+  onCheck: (on: boolean) => void;
+  onClose: () => void;
+}) {
   const total = parcel.lines.reduce((s, l) => s + l.ordered, 0);
   const done = parcel.lines.reduce((s, l) => s + Math.min(l.ordered, checked.get(l.orderItemId) ?? 0), 0);
   return (
@@ -622,12 +696,42 @@ function DispatchParcel({ parcel, checking, checked, onCheck }: { parcel: Parcel
           {total} item{total === 1 ? "" : "s"}
           {checking && <span className="font-normal text-fg-muted"> · {done} of {total} checked</span>}
         </h3>
-        <Button size="sm" variant={checking ? "secondary" : "outline"} onClick={() => onCheck(!checking)} aria-pressed={checking} data-testid="content-check">
-          {checking ? "Stop checking" : "Check contents"}
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" variant={checking ? "secondary" : "outline"} onClick={() => onCheck(!checking)} aria-pressed={checking} data-testid="content-check">
+            {checking ? "Stop checking" : "Check contents"}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onClose} aria-label="Hide the parcel's items">
+            <ChevronUp size={15} aria-hidden="true" />
+          </Button>
+        </div>
       </div>
       {checking && <p className="mt-1 text-xs text-fg-muted">Scan each item&apos;s SKU barcode. A code that isn&apos;t one of these items is taken as the next parcel.</p>}
       <ParcelLinesList parcel={parcel} checked={checking ? checked : undefined} />
+    </section>
+  );
+}
+
+/** The parcel just added, from the manifest — no request. Its items load only when the operator opens them. */
+function LastParcel({ parcel, loading, onOpen }: { parcel: ScanManifestParcel; loading: boolean; onOpen: () => void }) {
+  return (
+    <section className="flex items-center gap-3 rounded-2xl border border-line-subtle bg-surface px-4 py-3" aria-label="Last parcel added" data-testid="last-parcel">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success-50 text-success-700">
+        <PackageCheck size={18} aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-fg">
+          {parcel.orderNumber}
+          <span className="font-normal text-fg-muted"> · {parcel.customerName}</span>
+        </p>
+        <p className="truncate text-xs text-fg-subtle">
+          {parcel.itemCount} item{parcel.itemCount === 1 ? "" : "s"}
+          {parcel.area ? ` · ${parcel.area}` : ""}
+        </p>
+      </div>
+      <Button size="sm" variant="outline" className="shrink-0 gap-1" onClick={onOpen} loading={loading} data-testid="open-parcel">
+        Items
+        <ChevronDown size={15} aria-hidden="true" />
+      </Button>
     </section>
   );
 }

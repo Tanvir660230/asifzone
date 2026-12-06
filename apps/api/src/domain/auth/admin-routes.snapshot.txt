@@ -224,8 +224,11 @@ GET /api/orders/stats → orders.read
 GET /api/parcel-scans/automation → parcels.scan
 GET /api/parcel-scans/batches/:id → parcels.scan
 GET /api/parcel-scans/batches/current → parcels.scan
+GET /api/parcel-scans/manifest → parcels.scan
 GET /api/parcel-scans/parcels/:orderId → parcels.scan
+GET /api/parcel-scans/returns-history → parcels.scan
 GET /api/parcel-scans/summary → parcels.scan
+GET /api/parcel-scans/variants → returns.manage
 GET /api/payment-admin/ledger/drift → payments.read
 GET /api/payment-admin/overview → payments.read
 GET /api/payment-admin/refunds → payments.read

@@ -213,7 +213,7 @@ export const orderListQuerySchema = paginationQuerySchema.extend({
   // Customer confirmation queues (Order Operations phase 3): Call now / Call later / Escalated.
   confirmQueue: z.enum(["callNow", "callLater", "escalated"]).optional(),
   // Parcel-operations queues (Order Operations phase 4): Handover pending / Coming back / Inspection / Discrepancy.
-  parcelQueue: z.enum(["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue"]).optional(),
+  parcelQueue: z.enum(["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "deliveredUnpaid"]).optional(),
   // "active" = the daily work list (finished orders left out); "history" = only finished orders — Order history. A
   // finished order is closed for good with nothing left to settle, reconcile, receive, inspect or refund (order-history.ts).
   scope: z.enum(["active", "history"]).optional(),

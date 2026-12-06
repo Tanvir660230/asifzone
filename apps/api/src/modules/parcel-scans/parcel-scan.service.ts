@@ -7,6 +7,7 @@ import {
   type ParcelScanKind,
   type ParcelScanResult,
   type RecordScanInput,
+  type ScanManifest,
   type ScanMatchKind,
 } from "@clothing-brand/shared";
 import { prisma, type AppTransactionClient } from "../../config/prisma";
@@ -345,6 +346,67 @@ export async function dispatchSummary(dayStart: Date) {
       consignmentId: o.courierConsignmentId,
       bookedAt: (o.courierBookedAt ?? new Date()).toISOString(),
     })),
+  };
+}
+
+const DAY_MS = 86_400_000;
+/** More than a busy day's parcels, few enough for a phone to hold and search in a blink. */
+export const MANIFEST_MAX = 1500;
+
+/**
+ * The dispatch manifest (packages/shared ScanManifest): every parcel a dispatch scan may meet, each with all the codes
+ * that name it and the verdict judge() gives it now. Booked parcels not handed over yet, plus the ones a rider must NOT
+ * take — cancelled or closed in the last fortnight — and the ones handed over in the last three days, so a parcel scanned
+ * twice says "already handed over" at once. The phone answers from it instantly; recordScan stays the authority.
+ */
+export async function dispatchManifest(now: Date = new Date()): Promise<ScanManifest> {
+  const timeZone = await getTimezone();
+  const since = (days: number) => new Date(now.getTime() - days * DAY_MS);
+  const orders = await prisma.order.findMany({
+    where: {
+      deletedAt: null,
+      courierConsignmentId: { not: null },
+      OR: [
+        { handedOverAt: null, status: { notIn: DISPATCH_CLOSED }, createdAt: { gte: since(90) } },
+        { handedOverAt: null, status: { in: DISPATCH_CLOSED }, statusChangedAt: { gte: since(14) } },
+        { handedOverAt: { gte: since(3) } },
+      ],
+    },
+    orderBy: { courierBookedAt: "desc" },
+    take: MANIFEST_MAX,
+    select: {
+      ...ORDER_SELECT,
+      trackingNumber: true,
+      courierTrackingLink: true,
+      shippingArea: true,
+      shippingDistrict: true,
+      parcelScanEvents: {
+        where: { kind: "DISPATCH", result: "ACCEPTED", voidedAt: null, batch: { status: "OPEN" } },
+        select: { batchId: true, batch: { select: { createdBy: { select: { name: true } } } } },
+        take: 1,
+      },
+    },
+  });
+  const aliases = await prisma.parcelCodeAlias.findMany({ where: { orderId: { in: orders.map((o) => o.id) } }, select: { orderId: true, code: true } });
+  const aliasesOf = new Map<string, string[]>();
+  for (const a of aliases) aliasesOf.set(a.orderId, [...(aliasesOf.get(a.orderId) ?? []), a.code]);
+
+  return {
+    generatedAt: now.toISOString(),
+    parcels: orders.map((o) => {
+      const { result, message } = judge("DISPATCH", o, timeZone);
+      const open = o.parcelScanEvents[0];
+      return {
+        orderId: o.id,
+        orderNumber: o.orderNumber,
+        customerName: o.customerName,
+        area: [o.shippingArea, o.shippingDistrict].filter(Boolean).join(", "),
+        itemCount: o.items.reduce((sum, i) => sum + i.quantity, 0),
+        codes: [o.orderNumber, o.trackingNumber, o.courierConsignmentId, o.courierTrackingLink, ...(aliasesOf.get(o.id) ?? [])].filter((c): c is string => Boolean(c)),
+        verdict: { result, message },
+        openBatch: open ? { id: open.batchId, by: open.batch.createdBy?.name ?? null } : null,
+      };
+    }),
   };
 }
 

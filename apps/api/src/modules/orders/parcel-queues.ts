@@ -14,6 +14,8 @@ import { prisma } from "../../config/prisma";
  *   Stuck in transit  shipped and out longer than stuckInTransitDays (phase 5)
  *   Return overdue    coming back, reported longer ago than returnNotBackDays (phase 5; the store's one follow-up
  *                     deadline — owner decision Q-B)
+ *   Delivered, unpaid cash on delivery marked delivered, but Steadfast cut the COD to 0 or collected nothing — a rider
+ *                     hiding a refusal (no commission on a return). Settled on Returns in ("not delivered") or on the order.
  */
 
 /** Statuses where the parcel is still meant to go out (or is out). */
@@ -46,6 +48,8 @@ export function parcelQueueOrderBy(queue: ParcelQueue): Prisma.OrderOrderByWithR
     case "inspectionPending":
     case "scanDiscrepancy":
       return [{ receivedBackAt: "asc" }, { id: "asc" }];
+    case "deliveredUnpaid":
+      return [{ statusChangedAt: "asc" }, { id: "asc" }];
   }
 }
 
@@ -83,6 +87,9 @@ export function parcelQueueWhere(queue: ParcelQueue, now: Date, policy: ParcelPo
       };
     case "inspectionPending":
       return { receivedBackAt: { not: null }, returnInspectedAt: null };
+    // Nobody has decided it yet: a refusal confirmed (doorDecision) or the money settled by a person leaves the list.
+    case "deliveredUnpaid":
+      return { ...booked, status: "DELIVERED", paymentMethod: "COD", doorDecision: null, OR: [{ courierCodNow: 0 }, { courierCollectedAmount: 0 }] };
     case "scanDiscrepancy":
       return {
         receivedBackAt: { not: null },
