@@ -159,6 +159,7 @@ export const ORDER_QUEUE_IDS = [
   "scanDiscrepancy",
   "stuckInTransit",
   "returnOverdue",
+  "deliveredUnpaid",
   "followUpDue",
   "codPendingStale",
   "readyToBook",
@@ -199,6 +200,9 @@ export const ORDER_QUEUE_FILTERS: Readonly<Record<OrderQueueId, OrderQueueFilter
   // Courier automation (phase 5): out too long, and returns the courier reported that haven't arrived.
   stuckInTransit: { parcelQueue: "stuckInTransit" },
   returnOverdue: { parcelQueue: "returnOverdue" },
+  // Marked delivered, yet Steadfast cut the COD to 0 or collected nothing: usually a parcel the customer never took — find
+  // it in hand and receive it on Returns in as not delivered.
+  deliveredUnpaid: { parcelQueue: "deliveredUnpaid" },
   followUpDue: { followUpDue: "true" },
   codPendingStale: { codPendingStale: "true" },
   readyToBook: { statusIn: [...READY_TO_BOOK_STATUSES], courierBooked: "false", hold: "off" },

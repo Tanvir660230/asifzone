@@ -77,6 +77,7 @@ export const CAPABILITIES = {
   "inventory.adjust": { permission: "inventory.adjust" },
   "inventory.approve": { permission: "inventory.approve" },
   "inventory.count_finalize": { permission: "inventory.count_finalize" },
+  "returns.reverse_sale": { permission: "returns.reverse_sale" },
   // customers & messages
   "customers.view": { permission: "customers.read" },
   "customers.manage": { permission: "customers.manage" },

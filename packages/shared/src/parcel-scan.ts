@@ -173,9 +173,13 @@ export const PARCEL_STATE_LABELS: Record<ParcelState, string> = {
  *   stays sold.
  * - RECONCILE — the courier said partly delivered and nobody has said what the customer kept: the operator does, here.
  * - INSPECT — a return already decided (cancelled after shipping, returned, reconciled): only the inspection is left.
- * - NOTHING — nothing is waiting to come back (delivered with no return recorded, or everything already received).
+ * - NOT_DELIVERED — the courier marked a cash-on-delivery parcel delivered, yet it is here: the customer never took it
+ *   (refused at the door, or the rider cut the COD to nothing and marked it delivered). The owner or a manager
+ *   (returns.reverse_sale) confirms it: the sale is reversed, what the rider collected becomes the return charge, and the
+ *   units are inspected as for any return.
+ * - NOTHING — nothing is waiting to come back (everything already received, or a prepaid order with no return recorded).
  */
-export type ParcelReceiveMode = "DECIDE_OUTCOME" | "RECONCILE" | "INSPECT" | "NOTHING";
+export type ParcelReceiveMode = "DECIDE_OUTCOME" | "RECONCILE" | "INSPECT" | "NOT_DELIVERED" | "NOTHING";
 
 export interface ParcelLineView {
   orderItemId: string;
@@ -229,7 +233,13 @@ export interface ParcelView {
   receivedBack: { at: string; by: string | null } | null;
   inspectedAt: string | null;
   lines: ParcelLineView[];
-  receive: { mode: ParcelReceiveMode; awaitingUnits: number; message: string };
+  receive: {
+    mode: ParcelReceiveMode;
+    awaitingUnits: number;
+    message: string;
+    /** NOT_DELIVERED only: what Steadfast says the rider collected (often 0), and whether this viewer may confirm it. */
+    notDelivered?: { collected: number; canConfirm: boolean };
+  };
   /** Present only for staff who may see money (payments.read). */
   money: {
     expectedCod: number;
@@ -279,22 +289,39 @@ export const PARCEL_MONEY_REASON_LABELS: Record<ParcelMoneyReason, string> = {
 const units = z.number().int().min(0).max(10_000);
 const amount = z.number().min(0).max(10_000_000);
 
-export const receiveParcelLineSchema = z.object({
-  orderItemId: z.string().min(1),
-  /** DECIDE_OUTCOME / RECONCILE: units the customer kept (they stay sold). */
-  kept: units.default(0),
-  /** Back in hand and sellable — the only units that become sellable stock. */
-  good: units.default(0),
-  /** Back in hand but unsellable — taken in and written off at the line's cost. */
-  damaged: units.default(0),
-  /** Not in the parcel — stays waiting (a courier claim); written off as lost later, by hand, if ever (owner D1). */
-  missing: units.default(0),
-  /** Something else came back in its place — the ordered unit stays waiting; the note says what came (owner D2). */
-  wrong: units.default(0),
-  /** Any other finding — stays waiting, with the note. */
-  other: units.default(0),
-  note: z.string().trim().max(300).nullish(),
+/** One of our items that came back in place of an ordered unit (owner D2), identified on the scanner by its sticker or a
+ * search. Sellable: it comes into stock (with no value of its own — held for the books like a count gain). Damaged: only
+ * recorded. The ordered unit it replaced stays waiting: it is with the customer. */
+export const cameInsteadSchema = z.object({
+  variantId: z.string().min(1),
+  quantity: z.number().int().min(1).max(10_000),
+  damaged: z.boolean().default(false),
 });
+export type CameInsteadInput = z.infer<typeof cameInsteadSchema>;
+
+export const receiveParcelLineSchema = z
+  .object({
+    orderItemId: z.string().min(1),
+    /** DECIDE_OUTCOME / RECONCILE: units the customer kept (they stay sold). */
+    kept: units.default(0),
+    /** Back in hand and sellable — the only units that become sellable stock. */
+    good: units.default(0),
+    /** Back in hand but unsellable — taken in and written off at the line's cost. */
+    damaged: units.default(0),
+    /** Not in the parcel — stays waiting (a courier claim); written off as lost later, by hand, if ever (owner D1). */
+    missing: units.default(0),
+    /** Something else came back in its place — the ordered unit stays waiting; the note says what came (owner D2). */
+    wrong: units.default(0),
+    /** Any other finding — stays waiting, with the note. */
+    other: units.default(0),
+    /** What came back instead of the `wrong` units, when it is one of ours. */
+    cameInstead: z.array(cameInsteadSchema).max(10).optional(),
+    note: z.string().trim().max(300).nullish(),
+  })
+  .refine((l) => (l.cameInstead ?? []).reduce((s, c) => s + c.quantity, 0) <= l.wrong, {
+    message: "More items are identified than came back wrong",
+    path: ["cameInstead"],
+  });
 export type ReceiveParcelLineInput = z.infer<typeof receiveParcelLineSchema>;
 
 export const receiveParcelSchema = z
@@ -305,6 +332,14 @@ export const receiveParcelSchema = z
     code: z.string().trim().max(500).nullish(),
     /** DECIDE_OUTCOME only: the customer kept nothing (FULL_RETURN) or kept some (PARTIAL). */
     outcome: z.enum(["FULL_RETURN", "PARTIAL"]).optional(),
+    /** NOT_DELIVERED only (returns.reverse_sale): the customer never took the parcel. `collected` is what the rider took in —
+     * kept as the return charge; the sale is reversed. */
+    notDelivered: z
+      .object({
+        collected: amount,
+        note: z.string().trim().min(3, "Say what happened, in a few words").max(300),
+      })
+      .optional(),
     lines: z.array(receiveParcelLineSchema).min(1).max(200),
     /** Money the courier handed over for this parcel (payments.record). Omitted = none recorded here. */
     money: z
@@ -400,6 +435,165 @@ export interface ParcelScanBatchView {
   events: ParcelScanEventRow[];
 }
 
+/**
+ * The dispatch manifest (GET /api/parcel-scans/manifest): every parcel a dispatch scan may meet today, with each code
+ * that names it and what a scan would answer now. The phone judges a scan against it at once — sound, colour and
+ * vibration in a few milliseconds — and the server still records and confirms every scan; when the two disagree, the
+ * server's answer wins and is shown.
+ */
+export interface ScanManifestParcel {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  area: string;
+  itemCount: number;
+  /** Every code that names this parcel exactly: our order number, our label, the consignment id, Steadfast's QR link. */
+  codes: string[];
+  /** What a dispatch scan would answer now: ACCEPTED, or why not (cancelled, on hold, not confirmed, handed over…). */
+  verdict: { result: ParcelScanResult; message: string };
+  /** The open batch that already holds this parcel: a scan in any other batch answers "already in …'s batch". */
+  openBatch: { id: string; by: string | null } | null;
+}
+
+export interface ScanManifest {
+  generatedAt: string;
+  parcels: ScanManifestParcel[];
+}
+
+export type ScanIndex = ReadonlyMap<string, ScanManifestParcel>;
+
+/** Codes compare case-insensitively except Steadfast's QR link, whose token is case-sensitive (as on the server). */
+const indexKey = (code: string) => (/^https?:\/\//i.test(code) ? code : code.toUpperCase());
+
+export function buildScanIndex(parcels: readonly ScanManifestParcel[]): ScanIndex {
+  const index = new Map<string, ScanManifestParcel>();
+  for (const parcel of parcels) {
+    for (const code of parcel.codes) {
+      const normalized = normalizeScanCode(code);
+      if (normalized) index.set(indexKey(normalized), parcel);
+    }
+  }
+  return index;
+}
+
+/** The parcel a scanned code names in the manifest, tried like the server's resolver (scanCodeCandidates), or null. */
+export function lookupScanCode(index: ScanIndex, raw: string): ScanManifestParcel | null {
+  for (const candidate of scanCodeCandidates(raw)) {
+    const hit = index.get(indexKey(candidate));
+    if (hit) return hit;
+  }
+  return null;
+}
+
 /** The parcel-operations queues (Order list filters), counted with the same predicates the list uses. */
-export const PARCEL_QUEUES = ["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue"] as const;
+export const PARCEL_QUEUES = ["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "deliveredUnpaid"] as const;
 export type ParcelQueue = (typeof PARCEL_QUEUES)[number];
+
+/** A shop item found by its sticker code or a search (GET /api/parcel-scans/variants) — what came back instead. */
+export interface ShopVariantMatch {
+  variantId: string;
+  sku: string;
+  name: string;
+  size: string;
+  color: string;
+}
+
+// ─── Returns history (GET /api/parcel-scans/returns-history) ───
+
+/** The longest range one history request covers: a quarter. */
+export const RETURNS_HISTORY_MAX_DAYS = 93;
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+/** A store-day range (both ends included), or a search across the last year when `q` is given. */
+export const returnsHistoryQuerySchema = z.object({ from: isoDay, to: isoDay, q: z.string().trim().max(100).optional() });
+export type ReturnsHistoryQuery = z.infer<typeof returnsHistoryQuerySchema>;
+
+/** How a parcel came back: the receipt's outcome, or SCANNED when it was only scanned back (quick receipt, no inspection). */
+export type ReturnsHistoryOutcome = "FULL_RETURN" | "PARTIAL" | "RETURN" | "NOT_DELIVERED" | "SCANNED";
+
+/** Pieces by the condition they came back in. `wrong` holds wrong and other items (something not ours, or unknown). */
+export interface ReturnPieces {
+  good: number;
+  damaged: number;
+  missing: number;
+  wrong: number;
+}
+
+export interface ReturnsHistoryParcel {
+  /** The receipt id, or `scan:<orderId>` for a parcel only scanned back. */
+  key: string;
+  receiptId: string | null;
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  area: string;
+  at: string;
+  /** Store-local YYYY-MM-DD. */
+  day: string;
+  by: string | null;
+  outcome: ReturnsHistoryOutcome;
+  /** Per item, with what came back instead of its wrong pieces ("1 × Haven Jacket · XL · Black (HJ-XL)"). */
+  items: Array<ReturnPieces & { name: string; size: string | null; color: string | null; cameInstead: string[] }>;
+  pieces: ReturnPieces;
+  /** What the pieces back are worth at the order's prices — payments.read only. */
+  value: number | null;
+  /** Return charges recorded on the order — payments.read only. */
+  returnCharge: number | null;
+  note: string | null;
+  /** A later correction moved pieces between conditions; the counts above already include it. */
+  corrected: boolean;
+  /** Other parcels this phone sent back in the 180 days before this one. */
+  earlierReturns: number;
+}
+
+export interface ReturnsHistoryDay {
+  day: string;
+  parcels: number;
+  pieces: ReturnPieces;
+  value: number | null;
+  returnCharge: number | null;
+}
+
+/** A parcel received with pieces still out — a different item came back, or something was missing — so our piece is
+ * with the customer (or lost on the way) until it is settled. Oldest first. */
+export interface ReturnsWaitingParcel {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  /** When the parcel was received with pieces short. */
+  since: string;
+  items: Array<{ name: string; size: string | null; color: string | null; missing: number; wrong: number; cameInstead: string[] }>;
+}
+
+export interface ReturnsHistory {
+  from: string;
+  to: string;
+  /** Searched by `q` across the last year instead of the range. */
+  searched: boolean;
+  /** More parcels matched than one answer holds; the newest are listed. */
+  truncated: boolean;
+  totals: {
+    parcels: number;
+    pieces: ReturnPieces;
+    value: number | null;
+    returnCharge: number | null;
+    notDelivered: number;
+    /** Parcels booked with the courier on the same days — the return rate's denominator (every parcel is booked; not
+     * every store scans its handovers). */
+    booked: number;
+  };
+  /** Every day of the range, oldest first — zero days included, so a strip of days reads at a glance. */
+  days: ReturnsHistoryDay[];
+  /** Newest first. */
+  parcels: ReturnsHistoryParcel[];
+  /** Whatever the range: received parcels whose pieces are still out — follow up with the customer. */
+  waiting: ReturnsWaitingParcel[];
+  insights: {
+    /** What comes back most in the range (good + damaged + missing + wrong pieces). */
+    items: Array<{ name: string; size: string | null; color: string | null; pieces: number }>;
+    /** Phones that sent back more than one parcel in the last 180 days, with a parcel in this range. */
+    customers: Array<{ phone: string; name: string; parcels: number }>;
+  };
+}

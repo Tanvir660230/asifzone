@@ -39,6 +39,7 @@ export const PERMISSIONS = [
   "refunds.manage", // record / complete refunds
   "parcels.scan", // dispatch and return scanning — physical handover / receipt only, never stock (Order Operations phase 4)
   "returns.manage", // review returns & exchanges; receive a parcel back and inspect it (the step that restocks — D-OO1)
+  "returns.reverse_sale", // a parcel marked delivered came back: mark it not delivered, which reverses the sale — OWNER and MANAGER
   "courier.manage",
   // courier cost reconciliation (docs/COURIER_COSTS.md): shipment charges and what customers paid the rider
   "courier_costs.read",
@@ -134,6 +135,8 @@ export const OWNER_ONLY_PERMISSIONS = [
   "inventory.approve",
   // Count sessions: STAFF counts (blind); the owner or a manager makes the count final.
   "inventory.count_finalize",
+  // Returns: STAFF receives parcels; reversing the sale of one marked delivered is the owner's or a manager's call.
+  "returns.reverse_sale",
 ] as const satisfies readonly Permission[];
 
 const ownerOnly = new Set<Permission>(OWNER_ONLY_PERMISSIONS);

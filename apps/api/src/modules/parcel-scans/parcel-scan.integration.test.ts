@@ -1,9 +1,9 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
-import { ORDER_QUEUE_FILTERS, scanCodeCandidates, scannedPhone } from "@clothing-brand/shared";
+import { ORDER_QUEUE_FILTERS, buildScanIndex, lookupScanCode, scanCodeCandidates, scannedPhone } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { asOwner, cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { changeOrderStatus, listOrders, receiveReturnedParcel } from "../orders/order.service";
-import { cancelBatch, confirmBatch, createBatch, handOverFromList, recordScan, resolveScanCode, voidScan } from "./parcel-scan.service";
+import { cancelBatch, confirmBatch, createBatch, dispatchManifest, handOverFromList, recordScan, resolveScanCode, voidScan } from "./parcel-scan.service";
 
 // Order Operations plan, phase 4 — dispatch and return scanning. Acceptance: duplicate / already-processed / unknown /
 // ineligible each get their own answer and change nothing; one parcel on two devices is accepted once; the same
@@ -135,6 +135,42 @@ describe("dispatch scanning", () => {
     expect(results.filter((r) => r.result === "ACCEPTED")).toHaveLength(1);
     await cancelBatch(a.id);
     await cancelBatch(b.id);
+  });
+
+  it("the manifest answers every code of a parcel exactly as a scan would — the phone's instant answer agrees with the server", async () => {
+    const ready = await bookedOrder();
+    const link = `https://steadfast.com.bd/tl/PstLink${ready.id}`;
+    await prisma.order.update({ where: { id: ready.id }, data: { courierTrackingLink: link } });
+    const cancelled = await bookedOrder();
+    await prisma.order.update({ where: { id: cancelled.id }, data: { status: "CANCELLED", statusChangedAt: new Date() } });
+    const taken = await bookedOrder();
+    const batch = await createBatch(owner, "DISPATCH");
+    expect((await scan(batch.id, taken.trackingNumber!)).result).toBe("ACCEPTED");
+    const longClosed = await bookedOrder();
+    await prisma.order.update({ where: { id: longClosed.id }, data: { status: "DELIVERED" } });
+    await prisma.order.update({ where: { id: longClosed.id }, data: { statusChangedAt: new Date(Date.now() - 30 * 86_400_000) } });
+
+    const index = buildScanIndex((await dispatchManifest()).parcels);
+    const lookup = (code: string) => lookupScanCode(index, code);
+
+    // One parcel, every code: the order number (any case), our label, the consignment id, the QR link, the slip barcode.
+    for (const code of [ready.orderNumber.toLowerCase(), ready.trackingNumber!, ` ${ready.courierConsignmentId}\r\n`, link, `003-0102-001-00${ready.courierConsignmentId}`]) {
+      expect(lookup(code)?.orderId).toBe(ready.id);
+    }
+    // The QR token is case-sensitive, as on the server.
+    expect(lookup(link.toUpperCase())).toBeNull();
+    expect(lookup(ready.trackingNumber!)?.verdict.result).toBe("ACCEPTED");
+    expect(lookup(cancelled.trackingNumber!)?.verdict).toMatchObject({ result: "INELIGIBLE", message: expect.stringContaining("cancelled") });
+    expect(lookup(taken.trackingNumber!)?.openBatch).toEqual({ id: batch.id, by: expect.any(String) });
+    // Closed long ago: not in the manifest, so the phone asks the server.
+    expect(lookup(longClosed.trackingNumber!)).toBeNull();
+
+    // The instant verdict is the answer recording the scan gives.
+    const other = await createBatch(owner, "DISPATCH");
+    expect((await scan(other.id, ready.trackingNumber!)).result).toBe(lookup(ready.trackingNumber!)!.verdict.result);
+    expect((await scan(other.id, cancelled.trackingNumber!)).result).toBe(lookup(cancelled.trackingNumber!)!.verdict.result);
+    await cancelBatch(other.id);
+    await cancelBatch(batch.id);
   });
 
   it("confirming is all-or-nothing: a parcel cancelled since its scan stops the batch and nothing is written", async () => {

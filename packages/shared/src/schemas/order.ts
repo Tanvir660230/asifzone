@@ -213,7 +213,7 @@ export const orderListQuerySchema = paginationQuerySchema.extend({
   // Customer confirmation queues (Order Operations phase 3): Call now / Call later / Escalated.
   confirmQueue: z.enum(["callNow", "callLater", "escalated"]).optional(),
   // Parcel-operations queues (Order Operations phase 4): Handover pending / Coming back / Inspection / Discrepancy.
-  parcelQueue: z.enum(["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue"]).optional(),
+  parcelQueue: z.enum(["handoverPending", "comingBack", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "deliveredUnpaid"]).optional(),
   // "active" = the daily work list (finished orders left out); "history" = only finished orders — Order history. A
   // finished order is closed for good with nothing left to settle, reconcile, receive, inspect or refund (order-history.ts).
   scope: z.enum(["active", "history"]).optional(),
@@ -235,6 +235,13 @@ export const orderListQuerySchema = paginationQuerySchema.extend({
 });
 
 export const bulkOrderIdsSchema = z.object({ ids: z.array(z.string().cuid()).min(1).max(500) });
+
+/** The Tahafi chat app (2026-12-04): "has this phone ordered on the website, and how did it go?" before a chat
+ * order is taken again. Phones in the body, not the URL, so they stay out of access logs. */
+export const ordersByPhoneSchema = z.object({
+  phones: z.array(bdPhoneSchema()).min(1).max(50),
+  sinceDays: z.coerce.number().int().min(1).max(730).default(365),
+});
 
 /** Owner decision D22 (docs/BUSINESS_DECISIONS.md, 2026-10-08): an admin cancelling an order says why. The reason is the status
  * note, so it lands on the order timeline and in the audit trail. Courier reports and customer self-cancel write their

@@ -98,7 +98,7 @@ test.describe("parcel scanning", () => {
     }
   });
 
-  test("dispatch: twenty fast wedge scans, a duplicate, an unknown code, confirm, re-scan", async ({ page }) => {
+  test("dispatch: twenty fast wedge scans, a quiet repeat, an unknown code, confirm, re-scan", async ({ page }) => {
     test.setTimeout(180_000);
     const ids = await placeOrders(page, 20);
     try {
@@ -110,7 +110,8 @@ test.describe("parcel scanning", () => {
       await wedgeScan(page, codes[0]!);
       await wedgeScan(page, "NOT-OUR-CODE-0001");
       await expect(page.locator('[data-testid="scan-row"][data-result="ACCEPTED"]')).toHaveCount(20, { timeout: 30_000 });
-      await expect(page.locator('[data-testid="scan-row"][data-result="DUPLICATE"]')).toHaveCount(1);
+      // A parcel scanned again (its other code, or the same one twice) is quiet: one parcel, one row, one beep.
+      await expect(page.locator('[data-testid="scan-row"][data-result="DUPLICATE"]')).toHaveCount(0);
       await expect(page.locator('[data-testid="scan-row"][data-result="INVALID"]')).toHaveCount(1);
       await expect(page.getByTestId("scan-feedback")).toHaveAttribute("data-tone", "error");
 

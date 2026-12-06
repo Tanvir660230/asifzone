@@ -120,6 +120,10 @@ export const bulkGet = asyncHandler(async (req: Request, res: Response) => {
   res.json({ orders: orders.map((order) => ({ ...order, courierNoteForLabel: courierNotes.get(order.id) ?? null })) });
 });
 
+export const byPhone = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ orders: await orderService.getOrdersByPhones(req.body.phones, req.body.sinceDays) });
+});
+
 /** DR-5: a move to Cancelled also needs orders.cancel (the route already required orders.manage). */
 function assertMayCancel(req: Request, status: unknown) {
   if (status === "CANCELLED" && !can(req.admin!, "orders.cancel")) throw AppError.forbidden("You don't have permission to cancel orders");
