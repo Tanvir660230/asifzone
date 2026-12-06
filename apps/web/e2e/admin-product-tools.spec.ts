@@ -26,7 +26,7 @@ const csvFile = (name: string, text: string) => ({ name, mimeType: "text/csv", b
 
 async function findInList(page: Page, name: string) {
   await page.goto("/admin/products");
-  await page.getByPlaceholder("Name or SKU").fill(name);
+  await page.getByPlaceholder("Search name or SKU…").fill(name);
   // The list filters after a debounce; wait until exactly this product's row is left.
   await expect(page.getByRole("checkbox", { name: `Select ${name}`, exact: true })).toHaveCount(1);
 }
@@ -230,7 +230,7 @@ test.describe("duplicate a product, and import / export it as CSV", () => {
 
     // The new product exists, as a draft.
     await page.goto("/admin/products");
-    await page.getByPlaceholder("Name or SKU").fill(IMPORTED);
+    await page.getByPlaceholder("Search name or SKU…").fill(IMPORTED);
     await expect(page.getByText(IMPORTED).locator("visible=true").first()).toBeVisible(); // the list renders a table row (desktop) and a card (mobile)
     const api = process.env.E2E_API_URL ?? "http://localhost:4000";
     const listed = (await (await page.request.get(`${api}/api/products?search=${encodeURIComponent(IMPORTED)}`)).json()).items;
@@ -260,9 +260,9 @@ test.describe("duplicate a product, and import / export it as CSV", () => {
     await expect(page.getByTestId("import-result")).toContainText("1 created");
 
     await page.goto("/admin/products");
-    await page.getByPlaceholder("Name or SKU").fill(`E2E Tools Fine ${RUN}`);
+    await page.getByPlaceholder("Search name or SKU…").fill(`E2E Tools Fine ${RUN}`);
     await expect(page.getByText(`E2E Tools Fine ${RUN}`).locator("visible=true").first()).toBeVisible();
-    await page.getByPlaceholder("Name or SKU").fill(`E2E Tools Broken ${RUN}`);
+    await page.getByPlaceholder("Search name or SKU…").fill(`E2E Tools Broken ${RUN}`);
     await expect(page.getByText(`E2E Tools Broken ${RUN}`)).toHaveCount(0);
   });
 
