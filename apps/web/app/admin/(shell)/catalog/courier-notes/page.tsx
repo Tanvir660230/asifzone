@@ -182,7 +182,7 @@ export default function CourierNotesPage() {
                   <TableCell>{rule.isActive ? <Badge variant="success">Active</Badge> : <Badge>Off</Badge>}</TableCell>
                   {canManage && (
                     <TableCell>
-                      <div className="flex justify-end gap-3">
+                      <div className="flex justify-end gap-4">
                         <button onClick={() => openEditor(rule)} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")} aria-label={`Edit ${rule.name}`}>
                           <Pencil size={16} />
                         </button>

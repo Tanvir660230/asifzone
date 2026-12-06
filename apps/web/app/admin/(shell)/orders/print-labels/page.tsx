@@ -326,7 +326,7 @@ export default function PrintLabelsPage() {
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-100 text-ink-400">
           <Printer size={22} />
         </div>
-        <p className="text-ink-500">No orders selected for printing.</p>
+        <h1 className="text-lg font-semibold text-fg">No orders selected for printing</h1>
         <Link
           href={backHref}
           className="inline-flex items-center gap-1 text-sm font-medium text-brass-600 hover:underline"
@@ -354,7 +354,7 @@ export default function PrintLabelsPage() {
             <ArrowLeft size={18} />
           </Link>
           <div>
-            <h1 className="font-display text-xl text-ink-900">Print Shipping Labels</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-fg">Print shipping labels</h1>
             <p className="text-xs text-ink-500">
               {orders.length} order{orders.length === 1 ? "" : "s"} loaded
             </p>

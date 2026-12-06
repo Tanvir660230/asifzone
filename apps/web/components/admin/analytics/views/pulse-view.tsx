@@ -103,7 +103,7 @@ function Comparisons({ date, yesterday, lastWeek, usual }: { date: string; yeste
     ["Usual", usual],
   ];
   return (
-    <dl className="mt-auto grid grid-cols-1 gap-0.5 border-t border-line pt-2 text-xs tabular-nums sm:grid-cols-3 sm:gap-1">
+    <dl className="mt-auto grid grid-cols-1 gap-0.5 border-t border-line pt-2 text-xs tabular-nums sm:grid-cols-[auto_auto_auto] sm:justify-between sm:gap-1">
       {items.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-2 sm:block">
           <dt className="whitespace-nowrap text-fg-muted">{label}</dt>

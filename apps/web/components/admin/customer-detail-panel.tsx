@@ -149,7 +149,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink-900">{customer.name}</h1>
+            <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink-900 sm:leading-10">{customer.name}</h1>
           </div>
           <p className="text-sm text-ink-500">
             {customer.email ?? "No email"} · Joined {formatStoreDate(customer.createdAt)}

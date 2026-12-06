@@ -78,7 +78,7 @@ export default function SpecGroupsPage() {
           className="mb-4 flex max-w-md gap-2"
         >
           <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New spec group name" aria-label="New spec group name" />
-          <Button type="submit" variant="brass" disabled={!newName.trim() || createMutation.isPending}>
+          <Button type="submit" variant="brass" size="sm" disabled={!newName.trim() || createMutation.isPending}>
             <Plus size={16} /> Add
           </Button>
         </form>
@@ -114,7 +114,7 @@ export default function SpecGroupsPage() {
                   </span>
                 </div>
                 {canManage && (
-                  <div className="flex gap-3">
+                  <div className="flex gap-4">
                     <button onClick={() => setRenaming({ id: g.id, name: g.name })} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")} aria-label={`Rename ${g.name}`}>
                       <Pencil size={16} />
                     </button>

@@ -64,7 +64,7 @@ export default function PaymentsOverviewPage() {
             wrapperClassName="max-w-sm"
             value={phoneInput}
             onChange={setPhoneInput}
-            placeholder="Search by phone number (01XXXXXXXXX)…"
+            placeholder="Phone number, 01XXXXXXXXX"
           />
           <p className="mt-2 text-xs text-ink-400">
             Covers attempts that never became an order too — a failed or abandoned gateway checkout still

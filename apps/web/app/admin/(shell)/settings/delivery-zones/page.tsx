@@ -249,14 +249,14 @@ export default function DeliveryZonesPage() {
         <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
           {zones.map((zone) => (
             <li key={zone.id}>
-              <button type="button" onClick={() => setEditing(draftOf(zone))} className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors duration-fast hover:bg-ink-900/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40">
+              <button type="button" onClick={() => setEditing(draftOf(zone))} className="flex w-full items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5 text-left transition-colors duration-fast hover:bg-ink-900/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40">
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-base font-medium text-fg">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-fg">
                     {zone.name}
                     {zone.isDefault && <Badge>Default</Badge>}
                     {!zone.isActive && <Badge variant="warning">Off</Badge>}
                   </p>
-                  <p className="mt-0.5 truncate text-sm text-fg-muted">{coverage(zone)}</p>
+                  <p className="mt-0.5 text-sm text-fg-muted sm:truncate">{coverage(zone)}</p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-base font-semibold tabular-nums text-fg">{formatPrice(zone.fee)}</p>

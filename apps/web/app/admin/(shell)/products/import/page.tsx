@@ -112,7 +112,7 @@ export default function ProductImportPage() {
               <label htmlFor="template-type" className="mb-1 block text-xs text-ink-500">
                 Empty template for
               </label>
-              <Select id="template-type" value={typeId} onChange={(e) => setTypeId(e.target.value)} className="h-10 w-full sm:w-56">
+              <Select id="template-type" value={typeId} onChange={(e) => setTypeId(e.target.value)} className="w-full sm:w-72">
                 <option value="">Any type (no attribute columns)</option>
                 {types.filter((t) => t.isActive).map((t) => (
                   <option key={t.typeId} value={t.typeId}>

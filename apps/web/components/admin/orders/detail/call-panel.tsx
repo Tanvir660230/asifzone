@@ -351,7 +351,7 @@ function EscalationBox({
       </p>
       {perms.escalations ? (
         <>
-          <Input aria-label="Reason for the decision" placeholder="Reason (required) — e.g. customer messaged on Facebook" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+          <Input aria-label="Reason for the decision" placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={busy || reason.trim().length < 3} onClick={() => onDecide({ action: "retry", reason: reason.trim() })}>
               One more try

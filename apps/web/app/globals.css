@@ -202,6 +202,24 @@
     background: var(--liquid-fill, rgb(var(--color-surface)));
     box-shadow: var(--liquid-shadow, none);
   }
+  /* …with one padding and one heading size, whichever component drew it (Card, or the order page's DetailSection). */
+  [data-surface="admin"] {
+    --card-px: 1.25rem;
+    --card-px-wide: 1.25rem;
+    --card-py: 0.875rem;
+    --card-body-py: 1.25rem;
+  }
+  [data-surface="admin"] [data-card-title]:not([data-surface="storefront"] *) {
+    @apply font-sans font-semibold;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  [data-surface="admin"] [data-surface="storefront"] {
+    --card-px: initial;
+    --card-px-wide: initial;
+    --card-py: initial;
+    --card-body-py: initial;
+  }
   .liquid {
     background: var(--liquid-fill, rgb(var(--color-surface)));
     box-shadow: var(--liquid-shadow, none);
@@ -630,6 +648,29 @@
   :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) .ui-control {
     @apply h-control border-line bg-surface;
   }
+  /* One control height: the small buttons and icon buttons a page puts beside a field are as tall as the field, so every
+     row of controls lines up top and bottom (owner, 2026-12-07: alignment, size). The title row keeps its 40px, below. */
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) .ui-hit:is(.h-8, .h-9):not([data-surface="storefront"] *) {
+    @apply h-control;
+  }
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) .ui-hit:is(.w-8, .w-9):not([data-surface="storefront"] *) {
+    width: var(--density-control);
+  }
+  /* View chips in a filter row swipe sideways when they run out of room, instead of sliding under the next control. */
+  [data-surface="admin"] [data-list-filters] [role="group"] {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-surface="admin"] [data-list-filters] [role="group"]::-webkit-scrollbar {
+    display: none;
+  }
+  [data-surface="admin"] [data-list-filters] [role="group"] > * {
+    @apply shrink-0;
+  }
+  /* A hint or a chosen option longer than its field ends in "…", never mid-letter. */
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) :is(input.ui-control:placeholder-shown, select.ui-control) {
+    text-overflow: ellipsis;
+  }
   :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) .ui-control:focus,
   :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) .ui-control:focus-visible {
     @apply border-accent ring-4 ring-accent/15;
@@ -714,9 +755,11 @@
     }
     [data-surface="admin"] [data-page-header] h1 {
       @apply min-w-0 flex-auto;
+      font-size: 1.625rem;
+      line-height: 2.25rem;
     }
     [data-surface="admin"] [data-page-eyebrow] {
-      @apply -order-1 -mb-1.5 basis-full;
+      @apply order-1 -mt-1 mb-0 basis-full;
     }
     [data-surface="admin"] [data-page-description] {
       @apply order-1 -mt-1 basis-full;
@@ -912,6 +955,13 @@
     }
     [data-surface="admin"] [data-page-description] {
       @apply mt-0.5;
+    }
+    /* A small label goes under the title, so it never pushes the title lower than on the other pages. */
+    [data-surface="admin"] [data-page-header] > div:first-child:has(> [data-page-eyebrow]) {
+      @apply flex flex-col;
+    }
+    [data-surface="admin"] [data-page-eyebrow] {
+      @apply order-1 mb-0 mt-0.5;
     }
     /* Every button in a page's title row is one height (Button `md`), whatever size the page passed, so the top right of
        every page lines up the same way (owner, 2026-12-04: alignment). Square icon buttons stay square. */

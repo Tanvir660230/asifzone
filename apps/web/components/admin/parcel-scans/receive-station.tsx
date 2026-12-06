@@ -385,13 +385,13 @@ export function ReceiveStation() {
               onChange={(e) => setCode(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              placeholder="Scan the parcel, or type an order number / phone"
+              placeholder="Scan, or type order no. / phone"
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="characters"
               spellCheck={false}
               enterKeyHint="go"
-              className="h-12 pl-10 text-base"
+              className="!h-12 pl-10 text-base"
               data-testid="receive-scan-input"
             />
           </label>

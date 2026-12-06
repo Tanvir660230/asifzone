@@ -179,12 +179,12 @@ export default function ProductLabelsPage() {
   const preview = rows[0] ? (dot ? images.get(rows[0].id) : null) : null;
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* The sticker printer's page is one label; the screen layout is hidden while printing. */}
       <style>{`@media print { @page { size: ${dims.page}; margin: 0; } }`}</style>
       <div className="space-y-6 print:hidden">
         <div>
-          <Link href="/admin/orders/today" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg">
+          <Link href="/admin/orders/today" data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
             <ArrowLeft size={14} /> Today
           </Link>
           <PageHeader
@@ -221,7 +221,7 @@ export default function ProductLabelsPage() {
         ) : (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
             <div className="space-y-4">
-              <SearchInput value={search} onChange={setSearch} placeholder="Add a product: name, SKU or barcode" aria-label="Search products to label" />
+              <SearchInput value={search} onChange={setSearch} placeholder="Add by name, SKU or barcode" aria-label="Search products to label" />
               {q.length >= 2 && (
                 <Card className="divide-y divide-line-subtle overflow-hidden p-0">
                   {results.isLoading && <Skeleton className="m-3 h-8" />}

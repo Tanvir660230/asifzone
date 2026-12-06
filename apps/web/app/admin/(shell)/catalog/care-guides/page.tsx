@@ -112,7 +112,7 @@ export default function CareGuidesPage() {
                 </p>
               </div>
               {canManage && (
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-4 pr-2">
                   <button onClick={() => openEditor(g)} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")} aria-label={`Edit ${g.name}`}>
                     <Pencil size={16} />
                   </button>

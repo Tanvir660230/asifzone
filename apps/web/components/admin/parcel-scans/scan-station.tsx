@@ -506,7 +506,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
               spellCheck={false}
               enterKeyHint="go"
               inputMode="text"
-              className="h-12 pl-10 text-base"
+              className="!h-12 pl-10 text-base"
               data-testid="scan-input"
             />
           </label>

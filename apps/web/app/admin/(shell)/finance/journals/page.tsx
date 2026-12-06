@@ -74,8 +74,8 @@ export default function JournalsPage() {
       className="space-y-6"
     >
       <div className="flex flex-wrap items-end gap-3">
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-[calc(50%-6px)] sm:w-36">
-          <option value="">Posted and drafts</option>
+        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-[calc(50%-6px)] sm:w-44">
+          <option value="">All entries</option>
           <option value="POSTED">Posted</option>
           <option value="DRAFT">Drafts</option>
         </Select>

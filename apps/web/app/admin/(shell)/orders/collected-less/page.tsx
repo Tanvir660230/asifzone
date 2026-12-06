@@ -28,7 +28,6 @@ export default function CollectedLessPage() {
 
   return (
     <ListPage
-      eyebrow="Orders"
       title="Collected less"
       description="The courier collected less than these orders say. Say why for each: the order's total, payment and the books follow."
       className="max-w-2xl"

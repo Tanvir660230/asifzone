@@ -103,7 +103,7 @@ export default function CourierCostsPage() {
       className="space-y-6"
     >
       <Card className="p-3 sm:p-4">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8" role="group" aria-label="Filters">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4" role="group" aria-label="Filters">
           <Input type="date" aria-label="From" value={filters.from ?? ""} onChange={(e) => set({ from: e.target.value || undefined })} />
           <Input type="date" aria-label="To" value={filters.to ?? ""} onChange={(e) => set({ to: e.target.value || undefined })} />
           {/* Phones show dates and search; the rest behind "More filters". */}
@@ -121,16 +121,16 @@ export default function CourierCostsPage() {
             {d?.options.zones.map((z) => <option key={z} value={z}>{z}</option>)}
           </Select>
           <Select aria-label="Parcel status" value={filters.operationalStatus ?? ""} onChange={(e) => set({ operationalStatus: (e.target.value || undefined) as Filters["operationalStatus"] })}>
-            <option value="">Any parcel status</option>
+            <option value="">Parcel status</option>
             {SHIPMENT_OPERATIONAL_STATUSES.map((s) => <option key={s} value={s}>{SHIPMENT_OPERATIONAL_STATUS_LABEL[s]}</option>)}
           </Select>
           <Select aria-label="Money status" value={filters.financialStatus ?? ""} onChange={(e) => set({ financialStatus: (e.target.value || undefined) as Filters["financialStatus"] })}>
-            <option value="">Any money status</option>
+            <option value="">Money status</option>
             {SHIPMENT_FINANCIAL_STATUSES.map((s) => <option key={s} value={s}>{SHIPMENT_FINANCIAL_STATUS_LABEL[s]}</option>)}
           </Select>
           </div>
           <form className="col-span-2 md:col-span-1" onSubmit={(e) => { e.preventDefault(); set({ search: search.trim() || undefined }); }}>
-            <Input type="search" aria-label="Order or consignment" placeholder="Order / consignment" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input type="search" aria-label="Order or consignment" placeholder="Order or parcel" value={search} onChange={(e) => setSearch(e.target.value)} />
           </form>
         </div>
         <button type="button" className="mt-2 mr-4 inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg md:hidden" aria-expanded={moreFilters} onClick={() => setMoreFilters((v) => !v)}>

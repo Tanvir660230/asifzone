@@ -308,7 +308,7 @@ function CategoryNode({
         {/* Action cluster: below sm this drops to its own full-width, right-aligned row instead of
             squeezing five controls onto the same line as the name — matches the table/card-style
             responsive split already used on the Orders admin page. */}
-        <div className="ml-8 flex w-full items-center justify-end gap-1 sm:ml-0 sm:w-auto">
+        <div className="ml-8 flex w-full items-center justify-end gap-4 pr-2 sm:ml-0 sm:w-auto">
           <button
             type="button"
             onClick={() => onAddChild(category.id)}
@@ -331,7 +331,7 @@ function CategoryNode({
           {/* Wider gap than the outer row's default — ICON_BUTTON_HIT's -m-2 gives each button an
               extra ~8px of invisible hit area per side, which a tighter gap here would let overlap
               between these two adjacent buttons specifically. */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => onEdit(category)}

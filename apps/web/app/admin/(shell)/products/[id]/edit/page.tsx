@@ -39,7 +39,6 @@ export default function EditProductPage() {
   return (
     <div className="max-w-[1600px]">
       <PageHeader
-        eyebrow="Product Builder"
         title={`Edit ${product.name}`}
         action={
           <>

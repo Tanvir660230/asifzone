@@ -399,7 +399,7 @@ export function DeliverySection({
             )}
             <dl className="grid grid-cols-2 gap-2 pt-1">
               <Fact label="Consignment">{order.courierConsignmentId}</Fact>
-              {order.trackingNumber && <Fact label="Tracking code">{order.trackingNumber}</Fact>}
+              {order.trackingNumber && <Fact label="Tracking code" className="break-all">{order.trackingNumber}</Fact>}
               {order.courierBookedAt && <Fact label="Booked">{formatStoreDateTime(order.courierBookedAt)}</Fact>}
               {order.courierTrackingLink && (
                 <Fact label="Tracking page">
@@ -482,7 +482,7 @@ export function DeliverySection({
             <summary className="cursor-pointer select-none text-sm font-medium text-ink-700">Manual carrier (fallback)</summary>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <Field htmlFor="manual-carrier" label="Carrier">
-                <Input id="manual-carrier" placeholder="e.g. Pathao, Sundarban" value={manualValue.carrier} onChange={(e) => setManual({ ...manualValue, carrier: e.target.value })} />
+                <Input id="manual-carrier" placeholder="e.g. Pathao" value={manualValue.carrier} onChange={(e) => setManual({ ...manualValue, carrier: e.target.value })} />
               </Field>
               <Field htmlFor="manual-tracking" label="Tracking number">
                 <Input id="manual-tracking" value={manualValue.trackingNumber} onChange={(e) => setManual({ ...manualValue, trackingNumber: e.target.value })} />

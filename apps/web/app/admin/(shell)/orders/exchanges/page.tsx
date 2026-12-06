@@ -46,7 +46,6 @@ export default function ExchangesPage() {
 
   return (
     <ListPage
-      eyebrow="Orders"
       title="Exchanges"
       description="Size and colour swaps at the customer's door. Open each order to set what happened."
       className="max-w-3xl"

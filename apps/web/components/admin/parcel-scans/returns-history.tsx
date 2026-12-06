@@ -134,7 +134,7 @@ export function ReturnsHistory() {
             wrapperClassName="min-w-0 flex-1"
             data-testid="returns-history-search"
           />
-          <Button variant="outline" size="icon" onClick={exportCsv} disabled={!shown.length} aria-label="Download as CSV" title="Download as CSV">
+          <Button variant="outline" size="icon-sm" onClick={exportCsv} disabled={!shown.length} aria-label="Download as CSV" title="Download as CSV">
             <Download size={17} aria-hidden="true" />
           </Button>
         </div>
@@ -150,7 +150,7 @@ export function ReturnsHistory() {
                   setDay(null);
                 }}
                 className={cn(
-                  "h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors",
+                  "h-control shrink-0 rounded-full px-3.5 whitespace-nowrap max-sm:flex-auto max-sm:px-2 text-sm font-medium transition-colors",
                   preset === p.id ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg",
                 )}
               >
