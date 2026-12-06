@@ -36,6 +36,7 @@ import { ScheduleSheet } from "./schedule-sheet";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { DialerBar } from "@/components/admin/softphone/dialer-bar";
 import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
+import { CustomerHistoryButton } from "@/components/admin/softphone/customer-timeline";
 import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
@@ -249,6 +250,7 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
 
           <AttemptHistory state={state} />
           <OrderCallLog orderId={order.id} />
+          <CustomerHistoryButton phone={order.customerPhone} name={order.customerName} />
         </div>
       )}
     </DetailSection>

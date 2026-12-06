@@ -37,13 +37,15 @@ import { pixelFunnel, pixelInitiateCheckout, type PixelLineItem } from "@/lib/pi
 import { variantDisplayPrice } from "@/lib/pricing-display";
 import { cn, isPaleColor } from "@/lib/utils";
 import { useLeadCapture } from "@/hooks/use-lead-capture";
+import { usePhoneSplit } from "@/hooks/use-phone-split";
+import { PhoneReadback } from "@/components/ui/phone-readback";
 import { useCodOrder, type CodOrderCopy } from "@/hooks/use-cod-order";
 import { readSavedDelivery, type SavedDelivery } from "@/lib/saved-delivery";
 
 // The landing page's own field messages, in Bangla; the server still validates the same fields with checkoutSchema.
 const formSchema = z.object({
   customerName: z.string().trim().min(2, "আপনার নাম লিখুন").max(200),
-  customerPhone: bdPhoneSchema("১১ সংখ্যার সঠিক মোবাইল নম্বর দিন, যেমন 01712345678"),
+  customerPhone: bdPhoneSchema(undefined, "bn"),
   /** A second number for the courier — optional; blank means none. */
   altPhone: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), bdPhoneSchema("১১ সংখ্যার সঠিক নম্বর দিন, অথবা ঘরটা খালি রাখুন").optional()),
   // District and thana are optional (owner 2026-11-24): shoppers who skipped them could not order. The district is
@@ -113,9 +115,16 @@ export function LandingOrderForm({
     register,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues: { shippingDistrict: "", shippingArea: "" } });
+  const customerPhoneValue = watch("customerPhone");
+  const phoneSplit = usePhoneSplit({
+    getAlt: () => getValues("altPhone"),
+    setPhone: (v) => setValue("customerPhone", v, { shouldValidate: true }),
+    setAlt: (v) => setValue("altPhone", v, { shouldValidate: true }),
+  });
 
   const district = watch("shippingDistrict");
   const area = watch("shippingArea");
@@ -325,7 +334,7 @@ export function LandingOrderForm({
               className="h-12 text-base tabular-nums"
               aria-invalid={!!errors.customerPhone}
               aria-describedby={errors.customerPhone ? "lp-phone-error" : "lp-phone-hint"}
-              {...register("customerPhone")}
+              {...register("customerPhone", { onBlur: (e) => phoneSplit.onPhoneBlur(e.target.value) })}
             />
             {errors.customerPhone ? (
               fieldError("lp-phone", errors.customerPhone.message)
@@ -334,7 +343,8 @@ export function LandingOrderForm({
                 এই নম্বরে ফোন করে অর্ডার কনফার্ম করা হবে। অর্ডার শেষ না হলে সাহায্যের জন্য আমরা এই তথ্য রাখি।
               </p>
             )}
-            <AltPhoneField id="lp-alt-phone" lang="bn" className="mt-2" error={errors.altPhone?.message} inputProps={register("altPhone")} />
+            <PhoneReadback value={customerPhoneValue} lang="bn" movedSecond={phoneSplit.movedSecond} onUseSuggestion={(v) => setValue("customerPhone", v, { shouldValidate: true })} />
+            <AltPhoneField id="lp-alt-phone" lang="bn" className="mt-2" error={errors.altPhone?.message} inputProps={register("altPhone")} forceOpen={phoneSplit.movedSecond} />
           </div>
         </div>
         {/* Address first, the way people write it; the place box below reads the thana out of it. */}

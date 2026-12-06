@@ -307,6 +307,8 @@ enum FunnelEventType {
   SIZE_ASSIST_COMPLETED
   CHECKOUT_STARTED
   SHIPPING_INFO_ADDED
+  /// A phone field left with a number that is not a BD mobile (2026-12-03); path = "phone:<problem>", never the number.
+  PHONE_INVALID
 }
 
 /// What the store promises when an item doesn't suit: a return (refund or swap) or an exchange only.
@@ -1597,6 +1599,7 @@ model Order {
   @@index([sessionId])
   @@index([customerEmail])
   @@index([customerPhone])
+  @@index([altPhone])
   @@index([deletedAt])
   @@index([courierConsignmentId])
   @@index([courierNextPollAt])
@@ -1722,6 +1725,8 @@ model PhoneCall {
   /// When the "we called you" SMS went out after this unanswered call (Settings › Integrations › IP Call BD); one per
   /// order per store day.
   smsSentAt   DateTime?
+  /// What was said, in a line or two, written by the person on the call (shown in the customer's history).
+  note        String?   @db.VarChar(500)
 
   @@index([orderId, startedAt])
   @@index([adminId, startedAt])
@@ -2865,6 +2870,7 @@ model Conversation {
   @@index([status, lastMessageAt])
   @@index([lastMessageAt])
   @@index([assignedToId])
+  @@index([phone])
 }
 
 /// One message in a conversation. An OUT message is sent by the `conversation-reply` outbox consumer (eventKey = this id);
@@ -5319,6 +5325,7 @@ model Supplier {
   @@unique([businessId, code])
   @@index([businessId, status])
   @@index([businessId, displayName])
+  @@index([phone])
 }
 
 /// A purchase tax rate. Rate, recoverable share and the mapping keys never change once created — a new rate is a new
@@ -6636,6 +6643,7 @@ model Employee {
   payslips         Payslip[]
 
   @@unique([businessId, number])
+  @@index([phone])
 }
 
 /// A line of pay the owner defines: an earning (basic, allowances, bonus), a deduction withheld from pay (tax, provident
@@ -6816,6 +6824,7 @@ model Partner {
   updatedAt          DateTime                @updatedAt
 
   @@unique([businessId, number])
+  @@index([phone])
 }
 
 /// Integration credentials and ids an OWNER manages from Settings › Integrations (catalog: packages/shared integrations.ts).
