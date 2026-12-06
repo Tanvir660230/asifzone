@@ -18,6 +18,8 @@ interface ExtendedCapabilities extends MediaTrackCapabilities {
 export interface CameraFeedback {
   tone: "ok" | "warn" | "error" | "waiting" | "busy";
   text: string;
+  /** A parcel that must not go on: the answer covers the whole viewfinder for a moment, so it can't be missed. */
+  stop?: boolean;
 }
 
 export interface CameraScannerProps {
@@ -78,6 +80,8 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
   const [zooms, setZooms] = useState<number[]>([]);
   const [zoom, setZoom] = useState(1);
   const [flashTone, setFlashTone] = useState<"ok" | "warn" | "error" | null>(null);
+  // A parcel that must not go on (cancelled, not confirmed, unknown): held over the whole viewfinder until it is read.
+  const [stopMessage, setStopMessage] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
   const [tip, setTip] = useState(false);
@@ -91,8 +95,13 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
   useEffect(() => {
     if (!feedback || feedback.tone === "busy" || feedback.tone === "waiting") return;
     setFlashTone(feedback.tone);
+    if (feedback.stop) setStopMessage(feedback.text);
     const t = window.setTimeout(() => setFlashTone(null), 550);
-    return () => window.clearTimeout(t);
+    const s = feedback.stop ? window.setTimeout(() => setStopMessage(null), 2200) : undefined;
+    return () => {
+      window.clearTimeout(t);
+      if (s) window.clearTimeout(s);
+    };
   }, [feedback]);
 
   // Lock page scroll; Escape closes.
@@ -449,6 +458,19 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                   <div className="absolute inset-x-4 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-danger-500 shadow-[0_0_12px_rgb(var(--color-danger-500)/0.85)]" />
                 </div>
               </div>
+
+              {stopMessage && (
+                <button
+                  type="button"
+                  onClick={() => setStopMessage(null)}
+                  className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-danger-700/85 px-8 text-center text-white backdrop-blur-sm"
+                  data-testid="camera-stop"
+                >
+                  <XCircle size={56} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="text-xl font-semibold leading-snug">{stopMessage}</span>
+                  <span className="text-sm text-white/80">Tap to keep scanning</span>
+                </button>
+              )}
 
               {/* Lens and zoom, where the Camera app keeps them: just above the bottom controls. */}
               {phase === "scanning" && (lenses.length > 1 || zooms.length > 1) && (

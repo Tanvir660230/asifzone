@@ -8,7 +8,11 @@ import type {
   ParcelScanEventRow,
   ParcelScanKind,
   ParcelView,
+  ScanManifest,
   ReceiveParcelInput,
+  ReturnsHistory,
+  ReturnsHistoryQuery,
+  ShopVariantMatch,
 } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import { idempotencyKeyFor } from "../idempotency";
@@ -51,6 +55,17 @@ export function correctReceipt(receiptId: string, input: CorrectParcelReceiptInp
     body: input,
     idempotencyKey: idempotencyKeyFor(`parcel-correct:${receiptId}`, input),
   });
+}
+
+/** What came back, by store day — or a search (order, phone, name) across the last year. */
+export function returnsHistory(query: ReturnsHistoryQuery) {
+  const params = new URLSearchParams({ from: query.from, to: query.to, ...(query.q ? { q: query.q } : {}) });
+  return apiFetch<ReturnsHistory>(`/api/parcel-scans/returns-history?${params}`);
+}
+
+/** What came back instead of an ordered item: a sticker code names one; anything else searches SKUs and names. */
+export function findShopVariants(q: string) {
+  return apiFetch<{ variants: ShopVariantMatch[] }>(`/api/parcel-scans/variants?${new URLSearchParams({ q })}`);
 }
 
 /** Tie a code the scanner doesn't know to an order, so its next scan opens it. */
@@ -110,6 +125,11 @@ export interface DispatchSummary {
   receivedBackToday: number;
   remainingTotal: number;
   remaining: DispatchRemainingParcel[];
+}
+
+/** Every parcel a dispatch scan may meet, with its codes and verdict: the station answers scans from it instantly. */
+export function dispatchManifest() {
+  return apiFetch<ScanManifest>("/api/parcel-scans/manifest");
 }
 
 export function dispatchSummary() {

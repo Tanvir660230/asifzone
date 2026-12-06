@@ -9,6 +9,7 @@ import {
   type ParcelResolveResult,
   type ParcelScanKind,
   type ScanMatchKind,
+  type ShopVariantMatch,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { swapRedirect } from "../return-requests/door-swap-outcome.service";
@@ -189,4 +190,25 @@ export async function linkParcelCode(raw: string, orderId: string, adminId: stri
     data: { orderId, status: (await prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } })).status, note: `Scanner code ${code} linked to this order`, changedByAdminId: adminId },
   });
   return { code, orderId, orderNumber: order.orderNumber };
+}
+
+/**
+ * What came back instead of an ordered item (GET /api/parcel-scans/variants): a scanned sticker (its SKU, the variant id in
+ * a QR, or a link ending in the SKU) names one item; anything else searches SKUs and product names. Active items, at most 8.
+ */
+export async function findShopVariants(raw: string): Promise<ShopVariantMatch[]> {
+  const term = raw.trim();
+  if (term.length < 2) return [];
+  const select = { id: true, sku: true, size: true, color: true, product: { select: { name: true } } } as const;
+  const toMatch = (v: Prisma.ProductVariantGetPayload<{ select: typeof select }>): ShopVariantMatch => ({ variantId: v.id, sku: v.sku, name: v.product.name, size: v.size, color: v.color });
+  const sticker = term.split("/").pop() ?? term;
+  const exact = await prisma.productVariant.findFirst({ where: { OR: [{ id: sticker }, { sku: { equals: sticker, mode: "insensitive" } }] }, select });
+  if (exact) return [toMatch(exact)];
+  const found = await prisma.productVariant.findMany({
+    where: { isActive: true, OR: [{ sku: { contains: term, mode: "insensitive" } }, { product: { name: { contains: term, mode: "insensitive" } } }] },
+    select,
+    orderBy: [{ product: { name: "asc" } }, { sku: "asc" }],
+    take: 8,
+  });
+  return found.map(toMatch);
 }
