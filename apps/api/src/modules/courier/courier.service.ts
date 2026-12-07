@@ -789,6 +789,90 @@ export async function checkDeliveryScoresBulk(orderIds: string[]): Promise<BulkD
   return { checked, failed };
 }
 
+/** A phone's Steadfast delivery score as the Tahafi chat app gets it. */
+export interface PhoneCourierScore {
+  phone: string;
+  status: "OK" | "ERROR";
+  /** 0-100, or null when Steadfast has no history for the phone (not a bad score). */
+  successRate: number | null;
+  cancellationRate: number | null;
+  /** Lower bound of Steadfast's volume range ("25+" -> 25); 0 = no history. */
+  totalParcels: number;
+  volumeRange: string | null;
+  fraudReports: number;
+  checkedAt: string | null;
+  /** True when this is the score already stored on the website (no Steadfast call was made). */
+  cached: boolean;
+  error: string | null;
+}
+
+/**
+ * The Tahafi chat app's courier check (service key, 2026-12-08: the owner wanted the chat app to show the same Steadfast
+ * check the website shows). A phone whose customer was scored within `maxAgeDays` gets that stored score; otherwise one
+ * Steadfast call, paced like the bulk check, and the answer is kept on that customer (so the order list shows it too).
+ * A phone with no customer on the website is asked and answered, nothing stored. Only the score goes back: no order,
+ * name or address. One phone failing (429, Steadfast down) does not fail the others.
+ */
+export async function courierScoresByPhones(phones: string[], maxAgeDays: number): Promise<PhoneCourierScore[]> {
+  const unique = [...new Set(phones)];
+  const cutoff = new Date(Date.now() - maxAgeDays * 86_400_000);
+  const linked = await prisma.order.findMany({
+    where: { customerPhone: { in: unique }, customerId: { not: null } },
+    distinct: ["customerPhone"],
+    orderBy: { createdAt: "desc" },
+    select: {
+      customerPhone: true,
+      customerId: true,
+      customer: {
+        select: { deliverySuccessRate: true, deliveryCancellationRate: true, deliveryTotalParcels: true, deliveryVolumeRange: true, deliveryFraudReports: true, deliveryScoreCheckedAt: true },
+      },
+    },
+  });
+  const byPhone = new Map(linked.map((o) => [o.customerPhone, o]));
+
+  const out: PhoneCourierScore[] = [];
+  let calls = 0;
+  for (const phone of unique) {
+    const row = byPhone.get(phone);
+    const c = row?.customer;
+    if (c?.deliveryScoreCheckedAt && maxAgeDays > 0 && c.deliveryScoreCheckedAt >= cutoff) {
+      out.push({
+        phone,
+        status: "OK",
+        successRate: c.deliverySuccessRate,
+        cancellationRate: c.deliveryCancellationRate,
+        totalParcels: c.deliveryTotalParcels ?? 0,
+        volumeRange: c.deliveryVolumeRange,
+        fraudReports: c.deliveryFraudReports ?? 0,
+        checkedAt: c.deliveryScoreCheckedAt.toISOString(),
+        cached: true,
+        error: null,
+      });
+      continue;
+    }
+    // Pace the calls: Steadfast's score endpoint answers a burst with HTTP 429.
+    if (calls++ > 0) await new Promise((resolve) => setTimeout(resolve, BULK_FRAUD_CHECK_SPACING_MS));
+    try {
+      const r = row?.customerId ? await checkAndUpdateDeliveryScore(row.customerId, phone) : await getProviders().courier.deliveryScore(normalizeBdPhone(phone));
+      out.push({
+        phone,
+        status: "OK",
+        successRate: r.successRate,
+        cancellationRate: r.cancellationRate,
+        totalParcels: r.totalParcels,
+        volumeRange: r.volumeRange,
+        fraudReports: r.fraudReports,
+        checkedAt: new Date().toISOString(),
+        cached: false,
+        error: null,
+      });
+    } catch (err) {
+      out.push({ phone, status: "ERROR", successRate: null, cancellationRate: null, totalParcels: 0, volumeRange: null, fraudReports: 0, checkedAt: null, cached: false, error: syncErrorMessage(err) });
+    }
+  }
+  return out;
+}
+
 // Never block viewing an order on Steadfast being reachable, and never re-check on every single
 // request — a 2-minute floor is short enough to feel "live" to an admin flipping between orders,
 // long enough that repeatedly opening/re-rendering the same order in a session doesn't hammer
