@@ -156,13 +156,24 @@ export function resolveSections(layers: { product?: SectionLayer; template?: Sec
 
 export type VideoEmbed = { kind: "iframe"; src: string } | { kind: "file"; src: string };
 
+/** The YouTube video a link points at — watch, youtu.be, embed, or a Short (`/shorts/<id>`, a vertical video) — or null
+ * for anything that isn't YouTube. Hosts are matched exactly (www./m. or none), so a look-alike host never passes. */
+export function youtubeVideo(rawUrl: string): { id: string; short: boolean } | null {
+  const url = rawUrl.trim();
+  const host = String.raw`^https:\/\/(?:www\.|m\.)?youtube\.com`;
+  const short = new RegExp(String.raw`${host}\/shorts\/([\w-]{6,20})(?:[?#].*)?$`, "i").exec(url);
+  if (short) return { id: short[1]!, short: true };
+  let m = new RegExp(String.raw`${host}\/watch\?(?:[^#]*&)?v=([\w-]{6,20})(?:[&#].*)?$`, "i").exec(url);
+  m ??= /^https:\/\/youtu\.be\/([\w-]{6,20})(?:[?#].*)?$/i.exec(url);
+  m ??= new RegExp(String.raw`${host}\/embed\/([\w-]{6,20})(?:[?#].*)?$`, "i").exec(url);
+  return m ? { id: m[1]!, short: false } : null;
+}
+
 /** Only hosts we know how to embed safely. Anything else is refused on write and never rendered. */
 export function toVideoEmbed(rawUrl: string): VideoEmbed | null {
   const url = rawUrl.trim();
-  let m = /^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([\w-]{6,20})(?:[&#].*)?$/i.exec(url);
-  m ??= /^https:\/\/youtu\.be\/([\w-]{6,20})(?:[?#].*)?$/i.exec(url);
-  m ??= /^https:\/\/(?:www\.)?youtube\.com\/embed\/([\w-]{6,20})(?:[?#].*)?$/i.exec(url);
-  if (m) return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${m[1]}` };
+  const yt = youtubeVideo(url);
+  if (yt) return { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${yt.id}` };
   const vimeo = /^https:\/\/(?:www\.)?vimeo\.com\/(\d{6,12})(?:[/?#].*)?$/i.exec(url);
   if (vimeo) return { kind: "iframe", src: `https://player.vimeo.com/video/${vimeo[1]}` };
   if (/^https:\/\/[^\s"'<>]+\.(?:mp4|webm)(?:\?[^\s"'<>]*)?$/i.test(url)) return { kind: "file", src: url };

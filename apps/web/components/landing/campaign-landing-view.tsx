@@ -2,11 +2,13 @@ import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import DOMPurify from "isomorphic-dompurify";
-import { BadgeCheck, Banknote, MessageCircle, Package, Phone, RotateCcw, Ruler, ShieldCheck, Sparkles, Star, Truck, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Banknote, MessageCircle, Package, Phone, PlayCircle, RotateCcw, Ruler, ShieldCheck, Sparkles, Star, Truck, type LucideIcon } from "lucide-react";
 import {
   landingVariants,
   mergeLandingProducts,
   storePolicy,
+  toVideoEmbed,
+  youtubeVideo,
   type LandingBackground,
   type LandingIcon,
   type LandingSection,
@@ -30,6 +32,7 @@ import { LandingMoreProducts } from "./landing-more-products";
 import { LandingOrderForm } from "./landing-order-form";
 import { LandingSelectionProvider } from "./landing-selection";
 import { LandingStickyCta } from "./landing-sticky-cta";
+import { LandingVideo, type LandingVideoSource } from "./landing-video";
 
 /* A campaign landing page (docs/VARIANT_GROUPS_AND_LANDING_PAGES.md §2): the admin's sections in the admin's order, around
    the same gallery, order form, tracking and checkout as a product's automatic landing page. Every option maps to a
@@ -101,7 +104,17 @@ export async function CampaignLandingView({ page, product, previewBanner }: { pa
   const heading = content.design.headingFont === "sans" ? "font-sans" : "font-display";
   const sections = content.sections.filter((s) => s.enabled && visible(s));
 
-  const ctx: SectionContext = { product, settings, money, tel, whatsapp, heading, hasHero: sections.some((s) => s.type === "hero") };
+  const firstVideo = sections.find((s) => s.type === "video");
+  const ctx: SectionContext = {
+    product,
+    settings,
+    money,
+    tel,
+    whatsapp,
+    heading,
+    hasHero: sections.some((s) => s.type === "hero"),
+    videoAnchor: firstVideo ? `s-${firstVideo.id}` : null,
+  };
   const blocks: ReactNode[] = [];
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i]!;
@@ -132,9 +145,19 @@ export async function CampaignLandingView({ page, product, previewBanner }: { pa
   );
 }
 
-/** An offer whose countdown has ended hides itself. */
+/** An offer whose countdown has ended hides itself; a video shows only with a link it can play. */
 function visible(s: LandingSection) {
+  if (s.type === "video") return videoSource(s.url) !== null;
   return !(s.type === "offer" && s.endsAt && new Date(s.endsAt).getTime() <= Date.now());
+}
+
+/** What the player gets for a link: YouTube with its id (for the tap-to-play thumbnail), other embeds as they are. */
+function videoSource(url: string): LandingVideoSource | null {
+  const embed = url ? toVideoEmbed(url) : null;
+  if (!embed) return null;
+  if (embed.kind === "file") return embed;
+  const yt = youtubeVideo(url);
+  return yt ? { kind: "youtube", id: yt.id, src: embed.src } : embed;
 }
 
 interface SectionContext {
@@ -146,6 +169,8 @@ interface SectionContext {
   heading: string;
   /** A hero holds the page's h1, so the product name steps down to h2. */
   hasHero: boolean;
+  /** The first video section's anchor: the product block links to it ("ভিডিওতে দেখুন"). */
+  videoAnchor: string | null;
 }
 
 function Band({ section, children, className, id, label }: { section: LandingSection; children: ReactNode; className?: string; id?: string; label?: string }) {
@@ -359,6 +384,31 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
           </div>
         </Band>
       );
+    case "video": {
+      const source = videoSource(s.url);
+      if (!source) return null;
+      const portrait = s.orientation === "portrait" || (s.orientation === "auto" && Boolean(youtubeVideo(s.url)?.short));
+      const title = s.title || product.name;
+      return (
+        <Band section={s} label={title}>
+          <div className={cn("mx-auto px-4", portrait ? "max-w-md" : "max-w-3xl")}>
+            {s.title && (
+              <Title ctx={ctx} className="mb-5 text-center">
+                {s.title}
+              </Title>
+            )}
+            <LandingVideo source={source} portrait={portrait} title={title} />
+            {s.caption && <p className="mx-auto mt-4 max-w-prose text-center text-sm leading-relaxed text-fg-muted">{s.caption}</p>}
+            <a
+              href="#order"
+              className="glossy mx-auto mt-6 flex h-12 w-full max-w-sm items-center justify-center rounded-[var(--control-radius)] bg-accent text-base font-bold text-accent-fg shadow-float transition-[transform,background-color] duration-base ease-smooth hover:bg-accent-hover active:scale-[0.98]"
+            >
+              এখনই অর্ডার করুন
+            </a>
+          </div>
+        </Band>
+      );
+    }
   }
 }
 
@@ -425,6 +475,16 @@ function ProductSection({ section: s, ctx, order }: { section: Extract<LandingSe
             </a>
           )}
           <LandingLivePrice />
+          {ctx.videoAnchor && (
+            <a
+              href={`#${ctx.videoAnchor}`}
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-fg transition-colors duration-base ease-smooth hover:border-ink-900"
+              data-testid="landing-video-link"
+            >
+              <PlayCircle size={18} aria-hidden="true" />
+              ভিডিওতে দেখুন
+            </a>
+          )}
           {s.showShortDescription && product.shortDescription && (
             <p className="mt-3 max-w-prose text-base leading-relaxed text-fg-muted" lang="en">
               {product.shortDescription}

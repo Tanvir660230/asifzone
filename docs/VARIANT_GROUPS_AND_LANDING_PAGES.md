@@ -78,7 +78,8 @@ Admin › Marketing › **Landing pages** › Campaign pages (`promotions.manage
   For the fewest scrolls on an ad page: gallery & price straight followed by the order form, no hero or colour showcase.
 - **Sections**: hero, gallery & price, colour showcase, features, specifications, offer (words + optional countdown —
   never a price change), description, reviews, delivery & payment (from store settings), FAQ (own + standard answers),
-  trust badges, order form (required), more products. Backgrounds are theme tokens only; no custom HTML or scripts.
+  trust badges, order form (required), more products, video (a YouTube, Shorts or Vimeo link, or an .mp4; YouTube's player
+  loads only when the shopper taps the thumbnail). Backgrounds are theme tokens only; no custom HTML or scripts.
 - **Draft / Publish / Unpublish / Duplicate / Delete**. Visitors see only what was published; later edits show as
   "Unpublished changes" until *Publish changes*. Renaming a live page's address adds a redirect from the old one.
   Only an unpublished page can be deleted. A page only publishes for a published product, and disappears if the

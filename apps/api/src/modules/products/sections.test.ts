@@ -6,6 +6,7 @@ import {
   resolveSections,
   sectionLayerSchema,
   toVideoEmbed,
+  youtubeVideo,
 } from "@clothing-brand/shared";
 
 const keys = (rs: { key: string }[]) => rs.map((r) => r.key);
@@ -76,6 +77,20 @@ describe("toVideoEmbed", () => {
     expect(toVideoEmbed("https://vimeo.com/123456789")).toEqual({ kind: "iframe", src: "https://player.vimeo.com/video/123456789" });
   });
 
+  it("accepts YouTube Shorts and mobile links — the vertical videos a brand posts for Reels", () => {
+    expect(toVideoEmbed("https://www.youtube.com/shorts/aBcD3fGh1jK")).toEqual({ kind: "iframe", src: "https://www.youtube-nocookie.com/embed/aBcD3fGh1jK" });
+    expect(toVideoEmbed("https://youtube.com/shorts/aBcD3fGh1jK?si=xyz")).toEqual({ kind: "iframe", src: "https://www.youtube-nocookie.com/embed/aBcD3fGh1jK" });
+    expect(toVideoEmbed("https://m.youtube.com/watch?v=dQw4w9WgXcQ&feature=share")).toEqual({ kind: "iframe", src: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" });
+  });
+
+  it("names the YouTube video behind a link, and says whether it is a vertical Short", () => {
+    expect(youtubeVideo("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toEqual({ id: "dQw4w9WgXcQ", short: false });
+    expect(youtubeVideo("https://youtu.be/dQw4w9WgXcQ")).toEqual({ id: "dQw4w9WgXcQ", short: false });
+    expect(youtubeVideo("https://www.youtube.com/shorts/aBcD3fGh1jK")).toEqual({ id: "aBcD3fGh1jK", short: true });
+    expect(youtubeVideo("https://vimeo.com/123456789")).toBeNull();
+    expect(youtubeVideo("https://cdn.example.com/a/b.mp4")).toBeNull();
+  });
+
   it("accepts a direct https video file", () => {
     expect(toVideoEmbed("https://cdn.example.com/a/b.mp4")).toEqual({ kind: "file", src: "https://cdn.example.com/a/b.mp4" });
   });
@@ -85,6 +100,8 @@ describe("toVideoEmbed", () => {
       "http://www.youtube.com/watch?v=dQw4w9WgXcQ",
       "https://evil.com/watch?v=dQw4w9WgXcQ",
       "https://www.youtube.com.evil.com/watch?v=dQw4w9WgXcQ",
+      "https://www.youtube.com.evil.com/shorts/aBcD3fGh1jK",
+      "https://evil.com/youtube.com/shorts/aBcD3fGh1jK",
       "javascript:alert(1)",
       "https://example.com/page.html",
       'https://cdn.example.com/a.mp4"onload="x',

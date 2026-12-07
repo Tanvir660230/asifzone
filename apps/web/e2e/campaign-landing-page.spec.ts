@@ -58,6 +58,13 @@ test("build, publish and order from a campaign landing page", async ({ page, bro
   await page.getByRole("button", { name: "Order form", exact: true }).click();
   const title = `অর্ডার করুন ${RUN}`;
   await page.getByLabel("Title").first().fill(title);
+
+  // A video: pasting a link that plays switches the section on; a link it can't play says so.
+  await page.getByRole("button", { name: "Add section" }).click();
+  await page.getByRole("button", { name: /^Video/ }).click();
+  await page.getByLabel("Video link").fill("https://www.facebook.com/reel/1134650319039476");
+  await expect(page.getByText("This link can't be played here.", { exact: false })).toBeVisible();
+  await page.getByLabel("Video link").fill("https://www.youtube.com/shorts/aBcD3fGh1jK");
   await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("lp-publish").click();
   await expect(page.getByText("Live", { exact: true })).toBeVisible();
@@ -66,6 +73,11 @@ test("build, publish and order from a campaign landing page", async ({ page, bro
   await shopper.goto(`/lp/${slug}`);
   await expect(shopper.getByTestId("campaign-landing")).toBeVisible();
   await expect(shopper.getByRole("heading", { name: title })).toBeVisible();
+  // The video is a thumbnail until it is tapped, so YouTube's player never slows the order form down.
+  await expect(shopper.getByTestId("landing-video-link")).toBeVisible();
+  await expect(shopper.locator('iframe[src*="youtube"]')).toHaveCount(0);
+  await shopper.getByTestId("landing-video-play").click();
+  await expect(shopper.locator('iframe[src^="https://www.youtube-nocookie.com/embed/aBcD3fGh1jK"]')).toBeVisible();
   if (new Set(product.variants.map((v) => v.size)).size > 1) await shopper.locator("#order").getByRole("button", { name: variant.size, exact: true }).first().click();
   if (new Set(product.variants.map((v) => v.color)).size > 1) await shopper.locator("#order").getByRole("button", { name: variant.color, exact: true }).first().click();
   await shopper.getByLabel("আপনার নাম", { exact: true }).fill("Campaign Tester");
