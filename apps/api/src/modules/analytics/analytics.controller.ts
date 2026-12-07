@@ -18,6 +18,7 @@ import * as analyticsService from "./analytics.service";
 import { getOpsDaily, getOpsPulse } from "./ops-pulse.service";
 import { getDeliveryOutcomes } from "./delivery-outcomes.service";
 import { getOrderRisk } from "./order-risk.service";
+import { getCourierTrustReport } from "./courier-trust-report.service";
 import { getAnomalies, getDailyBrief } from "./anomalies.service";
 import { getProductActions } from "./product-actions.service";
 import { getWhyChanged } from "./why-changed.service";
@@ -518,6 +519,11 @@ export const cancellations = asyncHandler(async (req: Request, res: Response) =>
 
 export const orderRisk = asyncHandler(async (req: Request, res: Response) => {
   res.json({ orders: await getOrderRisk((query(req).orders ?? "").split(",")) });
+});
+
+/** Orders waiting with a Risky/Watch courier record, and how past verdicts turned out (2026-12-08). */
+export const courierTrustReport = asyncHandler(async (_req: Request, res: Response) => {
+  res.json(await getCourierTrustReport());
 });
 
 export const anomalies = asyncHandler(async (req: Request, res: Response) => {

@@ -1,3 +1,4 @@
+import type { CourierTrustLevel } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import { publicApiUrl } from "../runtime-config";
 
@@ -1033,6 +1034,34 @@ export interface OrderRisk {
 /** The phone's earlier orders at this store, as a risk level with reasons — up to 100 orders per call. */
 export function getOrderRisk(orderIds: string[]) {
   return apiFetch<{ orders: Record<string, OrderRisk> }>(`/api/analytics/order-risk?orders=${orderIds.map(encodeURIComponent).join(",")}`);
+}
+
+// ─── Courier check report (2026-12-08) ─────────────────────────────────────────────────────────────────────────────────
+
+export interface CourierTrustReport {
+  waiting: {
+    scanned: number;
+    risky: number;
+    watch: number;
+    unchecked: number;
+    orders: {
+      id: string;
+      orderNumber: string;
+      customerName: string;
+      customerPhone: string;
+      total: number;
+      createdAt: string;
+      level: CourierTrustLevel;
+      pct: number | null;
+      reasons: string[];
+    }[];
+  };
+  accuracy: { days: number; since: string; rows: { level: CourierTrustLevel; parcels: number; delivered: number; refused: number }[] };
+}
+
+/** Orders not yet booked whose courier record is Risky or Watch, and how earlier verdicts turned out. Stored data only. */
+export function getCourierTrustReport() {
+  return apiFetch<CourierTrustReport>("/api/analytics/courier-trust");
 }
 
 // ─── Anomalies and the daily brief (docs/METRICS_REGISTRY.md §4.9) ───────────────────────────────────────────────────

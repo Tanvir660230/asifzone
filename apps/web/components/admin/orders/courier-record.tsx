@@ -1,0 +1,405 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestion, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  COURIER_TRUST_ADVICE_TEXT,
+  COURIER_TRUST_LEVEL_LABEL,
+  courierTrust,
+  type CourierCheckPoint,
+  type CourierTrust,
+  type CourierTrustLevel,
+  type DeliveryScore,
+  type Order,
+} from "@clothing-brand/shared";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { getOrderRisk } from "@/lib/api/admin-analytics";
+import { formatCount, timeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { DetailSection } from "./detail/detail-section";
+import { AdvanceAsk } from "./detail/store-history";
+
+/**
+ * The courier record of a phone (2026-12-08): Steadfast's cross-shop parcels, this store's own history with the number,
+ * other merchants' reports and the trend of past checks, as one level and one piece of advice (courierTrust in
+ * @clothing-brand/shared — the same arithmetic the Tahafi chat app uses). A signal for a person, never a block.
+ */
+
+export const TRUST_VARIANT: Record<CourierTrustLevel, "success" | "warning" | "danger" | "info" | "neutral"> = {
+  SAFE: "success",
+  WATCH: "warning",
+  RISKY: "danger",
+  NEW: "info",
+  UNCHECKED: "neutral",
+};
+
+const TRUST_ICON = { SAFE: ShieldCheck, WATCH: AlertTriangle, RISKY: ShieldAlert, NEW: ShieldQuestion, UNCHECKED: ShieldQuestion } as const;
+
+/** Tone of the big figure and the icon tile per level (token colours only). */
+const TRUST_TONE: Record<CourierTrustLevel, { tile: string; text: string }> = {
+  SAFE: { tile: "bg-success-100 text-success-700", text: "text-success-700" },
+  WATCH: { tile: "bg-warning-100 text-warning-700", text: "text-warning-700" },
+  RISKY: { tile: "bg-danger-100 text-danger-700", text: "text-danger-700" },
+  NEW: { tile: "bg-info-100 text-info-700", text: "text-ink-900" },
+  UNCHECKED: { tile: "bg-ink-100 text-ink-500", text: "text-ink-900" },
+};
+
+/** The one-line tooltip text of a verdict. */
+export function trustSummary(t: CourierTrust, checkedAt?: string | null): string {
+  return [`${COURIER_TRUST_LEVEL_LABEL[t.level]}: ${COURIER_TRUST_ADVICE_TEXT[t.advice]}`, ...t.reasons, checkedAt ? `Checked ${timeAgo(checkedAt)}` : ""].filter(Boolean).join("\n");
+}
+
+/** Compact badge for lists and the phone line: "86% · 13/15", coloured by level, a red dot when other merchants reported
+ * the number. `history`: this store's record with the phone, when the caller has it (the list's risk query). */
+export function CourierTrustBadge({
+  score,
+  history,
+  onCheck,
+  checking = false,
+}: {
+  score: DeliveryScore | null | undefined;
+  history?: { delivered: number; partial?: number; refused: number } | null;
+  onCheck?: () => void;
+  checking?: boolean;
+}) {
+  if (!score) {
+    if (!onCheck) return <span className="whitespace-nowrap text-xs text-fg-subtle">No score yet</span>;
+    return (
+      <button
+        type="button"
+        disabled={checking}
+        onClick={onCheck}
+        title="Check this number's courier record with Steadfast"
+        className="inline-flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs font-medium text-fg-muted ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:text-fg hover:ring-line-strong disabled:opacity-50"
+      >
+        <ShieldCheck size={12} aria-hidden="true" />
+        {checking ? "Checking…" : "Check score"}
+      </button>
+    );
+  }
+  const t = courierTrust({ score, history });
+  const label = t.pct === null ? COURIER_TRUST_LEVEL_LABEL[t.level] : `${t.pct}%${t.courier ? ` · ${t.courier.delivered}/${t.courier.parcels}` : ""}`;
+  return (
+    <span
+      className={cn(
+        "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold tabular-nums",
+        t.level === "SAFE" && "bg-success-100 text-success-700",
+        t.level === "WATCH" && "bg-warning-100 text-warning-700",
+        t.level === "RISKY" && "bg-danger-100 text-danger-700",
+        t.level === "NEW" && "bg-info-100 text-info-700",
+        t.level === "UNCHECKED" && "bg-ink-100 text-ink-700",
+      )}
+      title={trustSummary(t, score.checkedAt)}
+      data-testid="courier-trust-badge"
+      data-level={t.level}
+    >
+      <span className="sr-only">Courier record: {COURIER_TRUST_LEVEL_LABEL[t.level]}, </span>
+      {label}
+      {t.reports.count > 0 && (
+        <span className="ml-0.5 inline-flex h-1.5 w-1.5 rounded-full bg-danger-500" aria-label={`${t.reports.count} fraud report${t.reports.count === 1 ? "" : "s"}`} />
+      )}
+    </span>
+  );
+}
+
+/** Delivered vs returned, in proportion; grows in on first paint. */
+function ParcelBar({ delivered, returned }: { delivered: number; returned: number }) {
+  const all = delivered + returned;
+  if (!all) return null;
+  return (
+    <div className="flex h-2 w-full overflow-hidden rounded-full bg-ink-100" role="img" aria-label={`${delivered} delivered, ${returned} returned`}>
+      <div className="h-full bg-success-500 transition-[width] duration-slow ease-smooth" style={{ width: `${(delivered / all) * 100}%` }} />
+      <div className="h-full bg-danger-500 transition-[width] duration-slow ease-smooth" style={{ width: `${(returned / all) * 100}%` }} />
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="min-w-0 rounded-lg bg-ink-900/[0.03] px-2.5 py-2">
+      <dt className="truncate text-caption font-medium text-ink-500">{label}</dt>
+      <dd className={cn("mt-0.5 text-sm font-semibold tabular-nums text-ink-900", tone)}>{value}</dd>
+    </div>
+  );
+}
+
+/** Past checks' success rate, oldest → newest, as a small line; nothing with fewer than two rated checks. */
+function Trend({ checks }: { checks: CourierCheckPoint[] }) {
+  const points = checks.filter((c) => c.successRate !== null).slice(0, 12).reverse();
+  if (points.length < 2) return null;
+  const first = points[0]!;
+  const last = points.at(-1)!;
+  const delta = Math.round(last.successRate! - first.successRate!);
+  const W = 88;
+  const H = 24;
+  const ys = points.map((p) => p.successRate!);
+  const lo = Math.min(...ys, 50);
+  const hi = Math.max(...ys, 100);
+  const path = points
+    .map((p, i) => `${i ? "L" : "M"}${((i / (points.length - 1)) * W).toFixed(1)},${(H - 2 - ((p.successRate! - lo) / Math.max(1, hi - lo)) * (H - 4)).toFixed(1)}`)
+    .join(" ");
+  const Icon = delta < 0 ? TrendingDown : TrendingUp;
+  return (
+    <div className="flex items-center justify-between gap-3 text-xs text-ink-500" data-testid="courier-trend">
+      <span className="flex items-center gap-1.5">
+        <Icon size={13} className={delta < -4 ? "text-danger-600" : delta > 4 ? "text-success-600" : "text-ink-400"} aria-hidden="true" />
+        <span className="tabular-nums">
+          {Math.round(first.successRate!)}% → {Math.round(last.successRate!)}% since {new Date(first.checkedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+        </span>
+      </span>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className={delta < -4 ? "text-danger-500" : "text-ink-400"} aria-hidden="true">
+        <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+
+/** Every stored check of the phone, newest first: when, the rate, parcels and reports at the time. */
+function CheckHistory({ checks }: { checks: CourierCheckPoint[] }) {
+  if (checks.length < 2) return null;
+  return (
+    <details className="group border-t border-line-subtle pt-3" data-testid="courier-history">
+      <summary className="cursor-pointer list-none text-xs font-semibold text-ink-700 marker:hidden">
+        <span className="underline-offset-2 group-hover:underline">Check history ({checks.length})</span>
+      </summary>
+      {/* One grid for every row, so the columns line up; each row is a list item laid out by the grid. */}
+      <ol className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_auto_auto] text-xs tabular-nums">
+        {checks.map((c) => (
+          <li key={c.checkedAt} className="contents">
+            <span className="truncate border-t border-line-subtle py-1.5 text-ink-500">
+              {new Date(c.checkedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+            </span>
+            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-ink-700">
+              {c.successRate === null ? "—" : `${Math.round(c.successRate)}%`}
+            </span>
+            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-ink-400">{formatCount(c.totalParcels)} parcels</span>
+            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-danger-700">
+              {c.fraudReports > 0 ? `${formatCount(c.fraudReports)} reports` : ""}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+/** The order page's Courier record section. */
+export function CourierRecordSection({
+  order,
+  canCheck,
+  canAskAdvance,
+  onCheck,
+  checking,
+}: {
+  order: Order;
+  /** orders.manage and the courier is connected. */
+  canCheck: boolean;
+  canAskAdvance: boolean;
+  onCheck: () => void;
+  checking: boolean;
+}) {
+  return (
+    <CourierRecord
+      score={order.deliveryScore ?? null}
+      checks={order.courierChecks ?? []}
+      riskOrderId={order.deletedAt ? null : order.id}
+      advanceOrder={canAskAdvance ? order : null}
+      canCheck={canCheck}
+      onCheck={onCheck}
+      checking={checking}
+    />
+  );
+}
+
+/** The Courier record card for any page that knows a phone's score: the order page and the customer page.
+ * `riskOrderId`: an order of the phone, for this store's own history with it (by phone, so any of its orders does).
+ * `advanceOrder`: the order an advance link would be for (null: no link offered). */
+export function CourierRecord({
+  score,
+  checks,
+  riskOrderId,
+  advanceOrder,
+  canCheck,
+  onCheck,
+  checking,
+  notConnectedHint = true,
+  showHistory = false,
+}: {
+  score: DeliveryScore | null;
+  checks: CourierCheckPoint[];
+  riskOrderId: string | null;
+  advanceOrder: Order | null;
+  canCheck: boolean;
+  onCheck: () => void;
+  checking: boolean;
+  notConnectedHint?: boolean;
+  /** List the past checks under the trend (the customer page). */
+  showHistory?: boolean;
+}) {
+  const { data } = useQuery({ queryKey: ["order-risk", [riskOrderId]], queryFn: () => getOrderRisk([riskOrderId!]), staleTime: 60_000, enabled: !!riskOrderId });
+  const risk = riskOrderId ? data?.orders[riskOrderId] : undefined;
+  const t = courierTrust({ score, history: risk?.history ?? null });
+  const tone = TRUST_TONE[t.level];
+  const Icon = TRUST_ICON[t.level];
+  // This store's own reasons the courier part does not already say (e.g. a big first order, cancellations).
+  const storeReasons = (risk?.reasons ?? []).filter((r) => !/^Courier success rate|^Refused/.test(r));
+
+  const recheck = canCheck ? (
+    <IconButton variant="ghost" size="sm" aria-label="Check the courier record again" title="Check again" onClick={onCheck} disabled={checking} data-testid="courier-recheck">
+      <RefreshCw size={14} className={cn(checking && "animate-spin")} aria-hidden="true" />
+    </IconButton>
+  ) : null;
+
+  return (
+    <DetailSection
+      title="Courier record"
+      icon={ShieldCheck}
+      testId="courier-record"
+      actions={
+        score ? (
+          <>
+            <span className="text-xs text-ink-400">{timeAgo(score.checkedAt)}</span>
+            {recheck}
+          </>
+        ) : canCheck && t.level !== "UNCHECKED" ? (
+          <Button size="sm" variant="outline" onClick={onCheck} loading={checking} data-testid="courier-check">
+            <ShieldCheck size={14} aria-hidden="true" />
+            Check Steadfast
+          </Button>
+        ) : null
+      }
+    >
+      {!score && t.level === "UNCHECKED" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3" data-level="UNCHECKED">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", tone.tile)}>
+              <ShieldQuestion size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-ink-900">Not checked yet</p>
+              <p className="text-xs text-ink-500">One Steadfast lookup: parcels across all shops and any fraud reports.</p>
+            </div>
+          </div>
+          {canCheck ? (
+            <Button size="sm" onClick={onCheck} loading={checking} data-testid="courier-check">
+              <ShieldCheck size={14} aria-hidden="true" />
+              Check courier record
+            </Button>
+          ) : notConnectedHint ? (
+            <span className="text-xs text-ink-400">Connect Steadfast in Settings › Integrations to check.</span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="space-y-4" data-level={t.level}>
+          {/* Verdict */}
+          <div className="flex items-start gap-3">
+            <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", tone.tile)}>
+              <Icon size={20} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Badge variant={TRUST_VARIANT[t.level]} dot>
+                  {COURIER_TRUST_LEVEL_LABEL[t.level]}
+                </Badge>
+                {t.lowData && t.pct !== null && <span className="text-xs text-ink-400">Little history</span>}
+              </div>
+              <p className="mt-1 text-sm font-medium text-ink-900">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
+            </div>
+            {t.pct !== null && (
+              <div className="shrink-0 text-right">
+                <p className={cn("font-display text-3xl leading-none tracking-tight tabular-nums", tone.text)} data-testid="courier-pct">
+                  {t.pct}%
+                </p>
+                <p className="mt-1 text-caption text-ink-400">likely delivered</p>
+              </div>
+            )}
+          </div>
+
+          {/* Steadfast, all shops */}
+          {t.courier ? (
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-semibold text-ink-700">Steadfast · all shops</span>
+                <span className="tabular-nums text-ink-500">
+                  {t.courier.exact ? "" : "about "}
+                  {formatCount(t.courier.delivered)} of {formatCount(t.courier.parcels)} delivered
+                </span>
+              </div>
+              <ParcelBar delivered={t.courier.delivered} returned={t.courier.returned} />
+              <dl className="grid grid-cols-3 gap-2">
+                <Stat label="Delivered" value={formatCount(t.courier.delivered)} tone="text-success-700" />
+                <Stat label="Returned" value={formatCount(t.courier.returned)} tone={t.courier.returned ? "text-danger-700" : undefined} />
+                <Stat label="Return rate" value={score?.returnRate !== null && score?.returnRate !== undefined ? `${Math.round(score.returnRate)}%` : `${Math.round((t.courier.returned / Math.max(1, t.courier.parcels)) * 100)}%`} />
+              </dl>
+            </div>
+          ) : score ? (
+            <p className="rounded-lg bg-info-50 px-3 py-2 text-sm text-info-700">No parcels with Steadfast yet — a new buyer.</p>
+          ) : null}
+
+          {/* This store */}
+          {(t.store.delivered > 0 || t.store.refused > 0 || storeReasons.length > 0) && (
+            <div className="space-y-1 border-t border-line-subtle pt-3 text-sm">
+              <p className="text-xs font-semibold text-ink-700">With this store</p>
+              {(t.store.delivered > 0 || t.store.refused > 0) && (
+                <p className="text-ink-700">
+                  <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
+                  {t.store.refused > 0 && (
+                    <span className="text-danger-700">
+                      {" "}· <span className="tabular-nums">{formatCount(t.store.refused)}</span> refused
+                    </span>
+                  )}
+                  {risk?.trusted && <span className="text-success-700"> · a known good customer</span>}
+                </p>
+              )}
+              {storeReasons.map((r) => (
+                <p key={r} className="text-warning-700">
+                  {r}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {/* Reports */}
+          {score &&
+            (t.reports.count > 0 ? (
+              <div className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2.5" data-testid="courier-reports">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-danger-700">
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  {formatCount(t.reports.count)} fraud report{t.reports.count === 1 ? "" : "s"} by other merchants
+                </p>
+                {t.reports.categories.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Report categories">
+                    {t.reports.categories.map((c) => (
+                      <li key={c.name}>
+                        <Badge variant="danger" className="bg-surface ring-1 ring-inset ring-danger-100">
+                          {c.name}
+                          {c.count !== null && <span className="tabular-nums opacity-70">×{c.count}</span>}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-1.5 text-xs text-danger-700/80">
+                  {t.reports.doubtful ? "Steadfast marks these reports as doubtful. " : ""}Steadfast shares the number and kind of reports, not what was written.
+                </p>
+              </div>
+            ) : (
+              <p className="flex items-center gap-1.5 text-sm text-success-700">
+                <CheckCircle2 size={14} aria-hidden="true" />
+                No fraud reports
+              </p>
+            ))}
+
+          <Trend checks={checks} />
+          {showHistory && <CheckHistory checks={checks} />}
+
+          {advanceOrder && (t.level === "RISKY" || t.store.refused > 0) && (
+            <AdvanceAsk order={advanceOrder} className="rounded-lg bg-ink-900/[0.03] px-3 py-2.5 text-ink-700" />
+          )}
+        </div>
+      )}
+    </DetailSection>
+  );
+}

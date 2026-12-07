@@ -82,6 +82,8 @@ export default function DashboardPage() {
   const [cartsOpen, setCartsOpen] = useState(false);
   const { orderStats, payments } = attention;
 
+  // Orders waiting with a Risky courier record (2026-12-08) — stored checks only, never a courier call.
+  const { data: courierTrust } = useQuery({ queryKey: ["courier-trust-report"], queryFn: analyticsApi.getCourierTrustReport, enabled: canOrders, staleTime: 60_000 });
   const { data: summary } = useQuery({ queryKey: ["analytics-summary"], queryFn: analyticsApi.getSummary, enabled: canAnalytics });
   // One key per range, so the sparkline's 30 days and the chart's default 30D are a single request.
   const { data: revenue } = useQuery({
@@ -182,6 +184,7 @@ export default function DashboardPage() {
         possibleDuplicatePurchases={attention.possibleDuplicatePurchases}
         stockWaiting={attention.stockWaiting}
         parcelsToReceive={attention.parcelsToReceive}
+        riskyCourierWaiting={courierTrust?.waiting.risky}
         loading={attention.loading}
       />
 

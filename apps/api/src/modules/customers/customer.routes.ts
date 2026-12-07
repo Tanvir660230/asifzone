@@ -159,6 +159,8 @@ customerRouter.post(
 );
 customerRouter.get("/admin/:id", requireAdmin, requirePermission("customers.read"), customerController.getCustomerDetailAdmin);
 customerRouter.get("/admin/:id/store-credit", requireAdmin, requirePermission("customers.read"), adjustments.adminCustomerStoreCredit);
+// The same permission as the order list's "Check score": it spends one of the courier's lookups.
+customerRouter.post("/admin/:id/delivery-score", requireAdmin, requirePermission("orders.manage"), customerController.checkDeliveryScore);
 customerRouter.post(
   "/admin/:id/points",
   requireAdmin,

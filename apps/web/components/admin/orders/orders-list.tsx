@@ -36,7 +36,8 @@ import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMess
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
 import { formatCount, formatPrice, formatStoreDate, formatStoreTime, orderStatusBadgeClass, orderStatusLabel, orderStatusShortLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CourierCell, DeliveryScoreBadge, HoldChip, OrderRiskBadge, OrderStatusBadge, PaymentBadges } from "./order-badges";
+import { CourierTrustBadge } from "./courier-record";
+import { CourierCell, HoldChip, OrderRiskBadge, OrderStatusBadge, PaymentBadges } from "./order-badges";
 import { useOrderRisk } from "./use-order-risk";
 import type { OrderRisk } from "@/lib/api/admin-analytics";
 import { COURIER_PROVIDER_LABEL, nextStatusesFor, orderAttention, prefetchOrder, type OrderPermissions } from "./order-domain";
@@ -358,8 +359,9 @@ function CustomerCell({ order, commands, perms, risk }: { order: AdminOrderListI
           >
             {order.customerPhone}
           </CallLink>
-          <DeliveryScoreBadge
+          <CourierTrustBadge
             score={order.deliveryScore}
+            history={risk?.history}
             onCheck={perms.manage && perms.courierConfigured ? () => commands.checkDeliveryScore([order], true) : undefined}
             checking={commands.pending.scoreOrderId === order.id}
           />
@@ -700,8 +702,9 @@ export function OrdersList(props: OrdersListProps) {
                     {order.courierConsignmentId && !courierEchoesStatus(order) && <CourierCell order={order} compact hideSyncError={hideSync(order)} />}
                     {/* Every card shows the score (or the check); nothing only when no courier is connected and it was never checked. */}
                     {(order.deliveryScore || (perms.manage && perms.courierConfigured)) && (
-                      <DeliveryScoreBadge
+                      <CourierTrustBadge
                         score={order.deliveryScore}
+                        history={risk[order.id]?.history}
                         onCheck={perms.manage && perms.courierConfigured ? () => commands.checkDeliveryScore([order], true) : undefined}
                         checking={commands.pending.scoreOrderId === order.id}
                       />

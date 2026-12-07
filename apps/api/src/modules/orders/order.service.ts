@@ -65,6 +65,7 @@ import { incrementCouponUsage } from "../coupons/coupon.service";
 import { flashUnitsSold, priceProductsForDisplay, quoteCart, toQuoteDto, type PricedQuote, type PriceableProduct } from "../../domain/pricing/pricing.service";
 import { LEGACY_ZONE_KEYS, loadShippingZones } from "../../domain/pricing/pricing-config";
 import { getSettings } from "../settings/settings.service";
+import { courierCheckPoints, deliveryScoresByCustomerId } from "../courier/courier-score.service";
 import { awardDeliveryPoints, findOrCreateGuestCustomer, checkAndUpdateDeliveryScore, loyaltyBase, reverseDeliveryPoints } from "../customers/customer.service";
 import { isUnclaimedPlaceholder } from "../customers/customer-identity";
 import { clearCart } from "../cart/cart.service";
@@ -581,7 +582,7 @@ export async function insertOrderRecord(
     // list — fired automatically the moment the order lands, so the delivery-score badge is already
     // populated by the time anyone opens the order. Fire-and-forget: Steadfast being slow/down must
     // never delay or fail checkout.
-    checkAndUpdateDeliveryScore(pricing.customerId, order.customerPhone).catch((err) =>
+    checkAndUpdateDeliveryScore(pricing.customerId, order.customerPhone, "checkout").catch((err) =>
       captureError(err, { msg: `[courier] auto delivery-score check failed for order ${order.orderNumber}:` }),
     );
   }
@@ -882,8 +883,8 @@ export async function getOrderById(id: string) {
 /** The admin order detail's related records — return/exchange requests, the courier-loss ledger, whether this order is an
  * exchange replacement, and the customer's cached delivery score. Read-only, and only for the admin detail view (not every
  * internal getOrderById caller). */
-export async function getAdminOrderContext(order: { id: string; customerId: string | null }) {
-  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates] = await Promise.all([
+export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string }) {
+  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks] = await Promise.all([
     prisma.returnRequest.findMany({
       where: { orderId: order.id },
       orderBy: { createdAt: "desc" },
@@ -891,11 +892,14 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     }),
     prisma.courierLossEvent.findMany({ where: { orderId: order.id }, orderBy: { createdAt: "asc" } }),
     prisma.returnRequest.findFirst({ where: { exchangeOrderId: order.id }, select: { id: true, order: { select: { id: true, orderNumber: true } } } }),
-    order.customerId ? buildDeliveryScoreByCustomerId([order.customerId]) : Promise.resolve(new Map<string, DeliveryScore>()),
+    order.customerId ? deliveryScoresByCustomerId([order.customerId]) : Promise.resolve(new Map<string, DeliveryScore>()),
     isOrderFinished(order.id),
     findPossibleDuplicates([order.id]),
+    order.customerPhone ? courierCheckPoints(order.customerPhone).catch(() => []) : Promise.resolve([]),
   ]);
   return {
+    /** The phone's stored Steadfast checks, newest first (the Courier record card's trend). */
+    courierChecks,
     returnRequests,
     possibleDuplicateOf: duplicates.get(order.id) ?? null,
     courierLosses,
@@ -1208,7 +1212,7 @@ export async function listOrders(query: OrderListQuery) {
   // Independent per-page lookups — run together rather than one after the other.
   const [itemsSummaryByOrderId, deliveryScoreByCustomerId, duplicates] = await Promise.all([
     buildItemsSummary(result.items.map((o) => o.id)),
-    buildDeliveryScoreByCustomerId(result.items.map((o) => o.customerId).filter((id): id is string => id !== null)),
+    deliveryScoresByCustomerId(result.items.map((o) => o.customerId).filter((id): id is string => id !== null)),
     findPossibleDuplicates(result.items.map((o) => o.id)),
   ]);
 
@@ -1253,46 +1257,6 @@ export async function findPossibleDuplicates(orderIds: string[]): Promise<Map<st
     ORDER BY t.id, abs(extract(epoch FROM e."createdAt" - t."createdAt"))
   `;
   return new Map(rows.map((r) => [r.target, { id: r.id, orderNumber: r.orderNumber }]));
-}
-
-/** Batched lookup backing the admin orders list's delivery-score badge — one Customer query for the
- * whole page rather than a join per row, mirroring buildItemsSummary below. Only ever reads the
- * cached fields written by checkDeliveryScoresBulk (courier.service.ts); this never calls Steadfast
- * itself. */
-async function buildDeliveryScoreByCustomerId(customerIds: string[]) {
-  const scores = new Map<string, DeliveryScore>();
-  const uniqueIds = Array.from(new Set(customerIds));
-  if (uniqueIds.length === 0) return scores;
-
-  const customers = await prisma.customer.findMany({
-    where: { id: { in: uniqueIds }, deliveryScoreCheckedAt: { not: null } },
-    select: {
-      id: true,
-      deliverySuccessRate: true,
-      deliveryTotalParcels: true,
-      deliverySuccessParcels: true,
-      deliveryCancelledParcels: true,
-      deliveryCancellationRate: true,
-      deliveryVolumeRange: true,
-      deliveryFraudReports: true,
-      deliveryScoreCheckedAt: true,
-    },
-  });
-
-  for (const c of customers) {
-    scores.set(c.id, {
-      successRate: c.deliverySuccessRate,
-      totalParcels: c.deliveryTotalParcels ?? 0,
-      successParcels: c.deliverySuccessParcels,
-      cancelledParcels: c.deliveryCancelledParcels,
-      cancellationRate: c.deliveryCancellationRate,
-      volumeRange: c.deliveryVolumeRange,
-      fraudReports: c.deliveryFraudReports,
-      checkedAt: c.deliveryScoreCheckedAt!.toISOString(),
-    });
-  }
-
-  return scores;
 }
 
 /** Batched "what's in this order" summary for the admin orders list's Product column — one row of

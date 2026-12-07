@@ -19,8 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
-import { DeliveryScoreBadge } from "../order-badges";
-import { StoreHistory } from "./store-history";
+import { CourierTrustBadge } from "../courier-record";
 import type { OrderPermissions } from "../order-domain";
 import { BlockedHint, DetailSection } from "./detail-section";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
@@ -174,7 +173,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
                 </p>
                 <p className="flex flex-wrap items-center gap-1.5 text-sm text-ink-500">
                   {order.customerPhone}
-                  <DeliveryScoreBadge score={order.deliveryScore} />
+                  <CourierTrustBadge score={order.deliveryScore} />
                 </p>
                 {order.altPhone && (
                   <p className="text-sm text-ink-500" data-testid="order-alt-phone">
@@ -187,7 +186,6 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
                 {order.customerEmail && <p className="truncate text-sm text-ink-500">{order.customerEmail}</p>}
               </div>
             </div>
-            {!order.deletedAt && <StoreHistory orderId={order.id} advance={perms.recordPayment ? order : null} />}
             <div className="flex flex-wrap items-center gap-1.5">
               <CallLink phone={order.customerPhone} name={order.customerName} orderId={order.id} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <Phone size={13} /> Call

@@ -22,6 +22,7 @@ import {
 import { getProviders } from "../../providers/registry";
 import { logger } from "../../lib/observability/logger";
 import { prisma, type Db } from "../../config/prisma";
+import { scorePhone } from "../courier/courier-score.service";
 import { env } from "../../config/env";
 import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
@@ -316,7 +317,7 @@ export async function checkLeadDeliveryScore(id: string): Promise<CheckoutLeadDt
 }
 
 async function scoreLeadPhone(phone: string) {
-  const result = await getProviders().courier.deliveryScore(normalizeBdPhone(phone));
+  const result = await scorePhone(phone, { source: "lead" });
   await prisma.checkoutLead.updateMany({
     where: { phone, status: "OPEN" },
     data: {

@@ -150,6 +150,7 @@ analyticsRouter.get("/delivery-outcomes", requirePermission("analytics.read"), a
 analyticsRouter.get("/cancellations", requirePermission("analytics.read"), analyticsController.cancellations);
 // Order COD risk (§4.8): the phone's history at this store — per-order customer data, so gated like orders.
 analyticsRouter.get("/order-risk", requirePermission("orders.read"), analyticsController.orderRisk);
+analyticsRouter.get("/courier-trust", requirePermission("orders.read"), analyticsController.courierTrustReport);
 // Anomalies and the daily brief (§4.9).
 analyticsRouter.get("/anomalies", requirePermission("analytics.read"), analyticsController.anomalies);
 analyticsRouter.get("/daily-brief", requirePermission("analytics.read"), analyticsController.dailyBrief);

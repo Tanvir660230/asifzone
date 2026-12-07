@@ -167,36 +167,6 @@ export function courierStatusDescription(status: string): string {
   return statusOf("courier", status).meaning ?? "Status reported by Steadfast.";
 }
 
-/** Tone thresholds for Steadfast's fraud_check delivery success rate (Customer.deliverySuccessRate)
- * — same red/amber/green vocabulary as courierStatusBadgeClass above, chosen so an admin scanning
- * the orders list gets an instant "safe to book COD" read without doing the math themselves. */
-/** Hover text for the delivery-score badge. Checks before 2026-09-27 carry exact counts; newer ones
- * only have Steadfast's ratios and a volume range ("25+"), so word whichever we actually have. */
-export function deliveryScoreSummary(score: {
-  successRate: number | null;
-  totalParcels: number;
-  successParcels: number | null;
-  cancelledParcels: number | null;
-  cancellationRate: number | null;
-  volumeRange: string | null;
-  fraudReports: number | null;
-}): string {
-  if (score.successRate === null) return "No delivery history with Steadfast";
-  const reports = score.fraudReports ? ` · ${score.fraudReports} fraud report(s)` : "";
-  if (score.volumeRange !== null) {
-    const cancelled = score.cancellationRate === null ? "" : `, ${score.cancellationRate}% cancelled`;
-    return `${score.successRate}% delivered${cancelled} of ${score.volumeRange} parcel(s)${reports}`;
-  }
-  return `${score.successParcels ?? 0} delivered, ${score.cancelledParcels ?? 0} cancelled of ${score.totalParcels} parcel(s)${reports}`;
-}
-
-export function deliveryScoreBadgeClass(rate: number | null): string {
-  if (rate === null) return "bg-ink-100 text-ink-700";
-  if (rate >= 80) return "bg-success-100 text-success-700";
-  if (rate >= 50) return "bg-warning-100 text-warning-700";
-  return "bg-danger-100 text-danger-700";
-}
-
 // Payment status (a projection of the server's payment ledger, docs/PAYMENT_LEDGER.md) → label and colour, from the
 // status registry (lib/status.ts). Before Phase 4 three inline ternaries showed anything that wasn't PAID/FAILED as
 // "Unpaid", so a refunded order read as unpaid.

@@ -54,6 +54,7 @@ import { resolveStoreRange, utcInstant } from "../../domain/metrics/store-time";
 import { getCommerceSettings, type CommerceSettings } from "../../domain/config/commerce-settings";
 import { captureError } from "../../lib/observability/error-capture";
 import { getProviders } from "../../providers/registry";
+import { courierCheckPoints, deliveryScoresByCustomerId, scorePhone, type CourierCheckSource } from "../courier/courier-score.service";
 
 // Bulk sends dispatch this many recipients concurrently — same bound as campaign.service.ts's
 // SEND_CONCURRENCY, for the same reason (bounded outbound connections to the SMS provider).
@@ -829,7 +830,7 @@ export async function getCustomerDetailAdmin(customerId: string) {
   });
   if (!customer) throw AppError.notFound("Customer not found");
 
-  const [metrics, orderCounts, holdOrders, smsRecipients] = await Promise.all([
+  const [metrics, orderCounts, holdOrders, smsRecipients, deliveryScores, courierChecks] = await Promise.all([
     customerMetricsIndex(),
     prisma.order.groupBy({ by: ["status"], where: { customerId, deletedAt: null }, _count: true }),
     prisma.order.count({ where: { customerId, deletedAt: null, courierStatus: "hold" } }),
@@ -839,6 +840,9 @@ export async function getCustomerDetailAdmin(customerId: string) {
       orderBy: { createdAt: "desc" },
       take: 30,
     }),
+    // The Courier record card (2026-12-08): the latest stored Steadfast score and the phone's past checks.
+    deliveryScoresByCustomerId([customerId]),
+    customer.phone ? courierCheckPoints(customer.phone).catch(() => []) : Promise.resolve([]),
   ]);
 
   // Canonical customer metrics (P5-4): the same net spend and sale-order count as the CRM list, BI and store revenue.
@@ -939,6 +943,8 @@ export async function getCustomerDetailAdmin(customerId: string) {
     },
     smsHistory,
     timeline,
+    deliveryScore: deliveryScores.get(customerId) ?? null,
+    courierChecks,
   };
 }
 
@@ -1118,24 +1124,18 @@ export async function reverseDeliveryPoints(tx: LoyaltyTx, customerId: string, o
  * Shared by the auto-check fired right after checkout (order.service.ts's insertOrderRecord) and
  * the admin "Check score" bulk action (courier.service.ts's checkDeliveryScoresBulk). Throws on
  * failure — the checkout call site must catch and log rather than let it fail the order. */
-export async function checkAndUpdateDeliveryScore(customerId: string, rawPhone: string) {
-  const phone = normalizeBdPhone(rawPhone);
-  const result = await getProviders().courier.deliveryScore(phone);
-  await prisma.customer.update({
-    where: { id: customerId },
-    data: {
-      deliveryTotalParcels: result.totalParcels,
-      // Steadfast no longer publishes exact delivered/cancelled counts — clear any stale ones.
-      deliverySuccessParcels: null,
-      deliveryCancelledParcels: null,
-      deliverySuccessRate: result.successRate,
-      deliveryCancellationRate: result.cancellationRate,
-      deliveryVolumeRange: result.volumeRange,
-      deliveryFraudReports: result.fraudReports,
-      deliveryScoreCheckedAt: new Date(),
-    },
-  });
-  return result;
+/** The customer page's "Check courier record" (2026-12-08): one Steadfast lookup of the customer's phone. */
+export async function checkCustomerDeliveryScore(customerId: string) {
+  const customer = await prisma.customer.findUnique({ where: { id: customerId }, select: { phone: true } });
+  if (!customer) throw AppError.notFound("Customer not found");
+  if (!customer.phone) throw AppError.badRequest("This customer has no phone number to check");
+  const r = await checkAndUpdateDeliveryScore(customerId, customer.phone, "admin");
+  return { successRate: r.successRate, totalParcels: r.totalParcels, fraudReports: r.fraudReports, checkedAt: r.checkedAt.toISOString() };
+}
+
+export async function checkAndUpdateDeliveryScore(customerId: string, rawPhone: string, source: CourierCheckSource = "admin") {
+  // Every check is also kept by phone (CourierScoreCheck, 2026-12-08): the trend on the order's Courier record card.
+  return scorePhone(rawPhone, { source, customerId });
 }
 
 export async function adjustRewardPoints(customerId: string, points: number, reason: string) {
