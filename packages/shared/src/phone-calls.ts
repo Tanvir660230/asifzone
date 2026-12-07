@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isBdMobileLocal, normalizeBdPhone, toAsciiDigits } from "./country/bd";
+import type { DeliveryScore } from "./types";
 
 /** Calls made or taken in the admin's browser softphone (IP Call BD). See apps/api modules/phone-calls. */
 
@@ -132,7 +133,7 @@ export interface CallerCard extends CallerLookup {
   riskSignals: string[];
   stats: { delivered: number; returned: number; cancelled: number; open: number; spent: number; firstOrderAt: string | null };
   /** Steadfast's fraud check for this number, as last fetched (never fetched during a call). */
-  courierScore: { successRate: number | null; cancellationRate: number | null; fraudReports: number | null; checkedAt: string } | null;
+  courierScore: DeliveryScore | null;
   storeCredit: number;
   /** Notes staff wrote on the customer (Customer.adminNotes). */
   note: string | null;

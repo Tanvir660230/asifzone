@@ -1,4 +1,4 @@
-import { canTransitionOrder, COURIER_UNBOOKABLE_STATUSES, normalizeBdPhone, type OrderStatus } from "@clothing-brand/shared";
+import { canTransitionOrder, COURIER_UNBOOKABLE_STATUSES, normalizeBdPhone, parseFraudCategories, type FraudCategory, type OrderStatus } from "@clothing-brand/shared";
 import { COURIER_BOOKING_LEASE_MS } from "./booking-lease";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
@@ -6,6 +6,8 @@ import { recordAudit } from "../../lib/audit";
 import { notify } from "../../lib/notify";
 import { applyOrderTransition, changeOrderStatus, getOrderById, runTransitionSideEffects, type OrderTransitionOutcome } from "../orders/order.service";
 import { checkAndUpdateDeliveryScore } from "../customers/customer.service";
+import { scorePhone } from "./courier-score.service";
+import type { SteadfastFraudCheck } from "../../providers/capabilities";
 import type { Prisma } from "@prisma/client";
 import { codToCollectFor, settleCourierCollected } from "../../domain/payments/payment-ledger.service";
 import { swapCourierFacts } from "../return-requests/door-swap.service";
@@ -787,6 +789,104 @@ export async function checkDeliveryScoresBulk(orderIds: string[]): Promise<BulkD
   }
 
   return { checked, failed };
+}
+
+/** A phone's Steadfast delivery score as the Tahafi chat app gets it. */
+export interface PhoneCourierScore {
+  phone: string;
+  status: "OK" | "ERROR";
+  /** 0-100, or null when Steadfast has no history for the phone (not a bad score). */
+  successRate: number | null;
+  cancellationRate: number | null;
+  returnRate: number | null;
+  /** Exact delivered + cancelled when Steadfast gave the counts, else the lower bound of its range ("25+" -> 25); 0 = no history. */
+  totalParcels: number;
+  /** Exact counts, or null on an answer without them. */
+  deliveredCount: number | null;
+  cancelledCount: number | null;
+  volumeRange: string | null;
+  fraudReports: number;
+  doubtfulReports: boolean;
+  fraudCategories: FraudCategory[];
+  checkedAt: string | null;
+  /** True when this is a score already stored on the website (no Steadfast call was made). */
+  cached: boolean;
+  error: string | null;
+}
+
+/**
+ * The Tahafi chat app's courier check (service key, 2026-12-08: the owner wanted the chat app to show the same Steadfast
+ * check the website shows). A phone checked within `maxAgeDays` (any source: checkout, admin, lead, the app) gets that
+ * stored answer; otherwise one Steadfast call, paced like the bulk check, kept by phone and on that phone's customer (so
+ * the order list shows it too). Only the score goes back: no order, name or address. One phone failing (429, Steadfast
+ * down) does not fail the others.
+ */
+export async function courierScoresByPhones(phones: string[], maxAgeDays: number): Promise<PhoneCourierScore[]> {
+  const unique = [...new Set(phones)];
+  const cutoff = new Date(Date.now() - maxAgeDays * 86_400_000);
+  const [stored, linked] = await Promise.all([
+    maxAgeDays > 0
+      ? prisma.courierScoreCheck.findMany({ where: { phone: { in: unique }, checkedAt: { gte: cutoff } }, orderBy: { checkedAt: "desc" }, distinct: ["phone"] })
+      : Promise.resolve([]),
+    prisma.order.findMany({
+      where: { customerPhone: { in: unique }, customerId: { not: null } },
+      distinct: ["customerPhone"],
+      orderBy: { createdAt: "desc" },
+      select: { customerPhone: true, customerId: true },
+    }),
+  ]);
+  const storedByPhone = new Map(stored.map((c) => [c.phone, c]));
+  const customerByPhone = new Map(linked.map((o) => [o.customerPhone, o.customerId]));
+
+  const out: PhoneCourierScore[] = [];
+  let calls = 0;
+  for (const phone of unique) {
+    const c = storedByPhone.get(phone);
+    if (c) {
+      out.push({
+        phone,
+        status: "OK",
+        successRate: c.successRate,
+        cancellationRate: c.cancellationRate,
+        returnRate: c.returnRate,
+        totalParcels: c.totalParcels,
+        deliveredCount: c.deliveredCount,
+        cancelledCount: c.cancelledCount,
+        volumeRange: c.volumeRange,
+        fraudReports: c.fraudReports,
+        doubtfulReports: c.doubtfulReports,
+        fraudCategories: parseFraudCategories(c.fraudCategories),
+        checkedAt: c.checkedAt.toISOString(),
+        cached: true,
+        error: null,
+      });
+      continue;
+    }
+    // Pace the calls: Steadfast's score endpoint answers a burst with HTTP 429.
+    if (calls++ > 0) await new Promise((resolve) => setTimeout(resolve, BULK_FRAUD_CHECK_SPACING_MS));
+    try {
+      const r = await scorePhone(phone, { source: "chat_app", customerId: customerByPhone.get(phone) ?? null });
+      out.push({ phone, status: "OK", ...pickScore(r), checkedAt: r.checkedAt.toISOString(), cached: false, error: null });
+    } catch (err) {
+      out.push({ phone, status: "ERROR", successRate: null, cancellationRate: null, returnRate: null, totalParcels: 0, deliveredCount: null, cancelledCount: null, volumeRange: null, fraudReports: 0, doubtfulReports: false, fraudCategories: [], checkedAt: null, cached: false, error: syncErrorMessage(err) });
+    }
+  }
+  return out;
+}
+
+function pickScore(r: SteadfastFraudCheck) {
+  return {
+    successRate: r.successRate,
+    cancellationRate: r.cancellationRate,
+    returnRate: r.returnRate,
+    totalParcels: r.totalParcels,
+    deliveredCount: r.deliveredCount,
+    cancelledCount: r.cancelledCount,
+    volumeRange: r.volumeRange,
+    fraudReports: r.fraudReports,
+    doubtfulReports: r.doubtfulReports,
+    fraudCategories: r.fraudCategories,
+  };
 }
 
 // Never block viewing an order on Steadfast being reachable, and never re-check on every single

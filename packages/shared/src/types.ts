@@ -1,3 +1,4 @@
+import type { FraudCategory } from "./courier-trust";
 import type { ProductAvailability } from "./engines/availability";
 import type { PublicIntegrationIds } from "./integrations";
 // Shapes returned by the API (JSON-serialized: Decimal/Date become strings).
@@ -724,6 +725,8 @@ export interface Order {
   exchangeOf?: { returnRequestId: string; order: Pick<Order, "id" | "orderNumber"> } | null;
   /** Admin order detail only — the customer's cached courier delivery score (null until checked). */
   deliveryScore?: DeliveryScore | null;
+  /** Admin order detail only — this phone's past courier checks, newest first (the Courier record trend). */
+  courierChecks?: CourierCheckPoint[];
   /** Admin order detail only — finished, nothing left to do: listed in Order history, not the daily work list. */
   inHistory?: boolean;
   /** Admin list + detail — another open order from the same phone within 48 hours, if any (findPossibleDuplicates). */
@@ -766,9 +769,9 @@ export interface OrderListItemSummary {
 export interface DeliveryScore {
   /** 0-100, or null when totalParcels is 0 — no delivery history yet, not the same as a bad score. */
   successRate: number | null;
-  /** Exact for checks before 2026-09-27; since then the lower bound of volumeRange. */
+  /** Exact delivered + cancelled when Steadfast gave the counts; otherwise the lower bound of volumeRange. */
   totalParcels: number;
-  /** Exact counts — only present on checks made before Steadfast stopped publishing them (2026-09-27). */
+  /** Exact counts — on checks before 2026-09-27 and again from 2026-12-08 (Steadfast publishes them again); null between. */
   successParcels: number | null;
   cancelledParcels: number | null;
   /** From Steadfast's newer score endpoint; null on older checks. */
@@ -776,6 +779,18 @@ export interface DeliveryScore {
   /** e.g. "2" or "25+". */
   volumeRange: string | null;
   fraudReports: number | null;
+  /** Steadfast's return ratio, whether it calls the reports doubtful, and the report categories (2026-12-08; null/[] before). */
+  returnRate?: number | null;
+  doubtfulReports?: boolean | null;
+  fraudCategories?: FraudCategory[];
+  checkedAt: string;
+}
+
+/** One stored Steadfast check of a phone (CourierScoreCheck), for the Courier record card's trend. */
+export interface CourierCheckPoint {
+  successRate: number | null;
+  totalParcels: number;
+  fraudReports: number;
   checkedAt: string;
 }
 
@@ -1050,6 +1065,9 @@ export interface AdminCustomerDetail extends Customer, AdminCustomerFields {
   purchaseAnalytics: CustomerPurchaseAnalytics;
   smsHistory: CustomerSmsHistoryEntry[];
   timeline: CustomerTimelineEntry[];
+  /** The latest stored Steadfast score (null until checked) and the phone's past checks, newest first (2026-12-08). */
+  deliveryScore?: DeliveryScore | null;
+  courierChecks?: CourierCheckPoint[];
 }
 
 export interface SmsTemplate {

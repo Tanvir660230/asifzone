@@ -15,6 +15,7 @@ import {
   PackageX,
   PhoneCall,
   RotateCcw,
+  ShieldAlert,
   Star,
   Truck,
   Undo2,
@@ -48,12 +49,14 @@ interface ActionCenterProps {
   stockWaiting?: { countLossesToApprove: number; fillFailures: number };
   /** Parcels cancelled after shipping still out with the courier (P1.5). */
   parcelsToReceive?: { total: number; overdue: number; followUpDays: number; toInspect: number };
+  /** Orders not booked yet whose courier record is Risky (2026-12-08) — only for roles that read orders. */
+  riskyCourierWaiting?: number;
   loading: boolean;
 }
 
 /** Everything waiting on an admin, as a to-do list: only non-zero items show, most urgent first, each one a link straight
  * to the filtered list where it gets done. An empty list is the goal — it renders as an explicit "all clear". */
-export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedback, lowStockCount, financeAlerts, financeAlertList, openErrors, possibleDuplicatePurchases, stockWaiting, parcelsToReceive, loading }: ActionCenterProps) {
+export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedback, lowStockCount, financeAlerts, financeAlertList, openErrors, possibleDuplicatePurchases, stockWaiting, parcelsToReceive, riskyCourierWaiting, loading }: ActionCenterProps) {
   const q = orderStats?.queueCounts;
   // The overview's failure list reaches back weeks; only the last day's are still worth chasing.
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -105,6 +108,16 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
       href: "/admin/system-health#errors",
       severity: "warning",
       icon: Bug,
+    },
+    {
+      // The Courier record (2026-12-08): a parcel to a number that mostly refuses costs the delivery both ways.
+      key: "risky-courier",
+      label: "Risky orders waiting",
+      hint: "Weak courier record — call, or ask the delivery charge in advance before sending",
+      count: riskyCourierWaiting ?? 0,
+      href: "/admin/analytics/operations?view=courier-check",
+      severity: "warning",
+      icon: ShieldAlert,
     },
     {
       // Owner decision Q6: a COD order still unconfirmed after 48 h — reviewed by a person; nothing is released automatically

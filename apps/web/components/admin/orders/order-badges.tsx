@@ -1,12 +1,10 @@
-import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
-import type { DeliveryScore, Order, OrderStatus } from "@clothing-brand/shared";
+import { AlertTriangle, ExternalLink } from "lucide-react";
+import type { Order, OrderStatus } from "@clothing-brand/shared";
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
 import {
   courierStatusBadgeClass,
   courierStatusDescription,
   courierStatusLabel,
-  deliveryScoreBadgeClass,
-  deliveryScoreSummary,
   formatStoreDate,
   formatStoreDateTime,
   orderStatusBadgeClass,
@@ -144,44 +142,6 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
   );
 }
 
-/** Cached courier delivery-success score for the customer — or, when never checked, a button to check it. */
-export function DeliveryScoreBadge({
-  score,
-  onCheck,
-  checking = false,
-}: {
-  score: DeliveryScore | null | undefined;
-  onCheck?: () => void;
-  checking?: boolean;
-}) {
-  // Every order shows its score, good ones included: hiding the 80%+ ones made a checked customer look unchecked.
-  if (!score) {
-    if (!onCheck) return <span className="whitespace-nowrap text-xs text-fg-subtle">No score yet</span>;
-    return (
-      <button
-        type="button"
-        disabled={checking}
-        onClick={onCheck}
-        title="Check this customer's delivery success rate with the courier"
-        className="inline-flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs font-medium text-fg-muted ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:text-fg hover:ring-line-strong disabled:opacity-50"
-      >
-        <ShieldCheck size={12} aria-hidden="true" />
-        {checking ? "Checking…" : "Check score"}
-      </button>
-    );
-  }
-  const { successRate, checkedAt } = score;
-  return (
-    <span
-      className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold tabular-nums", deliveryScoreBadgeClass(successRate))}
-      title={`${deliveryScoreSummary(score)} · checked ${timeAgo(checkedAt)}`}
-    >
-      <span className="sr-only">Delivery success rate: </span>
-      {successRate === null ? "No history" : `${successRate}%`}
-    </span>
-  );
-}
-
 /** The short word on a risk pill — the reasons themselves are in the tooltip and for screen readers. */
 function riskLabel(risk: OrderRisk): string {
   if (risk.history.refused > 0) return `Refused ${risk.history.refused}×`;
@@ -191,7 +151,7 @@ function riskLabel(risk: OrderRisk): string {
 }
 
 /** COD risk from the phone's history at this store (§4.8). Nothing for a low-risk order — only what's worth a look — and
- * nothing when the only reason is the courier's score, which DeliveryScoreBadge already shows beside it. */
+ * nothing when the only reason is the courier's score, which the courier record badge (CourierTrustBadge) already shows beside it. */
 export function OrderRiskBadge({ risk }: { risk: OrderRisk | undefined }) {
   if (!risk || risk.level === "low") return null;
   if (risk.reasons.every((r) => r.startsWith("Courier success rate"))) return null;

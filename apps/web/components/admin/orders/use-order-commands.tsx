@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PRE_SHIPMENT_STATUSES, type Order, type OrderStatus } from "@clothing-brand/shared";
+import { COURIER_TRUST_LEVEL_LABEL, PRE_SHIPMENT_STATUSES, courierTrust, type DeliveryScore, type Order, type OrderStatus } from "@clothing-brand/shared";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
@@ -349,16 +349,36 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
   });
 
   /** `codToCollect` is the ledger's figure when the caller has it (detail view); a list row doesn't, so it isn't guessed. */
-  async function bookCourier(order: OrderRef & Pick<Order, "customerName" | "customerPhone">, codToCollect?: number) {
+  async function bookCourier(order: OrderRef & Pick<Order, "customerName" | "customerPhone"> & { deliveryScore?: DeliveryScore | null }, codToCollect?: number) {
+    // A Risky courier record (2026-12-08) asks once more, with its reasons — a signal for the person, never a block.
+    const trust = order.deliveryScore ? courierTrust({ score: order.deliveryScore }) : null;
+    const risky = trust?.level === "RISKY";
     const cod =
       codToCollect === undefined
         ? "The courier collects the order's balance due, as calculated by the server at booking."
         : `COD to collect: ${formatPrice(codToCollect)}.`;
     const ok = await confirm(`Book delivery with ${COURIER_PROVIDER_LABEL} for ${order.customerName} (${order.customerPhone})? ${cod}`, {
-      confirmLabel: "Book courier",
-      tone: "default",
-      title: "Book courier",
-      details: <p className="text-xs text-ink-500">A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</p>,
+      confirmLabel: risky ? "Book anyway" : "Book courier",
+      tone: risky ? "danger" : "default",
+      title: risky ? "Risky courier record" : "Book courier",
+      details: (
+        <div className="space-y-2">
+          {risky && trust && (
+            <div className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="book-risky-warning">
+              <p className="font-semibold">
+                {COURIER_TRUST_LEVEL_LABEL.RISKY}
+                {trust.pct !== null && ` · ${trust.pct}% likely delivered`} — think about asking the delivery charge in advance.
+              </p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+                {trust.reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="text-xs text-ink-500">A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</p>
+        </div>
+      ),
     });
     if (ok) bookMutation.mutate(order);
   }

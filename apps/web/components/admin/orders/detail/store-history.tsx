@@ -26,12 +26,7 @@ function advanceCharge(order: Order): number {
 /** `advance`: the order, when the viewer may take payments — a customer who refused parcels before can be sent a link for
  * just the delivery charge (staff decide; owner 2026-11-09). Paid, the courier collects the rest. */
 export function StoreHistory({ orderId, advance = null }: { orderId: string; advance?: Order | null }) {
-  const queryClient = useQueryClient();
-  const [sending, setSending] = useState(false);
   const { data } = useQuery({ queryKey: ["order-risk", [orderId]], queryFn: () => getOrderRisk([orderId]), staleTime: 60_000 });
-  // An advance link already out (shared with the Payment links panel's query): say so instead of offering a second one.
-  const { data: links } = useQuery({ queryKey: orderKeys.paymentLinks(orderId), queryFn: () => listPaymentLinks(orderId), enabled: Boolean(advance) });
-  const advanceOut = links?.links.find((l) => l.purpose === "DELIVERY_ADVANCE" && (l.status === "ACTIVE" || l.status === "USED"));
   const risk = data?.orders[orderId];
   if (!risk) return null;
   const h = risk.history;
@@ -56,16 +51,38 @@ export function StoreHistory({ orderId, advance = null }: { orderId: string; adv
           {risk.trusted && " — a known good customer"}
         </span>
       </p>
-      {advance && h.refused > 0 && advanceCharge(advance) > 0 && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-2" data-testid="advance-ask">
-          {advanceOut ? (
-            <span data-testid="advance-out">
-              {advanceOut.status === "USED"
-                ? `Delivery charge paid in advance (${formatPrice(advanceOut.amount)}) — the courier collects the rest.`
-                : `Delivery-charge link for ${formatPrice(advanceOut.amount)} sent — waiting for the customer to pay.`}
-            </span>
-          ) : (
-          <>
+      {advance && h.refused > 0 && <AdvanceAsk order={advance} className="mt-2 border-t border-current/10 pt-2" />}
+      {risk.reasons.length > 0 && (
+        <ul className="mt-1 list-disc space-y-0.5 pl-6">
+          {risk.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Ask for just the delivery charge first (a payment link by SMS) — the order, when it can still be asked: COD, not booked,
+ * delivery not free, nothing paid. Renders nothing otherwise. Shared by Store history and the Courier record card. */
+export function AdvanceAsk({ order, className }: { order: Order; className?: string }) {
+  const queryClient = useQueryClient();
+  const [sending, setSending] = useState(false);
+  const charge = advanceCharge(order);
+  // An advance link already out (shared with the Payment links panel's query): say so instead of offering a second one.
+  const { data: links } = useQuery({ queryKey: orderKeys.paymentLinks(order.id), queryFn: () => listPaymentLinks(order.id), enabled: charge > 0 });
+  const advanceOut = links?.links.find((l) => l.purpose === "DELIVERY_ADVANCE" && (l.status === "ACTIVE" || l.status === "USED"));
+  if (charge <= 0) return null;
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-2 text-sm", className)} data-testid="advance-ask">
+      {advanceOut ? (
+        <span data-testid="advance-out">
+          {advanceOut.status === "USED"
+            ? `Delivery charge paid in advance (${formatPrice(advanceOut.amount)}) — the courier collects the rest.`
+            : `Delivery-charge link for ${formatPrice(advanceOut.amount)} sent — waiting for the customer to pay.`}
+        </span>
+      ) : (
+        <>
           <span>Ask for the delivery charge first — paid, the courier collects the rest.</span>
           <Button
             size="sm"
@@ -75,9 +92,9 @@ export function StoreHistory({ orderId, advance = null }: { orderId: string; adv
             onClick={async () => {
               setSending(true);
               try {
-                await createPaymentLink(advance.id, { expiresInHours: 48, send: ["SMS"], purpose: "DELIVERY_ADVANCE" });
-                toast.success(`Link for ${formatPrice(advanceCharge(advance))} sent by SMS`);
-                await queryClient.invalidateQueries({ queryKey: orderKeys.paymentLinks(advance.id) });
+                await createPaymentLink(order.id, { expiresInHours: 48, send: ["SMS"], purpose: "DELIVERY_ADVANCE" });
+                toast.success(`Link for ${formatPrice(charge)} sent by SMS`);
+                await queryClient.invalidateQueries({ queryKey: orderKeys.paymentLinks(order.id) });
               } catch (err) {
                 toast.error(err instanceof ApiError ? err.message : "Couldn't send the link — try again");
               } finally {
@@ -86,18 +103,9 @@ export function StoreHistory({ orderId, advance = null }: { orderId: string; adv
             }}
           >
             <Send size={14} aria-hidden="true" />
-            Send {formatPrice(advanceCharge(advance))} link
+            Send {formatPrice(charge)} link
           </Button>
-          </>
-          )}
-        </div>
-      )}
-      {risk.reasons.length > 0 && (
-        <ul className="mt-1 list-disc space-y-0.5 pl-6">
-          {risk.reasons.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
+        </>
       )}
     </div>
   );

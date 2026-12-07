@@ -18,6 +18,7 @@ import {
   linkSteadfastConsignment,
   refreshSteadfastStatus,
   unlinkCourierBooking,
+  courierScoresByPhones,
 } from "../courier/courier.service";
 import { can } from "../../domain/auth/authorization";
 import { orderFillStatus } from "../../domain/stock/fill-status.service";
@@ -241,6 +242,11 @@ export const bulkSyncCourier = asyncHandler(async (req: Request, res: Response) 
 
 export const bulkCheckDeliveryScore = asyncHandler(async (req: Request, res: Response) => {
   res.json(await checkDeliveryScoresBulk(req.body.ids));
+});
+
+/** The Tahafi chat app's courier check (service key): Steadfast scores by phone. */
+export const courierScoreByPhone = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ scores: await courierScoresByPhones(req.body.phones, req.body.maxAgeDays) });
 });
 
 export const refreshCourier = asyncHandler(async (req: Request, res: Response) => {

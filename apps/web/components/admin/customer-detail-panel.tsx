@@ -38,6 +38,8 @@ import { cn } from "@/lib/utils";
 import { TAG_META } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { CourierRecord } from "@/components/admin/orders/courier-record";
+import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 
 interface CustomerDetailPanelProps {
   customerId: string;
@@ -101,6 +103,17 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       toast.success("Customer updated");
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Failed to update customer"),
+  });
+
+  // The Courier record card (2026-12-08): the same verdict as the order page, with every past check of the phone.
+  const orderPerms = useOrderPermissions();
+  const scoreMutation = useMutation({
+    mutationFn: () => adminCustomersApi.checkCustomerDeliveryScore(id),
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["order-risk"] });
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Couldn't check with the courier"),
   });
 
   const smsMutation = useMutation({
@@ -559,6 +572,19 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
     </>
   );
 
+  const courierSection = customer.phone ? (
+    <CourierRecord
+      score={customer.deliveryScore ?? null}
+      checks={customer.courierChecks ?? []}
+      riskOrderId={customer.orders[0]?.id ?? null}
+      advanceOrder={null}
+      canCheck={orderPerms.manage && orderPerms.courierConfigured}
+      onCheck={() => scoreMutation.mutate()}
+      checking={scoreMutation.isPending}
+      showHistory
+    />
+  ) : null;
+
   return (
     <div className={outerClassName}>
       {headerSection}
@@ -573,6 +599,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             {timelineSection}
           </div>
           <aside className="min-w-0 space-y-5">
+            {courierSection}
             {balanceSection}
             {addressesSection}
             {pointsSection}
@@ -584,6 +611,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       ) : (
         <>
           {riskSection}
+          {courierSection}
           {purchasesSection}
           {balanceSection}
           {favSection}

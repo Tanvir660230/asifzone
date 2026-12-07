@@ -28,6 +28,7 @@ import { formatPriceWhole, timeAgo } from "@/lib/format";
 import { TAG_META } from "@/lib/customer-tags";
 import { cn } from "@/lib/utils";
 import { CustomerHistoryButton } from "./customer-timeline";
+import { CourierTrustBadge } from "@/components/admin/orders/courier-record";
 
 const CONTACT_LABEL = {
   STAFF: "Staff",
@@ -170,7 +171,7 @@ export function CallerCardPanel({
     card.recentOrders.length ||
     otherNames.length ||
     card.lastPlace ||
-    card.courierScore?.successRate != null ||
+    card.courierScore != null ||
     card.storeCredit > 0 ||
     card.lead ||
     card.conversation ||
@@ -318,16 +319,12 @@ export function CallerCardPanel({
               </span>
             </li>
           )}
-          {card.courierScore?.successRate != null && (
-            <li className="flex gap-1.5">
-              <Truck size={13} className="mt-px shrink-0" aria-hidden="true" />
-              <span>
-                Courier record: {Math.round(card.courierScore.successRate)}%
-                delivered
-                {card.courierScore.fraudReports
-                  ? ` · ${card.courierScore.fraudReports} fraud reports`
-                  : ""}
-              </span>
+          {card.courierScore && (
+            <li className="flex items-center gap-1.5">
+              <Truck size={13} className="shrink-0" aria-hidden="true" />
+              <span>Courier record</span>
+              {/* The same verdict as the order page (courierTrust): Steadfast + this store's own record with the number. */}
+              <CourierTrustBadge score={card.courierScore} history={{ delivered: card.stats.delivered, refused: card.stats.returned }} />
             </li>
           )}
           {card.storeCredit > 0 && (

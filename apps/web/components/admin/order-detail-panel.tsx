@@ -12,6 +12,7 @@ import { useOrderCommands } from "@/components/admin/orders/use-order-commands";
 import { useOrderDetailCommands } from "@/components/admin/orders/detail/use-order-detail-commands";
 import { DetailHeader, OrderPhoneActionBar } from "@/components/admin/orders/detail/detail-header";
 import { CustomerSection } from "@/components/admin/orders/detail/customer-section";
+import { CourierRecordSection } from "@/components/admin/orders/courier-record";
 import { ItemsSection } from "@/components/admin/orders/detail/items-section";
 import { PaymentsSection } from "@/components/admin/orders/detail/payments-section";
 import { DeliverySection } from "@/components/admin/orders/detail/delivery-section";
@@ -82,6 +83,16 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
   const attention = orderAttention(order);
   const sections = {
     customer: <CustomerSection order={order} detail={detail} perms={perms} stacked={variant === "page"} />,
+    // The Courier record (2026-12-08): Steadfast parcels + this store's history + reports, one verdict.
+    courier: order.deletedAt ? null : (
+      <CourierRecordSection
+        order={order}
+        canCheck={perms.manage && perms.courierConfigured}
+        canAskAdvance={perms.recordPayment}
+        onCheck={() => commands.checkDeliveryScore([order], true)}
+        checking={commands.pending.scoreOrderId === order.id}
+      />
+    ),
     items: <ItemsSection order={order} detail={detail} perms={perms} />,
     payments: <PaymentsSection order={order} detail={detail} perms={perms} confirm={commands.confirm} />,
     delivery: <DeliverySection order={order} commands={commands} detail={detail} perms={perms} />,
@@ -114,6 +125,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
           </div>
           <aside className="min-w-0 space-y-5" aria-label="Customer, follow-up and notes">
             {sections.customer}
+            {sections.courier}
             {sections.followUp}
             {sections.accounting}
             {sections.notes}
@@ -123,6 +135,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
       ) : (
         <div className="space-y-4">
           {sections.customer}
+          {sections.courier}
           {sections.followUp}
           {sections.items}
           {sections.changes}

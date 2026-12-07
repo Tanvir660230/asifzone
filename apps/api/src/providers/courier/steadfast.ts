@@ -1,4 +1,5 @@
 import { env } from "../../config/env";
+import { parseFraudCategories, type FraudCategory } from "@clothing-brand/shared";
 import { AppError } from "../../lib/app-error";
 import { logger } from "../../lib/observability/logger";
 import { CourierOutcomeUnknownError, CourierRateLimitedError } from "../errors";
@@ -268,30 +269,46 @@ export async function getSteadfastBalance(): Promise<number> {
 }
 
 export interface SteadfastFraudCheck {
-  /** Lower bound of Steadfast's volume range ("25+" -> 25, "6-10" -> 6); 0 means no history. */
+  /** Exact delivered + cancelled when Steadfast gives the counts; else the lower bound of its volume range ("25+" -> 25). 0 = no history. */
   totalParcels: number;
-  /** As reported, e.g. "2" or "25+" — exact counts are no longer published. Null when there's no history. */
+  /** As reported, e.g. "2" or "25+". Null when there's no history. */
   volumeRange: string | null;
   /** 0-100, or null when there's no delivery history yet — not the same as a bad score. */
   successRate: number | null;
   cancellationRate: number | null;
+  /** Steadfast's return_ratio (0-100); null when not given or no history. */
+  returnRate: number | null;
+  /** Exact counts (delivered_count / cancelled_count, back on the score endpoint by 2026-12); null when not given. */
+  deliveredCount: number | null;
+  cancelledCount: number | null;
   fraudReports: number;
+  /** Steadfast marks the reports as doubtful (e.g. filed by one merchant only). */
+  doubtfulReports: boolean;
+  fraudCategories: FraudCategory[];
 }
 
-/** Response shape confirmed against a live account on 2026-10-03:
- * {status: 200, phone, score, level, reasons, scoring_disabled, doubtful_reports, total_reports,
- *  delivery_ratio, cancellation_ratio, return_ratio, volume_band, volume_range, fraud_categories}.
- * This replaced GET /fraud_check/{phone}, which since 2026-09-27 answers HTTP 200 with every count
- * set to 0 plus a `notice` — so it kept "working" while silently turning every customer into
- * "No history". Ratios are already percentages; exact parcel counts are gone for good. */
+/** Response shape (live account, checked 2026-12-08):
+ * {status: 200, phone, score, level, reasons, scoring_disabled, doubtful_reports, total_reports, delivery_ratio,
+ *  cancellation_ratio, return_ratio, volume_band, volume_range, delivered_count, cancelled_count, fraud_categories}.
+ * It replaced GET /fraud_check/{phone}, which since 2026-09-27 answers HTTP 200 with every count set to 0 plus a
+ * `notice`. Ratios are percentages. delivered_count / cancelled_count came back by 2026-12 (they were missing from
+ * 2026-09-27); older answers without them still read. fraud_categories was [] on every number checked so far: read it
+ * as strings, { name|category|type|title|label, count|total|value } objects or a { name: count } map. */
 interface RawSteadfastFraudScore {
   status?: number;
   message?: string;
   delivery_ratio?: number | null;
   cancellation_ratio?: number | null;
+  return_ratio?: number | null;
   volume_range?: string | number | null;
   total_reports?: number | null;
+  doubtful_reports?: boolean | null;
+  delivered_count?: number | null;
+  cancelled_count?: number | null;
+  fraud_categories?: unknown;
 }
+
+const finiteOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
 
 function parseVolumeLowerBound(range: string | null): number {
   const match = range?.match(/\d+/);
@@ -336,8 +353,16 @@ export async function getSteadfastFraudCheck(phone: string): Promise<SteadfastFr
     );
   }
 
+  return parseSteadfastScore(data);
+}
+
+/** The score answer → SteadfastFraudCheck (pure; exported for tests). */
+export function parseSteadfastScore(data: RawSteadfastFraudScore): SteadfastFraudCheck {
   const volumeRange = data.volume_range === null || data.volume_range === undefined ? null : String(data.volume_range);
-  const totalParcels = parseVolumeLowerBound(volumeRange);
+  const delivered = finiteOrNull(data.delivered_count);
+  const cancelled = finiteOrNull(data.cancelled_count);
+  const exact = delivered !== null && cancelled !== null;
+  const totalParcels = exact ? delivered + cancelled : parseVolumeLowerBound(volumeRange);
   const hasHistory = totalParcels > 0 && typeof data.delivery_ratio === "number";
 
   return {
@@ -345,7 +370,12 @@ export async function getSteadfastFraudCheck(phone: string): Promise<SteadfastFr
     volumeRange: hasHistory ? volumeRange : null,
     successRate: hasHistory ? Number(data.delivery_ratio) : null,
     cancellationRate: hasHistory && typeof data.cancellation_ratio === "number" ? data.cancellation_ratio : null,
+    returnRate: hasHistory && typeof data.return_ratio === "number" ? data.return_ratio : null,
+    deliveredCount: hasHistory && exact ? delivered : null,
+    cancelledCount: hasHistory && exact ? cancelled : null,
     fraudReports: Number(data.total_reports ?? 0),
+    doubtfulReports: data.doubtful_reports === true,
+    fraudCategories: parseFraudCategories(data.fraud_categories),
   };
 }
 

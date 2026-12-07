@@ -77,6 +77,7 @@ GET /api/analytics/channel-performance → analytics.read
 GET /api/analytics/cohort-retention → analytics.read
 GET /api/analytics/coupon-effectiveness → analytics.read
 GET /api/analytics/courier-performance → analytics.read
+GET /api/analytics/courier-trust → orders.read
 GET /api/analytics/customer-insights → analytics.read
 GET /api/analytics/customer-location → analytics.read
 GET /api/analytics/customer-rfm → analytics.read
@@ -561,6 +562,7 @@ POST /api/checkout-leads/:id/delivery-score → orders.manage
 POST /api/coupons/ → promotions.manage
 POST /api/coupons/:id/restore → promotions.manage
 POST /api/customers/admin → customers.manage
+POST /api/customers/admin/:id/delivery-score → orders.manage
 POST /api/customers/admin/:id/points → loyalty.adjust
 POST /api/customers/admin/:id/sms → customers.message
 POST /api/customers/admin/bulk/sms → customers.message
@@ -612,6 +614,7 @@ POST /api/orders/:id/returns/preview → returns.manage
 POST /api/orders/:id/store-credit → refunds.manage
 POST /api/orders/admin → orders.manage
 POST /api/orders/bulk/by-phone → orders.read
+POST /api/orders/bulk/courier-score → orders.manage
 POST /api/orders/bulk/courier/book → courier.manage
 POST /api/orders/bulk/courier/external → courier.manage
 POST /api/orders/bulk/courier/sync → courier.manage

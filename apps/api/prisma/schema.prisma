@@ -978,8 +978,9 @@ model Customer {
   deliveryTotalParcels     Int?
   deliverySuccessParcels   Int?
   deliveryCancelledParcels Int?
-  /// deliveryTotalParcels is now the lower bound of Steadfast's volume range (exact counts are no longer
-  /// published); the success/cancelled counts stay null for checks made after 2026-09-27.
+  /// deliveryTotalParcels: the exact delivered + cancelled count when Steadfast gives it (its score endpoint does again
+  /// since ~2026-12: delivered_count / cancelled_count), else the lower bound of its volume range. The success/cancelled
+  /// counts are null for checks between 2026-09-27 and 2026-12-08, when only ratios came back.
   /// Percentage (0-100), Steadfast's delivery_ratio. Null when there's no delivery history yet — not
   /// the same as a bad score, so the UI must not treat null as 0%.
   deliverySuccessRate      Float?
@@ -989,6 +990,11 @@ model Customer {
   deliveryCancellationRate Float?
   deliveryVolumeRange      String?
   deliveryFraudReports     Int?
+  /// Steadfast's return_ratio (0-100), whether it calls the reports doubtful, and the report categories it names
+  /// ([{ name, count }]) — 2026-12-08, the Courier record card. Null on checks before that.
+  deliveryReturnRate       Float?
+  deliveryDoubtfulReports  Boolean?
+  deliveryFraudCategories  Json?
   deliveryScoreCheckedAt   DateTime?
   addresses                Address[]
   orders                   Order[]
@@ -7549,4 +7555,29 @@ model AdSignal {
   @@unique([orderId, platform, kind])
   @@index([createdAt])
   @@index([platform, status])
+}
+
+/// Every Steadfast fraud_check answer, by phone (2026-12-08). The Courier record card's trend ("95% → 86%"), and a
+/// stored score for phones with no Customer row (incomplete orders, the Tahafi chat app). Customer.delivery* keeps the
+/// latest for the order lists. Append-only; nothing reads it to decide anything by itself.
+model CourierScoreCheck {
+  id               String   @id @default(cuid())
+  /// 01XXXXXXXXX (normalizeBdPhone)
+  phone            String
+  successRate      Float?
+  cancellationRate Float?
+  returnRate       Float?
+  deliveredCount   Int?
+  cancelledCount   Int?
+  totalParcels     Int      @default(0)
+  volumeRange      String?
+  fraudReports     Int      @default(0)
+  doubtfulReports  Boolean  @default(false)
+  /// [{ name, count }] as Steadfast names them.
+  fraudCategories  Json?
+  /// checkout | admin | lead | chat_app
+  source           String
+  checkedAt        DateTime @default(now())
+
+  @@index([phone, checkedAt])
 }
