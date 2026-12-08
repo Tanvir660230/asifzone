@@ -219,9 +219,11 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
   const q = query.q?.trim();
   if (q) {
     const or: Prisma.PhoneCallWhereInput[] = [];
-    const digits = toAsciiDigits(q).replace(/\D/g, "");
-    if (digits.length >= 3 && /^[\d\s+\-()০-৯]+$/.test(q)) {
-      or.push({ phone: { contains: digits.startsWith("880") ? digits.slice(2) : digits } });
+    const ascii = toAsciiDigits(q);
+    const digits = ascii.replace(/\D/g, "");
+    if (digits.length >= 3 && /^[\d\s+\-()]+$/.test(ascii)) {
+      // A whole number in any form (+880…, 880…) as calls store it; a few digits as typed.
+      or.push({ phone: { contains: dialableNumber(ascii) ?? digits } });
     }
     if (q.length >= 2) {
       const orders = await prisma.order.findMany({
