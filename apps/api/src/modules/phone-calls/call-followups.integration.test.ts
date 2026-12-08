@@ -9,7 +9,7 @@ const tail = String(Date.now()).slice(-7);
 const RANG = `0191${tail}`; // rang twice (each ring logged by two browsers), never called back
 const CALLED_BACK = `0192${tail}`; // rang, then we called them
 const ANSWERED_LATER = `0193${tail}`; // rang, then rang again and was answered
-const OLD = `0194${tail}`; // rang 4 days ago
+const OLD = `0194${tail}`; // rang 40 days ago (past the call-back window)
 const PHONES = [RANG, CALLED_BACK, ANSWERED_LATER, OLD];
 let otherAdminId = "";
 
@@ -22,7 +22,7 @@ beforeAll(async () => {
       missed(RANG, 60), missed(RANG, 60), missed(RANG, 20), missed(RANG, 20),
       missed(CALLED_BACK, 50), { direction: "OUT", phone: CALLED_BACK, result: "NO_ANSWER", startedAt: ago(40) },
       missed(ANSWERED_LATER, 50), { direction: "IN", phone: ANSWERED_LATER, result: "ANSWERED", startedAt: ago(30), answeredAt: ago(30) },
-      missed(OLD, 4 * 24 * 60),
+      missed(OLD, 40 * 24 * 60),
     ],
   });
 });

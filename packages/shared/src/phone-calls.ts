@@ -50,6 +50,11 @@ export interface MissedCallEntry {
   /** The latest unanswered ring and how many rings since the last contact. */
   lastRangAt: string;
   rings: number;
+  /** The first of those rings: how long the customer has been waiting. */
+  firstRangAt: string;
+  /** Who said "I'm calling them back", while that still holds (it lapses; see the API's CALLBACK_CLAIM_MS). */
+  claimedBy: { adminId: string; name: string } | null;
+  claimedAt: string | null;
   customerName: string | null;
   orderId: string | null;
   orderNumber: string | null;
@@ -68,6 +73,34 @@ export interface PhoneCallEntry {
   durationSec: number | null;
   note: string | null;
 }
+
+/** One row of the Calls page (GET /api/phone-calls/log): a call with who made it and whose number it was. */
+export interface PhoneCallLogEntry extends PhoneCallEntry {
+  /** Who made or took it; null for a ring nobody answered. */
+  adminId: string | null;
+  orderNumber: string | null;
+  /** The call's order's customer, else the latest order's customer on this number. */
+  customerName: string | null;
+}
+
+export interface PhoneCallLogPage {
+  items: PhoneCallLogEntry[];
+  /** Pass back as `cursor` for older calls; null at the end. */
+  nextCursor: string | null;
+}
+
+/** The Calls page's filters. `admin` is an admin id or "me"; `q` matches a phone, a customer name or an order number. */
+export const phoneCallLogQuerySchema = z.object({
+  direction: z.enum(["IN", "OUT"]).optional(),
+  result: z.enum(PHONE_CALL_RESULTS).optional(),
+  admin: z.string().trim().min(1).max(64).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  q: z.string().trim().max(80).optional(),
+  cursor: z.string().min(1).max(64).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type PhoneCallLogQuery = z.infer<typeof phoneCallLogQuerySchema>;
 
 /** Who is calling: the customer behind a number (incoming caller ID). */
 export interface CallerLookup {
@@ -187,7 +220,7 @@ export interface PhoneCallsLive {
   onCall: Array<{ adminId: string | null; name: string; phone: string; customerName: string | null; since: string }>;
   today: { calls: number; answered: number; talkSec: number };
   byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number }>;
-  /** Numbers that rang unanswered in the last 3 days and are not yet called back. */
+  /** Numbers that rang unanswered in the last 30 days and are not yet called back or dismissed. */
   missedOpen: number;
 }
 

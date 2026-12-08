@@ -388,6 +388,7 @@ model AdminUser {
   confirmationClaims     Order[]                    @relation("OrderConfirmationClaimedBy")
   confirmationAttempts   OrderConfirmationAttempt[] @relation("OrderConfirmationAttemptBy")
   phoneCalls             PhoneCall[]                @relation("PhoneCallBy")
+  callbackClaims         PhoneCall[]                @relation("PhoneCallCallbackClaim")
   countSessions          StockCountSession[]        @relation("StockCountSessionBy")
   countSessionsFinalized StockCountSession[]        @relation("StockCountSessionFinalizedBy")
   handedOverOrders       Order[]                    @relation("OrderHandedOverBy")
@@ -1711,28 +1712,35 @@ model OrderConfirmationAttempt {
 /// One call made or taken in the admin browser softphone (IP Call BD). Written by the browser at the start and the end of the
 /// call; feeds the order's call list, automatic confirmation outcomes and the call report.
 model PhoneCall {
-  id          String     @id @default(cuid())
+  id                  String     @id @default(cuid())
   /// OUT | IN
-  direction   String
+  direction           String
   /// The number dialled or calling, local form (01XXXXXXXXX).
-  phone       String
-  orderId     String?
-  order       Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  adminId     String?
-  admin       AdminUser? @relation("PhoneCallBy", fields: [adminId], references: [id], onDelete: SetNull)
+  phone               String
+  orderId             String?
+  order               Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  adminId             String?
+  admin               AdminUser? @relation("PhoneCallBy", fields: [adminId], references: [id], onDelete: SetNull)
   /// RINGING | ANSWERED | NO_ANSWER | BUSY | FAILED | CANCELLED | MISSED | DECLINED
-  result      String     @default("RINGING")
-  sipCode     Int?
-  startedAt   DateTime   @default(now())
-  answeredAt  DateTime?
-  endedAt     DateTime?
+  result              String     @default("RINGING")
+  sipCode             Int?
+  startedAt           DateTime   @default(now())
+  answeredAt          DateTime?
+  endedAt             DateTime?
   /// Talk time (answered to ended), seconds.
-  durationSec Int?
+  durationSec         Int?
   /// When the "we called you" SMS went out after this unanswered call (Settings › Integrations › IP Call BD); one per
   /// order per store day.
-  smsSentAt   DateTime?
+  smsSentAt           DateTime?
   /// What was said, in a line or two, written by the person on the call (shown in the customer's history).
-  note        String?   @db.VarChar(500)
+  note                String?    @db.VarChar(500)
+  /// Call-back list (an unanswered incoming ring): who said "I'm calling them back" and when; the take lapses after
+  /// CALLBACK_CLAIM_MS (call-followups.service).
+  callbackClaimedById String?
+  callbackClaimedBy   AdminUser? @relation("PhoneCallCallbackClaim", fields: [callbackClaimedById], references: [id], onDelete: SetNull)
+  callbackClaimedAt   DateTime?
+  /// Taken off the call-back list without a call ("Dismiss"); a later ring opens it again.
+  callbackClosedAt    DateTime?
 
   @@index([orderId, startedAt])
   @@index([adminId, startedAt])
