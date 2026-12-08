@@ -94,6 +94,7 @@ import { holdAttemptData, phoneChangedConfirmationData } from "./confirmation.se
 import { DEFAULT_PARCEL_POLICY, parcelQueueOrderBy, parcelQueueWhere, type ParcelPolicy } from "./parcel-queues";
 import { isOrderFinished, orderFinishedWhere, orderInProgressWhere } from "./order-history";
 import { valueItemReturn } from "./order-adjustments.service";
+import { orderSourcesOrNothing } from "./order-source";
 import { captureError } from "../../lib/observability/error-capture";
 import { getProviders } from "../../providers/registry";
 
@@ -883,8 +884,8 @@ export async function getOrderById(id: string) {
 /** The admin order detail's related records — return/exchange requests, the courier-loss ledger, whether this order is an
  * exchange replacement, and the customer's cached delivery score. Read-only, and only for the admin detail view (not every
  * internal getOrderById caller). */
-export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string }) {
-  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks] = await Promise.all([
+export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string; sessionId?: string | null; heardFrom?: string | null; conversationId?: string | null }) {
+  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources] = await Promise.all([
     prisma.returnRequest.findMany({
       where: { orderId: order.id },
       orderBy: { createdAt: "desc" },
@@ -896,8 +897,12 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     isOrderFinished(order.id),
     findPossibleDuplicates([order.id]),
     order.customerPhone ? courierCheckPoints(order.customerPhone).catch(() => []) : Promise.resolve([]),
+    // Where the order came from — advisory; a failed lookup is logged and never blocks the order page.
+    orderSourcesOrNothing([{ id: order.id, sessionId: order.sessionId ?? null, heardFrom: order.heardFrom ?? null, conversationId: order.conversationId ?? null }]),
   ]);
   return {
+    /** Where the order came from (order-source.ts); null when nothing is known, left out when the lookup failed. */
+    source: sources ? (sources.get(order.id) ?? null) : undefined,
     /** The phone's stored Steadfast checks, newest first (the Courier record card's trend). */
     courierChecks,
     returnRequests,
@@ -1185,7 +1190,8 @@ function buildOrderOrderBy(query: OrderListQuery): Prisma.OrderOrderByWithRelati
   return [{ [query.sortBy ?? "createdAt"]: dir }, { id: dir }];
 }
 
-export async function listOrders(query: OrderListQuery) {
+/** `withSource: false` skips the order-source lookup for callers that never show it (the AI's find_orders). */
+export async function listOrders(query: OrderListQuery, { withSource = true }: { withSource?: boolean } = {}) {
   const base = buildOrderWhere(query, await orderWhereContext());
   // Daily-pulse drill-down: narrow to exactly the orders the pulse counted for that step and day.
   const idSets = [
@@ -1210,10 +1216,11 @@ export async function listOrders(query: OrderListQuery) {
   );
 
   // Independent per-page lookups — run together rather than one after the other.
-  const [itemsSummaryByOrderId, deliveryScoreByCustomerId, duplicates] = await Promise.all([
+  const [itemsSummaryByOrderId, deliveryScoreByCustomerId, duplicates, sources] = await Promise.all([
     buildItemsSummary(result.items.map((o) => o.id)),
     deliveryScoresByCustomerId(result.items.map((o) => o.customerId).filter((id): id is string => id !== null)),
     findPossibleDuplicates(result.items.map((o) => o.id)),
+    withSource ? orderSourcesOrNothing(result.items) : Promise.resolve(null),
   ]);
 
   return {
@@ -1225,6 +1232,8 @@ export async function listOrders(query: OrderListQuery) {
       itemsSummary: itemsSummaryByOrderId.get(order.id) ?? { totalItems: 0, firstItem: null },
       deliveryScore: order.customerId ? (deliveryScoreByCustomerId.get(order.customerId) ?? null) : null,
       possibleDuplicateOf: duplicates.get(order.id) ?? null,
+      // Left out when skipped or failed (the list then shows no logo rather than a false "not known").
+      source: sources ? (sources.get(order.id) ?? null) : undefined,
     })),
   };
 }

@@ -38,6 +38,7 @@ import { formatCount, formatPrice, formatStoreDate, formatStoreTime, orderStatus
 import { cn } from "@/lib/utils";
 import { CourierTrustBadge } from "./courier-record";
 import { CourierCell, HoldChip, OrderRiskBadge, OrderStatusBadge, PaymentBadges } from "./order-badges";
+import { OrderSourceMark } from "./order-source";
 import { useOrderRisk } from "./use-order-risk";
 import type { OrderRisk } from "@/lib/api/admin-analytics";
 import { COURIER_PROVIDER_LABEL, nextStatusesFor, orderAttention, prefetchOrder, type OrderPermissions } from "./order-domain";
@@ -78,10 +79,32 @@ const DENSITY_PAD: Record<ListDensity, string> = {
   standard: "px-3 py-1.5",
   comfortable: "px-3 py-3.5",
 };
+/** The order-source logo's fixed slot before the order number, sized to the row: a compact row stays one text line tall. */
+const SOURCE_SLOT: Record<ListDensity, { size: number; slot: string; gap: string; headerIndent: string }> = {
+  compact: { size: 20, slot: "w-5", gap: "gap-2", headerIndent: "w-5 mr-2" },
+  standard: { size: 28, slot: "w-7", gap: "gap-3", headerIndent: "w-7 mr-3" },
+  comfortable: { size: 28, slot: "w-7", gap: "gap-3", headerIndent: "w-7 mr-3" },
+};
 /** Every column the table can draw: checkbox, order, product, customer, payment, total, status, courier, placed, actions. */
 const ALL_COLUMNS = 10;
 
-function SortableHeader({ column, label, props, align, className }: { column: SortColumn; label: string; props: OrdersListProps; align?: "right"; className?: string }) {
+function SortableHeader({
+  column,
+  label,
+  props,
+  align,
+  className,
+  lead,
+}: {
+  column: SortColumn;
+  label: string;
+  props: OrdersListProps;
+  align?: "right";
+  className?: string;
+  /** Width classes of an empty slot before the label, so it starts where the cells' text does (the Order column's
+   * source logo). */
+  lead?: string;
+}) {
   const active = props.sortBy === column;
   const Icon = active ? (props.sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
   return (
@@ -90,6 +113,7 @@ function SortableHeader({ column, label, props, align, className }: { column: So
       className={cn("px-3 py-2.5", className)}
       aria-sort={active ? (props.sortDir === "asc" ? "ascending" : "descending") : "none"}
     >
+      {lead && <span className={cn("inline-block align-middle", lead)} aria-hidden="true" />}
       <button
         type="button"
         onClick={() => props.onSort(column)}
@@ -385,6 +409,7 @@ export function OrdersList(props: OrdersListProps) {
   // Read-only (Order history): nothing that changes an order is offered — no status picker, booking or confirm.
   const perms = readOnly ? { ...props.perms, manage: false, cancel: false, courier: false, courierNotConnected: false, trash: false } : props.perms;
   const pad = DENSITY_PAD[density];
+  const sourceSlot = SOURCE_SLOT[density];
   const shows = (column: OrderOptionalColumn) => !hiddenColumns?.has(column);
   const columnCount = ALL_COLUMNS - (hiddenColumns?.size ?? 0) - (readOnly ? 1 : 0);
   // A row the pointer rests on (120 ms — not one it sweeps across) or that takes keyboard focus has its detail fetched,
@@ -507,7 +532,7 @@ export function OrdersList(props: OrdersListProps) {
                   <Checkbox checked={allSelected} onChange={onToggleAll} aria-label="Select all orders on this page" />
                 </TableHeaderCell>
               )}
-              <SortableHeader column="orderNumber" label="Order" props={props} />
+              <SortableHeader column="orderNumber" label="Order" props={props} lead={sourceSlot.headerIndent} />
               {shows("product") && <TableHeaderCell className="px-3 py-2.5">Product</TableHeaderCell>}
               <SortableHeader column="customerName" label="Customer" props={props} />
               {shows("payment") && <SortableHeader column="paymentStatus" label="Payment" props={props} className="hidden 2xl:table-cell" />}
@@ -540,23 +565,30 @@ export function OrdersList(props: OrdersListProps) {
                   </TableCell>
                 )}
                 <TableCell className={cn("whitespace-nowrap", pad)}>
-                  <span className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => onOpen(order.id)} className="font-medium text-ink-900 underline-offset-2 hover:text-accent hover:underline">
-                      {order.orderNumber}
-                    </button>
-                  </span>
-                  {/* Below 2xl the Placed column folds in here, so the table fits without sideways scrolling. A row is two
-                      lines at most: once the order has moved, the line says when (its tooltip keeps the placed time). */}
-                  {shows("placed") && density !== "compact" && !hasMoved(order) && (
-                    <span className="mt-0.5 block text-xs text-fg-subtle 2xl:hidden">
-                      {formatStoreDate(order.createdAt)} · {formatStoreTime(order.createdAt)}
+                  {/* Where it came from: the logo alone, in a fixed slot before the order so every row lines up (an unknown
+                      source leaves the slot empty). The order page has the campaign, ad and page. */}
+                  <span className={cn("flex items-center", sourceSlot.gap)}>
+                    <span className={cn("flex shrink-0 justify-center", sourceSlot.slot)}>
+                      <OrderSourceMark source={order.source} size={sourceSlot.size} />
                     </span>
-                  )}
-                  {/* Sorted by latest activity, an order placed days ago can sit at the top — say when it last moved. */}
-                  {density !== "compact" && <MovedLine order={order} />}
-                  {/* A problem gets its own line, so the words never widen the column (rows without one stay two lines). */}
-                  <span className="mt-1 flex empty:hidden">
-                    <AttentionMarker order={order} hideSyncError={hideSync(order)} />
+                    <span className="min-w-0">
+                      <button type="button" onClick={() => onOpen(order.id)} className="block font-medium text-ink-900 underline-offset-2 hover:text-accent hover:underline">
+                        {order.orderNumber}
+                      </button>
+                      {/* Below 2xl the Placed column folds in here, so the table fits without sideways scrolling. A row is two
+                          lines at most: once the order has moved, the line says when (its tooltip keeps the placed time). */}
+                      {shows("placed") && density !== "compact" && !hasMoved(order) && (
+                        <span className="mt-0.5 block text-xs text-fg-subtle 2xl:hidden">
+                          {formatStoreDate(order.createdAt)} · {formatStoreTime(order.createdAt)}
+                        </span>
+                      )}
+                      {/* Sorted by latest activity, an order placed days ago can sit at the top — say when it last moved. */}
+                      {density !== "compact" && <MovedLine order={order} />}
+                      {/* A problem gets its own line, so the words never widen the column (rows without one stay two lines). */}
+                      <span className="mt-1 flex empty:hidden">
+                        <AttentionMarker order={order} hideSyncError={hideSync(order)} />
+                      </span>
+                    </span>
                   </span>
                 </TableCell>
                 {shows("product") && (
@@ -679,7 +711,8 @@ export function OrdersList(props: OrdersListProps) {
                       <span className="shrink-0 text-base font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-3 text-xs text-fg-subtle">
-                      <span className="flex min-w-0 items-center gap-1">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <OrderSourceMark source={order.source} size={16} />
                         <span className="truncate">
                           {order.orderNumber} · {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}
                         </span>

@@ -99,6 +99,7 @@ export * from "./types";
 export * from "./permissions";
 export * from "./traffic-channel";
 export * from "./order-heard-from";
+export * from "./order-source";
 export * from "./courier-costs";
 export * from "./notification-kinds";
 export * from "./cancellation-reasons";

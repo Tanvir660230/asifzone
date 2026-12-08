@@ -139,7 +139,7 @@ const findOrders: ReadTool = {
       ...(input.status ? { status: input.status } : {}),
       ...(input.search ? { search: input.search } : {}),
     });
-    const { items, total } = await listOrders(query);
+    const { items, total } = await listOrders(query, { withSource: false });
     return {
       tool: "find_orders",
       title: `${total} order${total === 1 ? "" : "s"}${items.length < total ? ` (showing ${items.length})` : ""}`,

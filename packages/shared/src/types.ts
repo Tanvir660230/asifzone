@@ -731,6 +731,8 @@ export interface Order {
   inHistory?: boolean;
   /** Admin list + detail — another open order from the same phone within 48 hours, if any (findPossibleDuplicates). */
   possibleDuplicateOf?: { id: string; orderNumber: string } | null;
+  /** Admin list + detail — where the order came from (order-source.ts); null when nothing is known. */
+  source?: import("./order-source").OrderSource | null;
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
