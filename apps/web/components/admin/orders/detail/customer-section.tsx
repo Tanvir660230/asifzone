@@ -20,6 +20,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import { CourierTrustBadge } from "../courier-record";
+import { OrderSourceLine } from "../order-source";
 import type { OrderPermissions } from "../order-domain";
 import { BlockedHint, DetailSection } from "./detail-section";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
@@ -197,6 +198,8 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
                 <Copy size={14} />
               </IconButton>
             </div>
+            {/* Admin reads carry `source` (null = not known); other callers leave it out and the line stays hidden. */}
+            {order.source !== undefined && <OrderSourceLine source={order.source} />}
           </div>
           <div className="space-y-3">
             <address className="text-sm not-italic leading-relaxed text-ink-700">
