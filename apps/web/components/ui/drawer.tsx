@@ -83,7 +83,8 @@ export function Drawer({
   if (!open || !mounted) return null;
 
   return createPortal(
-    <div className="ui-overlay fixed inset-0 z-overlay animate-fade-in" onClick={onClose}>
+    // Stops short of the admin's call column when a call is open (--call-rail-w, globals.css), so the call stays usable.
+    <div className="ui-overlay fixed inset-y-0 left-0 right-[var(--call-rail-w,0px)] z-overlay animate-fade-in" onClick={onClose}>
       <div
         ref={panelRef}
         role="dialog"
@@ -116,7 +117,8 @@ export function Drawer({
             <X size={18} />
           </IconButton>
         </div>
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        {/* Room under the content for the phone call bar, which floats above drawers on a phone (--call-bar-h). */}
+        <div className="flex-1 overflow-y-auto pb-[var(--call-bar-h,0px)]">{children}</div>
       </div>
     </div>,
     document.body,

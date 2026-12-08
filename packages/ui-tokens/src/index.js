@@ -208,6 +208,7 @@ const zIndex = {
   sticky: "20",
   dock: "40", // fixed bottom bars
   overlay: "50", // modal / drawer / popover
+  call: "60", // the phone call in progress (admin softphone): above drawers so a call is never hidden, below toasts
   toast: "200",
 };
 

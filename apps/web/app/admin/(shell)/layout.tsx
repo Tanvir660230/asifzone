@@ -15,6 +15,7 @@ import { PeriodChip } from "@/components/admin/period-chip";
 import { CommandPalette, useCommandPaletteHotkey, useCreateCommands } from "@/components/admin/command-palette";
 import { NAV_ICONS } from "@/components/admin/nav-icons";
 import { ShortcutHelp } from "@/components/admin/shortcut-help";
+import { CALL_RAIL_SLOT_ID } from "@/components/admin/softphone/softphone-dock";
 import { SoftphoneProvider } from "@/components/admin/softphone/softphone-provider";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
@@ -228,6 +229,9 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
         {/* Phones get the More sheet; tablets (md up to lg) the full sidebar as a drawer. */}
         <MobileBottomNav onOpenMore={() => (window.matchMedia("(min-width: 768px)").matches ? setMobileNavOpen(true) : setMoreOpen(true))} />
       </div>
+      {/* The call in progress, from laptop width up: its own column, so it never covers the page or the order drawer
+          (components/admin/softphone/softphone-dock.tsx). Empty, and zero wide, when there is no call. */}
+      <div id={CALL_RAIL_SLOT_ID} className="hidden shrink-0 lg:flex print:hidden" />
       <PhoneTables />
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
