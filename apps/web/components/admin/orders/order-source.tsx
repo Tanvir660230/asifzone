@@ -1,4 +1,5 @@
-import { Globe, HelpCircle, Instagram, Link2, Mail, MessageSquare, Repeat, Search, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { useId } from "react";
+import { Globe, HelpCircle, Link2, Mail, MessageSquare, Repeat, Search, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { ORDER_SOURCE_CHANNEL_LABELS, orderSourceLabel, type OrderSource, type OrderSourceChannel } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -90,14 +91,22 @@ function GoogleMark({ size }: MarkProps) {
 }
 
 function InstagramMark({ size }: MarkProps) {
+  // The gradient needs an id; several marks on one page must not share it.
+  const id = `ig-${useId().replace(/:/g, "")}`;
   return (
-    <span
-      className="inline-flex shrink-0 items-center justify-center rounded-md bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white"
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      <Instagram size={Math.round(size * 0.72)} strokeWidth={2.4} />
-    </span>
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#F58529" />
+          <stop offset="0.5" stopColor="#DD2A7B" />
+          <stop offset="1" stopColor="#8134AF" />
+        </linearGradient>
+      </defs>
+      <rect width="24" height="24" rx="6.5" fill={`url(#${id})`} />
+      <rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#FFFFFF" strokeWidth="1.9" />
+      <circle cx="12" cy="12" r="3.1" fill="none" stroke="#FFFFFF" strokeWidth="1.9" />
+      <circle cx="16.1" cy="7.9" r="1" fill="#FFFFFF" />
+    </svg>
   );
 }
 
