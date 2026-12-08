@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useUrlState } from "@/hooks/use-url-state";
+import { urlParam } from "@/lib/url-state";
+import { callerOrderToOpen } from "@/lib/admin/caller-order";
 import { createPortal } from "react-dom";
 import { AlertTriangle, ChevronDown, Grid3x3, MessageCircle, Mic, MicOff, Moon, Phone, PhoneIncoming, PhoneOff, WifiOff, X } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS, toBdInternationalDigits } from "@clothing-brand/shared";
@@ -15,6 +19,9 @@ import { CallNoteField } from "./call-note-field";
 /** The shell's column for the call on a laptop or desktop (app/admin/(shell)/layout.tsx): the call sits beside the page,
  * which narrows to make room, instead of floating over it. globals.css moves drawers left of it while it is open. */
 export const CALL_RAIL_SLOT_ID = "call-rail-slot";
+
+/** The orders list keeps its open drawer in `?open=` (use-orders-list-state.ts). */
+const ORDER_DRAWER_URL = { open: urlParam.string() };
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
@@ -93,6 +100,20 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
     else if (call.phase === "incoming" || call.phase === "late" || call.phase === "ended") setExpanded(true);
   }, [call.phase]);
   useEffect(() => setSlot(document.getElementById(CALL_RAIL_SLOT_ID)), []);
+
+  // A customer ringing in and picked up while staff work the orders list: their order opens in the drawer beside the
+  // call, once per call. Elsewhere nothing moves under the person (the card links the order), and an order already
+  // open in the drawer stays.
+  const pathname = usePathname();
+  const [url, setUrl] = useUrlState(ORDER_DRAWER_URL, { history: "push" });
+  const openedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (call.direction !== "in" || call.phase !== "active" || !call.answeredAt || openedFor.current === call.answeredAt) return;
+    const orderId = callerOrderToOpen(call.caller);
+    if (!orderId || pathname !== "/admin/orders") return;
+    openedFor.current = call.answeredAt;
+    if (!url.open) setUrl({ open: orderId });
+  }, [call.direction, call.phase, call.answeredAt, call.caller, pathname, url.open, setUrl]);
 
   if (typeof document === "undefined") return null;
   const rail = desktop && slot !== null;
