@@ -7,6 +7,7 @@ import { orderKeys } from "@/components/admin/orders/order-domain";
 import { attentionKeys, paymentKeys } from "@/lib/query-keys";
 import * as adminHomeApi from "@/lib/api/admin-home";
 import { alertKeys as financeAlertKeys, getFinanceAlerts } from "@/lib/api/finance";
+import { callsLiveKey, getCallsLive } from "@/lib/api/phone-calls";
 
 const POLL_MS = 60_000;
 
@@ -32,6 +33,9 @@ export function useAttentionCounts() {
   // for a one-minute poll of every admin. Owners with finance.view poll them every five minutes; critical + warning count.
   const finance = useQuery({ queryKey: financeAlertKeys.all, queryFn: getFinanceAlerts, enabled: ready && can("finance.view"), refetchInterval: POLL_MS * 5 });
 
+  // Numbers that rang unanswered and nobody has called back (the Calls badge). Shares the Calls page's live poll.
+  const calls = useQuery({ queryKey: callsLiveKey, queryFn: getCallsLive, enabled: ready && can("orders.view"), refetchInterval: POLL_MS });
+
   useEffect(() => {
     if (data?.orders) queryClient.setQueryData(orderKeys.stats, data.orders);
     if (data?.payments) queryClient.setQueryData(paymentKeys.overview, data.payments);
@@ -50,6 +54,8 @@ export function useAttentionCounts() {
     stockWaiting: data?.stock ?? undefined,
     /** Parcels on their way back after a cancellation, and how many are past the follow-up days. */
     parcelsToReceive: data?.parcelsToReceive ?? undefined,
+    /** Missed calls nobody has called back yet (undefined without orders.view). */
+    callbacksOpen: calls.data?.missedOpen,
     financeAlerts: finance.data ? finance.data.counts.critical + finance.data.counts.warning : undefined,
     /** Finance alerts by severity, for Home's Action Center (undefined without finance.view). */
     financeAlertCounts: finance.data?.counts,
