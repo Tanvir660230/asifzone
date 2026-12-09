@@ -2,7 +2,7 @@ import {
   bestCallingHour,
   dialableNumber,
   isBdMobileLocal,
-  toAsciiDigits,
+  bdLocalDigitsFragment, toAsciiDigits,
   toBdInternationalDigits,
   type CallerLookup,
   type FinishPhoneCallInput,
@@ -27,7 +27,7 @@ import { getSettings } from "../settings/settings.service";
 import { getSmsSettings } from "../sms-settings/sms-settings.service";
 import { selfConfirmCode } from "../orders/self-confirm-code";
 import type { Prisma } from "@prisma/client";
-import { SAME_RING_MS, missedCallsToReturn } from "./call-followups.service";
+import { SAME_RING_MS, numbersToCallBack } from "./call-followups.service";
 
 /**
  * The browser softphone's call log (components/admin/softphone). The admin's browser opens a row when a call starts and
@@ -223,7 +223,7 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
     const digits = ascii.replace(/\D/g, "");
     if (digits.length >= 3 && /^[\d\s+\-()]+$/.test(ascii)) {
       // A whole number in any form (+880…, 880…) as calls store it; a few digits as typed.
-      or.push({ phone: { contains: dialableNumber(ascii) ?? digits } });
+      or.push({ phone: { contains: bdLocalDigitsFragment(dialableNumber(ascii) ?? digits) } });
     }
     if (q.length >= 2) {
       const orders = await prisma.order.findMany({
@@ -399,7 +399,7 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
       where: { startedAt: { gte: dayStart } },
       select: { adminId: true, direction: true, result: true, durationSec: true, admin: { select: { name: true } } },
     }),
-    missedCallsToReturn(now),
+    numbersToCallBack(now),
   ]);
   const staff = new Map<string, PhoneCallsLive["byStaff"][number]>();
   const totals = { calls: 0, answered: 0, talkSec: 0 };
@@ -418,6 +418,6 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
     onCall: open.map((c) => ({ adminId: c.adminId, name: c.admin?.name ?? "Someone", phone: c.phone, customerName: c.order?.customerName ?? null, since: (c.answeredAt ?? c.startedAt).toISOString() })),
     today: totals,
     byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
-    missedOpen: missed.length,
+    missedOpen: missed,
   };
 }

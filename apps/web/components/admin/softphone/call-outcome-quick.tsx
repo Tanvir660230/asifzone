@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Check, ExternalLink } from "lucide-react";
 import type { CallerOrderSummary, ConfirmationOutcome } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,17 @@ import { invalidateOrderQueries, orderKeys, useOrderPermissions } from "@/compon
  * call panel. It writes the same confirmation attempt as the order's own Confirmation call section ("Confirmed" is the
  * normal confirmation, with its SMS); anything else — declined, wrong number, a note — stays on the order.
  */
-export function CallOutcomeQuick({ order, onSaved }: { order: CallerOrderSummary; onSaved?: () => void }) {
+export function CallOutcomeQuick({
+  order,
+  since,
+  onSaved,
+}: {
+  order: CallerOrderSummary;
+  /** When the call was answered (ms): an outcome recorded after this belongs to this call. */
+  since: number;
+  /** The question is answered — close the panel after `delayMs`. */
+  onSaved?: (delayMs: number) => void;
+}) {
   const perms = useOrderPermissions();
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
@@ -33,12 +43,24 @@ export function CallOutcomeQuick({ order, onSaved }: { order: CallerOrderSummary
       setSaved(text);
       setPicking(false);
       toast.success(text);
-      onSaved?.();
+      onSaved?.(1500);
     },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't save the call")),
   });
+  // Staff often record the call on the order itself (its Confirmation call section, open beside the call). Once any
+  // outcome is written for this order since the call began, this question is answered: step aside.
+  const confirmation = useQuery({
+    queryKey: orderKeys.confirmation(order.id),
+    queryFn: () => adminOrdersApi.getConfirmation(order.id),
+    enabled: perms.manage && !saved,
+    refetchInterval: 10_000,
+  });
+  const answeredElsewhere = !saved && !record.isPending && (confirmation.data?.attempts ?? []).some((a) => new Date(a.createdAt).getTime() >= since);
+  useEffect(() => {
+    if (answeredElsewhere) onSaved?.(0);
+  }, [answeredElsewhere, onSaved]);
 
-  if (!perms.manage) return null;
+  if (!perms.manage || answeredElsewhere) return null;
   if (saved) {
     return (
       <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-success-700" role="status">

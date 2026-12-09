@@ -88,6 +88,8 @@ type Sip = typeof import("sip.js");
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 const AUDIO_ONLY = { constraints: { audio: true, video: false } };
 const ENDED_LINGER_MS = 3500;
+/** An answered call whose order still waits for confirmation keeps its "what happened?" buttons this long at most. */
+const OUTCOME_LINGER_MS = 120_000;
 /** How long after the admin opens the line registers in the background. */
 const BACKGROUND_REGISTER_MS = 2500;
 const ICE_GATHERING_TIMEOUT_MS = 1000;
@@ -565,9 +567,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   // A normal hang-up fades on its own; an error or a no-answer stays (they carry follow-up actions).
   useEffect(() => {
     if (call?.phase !== "ended" || call.error || call.result === "NO_ANSWER" || call.result === "BUSY") return;
-    // A call that settles an order waiting for confirmation stays until it is answered or closed (call-outcome-quick).
-    if (call.answeredAt && orderToConfirmAfterCall(call.caller, call.orderId)) return;
-    lingerRef.current = setTimeout(() => setCall((c) => (c?.phase === "ended" && !c.error ? null : c)), ENDED_LINGER_MS);
+    // A call that settles an order waiting for confirmation stays a while longer for its buttons (call-outcome-quick),
+    // which close it once answered — here or on the order.
+    const asks = Boolean(call.answeredAt && orderToConfirmAfterCall(call.caller, call.orderId));
+    lingerRef.current = setTimeout(() => setCall((c) => (c?.phase === "ended" && !c.error ? null : c)), asks ? OUTCOME_LINGER_MS : ENDED_LINGER_MS);
     return () => {
       if (lingerRef.current) clearTimeout(lingerRef.current);
     };

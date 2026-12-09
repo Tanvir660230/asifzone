@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useUrlState } from "@/hooks/use-url-state";
 import { urlParam } from "@/lib/url-state";
@@ -108,6 +108,20 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const pathname = usePathname();
   const [url, setUrl] = useUrlState(ORDER_DRAWER_URL, { history: "push" });
   const openedFor = useRef<number | null>(null);
+  // Closing after a saved outcome belongs to that ended call only: a new call (ringing in, or the dialer's next) cancels it.
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }, [call.phase, call.callId]);
+  useEffect(() => () => void (closeTimer.current && clearTimeout(closeTimer.current)), []);
+  const closeSoon = useCallback(
+    (delayMs: number) => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      closeTimer.current = setTimeout(onClose, delayMs);
+    },
+    [onClose],
+  );
   useEffect(() => {
     if (call.direction !== "in" || call.phase !== "active" || !call.answeredAt || openedFor.current === call.answeredAt) return;
     const orderId = callerOrderToOpen(call.caller);
@@ -292,7 +306,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         </div>
       )}
 
-      {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} onSaved={() => setTimeout(onClose, 1500)} />}
+      {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} since={call.answeredAt!} onSaved={closeSoon} />}
       {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
 
       {call.phase === "incoming" && (

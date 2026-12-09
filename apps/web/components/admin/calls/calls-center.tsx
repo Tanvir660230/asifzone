@@ -65,7 +65,8 @@ export function CallsCenter() {
     const sp = new URLSearchParams(params.toString());
     if (next === "callback") sp.delete("tab");
     else sp.set("tab", next);
-    router.replace(sp.size ? `${pathname}?${sp.toString()}` : pathname, { scroll: false });
+    const qs = sp.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   const filters = useMemo<CallLogFilters>(

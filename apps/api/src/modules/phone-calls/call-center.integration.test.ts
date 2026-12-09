@@ -106,6 +106,9 @@ describe("call log", () => {
     expect(byName.length).toBe(3);
     const byOrder = mine((await owner.get(`/api/phone-calls/log?q=${encodeURIComponent(orderNumber)}`)).body.items);
     expect(byOrder.length).toBe(3);
+    // Part of the number typed with the country code still finds it.
+    const byIntl = mine((await owner.get(`/api/phone-calls/log?q=${encodeURIComponent(`+880 171${tail.slice(0, 4)}`)}`)).body.items);
+    expect(byIntl.some((i) => i.phone === ORDERED)).toBe(true);
   });
 
   it("pages with a cursor", async () => {

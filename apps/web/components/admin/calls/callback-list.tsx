@@ -78,7 +78,7 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
   return (
     <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-ink-900/[0.04]" data-testid="callback-list">
       {items.map((m) => {
-        const mine = m.claimedBy?.adminId === meId;
+        const mine = Boolean(meId) && m.claimedBy?.adminId === meId;
         const taken = Boolean(m.claimedBy) && !mine;
         const busy = (callBack.isPending && callBack.variables?.phone === m.phone) || (dismiss.isPending && dismiss.variables === m.phone);
         const isSelected = selected === m.phone;

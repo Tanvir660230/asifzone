@@ -74,6 +74,11 @@ function countRings(rings: OpenRing[]): number {
  * Numbers that rang unanswered in the last 30 days with no contact since and not dismissed. Newest ring first, with
  * how long they have waited, who is calling them back, and the customer and their latest order when known.
  */
+/** How many numbers wait for a call back (the badge) — every one, not only the listed MAX_ITEMS. */
+export async function numbersToCallBack(now: Date = new Date()): Promise<number> {
+  return (await openRings(now)).size;
+}
+
 export async function missedCallsToReturn(now: Date = new Date()): Promise<MissedCallEntry[]> {
   const open = await openRings(now);
   if (open.size === 0) return [];
@@ -91,8 +96,10 @@ export async function missedCallsToReturn(now: Date = new Date()): Promise<Misse
 
   return [...open.entries()]
     .map(([phone, rings]) => ({ phone, rings, last: rings[rings.length - 1]!.startedAt.getTime() }))
-    .sort((a, b) => b.last - a.last)
+    // Past MAX_ITEMS, keep the ones who have waited longest — the queue works oldest first — then list newest ring first.
+    .sort((a, b) => a.rings[0]!.startedAt.getTime() - b.rings[0]!.startedAt.getTime())
     .slice(0, MAX_ITEMS)
+    .sort((a, b) => b.last - a.last)
     .map(({ phone, rings, last }) => {
       const o = latestOrder.get(phone);
       const claim = liveClaim(rings, now);
