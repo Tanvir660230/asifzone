@@ -115,6 +115,10 @@ describe("the work list", () => {
     const open = await listCheckoutLeads("open");
     expect(open.find((l) => l.phone === fromAd)?.trafficSource).toMatchObject({ via: "website", channel: "facebook", paid: true, campaign: "caps_dec" });
     expect(open.find((l) => l.phone === noVisit)?.trafficSource).toBeNull();
+    // The 30-day summary splits leads by that same source: Facebook, and "unknown" for no visit.
+    const summary = await checkoutLeadSummary(30);
+    expect(summary.byChannel?.find((c) => c.channel === "facebook")?.captured).toBeGreaterThanOrEqual(1);
+    expect(summary.byChannel?.find((c) => c.channel === "unknown")?.captured).toBeGreaterThanOrEqual(1);
     await prisma.pageView.deleteMany({ where: { sessionId } });
   });
 

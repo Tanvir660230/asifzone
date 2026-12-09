@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Phone, PhoneOff, ShieldCheck, ShoppingBag, UserX } from "lucide-react";
 import {
   CHECKOUT_LEAD_OUTCOME_LABELS,
+  ORDER_SOURCE_CHANNEL_LABELS,
   CHECKOUT_LEAD_REASONS,
   CHECKOUT_LEAD_REASON_LABELS,
   checkoutLeadWhatsAppText,
@@ -109,32 +110,35 @@ export default function IncompleteOrdersPage() {
           <details className="group mt-3 rounded-xl border border-line-subtle bg-surface">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 text-sm font-medium text-fg">
               Where they came from
-              <span className="hidden text-xs font-normal text-fg-muted group-open:hidden sm:inline">Checkout and each landing page</span>
+              <span className="hidden text-xs font-normal text-fg-muted group-open:hidden sm:inline">Facebook, TikTok… and each page</span>
             </summary>
-            <div className="overflow-x-auto px-3.5 pb-3">
-              <Table className="min-w-[420px] tabular-nums">
-                <TableHead>
-                  <tr>
-                    <TableHeaderCell>Source</TableHeaderCell>
-                    <TableHeaderCell align="right">Left</TableHeaderCell>
-                    <TableHeaderCell align="right">Ordered after all</TableHeaderCell>
-                    <TableHeaderCell align="right">Brought in</TableHeaderCell>
-                  </tr>
-                </TableHead>
-                <tbody>
-                  {summary.data.bySource.map((s) => (
-                    <TableRow key={`${s.source}:${s.landingSlug ?? ""}`}>
-                      <TableCell>{s.source === "LANDING" ? `Landing page · ${s.landingSlug ?? "unnamed"}` : "Checkout"}</TableCell>
-                      <TableCell align="right">{formatCount(s.captured)}</TableCell>
-                      <TableCell align="right">
-                        {formatCount(s.ordered)}
-                        <span className="ml-1 text-xs text-fg-muted">({s.captured ? Math.round((s.ordered / s.captured) * 100) : 0}%)</span>
-                      </TableCell>
-                      <TableCell align="right">{formatPrice(s.orderedValue)}</TableCell>
-                    </TableRow>
-                  ))}
-                </tbody>
-              </Table>
+            <div className="space-y-4 overflow-x-auto px-3.5 pb-3">
+              {summary.data.byChannel && summary.data.byChannel.length > 0 && (
+                <LeadSourceTable
+                  caption="Came from"
+                  rows={summary.data.byChannel.map((c) => ({
+                    key: c.channel,
+                    label:
+                      c.channel === "unknown" ? (
+                        <span className="text-fg-muted">Not known</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-2">
+                          <SourceLogo channel={c.channel} size={20} />
+                          {ORDER_SOURCE_CHANNEL_LABELS[c.channel]}
+                        </span>
+                      ),
+                    ...c,
+                  }))}
+                />
+              )}
+              <LeadSourceTable
+                caption="Left from"
+                rows={summary.data.bySource.map((s) => ({
+                  key: `${s.source}:${s.landingSlug ?? ""}`,
+                  label: s.source === "LANDING" ? `Landing page · ${s.landingSlug ?? "unnamed"}` : "Checkout",
+                  ...s,
+                }))}
+              />
             </div>
           </details>
         )}
@@ -485,5 +489,40 @@ function NotInterestedDialog({ busy, onClose, onSave }: { busy: boolean; onClose
         </label>
       </div>
     </Modal>
+  );
+}
+
+/** One breakdown of the 30-day leads: how many left, how many ordered after all, and what that brought in. */
+function LeadSourceTable({
+  caption,
+  rows,
+}: {
+  caption: string;
+  rows: Array<{ key: string; label: React.ReactNode; captured: number; ordered: number; orderedValue: number }>;
+}) {
+  return (
+    <Table className="min-w-[420px] tabular-nums">
+      <TableHead>
+        <tr>
+          <TableHeaderCell>{caption}</TableHeaderCell>
+          <TableHeaderCell align="right">Left</TableHeaderCell>
+          <TableHeaderCell align="right">Ordered after all</TableHeaderCell>
+          <TableHeaderCell align="right">Brought in</TableHeaderCell>
+        </tr>
+      </TableHead>
+      <tbody>
+        {rows.map((s) => (
+          <TableRow key={s.key}>
+            <TableCell>{s.label}</TableCell>
+            <TableCell align="right">{formatCount(s.captured)}</TableCell>
+            <TableCell align="right">
+              {formatCount(s.ordered)}
+              <span className="ml-1 text-xs text-fg-muted">({s.captured ? Math.round((s.ordered / s.captured) * 100) : 0}%)</span>
+            </TableCell>
+            <TableCell align="right">{formatPrice(s.orderedValue)}</TableCell>
+          </TableRow>
+        ))}
+      </tbody>
+    </Table>
   );
 }

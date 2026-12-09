@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bdPhoneSchema } from "./schemas/common";
-import type { OrderSource } from "./order-source";
+import type { OrderSource, OrderSourceChannel } from "./order-source";
 
 /**
  * Incomplete orders (docs/INCOMPLETE_ORDERS.md). A shopper who typed a valid phone number at checkout or on a landing
@@ -168,6 +168,9 @@ export interface CheckoutLeadSummary {
   reasons: Array<{ reason: CheckoutLeadReason; count: number }>;
   /** Where the leads came from — checkout, or each landing page — and how many of them ordered after all. */
   bySource: Array<{ source: CheckoutLeadSource; landingSlug: string | null; captured: number; ordered: number; orderedValue: number }>;
+  /** The same leads by where the shopper came from (their visit's source, as an order's): Facebook, TikTok, Google…;
+   * "unknown" when no visit is on record. Left out when the lookup failed. */
+  byChannel?: Array<{ channel: OrderSourceChannel | "unknown"; captured: number; ordered: number; orderedValue: number }>;
 }
 
 /** The next moment inside calling hours at or after `at` (store time). Pure, for the server and tests. */
