@@ -28,6 +28,7 @@ import { captureError, registerErrorReporter } from "./lib/observability/error-c
 import { createErrorStoreReporter } from "./lib/observability/error-store-reporter";
 import { validateProviderConfig } from "./providers/registry";
 import { loadIntegrationOverrides, startIntegrationRefresh } from "./modules/settings/integrations.service";
+import { startLineWatch, stopLineWatch } from "./modules/phone-calls/line-watch.runner";
 
 let shuttingDown = false;
 
@@ -102,12 +103,16 @@ async function main() {
   startPeriodReportCron().catch((err) => captureError(err, { msg: "[period-report-cron] failed to start:" }));
   startReviewRequestCron().catch((err) => captureError(err, { msg: "[review-request-cron] failed to start:" }));
   startCourierAutomationCron().catch((err) => captureError(err, { msg: "[courier-automation-cron] failed to start:" }));
+  // The store line, heard from the server: logs rings nobody had the admin open for and rings staff phones by notification.
+  startLineWatch();
 
   // Stop accepting new connections and let in-flight requests finish before tearing down Prisma —
   // without this, a deploy's SIGTERM could cut a request off mid-response instead of draining it.
   async function shutdown(signal: string) {
     if (shuttingDown) return;
     shuttingDown = true;
+    // Off the line first, so the next process registers cleanly.
+    stopLineWatch();
     logger.info(`[server] ${signal} received, shutting down...`);
 
     const closeServer = new Promise<void>((resolve) => server.close(() => resolve()));

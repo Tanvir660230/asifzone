@@ -278,3 +278,39 @@ export interface CustomerTimeline {
   /** More history exists than was returned. */
   more: boolean;
 }
+
+/**
+ * Taking calls (2026-12-09): each admin turns incoming calls on or off for themselves, and each phone or computer can
+ * be rung by a notification when the admin is closed (the server watches the line, modules/phone-calls/line-watcher).
+ */
+export const phoneCallAvailabilitySchema = z.object({ available: z.boolean() });
+export type PhoneCallAvailabilityInput = z.infer<typeof phoneCallAvailabilitySchema>;
+
+/** A browser with the line: still registered, and whether the admin is looking at it (then it rings in the page). */
+export const phoneCallHeartbeatSchema = z.object({ registered: z.boolean(), onScreen: z.boolean() });
+export type PhoneCallHeartbeatInput = z.infer<typeof phoneCallHeartbeatSchema>;
+
+/** A browser declined a ring: the server's own seat on the line lets it go too (its SIP Call-ID, the same on every phone). */
+export const phoneCallRingReleaseSchema = z.object({ callId: z.string().trim().min(1).max(300) });
+export type PhoneCallRingReleaseInput = z.infer<typeof phoneCallRingReleaseSchema>;
+
+/** A device's push subscription for call notifications (PushSubscription.toJSON()). */
+export const callPushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+export type CallPushSubscriptionInput = z.infer<typeof callPushSubscriptionSchema>;
+export const callPushUnsubscribeSchema = z.object({ endpoint: z.string().url().max(1000) });
+
+/** The server's watch on the store line: off (not set up / switched off), connecting, watching, or why it stopped. */
+export type LineWatchState = "off" | "connecting" | "watching" | "failed" | "single-device";
+
+export interface PhoneCallPresenceView {
+  me: { available: boolean };
+  /** The server's watch on the store line (rings phones by notification, logs calls when nobody has the admin open). */
+  line: { state: LineWatchState; detail: string | null };
+  /** The VAPID public key for call notifications; empty when push is not set up yet (the first subscribe sets it up). */
+  pushKey: string;
+  /** Everyone who can take calls: on or off, and whether a browser of theirs has the line right now. */
+  team: Array<{ adminId: string; name: string; available: boolean; online: boolean; devices: number }>;
+}

@@ -2,13 +2,17 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
-import { NO_ANSWER_MIN_RINGING_MS, type CallerCard, type PhoneCallResult, type PhoneLine } from "@clothing-brand/shared";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { NO_ANSWER_MIN_RINGING_MS, type CallerCard, type PhoneCallPresenceView, type PhoneCallResult, type PhoneLine } from "@clothing-brand/shared";
 import type { Invitation, Inviter, Registerer, Session, UserAgent } from "sip.js";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
 import { getPhoneLine } from "@/lib/api/phone-line";
 import * as callsApi from "@/lib/api/phone-calls";
+import { callPresenceKey, getCallPresence, releaseRing, sendCallHeartbeat, setCallAvailability } from "@/lib/api/phone-calls";
+import { refreshCallPush } from "@/lib/admin/call-push";
+import { useCapabilities } from "@/hooks/use-capability";
+import { DialPad } from "./dial-pad";
 import { takeNextConfirmation } from "@/lib/api/admin-orders";
 import { dialableNumber } from "@/lib/admin/softphone-number";
 import { getStoreConfig } from "@/lib/store-config";
@@ -60,6 +64,20 @@ export interface CallOptions {
   orderId?: string;
 }
 
+/** This browser's hold on the line: off (no line, or calls off), connecting, ready to ring, or lost (retrying). */
+export type LineState = "none" | "off" | "connecting" | "ready" | "error";
+
+export interface LineStatus {
+  state: LineState;
+  /** Why it is not ready, in words. */
+  error: string | null;
+  /** This admin takes incoming calls (Phone menu). Off: no ring here, calls out still work. */
+  available: boolean;
+  setAvailable: (available: boolean) => void;
+  /** Connect again now (after an error). */
+  reconnect: () => void;
+}
+
 interface SoftphoneContextValue {
   resolveLine: () => Promise<PhoneLine>;
   call: (number: string, options?: CallOptions) => void;
@@ -67,6 +85,9 @@ interface SoftphoneContextValue {
   /** Subscribe to finished calls; returns the unsubscribe. */
   onCallEnded: (listener: (e: CallEnded) => void) => () => void;
   dialer: { active: boolean; start: () => void; stop: () => void; next: () => void };
+  line: LineStatus;
+  /** The dial pad: type or paste any number and call it. */
+  openDialPad: (number?: string) => void;
 }
 
 const SoftphoneContext = createContext<SoftphoneContextValue | null>(null);
@@ -96,6 +117,12 @@ const ICE_GATHERING_TIMEOUT_MS = 1000;
 /** Store-local hours outside which a call asks first. */
 const CALL_HOURS = { from: 9, until: 21 };
 const DIALER_KEY = "softphone.dialer";
+/** A dropped line tries again after this, doubling up to RECONNECT_MAX_MS. */
+const RECONNECT_MIN_MS = 3_000;
+const RECONNECT_MAX_MS = 60_000;
+/** Back on screen after this long away: the socket may have died quietly (phones suspend it), so connect afresh. */
+const STALE_AFTER_HIDDEN_MS = 20_000;
+const HEARTBEAT_MS = 60_000;
 
 function micErrorMessage(err: unknown): string {
   const name = (err as { name?: string } | null)?.name;
@@ -143,6 +170,21 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const agentRef = useRef<Promise<{ sip: Sip; ua: UserAgent }> | null>(null);
   const stopQualityRef = useRef<(() => void) | null>(null);
   const pendingCallRef = useRef<{ number: string; options: CallOptions } | null>(null);
+  const [lineState, setLineState] = useState<LineState>("none");
+  const [lineError, setLineError] = useState<string | null>(null);
+  const [dialPad, setDialPad] = useState<{ open: boolean; number: string }>({ open: false, number: "" });
+  /** Takes incoming calls (the Phone menu's switch); read inside SIP callbacks, so a ref beside the query. */
+  const availableRef = useRef(true);
+  /** The agent was stopped on purpose (calls off, page leaving): its disconnect is not a dropped line. */
+  const quietRef = useRef(false);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const backoffRef = useRef(RECONNECT_MIN_MS);
+  const connectRef = useRef<() => void>(() => {});
+  const { can, ready } = useCapabilities();
+  const mayCall = ready && can("orders.view");
+  const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: mayCall, staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const available = presence.data?.me.available ?? true;
+  availableRef.current = available;
 
   // The dialer survives a reload (it moves page to page).
   useEffect(() => {
@@ -157,6 +199,20 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       });
     }
     return lineRef.current;
+  }, []);
+
+  /** Off the line on purpose (calls off): unregister, close the socket, and don't reconnect. */
+  const goQuiet = useCallback(() => {
+    quietRef.current = true;
+    if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+    reconnectTimerRef.current = null;
+    const ua = uaRef.current;
+    const registerer = registererRef.current;
+    uaRef.current = null;
+    registererRef.current = null;
+    if (ua) void (registerer ? registerer.unregister().catch(() => {}) : Promise.resolve()).finally(() => ua.stop().catch(() => {}));
+    setLineState((s) => (s === "none" ? s : "off"));
+    setLineError(null);
   }, []);
 
   /** Starts the log row for a call; never blocks or fails the call itself. */
@@ -177,6 +233,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const finish = useCallback((fallback: PhoneCallResult, error?: string) => {
     sessionRef.current = null;
     busyRef.current = false;
+    // Calls off: the line was taken only for this call out; let it go again once the call is over.
+    if (!availableRef.current) setTimeout(() => !busyRef.current && !availableRef.current && goQuiet(), 1500);
+    // The line dropped during the call (reconnecting waits for the call to end): join again now.
+    else if (!registererRef.current) {
+      backoffRef.current = RECONNECT_MIN_MS;
+      connectRef.current();
+    }
     stopQualityRef.current?.();
     stopQualityRef.current = null;
     if (audioRef.current) audioRef.current.srcObject = null;
@@ -200,7 +263,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       });
     }
     setCall((c) => (c ? { ...c, phase: "ended", result: c.result ?? result, error: c.error ?? error } : c));
-  }, [refreshLive]);
+  }, [goQuiet, refreshLive]);
 
   const playRemoteAudio = useCallback((session: Session) => {
     const pc = (session.sessionDescriptionHandler as { peerConnection?: RTCPeerConnection } | undefined)?.peerConnection;
@@ -255,6 +318,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         registererRef.current = null;
         void old.stop().catch(() => {});
       }
+      quietRef.current = false;
+      setLineState("connecting");
 
       const uri = sip.UserAgent.makeURI(`sip:${line.extension}@${line.domain}`);
       if (!uri) throw new Error("The IP Call BD extension is not valid.");
@@ -272,6 +337,11 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
           onInvite: (invitation: Invitation) => {
             if (sessionRef.current || busyRef.current) {
               invitation.reject({ statusCode: 486 }).catch(() => {});
+              return;
+            }
+            // Calls off (registered only to call out): not here; the other phones on the line keep ringing.
+            if (!availableRef.current) {
+              invitation.reject({ statusCode: 480 }).catch(() => {});
               return;
             }
             busyRef.current = true;
@@ -299,12 +369,25 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
               .catch(() => setCall((c) => (c?.number === from ? { ...c, caller: null } : c)));
           },
           onDisconnect: (err?: Error) => {
+            if (uaRef.current !== ua) return;
             registererRef.current = null;
             if (err && sessionRef.current) finish("FAILED", "The connection to IP Call BD dropped.");
+            if (quietRef.current) return;
+            // A dropped line (network change, the phone slept): say so and try again, so calls keep reaching this page.
+            setLineState("error");
+            setLineError("The connection to IP Call BD dropped. Reconnecting…");
+            connectRef.current();
           },
         },
       });
-      await ua.start();
+      try {
+        await ua.start();
+      } catch (err) {
+        void ua.stop().catch(() => {});
+        setLineState("error");
+        setLineError(navigator.onLine ? "Can't reach IP Call BD. Trying again…" : "No internet. Calls will reach this page once it is back.");
+        throw err;
+      }
       const registerer = new sip.Registerer(ua, { expires: 300 });
       const registered = new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("IP Call BD did not answer. Check the extension and password.")), 10_000);
@@ -320,7 +403,12 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
               onReject: (response) => {
                 clearTimeout(timer);
                 const code = response.message.statusCode;
-                reject(new Error(code === 401 || code === 403 ? "IP Call BD refused the extension or password. Check them in Settings › Integrations (or Team for your own line)." : `IP Call BD refused the line (${code}).`));
+                // A refused extension/password is not retried on its own (every try would be one more failed login).
+                reject(
+                  code === 401 || code === 403
+                    ? Object.assign(new Error("IP Call BD refused the extension or password. Check them in Settings › Integrations (or Team for your own line)."), { refused: true })
+                    : new Error(`IP Call BD refused the line (${code}).`),
+                );
               },
             },
           })
@@ -334,10 +422,25 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         // Refused or no answer: close this socket rather than leave it open for the next try to pile onto.
         void ua.stop().catch(() => {});
+        setLineState("error");
+        setLineError(getErrorMessage(err, "Could not connect to IP Call BD."));
         throw err;
       }
       uaRef.current = ua;
       registererRef.current = registerer;
+      backoffRef.current = RECONNECT_MIN_MS;
+      setLineState("ready");
+      setLineError(null);
+      // The registration lapsed without the socket closing (a refresh the server refused or never answered): reconnect.
+      registerer.stateChange.addListener((state) => {
+        if (registererRef.current !== registerer || quietRef.current) return;
+        if (state === sip.RegistererState.Unregistered || state === sip.RegistererState.Terminated) {
+          registererRef.current = null;
+          setLineState("error");
+          setLineError("This page lost its place on the line. Reconnecting…");
+          connectRef.current();
+        }
+      });
       return { sip, ua };
     },
     [beginLog, finish, watch],
@@ -453,6 +556,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         result = "DECLINED";
         if (logRef.current) logRef.current.result = "DECLINED";
         void session.reject();
+        void releaseRing(session.request.callId).catch(() => {});
       }
     } catch {
       /* already ending */
@@ -539,6 +643,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         void callsApi.finishPhoneCall(log.rowId, { result, answered: log.answered, orderId: log.direction === "in" ? log.orderId : undefined }, { keepalive: true }).catch(() => {});
       }
       sessionRef.current = null;
+      quietRef.current = true;
+      if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       registererRef.current?.unregister().catch(() => {});
       uaRef.current?.stop().catch(() => {});
       uaRef.current = null;
@@ -553,16 +659,144 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // With a line, the browser registers a moment after the admin opens — so a customer ringing back reaches it even before
-  // anyone has called out. Quietly: no line, no permission or a refused password just leaves it unregistered.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      resolveLine()
-        .then((line) => (line.configured ? ensureAgent(line) : undefined))
-        .catch(() => {});
-    }, BACKGROUND_REGISTER_MS);
-    return () => clearTimeout(t);
+  /** Joins the line now (with a line set up and calls on). On failure, tries again later with a growing pause. */
+  const connectNow = useCallback(() => {
+    if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+    reconnectTimerRef.current = null;
+    if (!availableRef.current) return;
+    // Never during a call: a new agent stops the old one, and the call with it. finish() reconnects afterwards.
+    if (busyRef.current || sessionRef.current) return;
+    resolveLine()
+      .then((line) => {
+        if (!line.configured) {
+          setLineState("none");
+          return;
+        }
+        return ensureAgent(line).then(() => undefined);
+      })
+      .catch((err: unknown) => {
+        if (!(err as { refused?: boolean } | null)?.refused) connectRef.current();
+      });
   }, [ensureAgent, resolveLine]);
+
+  // A dropped line or a failed try: again after a pause (3 s, doubling to a minute), while calls are on.
+  connectRef.current = () => {
+    if (reconnectTimerRef.current || !availableRef.current || quietRef.current) return;
+    const delay = backoffRef.current;
+    backoffRef.current = Math.min(RECONNECT_MAX_MS, delay * 2);
+    reconnectTimerRef.current = setTimeout(() => {
+      reconnectTimerRef.current = null;
+      connectNow();
+    }, delay);
+  };
+
+  // With a line and calls on, the browser registers a moment after the admin opens — so a customer ringing reaches it
+  // even before anyone has called out. Calls off: it leaves the line (calls out still work: they join for the call).
+  useEffect(() => {
+    if (!mayCall) return;
+    if (!available) {
+      if (!busyRef.current) goQuiet();
+      return;
+    }
+    quietRef.current = false;
+    const t = setTimeout(connectNow, uaRef.current ? 0 : BACKGROUND_REGISTER_MS);
+    return () => clearTimeout(t);
+  }, [available, mayCall, connectNow, goQuiet]);
+
+  // Phones suspend a page in the background and its socket can die without a word. Back on screen after a while, or
+  // back online: connect afresh (unless a call is going), so the next ring reaches this page.
+  useEffect(() => {
+    let hiddenAt = 0;
+    const wake = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (!availableRef.current || busyRef.current || sessionRef.current) return;
+      const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      const sip = sipRef.current;
+      const registered = Boolean(sip && uaRef.current?.isConnected() && registererRef.current?.state === sip.RegistererState.Registered);
+      if (registered && away < STALE_AFTER_HIDDEN_MS) return;
+      if (registered) {
+        // Looked alive, but after this long away it may not be: drop it quietly and join again.
+        registererRef.current = null;
+      }
+      backoffRef.current = RECONNECT_MIN_MS;
+      connectNow();
+    };
+    const online = () => {
+      backoffRef.current = RECONNECT_MIN_MS;
+      if (availableRef.current && !busyRef.current) connectNow();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", online);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", online);
+    };
+  }, [connectNow]);
+
+  // While this page has the line: tell the server every minute (and on every show / hide), so the team sees who takes
+  // calls and phones get a notification only when nobody is looking at the admin.
+  useEffect(() => {
+    if (lineState !== "ready") return;
+    const beat = () => void sendCallHeartbeat({ registered: true, onScreen: document.visibilityState === "visible" }).catch(() => {});
+    beat();
+    const id = setInterval(beat, HEARTBEAT_MS);
+    document.addEventListener("visibilitychange", beat);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", beat);
+      // Off the line: this page can't ring, so the phones get the notification again.
+      void sendCallHeartbeat({ registered: false, onScreen: false }).catch(() => {});
+    };
+  }, [lineState]);
+
+  // A call notification tapped while this admin is open (public/sw.js): show its page — unless a call is going, which a
+  // navigation would end; then the tap only brought the admin forward.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const open = (e: MessageEvent) => {
+      const msg = e.data as { type?: string; path?: unknown } | null;
+      if (msg?.type !== "open-from-notification" || typeof msg.path !== "string" || !msg.path.startsWith("/admin")) return;
+      if (busyRef.current || sessionRef.current) return;
+      router.push(msg.path);
+    };
+    navigator.serviceWorker.addEventListener("message", open);
+    return () => navigator.serviceWorker.removeEventListener("message", open);
+  }, [router]);
+
+  // A phone set up for call notifications re-sends its subscription on each open (browsers rotate them now and then).
+  useEffect(() => {
+    if (mayCall) void refreshCallPush();
+  }, [mayCall]);
+
+  const setAvailable = useCallback(
+    (next: boolean) => {
+      const previous = queryClient.getQueryData<PhoneCallPresenceView>(callPresenceKey);
+      if (previous) queryClient.setQueryData<PhoneCallPresenceView>(callPresenceKey, { ...previous, me: { available: next } });
+      availableRef.current = next;
+      setCallAvailability(next)
+        .then(() => {
+          toast.success(next ? "Calls on — incoming calls ring here." : "Calls off — incoming calls go to the rest of the team.");
+          void queryClient.invalidateQueries({ queryKey: callPresenceKey });
+        })
+        .catch((err) => {
+          if (previous) queryClient.setQueryData(callPresenceKey, previous);
+          toast.error(getErrorMessage(err, "Could not change it. Try again."));
+        });
+    },
+    [queryClient],
+  );
+
+  const reconnect = useCallback(() => {
+    backoffRef.current = RECONNECT_MIN_MS;
+    registererRef.current = null;
+    connectNow();
+  }, [connectNow]);
+
+  const openDialPad = useCallback((number = "") => setDialPad({ open: true, number }), []);
 
   // A normal hang-up fades on its own; an error or a no-answer stays (they carry follow-up actions).
   useEffect(() => {
@@ -591,8 +825,16 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<SoftphoneContextValue>(
-    () => ({ resolveLine, call: startCall, busy: Boolean(call && call.phase !== "ended"), onCallEnded, dialer }),
-    [call, dialer, onCallEnded, resolveLine, startCall],
+    () => ({
+      resolveLine,
+      call: startCall,
+      busy: Boolean(call && call.phase !== "ended"),
+      onCallEnded,
+      dialer,
+      line: { state: lineState, error: lineError, available, setAvailable, reconnect },
+      openDialPad,
+    }),
+    [available, call, dialer, lineError, lineState, onCallEnded, openDialPad, reconnect, resolveLine, setAvailable, startCall],
   );
 
   useIncomingAlert(call);
@@ -601,6 +843,15 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     <SoftphoneContext.Provider value={value}>
       {children}
       <audio ref={audioRef} autoPlay hidden />
+      <DialPad
+        open={dialPad.open}
+        initialNumber={dialPad.number}
+        onClose={() => setDialPad((d) => ({ ...d, open: false }))}
+        onCall={(number, options) => {
+          setDialPad({ open: false, number: "" });
+          startCall(number, options);
+        }}
+      />
       {call && (
         <SoftphoneDock
           call={call}

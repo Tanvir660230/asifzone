@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallbackReport, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallPushSubscriptionInput, PhoneCallHeartbeatInput, PhoneCallPresenceView, CallbackReport, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -83,4 +83,41 @@ export function dismissCallback(phone: string) {
 /** How fast missed calls got called back (owner). `days` 1–90. */
 export function getCallbackReport(days: number) {
   return apiFetch<CallbackReport>(`/api/phone-calls/callback-report?days=${Math.min(90, Math.max(1, Math.round(days)))}`);
+}
+
+/** Taking calls: my on/off, who on the team has the line, and the server's watch on it. */
+export const callPresenceKey = ["phone-call-presence"] as const;
+
+export function getCallPresence() {
+  return apiFetch<PhoneCallPresenceView>("/api/phone-calls/presence");
+}
+
+export function setCallAvailability(available: boolean) {
+  return apiFetch<{ ok: true }>("/api/phone-calls/presence", { method: "PUT", body: { available } });
+}
+
+/** Every minute while this browser has the line (`onScreen`: the admin is looking at it, so calls ring in the page). */
+export function sendCallHeartbeat(input: PhoneCallHeartbeatInput) {
+  return apiFetch<{ ok: true }>("/api/phone-calls/presence/heartbeat", { method: "POST", body: input, keepalive: true });
+}
+
+export function getCallPushKey() {
+  return apiFetch<{ pushKey: string }>("/api/phone-calls/push-key");
+}
+
+export function saveCallPushSubscription(input: CallPushSubscriptionInput) {
+  return apiFetch<{ pushKey: string }>("/api/phone-calls/push-subscriptions", { method: "POST", body: input });
+}
+
+export function removeCallPushSubscription(endpoint: string) {
+  return apiFetch<{ ok: true }>("/api/phone-calls/push-subscriptions/remove", { method: "POST", body: { endpoint } });
+}
+
+export function testCallPush() {
+  return apiFetch<{ devices: number }>("/api/phone-calls/push-subscriptions/test", { method: "POST" });
+}
+
+/** Staff declined this ring: the server's own seat on the line lets it go too (else the caller keeps hearing it ring). */
+export function releaseRing(callId: string) {
+  return apiFetch<{ released: boolean }>("/api/phone-calls/rings/release", { method: "POST", body: { callId } });
 }

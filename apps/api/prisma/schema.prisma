@@ -389,6 +389,8 @@ model AdminUser {
   confirmationAttempts   OrderConfirmationAttempt[] @relation("OrderConfirmationAttemptBy")
   phoneCalls             PhoneCall[]                @relation("PhoneCallBy")
   callbackClaims         PhoneCall[]                @relation("PhoneCallCallbackClaim")
+  phoneCallPresence      PhoneCallPresence?
+  callPushSubscriptions  AdminPushSubscription[]
   countSessions          StockCountSession[]        @relation("StockCountSessionBy")
   countSessionsFinalized StockCountSession[]        @relation("StockCountSessionFinalizedBy")
   handedOverOrders       Order[]                    @relation("OrderHandedOverBy")
@@ -1707,6 +1709,34 @@ model OrderConfirmationAttempt {
   createdAt  DateTime   @default(now())
 
   @@index([orderId, createdAt])
+}
+
+/// Taking calls (2026-12-09): whether this admin takes incoming calls, and when a browser of theirs last had the line.
+/// No row = available, never seen.
+model PhoneCallPresence {
+  adminId    String    @id
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  available  Boolean   @default(true)
+  /// Last heartbeat from one of their browsers with the line registered.
+  seenAt     DateTime?
+  /// Last heartbeat while that browser was on screen (it rings in the page, so no notification is sent).
+  onScreenAt DateTime?
+  updatedAt  DateTime  @updatedAt
+}
+
+/// A phone or computer that gets a notification when a customer rings and the admin is closed (modules/phone-calls).
+model AdminPushSubscription {
+  id         String    @id @default(cuid())
+  adminId    String
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?   @db.VarChar(300)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([adminId])
 }
 
 /// One call made or taken in the admin browser softphone (IP Call BD). Written by the browser at the start and the end of the

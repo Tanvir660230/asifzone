@@ -359,3 +359,9 @@ export function credentialsNewlyMissing(
 export function generatePushKeyPair(): { publicKey: string; privateKey: string } {
   return webPush.generateVapidKeys();
 }
+
+/** The web-push public key browsers subscribe with; empty until both halves of the pair are set (Settings › Integrations
+ * › Web push, or the environment). Admin call notifications read it to subscribe a phone. */
+export function pushPublicKey(): string {
+  return env.webPush.publicKey && env.webPush.privateKey ? env.webPush.publicKey : "";
+}
