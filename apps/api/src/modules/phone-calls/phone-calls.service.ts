@@ -2,10 +2,14 @@ import {
   bestCallingHour,
   dialableNumber,
   isBdMobileLocal,
+  bdLocalDigitsFragment, toAsciiDigits,
   toBdInternationalDigits,
   type CallerLookup,
   type FinishPhoneCallInput,
   type PhoneCallEntry,
+  type PhoneCallLogEntry,
+  type PhoneCallLogPage,
+  type PhoneCallLogQuery,
   type PhoneCallResult,
   type PhoneCallStats,
   type PhoneCallsLive,
@@ -22,7 +26,8 @@ import { getProviders } from "../../providers/registry";
 import { getSettings } from "../settings/settings.service";
 import { getSmsSettings } from "../sms-settings/sms-settings.service";
 import { selfConfirmCode } from "../orders/self-confirm-code";
-import { missedCallsToReturn } from "./call-followups.service";
+import type { Prisma } from "@prisma/client";
+import { SAME_RING_MS, numbersToCallBack } from "./call-followups.service";
 
 /**
  * The browser softphone's call log (components/admin/softphone). The admin's browser opens a row when a call starts and
@@ -196,6 +201,103 @@ export async function listPhoneCalls(orderId: string): Promise<PhoneCallEntry[]>
   }));
 }
 
+/**
+ * The Calls page: every call, newest first, a page at a time. A ring that another browser on the line answered
+ * (ELSEWHERE) is not shown — the answered row is — and one unanswered ring logged by several browsers shows once, as
+ * nobody's call. `admin` narrows to the calls that person made or took.
+ */
+export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Promise<PhoneCallLogPage> {
+  const and: Prisma.PhoneCallWhereInput[] = [{ result: { not: "ELSEWHERE" } }];
+  if (query.direction) and.push({ direction: query.direction });
+  if (query.result) and.push({ result: query.result });
+  if (query.admin) {
+    and.push({ adminId: query.admin === "me" ? meId : query.admin });
+    and.push({ OR: [{ direction: "OUT" }, { result: { in: ["ANSWERED", "DECLINED"] } }] });
+  }
+  if (query.from) and.push({ startedAt: { gte: query.from } });
+  if (query.to) and.push({ startedAt: { lt: query.to } });
+  const q = query.q?.trim();
+  if (q) {
+    const or: Prisma.PhoneCallWhereInput[] = [];
+    const ascii = toAsciiDigits(q);
+    const digits = ascii.replace(/\D/g, "");
+    if (digits.length >= 3 && /^[\d\s+\-()]+$/.test(ascii)) {
+      // A whole number in any form (+880…, 880…) as calls store it; a few digits as typed.
+      or.push({ phone: { contains: bdLocalDigitsFragment(dialableNumber(ascii) ?? digits) } });
+    }
+    if (q.length >= 2) {
+      const orders = await prisma.order.findMany({
+        where: { deletedAt: null, OR: [{ customerName: { contains: q, mode: "insensitive" } }, { orderNumber: { contains: q, mode: "insensitive" } }] },
+        orderBy: { createdAt: "desc" },
+        take: 200,
+        select: { id: true, customerPhone: true, altPhone: true },
+      });
+      const phones = new Set<string>();
+      for (const o of orders) for (const p of [o.customerPhone, o.altPhone]) if (p) phones.add(dialableNumber(p) ?? p);
+      if (orders.length > 0) or.push({ orderId: { in: orders.map((o) => o.id) } }, { phone: { in: [...phones] } });
+    }
+    if (or.length === 0) return { items: [], nextCursor: null };
+    and.push({ OR: or });
+  }
+
+  const rows = await prisma.phoneCall.findMany({
+    where: { AND: and },
+    orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+    take: query.limit + 1,
+    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    include: { admin: { select: { name: true } }, order: { select: { orderNumber: true, customerName: true } } },
+  });
+  const more = rows.length > query.limit;
+  const page = rows.slice(0, query.limit);
+
+  // One ring, several browsers: keep the first row of each unanswered ring.
+  const shown: typeof page = [];
+  for (const r of page) {
+    const dup = r.direction === "IN" && r.result === "MISSED" && shown.some((s) => s.phone === r.phone && s.direction === "IN" && s.result === "MISSED" && Math.abs(s.startedAt.getTime() - r.startedAt.getTime()) <= SAME_RING_MS);
+    if (!dup) shown.push(r);
+  }
+
+  // Calls without an order of their own still name the number's customer (their latest order).
+  const unnamed = [...new Set(shown.filter((r) => !r.order).map((r) => r.phone))];
+  const nameOf = new Map<string, string>();
+  if (unnamed.length > 0) {
+    const variants = unnamed.flatMap(phoneVariants);
+    const orders = await prisma.order.findMany({
+      where: { deletedAt: null, OR: [{ customerPhone: { in: variants } }, { altPhone: { in: variants } }] },
+      orderBy: { createdAt: "desc" },
+      take: unnamed.length * 5,
+      select: { customerName: true, customerPhone: true, altPhone: true },
+    });
+    for (const o of orders) {
+      for (const p of [o.customerPhone, o.altPhone]) {
+        const local = p ? dialableNumber(p) : null;
+        if (local && !nameOf.has(local)) nameOf.set(local, o.customerName);
+      }
+    }
+  }
+
+  return {
+    items: shown.map((r) => {
+      const missed = r.direction === "IN" && r.result === "MISSED";
+      return {
+        id: r.id,
+        direction: r.direction as PhoneCallLogEntry["direction"],
+        phone: r.phone,
+        orderId: r.orderId,
+        orderNumber: r.order?.orderNumber ?? null,
+        customerName: r.order?.customerName ?? nameOf.get(r.phone) ?? null,
+        adminId: missed ? null : r.adminId,
+        adminName: missed ? null : (r.admin?.name ?? null),
+        result: r.result as PhoneCallResult,
+        startedAt: r.startedAt.toISOString(),
+        durationSec: r.durationSec,
+        note: r.note,
+      };
+    }),
+    nextCursor: more ? page[page.length - 1]!.id : null,
+  };
+}
+
 /** Incoming caller ID: the customer behind a number and their latest order. */
 export async function lookupCaller(raw: string): Promise<CallerLookup> {
   const phone = localPhone(raw);
@@ -297,7 +399,7 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
       where: { startedAt: { gte: dayStart } },
       select: { adminId: true, direction: true, result: true, durationSec: true, admin: { select: { name: true } } },
     }),
-    missedCallsToReturn(now),
+    numbersToCallBack(now),
   ]);
   const staff = new Map<string, PhoneCallsLive["byStaff"][number]>();
   const totals = { calls: 0, answered: 0, talkSec: 0 };
@@ -316,6 +418,6 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
     onCall: open.map((c) => ({ adminId: c.adminId, name: c.admin?.name ?? "Someone", phone: c.phone, customerName: c.order?.customerName ?? null, since: (c.answeredAt ?? c.startedAt).toISOString() })),
     today: totals,
     byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
-    missedOpen: missed.length,
+    missedOpen: missed,
   };
 }

@@ -28,6 +28,7 @@ import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { applyCapacity, fillCapacity } from "../../domain/stock/fill-capacity.service";
 import { checkoutLeadCode, parseCheckoutLeadCode } from "./checkout-lead-code";
+import { orderSourcesOrNothing } from "../orders/order-source";
 
 /**
  * Incomplete orders (docs/INCOMPLETE_ORDERS.md). The storefront sends what the shopper has typed once the phone number is
@@ -174,7 +175,7 @@ async function enrichItems(stored: StoredItem[]): Promise<CheckoutLeadItem[]> {
 
 async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
   const phones = [...new Set(rows.map((r) => r.phone))];
-  const [customers, orderCounts] = await Promise.all([
+  const [customers, orderCounts, sources] = await Promise.all([
     // The courier score of the customer behind this phone's earlier orders (read-only context for the call — never identity).
     prisma.order.findMany({
       where: { customerPhone: { in: phones }, customerId: { not: null }, customer: { deliveryScoreCheckedAt: { not: null } } },
@@ -188,6 +189,8 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
       },
     }),
     prisma.order.groupBy({ by: ["customerPhone", "status"], where: { customerPhone: { in: phones }, deletedAt: null }, _count: { _all: true } }),
+    // The shopper's website visit, credited the way an order's source is (Facebook ad, TikTok, Google…).
+    orderSourcesOrNothing(rows.map((r) => ({ id: r.id, sessionId: r.sessionId, heardFrom: null, conversationId: null }))),
   ]);
   const score = new Map(
     customers.map((o) => {
@@ -266,6 +269,7 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
         })(),
         history: history.get(r.phone) ?? { delivered: 0, returned: 0, cancelled: 0, open: 0 },
         resumeUrl: `${storeUrl()}/checkout/resume/${checkoutLeadCode(r.id)}`,
+        ...(sources ? { trafficSource: sources.get(r.id) ?? null } : {}),
       };
     }),
   );
@@ -483,11 +487,30 @@ export async function checkoutLeadSummary(days = 30, now: Date = new Date()): Pr
   const since = new Date(now.getTime() - days * DAY);
   const rows = await prisma.checkoutLead.findMany({
     where: { createdAt: { gte: since } },
-    select: { status: true, outcome: true, reason: true, orderId: true, source: true, landingSlug: true },
+    select: { id: true, sessionId: true, status: true, outcome: true, reason: true, orderId: true, source: true, landingSlug: true },
   });
   const orderIds = rows.map((r) => r.orderId).filter((id): id is string => Boolean(id));
-  const orders = orderIds.length ? await prisma.order.findMany({ where: { id: { in: orderIds } }, select: { id: true, total: true } }) : [];
+  const visited = rows.filter((r) => r.sessionId).map((r) => ({ id: r.id, sessionId: r.sessionId, heardFrom: null, conversationId: null }));
+  const [orders, visitSources] = await Promise.all([
+    orderIds.length ? prisma.order.findMany({ where: { id: { in: orderIds } }, select: { id: true, total: true } }) : Promise.resolve([]),
+    orderSourcesOrNothing(visited),
+  ]);
   const totalOf = new Map(orders.map((o) => [o.id, Number(o.total)]));
+  const ordered = (r: (typeof rows)[number]) => r.outcome === "ORDERED_ONLINE" || r.outcome === "ORDERED_BY_STAFF";
+  type ChannelRow = NonNullable<CheckoutLeadSummary["byChannel"]>[number];
+  const channels = new Map<ChannelRow["channel"], ChannelRow>();
+  if (visitSources) {
+    for (const r of rows) {
+      const channel = visitSources.get(r.id)?.channel ?? "unknown";
+      const c = channels.get(channel) ?? { channel, captured: 0, ordered: 0, orderedValue: 0 };
+      c.captured++;
+      if (ordered(r)) {
+        c.ordered++;
+        c.orderedValue += r.orderId ? totalOf.get(r.orderId) ?? 0 : 0;
+      }
+      channels.set(channel, c);
+    }
+  }
   const sources = new Map<string, CheckoutLeadSummary["bySource"][number]>();
   for (const r of rows) {
     const slug = r.source === "LANDING" ? r.landingSlug : null;
@@ -514,6 +537,7 @@ export async function checkoutLeadSummary(days = 30, now: Date = new Date()): Pr
     open: rows.filter((r) => r.status === "OPEN").length,
     reasons: [...reasons.entries()].map(([reason, n]) => ({ reason, count: n })).sort((a, b) => b.count - a.count),
     bySource: [...sources.values()].sort((a, b) => b.captured - a.captured),
+    ...(visitSources ? { byChannel: [...channels.values()].sort((a, b) => (a.channel === "unknown" ? 1 : b.channel === "unknown" ? -1 : b.captured - a.captured)) } : {}),
   };
 }
 

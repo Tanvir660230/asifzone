@@ -99,6 +99,29 @@ describe("capture", () => {
 });
 
 describe("the work list", () => {
+  it("says where the shopper came from, as an order would: a Facebook ad visit is Facebook, a lead with no visit is not known", async () => {
+    const variantId = await product();
+    const fromAd = phone();
+    const sessionId = `lead-src-${Date.now()}`;
+    await prisma.pageView.create({
+      data: { sessionId, path: "/lp/caps?utm_source=facebook&utm_medium=paid&utm_campaign=caps_dec", utmSource: "facebook", utmMedium: "paid", utmCampaign: "caps_dec" },
+    });
+    await captureCheckoutLead({ phone: fromAd, items: [{ variantId, quantity: 1 }], source: "LANDING", landingSlug: "caps", sessionId });
+    const noVisit = phone();
+    await captureCheckoutLead({ phone: noVisit, items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
+    await age(fromAd, 40);
+    await age(noVisit, 40);
+
+    const open = await listCheckoutLeads("open");
+    expect(open.find((l) => l.phone === fromAd)?.trafficSource).toMatchObject({ via: "website", channel: "facebook", paid: true, campaign: "caps_dec" });
+    expect(open.find((l) => l.phone === noVisit)?.trafficSource).toBeNull();
+    // The 30-day summary splits leads by that same source: Facebook, and "unknown" for no visit.
+    const summary = await checkoutLeadSummary(30);
+    expect(summary.byChannel?.find((c) => c.channel === "facebook")?.captured).toBeGreaterThanOrEqual(1);
+    expect(summary.byChannel?.find((c) => c.channel === "unknown")?.captured).toBeGreaterThanOrEqual(1);
+    await prisma.pageView.deleteMany({ where: { sessionId } });
+  });
+
   it("shows a lead only after 15 quiet minutes, and an order from that phone converts it", async () => {
     const variantId = await product();
     const p = phone();

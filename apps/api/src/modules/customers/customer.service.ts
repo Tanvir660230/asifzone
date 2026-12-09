@@ -9,7 +9,6 @@ import {
   subtract,
   toMajor,
   renderCustomerSmsTemplate,
-  normalizeBdPhone,
   type CustomerRegisterInput,
   type CustomerLoginInput,
   type VerifyOtpInput,

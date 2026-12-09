@@ -13,6 +13,8 @@ import { takeNextConfirmation } from "@/lib/api/admin-orders";
 import { dialableNumber } from "@/lib/admin/softphone-number";
 import { getStoreConfig } from "@/lib/store-config";
 import { SoftphoneDock } from "./softphone-dock";
+import { orderToConfirmAfterCall } from "@/lib/admin/caller-order";
+import { askForCallAlerts, useIncomingAlert } from "./use-incoming-alert";
 import { watchCallQuality, type CallQuality } from "./call-quality";
 
 /**
@@ -86,6 +88,8 @@ type Sip = typeof import("sip.js");
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 const AUDIO_ONLY = { constraints: { audio: true, video: false } };
 const ENDED_LINGER_MS = 3500;
+/** An answered call whose order still waits for confirmation keeps its "what happened?" buttons this long at most. */
+const OUTCOME_LINGER_MS = 120_000;
 /** How long after the admin opens the line registers in the background. */
 const BACKGROUND_REGISTER_MS = 2500;
 const ICE_GATHERING_TIMEOUT_MS = 1000;
@@ -397,6 +401,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
 
   const startCall = useCallback(
     (raw: string, options: CallOptions = {}) => {
+      // A click: the one moment the browser lets us ask for desktop call alerts.
+      askForCallAlerts();
       const number = dialableNumber(raw);
       if (!number) {
         toast.error("This phone number can't be dialled.");
@@ -458,6 +464,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     const session = sessionRef.current;
     const sip = sipRef.current;
     if (!session || !sip || !(session instanceof sip.Invitation)) return;
+    askForCallAlerts();
     session.accept({ sessionDescriptionHandlerOptions: AUDIO_ONLY }).catch((err) => finish("FAILED", micErrorMessage(err)));
   }, [finish]);
 
@@ -560,11 +567,14 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   // A normal hang-up fades on its own; an error or a no-answer stays (they carry follow-up actions).
   useEffect(() => {
     if (call?.phase !== "ended" || call.error || call.result === "NO_ANSWER" || call.result === "BUSY") return;
-    lingerRef.current = setTimeout(() => setCall((c) => (c?.phase === "ended" && !c.error ? null : c)), ENDED_LINGER_MS);
+    // A call that settles an order waiting for confirmation stays a while longer for its buttons (call-outcome-quick),
+    // which close it once answered — here or on the order.
+    const asks = Boolean(call.answeredAt && orderToConfirmAfterCall(call.caller, call.orderId));
+    lingerRef.current = setTimeout(() => setCall((c) => (c?.phase === "ended" && !c.error ? null : c)), asks ? OUTCOME_LINGER_MS : ENDED_LINGER_MS);
     return () => {
       if (lingerRef.current) clearTimeout(lingerRef.current);
     };
-  }, [call?.phase, call?.error, call?.result]);
+  }, [call?.phase, call?.error, call?.result, call?.answeredAt, call?.caller, call?.orderId]);
 
   useEffect(() => {
     if (!call || call.phase === "ended" || call.phase === "late") return;
@@ -584,6 +594,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     () => ({ resolveLine, call: startCall, busy: Boolean(call && call.phase !== "ended"), onCallEnded, dialer }),
     [call, dialer, onCallEnded, resolveLine, startCall],
   );
+
+  useIncomingAlert(call);
 
   return (
     <SoftphoneContext.Provider value={value}>

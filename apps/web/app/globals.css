@@ -36,9 +36,24 @@
    stays at the browser's own 16px instead of the storefront's 17–18px (owner, 2026-11-12: "size efficiency"). It went
    to 15px for a day; the owner found that too small to read (2026-11-19), so 16px is the floor. The storefront is
    untouched: the rule only matches a document that holds the admin surface. */
+/* The phone call's slim bar (softphone-dock.tsx) floats above drawers on a phone and tablet: drawers leave room under
+   their content so their last button never hides under it (the bar sits above the tab bar's height). */
+html:has([data-call-bar]) {
+  --call-bar-h: calc(49px + env(safe-area-inset-bottom, 0px) + 4.5rem);
+}
 @media (min-width: 1024px) {
   html:has([data-surface="admin"]) {
     font-size: 16px;
+  }
+  /* A call open in the admin's call column (softphone-dock.tsx): drawers stop at its edge instead of covering it.
+     Matches the panel's width there (w-[22rem], xl:w-[24rem]). */
+  html:has(#call-rail-slot:not(:empty)) {
+    --call-rail-w: 22rem;
+  }
+}
+@media (min-width: 1280px) {
+  html:has(#call-rail-slot:not(:empty)) {
+    --call-rail-w: 24rem;
   }
 }
 

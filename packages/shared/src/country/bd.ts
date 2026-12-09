@@ -200,6 +200,12 @@ export function phoneFromInternationalDigits(digits: string): string {
   return digits.startsWith("880") ? normalizeBdPhone(digits) : `+${digits}`;
 }
 
+/** Part of a number typed with the country code ("+880 171" → digits "880171") → the local form it is stored in
+ * ("0171"), so a partial search matches. Other digits stay as typed. */
+export function bdLocalDigitsFragment(digits: string): string {
+  return digits.startsWith("880") ? `0${digits.slice(3)}` : digits;
+}
+
 /** The loose "01 + 9 digits" shape Meta CAPI accepted before Phase 12 (kept as is: stricter PHONE_REGEX would drop
  * numbers Meta matched before). */
 export function isBdMobileLocal(local: string): boolean {

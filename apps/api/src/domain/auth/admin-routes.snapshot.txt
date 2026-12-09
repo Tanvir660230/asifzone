@@ -27,6 +27,7 @@ DELETE /api/orders/:id → orders.delete
 DELETE /api/orders/:id/permanent → orders.delete
 DELETE /api/parcel-scans/batches/:id/scans/:eventId → parcels.scan
 DELETE /api/payment-methods/:id → content.manage
+DELETE /api/phone-calls/missed/:phone/claim → orders.read
 DELETE /api/product-families/:id → catalog.manage
 DELETE /api/products/:id → catalog.manage
 DELETE /api/products/:id/images/:imageId → catalog.manage
@@ -238,7 +239,9 @@ GET /api/payment-admin/sessions → payments.read
 GET /api/payment-admin/transactions → payments.read
 GET /api/payment-methods/ → content.manage
 GET /api/phone-calls/ → orders.read
+GET /api/phone-calls/callback-report → audit.read
 GET /api/phone-calls/live → orders.read
+GET /api/phone-calls/log → orders.read
 GET /api/phone-calls/lookup → orders.read
 GET /api/phone-calls/missed → orders.read
 GET /api/phone-calls/stats → audit.read
@@ -643,6 +646,8 @@ POST /api/payment-methods/reorder → content.manage
 POST /api/payment-methods/upload-logo → content.manage
 POST /api/phone-calls/ → orders.read
 POST /api/phone-calls/:id/answered → orders.read
+POST /api/phone-calls/missed/:phone/claim → orders.read
+POST /api/phone-calls/missed/:phone/dismiss → orders.read
 POST /api/product-families/ → catalog.manage
 POST /api/products/ → catalog.manage
 POST /api/products/:id/duplicate → catalog.manage

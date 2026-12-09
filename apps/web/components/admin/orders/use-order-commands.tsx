@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { COURIER_TRUST_LEVEL_LABEL, PRE_SHIPMENT_STATUSES, courierTrust, type DeliveryScore, type Order, type OrderStatus } from "@clothing-brand/shared";
+import { getOrderRisk } from "@/lib/api/admin-analytics";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
@@ -351,7 +352,9 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
   /** `codToCollect` is the ledger's figure when the caller has it (detail view); a list row doesn't, so it isn't guessed. */
   async function bookCourier(order: OrderRef & Pick<Order, "customerName" | "customerPhone"> & { deliveryScore?: DeliveryScore | null }, codToCollect?: number) {
     // A Risky courier record (2026-12-08) asks once more, with its reasons — a signal for the person, never a block.
-    const trust = order.deliveryScore ? courierTrust({ score: order.deliveryScore }) : null;
+    // The same verdict as the row's badge: Steadfast's record and this store's own history with the customer.
+    const history = await getOrderRisk([order.id]).then((r) => r.orders[order.id]?.history ?? null).catch(() => null);
+    const trust = order.deliveryScore || history ? courierTrust({ score: order.deliveryScore ?? null, history }) : null;
     const risky = trust?.level === "RISKY";
     const cod =
       codToCollect === undefined

@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallbackReport, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -43,6 +43,44 @@ export function setAdminPhoneLine(adminId: string, input: AdminPhoneLineInput) {
   return apiFetch<{ sipExtension: string | null; hasSipPassword: boolean }>(`/api/auth/admins/${adminId}/phone-line`, { method: "PATCH", body: input });
 }
 
+export const callsLiveKey = ["phone-calls-live"] as const;
+
 export function getCallsLive() {
   return apiFetch<PhoneCallsLive>("/api/phone-calls/live");
+}
+
+export interface CallLogFilters {
+  direction?: "IN" | "OUT";
+  result?: PhoneCallResult;
+  /** An admin id, or "me". */
+  admin?: string;
+  from?: string;
+  q?: string;
+}
+
+/** The Calls page: every call, newest first, a page at a time. */
+export function getCallLog(filters: CallLogFilters, cursor?: string, limit = 50) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
+  if (cursor) params.set("cursor", cursor);
+  return apiFetch<PhoneCallLogPage>(`/api/phone-calls/log?${params.toString()}`);
+}
+
+/** "I'm calling them back": holds a missed number for a while so nobody else calls the same customer. */
+export function claimCallback(phone: string) {
+  return apiFetch<{ ok: true }>(`/api/phone-calls/missed/${encodeURIComponent(phone)}/claim`, { method: "POST" });
+}
+
+export function releaseCallback(phone: string) {
+  return apiFetch<{ ok: true }>(`/api/phone-calls/missed/${encodeURIComponent(phone)}/claim`, { method: "DELETE" });
+}
+
+/** Off the call-back list without a call; a later ring puts it back. */
+export function dismissCallback(phone: string) {
+  return apiFetch<{ ok: true }>(`/api/phone-calls/missed/${encodeURIComponent(phone)}/dismiss`, { method: "POST" });
+}
+
+/** How fast missed calls got called back (owner). `days` 1–90. */
+export function getCallbackReport(days: number) {
+  return apiFetch<CallbackReport>(`/api/phone-calls/callback-report?days=${Math.min(90, Math.max(1, Math.round(days)))}`);
 }

@@ -7,10 +7,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Phone, PhoneOff, ShieldCheck, ShoppingBag, UserX } from "lucide-react";
 import {
   CHECKOUT_LEAD_OUTCOME_LABELS,
+  ORDER_SOURCE_CHANNEL_LABELS,
   CHECKOUT_LEAD_REASONS,
   CHECKOUT_LEAD_REASON_LABELS,
   checkoutLeadWhatsAppText,
   leadDeliveryRisk,
+  orderSourceLabel,
   toBdInternationalDigits,
   type CheckoutLeadDto,
   type CheckoutLeadReason,
@@ -35,6 +37,7 @@ import { formatCount, formatPrice, formatStoreDateTime, timeAgo } from "@/lib/fo
 import { resolveImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { SourceLogo, prettyTag } from "@/components/admin/orders/order-source";
 
 const leadKeys = {
   list: (view: "open" | "closed") => ["checkout-leads", view] as const,
@@ -107,32 +110,35 @@ export default function IncompleteOrdersPage() {
           <details className="group mt-3 rounded-xl border border-line-subtle bg-surface">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 text-sm font-medium text-fg">
               Where they came from
-              <span className="text-xs font-normal text-fg-muted group-open:hidden">Checkout and each landing page</span>
+              <span className="hidden text-xs font-normal text-fg-muted group-open:hidden sm:inline">Facebook, TikTok… and each page</span>
             </summary>
-            <div className="overflow-x-auto px-3.5 pb-3">
-              <Table className="min-w-[420px] tabular-nums">
-                <TableHead>
-                  <tr>
-                    <TableHeaderCell>Source</TableHeaderCell>
-                    <TableHeaderCell align="right">Left</TableHeaderCell>
-                    <TableHeaderCell align="right">Ordered after all</TableHeaderCell>
-                    <TableHeaderCell align="right">Brought in</TableHeaderCell>
-                  </tr>
-                </TableHead>
-                <tbody>
-                  {summary.data.bySource.map((s) => (
-                    <TableRow key={`${s.source}:${s.landingSlug ?? ""}`}>
-                      <TableCell>{s.source === "LANDING" ? `Landing page · ${s.landingSlug ?? "unnamed"}` : "Checkout"}</TableCell>
-                      <TableCell align="right">{formatCount(s.captured)}</TableCell>
-                      <TableCell align="right">
-                        {formatCount(s.ordered)}
-                        <span className="ml-1 text-xs text-fg-muted">({s.captured ? Math.round((s.ordered / s.captured) * 100) : 0}%)</span>
-                      </TableCell>
-                      <TableCell align="right">{formatPrice(s.orderedValue)}</TableCell>
-                    </TableRow>
-                  ))}
-                </tbody>
-              </Table>
+            <div className="space-y-4 overflow-x-auto px-3.5 pb-3">
+              {summary.data.byChannel && summary.data.byChannel.length > 0 && (
+                <LeadSourceTable
+                  caption="Came from"
+                  rows={summary.data.byChannel.map((c) => ({
+                    key: c.channel,
+                    label:
+                      c.channel === "unknown" ? (
+                        <span className="text-fg-muted">Not known</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-2">
+                          <SourceLogo channel={c.channel} size={20} />
+                          {ORDER_SOURCE_CHANNEL_LABELS[c.channel]}
+                        </span>
+                      ),
+                    ...c,
+                  }))}
+                />
+              )}
+              <LeadSourceTable
+                caption="Left from"
+                rows={summary.data.bySource.map((s) => ({
+                  key: `${s.source}:${s.landingSlug ?? ""}`,
+                  label: s.source === "LANDING" ? `Landing page · ${s.landingSlug ?? "unnamed"}` : "Checkout",
+                  ...s,
+                }))}
+              />
             </div>
           </details>
         )}
@@ -230,19 +236,38 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
     <li>
       <Card className="p-4 sm:p-5" data-testid="lead-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+          {lead.trafficSource !== undefined && (
+            <span className="mt-0.5" title={lead.trafficSource ? `Came from ${orderSourceLabel(lead.trafficSource)}` : "Source not known"}>
+              <SourceLogo channel={lead.trafficSource?.channel ?? "other"} size={36} />
+            </span>
+          )}
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg">
               {lead.name || "No name given"}
               {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Reached the address</span>}
             </p>
             <p className="mt-0.5 text-sm tabular-nums text-fg-muted">
-              {lead.phone} · {lead.source === "LANDING" ? `Landing page${lead.landingSlug ? ` (${lead.landingSlug})` : ""}` : "Checkout"} · left {timeAgo(lead.lastActivityAt)}
+              {lead.phone} · left {timeAgo(lead.lastActivityAt)}
+            </p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
+              {lead.trafficSource !== undefined && (
+                <span className="font-medium text-fg">{lead.trafficSource ? orderSourceLabel(lead.trafficSource) : "Source not known"}</span>
+              )}
+              {lead.trafficSource !== undefined && <span aria-hidden="true">·</span>}
+              <span>{lead.source === "LANDING" ? `Landing page${lead.landingSlug ? ` (${lead.landingSlug})` : ""}` : "Checkout"}</span>
+              {lead.trafficSource?.campaign && (
+                <span className="truncate" title={lead.trafficSource.campaign}>
+                  · {prettyTag(lead.trafficSource.campaign)}
+                </span>
+              )}
             </p>
             {address && <p className="mt-0.5 text-sm text-fg-muted">{address}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <DeliveryCheck lead={lead} canCheck={canAct} />
               <OrderHistory lead={lead} />
             </div>
+          </div>
           </div>
           <div className="text-right">
             <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(lead.value)}</p>
@@ -464,5 +489,40 @@ function NotInterestedDialog({ busy, onClose, onSave }: { busy: boolean; onClose
         </label>
       </div>
     </Modal>
+  );
+}
+
+/** One breakdown of the 30-day leads: how many left, how many ordered after all, and what that brought in. */
+function LeadSourceTable({
+  caption,
+  rows,
+}: {
+  caption: string;
+  rows: Array<{ key: string; label: React.ReactNode; captured: number; ordered: number; orderedValue: number }>;
+}) {
+  return (
+    <Table className="min-w-[420px] tabular-nums">
+      <TableHead>
+        <tr>
+          <TableHeaderCell>{caption}</TableHeaderCell>
+          <TableHeaderCell align="right">Left</TableHeaderCell>
+          <TableHeaderCell align="right">Ordered after all</TableHeaderCell>
+          <TableHeaderCell align="right">Brought in</TableHeaderCell>
+        </tr>
+      </TableHead>
+      <tbody>
+        {rows.map((s) => (
+          <TableRow key={s.key}>
+            <TableCell>{s.label}</TableCell>
+            <TableCell align="right">{formatCount(s.captured)}</TableCell>
+            <TableCell align="right">
+              {formatCount(s.ordered)}
+              <span className="ml-1 text-xs text-fg-muted">({s.captured ? Math.round((s.ordered / s.captured) * 100) : 0}%)</span>
+            </TableCell>
+            <TableCell align="right">{formatPrice(s.orderedValue)}</TableCell>
+          </TableRow>
+        ))}
+      </tbody>
+    </Table>
   );
 }

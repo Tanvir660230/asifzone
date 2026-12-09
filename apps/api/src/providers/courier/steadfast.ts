@@ -361,7 +361,8 @@ export function parseSteadfastScore(data: RawSteadfastFraudScore): SteadfastFrau
   const volumeRange = data.volume_range === null || data.volume_range === undefined ? null : String(data.volume_range);
   const delivered = finiteOrNull(data.delivered_count);
   const cancelled = finiteOrNull(data.cancelled_count);
-  const exact = delivered !== null && cancelled !== null;
+  // Exact counts only when they say something: 0 and 0 beside a volume range is a missing count, not a new buyer.
+  const exact = delivered !== null && cancelled !== null && delivered + cancelled > 0;
   const totalParcels = exact ? delivered + cancelled : parseVolumeLowerBound(volumeRange);
   const hasHistory = totalParcels > 0 && typeof data.delivery_ratio === "number";
 

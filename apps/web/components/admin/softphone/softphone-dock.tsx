@@ -1,15 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useUrlState } from "@/hooks/use-url-state";
+import { urlParam } from "@/lib/url-state";
+import { callerOrderToOpen, orderToConfirmAfterCall } from "@/lib/admin/caller-order";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Grid3x3, MessageCircle, Mic, MicOff, Moon, Phone, PhoneIncoming, PhoneOff, WifiOff, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, Grid3x3, MessageCircle, Mic, MicOff, Moon, Phone, PhoneIncoming, PhoneOff, WifiOff, X } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS, toBdInternationalDigits } from "@clothing-brand/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { CallState } from "./softphone-provider";
 import { CallScript } from "./call-script";
 import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
+import { CallOutcomeQuick } from "./call-outcome-quick";
+
+/** The shell's column for the call on a laptop or desktop (app/admin/(shell)/layout.tsx): the call sits beside the page,
+ * which narrows to make room, instead of floating over it. globals.css moves drawers left of it while it is open. */
+export const CALL_RAIL_SLOT_ID = "call-rail-slot";
+
+/** The orders list keeps its open drawer in `?open=` (use-orders-list-state.ts). */
+const ORDER_DRAWER_URL = { open: urlParam.string() };
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 
@@ -65,30 +78,131 @@ interface SoftphoneDockProps {
   onClose: () => void;
 }
 
-/** The call in progress, pinned in the bottom corner (above the phone tab bar), so staff keep working the order while
- * they talk. */
+/**
+ * The call in progress, never over the work. On a laptop or desktop it is a column of its own beside the page (the
+ * shell's call slot): the page and any drawer — the order being confirmed — narrow to make room. On a phone or tablet
+ * it floats above the tab bar, and once the customer picks up it shrinks to one slim bar (name, timer, mute, hang up)
+ * so the order underneath stays usable; a tap opens it again.
+ */
 export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, onCallAnyway, onClose }: SoftphoneDockProps) {
   const [keypad, setKeypad] = useState(false);
   const [frozen, setFrozen] = useState("");
+  const [expanded, setExpanded] = useState(true);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const desktop = useMediaQuery("(min-width: 1024px)");
   const elapsed = useElapsed(call.phase === "active" ? call.answeredAt : undefined);
   useEffect(() => {
     if (elapsed) setFrozen(elapsed);
   }, [elapsed]);
   useEffect(() => {
     if (call.phase === "connecting") setFrozen("");
+    // Picked up: the slim bar on a phone. Ringing in, too late, or over: the whole card, it needs a decision.
+    if (call.phase === "active") setExpanded(false);
+    else if (call.phase === "incoming" || call.phase === "late" || call.phase === "ended") setExpanded(true);
   }, [call.phase]);
+  useEffect(() => setSlot(document.getElementById(CALL_RAIL_SLOT_ID)), []);
+
+  // A customer ringing in and picked up while staff work the orders list: their order opens in the drawer beside the
+  // call, once per call. Elsewhere nothing moves under the person (the card links the order), and an order already
+  // open in the drawer stays.
+  const pathname = usePathname();
+  const [url, setUrl] = useUrlState(ORDER_DRAWER_URL, { history: "push" });
+  const openedFor = useRef<number | null>(null);
+  // Closing after a saved outcome belongs to that ended call only: a new call (ringing in, or the dialer's next) cancels it.
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }, [call.phase, call.callId]);
+  useEffect(() => () => void (closeTimer.current && clearTimeout(closeTimer.current)), []);
+  const closeSoon = useCallback(
+    (delayMs: number) => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      closeTimer.current = setTimeout(onClose, delayMs);
+    },
+    [onClose],
+  );
+  useEffect(() => {
+    if (call.direction !== "in" || call.phase !== "active" || !call.answeredAt || openedFor.current === call.answeredAt) return;
+    const orderId = callerOrderToOpen(call.caller);
+    if (!orderId || pathname !== "/admin/orders") return;
+    openedFor.current = call.answeredAt;
+    if (!url.open) setUrl({ open: orderId });
+  }, [call.direction, call.phase, call.answeredAt, call.caller, pathname, url.open, setUrl]);
+
+  // Keyboard: Alt+A answers, Alt+H hangs up or declines, Alt+M mutes — from anywhere in the admin, even mid-typing.
+  // e.code, not e.key: Alt changes the typed character on a Mac.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      const ringingIn = call.phase === "incoming";
+      const onLine = call.phase === "connecting" || call.phase === "ringing" || call.phase === "active";
+      if (e.code === "KeyA" && ringingIn) onAnswer();
+      else if (e.code === "KeyH" && (ringingIn || onLine)) onHangUp();
+      else if (e.code === "KeyM" && call.phase === "active") onToggleMute();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [call.phase, onAnswer, onHangUp, onToggleMute]);
 
   if (typeof document === "undefined") return null;
+  const rail = desktop && slot !== null;
   const live = call.phase !== "ended" && call.phase !== "late";
   const unreached = call.phase === "ended" && (call.result === "NO_ANSWER" || call.result === "BUSY");
   const failed = call.phase === "ended" && Boolean(call.error) && !unreached;
   const title = call.name ?? call.number;
+  // Got through and the order still waits for its confirmation: say what happened right here.
+  const toConfirm = call.phase === "ended" && call.answeredAt ? orderToConfirmAfterCall(call.caller, call.orderId) : null;
+
+  if (!rail && !expanded && live) {
+    return createPortal(
+      <section
+        role="region"
+        aria-label="Phone call"
+        className="ui-floating fixed inset-x-3 bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.5rem)] z-call flex items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5 animate-pop-in sm:left-auto sm:right-4 sm:w-[24rem] lg:bottom-4"
+        data-testid="call-bar"
+        data-call-bar=""
+      >
+        <button type="button" onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-1 pl-1 text-left" aria-label={`Open the call with ${title}`}>
+          <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+            <span className="absolute inset-0 rounded-full bg-success-500 motion-safe:animate-ping opacity-60" />
+            <span className="relative h-2.5 w-2.5 rounded-full bg-success-600" />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</span>
+          <span className="shrink-0 text-sm tabular-nums text-fg-muted">{call.phase === "active" ? elapsed : statusText(call, elapsed)}</span>
+        </button>
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-10 w-10 shrink-0 rounded-full aria-pressed:border-ink-900 aria-pressed:bg-ink-900 aria-pressed:text-surface"
+          onClick={onToggleMute}
+          disabled={call.phase !== "active"}
+          aria-pressed={call.muted}
+          aria-label={call.muted ? "Unmute" : "Mute"}
+        >
+          {call.muted ? <MicOff size={16} /> : <Mic size={16} />}
+        </Button>
+        <Button variant="destructive" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={onHangUp} aria-label={call.phase === "active" ? "Hang up" : "Cancel"}>
+          <PhoneOff size={16} />
+        </Button>
+      </section>,
+      document.body,
+    );
+  }
 
   return createPortal(
     <section
       role="region"
       aria-label="Phone call"
-      className="ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 lg:bottom-4 z-overlay flex max-h-[calc(100dvh-49px-env(safe-area-inset-bottom,0px)-1.5rem)] w-[min(20rem,calc(100vw-2rem))] flex-col p-4 animate-pop-in lg:max-h-[calc(100dvh-2rem)] lg:w-[26rem]"
+      data-testid="call-panel"
+      className={cn(
+        "flex flex-col",
+        rail
+          ? "h-full w-[22rem] border-l border-line-subtle bg-surface overflow-hidden p-5 animate-slide-in-right xl:w-[24rem]"
+          : "ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 z-call max-h-[calc(100dvh-49px-env(safe-area-inset-bottom,0px)-1.5rem)] w-[min(22rem,calc(100vw-2rem))] p-4 animate-pop-in lg:bottom-4 lg:max-h-[calc(100dvh-2rem)]",
+      )}
     >
       <div className="flex items-center gap-3">
         {/* The person, as the order page shows them (initials), with the call's state as a small badge. While it rings,
@@ -117,6 +231,11 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           </p>
         </div>
         {call.phase === "active" && <span className="shrink-0 text-lg font-semibold tabular-nums tracking-tight text-fg">{elapsed}</span>}
+        {live && call.phase !== "incoming" && !rail && (
+          <button type="button" onClick={() => setExpanded(false)} aria-label="Make the call smaller" className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+            <ChevronDown size={18} />
+          </button>
+        )}
         {!live && (
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
             <X size={16} />
@@ -187,16 +306,20 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         </div>
       )}
 
+      {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} since={call.answeredAt!} onSaved={closeSoon} />}
       {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
 
       {call.phase === "incoming" && (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button variant="destructive" className="h-11 rounded-full" onClick={onHangUp}>
+          <Button variant="destructive" className="h-11 rounded-full" onClick={onHangUp} aria-keyshortcuts="Alt+H" title="Decline (Alt+H)">
             <PhoneOff size={16} aria-hidden="true" /> Decline
           </Button>
-          <Button className="h-11 rounded-full bg-success-600 hover:bg-success-700" onClick={onAnswer}>
+          <Button className="h-11 rounded-full bg-success-600 hover:bg-success-700" onClick={onAnswer} aria-keyshortcuts="Alt+A" title="Answer (Alt+A)">
             <Phone size={16} aria-hidden="true" /> Answer
           </Button>
+          <p className="col-span-2 hidden text-center text-xs text-fg-subtle lg:block">
+            <kbd className="font-sans">Alt+A</kbd> answer · <kbd className="font-sans">Alt+H</kbd> decline
+          </p>
         </div>
       )}
 
@@ -220,7 +343,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
               disabled={call.phase !== "active"}
               aria-pressed={call.muted}
               aria-label={call.muted ? "Unmute" : "Mute"}
-              title={call.muted ? "Unmute" : "Mute"}
+              aria-keyshortcuts="Alt+M"
+              title={`${call.muted ? "Unmute" : "Mute"} (Alt+M)`}
             >
               {call.muted ? <MicOff size={17} /> : <Mic size={17} />}
             </Button>
@@ -236,13 +360,13 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             >
               <Grid3x3 size={17} />
             </Button>
-            <Button variant="destructive" className="ml-auto h-11 flex-1 rounded-full" onClick={onHangUp}>
+            <Button variant="destructive" className="ml-auto h-11 flex-1 rounded-full" onClick={onHangUp} aria-keyshortcuts="Alt+H" title="Alt+H">
               <PhoneOff size={16} aria-hidden="true" /> {call.phase === "active" ? "Hang up" : "Cancel"}
             </Button>
           </div>
         </>
       )}
     </section>,
-    document.body,
+    rail ? slot! : document.body,
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getCallsLive } from "@/lib/api/phone-calls";
+import { callsLiveKey, getCallsLive } from "@/lib/api/phone-calls";
 import { cn } from "@/lib/utils";
 
 const POLL_MS = 15_000;
@@ -19,7 +19,7 @@ function talk(sec: number) {
 
 /** Call now's live line: today's calls (store day) and who is on a call right now. Hidden until the first browser call. */
 export function CallsLiveStrip() {
-  const { data } = useQuery({ queryKey: ["phone-calls-live"], queryFn: getCallsLive, refetchInterval: POLL_MS, staleTime: POLL_MS });
+  const { data } = useQuery({ queryKey: callsLiveKey, queryFn: getCallsLive, refetchInterval: POLL_MS, staleTime: POLL_MS });
   const [now, setNow] = useState(() => Date.now());
   const anyone = (data?.onCall.length ?? 0) > 0;
   useEffect(() => {
@@ -31,21 +31,21 @@ export function CallsLiveStrip() {
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" data-testid="calls-live">
-      <dl className="flex items-baseline gap-4">
-        <div className="flex items-baseline gap-1.5">
+      <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <div className="flex items-baseline gap-1.5 whitespace-nowrap">
           <dt className="text-fg-muted">Today</dt>
           <dd className="font-semibold tabular-nums text-fg">{data.today.calls} calls</dd>
         </div>
-        <div className="flex items-baseline gap-1.5">
+        <div className="flex items-baseline gap-1.5 whitespace-nowrap">
           <dt className="text-fg-muted">Picked up</dt>
           <dd className="font-semibold tabular-nums text-fg">{pct(data.today.answered, data.today.calls)}</dd>
         </div>
-        <div className="hidden items-baseline gap-1.5 sm:flex">
+        <div className="hidden items-baseline gap-1.5 whitespace-nowrap sm:flex">
           <dt className="text-fg-muted">Talk</dt>
           <dd className="font-semibold tabular-nums text-fg">{talk(data.today.talkSec)}</dd>
         </div>
         {data.missedOpen > 0 && (
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-baseline gap-1.5 whitespace-nowrap">
             <dt className="text-fg-muted">To call back</dt>
             <dd className="font-semibold tabular-nums text-warning-700">{data.missedOpen}</dd>
           </div>

@@ -1,0 +1,170 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { History, PhoneOff } from "lucide-react";
+import { PHONE_CALL_RESULTS, PHONE_CALL_RESULT_LABELS, type PhoneCallResult } from "@clothing-brand/shared";
+import { ListPage } from "@/components/admin/patterns/list-page";
+import { Drawer } from "@/components/ui/drawer";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SearchInput } from "@/components/ui/search-input";
+import { Select } from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/tabs";
+import { useCapabilities } from "@/hooks/use-capability";
+import { useCurrentAdmin } from "@/hooks/use-current-admin";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { callsLiveKey, getCallsLive, type CallLogFilters } from "@/lib/api/phone-calls";
+import { CallsLiveStrip } from "@/components/admin/softphone/calls-live-strip";
+import { callbackReportKey, waitText } from "@/components/admin/analytics/callback-report-card";
+import { getCallbackReport } from "@/lib/api/phone-calls";
+import { CallbackList } from "./callback-list";
+import { CallLogList } from "./call-log-list";
+import { CustomerPane } from "./customer-pane";
+import { storeDayStartIso, type SelectedNumber } from "./call-format";
+
+type Tab = "callback" | "today" | "all" | "mine";
+const TABS: readonly Tab[] = ["callback", "today", "all", "mine"];
+/** Results worth filtering by (RINGING is a call in progress, ELSEWHERE never shows). */
+const RESULTS = PHONE_CALL_RESULTS.filter((r) => r !== "RINGING" && r !== "ELSEWHERE");
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return v;
+}
+
+/**
+ * The Calls page (2026-12-09 plan): the call-back queue and every browser call in one place, with a number's whole
+ * history beside the list (in a drawer on a phone). The tab lives in the URL (`?tab=`) so the sidebar badge can open
+ * the queue and a list can be shared.
+ */
+export function CallsCenter() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { can, ready } = useCapabilities();
+  const me = useCurrentAdmin().data?.admin.id;
+  const desktop = useMediaQuery("(min-width: 1024px)");
+
+  const tab: Tab = TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : "callback";
+  const [search, setSearch] = useState("");
+  const [direction, setDirection] = useState<"" | "IN" | "OUT">("");
+  const [result, setResult] = useState<"" | PhoneCallResult>("");
+  const [selected, setSelected] = useState<SelectedNumber | null>(null);
+  const q = useDebounced(search.trim(), 300);
+  const live = useQuery({ queryKey: callsLiveKey, queryFn: getCallsLive, enabled: ready && can("orders.view"), refetchInterval: 15_000 });
+  // The owner sees how fast call backs happen (the full report is in Analytics › Operations).
+  const report = useQuery({ queryKey: callbackReportKey(7), queryFn: () => getCallbackReport(7), enabled: ready && can("audit.view") && tab === "callback", staleTime: 60_000 });
+
+  const setTab = (next: Tab) => {
+    const sp = new URLSearchParams(params.toString());
+    if (next === "callback") sp.delete("tab");
+    else sp.set("tab", next);
+    const qs = sp.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
+  const filters = useMemo<CallLogFilters>(
+    () => ({
+      direction: direction || undefined,
+      result: result || undefined,
+      q: q || undefined,
+      admin: tab === "mine" ? "me" : undefined,
+      // The store's day, fixed for the session's tab: the list polls, it doesn't need a moving start.
+      from: tab === "today" ? storeDayStartIso() : undefined,
+    }),
+    [direction, result, q, tab],
+  );
+
+  if (ready && !can("orders.view")) {
+    return (
+      <ListPage title="Calls">
+        <EmptyState icon={PhoneOff} title="Calls aren't on your account" description="Ask an owner to give you access to orders." />
+      </ListPage>
+    );
+  }
+
+  const waiting = live.data?.missedOpen ?? 0;
+  const tabOptions = [
+    { value: "callback" as const, label: waiting > 0 ? <>Call back <span className="tabular-nums text-warning-700">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
+    { value: "today" as const, label: "Today", testId: "calls-tab-today" },
+    { value: "all" as const, label: "All calls", testId: "calls-tab-all" },
+    { value: "mine" as const, label: "My calls", testId: "calls-tab-mine" },
+  ];
+
+  const list =
+    tab === "callback" ? (
+      <CallbackList meId={me} selected={selected?.phone ?? null} onSelect={setSelected} />
+    ) : (
+      <CallLogList filters={filters} selected={selected?.phone ?? null} onSelect={setSelected} searching={Boolean(q || direction || result)} />
+    );
+
+  return (
+    <ListPage
+      title="Calls"
+      description="Who is waiting for a call back, and every call made or taken in the browser."
+      filters={
+        <>
+          <SegmentedControl aria-label="Which calls" options={tabOptions} value={tab} onChange={setTab} />
+          {tab !== "callback" && (
+            <>
+              <SearchInput value={search} onChange={setSearch} placeholder="Number, name or order" aria-label="Search calls" wrapperClassName="min-w-0 flex-1 basis-56 sm:max-w-xs" />
+              <Select aria-label="Direction" value={direction} onChange={(e) => setDirection(e.target.value as "" | "IN" | "OUT")} className="w-auto">
+                <option value="">In and out</option>
+                <option value="IN">Incoming</option>
+                <option value="OUT">Outgoing</option>
+              </Select>
+              <Select aria-label="Result" value={result} onChange={(e) => setResult(e.target.value as "" | PhoneCallResult)} className="w-auto">
+                <option value="">Any result</option>
+                {RESULTS.map((r) => (
+                  <option key={r} value={r}>
+                    {PHONE_CALL_RESULT_LABELS[r]}
+                  </option>
+                ))}
+              </Select>
+            </>
+          )}
+        </>
+      }
+    >
+      <div className="mb-4 space-y-2">
+        <CallsLiveStrip />
+        {tab === "callback" && report.data && report.data.calledBack > 0 && (
+          <p className="text-xs text-fg-muted" data-testid="callback-speed">
+            Last 7 days: called back in <span className="font-medium text-fg">{waitText(report.data.medianWaitMinutes)}</span> typically,{" "}
+            {Math.round((report.data.within30m / report.data.calledBack) * 100)}% within 30 min.{" "}
+            <Link href="/admin/analytics/operations?view=operations" className="font-medium text-accent hover:underline">
+              Full report
+            </Link>
+          </p>
+        )}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className="min-w-0">{list}</div>
+        {desktop && (
+          <aside aria-label="Customer" className="self-start rounded-2xl bg-surface p-5 shadow-float ring-1 ring-ink-900/[0.04] lg:sticky lg:top-[calc(var(--density-chrome)+1rem)] lg:max-h-[calc(100dvh-var(--density-chrome)-2rem)] lg:overflow-y-auto">
+            {selected ? (
+              <CustomerPane number={selected} />
+            ) : (
+              <EmptyState icon={History} title="Pick a call" description="Their orders, earlier calls, notes and chats show here." />
+            )}
+          </aside>
+        )}
+      </div>
+      {!desktop && (
+        <Drawer open={selected !== null} onClose={() => setSelected(null)} title={selected ? (selected.name ?? selected.phone) : ""}>
+          {selected && (
+            <div className="p-5">
+              <CustomerPane number={selected} showHeader={false} />
+            </div>
+          )}
+        </Drawer>
+      )}
+    </ListPage>
+  );
+}

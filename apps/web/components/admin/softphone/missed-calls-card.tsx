@@ -14,7 +14,7 @@ export const missedCallsKey = ["phone-calls-missed"] as const;
 const POLL_MS = 30_000;
 
 /**
- * Call back: numbers that rang unanswered in the last 3 days and nobody has called or reached since. A call back from
+ * Call back: numbers that rang unanswered (up to 30 days) and nobody has called, reached or dismissed since. A call back from
  * here (or anywhere) takes the number off the list. Hidden when there is nothing to return.
  */
 export function MissedCallsCard() {

@@ -50,6 +50,11 @@ export interface MissedCallEntry {
   /** The latest unanswered ring and how many rings since the last contact. */
   lastRangAt: string;
   rings: number;
+  /** The first of those rings: how long the customer has been waiting. */
+  firstRangAt: string;
+  /** Who said "I'm calling them back", while that still holds (it lapses; see the API's CALLBACK_CLAIM_MS). */
+  claimedBy: { adminId: string; name: string } | null;
+  claimedAt: string | null;
   customerName: string | null;
   orderId: string | null;
   orderNumber: string | null;
@@ -67,6 +72,54 @@ export interface PhoneCallEntry {
   startedAt: string;
   durationSec: number | null;
   note: string | null;
+}
+
+/** One row of the Calls page (GET /api/phone-calls/log): a call with who made it and whose number it was. */
+export interface PhoneCallLogEntry extends PhoneCallEntry {
+  /** Who made or took it; null for a ring nobody answered. */
+  adminId: string | null;
+  orderNumber: string | null;
+  /** The call's order's customer, else the latest order's customer on this number. */
+  customerName: string | null;
+}
+
+export interface PhoneCallLogPage {
+  items: PhoneCallLogEntry[];
+  /** Pass back as `cursor` for older calls; null at the end. */
+  nextCursor: string | null;
+}
+
+/** The Calls page's filters. `admin` is an admin id or "me"; `q` matches a phone, a customer name or an order number. */
+export const phoneCallLogQuerySchema = z.object({
+  direction: z.enum(["IN", "OUT"]).optional(),
+  result: z.enum(PHONE_CALL_RESULTS).optional(),
+  admin: z.string().trim().min(1).max(64).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  q: z.string().trim().max(80).optional(),
+  cursor: z.string().min(1).max(64).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type PhoneCallLogQuery = z.infer<typeof phoneCallLogQuerySchema>;
+
+/** GET /api/phone-calls/callback-report?days= — how fast missed calls got called back (owner and managers). */
+export const callbackReportQuerySchema = z.object({ days: z.coerce.number().int().min(1).max(90).default(7) });
+export interface CallbackReport {
+  days: number;
+  /** Numbers that rang unanswered (one case until someone calls back, however often they rang). */
+  missed: number;
+  calledBack: number;
+  /** Called back within 30 minutes. */
+  within30m: number;
+  /** Median wait from the first unanswered ring to the call back, in minutes. Null: no call backs. */
+  medianWaitMinutes: number | null;
+  /** The customer rang again and someone picked up before anyone called back. */
+  theyGotThrough: number;
+  /** Taken off the call-back list without a call. */
+  dismissed: number;
+  /** Still waiting for a call back. */
+  waiting: number;
+  byAdmin: Array<{ adminId: string; name: string; calledBack: number; medianWaitMinutes: number }>;
 }
 
 /** Who is calling: the customer behind a number (incoming caller ID). */
@@ -187,7 +240,7 @@ export interface PhoneCallsLive {
   onCall: Array<{ adminId: string | null; name: string; phone: string; customerName: string | null; since: string }>;
   today: { calls: number; answered: number; talkSec: number };
   byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number }>;
-  /** Numbers that rang unanswered in the last 3 days and are not yet called back. */
+  /** Numbers that rang unanswered in the last 30 days and are not yet called back or dismissed. */
   missedOpen: number;
 }
 

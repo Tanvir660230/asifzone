@@ -1,14 +1,15 @@
 import { Router } from "express";
-import { finishPhoneCallSchema, phoneCallNoteSchema, startPhoneCallSchema } from "@clothing-brand/shared";
+import { callbackReportQuerySchema, finishPhoneCallSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
 import { can } from "../../domain/auth/authorization";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
-import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
+import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallLog, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
 import { callerCard } from "./caller-card.service";
+import { callbackReport } from "./callback-report";
 import { customerTimeline } from "./customer-timeline.service";
-import { missedCallsToReturn, setPhoneCallNote } from "./call-followups.service";
+import { claimCallback, dismissCallback, missedCallsToReturn, releaseCallback, setPhoneCallNote } from "./call-followups.service";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -60,6 +61,39 @@ phoneCallsRouter.get(
   }),
 );
 
+// "I'm calling them back" (held for a while so two people don't call the same customer), letting go, and dismissing.
+phoneCallsRouter.post(
+  "/missed/:phone/claim", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    await claimCallback(String(req.params.phone), adminIdOf(req));
+    res.json({ ok: true });
+  }),
+);
+
+phoneCallsRouter.delete(
+  "/missed/:phone/claim", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    await releaseCallback(String(req.params.phone), adminIdOf(req));
+    res.json({ ok: true });
+  }),
+);
+
+phoneCallsRouter.post(
+  "/missed/:phone/dismiss", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    await dismissCallback(String(req.params.phone));
+    res.json({ ok: true });
+  }),
+);
+
+// The Calls page: every call, filtered and searched, a page at a time.
+phoneCallsRouter.get(
+  "/log", requireAdmin, requirePermission("orders.read"), validate(phoneCallLogQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json(await phoneCallLog(req.query as unknown as PhoneCallLogQuery, adminIdOf(req)));
+  }),
+);
+
 // Call now live strip: who is on a call and today's totals (staff see their team's pace).
 phoneCallsRouter.get(
   "/live", requireAdmin, requirePermission("orders.read"),
@@ -101,5 +135,13 @@ phoneCallsRouter.patch(
   asyncHandler(async (req, res) => {
     await finishPhoneCall(String(req.params.id), adminIdOf(req), req.body);
     res.json({ ok: true });
+  }),
+);
+
+// How fast missed calls got called back, and by whom (owner, like the call report above).
+phoneCallsRouter.get(
+  "/callback-report", requireAdmin, requirePermission("audit.read"), validate(callbackReportQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json(await callbackReport((req.query as unknown as { days: number }).days));
   }),
 );

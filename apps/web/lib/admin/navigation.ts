@@ -37,7 +37,7 @@ export type NavIconName =
 export type StoreCapability = "production";
 
 /** Work-queue counts a node may show — resolved by the shell from the dashboard's attention counts. */
-export type NavBadgeSource = "orders" | "messages" | "inbox" | "reviews" | "finance";
+export type NavBadgeSource = "orders" | "messages" | "inbox" | "reviews" | "finance" | "calls";
 
 export interface NavCommand {
   id: string;
@@ -172,6 +172,8 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   { id: "orders.all", label: "All orders", title: term("order"), kind: "page", parent: "orders", domain: "operate", route: "/admin/orders", capability: "orders.view", order: 0 },
   // Blueprint P1.5 / tab 2 §2: a saved view of All orders — the Order Operations "Ready to book" queue.
+  // Calls (2026-12-09 plan): every browser call in one list and the call-back queue, with the numbers still waiting as its badge.
+  { id: "orders.calls", label: "Calls", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/calls", capability: "orders.view", badge: "calls", order: 0.4, keywords: ["call", "phone", "ip call", "missed call", "call back", "callback", "call history", "call log", "softphone"] },
   // Incomplete orders (docs/INCOMPLETE_ORDERS.md): typed their number at checkout or on a landing page, didn't order.
   { id: "orders.incomplete", label: "Incomplete", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/incomplete", capability: "orders.view", order: 0.45, keywords: ["abandoned", "incomplete", "left", "didn't order", "lead", "recover", "checkout"] },
   { id: "orders.ready", label: "Ready to book", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/ready", capability: "orders.view", order: 0.5, keywords: ["packed", "to ship", "to book", "courier pickup"] },
