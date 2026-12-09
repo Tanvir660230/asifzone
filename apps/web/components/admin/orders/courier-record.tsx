@@ -35,10 +35,10 @@ export const TRUST_VARIANT: Record<CourierTrustLevel, "success" | "warning" | "d
   UNCHECKED: "neutral",
 };
 
-const TRUST_ICON = { SAFE: ShieldCheck, WATCH: AlertTriangle, RISKY: ShieldAlert, NEW: ShieldQuestion, UNCHECKED: ShieldQuestion } as const;
+export const TRUST_ICON = { SAFE: ShieldCheck, WATCH: AlertTriangle, RISKY: ShieldAlert, NEW: ShieldQuestion, UNCHECKED: ShieldQuestion } as const;
 
 /** Tone of the big figure and the icon tile per level (token colours only). */
-const TRUST_TONE: Record<CourierTrustLevel, { tile: string; text: string }> = {
+export const TRUST_TONE: Record<CourierTrustLevel, { tile: string; text: string }> = {
   SAFE: { tile: "bg-success-100 text-success-700", text: "text-success-700" },
   WATCH: { tile: "bg-warning-100 text-warning-700", text: "text-warning-700" },
   RISKY: { tile: "bg-danger-100 text-danger-700", text: "text-danger-700" },

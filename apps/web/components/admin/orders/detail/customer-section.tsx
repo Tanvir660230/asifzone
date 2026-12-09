@@ -16,6 +16,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { DistrictAreaFields } from "@/components/admin/district-area-fields";
 import { Textarea } from "@/components/ui/textarea";
+import { tidyPhoneInput } from "@/lib/phone-input";
+import { useAddressAutofill } from "@/hooks/use-address-autofill";
+import { PlaceReadout } from "../place-readout";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
@@ -44,6 +47,13 @@ function waLink(phone: string, message: string): string {
 export function CustomerSection({ order, detail, perms, stacked = false }: { order: Order; detail: OrderDetailCommands; perms: OrderPermissions; stacked?: boolean }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A changed address: an empty thana fills itself, and a pick the new address contradicts is pointed out.
+  const { read: placeRead, pick: pickPlace } = useAddressAutofill(
+    draft?.shippingAddressLine ?? "",
+    { district: draft?.shippingDistrict ?? "", area: draft?.shippingArea ?? "" },
+    (next) => setDraft((d) => (d ? { ...d, shippingDistrict: next.district, shippingArea: next.area } : d)),
+    draft !== null,
+  );
   useEffect(() => {
     setDraft(null);
     setError(null);
@@ -99,20 +109,21 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
               <Input id="edit-customer-name" value={draft.customerName} onChange={(e) => setDraft({ ...draft, customerName: e.target.value })} />
             </Field>
             <Field htmlFor="edit-customer-phone" label="Phone">
-              <Input id="edit-customer-phone" inputMode="tel" value={draft.customerPhone} onChange={(e) => setDraft({ ...draft, customerPhone: e.target.value })} />
+              <Input id="edit-customer-phone" inputMode="tel" value={draft.customerPhone} onChange={(e) => setDraft({ ...draft, customerPhone: e.target.value })} onBlur={(e) => setDraft({ ...draft, customerPhone: tidyPhoneInput(e.target.value) })} />
             </Field>
             <Field htmlFor="edit-alt-phone" label="Another number (optional)" hint="The courier calls it if the first one doesn't answer.">
-              <Input id="edit-alt-phone" inputMode="tel" value={draft.altPhone} onChange={(e) => setDraft({ ...draft, altPhone: e.target.value })} />
+              <Input id="edit-alt-phone" inputMode="tel" value={draft.altPhone} onChange={(e) => setDraft({ ...draft, altPhone: e.target.value })} onBlur={(e) => setDraft({ ...draft, altPhone: tidyPhoneInput(e.target.value) })} />
             </Field>
             <DistrictAreaFields
               idPrefix="edit"
               value={{ district: draft.shippingDistrict, area: draft.shippingArea }}
-              onChange={(next) => setDraft({ ...draft, shippingDistrict: next.district, shippingArea: next.area })}
+              onChange={pickPlace}
             />
           </div>
           <Field htmlFor="edit-address" label="House / road / details" error={error ?? undefined}>
             <Textarea id="edit-address" rows={2} value={draft.shippingAddressLine} onChange={(e) => setDraft({ ...draft, shippingAddressLine: e.target.value })} />
           </Field>
+          <PlaceReadout read={placeRead} onPick={pickPlace} />
           <p className="text-xs text-ink-400">
             {order.courierConsignmentId
               ? "The courier already has the old details — after you save, tell Steadfast (this order will remind you)."

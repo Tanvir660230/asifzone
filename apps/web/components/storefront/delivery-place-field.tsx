@@ -94,7 +94,10 @@ export function DeliveryPlaceField({ id, lang, addressLine, district, area, onCh
   // Fill (or follow) the thana from the address while the shopper hasn't picked one themselves.
   useEffect(() => {
     if (area && !auto) return;
-    const next = fromText.area && fromText.district ? { district: fromText.district, area: fromText.area } : null;
+    // The thana when the address names one; else the district alone ("Gazipur — now pick the thana"), unless the
+    // shopper picked a district themselves.
+    const next =
+      fromText.district && (fromText.area || !district || auto) ? { district: fromText.district, area: fromText.area ?? "" } : null;
     if (next && (next.area !== area || next.district !== district)) {
       setAuto(true);
       onChange(next);
