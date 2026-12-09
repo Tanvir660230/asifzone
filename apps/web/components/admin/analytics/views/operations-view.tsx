@@ -9,6 +9,7 @@ import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import { TeamActivityCard } from "@/components/admin/analytics/team-activity-card";
 import { CallReportCard } from "@/components/admin/analytics/call-report-card";
+import { CallbackReportCard } from "@/components/admin/analytics/callback-report-card";
 import { useCapability } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
@@ -78,6 +79,8 @@ export default function OperationalAnalyticsPage() {
       {canSeeTeam && <TeamActivityCard days={apiDays} />}
 
       {canSeeTeam && <CallReportCard days={apiDays ?? 365} />}
+
+      {canSeeTeam && <CallbackReportCard days={apiDays ?? 30} />}
 
       {/* Admin activity */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">

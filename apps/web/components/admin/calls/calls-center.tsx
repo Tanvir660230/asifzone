@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { History, PhoneOff } from "lucide-react";
 import { PHONE_CALL_RESULTS, PHONE_CALL_RESULT_LABELS, type PhoneCallResult } from "@clothing-brand/shared";
@@ -16,6 +17,8 @@ import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { callsLiveKey, getCallsLive, type CallLogFilters } from "@/lib/api/phone-calls";
 import { CallsLiveStrip } from "@/components/admin/softphone/calls-live-strip";
+import { callbackReportKey, waitText } from "@/components/admin/analytics/callback-report-card";
+import { getCallbackReport } from "@/lib/api/phone-calls";
 import { CallbackList } from "./callback-list";
 import { CallLogList } from "./call-log-list";
 import { CustomerPane } from "./customer-pane";
@@ -55,6 +58,8 @@ export function CallsCenter() {
   const [selected, setSelected] = useState<SelectedNumber | null>(null);
   const q = useDebounced(search.trim(), 300);
   const live = useQuery({ queryKey: callsLiveKey, queryFn: getCallsLive, enabled: ready && can("orders.view"), refetchInterval: 15_000 });
+  // The owner sees how fast call backs happen (the full report is in Analytics › Operations).
+  const report = useQuery({ queryKey: callbackReportKey(7), queryFn: () => getCallbackReport(7), enabled: ready && can("audit.view") && tab === "callback", staleTime: 60_000 });
 
   const setTab = (next: Tab) => {
     const sp = new URLSearchParams(params.toString());
@@ -126,8 +131,17 @@ export function CallsCenter() {
         </>
       }
     >
-      <div className="mb-4">
+      <div className="mb-4 space-y-2">
         <CallsLiveStrip />
+        {tab === "callback" && report.data && report.data.calledBack > 0 && (
+          <p className="text-xs text-fg-muted" data-testid="callback-speed">
+            Last 7 days: called back in <span className="font-medium text-fg">{waitText(report.data.medianWaitMinutes)}</span> typically,{" "}
+            {Math.round((report.data.within30m / report.data.calledBack) * 100)}% within 30 min.{" "}
+            <Link href="/admin/analytics/operations" className="font-medium text-accent hover:underline">
+              Full report
+            </Link>
+          </p>
+        )}
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="min-w-0">{list}</div>

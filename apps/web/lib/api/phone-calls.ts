@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallbackReport, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -78,4 +78,9 @@ export function releaseCallback(phone: string) {
 /** Off the call-back list without a call; a later ring puts it back. */
 export function dismissCallback(phone: string) {
   return apiFetch<{ ok: true }>(`/api/phone-calls/missed/${encodeURIComponent(phone)}/dismiss`, { method: "POST" });
+}
+
+/** How fast missed calls got called back (owner). `days` 1–90. */
+export function getCallbackReport(days: number) {
+  return apiFetch<CallbackReport>(`/api/phone-calls/callback-report?days=${Math.min(90, Math.max(1, Math.round(days)))}`);
 }

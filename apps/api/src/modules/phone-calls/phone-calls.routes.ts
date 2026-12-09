@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { finishPhoneCallSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
+import { callbackReportQuerySchema, finishPhoneCallSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
@@ -7,6 +7,7 @@ import { can } from "../../domain/auth/authorization";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallLog, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
 import { callerCard } from "./caller-card.service";
+import { callbackReport } from "./callback-report";
 import { customerTimeline } from "./customer-timeline.service";
 import { claimCallback, dismissCallback, missedCallsToReturn, releaseCallback, setPhoneCallNote } from "./call-followups.service";
 
@@ -134,5 +135,13 @@ phoneCallsRouter.patch(
   asyncHandler(async (req, res) => {
     await finishPhoneCall(String(req.params.id), adminIdOf(req), req.body);
     res.json({ ok: true });
+  }),
+);
+
+// How fast missed calls got called back, and by whom (owner, like the call report above).
+phoneCallsRouter.get(
+  "/callback-report", requireAdmin, requirePermission("audit.read"), validate(callbackReportQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json(await callbackReport((req.query as unknown as { days: number }).days));
   }),
 );

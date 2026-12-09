@@ -65,6 +65,7 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/v1/finance/stock/count-sessions/:id/finalize",
   "POST /api/v1/finance/stock/count-sessions/:id/correct",
   "GET /api/phone-calls/stats",
+  "GET /api/phone-calls/callback-report",
   "PATCH /api/auth/admins/:id/password",
   "DELETE /api/auth/admins/:id/2fa",
   "POST /api/auth/admins/:id/sessions/revoke",

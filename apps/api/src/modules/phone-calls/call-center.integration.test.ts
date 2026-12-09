@@ -164,3 +164,17 @@ describe("call-back list", () => {
     expect((await (await asOwner()).post(`/api/phone-calls/missed/${ORDERED}/claim`)).status).toBe(404);
   });
 });
+
+describe("call-back report", () => {
+  it("is the owner's: a report with this period's numbers; staff are refused; a bad period is rejected", async () => {
+    const owner = await asOwner();
+    const res = await owner.get("/api/phone-calls/callback-report?days=14");
+    expect(res.status).toBe(200);
+    // STRANGER rang 10 days ago and was never called back.
+    expect(res.body).toMatchObject({ days: 14 });
+    expect(res.body.missed).toBeGreaterThanOrEqual(1);
+    expect(res.body.waiting).toBeGreaterThanOrEqual(1);
+    expect((await asOther().get("/api/phone-calls/callback-report")).status).toBe(403);
+    expect((await owner.get("/api/phone-calls/callback-report?days=500")).status).toBe(400);
+  });
+});

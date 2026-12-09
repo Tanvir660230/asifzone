@@ -102,6 +102,26 @@ export const phoneCallLogQuerySchema = z.object({
 });
 export type PhoneCallLogQuery = z.infer<typeof phoneCallLogQuerySchema>;
 
+/** GET /api/phone-calls/callback-report?days= — how fast missed calls got called back (owner and managers). */
+export const callbackReportQuerySchema = z.object({ days: z.coerce.number().int().min(1).max(90).default(7) });
+export interface CallbackReport {
+  days: number;
+  /** Numbers that rang unanswered (one case until someone calls back, however often they rang). */
+  missed: number;
+  calledBack: number;
+  /** Called back within 30 minutes. */
+  within30m: number;
+  /** Median wait from the first unanswered ring to the call back, in minutes. Null: no call backs. */
+  medianWaitMinutes: number | null;
+  /** The customer rang again and someone picked up before anyone called back. */
+  theyGotThrough: number;
+  /** Taken off the call-back list without a call. */
+  dismissed: number;
+  /** Still waiting for a call back. */
+  waiting: number;
+  byAdmin: Array<{ adminId: string; name: string; calledBack: number; medianWaitMinutes: number }>;
+}
+
 /** Who is calling: the customer behind a number (incoming caller ID). */
 export interface CallerLookup {
   phone: string;
