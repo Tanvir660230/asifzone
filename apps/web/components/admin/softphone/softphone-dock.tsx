@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useUrlState } from "@/hooks/use-url-state";
 import { urlParam } from "@/lib/url-state";
-import { callerOrderToOpen } from "@/lib/admin/caller-order";
+import { callerOrderToOpen, orderToConfirmAfterCall } from "@/lib/admin/caller-order";
 import { createPortal } from "react-dom";
 import { AlertTriangle, ChevronDown, Grid3x3, MessageCircle, Mic, MicOff, Moon, Phone, PhoneIncoming, PhoneOff, WifiOff, X } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS, toBdInternationalDigits } from "@clothing-brand/shared";
@@ -15,6 +15,7 @@ import type { CallState } from "./softphone-provider";
 import { CallScript } from "./call-script";
 import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
+import { CallOutcomeQuick } from "./call-outcome-quick";
 
 /** The shell's column for the call on a laptop or desktop (app/admin/(shell)/layout.tsx): the call sits beside the page,
  * which narrows to make room, instead of floating over it. globals.css moves drawers left of it while it is open. */
@@ -121,6 +122,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const unreached = call.phase === "ended" && (call.result === "NO_ANSWER" || call.result === "BUSY");
   const failed = call.phase === "ended" && Boolean(call.error) && !unreached;
   const title = call.name ?? call.number;
+  // Got through and the order still waits for its confirmation: say what happened right here.
+  const toConfirm = call.phase === "ended" && call.answeredAt ? orderToConfirmAfterCall(call.caller, call.orderId) : null;
 
   if (!rail && !expanded && live) {
     return createPortal(
@@ -272,6 +275,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         </div>
       )}
 
+      {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} onSaved={() => setTimeout(onClose, 1500)} />}
       {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
 
       {call.phase === "incoming" && (

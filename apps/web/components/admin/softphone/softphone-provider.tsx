@@ -13,6 +13,7 @@ import { takeNextConfirmation } from "@/lib/api/admin-orders";
 import { dialableNumber } from "@/lib/admin/softphone-number";
 import { getStoreConfig } from "@/lib/store-config";
 import { SoftphoneDock } from "./softphone-dock";
+import { orderToConfirmAfterCall } from "@/lib/admin/caller-order";
 import { watchCallQuality, type CallQuality } from "./call-quality";
 
 /**
@@ -560,11 +561,13 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   // A normal hang-up fades on its own; an error or a no-answer stays (they carry follow-up actions).
   useEffect(() => {
     if (call?.phase !== "ended" || call.error || call.result === "NO_ANSWER" || call.result === "BUSY") return;
+    // A call that settles an order waiting for confirmation stays until it is answered or closed (call-outcome-quick).
+    if (call.answeredAt && orderToConfirmAfterCall(call.caller, call.orderId)) return;
     lingerRef.current = setTimeout(() => setCall((c) => (c?.phase === "ended" && !c.error ? null : c)), ENDED_LINGER_MS);
     return () => {
       if (lingerRef.current) clearTimeout(lingerRef.current);
     };
-  }, [call?.phase, call?.error, call?.result]);
+  }, [call?.phase, call?.error, call?.result, call?.answeredAt, call?.caller, call?.orderId]);
 
   useEffect(() => {
     if (!call || call.phase === "ended" || call.phase === "late") return;
