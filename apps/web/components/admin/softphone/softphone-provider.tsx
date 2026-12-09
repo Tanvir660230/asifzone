@@ -14,6 +14,7 @@ import { dialableNumber } from "@/lib/admin/softphone-number";
 import { getStoreConfig } from "@/lib/store-config";
 import { SoftphoneDock } from "./softphone-dock";
 import { orderToConfirmAfterCall } from "@/lib/admin/caller-order";
+import { askForCallAlerts, useIncomingAlert } from "./use-incoming-alert";
 import { watchCallQuality, type CallQuality } from "./call-quality";
 
 /**
@@ -398,6 +399,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
 
   const startCall = useCallback(
     (raw: string, options: CallOptions = {}) => {
+      // A click: the one moment the browser lets us ask for desktop call alerts.
+      askForCallAlerts();
       const number = dialableNumber(raw);
       if (!number) {
         toast.error("This phone number can't be dialled.");
@@ -459,6 +462,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     const session = sessionRef.current;
     const sip = sipRef.current;
     if (!session || !sip || !(session instanceof sip.Invitation)) return;
+    askForCallAlerts();
     session.accept({ sessionDescriptionHandlerOptions: AUDIO_ONLY }).catch((err) => finish("FAILED", micErrorMessage(err)));
   }, [finish]);
 
@@ -587,6 +591,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     () => ({ resolveLine, call: startCall, busy: Boolean(call && call.phase !== "ended"), onCallEnded, dialer }),
     [call, dialer, onCallEnded, resolveLine, startCall],
   );
+
+  useIncomingAlert(call);
 
   return (
     <SoftphoneContext.Provider value={value}>

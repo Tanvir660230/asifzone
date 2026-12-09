@@ -116,6 +116,23 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
     if (!url.open) setUrl({ open: orderId });
   }, [call.direction, call.phase, call.answeredAt, call.caller, pathname, url.open, setUrl]);
 
+  // Keyboard: Alt+A answers, Alt+H hangs up or declines, Alt+M mutes — from anywhere in the admin, even mid-typing.
+  // e.code, not e.key: Alt changes the typed character on a Mac.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      const ringingIn = call.phase === "incoming";
+      const onLine = call.phase === "connecting" || call.phase === "ringing" || call.phase === "active";
+      if (e.code === "KeyA" && ringingIn) onAnswer();
+      else if (e.code === "KeyH" && (ringingIn || onLine)) onHangUp();
+      else if (e.code === "KeyM" && call.phase === "active") onToggleMute();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [call.phase, onAnswer, onHangUp, onToggleMute]);
+
   if (typeof document === "undefined") return null;
   const rail = desktop && slot !== null;
   const live = call.phase !== "ended" && call.phase !== "late";
@@ -280,12 +297,15 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
 
       {call.phase === "incoming" && (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button variant="destructive" className="h-11 rounded-full" onClick={onHangUp}>
+          <Button variant="destructive" className="h-11 rounded-full" onClick={onHangUp} aria-keyshortcuts="Alt+H" title="Decline (Alt+H)">
             <PhoneOff size={16} aria-hidden="true" /> Decline
           </Button>
-          <Button className="h-11 rounded-full bg-success-600 hover:bg-success-700" onClick={onAnswer}>
+          <Button className="h-11 rounded-full bg-success-600 hover:bg-success-700" onClick={onAnswer} aria-keyshortcuts="Alt+A" title="Answer (Alt+A)">
             <Phone size={16} aria-hidden="true" /> Answer
           </Button>
+          <p className="col-span-2 hidden text-center text-xs text-fg-subtle lg:block">
+            <kbd className="font-sans">Alt+A</kbd> answer · <kbd className="font-sans">Alt+H</kbd> decline
+          </p>
         </div>
       )}
 
@@ -309,7 +329,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
               disabled={call.phase !== "active"}
               aria-pressed={call.muted}
               aria-label={call.muted ? "Unmute" : "Mute"}
-              title={call.muted ? "Unmute" : "Mute"}
+              aria-keyshortcuts="Alt+M"
+              title={`${call.muted ? "Unmute" : "Mute"} (Alt+M)`}
             >
               {call.muted ? <MicOff size={17} /> : <Mic size={17} />}
             </Button>
@@ -325,7 +346,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             >
               <Grid3x3 size={17} />
             </Button>
-            <Button variant="destructive" className="ml-auto h-11 flex-1 rounded-full" onClick={onHangUp}>
+            <Button variant="destructive" className="ml-auto h-11 flex-1 rounded-full" onClick={onHangUp} aria-keyshortcuts="Alt+H" title="Alt+H">
               <PhoneOff size={16} aria-hidden="true" /> {call.phase === "active" ? "Hang up" : "Cancel"}
             </Button>
           </div>
