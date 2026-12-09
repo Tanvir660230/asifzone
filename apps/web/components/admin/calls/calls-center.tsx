@@ -137,7 +137,7 @@ export function CallsCenter() {
           <p className="text-xs text-fg-muted" data-testid="callback-speed">
             Last 7 days: called back in <span className="font-medium text-fg">{waitText(report.data.medianWaitMinutes)}</span> typically,{" "}
             {Math.round((report.data.within30m / report.data.calledBack) * 100)}% within 30 min.{" "}
-            <Link href="/admin/analytics/operations" className="font-medium text-accent hover:underline">
+            <Link href="/admin/analytics/operations?view=operations" className="font-medium text-accent hover:underline">
               Full report
             </Link>
           </p>

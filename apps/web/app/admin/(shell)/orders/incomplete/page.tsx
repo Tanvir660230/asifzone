@@ -109,7 +109,7 @@ export default function IncompleteOrdersPage() {
           <details className="group mt-3 rounded-xl border border-line-subtle bg-surface">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 text-sm font-medium text-fg">
               Where they came from
-              <span className="text-xs font-normal text-fg-muted group-open:hidden">Checkout and each landing page</span>
+              <span className="hidden text-xs font-normal text-fg-muted group-open:hidden sm:inline">Checkout and each landing page</span>
             </summary>
             <div className="overflow-x-auto px-3.5 pb-3">
               <Table className="min-w-[420px] tabular-nums">
