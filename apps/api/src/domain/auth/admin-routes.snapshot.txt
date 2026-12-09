@@ -244,6 +244,8 @@ GET /api/phone-calls/live → orders.read
 GET /api/phone-calls/log → orders.read
 GET /api/phone-calls/lookup → orders.read
 GET /api/phone-calls/missed → orders.read
+GET /api/phone-calls/presence → orders.read
+GET /api/phone-calls/push-key → orders.read
 GET /api/phone-calls/stats → audit.read
 GET /api/phone-calls/timeline → orders.read
 GET /api/product-families/ → catalog.manage
@@ -648,6 +650,11 @@ POST /api/phone-calls/ → orders.read
 POST /api/phone-calls/:id/answered → orders.read
 POST /api/phone-calls/missed/:phone/claim → orders.read
 POST /api/phone-calls/missed/:phone/dismiss → orders.read
+POST /api/phone-calls/presence/heartbeat → orders.read
+POST /api/phone-calls/push-subscriptions → orders.read
+POST /api/phone-calls/push-subscriptions/remove → orders.read
+POST /api/phone-calls/push-subscriptions/test → orders.read
+POST /api/phone-calls/rings/release → orders.read
 POST /api/product-families/ → catalog.manage
 POST /api/products/ → catalog.manage
 POST /api/products/:id/duplicate → catalog.manage
@@ -880,6 +887,7 @@ PUT /api/catalog/sku-settings → catalog.configure
 PUT /api/homepage-sections/studio/draft → content.manage
 PUT /api/landing-pages/:id → promotions.manage
 PUT /api/phone-calls/:id/note → orders.read
+PUT /api/phone-calls/presence → orders.read
 PUT /api/product-families/:id → catalog.manage
 PUT /api/targets/:month → settings.manage
 PUT /api/v1/admin/list-preferences/:list → (self)

@@ -18,6 +18,8 @@ interface Props {
   /** True while staff have typed no name and no address yet — then the latest address goes in by itself. */
   isFormEmpty: () => boolean;
   onUse: (address: PastAddress) => void;
+  /** Told the number's history at this store whenever it is looked up (null while there is none). */
+  onHistory?: (history: PhoneHistory | null) => void;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * latest address go in by themselves; every other address they have used is one tap away. Anything staff already typed
  * is never overwritten without a tap.
  */
-export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Props) {
+export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHistory }: Props) {
   const [history, setHistory] = useState<PhoneHistory | null>(null);
   const [addresses, setAddresses] = useState<PastAddress[]>([]);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -34,14 +36,15 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Prop
   const key = phoneKey(phone ?? "");
   const complete = PHONE_REGEX.test(key);
   // Read the latest callbacks inside the lookup without re-running it on every render.
-  const latest = useRef({ isFormEmpty, onUse });
-  latest.current = { isFormEmpty, onUse };
+  const latest = useRef({ isFormEmpty, onUse, onHistory });
+  latest.current = { isFormEmpty, onUse, onHistory };
 
   useEffect(() => {
     setHistory(null);
     setAddresses([]);
     setChosen(null);
     setAutoFilled(false);
+    latest.current.onHistory?.(null);
     if (!complete && !customerId) return;
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
@@ -53,6 +56,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Prop
       const h = ordersRes ? summarizePhoneHistory(ordersRes.items, key) : null;
       const list = withSavedAddresses(h, customerRes?.customer.addresses ?? []);
       setHistory(h);
+      latest.current.onHistory?.(h);
       setAddresses(list);
       if (list.length && latest.current.isFormEmpty()) {
         latest.current.onUse(list[0]!);

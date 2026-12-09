@@ -177,6 +177,44 @@ async function noteMissedCall(phone: string, now: Date): Promise<void> {
   });
 }
 
+/**
+ * A ring the server heard on the store line (line-watcher.ts) once it is over. A browser that rang logs the ring itself
+ * (and notes it as missed), so the server logs it only when no browser did: nobody had the admin open, or everyone had
+ * calls off. Returns who heard it.
+ */
+export async function recordServerRing(input: { from: string; startedAt: Date; endedAt: Date; answeredElsewhere: boolean }): Promise<{ phone: string | null; heardInBrowser: boolean; answered: boolean }> {
+  const phone = dialableNumber(input.from);
+  if (!phone) return { phone: null, heardInBrowser: false, answered: input.answeredElsewhere };
+  const browserRows = await prisma.phoneCall.findMany({
+    where: { phone, direction: "IN", adminId: { not: null }, startedAt: { gte: new Date(input.startedAt.getTime() - 15_000), lte: input.endedAt } },
+    select: { result: true, answeredAt: true },
+  });
+  const answered = input.answeredElsewhere || browserRows.some((r) => r.result === "ANSWERED" || r.answeredAt !== null);
+  if (browserRows.length > 0) return { phone, heardInBrowser: true, answered };
+  const caller = await lookupCaller(phone).catch(() => null);
+  // Once per ring, even when two API processes heard it (a deploy overlaps them for a moment).
+  const created = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`server-ring:${phone}`}))`;
+    const window = { gte: new Date(input.startedAt.getTime() - 10_000), lte: new Date(input.startedAt.getTime() + 10_000) };
+    if (await tx.phoneCall.findFirst({ where: { phone, direction: "IN", adminId: null, startedAt: window }, select: { id: true } })) return false;
+    await tx.phoneCall.create({
+      data: {
+        direction: "IN",
+        phone,
+        orderId: caller?.lastOrder?.id ?? null,
+        adminId: null,
+        // Picked up on a phone outside the admin (a SIP app on the same line): not missed, and not anyone's call here.
+        result: input.answeredElsewhere ? "ELSEWHERE" : "MISSED",
+        startedAt: input.startedAt,
+        endedAt: input.endedAt,
+      },
+    });
+    return true;
+  });
+  if (created && !input.answeredElsewhere) await noteMissedCall(phone, input.endedAt);
+  return { phone, heardInBrowser: false, answered };
+}
+
 /** A row the report counts as a call by this person: every outgoing call, and an incoming ring only when this browser
  * dealt with it (answered or declined) — every browser on a shared line logs each ring. */
 const countsAsCall = (c: { direction: string; result: string }) => c.direction === "OUT" || c.result === "ANSWERED" || c.result === "DECLINED";

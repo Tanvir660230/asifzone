@@ -1,4 +1,4 @@
-import type { ScheduledOrder } from "@clothing-brand/shared";
+import type { FraudCategory, ScheduledOrder } from "@clothing-brand/shared";
 import type {
   Order,
   OrderPaymentSummary,
@@ -389,4 +389,31 @@ export function takeNextConfirmation() {
 /** The Exception Center's counts (Today's Operations); each opens the list with `?f.exception=<id>`. */
 export function getOrderExceptions({ signal }: FetchSignal = {}) {
   return apiFetch<OrderExceptionsBoard>("/api/orders/exceptions", { signal });
+}
+
+/** One phone's Steadfast record as POST /api/orders/bulk/courier-score returns it (the API's PhoneCourierScore). */
+export interface PhoneCourierScore {
+  phone: string;
+  status: "OK" | "ERROR";
+  successRate: number | null;
+  cancellationRate: number | null;
+  returnRate: number | null;
+  totalParcels: number;
+  deliveredCount: number | null;
+  cancelledCount: number | null;
+  volumeRange: string | null;
+  fraudReports: number;
+  doubtfulReports: boolean;
+  fraudCategories: FraudCategory[];
+  checkedAt: string | null;
+  /** A score already stored on the website: no Steadfast call was made. */
+  cached: boolean;
+  error: string | null;
+}
+
+/** A phone's courier record: one checked within `maxAgeDays` is returned as stored, else Steadfast is asked (orders.manage). */
+export function courierScoreByPhone(phone: string, maxAgeDays = 7, { signal }: FetchSignal = {}) {
+  return apiFetch<{ scores: PhoneCourierScore[] }>("/api/orders/bulk/courier-score", { method: "POST", body: { phones: [phone], maxAgeDays }, signal }).then(
+    (r) => r.scores[0] ?? null,
+  );
 }

@@ -161,6 +161,16 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         ],
         help: "A short Bangla SMS (\"we called to confirm your order\"), with the self-confirm link when that is on. Uses the store's SMS credits.",
       },
+      {
+        key: "IPCALL_SERVER_WATCH",
+        label: "Ring phones when the admin is closed",
+        kind: "select",
+        options: [
+          { value: "on", label: "On — the server listens on the line, logs every ring and notifies staff phones" },
+          { value: "off", label: "Off — only open admin pages hear the line" },
+        ],
+        help: "Blank means on. Turn it off if IP Call BD forwards unanswered calls to a mobile number: the server counts as one more phone on the line.",
+      },
     ],
   },
   {

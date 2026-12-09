@@ -28,7 +28,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert } from "@/components/ui/alert";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
-import { PhoneHistoryCard } from "@/components/admin/orders/phone-history";
+import { PhoneHistoryCard, type PhoneHistory } from "@/components/admin/orders/phone-history";
+import { PhoneCourierCheck } from "@/components/admin/orders/phone-courier-check";
+import { PlaceReadout } from "@/components/admin/orders/place-readout";
+import { PhoneReadback } from "@/components/ui/phone-readback";
+import { tidyPhoneInput } from "@/lib/phone-input";
+import { useAddressAutofill } from "@/hooks/use-address-autofill";
 import { StaffSizeCheck, type SizeCheckLine, type SizeSwapOption } from "@/components/admin/orders/staff-size-check";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
@@ -143,6 +148,20 @@ export default function NewOrderPage() {
   const shippingDistrict = watch("shippingDistrict");
   const shippingArea = watch("shippingArea");
   const customerPhone = watch("customerPhone");
+  const shippingAddressLine = watch("shippingAddressLine") ?? "";
+  const [phoneHistory, setPhoneHistory] = useState<PhoneHistory | null>(null);
+
+  /** The phone field shows 01XXXXXXXXX once staff leave it or paste, however it was typed (Bangla digits, +880…). */
+  function tidyPhone(typed: string) {
+    const next = tidyPhoneInput(typed);
+    if (next !== typed) setValue("customerPhone", next, { shouldValidate: true });
+  }
+
+  // District and thana fill themselves from the written address (English or Bangla); a value staff pick stays.
+  const { read: placeRead, pick: pickPlace } = useAddressAutofill(shippingAddressLine, { district: shippingDistrict ?? "", area: shippingArea ?? "" }, (next) => {
+    setValue("shippingDistrict", next.district, { shouldValidate: !!next.district });
+    setValue("shippingArea", next.area, { shouldValidate: true });
+  });
 
   // From an incomplete order (Orders › Incomplete › Create order): what the shopper typed and their bag fill in, once.
   const leadId = fromChat.get("lead") ?? undefined;
@@ -473,13 +492,25 @@ export default function NewOrderPage() {
                 <Label htmlFor="customerPhone">Phone</Label>
                 <Input
                   id="customerPhone"
+                  inputMode="tel"
+                  autoComplete="off"
                   placeholder="01XXXXXXXXX"
                   aria-invalid={!!errors.customerPhone}
-                  {...register("customerPhone")}
+                  {...register("customerPhone", { onBlur: (e) => tidyPhone(e.target.value) })}
+                  onPaste={(e) => {
+                    const el = e.currentTarget;
+                    requestAnimationFrame(() => tidyPhone(el.value));
+                  }}
                 />
                 {errors.customerPhone && <p className="ui-field-error">{errors.customerPhone.message}</p>}
+                <PhoneReadback value={customerPhone} onUseSuggestion={(v) => setValue("customerPhone", v, { shouldValidate: true })} />
+              </div>
+              {/* The number's Steadfast record and its history here, across the row (empty until the number is complete). */}
+              <div className="-mt-2 empty:hidden sm:col-span-2">
+                {perms.manage && perms.courierConfigured && <PhoneCourierCheck phone={customerPhone ?? ""} history={phoneHistory} />}
                 <PhoneHistoryCard
                   phone={customerPhone ?? ""}
+                  onHistory={setPhoneHistory}
                   customerId={customerId}
                   isFormEmpty={() => {
                     const v = getValues();
@@ -490,8 +521,7 @@ export default function NewOrderPage() {
                   onUse={(a) => {
                     // A linked customer keeps their account name; otherwise the name the parcel last went under.
                     if (!customerId || !getValues("customerName")?.trim()) setValue("customerName", a.customerName, { shouldValidate: true });
-                    setValue("shippingDistrict", a.shippingDistrict, { shouldValidate: true });
-                    setValue("shippingArea", a.shippingArea, { shouldValidate: true });
+                    pickPlace({ district: a.shippingDistrict, area: a.shippingArea });
                     setValue("shippingAddressLine", a.shippingAddressLine, { shouldValidate: true });
                   }}
                 />
@@ -510,27 +540,31 @@ export default function NewOrderPage() {
               <h2 className="font-display text-lg text-ink-900">Delivery address</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <DistrictAreaFields
-                idPrefix="shipping"
-                value={{ district: shippingDistrict, area: shippingArea }}
-                onChange={(next) => {
-                  setValue("shippingDistrict", next.district, { shouldValidate: true });
-                  setValue("shippingArea", next.area, { shouldValidate: true });
-                }}
-                errors={{ district: errors.shippingDistrict?.message, area: errors.shippingArea?.message }}
-              />
               <div className="sm:col-span-2">
-                <Label htmlFor="shippingAddressLine">House / Road / Details</Label>
+                <Label htmlFor="shippingAddressLine">Address</Label>
                 <Textarea
                   id="shippingAddressLine"
                   rows={2}
+                  placeholder="House, road, area, thana, district — Bangla or English"
                   aria-invalid={!!errors.shippingAddressLine}
+                  aria-describedby="shippingAddressLine-hint"
                   {...register("shippingAddressLine")}
                 />
-                {errors.shippingAddressLine && (
+                {errors.shippingAddressLine ? (
                   <p className="ui-field-error">{errors.shippingAddressLine.message}</p>
+                ) : (
+                  <p id="shippingAddressLine-hint" className="ui-field-hint">
+                    Write the thana and district in it and they fill in below.
+                  </p>
                 )}
               </div>
+              <DistrictAreaFields
+                idPrefix="shipping"
+                value={{ district: shippingDistrict, area: shippingArea }}
+                onChange={pickPlace}
+                errors={{ district: errors.shippingDistrict?.message, area: errors.shippingArea?.message }}
+              />
+              <PlaceReadout read={placeRead} onPick={pickPlace} />
               <div className="sm:col-span-2">
                 <Label htmlFor="heardFrom">Where did they see us? (optional)</Label>
                 <Select id="heardFrom" value={heardFrom} onChange={(e) => setHeardFrom(isOrderHeardFrom(e.target.value) ? e.target.value : "")}>

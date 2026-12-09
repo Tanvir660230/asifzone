@@ -17,6 +17,7 @@ import { NAV_ICONS } from "@/components/admin/nav-icons";
 import { ShortcutHelp } from "@/components/admin/shortcut-help";
 import { CALL_RAIL_SLOT_ID } from "@/components/admin/softphone/softphone-dock";
 import { SoftphoneProvider } from "@/components/admin/softphone/softphone-provider";
+import { PhoneMenu } from "@/components/admin/softphone/phone-menu";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/toast";
@@ -153,6 +154,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                       <Plus size={23} strokeWidth={2} />
                     </button>
                   )}
+                  <PhoneMenu className="h-11 w-11" />
                   <NotificationBell />
                   <span className="ml-1">
                     <AccountMenu onShowShortcuts={() => setHelpOpen(true)} />
@@ -210,6 +212,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                   <ExternalLink size={17} />
                 </Link>
                 <PeriodChip className="mr-1" />
+                <PhoneMenu />
                 <NotificationBell />
                 <span className="mx-2 h-5 w-px bg-ink-900/[0.1]" aria-hidden />
                 <AccountMenu onShowShortcuts={() => setHelpOpen(true)} />

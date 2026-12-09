@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { History, PhoneOff } from "lucide-react";
+import { Grid3x3, History, PhoneOff } from "lucide-react";
+import { dialableNumber } from "@clothing-brand/shared";
+import { Button } from "@/components/ui/button";
+import { useSoftphone } from "@/components/admin/softphone/softphone-provider";
 import { PHONE_CALL_RESULTS, PHONE_CALL_RESULT_LABELS, type PhoneCallResult } from "@clothing-brand/shared";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { Drawer } from "@/components/ui/drawer";
@@ -56,6 +59,13 @@ export function CallsCenter() {
   const [direction, setDirection] = useState<"" | "IN" | "OUT">("");
   const [result, setResult] = useState<"" | PhoneCallResult>("");
   const [selected, setSelected] = useState<SelectedNumber | null>(null);
+  const softphone = useSoftphone();
+  // A call notification opens this page with ?number= (modules/phone-calls/ring-alerts): show that caller at once.
+  const linked = params.get("number");
+  useEffect(() => {
+    const phone = linked ? dialableNumber(linked) : null;
+    if (phone) setSelected({ phone, name: null, orderId: null });
+  }, [linked]);
   const q = useDebounced(search.trim(), 300);
   const live = useQuery({ queryKey: callsLiveKey, queryFn: getCallsLive, enabled: ready && can("orders.view"), refetchInterval: 15_000 });
   // The owner sees how fast call backs happen (the full report is in Analytics › Operations).
@@ -108,6 +118,13 @@ export function CallsCenter() {
     <ListPage
       title="Calls"
       description="Who is waiting for a call back, and every call made or taken in the browser."
+      action={
+        softphone ? (
+          <Button onClick={() => softphone.openDialPad()} data-testid="calls-dial">
+            <Grid3x3 size={16} aria-hidden="true" /> Call a number
+          </Button>
+        ) : undefined
+      }
       filters={
         <>
           <SegmentedControl aria-label="Which calls" options={tabOptions} value={tab} onChange={setTab} />

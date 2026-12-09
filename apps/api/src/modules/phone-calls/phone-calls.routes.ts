@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { callbackReportQuerySchema, finishPhoneCallSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
+import { callPushSubscriptionSchema, callPushUnsubscribeSchema, callbackReportQuerySchema, finishPhoneCallSchema, phoneCallAvailabilitySchema, phoneCallHeartbeatSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, phoneCallRingReleaseSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
@@ -8,8 +8,10 @@ import { requireAdmin, requirePermission } from "../../middlewares/require-admin
 import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallLog, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
 import { callerCard } from "./caller-card.service";
 import { callbackReport } from "./callback-report";
+import { callPushKey, presenceView, recordHeartbeat, sendTestCallPush, setAvailability, subscribeCallPush, unsubscribeCallPush } from "./call-presence.service";
 import { customerTimeline } from "./customer-timeline.service";
 import { claimCallback, dismissCallback, missedCallsToReturn, releaseCallback, setPhoneCallNote } from "./call-followups.service";
+import { releaseRing } from "./line-watch.runner";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -143,5 +145,68 @@ phoneCallsRouter.get(
   "/callback-report", requireAdmin, requirePermission("audit.read"), validate(callbackReportQuerySchema, "query"),
   asyncHandler(async (req, res) => {
     res.json(await callbackReport((req.query as unknown as { days: number }).days));
+  }),
+);
+
+// Taking calls (2026-12-09): calls on/off for me, who on the team has the line, and the server's watch on it.
+phoneCallsRouter.get(
+  "/presence", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    res.json(await presenceView(adminIdOf(req)));
+  }),
+);
+
+phoneCallsRouter.put(
+  "/presence", requireAdmin, requirePermission("orders.read"), validate(phoneCallAvailabilitySchema),
+  asyncHandler(async (req, res) => {
+    await setAvailability(adminIdOf(req), req.body.available);
+    res.json({ ok: true });
+  }),
+);
+
+// Every minute from a browser with the line registered (and whether it is on screen, where calls ring in the page).
+phoneCallsRouter.post(
+  "/presence/heartbeat", requireAdmin, requirePermission("orders.read"), validate(phoneCallHeartbeatSchema),
+  asyncHandler(async (req, res) => {
+    await recordHeartbeat(adminIdOf(req), req.body);
+    res.json({ ok: true });
+  }),
+);
+
+// Staff declined a ring in the browser: the server's seat on the line lets it go too.
+phoneCallsRouter.post(
+  "/rings/release", requireAdmin, requirePermission("orders.read"), validate(phoneCallRingReleaseSchema),
+  asyncHandler(async (req, res) => {
+    res.json({ released: releaseRing(req.body.callId) });
+  }),
+);
+
+// This phone or computer gets a notification when a customer rings and the admin is closed.
+phoneCallsRouter.get(
+  "/push-key", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    res.json({ pushKey: await callPushKey(adminIdOf(req)) });
+  }),
+);
+
+phoneCallsRouter.post(
+  "/push-subscriptions", requireAdmin, requirePermission("orders.read"), validate(callPushSubscriptionSchema),
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await subscribeCallPush(adminIdOf(req), req.body, req.get("user-agent")));
+  }),
+);
+
+phoneCallsRouter.post(
+  "/push-subscriptions/remove", requireAdmin, requirePermission("orders.read"), validate(callPushUnsubscribeSchema),
+  asyncHandler(async (req, res) => {
+    await unsubscribeCallPush(adminIdOf(req), req.body.endpoint);
+    res.json({ ok: true });
+  }),
+);
+
+phoneCallsRouter.post(
+  "/push-subscriptions/test", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    res.json(await sendTestCallPush(adminIdOf(req)));
   }),
 );

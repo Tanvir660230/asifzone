@@ -6,7 +6,8 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { urlParam } from "@/lib/url-state";
 import { callerOrderToOpen, orderToConfirmAfterCall } from "@/lib/admin/caller-order";
 import { createPortal } from "react-dom";
-import { AlertTriangle, ChevronDown, Grid3x3, MessageCircle, Mic, MicOff, Moon, Phone, PhoneIncoming, PhoneOff, WifiOff, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { AlertTriangle, ChevronDown, GripVertical, Grid3x3, MessageCircle, Mic, MicOff, Moon, PanelRight, Phone, PhoneIncoming, PhoneOff, PictureInPicture2, WifiOff, X } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS, toBdInternationalDigits } from "@clothing-brand/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,10 @@ import { CallScript } from "./call-script";
 import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
 import { CallOutcomeQuick } from "./call-outcome-quick";
+import { useDockDrag } from "./use-dock-drag";
+
+/** A laptop can float the call card instead of giving it a column (the column is the default). */
+const FLOAT_KEY = "softphone.float";
 
 /** The shell's column for the call on a laptop or desktop (app/admin/(shell)/layout.tsx): the call sits beside the page,
  * which narrows to make room, instead of floating over it. globals.css moves drawers left of it while it is open. */
@@ -90,6 +95,25 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const [expanded, setExpanded] = useState(true);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const desktop = useMediaQuery("(min-width: 1024px)");
+  const drag = useDockDrag();
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    try {
+      setFloating(localStorage.getItem(FLOAT_KEY) === "1");
+    } catch {
+      /* the column */
+    }
+  }, []);
+  const setFloat = (next: boolean) => {
+    setFloating(next);
+    if (!next) drag.reset();
+    try {
+      if (next) localStorage.setItem(FLOAT_KEY, "1");
+      else localStorage.removeItem(FLOAT_KEY);
+    } catch {
+      /* not kept */
+    }
+  };
   const elapsed = useElapsed(call.phase === "active" ? call.answeredAt : undefined);
   useEffect(() => {
     if (elapsed) setFrozen(elapsed);
@@ -148,7 +172,20 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   }, [call.phase, onAnswer, onHangUp, onToggleMute]);
 
   if (typeof document === "undefined") return null;
-  const rail = desktop && slot !== null;
+  const rail = desktop && slot !== null && !floating;
+  // Floating (phone, tablet, or a laptop that chose it): drag it by its handle anywhere on the screen.
+  const bounds = <div ref={drag.boundsRef} aria-hidden="true" className="pointer-events-none fixed inset-x-2 bottom-2 top-[calc(env(safe-area-inset-top,0px)+0.5rem)]" />;
+  const grip = (
+    <span
+      onPointerDown={drag.startDrag}
+      onDoubleClick={drag.reset}
+      title="Drag to move · double-click to put it back"
+      aria-hidden="true"
+      className="flex shrink-0 cursor-grab touch-none items-center self-stretch px-0.5 text-fg-subtle active:cursor-grabbing"
+    >
+      <GripVertical size={16} />
+    </span>
+  );
   const live = call.phase !== "ended" && call.phase !== "late";
   const unreached = call.phase === "ended" && (call.result === "NO_ANSWER" || call.result === "BUSY");
   const failed = call.phase === "ended" && Boolean(call.error) && !unreached;
@@ -158,13 +195,17 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
 
   if (!rail && !expanded && live) {
     return createPortal(
-      <section
+      <>
+      {bounds}
+      <motion.section
+        {...drag.motionProps}
         role="region"
         aria-label="Phone call"
-        className="ui-floating fixed inset-x-3 bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.5rem)] z-call flex items-center gap-2 rounded-full py-1.5 pl-2 pr-1.5 animate-pop-in sm:left-auto sm:right-4 sm:w-[24rem] lg:bottom-4"
+        className={cn("ui-floating fixed inset-x-3 bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.5rem)] z-call flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-1.5 sm:left-auto sm:right-4 sm:w-[24rem] lg:bottom-4", !drag.moved && "animate-pop-in")}
         data-testid="call-bar"
         data-call-bar=""
       >
+        {grip}
         <button type="button" onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-1 pl-1 text-left" aria-label={`Open the call with ${title}`}>
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
             <span className="absolute inset-0 rounded-full bg-success-500 motion-safe:animate-ping opacity-60" />
@@ -187,13 +228,17 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         <Button variant="destructive" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={onHangUp} aria-label={call.phase === "active" ? "Hang up" : "Cancel"}>
           <PhoneOff size={16} />
         </Button>
-      </section>,
+      </motion.section>
+      </>,
       document.body,
     );
   }
 
   return createPortal(
-    <section
+    <>
+    {!rail && bounds}
+    <motion.section
+      {...(rail ? {} : drag.motionProps)}
       role="region"
       aria-label="Phone call"
       data-testid="call-panel"
@@ -201,9 +246,22 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         "flex flex-col",
         rail
           ? "h-full w-[22rem] border-l border-line-subtle bg-surface overflow-hidden p-5 animate-slide-in-right xl:w-[24rem]"
-          : "ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 z-call max-h-[calc(100dvh-49px-env(safe-area-inset-bottom,0px)-1.5rem)] w-[min(22rem,calc(100vw-2rem))] p-4 animate-pop-in lg:bottom-4 lg:max-h-[calc(100dvh-2rem)]",
+          : cn("ui-floating fixed bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.75rem)] right-4 z-call max-h-[calc(100dvh-49px-env(safe-area-inset-bottom,0px)-1.5rem)] w-[min(22rem,calc(100vw-2rem))] p-4 pt-2 lg:bottom-4 lg:max-h-[calc(100dvh-2rem)]", !drag.moved && "animate-pop-in"),
       )}
     >
+      {!rail && (
+        // The handle: drag the card anywhere; double-click puts it back in its corner.
+        <div
+          onPointerDown={drag.startDrag}
+          onDoubleClick={drag.reset}
+          title="Drag to move · double-click to put it back"
+          className="-mx-4 -mt-2 mb-1 flex cursor-grab touch-none justify-center pb-1.5 pt-2 active:cursor-grabbing"
+          data-testid="call-panel-handle"
+        >
+          <span className="h-1 w-9 rounded-full bg-ink-900/[0.15]" aria-hidden="true" />
+          <span className="sr-only">Drag to move the call</span>
+        </div>
+      )}
       <div className="flex items-center gap-3">
         {/* The person, as the order page shows them (initials), with the call's state as a small badge. While it rings,
             one soft ring breathes out from the avatar — the card's only motion. */}
@@ -234,6 +292,18 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         {live && call.phase !== "incoming" && !rail && (
           <button type="button" onClick={() => setExpanded(false)} aria-label="Make the call smaller" className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
             <ChevronDown size={18} />
+          </button>
+        )}
+        {desktop && slot !== null && (
+          <button
+            type="button"
+            onClick={() => setFloat(!floating)}
+            aria-label={floating ? "Put the call back beside the page" : "Float the call over the page"}
+            title={floating ? "Put it back beside the page" : "Float it (then drag it anywhere)"}
+            className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg"
+            data-testid="call-float-toggle"
+          >
+            {floating ? <PanelRight size={16} /> : <PictureInPicture2 size={16} />}
           </button>
         )}
         {!live && (
@@ -366,7 +436,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           </div>
         </>
       )}
-    </section>,
+    </motion.section>
+    </>,
     rail ? slot! : document.body,
   );
 }
