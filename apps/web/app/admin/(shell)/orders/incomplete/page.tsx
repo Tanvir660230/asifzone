@@ -11,6 +11,7 @@ import {
   CHECKOUT_LEAD_REASON_LABELS,
   checkoutLeadWhatsAppText,
   leadDeliveryRisk,
+  orderSourceLabel,
   toBdInternationalDigits,
   type CheckoutLeadDto,
   type CheckoutLeadReason,
@@ -35,6 +36,7 @@ import { formatCount, formatPrice, formatStoreDateTime, timeAgo } from "@/lib/fo
 import { resolveImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { SourceLogo, prettyTag } from "@/components/admin/orders/order-source";
 
 const leadKeys = {
   list: (view: "open" | "closed") => ["checkout-leads", view] as const,
@@ -230,19 +232,38 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
     <li>
       <Card className="p-4 sm:p-5" data-testid="lead-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+          {lead.trafficSource !== undefined && (
+            <span className="mt-0.5" title={lead.trafficSource ? `Came from ${orderSourceLabel(lead.trafficSource)}` : "Source not known"}>
+              <SourceLogo channel={lead.trafficSource?.channel ?? "other"} size={36} />
+            </span>
+          )}
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg">
               {lead.name || "No name given"}
               {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Reached the address</span>}
             </p>
             <p className="mt-0.5 text-sm tabular-nums text-fg-muted">
-              {lead.phone} · {lead.source === "LANDING" ? `Landing page${lead.landingSlug ? ` (${lead.landingSlug})` : ""}` : "Checkout"} · left {timeAgo(lead.lastActivityAt)}
+              {lead.phone} · left {timeAgo(lead.lastActivityAt)}
+            </p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
+              {lead.trafficSource !== undefined && (
+                <span className="font-medium text-fg">{lead.trafficSource ? orderSourceLabel(lead.trafficSource) : "Source not known"}</span>
+              )}
+              {lead.trafficSource !== undefined && <span aria-hidden="true">·</span>}
+              <span>{lead.source === "LANDING" ? `Landing page${lead.landingSlug ? ` (${lead.landingSlug})` : ""}` : "Checkout"}</span>
+              {lead.trafficSource?.campaign && (
+                <span className="truncate" title={lead.trafficSource.campaign}>
+                  · {prettyTag(lead.trafficSource.campaign)}
+                </span>
+              )}
             </p>
             {address && <p className="mt-0.5 text-sm text-fg-muted">{address}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <DeliveryCheck lead={lead} canCheck={canAct} />
               <OrderHistory lead={lead} />
             </div>
+          </div>
           </div>
           <div className="text-right">
             <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(lead.value)}</p>

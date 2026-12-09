@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bdPhoneSchema } from "./schemas/common";
+import type { OrderSource } from "./order-source";
 
 /**
  * Incomplete orders (docs/INCOMPLETE_ORDERS.md). A shopper who typed a valid phone number at checkout or on a landing
@@ -130,6 +131,9 @@ export interface CheckoutLeadDto {
   history: { delivered: number; returned: number; cancelled: number; open: number };
   /** The signed link that puts this cart back on the shopper's phone. */
   resumeUrl: string;
+  /** Where the shopper came from (Facebook ad, TikTok, Google…), read from their website visit the way an order's source
+   * is. Null: nothing known. Left out when the lookup failed. */
+  trafficSource?: OrderSource | null;
 }
 
 export interface LeadDeliveryScore {

@@ -28,6 +28,7 @@ import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { applyCapacity, fillCapacity } from "../../domain/stock/fill-capacity.service";
 import { checkoutLeadCode, parseCheckoutLeadCode } from "./checkout-lead-code";
+import { orderSourcesOrNothing } from "../orders/order-source";
 
 /**
  * Incomplete orders (docs/INCOMPLETE_ORDERS.md). The storefront sends what the shopper has typed once the phone number is
@@ -174,7 +175,7 @@ async function enrichItems(stored: StoredItem[]): Promise<CheckoutLeadItem[]> {
 
 async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
   const phones = [...new Set(rows.map((r) => r.phone))];
-  const [customers, orderCounts] = await Promise.all([
+  const [customers, orderCounts, sources] = await Promise.all([
     // The courier score of the customer behind this phone's earlier orders (read-only context for the call — never identity).
     prisma.order.findMany({
       where: { customerPhone: { in: phones }, customerId: { not: null }, customer: { deliveryScoreCheckedAt: { not: null } } },
@@ -188,6 +189,8 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
       },
     }),
     prisma.order.groupBy({ by: ["customerPhone", "status"], where: { customerPhone: { in: phones }, deletedAt: null }, _count: { _all: true } }),
+    // The shopper's website visit, credited the way an order's source is (Facebook ad, TikTok, Google…).
+    orderSourcesOrNothing(rows.map((r) => ({ id: r.id, sessionId: r.sessionId, heardFrom: null, conversationId: null }))),
   ]);
   const score = new Map(
     customers.map((o) => {
@@ -266,6 +269,7 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
         })(),
         history: history.get(r.phone) ?? { delivered: 0, returned: 0, cancelled: 0, open: 0 },
         resumeUrl: `${storeUrl()}/checkout/resume/${checkoutLeadCode(r.id)}`,
+        ...(sources ? { trafficSource: sources.get(r.id) ?? null } : {}),
       };
     }),
   );
