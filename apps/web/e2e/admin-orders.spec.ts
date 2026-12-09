@@ -78,7 +78,7 @@ test.describe("orders workspace", () => {
     await area.click();
     await area.fill("Uttara");
     await area.press("Enter");
-    await page.getByLabel("House / Road / Details").fill("House 1, Road 2");
+    await page.getByLabel("Address", { exact: true }).fill("House 1, Road 2");
     // Phone orders are created Confirmed by default (D24); this pass needs a Pending order for the follow-up hold.
     await page.getByLabel(/Customer confirmed on the call/).uncheck();
 
