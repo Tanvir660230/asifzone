@@ -8,7 +8,7 @@ import {
 } from "@clothing-brand/shared";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import { SINGLETON_ID, invalidateSettingsCache } from "../settings/settings.service";
+import { readPrintDefaults, writePrintDefaults } from "../settings/settings.service";
 
 /**
  * Print settings that follow the person who prints (docs/superpowers/plans/2026-12-11-print-settings-sync.md).
@@ -39,8 +39,7 @@ async function readAdmin(adminId: string): Promise<JsonObject> {
 }
 
 async function readStoreDefaults(): Promise<JsonObject> {
-  const row = await prisma.storeSetting.findUnique({ where: { id: SINGLETON_ID }, select: { printDefaults: true } });
-  return asObject(row?.printDefaults);
+  return asObject(await readPrintDefaults());
 }
 
 function entryOf(all: JsonObject, surface: PrintSurface): SurfaceEntry {
@@ -109,7 +108,6 @@ export async function setStorePrintDefault<S extends PrintSurface>(surface: S, r
   const prefs = sanitizePrintPrefs(surface, raw);
   const defaults = await readStoreDefaults();
   const next = { ...defaults, [surface]: prefs } as Prisma.InputJsonObject;
-  await prisma.storeSetting.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, printDefaults: next }, update: { printDefaults: next } });
-  await invalidateSettingsCache();
+  await writePrintDefaults(next);
   return { storeDefault: isEmpty(prefs) ? null : prefs };
 }
