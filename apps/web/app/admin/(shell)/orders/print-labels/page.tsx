@@ -10,6 +10,7 @@ import { DEFAULT_TEMPLATE_ID, getTemplate, resolveGeometry } from "@/lib/label-t
 import {
   buildPageLayout,
   buildTestPagePdf,
+  buildCalibrationPagePdf,
   captureOrderImages,
   assemblePdf,
   assembleSinglePagePdf,
@@ -407,6 +408,7 @@ export default function PrintLabelsPage() {
               onPrintCurrentPage={handlePrintCurrentPage}
               onDownload={handleDownload}
               onPrintTestPage={handlePrintTestPage}
+              onPrintCalibration={() => printPdf(buildCalibrationPagePdf(geometry.pageWmm, geometry.pageHmm, offset))}
               fitReport={fitReport}
             />
           </div>

@@ -221,6 +221,49 @@ export function buildTestPagePdf(wMm: number, hMm: number, offset: PrintOffset =
   return doc;
 }
 
+/** The calibration sticker (lib/label-calibration.ts): at the middle of each edge a 0–5 mm scale counted from that
+ * edge — a tick per mm, its number beside it, and the edge's letter (L, R, T, B). The first number readable at an edge
+ * is how many mm the printer cut off there. Printed with the current offset, so a second print shows the correction. */
+export function buildCalibrationPagePdf(wMm: number, hMm: number, offset: PrintOffset = NO_OFFSET): jsPDF {
+  const doc = new jsPDF({ unit: "mm", format: [wMm, hMm], orientation: wMm > hMm ? "l" : "p", compress: true });
+  const { xMm: ox, yMm: oy } = offset;
+  const steps = [0, 1, 2, 3, 4, 5];
+  const cx = ox + wMm / 2;
+  const cy = oy + hMm / 2;
+  const tick = Math.min(4, hMm / 8, wMm / 8);
+  doc.setDrawColor(0);
+  doc.setTextColor(0);
+  doc.setLineWidth(0.25);
+  doc.setFontSize(5);
+  for (const n of steps) {
+    const x0 = ox + n + 0.15; // left scale: n mm from the left edge
+    const x1 = ox + wMm - n - 0.15; // right scale
+    const y0 = oy + n + 0.15; // top scale
+    const y1 = oy + hMm - n - 0.15; // bottom scale
+    doc.line(x0, cy - tick, x0, cy + tick);
+    doc.line(x1, cy - tick, x1, cy + tick);
+    doc.line(cx - tick, y0, cx + tick, y0);
+    doc.line(cx - tick, y1, cx + tick, y1);
+    // Numbers alternate above/below (left/right) so neighbours 1 mm apart don't overlap.
+    const away = n % 2 === 0 ? 1 : -1;
+    // Each number sits on the inner side of its line, so the 0 at the very edge prints whole.
+    doc.text(String(n), x0 + 0.2, cy + away * (tick + 2), { align: "left", baseline: "middle" });
+    doc.text(String(n), x1 - 0.2, cy + away * (tick + 2), { align: "right", baseline: "middle" });
+    doc.text(String(n), cx + away * (tick + 2), y0 + 0.2, { align: "center", baseline: "top" });
+    doc.text(String(n), cx + away * (tick + 2), y1 - 0.2, { align: "center", baseline: "bottom" });
+  }
+  doc.setFontSize(7);
+  doc.text("L", ox + 8.5, cy, { align: "center", baseline: "middle" });
+  doc.text("R", ox + wMm - 8.5, cy, { align: "center", baseline: "middle" });
+  doc.text("T", cx, oy + 8.5, { align: "center", baseline: "middle" });
+  doc.text("B", cx, oy + hMm - 8.5, { align: "center", baseline: "middle" });
+  doc.setFontSize(Math.max(5, Math.min(9, wMm / 8)));
+  doc.text("CALIBRATION", cx, cy - Math.min(6, hMm / 6), { align: "center" });
+  doc.setFontSize(Math.max(4, Math.min(6, wMm / 12)));
+  doc.text(`${Math.round(wMm)} x ${Math.round(hMm)} mm`, cx, cy + Math.min(7, hMm / 5), { align: "center" });
+  return doc;
+}
+
 /** Opens the generated PDF in a hidden iframe and calls native print on it — the OS print dialog is
  * then operating on a real PDF (via the browser's own PDF viewer), which defaults to "Actual size"
  * far more reliably than printing a scaled HTML page ever did. The object URL is revoked on a delay
