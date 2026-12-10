@@ -96,6 +96,7 @@ import { isOrderFinished, orderFinishedWhere, orderInProgressWhere } from "./ord
 import { valueItemReturn } from "./order-adjustments.service";
 import { orderSourcesOrNothing } from "./order-source";
 import { captureError } from "../../lib/observability/error-capture";
+import { settleShopCashSale, type ShopCashResult } from "../../domain/finance/shop-cash-sale.service";
 import { getProviders } from "../../providers/registry";
 
 export const orderInclude = {
@@ -768,23 +769,33 @@ function staffPricingNote(staff: StaffPricing, reason: string | null): string {
  * payment ledger records a MANUAL settlement inside the order's own insert transaction (never a
  * separate follow-up write that could half-apply). */
 export async function createManualOrder(input: AdminCreateOrderInput, adminId: string, idempotencyKey?: string | null, permissions?: readonly string[]) {
-  const staffPricing = input.freeDelivery || input.finalTotal !== undefined ? { freeDelivery: Boolean(input.freeDelivery), finalTotal: input.finalTotal } : undefined;
+  const inShop = Boolean(input.soldInShop);
+  // Sold in the shop: nothing is delivered, so no delivery charge — that alone is not a price change.
+  const freeDelivery = Boolean(input.freeDelivery) || inShop;
+  const staffPricing = freeDelivery || input.finalTotal !== undefined ? { freeDelivery, finalTotal: input.finalTotal } : undefined;
+  const changesPrice = Boolean(input.freeDelivery) || input.finalTotal !== undefined;
   // Setting the price on entry is the same power as Adjust price afterwards (orders.adjust_price).
-  if (staffPricing && permissions && !permissions.includes("orders.adjust_price")) {
+  if (changesPrice && permissions && !permissions.includes("orders.adjust_price")) {
     throw new AppError(403, "Changing the price or delivery charge needs the Adjust price permission", { code: "FORBIDDEN" });
   }
-  const pricingWords = staffPricing ? staffPricingNote(staffPricing, input.pricingNote ?? null) : "";
+  // The owner keeping the cash is an owner drawing — the same power as Owner money (finance.sensitive).
+  if (inShop && input.shopCashTo === "OWNER" && permissions && !permissions.includes("finance.sensitive")) {
+    throw new AppError(403, "Only the owner can record keeping the cash", { code: "FORBIDDEN" });
+  }
+  // A shop sale has no delivery to waive: only a price agreed by hand is worth a word in the note.
+  const notedPricing = inShop ? (input.finalTotal !== undefined ? { freeDelivery: false, finalTotal: input.finalTotal } : undefined) : staffPricing;
+  const pricingWords = notedPricing ? staffPricingNote(notedPricing, input.pricingNote ?? null) : "";
   // Chat to order: the conversation must exist before anything is created (an unknown id makes no order).
   if (input.conversationId && !(await prisma.conversation.findUnique({ where: { id: input.conversationId }, select: { id: true } }))) {
     throw AppError.notFound("That conversation no longer exists");
   }
   const order = await createOrder(input, input.customerId ?? null, {
     changedByAdminId: adminId,
-    statusNote: `Order manually entered from the admin panel${pricingWords}`,
+    statusNote: `${inShop ? "Sold in the shop, paid in cash" : "Order manually entered from the admin panel"}${pricingWords}`,
     staffPricing,
     idempotencyKey,
-    markPaidByAdminId: input.markPaid ? adminId : undefined,
-    confirmByAdminId: input.confirmNow ? adminId : undefined,
+    markPaidByAdminId: input.markPaid || inShop ? adminId : undefined,
+    confirmByAdminId: input.confirmNow || inShop ? adminId : undefined,
     // Staff may apply the selected customer's store balance (§16: usable on manual orders); the rest stays due.
     storeCreditCustomerId: input.useStoreCredit && input.customerId ? input.customerId : null,
   });
@@ -795,7 +806,29 @@ export async function createManualOrder(input: AdminCreateOrderInput, adminId: s
   // Entered from an incomplete order (Orders › Incomplete › Create order): that lead is now this order.
   if (input.checkoutLeadId) await markLeadOrderedByStaff(input.checkoutLeadId, order.id, adminId);
 
+  if (inShop) return { ...(await handOverInShop(order.id, input, adminId, permissions)) };
   return getOrderById(order.id);
+}
+
+/** Sold in the shop: delivered now (no courier), and its cash put where it went — the shop's cash account, or the
+ * owner's pocket (docs/SHOP_CASH_SALE.md). A replayed create finds it already delivered and its cash already moved
+ * (every finance step is keyed by the order). The order stands even if the books step fails: that is reported. */
+async function handOverInShop(orderId: string, input: AdminCreateOrderInput, adminId: string, permissions?: readonly string[]) {
+  const current = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
+  if (current.status !== "DELIVERED") await changeOrderStatus(orderId, { status: "DELIVERED", note: "Handed over in the shop" }, adminId);
+  let shopCash: ShopCashResult | { error: string };
+  try {
+    const admin = await prisma.adminUser.findUnique({ where: { id: adminId }, select: { email: true } });
+    shopCash = await settleShopCashSale(
+      orderId,
+      { to: input.shopCashTo ?? "CASH", financialAccountId: input.shopCashAccountId ?? null },
+      { type: "ADMIN", adminId, label: admin?.email ?? `admin:${adminId}`, permissions: permissions ?? [] },
+    );
+  } catch (err) {
+    captureError(err, { msg: "[orders] shop cash sale: books step failed", orderId });
+    shopCash = { error: err instanceof Error ? err.message : "The books could not record the cash" };
+  }
+  return { ...(await getOrderById(orderId)), shopCash };
 }
 
 /** Manual variantId -> Product join shared by getOrderById (admin) and getOrderForCustomer —

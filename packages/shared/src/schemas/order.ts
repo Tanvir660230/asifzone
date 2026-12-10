@@ -171,7 +171,15 @@ export const adminCreateOrderSchema = z.object({
   /** Where the customer says they saw the shop ("কোথায় দেখেছেন?") — attributes a phone/chat order to a channel. */
   heardFrom: z.enum(ORDER_HEARD_FROM).optional(),
   /** Staff's size check on the call (height/weight → the size the table gives), kept like the shopper's finder. */
+  /** Staff's size check on the call (height/weight → the size the table gives), kept like the shopper's finder. */
   sizeAssist: sizeAssistSchema.optional(),
+  /** Sold and handed over in the shop, paid in cash now: the order is created paid, with no delivery charge, and
+   * delivered at once — no courier. */
+  soldInShop: z.boolean().optional(),
+  /** Where the shop sale's cash went: the shop's cash account (default), or the owner kept it (an owner drawing). */
+  shopCashTo: z.enum(["CASH", "OWNER"]).optional(),
+  /** The cash account it went into; omitted = the shop's main cash account. */
+  shopCashAccountId: z.string().cuid().optional(),
 });
 
 function csvToStatusArray(value: unknown) {
