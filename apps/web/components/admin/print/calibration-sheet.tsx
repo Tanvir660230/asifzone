@@ -112,13 +112,21 @@ export function CalibrationSheet({ open, onClose, offsetXmm, offsetYmm, onPrintC
         </li>
         <li>
           <p className="font-medium text-fg">3. Apply</p>
-          <p className="mt-0.5 text-xs text-ink-500" data-testid="calibration-result">
+          <p className="mt-0.5 text-xs text-ink-500" data-testid="calibration-result" aria-live="polite">
             {unchanged
               ? "No change needed — the print sits where it should."
-              : `Move right ${nextX} mm, move down ${nextY} mm (now ${offsetXmm} and ${offsetYmm}). Then print a test sticker to check.`}
+              : `${describeShift(nextX - offsetXmm, nextY - offsetYmm)} Then print a test sticker to check.`}
           </p>
         </li>
       </ol>
     </Modal>
   );
+}
+
+/** "The print moves 2 mm left and 1 mm down." — the correction in words, never a signed number. */
+export function describeShift(dx: number, dy: number): string {
+  const parts: string[] = [];
+  if (dx) parts.push(`${Math.abs(dx)} mm ${dx < 0 ? "left" : "right"}`);
+  if (dy) parts.push(`${Math.abs(dy)} mm ${dy < 0 ? "up" : "down"}`);
+  return parts.length ? `The print moves ${parts.join(" and ")}.` : "";
 }

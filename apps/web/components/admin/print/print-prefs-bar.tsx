@@ -35,7 +35,7 @@ export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMak
     <section aria-label="Print settings in use" data-testid="print-prefs-bar" className={cn("rounded-xl border border-ink-200 bg-white p-3", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <p className="text-xs text-ink-500" data-testid="print-prefs-source">
+          <p className="text-xs text-ink-500" data-testid="print-prefs-source" aria-live="polite">
             {source ? SOURCE_TEXT[source] : "Loading your settings…"}
           </p>
           <p className="truncate text-sm font-medium text-fg" data-testid="print-prefs-summary">

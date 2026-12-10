@@ -72,7 +72,7 @@ test.describe("print settings follow you", () => {
     await page.getByTestId("calibration-print").click();
     await page.getByRole("group", { name: "Right edge: first number you can read" }).getByRole("button", { name: "2" }).click();
     await page.getByRole("group", { name: "Top edge: first number you can read" }).getByRole("button", { name: "1" }).click();
-    await expect(page.getByTestId("calibration-result")).toHaveText(/Move right -2 mm, move down 1 mm/);
+    await expect(page.getByTestId("calibration-result")).toHaveText(/The print moves 2 mm left and 1 mm down/);
     await page.getByTestId("calibration-apply").click();
     await expect(page.locator("#offset-x")).toHaveValue("-2");
     await expect(page.locator("#offset-y")).toHaveValue("1");
