@@ -138,8 +138,9 @@ export function PrintLabelOptions({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-ink-500">Copies</label>
+          <label htmlFor="label-copies" className="mb-1 block text-xs font-medium text-ink-500">Copies</label>
           <Input
+            id="label-copies"
             type="number"
             min={1}
             max={20}

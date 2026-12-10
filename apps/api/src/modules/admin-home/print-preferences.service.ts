@@ -61,8 +61,17 @@ function view<S extends PrintSurface>(surface: S, entry: SurfaceEntry, storeRaw:
   return { prefs: {} as PrintPrefs<S>, source: "none", ...base };
 }
 
-async function write(adminId: string, all: JsonObject, surface: PrintSurface, entry: SurfaceEntry) {
-  await prisma.adminUser.update({ where: { id: adminId }, data: { printPreferences: { ...all, [surface]: entry } as Prisma.InputJsonObject } });
+/** Changes one page's entry under a lock on the admin's row: a save and a "used" mark sent by the same print land at the
+ * same moment, and each rewrites the whole JSON — without the lock the later write would put back what the earlier one
+ * read before the other changed it. */
+async function updateEntry(adminId: string, surface: PrintSurface, change: (entry: SurfaceEntry) => SurfaceEntry): Promise<SurfaceEntry> {
+  return prisma.$transaction(async (tx) => {
+    const [row] = await tx.$queryRaw<Array<{ printPreferences: unknown }>>`SELECT "printPreferences" FROM "AdminUser" WHERE id = ${adminId} FOR UPDATE`;
+    const all = asObject(row?.printPreferences);
+    const next = change(entryOf(all, surface));
+    await tx.adminUser.update({ where: { id: adminId }, data: { printPreferences: { ...all, [surface]: next } as Prisma.InputJsonObject } });
+    return next;
+  });
 }
 
 /** What this page should open with for this admin on this device, plus their recent setups and the shop default. */
@@ -74,26 +83,24 @@ export async function getPrintPreferences<S extends PrintSurface>(adminId: strin
 /** The page's current settings on this device; they also become this admin's last settings anywhere. */
 export async function savePrintPreferences<S extends PrintSurface>(adminId: string, surface: S, device: string, raw: unknown): Promise<PrintPrefsView<S>> {
   const prefs = sanitizePrintPrefs(surface, raw);
-  const all = await readAdmin(adminId);
-  const entry = entryOf(all, surface);
-  const devices = { ...entry.devices, [device]: { prefs, at: new Date().toISOString() } };
-  // Keep the devices used most recently; an old phone or a cleared browser drops out on its own.
-  const kept = Object.entries(devices)
-    .sort(([, x], [, y]) => String(y.at ?? "").localeCompare(String(x.at ?? "")))
-    .slice(0, PRINT_DEVICE_LIMIT);
-  const next: SurfaceEntry = { ...entry, last: prefs, devices: Object.fromEntries(kept) };
-  await write(adminId, all, surface, next);
+  const next = await updateEntry(adminId, surface, (entry) => {
+    const devices = { ...entry.devices, [device]: { prefs, at: new Date().toISOString() } };
+    // Keep the devices used most recently; an old phone or a cleared browser drops out on its own.
+    const kept = Object.entries(devices)
+      .sort(([, x], [, y]) => String(y.at ?? "").localeCompare(String(x.at ?? "")))
+      .slice(0, PRINT_DEVICE_LIMIT);
+    return { ...entry, last: prefs, devices: Object.fromEntries(kept) };
+  });
   return view(surface, next, (await readStoreDefaults())[surface], device);
 }
 
 /** A print started with these settings: they go to the front of this admin's recent setups. */
 export async function markPrintPreferencesUsed<S extends PrintSurface>(adminId: string, surface: S, raw: unknown): Promise<PrintPrefsView<S>> {
   const prefs = sanitizePrintPrefs(surface, raw);
-  const all = await readAdmin(adminId);
-  const entry = entryOf(all, surface);
-  const older = (entry.recent ?? []).map((r) => sanitizePrintPrefs(surface, r)).filter((r) => !isEmpty(r) && !sameSetup(r, prefs));
-  const next: SurfaceEntry = { ...entry, recent: isEmpty(prefs) ? older.slice(0, PRINT_RECENT_LIMIT) : [prefs, ...older].slice(0, PRINT_RECENT_LIMIT) };
-  await write(adminId, all, surface, next);
+  const next = await updateEntry(adminId, surface, (entry) => {
+    const older = (entry.recent ?? []).map((r) => sanitizePrintPrefs(surface, r)).filter((r) => !isEmpty(r) && !sameSetup(r, prefs));
+    return { ...entry, recent: isEmpty(prefs) ? older.slice(0, PRINT_RECENT_LIMIT) : [prefs, ...older].slice(0, PRINT_RECENT_LIMIT) };
+  });
   return view(surface, next, (await readStoreDefaults())[surface]);
 }
 

@@ -100,6 +100,22 @@ describe("print preferences", () => {
     expect(await getPrintPreferences(staff, "shipping-labels", PC)).toMatchObject({ source: "account", prefs: { copies: 2 }, recent: [] });
   });
 
+  it("a save and a print landing together both keep their part (no lost update)", async () => {
+    // Printing sends the settings and the "used" mark at the same moment; each rewrites the admin's JSON.
+    for (let round = 0; round < 5; round++) {
+      const copies = round + 2;
+      await Promise.all([
+        savePrintPreferences(staff, "shipping-labels", PC, { templateId: "sticker-76x76", copies }),
+        markPrintPreferencesUsed(staff, "shipping-labels", { templateId: "sticker-76x76", copies }),
+        savePrintPreferences(staff, "pick-list", PC, { target: round % 2 ? "pick" : "sheets" }),
+      ]);
+      const labels = await getPrintPreferences(staff, "shipping-labels", PC);
+      expect(labels.prefs).toMatchObject({ copies });
+      expect(labels.recent[0]).toMatchObject({ copies });
+      expect((await getPrintPreferences(staff, "pick-list", PC)).prefs).toEqual({ target: round % 2 ? "pick" : "sheets" });
+    }
+  });
+
   it("serves it over HTTP; only settings.manage sets the shop default", async () => {
     const owner = await asOwner();
     const saved = await owner.put("/api/v1/admin/print-preferences/pick-list", { device: PC, prefs: { target: "pick" } });
