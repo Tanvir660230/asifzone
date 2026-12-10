@@ -57,6 +57,8 @@ const OWNER_ONLY_ROUTES = [
   ...PD_10_1_ROUTES,
   // Stock correction (docs/STOCK_HUB.md §10): inventory.approve — it moves stock and the books back
   "POST /api/inventory/movements/:movementId/reverse",
+  // The shop's default print settings (print-preferences): settings.manage
+  "PUT /api/v1/admin/print-defaults/:surface",
   "GET /api/auth/admins",
   "PATCH /api/auth/admins/:id/active",
   "PATCH /api/auth/admins/:id",
