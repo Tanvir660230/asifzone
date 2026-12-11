@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toVideoEmbed } from "../sections";
 import { mediaUrlSchema, slugSchema } from "./common";
 
 /* Campaign landing pages (docs/VARIANT_GROUPS_AND_LANDING_PAGES.md §2). A page is a product, which of its variants to
@@ -88,6 +89,21 @@ export const landingSectionSchema = z.discriminatedUnion("type", [
     ctaText: optionalText(40),
   }),
   z.object({ ...base, type: z.literal("moreProducts") }),
+  /** A product video the shopper plays on the page: a YouTube link (a Short too), Vimeo, or a direct .mp4/.webm — only
+   * what toVideoEmbed can embed safely. Empty while the owner hasn't pasted one; the page then refuses to switch it on. */
+  z.object({
+    ...base,
+    type: z.literal("video"),
+    title: optionalText(80),
+    caption: optionalText(240),
+    url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((u) => u === "" || toVideoEmbed(u) !== null, "Use a YouTube, YouTube Shorts or Vimeo link, or a direct https link to an .mp4 / .webm file"),
+    /** Auto = a YouTube Short plays tall (9:16), anything else wide (16:9). */
+    orientation: z.enum(["auto", "landscape", "portrait"]).default("auto"),
+  }),
 ]);
 export type LandingSection = z.infer<typeof landingSectionSchema>;
 export type LandingSectionType = LandingSection["type"];
@@ -143,6 +159,9 @@ export const landingPageContentSchema = z.object({
         }
       });
       if (!sections.some((s) => s.type === "order" && s.enabled)) ctx.addIssue({ code: "custom", message: "The page needs its order form section turned on" });
+      sections.forEach((s, i) => {
+        if (s.type === "video" && s.enabled && !s.url) ctx.addIssue({ code: "custom", path: [i, "url"], message: "Paste the video link, or switch the video section off" });
+      });
     }),
 });
 export type LandingPageContent = z.infer<typeof landingPageContentSchema>;
@@ -265,6 +284,9 @@ export function defaultLandingSection(type: LandingSectionType): LandingSection 
       return { ...common, type, background: "surface", title: "এখনই অর্ডার করুন", subtitle: "নাম, মোবাইল নম্বর ও ঠিকানা দিন। আমাদের প্রতিনিধি ফোন করে অর্ডারটি নিশ্চিত করবেন।", ctaText: "অর্ডার কনফার্ম করুন" };
     case "moreProducts":
       return { ...common, type };
+    case "video":
+      // Off until a link is pasted — a switched-on video section needs one (landingPageContentSchema).
+      return { ...common, type, enabled: false, title: "ভিডিওতে দেখুন", url: "", orientation: "auto" };
   }
 }
 
@@ -282,6 +304,7 @@ export const LANDING_SECTION_LABELS: Record<LandingSectionType, { label: string;
   trust: { label: "Trust badges", hint: "A row of short promises" },
   order: { label: "Order form", hint: "Colour, size, quantity and the Cash on Delivery form" },
   moreProducts: { label: "More products", hint: "Other products from the same category" },
+  video: { label: "Video", hint: "A YouTube (or Shorts) video of the product — plays on the page" },
 };
 
 export const LANDING_TEMPLATES: Record<LandingTemplateKey, { name: string; description: string; sections: LandingSectionType[] }> = {
