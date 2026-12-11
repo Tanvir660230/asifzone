@@ -2,6 +2,7 @@ import { Router } from "express";
 import * as orderHoldController from "./order-hold.controller";
 import {
   packScanSchema,
+  packSwapSchema,
   checkoutRequestSchema,
   adminCreateOrderSchema,
   orderListQuerySchema,
@@ -44,7 +45,7 @@ import { requireAdmin, requirePermission } from "../../middlewares/require-admin
 import { attachCustomerIfPresent } from "../../middlewares/require-customer";
 import { orderCreateRateLimit, orderTrackRateLimit, retryPaymentRateLimit } from "../../middlewares/rate-limit";
 import * as orderController from "./order.controller";
-import { packByScan } from "./pack-scan.service";
+import { checkPack, packByScan, packSwap } from "./pack-scan.service";
 import { setCourierExternal } from "../courier/courier.service";
 import { asyncHandler } from "../../lib/async-handler";
 import { listScheduledOrders } from "./order-schedule.service";
@@ -85,7 +86,21 @@ orderRouter.post("/bulk/status", requireAdmin, requirePermission("orders.manage"
 orderRouter.post(
   "/pack-scan", requireAdmin, requirePermission("orders.manage"), validate(packScanSchema),
   asyncHandler(async (req, res) => {
-    res.json(await packByScan(req.body.code, req.admin!.adminId));
+    res.json(await packByScan(req.body.code, req.admin!.adminId, req.body.items));
+  }),
+);
+// Two-scan pack (print & packing phase 4): what the label's order holds, before its stickers are scanned. Changes nothing.
+orderRouter.post(
+  "/pack-scan/check", requireAdmin, requirePermission("orders.manage"), validate(packScanSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await checkPack(req.body.code));
+  }),
+);
+// "Send this instead": swap one piece for the one in hand at the same total (an order modification).
+orderRouter.post(
+  "/:id/pack-swap", requireAdmin, requirePermission("orders.manage"), validate(packSwapSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await packSwap(req.params.id!, req.body, req.admin!.adminId));
   }),
 );
 orderRouter.post("/bulk/delete", requireAdmin, requirePermission("orders.delete"), validate(bulkOrderIdsSchema), orderController.bulkDelete);

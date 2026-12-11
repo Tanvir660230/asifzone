@@ -607,6 +607,7 @@ POST /api/orders/:id/modifications/preview → orders.manage
 POST /api/orders/:id/order-hold → orders.manage
 POST /api/orders/:id/order-hold/end → orders.manage
 POST /api/orders/:id/order-hold/reschedule → orders.manage
+POST /api/orders/:id/pack-swap → orders.manage
 POST /api/orders/:id/payment-links → payments.record
 POST /api/orders/:id/payment-links/:linkId/cancel → payments.record
 POST /api/orders/:id/payment-links/:linkId/send → payments.record
@@ -633,6 +634,7 @@ POST /api/orders/bulk/restore → orders.delete
 POST /api/orders/bulk/status → orders.manage
 POST /api/orders/confirmation/next → orders.manage
 POST /api/orders/pack-scan → orders.manage
+POST /api/orders/pack-scan/check → orders.manage
 POST /api/parcel-scans/aliases → returns.manage
 POST /api/parcel-scans/automation/run → courier_costs.record
 POST /api/parcel-scans/batches → parcels.scan

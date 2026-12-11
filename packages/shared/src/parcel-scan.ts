@@ -128,7 +128,12 @@ export interface ParcelResolveResult {
 export const resolveParcelCodeSchema = z.object({ code: z.string().min(1).max(500), mode: z.enum(PARCEL_SCAN_KINDS) });
 
 /** Pack scan (POST /api/orders/pack-scan): a label scanned at the packing table marks its order Packed. */
-export const packScanSchema = z.object({ code: z.string().trim().min(1).max(500) });
+export const packScanSchema = z.object({
+  code: z.string().trim().min(1).max(500),
+  /** Two-scan pack (print & packing phase 4): the product stickers scanned for this parcel. Given, the order is packed
+   * only when they are exactly its items (each a variant's barcode or SKU, one per piece). */
+  items: z.array(z.string().trim().min(1).max(200)).max(200).optional(),
+});
 export type PackScanInput = z.infer<typeof packScanSchema>;
 export interface PackScanResponse {
   result: ParcelScanResult;
@@ -138,7 +143,45 @@ export interface PackScanResponse {
   customerName?: string;
   /** ACCEPTED: the status it was packed from — the Undo target. */
   previousStatus?: "CONFIRMED" | "PROCESSING";
+  /** Two-scan pack: the scanned stickers were not the order's items — nothing was packed. */
+  mismatch?: { missing: PackItemLine[]; extra: PackExtraLine[] };
 }
+
+/** One line of what a parcel should hold, with every code its sticker may carry. */
+export interface PackItemLine {
+  variantId: string;
+  productName: string;
+  size: string | null;
+  color: string | null;
+  quantity: number;
+  /** The variant's barcode and SKU as stored (match them case-insensitively). */
+  codes: string[];
+}
+/** A scanned sticker that is not in the order (variantId null when no product has the code). */
+export interface PackExtraLine {
+  code: string;
+  variantId: string | null;
+  name: string | null;
+  quantity: number;
+}
+/** Two-scan pack, first step: the label's order and what to put in it — nothing changes. */
+export interface PackCheckResponse {
+  ok: boolean;
+  message: string;
+  orderId?: string;
+  orderNumber?: string;
+  customerName?: string;
+  items?: PackItemLine[];
+}
+
+/** "Send this instead" at the packing table: one piece of the order swapped for the one in hand, at the same total. */
+export const packSwapSchema = z.object({
+  fromVariantId: z.string().min(1),
+  /** The sticker scanned on the piece in hand (barcode or SKU). */
+  toCode: z.string().trim().min(1).max(200),
+  reason: z.string().trim().max(300).optional(),
+});
+export type PackSwapInput = z.infer<typeof packSwapSchema>;
 
 /** Where a parcel stands, in the words the scanner shows (one badge). */
 export const PARCEL_STATES = [
