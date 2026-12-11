@@ -1,6 +1,8 @@
-import { LABEL_TEMPLATES, type LabelTemplateId } from "./label-templates";
+import type { ShippingLabelPrefs } from "@clothing-brand/shared";
+import { LABEL_TEMPLATES, getTemplate, type LabelTemplateId } from "./label-templates";
 
-const STORAGE_KEY = "admin:print-labels:last-options";
+/** Where this browser kept the label settings before they moved to the account (read once, then adopted). */
+const LEGACY_STORAGE_KEY = "admin:print-labels:last-options";
 
 export interface StoredPrintPrefs {
   templateId: LabelTemplateId;
@@ -19,61 +21,96 @@ export type PrinterDpi = 203 | 300;
 export const PRINTER_DPIS: readonly PrinterDpi[] = [203, 300];
 export const MAX_OFFSET_MM = 5;
 
-function isLabelTemplateId(value: unknown): value is LabelTemplateId {
+export function isLabelTemplateId(value: unknown): value is LabelTemplateId {
   return typeof value === "string" && LABEL_TEMPLATES.some((t) => t.id === value);
 }
 
-/** Reads back whichever template/orientation/margin/copies the admin last printed with, so the
- * print-labels page opens pre-set to their usual sticker size instead of always resetting to the
- * a4-6up default — a shop running one physical label size on their thermal printer otherwise has to
- * re-pick that size (and re-widen the margin, re-set copies…) on every single visit to this page.
- *
- * Validated field-by-field rather than trusting the parsed JSON wholesale: localStorage can hold a
- * templateId that's since been removed from LABEL_TEMPLATES, a hand-edited/corrupted value, or data
- * from an older shape of this record. Any individual field that doesn't check out is simply omitted
- * (falls back to the caller's own default for that one field) rather than discarding the whole
- * stored record over one bad field. */
+/** Checks stored label settings field by field: a template since removed, a hand-edited or an older-shaped value drops
+ * that one field (the page's own default fills it) instead of discarding the whole record. */
+export function validatePrintPrefs(raw: unknown): Partial<StoredPrintPrefs> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const parsed = raw as Record<string, unknown>;
+  const prefs: Partial<StoredPrintPrefs> = {};
+  if (isLabelTemplateId(parsed.templateId)) prefs.templateId = parsed.templateId;
+  if (parsed.orientation === "portrait" || parsed.orientation === "landscape") prefs.orientation = parsed.orientation;
+  if (typeof parsed.marginMm === "number" && Number.isFinite(parsed.marginMm) && parsed.marginMm >= 0 && parsed.marginMm <= 20) {
+    prefs.marginMm = parsed.marginMm;
+  }
+  if (typeof parsed.copies === "number" && Number.isInteger(parsed.copies) && parsed.copies >= 1 && parsed.copies <= 20) {
+    prefs.copies = parsed.copies;
+  }
+  if (typeof parsed.thermal === "boolean") prefs.thermal = parsed.thermal;
+  if (parsed.printerDpi === 203 || parsed.printerDpi === 300) prefs.printerDpi = parsed.printerDpi;
+  for (const key of ["offsetXmm", "offsetYmm"] as const) {
+    const v = parsed[key];
+    if (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_OFFSET_MM) prefs[key] = v;
+  }
+  return prefs;
+}
+
+/** The page's options with stored settings applied: a template change brings that template's own margin and
+ * orientation rules unless the stored settings say otherwise. */
+export function applyPrintPrefs<T extends StoredPrintPrefs>(prev: T, stored: Partial<StoredPrintPrefs>): T {
+  const templateId = stored.templateId ?? prev.templateId;
+  const template = getTemplate(templateId);
+  const templateChanged = templateId !== prev.templateId;
+  return {
+    ...prev,
+    templateId,
+    orientation: template.orientationSwappable ? (stored.orientation ?? (templateChanged ? "portrait" : prev.orientation)) : "portrait",
+    marginMm: stored.marginMm ?? (templateChanged ? template.defaultMarginMm : prev.marginMm),
+    copies: stored.copies ?? prev.copies,
+    thermal: stored.thermal ?? prev.thermal,
+    printerDpi: stored.printerDpi ?? prev.printerDpi,
+    offsetXmm: stored.offsetXmm ?? prev.offsetXmm,
+    offsetYmm: stored.offsetYmm ?? prev.offsetYmm,
+  };
+}
+
+/** The settings worth remembering from the page's options (which orders are loaded is not one of them). */
+export function toShippingLabelPrefs(o: StoredPrintPrefs): ShippingLabelPrefs {
+  return {
+    templateId: o.templateId,
+    orientation: o.orientation,
+    marginMm: o.marginMm,
+    copies: o.copies,
+    thermal: o.thermal,
+    printerDpi: o.printerDpi,
+    offsetXmm: o.offsetXmm,
+    offsetYmm: o.offsetYmm,
+  };
+}
+
+/** One short line for a setup, e.g. "76 × 76 mm sticker · 203 DPI · 2 copies" or "A4, 6 per page · 1 copy". */
+export function describeShippingLabelPrefs(raw: unknown): string {
+  const p = validatePrintPrefs(raw);
+  const parts: string[] = [];
+  if (p.templateId) {
+    const t = getTemplate(p.templateId);
+    parts.push(t.kind === "sticker" ? `${Math.round(t.pageWmm)} × ${Math.round(t.pageHmm)} mm sticker` : `A4, ${t.columns * t.rows} per page`);
+    if (t.kind === "sticker" && p.printerDpi) parts.push(`${p.printerDpi} DPI`);
+    if (t.kind === "sticker" && (p.offsetXmm || p.offsetYmm)) parts.push("nudged");
+  }
+  if (p.copies) parts.push(p.copies === 1 ? "1 copy" : `${p.copies} copies`);
+  return parts.join(" · ") || "Default";
+}
+
+/** Label settings this browser kept before they followed the account. */
 export function loadStoredPrintPrefs(): Partial<StoredPrintPrefs> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const prefs: Partial<StoredPrintPrefs> = {};
-
-    if (isLabelTemplateId(parsed.templateId)) prefs.templateId = parsed.templateId;
-    if (parsed.orientation === "portrait" || parsed.orientation === "landscape") {
-      prefs.orientation = parsed.orientation;
-    }
-    if (typeof parsed.marginMm === "number" && Number.isFinite(parsed.marginMm) && parsed.marginMm >= 0 && parsed.marginMm <= 20) {
-      prefs.marginMm = parsed.marginMm;
-    }
-    if (typeof parsed.copies === "number" && Number.isInteger(parsed.copies) && parsed.copies >= 1 && parsed.copies <= 20) {
-      prefs.copies = parsed.copies;
-    }
-
-    if (typeof parsed.thermal === "boolean") prefs.thermal = parsed.thermal;
-    if (parsed.printerDpi === 203 || parsed.printerDpi === 300) prefs.printerDpi = parsed.printerDpi;
-    for (const key of ["offsetXmm", "offsetYmm"] as const) {
-      const v = parsed[key];
-      if (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_OFFSET_MM) prefs[key] = v;
-    }
-
-    return prefs;
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    return raw ? validatePrintPrefs(JSON.parse(raw)) : {};
   } catch {
     return {};
   }
 }
 
-/** Persists the admin's current print options so the next visit to this page can restore them via
- * loadStoredPrintPrefs. Best-effort and silent: a full or disabled localStorage (private browsing,
- * quota, some locked-down admin browser) just means the preference doesn't stick this time — never
- * worth surfacing as an error over what's otherwise a successful print job. */
-export function saveStoredPrintPrefs(prefs: StoredPrintPrefs): void {
+export function clearStoredPrintPrefs(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
-    // Ignore — see doc comment above.
+    // Nothing to clear.
   }
 }

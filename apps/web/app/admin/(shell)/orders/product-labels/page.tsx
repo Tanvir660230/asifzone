@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Minus, Plus, Printer, Tag, X } from "lucide-react";
@@ -28,36 +28,17 @@ import { getErrorMessage } from "@/lib/api-client";
 import { formatCount } from "@/lib/format";
 import { STICKER_SIZES, type StickerSize } from "@/lib/product-sticker";
 import type { StickerDpi } from "@/lib/sticker-layout";
+import { DEFAULT_STICKER_SETUP, applyStickerPrefs, clearLegacyStickerPrefs, describeStickerSetup, loadLegacyStickerPrefs, type StickerSetup } from "@/lib/product-sticker-prefs";
+import { usePrintPreferences } from "@/hooks/use-print-preferences";
+import { PrintPrefsBar } from "@/components/admin/print/print-prefs-bar";
 import { cn } from "@/lib/utils";
 
 const MAX_PER_PRODUCT = 500;
 const SEARCH_LIMIT = 60;
-const STICKER_SIZE_KEY = "product-label-size";
-const STICKER_DPI_KEY = "product-label-dpi";
 type Tab = "print" | "lists";
 
 /** The 50 × 25 sticker is drawn dot for dot (lib/sticker-canvas.ts); the other sizes keep the classic layout. */
 const isDotSticker = (s: StickerSize) => s === "50x25";
-
-function useRemembered<T extends string>(key: string, initial: T, valid: (v: string) => boolean): [T, (v: T) => void] {
-  const [value, setValue] = useState<T>(initial);
-  useEffect(() => {
-    const saved = localStorage.getItem(key);
-    if (saved && valid(saved)) setValue(saved as T);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return [
-    value,
-    (v: T) => {
-      setValue(v);
-      try {
-        localStorage.setItem(key, v);
-      } catch {
-        /* private mode: the choice just isn't kept */
-      }
-    },
-  ];
-}
 
 /**
  * Product labels (docs/WAREHOUSE_OPERATIONS.md §3). Print: products from a search, a pick list or a supplier list, one
@@ -71,10 +52,38 @@ export default function ProductLabelsPage() {
   const [picked, setPicked] = useState<Map<string, { variant?: ProductLabelVariant; quantity: number }>>(new Map());
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 250);
-  const [size, setSize] = useRemembered<StickerSize>(STICKER_SIZE_KEY, "50x25", (v) => v in STICKER_SIZES);
-  const [dpiRaw, setDpiRaw] = useRemembered<"203" | "300">(STICKER_DPI_KEY, "203", (v) => v === "203" || v === "300");
-  const dpi = Number(dpiRaw) as StickerDpi;
-  const [showPrice, setShowPrice] = useState(false);
+  // Size, DPI and price follow the person (docs/superpowers/plans/2026-12-11-print-settings-sync.md): this device's
+  // last, else their last anywhere, else the shop default. Applied once when known; after that each change is saved.
+  const [setup, setSetup] = useState<StickerSetup>(DEFAULT_STICKER_SETUP);
+  const { size, dpi, showPrice } = setup;
+  const setSize = (v: StickerSize) => setSetup((s) => ({ ...s, size: v }));
+  const setDpiRaw = (v: "203" | "300") => setSetup((s) => ({ ...s, dpi: Number(v) as StickerDpi }));
+  const setShowPrice = (v: boolean) => setSetup((s) => ({ ...s, showPrice: v }));
+  const dpiRaw = String(dpi) as "203" | "300";
+  const printPrefs = usePrintPreferences("product-stickers", { legacy: loadLegacyStickerPrefs, clearLegacy: clearLegacyStickerPrefs });
+  const setupKey = JSON.stringify(setup);
+  const lastSavedKey = useRef<string | null>(null);
+  const [openedWithKey, setOpenedWithKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!printPrefs.initial || lastSavedKey.current !== null) return;
+    const next = applyStickerPrefs(setup, printPrefs.initial.prefs);
+    lastSavedKey.current = JSON.stringify(next);
+    setOpenedWithKey(lastSavedKey.current);
+    setSetup(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once, when the stored settings are known
+  }, [printPrefs.initial]);
+  useEffect(() => {
+    if (lastSavedKey.current === null || lastSavedKey.current === setupKey) return;
+    lastSavedKey.current = setupKey;
+    printPrefs.save(setup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- save reacts to the settings only
+  }, [setupKey]);
+  const recentSetups = printPrefs.recent
+    .map((r) => applyStickerPrefs(setup, r))
+    .filter((s) => JSON.stringify(s) !== setupKey)
+    .map((s) => ({ summary: describeStickerSetup(s), apply: () => setSetup(s) }));
+  const shopSetup = printPrefs.storeDefault ? applyStickerPrefs(setup, printPrefs.storeDefault) : null;
+  const shopKey = shopSetup ? JSON.stringify(shopSetup) : null;
   const [printing, setPrinting] = useState(false);
   const [handoff, setHandoff] = useState<string[] | null>(null);
   const canSetTagline = useCapability("settings.manage");
@@ -162,6 +171,7 @@ export default function ProductLabelsPage() {
   async function print() {
     if (rows.length === 0) return;
     setPrinting(true);
+    printPrefs.markUsed(setup);
     try {
       await warehouseApi.recordPrintRun({ kind: "PRODUCT_LABEL", clientRunId: warehouseApi.newPrintRunId(), variants: rows.map((r) => ({ variantId: r.id, quantity: r.quantity })) });
     } catch (err) {
@@ -210,6 +220,16 @@ export default function ProductLabelsPage() {
             { value: "lists", label: "Supplier lists" },
           ]}
         />
+
+        {tab === "print" && (
+          <PrintPrefsBar
+            source={!printPrefs.initial ? null : openedWithKey === setupKey ? printPrefs.initial.source : "device"}
+            summary={describeStickerSetup(setup)}
+            recent={recentSetups}
+            onUseShopDefault={shopSetup && shopKey !== setupKey ? () => setSetup(shopSetup) : undefined}
+            onMakeShopDefault={printPrefs.canMakeShopDefault && shopKey !== setupKey ? () => void printPrefs.makeShopDefault(setup) : undefined}
+          />
+        )}
 
         {tab === "lists" ? (
           <SupplierLists

@@ -26,7 +26,7 @@ afterAll(async () => {
   // Put back exactly what the shared test database held, so later files see the settings they expect.
   if (storeSnapshot) {
     // A JSON column read back as null has to be written as Prisma's DbNull.
-    const store = { ...storeSnapshot, storefrontDesign: storeSnapshot.storefrontDesign ?? Prisma.DbNull };
+    const store = { ...storeSnapshot, storefrontDesign: storeSnapshot.storefrontDesign ?? Prisma.DbNull, printDefaults: storeSnapshot.printDefaults ?? Prisma.DbNull };
     await prisma.storeSetting.upsert({ where: { id: store.id }, create: store, update: store });
   }
   if (smsSnapshot) await prisma.smsNotificationSetting.upsert({ where: { id: smsSnapshot.id }, create: smsSnapshot, update: smsSnapshot });

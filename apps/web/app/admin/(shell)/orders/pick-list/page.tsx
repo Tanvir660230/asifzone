@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/admin/page-header";
+import { usePrintPreferences } from "@/hooks/use-print-preferences";
 import { BarcodeSvg } from "@/components/orders/barcode-svg";
 import * as warehouseApi from "@/lib/api/warehouse";
 import { getErrorMessage } from "@/lib/api-client";
@@ -33,6 +34,10 @@ export default function PickListPage() {
   const [ids, setIds] = useState<string[] | null>(null);
   const [backHref, setBackHref] = useState("/admin/orders");
   const [target, setTarget] = useState<PrintTarget>("both");
+  // The button this person printed with last (on this device, else anywhere, else the shop default) is the main one.
+  const printPrefs = usePrintPreferences("pick-list");
+  const [lastUsed, setLastUsed] = useState<PrintTarget | null>(null);
+  const preferred: PrintTarget = lastUsed ?? printPrefs.initial?.prefs.target ?? "both";
   const [printing, setPrinting] = useState(false);
   // On-screen packing check: ticked units per order line. A working aid while packing — not stored.
   const [packed, setPacked] = useState<Record<string, boolean>>({});
@@ -57,6 +62,9 @@ export default function PickListPage() {
   async function print(kind: PrintTarget) {
     if (!data) return;
     setTarget(kind);
+    setLastUsed(kind);
+    printPrefs.save({ target: kind });
+    printPrefs.markUsed({ target: kind });
     setPrinting(true);
     const orderIds = data.sheets.map((s) => s.orderId);
     const kinds: PrintKind[] = kind === "pick" ? ["PICK_LIST"] : kind === "sheets" ? ["PACKING_SHEET"] : ["PICK_LIST", "PACKING_SHEET"];
@@ -96,13 +104,13 @@ export default function PickListPage() {
                 <Button variant="outline" size="sm" onClick={productLabels}>
                   <Tag size={14} /> Product labels
                 </Button>
-                <Button variant="outline" size="sm" loading={printing && target === "pick"} onClick={() => print("pick")}>
+                <Button variant={preferred === "pick" ? "primary" : "outline"} size="sm" loading={printing && target === "pick"} onClick={() => print("pick")}>
                   <ClipboardList size={14} /> Print pick list
                 </Button>
-                <Button variant="outline" size="sm" loading={printing && target === "sheets"} onClick={() => print("sheets")}>
+                <Button variant={preferred === "sheets" ? "primary" : "outline"} size="sm" loading={printing && target === "sheets"} onClick={() => print("sheets")}>
                   <Printer size={14} /> Print packing sheets
                 </Button>
-                <Button size="sm" loading={printing && target === "both"} onClick={() => print("both")}>
+                <Button variant={preferred === "both" ? "primary" : "outline"} size="sm" loading={printing && target === "both"} onClick={() => print("both")}>
                   <Printer size={14} /> Print both
                 </Button>
               </div>
