@@ -67,7 +67,9 @@ test("build, publish and order from a campaign landing page", async ({ page, bro
   await expect(shopper.getByTestId("campaign-landing")).toBeVisible();
   await expect(shopper.getByRole("heading", { name: title })).toBeVisible();
   if (new Set(product.variants.map((v) => v.size)).size > 1) await shopper.locator("#order").getByRole("button", { name: variant.size, exact: true }).first().click();
-  if (new Set(product.variants.map((v) => v.color)).size > 1) await shopper.locator("#order").getByRole("button", { name: variant.color, exact: true }).first().click();
+  // The colour is chosen right under the photos (2026-12-11), not inside the order form.
+  if (new Set(product.variants.map((v) => v.color)).size > 1)
+    await shopper.getByTestId("landing-colors-photos").getByRole("button", { name: variant.color, exact: true }).click();
   await shopper.getByLabel("আপনার নাম", { exact: true }).fill("Campaign Tester");
   await shopper.getByLabel("মোবাইল নম্বর", { exact: true }).fill("01712345681");
   // One "থানা ও জেলা" box (2026-11-25): a thana searched in Bangla, its district comes with it.

@@ -1266,6 +1266,35 @@ html:has([data-call-bar]) {
   .ui-fine-print {
     font-size: var(--fine-print-size, 0.6875rem);
   }
+  /* Bangla reading size on ad landing pages, phones only (2026-12-11). Bangla letters carry vowel signs above and below the
+     line, so at the Latin sizes (12px with a 15px line) they crowd and clip on the low-cost Android phones most ad visitors
+     use. Here the small steps grow a little and every line gets room: 13px is the smallest text, 15px the usual body, and
+     lines are 1.5–1.65 tall. From 640px the page's own sizes apply unchanged. */
+  @media (max-width: 639.98px) {
+    [data-landing] main :is(.text-xs, .ui-fine-print) {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+    [data-landing] main .text-sm {
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+    [data-landing] main .text-base {
+      line-height: 1.65;
+    }
+    [data-landing] main .ui-label {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+  }
+  /* A field's text is never under 16px on a phone or touch screen: below that, iPhone Safari zooms the page in when the
+     field is tapped (the thana search box was 14px). Shop and landing pages only; the admin keeps its compact controls.
+     After the landing size steps above, so a field marked text-sm still ends at 16px. */
+  @media (max-width: 639.98px), (pointer: coarse) {
+    :is([data-storefront], [data-landing]) :is(input, textarea, select):is(.ui-control, .text-sm, .text-xs) {
+      font-size: 1rem;
+    }
+  }
   /* A bigger touch area without a bigger look: an invisible layer centred on a small control (a gallery dot, a footer link,
      a text link), at least 44px each way. Touch-only so dense desktop rows never intercept clicks on adjacent buttons. */
   .ui-hit {

@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import DOMPurify from "isomorphic-dompurify";
-import { BadgeCheck, Banknote, MessageCircle, Package, Phone, RotateCcw, Ruler, ShieldCheck, Sparkles, Star, Truck, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Banknote, Package, Phone, RotateCcw, Ruler, ShieldCheck, Sparkles, Star, Truck, type LucideIcon } from "lucide-react";
 import {
   landingVariants,
   mergeLandingProducts,
@@ -14,20 +14,22 @@ import {
   type PublicLandingPage,
   type StoreSettings,
 } from "@clothing-brand/shared";
-import { ProductReviews } from "@/components/storefront/product-reviews";
 import { TrackProductView } from "@/components/storefront/track-product-view";
 import { getActiveSocialLinksSafe, getProductBySlug, getSiteSettings } from "@/lib/api/storefront";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
-import { bn, bnRange, EXCHANGE_SHORT, landingPromises, standardLandingFaqs } from "@/lib/landing-content";
+import { bn, bnRange, EXCHANGE_SHORT, standardLandingFaqs } from "@/lib/landing-content";
 import { productDisplayPrice } from "@/lib/pricing-display";
 import { buildOpenGraph, productSeoFields, storeTitle } from "@/lib/seo";
 import { cn } from "@/lib/utils";
-import { LandingColorShowcase, LandingCountdown, LandingLivePrice } from "./campaign-client";
-import { LandingFaqList, LandingFooter, LandingHeader, telHref } from "./landing-chrome";
+import { LandingColorShowcase, LandingCountdown } from "./campaign-client";
+import { LandingFaqList, LandingFooter, LandingHeader, telHref, whatsappOrderHref } from "./landing-chrome";
+import { LandingColorPicker } from "./landing-color-picker";
 import { LandingSelectionGallery } from "./landing-gallery";
 import { LandingMoreProducts } from "./landing-more-products";
 import { LandingOrderForm } from "./landing-order-form";
+import { LandingContactButtons, LandingProductIntro } from "./landing-product-intro";
+import { LandingReviews } from "./landing-reviews";
 import { LandingSelectionProvider } from "./landing-selection";
 import { LandingStickyCta } from "./landing-sticky-cta";
 
@@ -97,11 +99,11 @@ export async function CampaignLandingView({ page, product, previewBanner }: { pa
   const shown = productDisplayPrice(product);
   const hasWas = shown.was !== null && Number(shown.was) > Number(shown.price);
   const tel = telHref(settings.contactPhone);
-  const whatsapp = links.find((l) => l.platform === "WHATSAPP" && l.isActive)?.url ?? null;
+  const whatsapp = whatsappOrderHref(links, product.name, money(shown.price));
   const heading = content.design.headingFont === "sans" ? "font-sans" : "font-display";
   const sections = content.sections.filter((s) => s.enabled && visible(s));
 
-  const ctx: SectionContext = { product, settings, money, tel, whatsapp, heading, hasHero: sections.some((s) => s.type === "hero") };
+  const ctx: SectionContext = { product, settings, money, tel, whatsapp, heading, hasHero: sections.some((s) => s.type === "hero"), colorsAbove: sections.some((s) => s.type === "product") };
   const blocks: ReactNode[] = [];
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i]!;
@@ -146,6 +148,8 @@ interface SectionContext {
   heading: string;
   /** A hero holds the page's h1, so the product name steps down to h2. */
   hasHero: boolean;
+  /** The page has a gallery: the colour is chosen right under it, where the photo changes in view. */
+  colorsAbove: boolean;
 }
 
 function Band({ section, children, className, id, label }: { section: LandingSection; children: ReactNode; className?: string; id?: string; label?: string }) {
@@ -275,7 +279,7 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
       return (
         <Band section={s} id="reviews">
           <div className="mx-auto max-w-3xl px-4">
-            <ProductReviews productId={product.id} productName={product.name} productType={product.productType} />
+            <LandingReviews productId={product.id} anchor={false} />
           </div>
         </Band>
       );
@@ -375,72 +379,34 @@ function OrderBlock({ section, ctx }: { section: OrderSection; ctx: SectionConte
         <LandingOrderForm
           codEnabled={ctx.settings.codEnabled}
           ctaText={section.ctaText}
+          colorsAbove={ctx.colorsAbove}
           deliveryFees={{ insideDhaka: ctx.money(ctx.settings.shippingFeeDhaka), outsideDhaka: ctx.money(ctx.settings.shippingFeeOutsideDhaka) }}
         />
       </div>
-      {(ctx.tel || ctx.whatsapp) && (
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          {ctx.tel && (
-            <a href={ctx.tel} className="flex h-12 items-center justify-center gap-2 rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg sm:flex-1">
-              <Phone size={16} aria-hidden="true" />
-              ফোনে অর্ডার দিন
-            </a>
-          )}
-          {ctx.whatsapp && (
-            <a
-              href={ctx.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-12 items-center justify-center gap-2 rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg sm:flex-1"
-            >
-              <MessageCircle size={16} aria-hidden="true" />
-              WhatsApp-এ মেসেজ দিন
-            </a>
-          )}
-        </div>
-      )}
+      <LandingContactButtons tel={ctx.tel} whatsapp={ctx.whatsapp} />
     </>
   );
 }
 
 function ProductSection({ section: s, ctx, order }: { section: Extract<LandingSection, { type: "product" }>; ctx: SectionContext; order?: OrderSection }) {
   const { product, settings } = ctx;
-  const promises = landingPromises(storePolicy(settings));
-  const Name = ctx.hasHero ? "h2" : "h1";
   return (
     <Band section={s} className="pt-0 sm:pt-0 lg:pt-8">
       <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12 lg:px-4">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <LandingSelectionGallery />
+          <LandingColorPicker placement="photos" />
         </div>
         <div className="px-4 pt-5 lg:px-0 lg:pt-0">
-          <Name className={cn(ctx.heading, "text-2xl font-semibold leading-tight text-fg sm:text-3xl")} lang="en">
-            {product.name}
-          </Name>
-          {s.showRating && product.reviewCount > 0 && (
-            <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-fg-muted">
-              <Star size={16} className="fill-current text-sale-500" aria-hidden="true" />
-              <span className="font-semibold text-fg">{bn(product.avgRating.toFixed(1))}</span>
-              <span>({bn(product.reviewCount)}টি রিভিউ)</span>
-            </a>
-          )}
-          <LandingLivePrice />
-          {s.showShortDescription && product.shortDescription && (
-            <p className="mt-3 max-w-prose text-base leading-relaxed text-fg-muted" lang="en">
-              {product.shortDescription}
-            </p>
-          )}
-          {s.showPromises && (
-            <ul className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface" aria-label="আমাদের প্রতিশ্রুতি">
-              {promises.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex flex-col items-center gap-1 px-2 py-3 text-center">
-                  <Icon size={20} className="text-fg" aria-hidden="true" />
-                  <span className="text-xs font-semibold leading-tight text-fg sm:text-sm">{title}</span>
-                  <span className="ui-fine-print leading-tight text-fg-muted sm:text-xs">{text}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <LandingProductIntro
+            product={product}
+            settings={settings}
+            heading={ctx.heading}
+            nameTag={ctx.hasHero ? "h2" : "h1"}
+            showRating={s.showRating}
+            showShortDescription={s.showShortDescription}
+            showPromises={s.showPromises}
+          />
           {order ? (
             <section id="order" className={cn("-mx-4 mt-6 scroll-mt-16 px-4 py-6 shadow-float sm:mx-0 sm:rounded-2xl sm:p-6", BACKGROUNDS[order.background === "canvas" ? "surface" : order.background])} aria-labelledby="order-title">
               <OrderBlock section={order} ctx={ctx} />

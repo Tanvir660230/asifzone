@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Check } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import { bn } from "@/lib/landing-content";
 import { percentOffLabel, variantDisplayPrice } from "@/lib/pricing-display";
 import { cn, isPaleColor } from "@/lib/utils";
-import { colorImage, useLandingSelection } from "./landing-selection";
+import { LANDING_COLORS_ID } from "./landing-color-picker";
+import { colorHex, colorImage, useLandingSelection } from "./landing-selection";
 
 /** The price of what the shopper has chosen (the page's "from" price before a choice) — server-resolved numbers only. */
 export function LandingLivePrice() {
@@ -34,20 +34,23 @@ export function LandingLivePrice() {
   );
 }
 
-/** One tile per colour the page offers, with that colour's own photo; a tap chooses it and goes to the order form. */
+/** One tile per colour the page offers, with that colour's own photo. A tap chooses it and goes up to the big photos,
+ * now showing that colour (or to the order form on a page without them). */
 export function LandingColorShowcase() {
   const { product, options, color, setColor, sellable } = useLandingSelection();
   if (!options.showColors) return null;
   const imageFor = (c: string) => colorImage(product, c);
   function choose(c: string) {
     setColor(c);
-    document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const photos = document.getElementById(LANDING_COLORS_ID);
+    if (photos) photos.scrollIntoView({ behavior: "smooth", block: "end" });
+    else document.getElementById("order")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="landing-colors">
       {options.colors.map((c) => {
         const img = imageFor(c);
-        const hex = product.variants.find((v) => v.color === c)?.colorHex;
+        const hex = colorHex(product, c);
         const ok = sellable(null, c);
         const selected = color === c;
         return (
@@ -59,7 +62,7 @@ export function LandingColorShowcase() {
               aria-pressed={selected}
               className={cn(
                 "group block w-full overflow-hidden rounded-xl border bg-surface text-left transition-[border-color,box-shadow] duration-base ease-smooth active:scale-[0.99]",
-                selected ? "border-ink-900 ring-1 ring-ink-900" : "border-line hover:border-line-strong",
+                selected ? "border-ink-900 ring-2 ring-ink-900" : "border-line hover:border-line-strong",
                 !ok && "cursor-not-allowed opacity-50",
               )}
             >
@@ -69,16 +72,11 @@ export function LandingColorShowcase() {
                 ) : hex ? (
                   <span className="absolute inset-0" style={{ backgroundColor: hex }} aria-hidden="true" />
                 ) : null}
-                {selected && (
-                  <span className={cn("absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full", hex && isPaleColor(hex) ? "bg-ink-900 text-cream-50" : "bg-surface text-fg")}>
-                    <Check size={16} strokeWidth={3} aria-hidden="true" />
-                  </span>
-                )}
               </span>
               <span className="flex items-center justify-between gap-2 px-3 py-2.5">
                 <span className="flex min-w-0 items-center gap-2">
                   {hex && <span className={cn("h-3.5 w-3.5 shrink-0 rounded-full", isPaleColor(hex) && "ring-1 ring-line-strong")} style={{ backgroundColor: hex }} aria-hidden="true" />}
-                  <span className="truncate text-sm font-semibold text-fg">{c}</span>
+                  <span className={cn("truncate text-sm text-fg", selected ? "font-bold" : "font-medium")}>{c}</span>
                 </span>
                 {!ok && <span className="shrink-0 text-xs text-fg-muted">স্টকে নেই</span>}
               </span>

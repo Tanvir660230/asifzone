@@ -2,22 +2,24 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import DOMPurify from "isomorphic-dompurify";
-import { ChevronDown, MessageCircle, Phone, Star } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { storePolicy, type Product } from "@clothing-brand/shared";
-import { ProductReviews } from "@/components/storefront/product-reviews";
 import { TrackProductView } from "@/components/storefront/track-product-view";
+import { LandingColorPicker } from "@/components/landing/landing-color-picker";
 import { LandingSelectionGallery } from "@/components/landing/landing-gallery";
 import { LandingOrderForm } from "@/components/landing/landing-order-form";
+import { LandingContactButtons, LandingProductIntro } from "@/components/landing/landing-product-intro";
+import { LandingReviews } from "@/components/landing/landing-reviews";
 import { LandingSelectionProvider } from "@/components/landing/landing-selection";
 import { LandingStickyCta } from "@/components/landing/landing-sticky-cta";
 import { LandingMoreProducts } from "@/components/landing/landing-more-products";
-import { LandingFaqList, LandingFooter, LandingHeader, telHref } from "@/components/landing/landing-chrome";
+import { LandingFaqList, LandingFooter, LandingHeader, telHref, whatsappOrderHref } from "@/components/landing/landing-chrome";
 import { CampaignLandingView, campaignMetadata, loadCampaignProduct } from "@/components/landing/campaign-landing-view";
 import { getActiveSocialLinksSafe, getProductBySlug, getProductFamilies, getPublicLandingPage, getSiteSettings } from "@/lib/api/storefront";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
-import { bn, landingPromises, standardLandingFaqs } from "@/lib/landing-content";
-import { percentOffLabel, productDisplayPrice } from "@/lib/pricing-display";
+import { standardLandingFaqs } from "@/lib/landing-content";
+import { productDisplayPrice } from "@/lib/pricing-display";
 import { productSeoFields, storeTitle, buildOpenGraph } from "@/lib/seo";
 
 interface Props {
@@ -81,12 +83,8 @@ async function AutomaticLandingView({ product }: { product: Product }) {
   const hasWas = shown.was !== null && Number(shown.was) > Number(shown.price);
   const policy = storePolicy(settings);
   const description = DOMPurify.sanitize(product.description ?? "");
-  // WhatsApp opens with the product already named, so the customer only has to press send.
-  const whatsappRaw = links.find((l) => l.platform === "WHATSAPP" && l.isActive)?.url ?? null;
-  const whatsappText = encodeURIComponent(`আসসালামু আলাইকুম, আমি "${product.name}" (${money(shown.price)}) অর্ডার করতে চাই।`);
-  const whatsapp = whatsappRaw ? `${whatsappRaw}${whatsappRaw.includes("?") ? "&" : "?"}text=${whatsappText}` : null;
+  const whatsapp = whatsappOrderHref(links, product.name, money(shown.price));
   const tel = telHref(settings.contactPhone);
-  const promises = landingPromises(policy);
   // Real answers from this store's own settings and policy: nothing here is promised that the store hasn't set.
   const faqs = standardLandingFaqs(settings, policy, money);
 
@@ -100,42 +98,11 @@ async function AutomaticLandingView({ product }: { product: Product }) {
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12 lg:px-4 lg:pt-8">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <LandingSelectionGallery />
+            <LandingColorPicker placement="photos" families={families} />
           </div>
 
           <div className="px-4 pt-5 lg:px-0 lg:pt-0">
-            <h1 className="font-display text-2xl font-semibold leading-tight text-fg sm:text-3xl" lang="en">
-              {product.name}
-            </h1>
-
-            {product.reviewCount > 0 && (
-              <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-fg-muted">
-                <Star size={16} className="fill-current text-sale-500" aria-hidden="true" />
-                <span className="font-semibold text-fg">{bn(product.avgRating.toFixed(1))}</span>
-                <span>({bn(product.reviewCount)}টি রিভিউ)</span>
-              </a>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-3xl font-bold tabular-nums text-fg" data-testid="landing-price">
-                {money(shown.price)}
-              </span>
-              {hasWas && (
-                <>
-                  <span className="text-lg tabular-nums text-fg-muted line-through">{money(shown.was!)}</span>
-                  <span className="rounded-[var(--chip-radius)] bg-sale-500 px-2.5 py-1 text-sm font-bold text-white">{bn(percentOffLabel(shown.price, shown.was!) ?? "")}% ছাড়</span>
-                </>
-              )}
-            </div>
-
-            <ul className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface" aria-label="আমাদের প্রতিশ্রুতি">
-              {promises.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="flex flex-col items-center gap-1 px-2 py-3 text-center">
-                  <Icon size={20} className="text-fg" aria-hidden="true" />
-                  <span className="text-xs font-semibold leading-tight text-fg sm:text-sm">{title}</span>
-                  <span className="ui-fine-print leading-tight text-fg-muted sm:text-xs">{text}</span>
-                </li>
-              ))}
-            </ul>
+            <LandingProductIntro product={product} settings={settings} />
 
             <section id="order" className="-mx-4 mt-6 scroll-mt-16 bg-surface px-4 py-6 shadow-float sm:mx-0 sm:rounded-2xl sm:p-6" aria-labelledby="order-title">
               <h2 id="order-title" className="text-xl font-bold text-fg">
@@ -145,31 +112,12 @@ async function AutomaticLandingView({ product }: { product: Product }) {
               <LandingOrderForm
                 codEnabled={settings.codEnabled}
                 families={families}
+                colorsAbove
                 deliveryFees={{ insideDhaka: money(settings.shippingFeeDhaka), outsideDhaka: money(settings.shippingFeeOutsideDhaka) }}
               />
             </section>
 
-            {(tel || whatsapp) && (
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                {tel && (
-                  <a href={tel} className="flex h-12 items-center justify-center gap-2 rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg sm:flex-1">
-                    <Phone size={16} aria-hidden="true" />
-                    ফোনে অর্ডার দিন
-                  </a>
-                )}
-                {whatsapp && (
-                  <a
-                    href={whatsapp}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-12 items-center justify-center gap-2 rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg sm:flex-1"
-                  >
-                    <MessageCircle size={16} aria-hidden="true" />
-                    WhatsApp-এ মেসেজ দিন
-                  </a>
-                )}
-              </div>
-            )}
+            <LandingContactButtons tel={tel} whatsapp={whatsapp} />
           </div>
         </div>
 
@@ -184,6 +132,9 @@ async function AutomaticLandingView({ product }: { product: Product }) {
             </details>
           )}
 
+          {/* Reviews before the questions: what other buyers say is what an unsure visitor scrolls down for. */}
+          {product.reviewCount > 0 && <LandingReviews productId={product.id} />}
+
           <section aria-labelledby="faq-title">
             <h2 id="faq-title" className="mb-4 text-xl font-bold text-fg">
               যা জানতে চান
@@ -194,12 +145,6 @@ async function AutomaticLandingView({ product }: { product: Product }) {
           <Suspense fallback={null}>
             <LandingMoreProducts product={product} currency={settings.currency} />
           </Suspense>
-
-          {product.reviewCount > 0 && (
-            <section id="reviews" className="scroll-mt-16">
-              <ProductReviews productId={product.id} productName={product.name} productType={product.productType} />
-            </section>
-          )}
         </div>
       </main>
 
