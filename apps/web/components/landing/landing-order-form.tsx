@@ -27,6 +27,7 @@ import { SizeFinder } from "@/components/storefront/size-finder";
 import type { FitAnswers } from "@/lib/fit-memory";
 import { colorImage, useLandingSelection } from "./landing-selection";
 import { LandingChosenColor, LandingColorPicker, useHasColorChoice } from "./landing-color-picker";
+import { banglaLabel, bn } from "@/lib/landing-content";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
@@ -60,9 +61,6 @@ const LANDING_ORDER_COPY: CodOrderCopy = {
   failed: "অর্ডারটি পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
 };
 
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-const bn = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
-const isBangla = (s: string) => /[ঀ-৿]/.test(s);
 
 /**
  * The one-page order form of a product landing page (/lp/[slug]): option, quantity, name, phone and address, then a
@@ -97,8 +95,8 @@ export function LandingOrderForm({
   const [pickerOpen, setPickerOpen] = useState(false);
 
   // The type's own labels when it names them in Bangla; otherwise the plain Bangla words.
-  const sizeLabel = isBangla(options.sizeLabel) ? options.sizeLabel : "সাইজ";
-  const colorLabel = isBangla(options.colorLabel) ? options.colorLabel : "কালার";
+  const sizeLabel = banglaLabel(options.sizeLabel, "সাইজ");
+  const colorLabel = banglaLabel(options.colorLabel, "কালার");
   const missing = [options.showSizes && !size ? sizeLabel : null, options.showColors && !color ? colorLabel : null].filter(Boolean).join(" ও ");
 
   const variant = options.resolve(size, color);

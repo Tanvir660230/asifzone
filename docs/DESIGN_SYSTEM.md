@@ -31,6 +31,8 @@ The shared visual foundation for the storefront, customer account, and admin. Fe
 
 **One language per page** (owner, 2026-11-04). The website — product pages, cart, checkout — is English; the ad landing pages (`/lp/…`, `components/landing`) are Bangla. Never mix the two on one page. The product page's buying words (size, colour, quantity, buttons, stock and delivery lines, the options popup and the sticky bar) live in one file, `apps/web/lib/buy-copy.ts`. On phones the product page's buy bar replaces the tab bar or dock while it is on screen (`html[data-sticky-atc]` in `globals.css`).
 
+**Landing pages read in Bangla on phones** (2026-12-11). Below 640px, `[data-landing] main` raises the small steps for Bangla (its vowel signs above and below the line crowd at Latin sizes): `text-xs` and `.ui-fine-print` 13px / 1.5, `text-sm` 15px / 1.6, `text-base` line 1.65, `.ui-label` 15px semibold (`globals.css`, after `.ui-fine-print`). Write landing components with the normal `text-*` classes; the recipe does the rest. Desktop sizes are unchanged. Shop and landing **fields are 16px** on phones and touch screens (iPhone Safari zooms the page on a smaller field). On every landing page the colour is chosen right under the photos (`LandingColorPicker`), the name, live price, promises and one real review sit in `LandingProductIntro`, and reviews are the Bangla `LandingReviews`, never the English product-page block.
+
 | Theme | Preset | Character |
 |---|---|---|
 | `default` | `classic` | Neutral editorial. True-neutral grays, Playfair titles, pill controls, the radius scale below. |

@@ -8,7 +8,7 @@ import { bn } from "@/lib/landing-content";
 import { percentOffLabel, variantDisplayPrice } from "@/lib/pricing-display";
 import { cn, isPaleColor } from "@/lib/utils";
 import { LANDING_COLORS_ID } from "./landing-color-picker";
-import { colorImage, useLandingSelection } from "./landing-selection";
+import { colorHex, colorImage, useLandingSelection } from "./landing-selection";
 
 /** The price of what the shopper has chosen (the page's "from" price before a choice) — server-resolved numbers only. */
 export function LandingLivePrice() {
@@ -50,7 +50,7 @@ export function LandingColorShowcase() {
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="landing-colors">
       {options.colors.map((c) => {
         const img = imageFor(c);
-        const hex = product.variants.find((v) => v.color === c)?.colorHex;
+        const hex = colorHex(product, c);
         const ok = sellable(null, c);
         const selected = color === c;
         return (

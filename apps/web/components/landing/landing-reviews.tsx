@@ -4,11 +4,52 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck } from "lucide-react";
 import { getProductReviews } from "@/lib/api/reviews";
+import { pickHighlight } from "@/lib/review-highlight";
 import { bn } from "@/lib/landing-content";
 import { ReviewPhotoStrip } from "@/components/storefront/review-photos";
 import { StarRating } from "@/components/storefront/star-rating";
 
 const PAGE_SIZE = 6;
+
+/** The page's reviews, newest first. The highlight above the form and the list below ask for the same first page, so the
+ * browser fetches it once. */
+function useLandingReviews(productId: string, count = PAGE_SIZE) {
+  return useQuery({ queryKey: ["landing-reviews", productId, count], queryFn: () => getProductReviews(productId, 1, count), staleTime: 5 * 60_000 });
+}
+
+/**
+ * One real customer's words right above the order form: trust at the moment of deciding, which is where a Cash on Delivery
+ * shopper hesitates. Only a written review of four stars or more; nothing at all otherwise (never a made-up quote).
+ */
+export function LandingReviewHighlight({ productId }: { productId: string }) {
+  const { data } = useLandingReviews(productId);
+  const review = data ? pickHighlight(data.items) : null;
+  if (!data || !review) return null;
+  return (
+    <figure className="mt-5 rounded-xl border border-line bg-surface p-4" lang="bn" data-testid="landing-review-highlight">
+      <div className="flex items-center justify-between gap-3">
+        <StarRating value={review.rating} />
+        <a href="#reviews" className="ui-hit text-sm font-medium text-fg underline underline-offset-4">
+          সব রিভিউ ({bn(data.breakdown.count)})
+        </a>
+      </div>
+      <blockquote className="mt-2 line-clamp-4 text-base leading-relaxed text-fg">“{review.body.trim()}”</blockquote>
+      <figcaption className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
+        <span className="font-medium text-fg">{review.customerName}</span>
+        {review.isVerifiedPurchase && <VerifiedBuyer />}
+      </figcaption>
+    </figure>
+  );
+}
+
+function VerifiedBuyer() {
+  return (
+    <span className="inline-flex items-center gap-1 text-success-700">
+      <BadgeCheck size={14} aria-hidden="true" />
+      যাচাই করা ক্রেতা
+    </span>
+  );
+}
 
 /** A review's age in Bangla, filled in once in the browser (the server's clock is not the visitor's: React #418). */
 function ReviewAge({ iso }: { iso: string }) {
@@ -32,7 +73,7 @@ function ReviewAge({ iso }: { iso: string }) {
  */
 export function LandingReviews({ productId, anchor = true }: { productId: string; /** false when a surrounding band already is #reviews */ anchor?: boolean }) {
   const [count, setCount] = useState(PAGE_SIZE);
-  const { data, isError } = useQuery({ queryKey: ["landing-reviews", productId, count], queryFn: () => getProductReviews(productId, 1, count) });
+  const { data, isError } = useLandingReviews(productId, count);
   if (isError || !data || data.breakdown.count === 0) return null;
   const { average, count: total } = data.breakdown;
 
@@ -61,12 +102,7 @@ export function LandingReviews({ productId, anchor = true }: { productId: string
             <ReviewPhotoStrip images={r.images ?? []} author={r.customerName} />
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
               <span className="font-medium text-fg">{r.customerName}</span>
-              {r.isVerifiedPurchase && (
-                <span className="inline-flex items-center gap-1 text-success-700">
-                  <BadgeCheck size={14} aria-hidden="true" />
-                  যাচাই করা ক্রেতা
-                </span>
-              )}
+              {r.isVerifiedPurchase && <VerifiedBuyer />}
             </p>
           </li>
         ))}

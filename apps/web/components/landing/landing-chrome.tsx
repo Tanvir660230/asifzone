@@ -70,3 +70,11 @@ export function LandingFaqList({ faqs }: { faqs: { q: string; a: string }[] }) {
 
 /** The store's phone as a tel: link, or null. */
 export const telHref = (phone: string | null | undefined) => (phone ? `tel:${phone.replace(/\s+/g, "")}` : null);
+
+/** The store's WhatsApp link with the product already named, so the customer only has to press send. */
+export function whatsappOrderHref(links: { platform: string; isActive: boolean; url: string }[], productName: string, price: string): string | null {
+  const raw = links.find((l) => l.platform === "WHATSAPP" && l.isActive)?.url;
+  if (!raw) return null;
+  const text = encodeURIComponent(`আসসালামু আলাইকুম, আমি "${productName}" (${price}) অর্ডার করতে চাই।`);
+  return `${raw}${raw.includes("?") ? "&" : "?"}text=${text}`;
+}

@@ -284,26 +284,28 @@ export const LANDING_SECTION_LABELS: Record<LandingSectionType, { label: string;
   moreProducts: { label: "More products", hint: "Other products from the same category" },
 };
 
+// Reviews come straight after the order form and the product details, before delivery and questions: what other buyers
+// say is what an unsure Cash on Delivery shopper scrolls down for (2026-12-11).
 export const LANDING_TEMPLATES: Record<LandingTemplateKey, { name: string; description: string; sections: LandingSectionType[] }> = {
   single: {
     name: "Single product",
     description: "Gallery and price first, the order form right after — the shortest way from ad to order.",
-    sections: ["product", "trust", "order", "description", "delivery", "faq", "reviews", "moreProducts"],
+    sections: ["product", "trust", "order", "description", "reviews", "delivery", "faq", "moreProducts"],
   },
   colors: {
     name: "Multiple colours",
     description: "A colour showcase up top so shoppers pick their colour before anything else.",
-    sections: ["hero", "colors", "product", "order", "features", "delivery", "faq", "reviews"],
+    sections: ["hero", "colors", "product", "order", "features", "reviews", "delivery", "faq"],
   },
   launch: {
     name: "Product launch",
     description: "A hero headline, features and specifications to introduce something new.",
-    sections: ["hero", "product", "features", "specs", "order", "description", "faq", "reviews"],
+    sections: ["hero", "product", "features", "specs", "order", "description", "reviews", "faq"],
   },
   offer: {
     name: "Promotional offer",
     description: "An offer band with a countdown above the product and the order form.",
-    sections: ["offer", "product", "trust", "order", "delivery", "faq", "reviews", "moreProducts"],
+    sections: ["offer", "product", "trust", "order", "reviews", "delivery", "faq", "moreProducts"],
   },
 };
 

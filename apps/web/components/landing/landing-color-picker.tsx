@@ -6,19 +6,17 @@ import { PHOTO_TILE_WIDTH, PhotoTileBody } from "@/components/storefront/photo-t
 import { ProductFamilyPicker } from "@/components/storefront/product-family-picker";
 import { resolveImageUrl } from "@/lib/image-url";
 import { landingPagePath } from "@/lib/landing";
-import { bn } from "@/lib/landing-content";
+import { banglaLabel, bn } from "@/lib/landing-content";
 import { familyTiles } from "@/lib/product-family";
 import { pixelFunnel } from "@/lib/pixels";
 import { cn, isPaleColor } from "@/lib/utils";
-import { colorImage, useLandingSelection } from "./landing-selection";
+import { colorHex, colorImage, useLandingSelection } from "./landing-selection";
 
 /** Where the colour choice sits on a page that shows it under the photos; the order form's "change" scrolls back here. */
 export const LANDING_COLORS_ID = "lp-colors";
 
 /** The type's colour word when it is Bangla, otherwise "কালার" — the same rule as the order form. */
-export function landingColorLabel(label: string | null | undefined): string {
-  return label && /[ঀ-৿]/.test(label) ? label : "কালার";
-}
+const landingColorLabel = (label: string | null | undefined) => banglaLabel(label, "কালার");
 
 /** Whether this page has a colour (or a family of colour products) to choose at all. */
 export function useHasColorChoice(families: PublicProductFamily[] = []): boolean {
@@ -52,7 +50,7 @@ export function LandingColorPicker({ families = [], placement }: { families?: Pu
   return (
     <div id={placement === "photos" ? LANDING_COLORS_ID : undefined} className={cn("scroll-mt-24 space-y-5", placement === "photos" && "px-4 pt-4 lg:px-0")} data-testid={`landing-colors-${placement}`}>
       {familyShown.map((family) => (
-        <ProductFamilyPicker key={family.id} family={family} currentProductId={product.id} hrefFor={(slug) => landingPagePath(slug)} title={label} />
+        <ProductFamilyPicker key={family.id} family={family} currentProductId={product.id} hrefFor={(slug) => landingPagePath(slug)} title={label} tick={false} />
       ))}
       {ownColors && (
         // min-w-0: a fieldset is min-content wide by default, which would let the photo strip widen the page.
@@ -91,7 +89,7 @@ export function LandingColorPicker({ families = [], placement }: { families?: Pu
               {options.colors.map((c, i) => {
                 const ok = sellable(size, c);
                 const selected = color === c;
-                const hex = product.variants.find((v) => v.color === c)?.colorHex;
+                const hex = colorHex(product, c);
                 const photo = photos[i];
                 return (
                   <button
@@ -133,7 +131,7 @@ export function LandingChosenColor() {
   if (!options.showColors || options.colors.length <= 1) return null;
   const label = landingColorLabel(options.colorLabel);
   const photo = color ? colorImage(product, color) : null;
-  const hex = color ? product.variants.find((v) => v.color === color)?.colorHex : null;
+  const hex = color ? colorHex(product, color) : null;
   function goBack() {
     document.getElementById(LANDING_COLORS_ID)?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
