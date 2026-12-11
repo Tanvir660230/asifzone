@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Info, Loader2, Printer } from "lucide-react";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as settingsApi from "@/lib/api/settings";
+import * as warehouseApi from "@/lib/api/warehouse";
+import { groupForPacking, isSeparatorId, packingSequence, separatorId } from "@/lib/packing-order";
+import { renderSeparatorImage } from "@/lib/label-separator";
 import { DEFAULT_TEMPLATE_ID, getTemplate, resolveGeometry } from "@/lib/label-templates";
 import {
   buildPageLayout,
@@ -78,6 +81,8 @@ export default function PrintLabelsPage() {
     printerDpi: 203,
     offsetXmm: 0,
     offsetYmm: 0,
+    packingOrder: false,
+    separators: true,
     selectedOrderIds: new Set<string>(),
   }));
 
@@ -132,6 +137,24 @@ export default function PrintLabelsPage() {
     () => orders.filter((o) => options.selectedOrderIds.has(o.id)),
     [orders, options.selectedOrderIds],
   );
+
+  // Packing order (docs/superpowers/plans/2026-12-11-print-packing-programme.md, phase 2): one-item orders grouped by
+  // product → colour → size, mixed orders last; the chips pick one group of everything loaded.
+  const allGroups = useMemo(() => groupForPacking(orders), [orders]);
+  const packGroups = useMemo(() => (options.packingOrder ? groupForPacking(selectedOrders) : []), [options.packingOrder, selectedOrders]);
+  const queryClient = useQueryClient();
+  const printedQuery = useQuery({
+    queryKey: ["warehouse-printed", ids],
+    queryFn: ({ signal }) => warehouseApi.getPrinted(ids!.slice(0, 300), { signal }),
+    enabled: Boolean(ids?.length),
+  });
+  const printedIds = useMemo(
+    () => new Set(Object.entries(printedQuery.data?.printed ?? {}).filter(([, s]) => (s.counts.COURIER_LABEL ?? 0) > 0).map(([id]) => id)),
+    [printedQuery.data],
+  );
+  function selectOnly(orderIds: string[]) {
+    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set(orderIds) }));
+  }
 
   const template = getTemplate(options.templateId);
   const geometry = useMemo(
@@ -229,9 +252,16 @@ export default function PrintLabelsPage() {
   }, [captureKey, selectedOrders.length]);
 
   function buildLayoutFor(copies: number): PageLayout[] {
-    const orderIdSequence = selectedOrders.flatMap((o) => Array<string>(copies).fill(o.id));
+    const orderIdSequence = options.packingOrder
+      ? packingSequence(packGroups, { copies, separators: options.separators })
+      : selectedOrders.flatMap((o) => Array<string>(copies).fill(o.id));
     return buildPageLayout({ orderIds: orderIdSequence, template, orientation: options.orientation, marginMm: options.marginMm });
   }
+
+  // A capture finishes later than the click that started it: lay it out with the options as they are now (copies,
+  // packing order, separators), not as they were when the capture began.
+  const latestLayout = useRef(() => buildLayoutFor(options.copies));
+  latestLayout.current = () => buildLayoutFor(options.copies);
 
   const [fitReport, setFitReport] = useState<FitReport | null>(null);
   // The generation a capture belongs to — a capture that finishes after the options changed is dropped, not shown.
@@ -263,7 +293,7 @@ export default function PrintLabelsPage() {
       }
       setFitReport(report);
       setImagesByOrderId(images);
-      setPages(buildLayoutFor(options.copies));
+      setPages(latestLayout.current());
       setCurrentPageIndex(0);
       setCaptureState({ phase: "ready" });
     } catch (err) {
@@ -283,32 +313,50 @@ export default function PrintLabelsPage() {
     const layout = buildLayoutFor(options.copies);
     setPages(layout);
     setCurrentPageIndex((idx) => Math.min(idx, Math.max(0, layout.length - 1)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only `copies` should trigger this rebuild
-  }, [options.copies]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the layout options should trigger this rebuild
+  }, [options.copies, options.packingOrder, options.separators]);
+
+  // Separator labels are drawn, not captured: they need no recapture when switched on or off.
+  const separatorImages = useMemo(() => {
+    if (!options.packingOrder || !options.separators || typeof document === "undefined") return new Map<string, string>();
+    const dpi = template.kind === "sticker" ? options.printerDpi : 200;
+    return new Map(packGroups.map((g) => [separatorId(g.key), renderSeparatorImage(g, { wMm: geometry.cellWmm, hMm: geometry.cellHmm, dpi })]));
+  }, [options.packingOrder, options.separators, options.printerDpi, template.kind, packGroups, geometry.cellWmm, geometry.cellHmm]);
+  const labelImages = useMemo(
+    () => (separatorImages.size ? new Map([...imagesByOrderId, ...separatorImages]) : imagesByOrderId),
+    [imagesByOrderId, separatorImages],
+  );
 
   // Every print (or saved PDF) of real labels goes in the print log — after the paper, never before it.
   const { logPrint, dialog: reprintDialog } = useLabelPrintLog();
+  // The print log is written in the background; read the marks again once it has had time to land.
+  function refreshPrinted() {
+    window.setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["warehouse-printed"] }), 1500);
+  }
 
   function handlePrintAllPages() {
     if (pages.length === 0) return;
-    printPdf(assemblePdf(pages, imagesByOrderId, offset));
+    printPdf(assemblePdf(pages, labelImages, offset));
     logPrint(selectedOrders.map((o) => o.id), options.copies);
     printPrefs.markUsed(toShippingLabelPrefs(options));
+    refreshPrinted();
   }
 
   function handlePrintCurrentPage() {
     const page = pages[currentPageIndex];
     if (!page) return;
-    printPdf(assembleSinglePagePdf(page, imagesByOrderId, offset));
-    logPrint([...new Set(page.slots.map((s) => s.orderId))], 1);
+    printPdf(assembleSinglePagePdf(page, labelImages, offset));
+    logPrint([...new Set(page.slots.map((s) => s.orderId).filter((id) => !isSeparatorId(id)))], 1);
     printPrefs.markUsed(toShippingLabelPrefs(options));
+    refreshPrinted();
   }
 
   function handleDownload() {
     if (pages.length === 0) return;
-    downloadPdf(assemblePdf(pages, imagesByOrderId, offset), buildFilename(selectedOrders.length));
+    downloadPdf(assemblePdf(pages, labelImages, offset), buildFilename(selectedOrders.length));
     logPrint(selectedOrders.map((o) => o.id), options.copies);
     printPrefs.markUsed(toShippingLabelPrefs(options));
+    refreshPrinted();
   }
 
   if (ids === null || (ids.length > 0 && isLoading)) {
@@ -410,6 +458,12 @@ export default function PrintLabelsPage() {
               onPrintTestPage={handlePrintTestPage}
               onPrintCalibration={() => printPdf(buildCalibrationPagePdf(geometry.pageWmm, geometry.pageHmm, offset))}
               fitReport={fitReport}
+              packing={{
+                groups: allGroups,
+                printedIds,
+                printedKnown: printedQuery.isSuccess,
+                onSelectOnly: selectOnly,
+              }}
             />
           </div>
 
@@ -417,7 +471,7 @@ export default function PrintLabelsPage() {
             {pages.length > 0 ? (
               <PrintLabelPreview
                 pages={pages}
-                imagesByOrderId={imagesByOrderId}
+                imagesByOrderId={labelImages}
                 currentPageIndex={currentPageIndex}
                 onPageChange={setCurrentPageIndex}
               />

@@ -18,6 +18,15 @@ warehouseRouter.post(
     res.json(await warehouse.buildPickList(req.body.orderIds));
   }),
 );
+// Which of these orders were printed before, and how often (Start packing: "only not printed yet").
+warehouseRouter.post(
+  "/printed", requirePermission("orders.read"), validate(pickListRequestSchema),
+  asyncHandler(async (req, res) => {
+    const ids: string[] = req.body.orderIds;
+    const found = await warehouse.printedSummaries(ids);
+    res.json({ printed: Object.fromEntries(ids.map((id) => [id, found.get(id) ?? { counts: {}, lastPrintedAt: null }])) });
+  }),
+);
 warehouseRouter.get(
   "/product-labels", requirePermission("orders.read"), validate(productLabelQuerySchema, "query"),
   asyncHandler(async (req, res) => {

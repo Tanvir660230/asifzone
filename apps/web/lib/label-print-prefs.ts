@@ -15,6 +15,10 @@ export interface StoredPrintPrefs {
   /** Printer nudge (see PrintOffset in label-pdf.ts). */
   offsetXmm: number;
   offsetYmm: number;
+  /** Labels in packing order: one-item orders by product → colour → size, mixed orders last (lib/packing-order.ts). */
+  packingOrder: boolean;
+  /** A separator label in front of each packing group. */
+  separators: boolean;
 }
 
 export type PrinterDpi = 203 | 300;
@@ -40,6 +44,8 @@ export function validatePrintPrefs(raw: unknown): Partial<StoredPrintPrefs> {
     prefs.copies = parsed.copies;
   }
   if (typeof parsed.thermal === "boolean") prefs.thermal = parsed.thermal;
+  if (typeof parsed.packingOrder === "boolean") prefs.packingOrder = parsed.packingOrder;
+  if (typeof parsed.separators === "boolean") prefs.separators = parsed.separators;
   if (parsed.printerDpi === 203 || parsed.printerDpi === 300) prefs.printerDpi = parsed.printerDpi;
   for (const key of ["offsetXmm", "offsetYmm"] as const) {
     const v = parsed[key];
@@ -64,6 +70,8 @@ export function applyPrintPrefs<T extends StoredPrintPrefs>(prev: T, stored: Par
     printerDpi: stored.printerDpi ?? prev.printerDpi,
     offsetXmm: stored.offsetXmm ?? prev.offsetXmm,
     offsetYmm: stored.offsetYmm ?? prev.offsetYmm,
+    packingOrder: stored.packingOrder ?? prev.packingOrder,
+    separators: stored.separators ?? prev.separators,
   };
 }
 
@@ -78,6 +86,8 @@ export function toShippingLabelPrefs(o: StoredPrintPrefs): ShippingLabelPrefs {
     printerDpi: o.printerDpi,
     offsetXmm: o.offsetXmm,
     offsetYmm: o.offsetYmm,
+    packingOrder: o.packingOrder,
+    separators: o.separators,
   };
 }
 
@@ -91,6 +101,7 @@ export function describeShippingLabelPrefs(raw: unknown): string {
     if (t.kind === "sticker" && p.printerDpi) parts.push(`${p.printerDpi} DPI`);
     if (t.kind === "sticker" && (p.offsetXmm || p.offsetYmm)) parts.push("nudged");
   }
+  if (p.packingOrder) parts.push(p.separators ? "packing order + separators" : "packing order");
   if (p.copies) parts.push(p.copies === 1 ? "1 copy" : `${p.copies} copies`);
   return parts.join(" · ") || "Default";
 }
