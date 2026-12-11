@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import DOMPurify from "isomorphic-dompurify";
 import { ChevronDown, MessageCircle, Phone, Star } from "lucide-react";
 import { storePolicy, type Product } from "@clothing-brand/shared";
-import { ProductReviews } from "@/components/storefront/product-reviews";
 import { TrackProductView } from "@/components/storefront/track-product-view";
 import { LandingColorPicker } from "@/components/landing/landing-color-picker";
 import { LandingSelectionGallery } from "@/components/landing/landing-gallery";
 import { LandingOrderForm } from "@/components/landing/landing-order-form";
+import { LandingReviews } from "@/components/landing/landing-reviews";
 import { LandingSelectionProvider } from "@/components/landing/landing-selection";
 import { LandingStickyCta } from "@/components/landing/landing-sticky-cta";
 import { LandingMoreProducts } from "@/components/landing/landing-more-products";
@@ -187,6 +187,9 @@ async function AutomaticLandingView({ product }: { product: Product }) {
             </details>
           )}
 
+          {/* Reviews before the questions: what other buyers say is what an unsure visitor scrolls down for. */}
+          {product.reviewCount > 0 && <LandingReviews productId={product.id} />}
+
           <section aria-labelledby="faq-title">
             <h2 id="faq-title" className="mb-4 text-xl font-bold text-fg">
               যা জানতে চান
@@ -198,11 +201,6 @@ async function AutomaticLandingView({ product }: { product: Product }) {
             <LandingMoreProducts product={product} currency={settings.currency} />
           </Suspense>
 
-          {product.reviewCount > 0 && (
-            <section id="reviews" className="scroll-mt-16">
-              <ProductReviews productId={product.id} productName={product.name} productType={product.productType} />
-            </section>
-          )}
         </div>
       </main>
 

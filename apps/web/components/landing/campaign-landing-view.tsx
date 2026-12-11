@@ -14,7 +14,6 @@ import {
   type PublicLandingPage,
   type StoreSettings,
 } from "@clothing-brand/shared";
-import { ProductReviews } from "@/components/storefront/product-reviews";
 import { TrackProductView } from "@/components/storefront/track-product-view";
 import { getActiveSocialLinksSafe, getProductBySlug, getSiteSettings } from "@/lib/api/storefront";
 import { formatPrice } from "@/lib/format";
@@ -29,6 +28,7 @@ import { LandingColorPicker } from "./landing-color-picker";
 import { LandingSelectionGallery } from "./landing-gallery";
 import { LandingMoreProducts } from "./landing-more-products";
 import { LandingOrderForm } from "./landing-order-form";
+import { LandingReviews } from "./landing-reviews";
 import { LandingSelectionProvider } from "./landing-selection";
 import { LandingStickyCta } from "./landing-sticky-cta";
 
@@ -278,7 +278,7 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
       return (
         <Band section={s} id="reviews">
           <div className="mx-auto max-w-3xl px-4">
-            <ProductReviews productId={product.id} productName={product.name} productType={product.productType} />
+            <LandingReviews productId={product.id} anchor={false} />
           </div>
         </Band>
       );
