@@ -88,6 +88,10 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
 
   const tz = business.timezone;
   const since = new Date(Date.now() - SALES_WINDOW_DAYS * 86_400_000);
+  // A size the owner stopped selling (marked sold out, on the variant or the whole product) is not bought again for demand,
+  // only to cover customers already owed one (Tahafi 2026-12-11, Light Ash XL).
+  const stoppedRows = await prisma.productVariant.findMany({ where: { id: { in: ids }, OR: [{ markedSoldOut: true }, { product: { markedSoldOut: true } }] }, select: { id: true } });
+  const stopped = new Set(stoppedRows.map((v) => v.id));
   const [daily, firstMoves, last, receipts, ads] = await Promise.all([
     prisma.$queryRaw<Array<{ variantId: string; day: string; out: number }>>`
       SELECT "variantId", to_char(("createdAt" AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day, (-SUM(change))::int AS out
@@ -136,11 +140,14 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     const series = Array.from({ length: days }, (_, k) => Math.max(0, m?.get(addDays(today, -(days - 1 - k))) ?? 0));
     const d = demandOf(series, HALF_LIFE_DAYS);
     const perDay = d.perDay * ads.factor;
-    const suggested = planQuantity({ perDay, sd: d.sd, leadDays, coverDays, free: i.figures.freeToSell, owed: i.figures.owed });
+    const isStopped = stopped.has(i.variantId);
+    if (isStopped && i.figures.owed <= 0) continue;
+    const suggested = isStopped ? i.figures.owed : planQuantity({ perDay, sd: d.sd, leadDays, coverDays, free: i.figures.freeToSell, owed: i.figures.owed });
     if (suggested <= 0) continue;
     const daysLeft = perDay > 0 ? Math.floor(i.figures.freeToSell / perDay) : null;
     const reason = [
       i.figures.owed > 0 ? `${i.figures.owed} owed to customers` : null,
+      isStopped ? "stopped selling — only what is owed" : null,
       perDay > 0 ? `sells ${round1(perDay)} a day` : "no recent sales",
       daysLeft !== null ? (daysLeft === 0 ? "none left to sell" : `lasts ${daysLeft} day${daysLeft === 1 ? "" : "s"}`) : null,
       `arrives in ~${leadDays} day${leadDays === 1 ? "" : "s"}${learned !== null ? "" : " (setting)"}`,
