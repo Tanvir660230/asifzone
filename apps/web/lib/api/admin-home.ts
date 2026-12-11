@@ -1,4 +1,4 @@
-import type { CreateSavedViewInput, ListPreferences, SavedViewRow } from "@clothing-brand/shared";
+import type { CreateSavedViewInput, ListPreferences, PrintPrefs, PrintPrefsView, PrintSurface, SavedViewRow } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import type { OrderStats } from "./admin-orders";
 import type { PaymentsOverview } from "./payments-admin";
@@ -54,4 +54,22 @@ export function getListPreferences(listKey: string) {
 
 export function updateListPreferences(listKey: string, patch: ListPreferences) {
   return apiFetch<ListPreferences>(`/api/v1/admin/list-preferences/${encodeURIComponent(listKey)}`, { method: "PUT", body: patch });
+}
+
+/** Print settings (docs/superpowers/plans/2026-12-11-print-settings-sync.md): this device → this admin's last → shop. */
+export function getPrintPreferences<S extends PrintSurface>(surface: S, device: string) {
+  const q = device ? `?device=${encodeURIComponent(device)}` : "";
+  return apiFetch<PrintPrefsView<S>>(`/api/v1/admin/print-preferences/${surface}${q}`);
+}
+
+export function savePrintPreferences<S extends PrintSurface>(surface: S, device: string, prefs: PrintPrefs<S>) {
+  return apiFetch<PrintPrefsView<S>>(`/api/v1/admin/print-preferences/${surface}`, { method: "PUT", body: { device, prefs } });
+}
+
+export function markPrintPreferencesUsed<S extends PrintSurface>(surface: S, prefs: PrintPrefs<S>) {
+  return apiFetch<PrintPrefsView<S>>(`/api/v1/admin/print-preferences/${surface}/used`, { method: "POST", body: { prefs } });
+}
+
+export function setStorePrintDefault<S extends PrintSurface>(surface: S, prefs: PrintPrefs<S>) {
+  return apiFetch<{ storeDefault: PrintPrefs<S> | null }>(`/api/v1/admin/print-defaults/${surface}`, { method: "PUT", body: { prefs } });
 }

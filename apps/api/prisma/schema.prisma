@@ -371,6 +371,9 @@ model AdminUser {
   /// Display preferences per list (density, page size, hidden columns), keyed by list key — e.g. { "orders": {...} }.
   /// Shape: listPreferencesSchema in @clothing-brand/shared. Null = every list at its defaults.
   listPreferences        Json?
+  /// Print settings per print page: { [surface]: { last, devices: { [deviceKey]: { prefs, at } }, recent } }.
+  /// Shape: print-preferences.ts in @clothing-brand/shared. Null = nothing remembered yet.
+  printPreferences       Json?
   /// Own IP Call BD extension for the browser softphone (Team page). Both set = this admin calls on their own line;
   /// otherwise the store line (Settings › Integrations) is used. The password is sealed (lib/secret-box.ts).
   sipExtension           String?
@@ -3109,6 +3112,8 @@ model StoreSetting {
   tagline                      String?
   /// The short line printed beside the logo on product stickers, e.g. "OUTERWEAR". Empty: none.
   labelTagline                 String?          @db.VarChar(40)
+  /// The shop's default print settings per print page ({ [surface]: prefs }) — print-preferences.ts in shared.
+  printDefaults                Json?
   logoUrl                      String?
   logoOnDarkUrl                String?
   faviconUrl                   String?

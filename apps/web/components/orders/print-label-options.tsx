@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Download, FileText, Printer, Ruler } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, CheckCircle2, Crosshair, Download, FileText, Printer, Ruler } from "lucide-react";
 import type { Order } from "@clothing-brand/shared";
 import { LABEL_TEMPLATES, getTemplate, type LabelTemplateId } from "@/lib/label-templates";
 import type { CaptureProgress } from "@/lib/label-progress";
@@ -9,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { CalibrationSheet } from "@/components/admin/print/calibration-sheet";
 
 export interface PrintOptions {
   templateId: LabelTemplateId;
@@ -48,6 +50,8 @@ interface PrintLabelOptionsProps {
   onPrintCurrentPage: () => void;
   onDownload: () => void;
   onPrintTestPage: () => void;
+  /** Prints the calibration sticker (lib/label-pdf.ts buildCalibrationPagePdf) with the current offset. */
+  onPrintCalibration: () => void;
   fitReport: FitReport | null;
 }
 
@@ -65,6 +69,7 @@ export function PrintLabelOptions({
   onPrintCurrentPage,
   onDownload,
   onPrintTestPage,
+  onPrintCalibration,
   fitReport,
 }: PrintLabelOptionsProps) {
   const template = getTemplate(options.templateId);
@@ -133,8 +138,9 @@ export function PrintLabelOptions({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-ink-500">Copies</label>
+          <label htmlFor="label-copies" className="mb-1 block text-xs font-medium text-ink-500">Copies</label>
           <Input
+            id="label-copies"
             type="number"
             min={1}
             max={20}
@@ -144,7 +150,7 @@ export function PrintLabelOptions({
         </div>
       </div>
 
-      {template.kind === "sticker" && <PrinterSettings options={options} onOptionsChange={onOptionsChange} onPrintTestPage={onPrintTestPage} />}
+      {template.kind === "sticker" && <PrinterSettings options={options} onOptionsChange={onOptionsChange} onPrintTestPage={onPrintTestPage} onPrintCalibration={onPrintCalibration} />}
 
       <div>
         <div className="mb-1.5 flex items-center justify-between">
@@ -209,7 +215,8 @@ export function PrintLabelOptions({
 
 /** Thermal mode, printer resolution, and the position nudge the test page measures. Sticker templates only — an A4
  * sheet goes through an ordinary printer that handles greys and has its own margins. */
-function PrinterSettings({ options, onOptionsChange, onPrintTestPage }: Pick<PrintLabelOptionsProps, "options" | "onOptionsChange" | "onPrintTestPage">) {
+function PrinterSettings({ options, onOptionsChange, onPrintTestPage, onPrintCalibration }: Pick<PrintLabelOptionsProps, "options" | "onOptionsChange" | "onPrintTestPage" | "onPrintCalibration">) {
+  const [calibrating, setCalibrating] = useState(false);
   const clampOffset = (v: string) => Math.round(Math.min(MAX_OFFSET_MM, Math.max(-MAX_OFFSET_MM, Number(v) || 0)) * 2) / 2;
   return (
     <fieldset className="space-y-3 rounded-lg border border-ink-200 p-3">
@@ -249,13 +256,26 @@ function PrinterSettings({ options, onOptionsChange, onPrintTestPage }: Pick<Pri
           <Input id="offset-y" type="number" min={-MAX_OFFSET_MM} max={MAX_OFFSET_MM} step={0.5} value={options.offsetYmm} onChange={(e) => onOptionsChange({ offsetYmm: clampOffset(e.target.value) })} />
         </div>
       </div>
-      <Button variant="outline" size="sm" className="w-full" onClick={onPrintTestPage}>
-        <Ruler size={14} /> Print a test sticker
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" size="sm" onClick={() => setCalibrating(true)} data-testid="calibrate-printer">
+          <Crosshair size={14} /> Calibrate
+        </Button>
+        <Button variant="outline" size="sm" onClick={onPrintTestPage}>
+          <Ruler size={14} /> Test sticker
+        </Button>
+      </div>
       <p className="text-xs leading-relaxed text-ink-500">
         All four edges of the test frame should print. If one side is missing, set the printer&apos;s paper size to this template&apos;s size;
-        if the frame is shifted, read the shift off the ruler and enter it above (negative moves left / up).
+        if the print is shifted, use Calibrate — it works out the move for you.
       </p>
+      <CalibrationSheet
+        open={calibrating}
+        onClose={() => setCalibrating(false)}
+        offsetXmm={options.offsetXmm}
+        offsetYmm={options.offsetYmm}
+        onPrintCalibration={onPrintCalibration}
+        onApply={(offset) => onOptionsChange(offset)}
+      />
     </fieldset>
   );
 }

@@ -285,6 +285,7 @@ GET /api/v1/admin/conversations/:id → content.manage
 GET /api/v1/admin/conversations/conversion → content.manage
 GET /api/v1/admin/conversations/whatsapp-templates → customers.message
 GET /api/v1/admin/list-preferences/:list → (self)
+GET /api/v1/admin/print-preferences/:surface → (self)
 GET /api/v1/admin/saved-answers/ → content.manage
 GET /api/v1/admin/store-capabilities → (self)
 GET /api/v1/admin/views → (self)
@@ -691,6 +692,7 @@ POST /api/storage/trash/:batch/restore → settings.manage
 POST /api/storage/unused/trash → settings.manage
 POST /api/uploads/editor-image → content.manage
 POST /api/v1/admin/conversations/:id/replies → customers.message
+POST /api/v1/admin/print-preferences/:surface/used → (self)
 POST /api/v1/admin/saved-answers/ → customers.message
 POST /api/v1/admin/views → (self)
 POST /api/v1/finance/accounts → finance.configure
@@ -891,6 +893,8 @@ PUT /api/phone-calls/presence → orders.read
 PUT /api/product-families/:id → catalog.manage
 PUT /api/targets/:month → settings.manage
 PUT /api/v1/admin/list-preferences/:list → (self)
+PUT /api/v1/admin/print-defaults/:surface → settings.manage
+PUT /api/v1/admin/print-preferences/:surface → (self)
 PUT /api/v1/finance/ads/campaigns/:id/period-spend → finance.transact
 PUT /api/v1/finance/ads/campaigns/:id/spend → finance.transact
 PUT /api/v1/finance/budgets/:id/lines → finance.transact

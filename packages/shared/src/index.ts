@@ -32,6 +32,7 @@ export * from "./schemas/sms-settings";
 export * from "./schemas/payment-method";
 export * from "./schemas/refund";
 export * from "./schemas/saved-view";
+export * from "./schemas/print-preferences";
 export * from "./schemas/conversation";
 export * from "./reply-window";
 export * from "./schemas/saved-answer";
