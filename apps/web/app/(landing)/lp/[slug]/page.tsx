@@ -6,6 +6,7 @@ import { ChevronDown, MessageCircle, Phone, Star } from "lucide-react";
 import { storePolicy, type Product } from "@clothing-brand/shared";
 import { ProductReviews } from "@/components/storefront/product-reviews";
 import { TrackProductView } from "@/components/storefront/track-product-view";
+import { LandingColorPicker } from "@/components/landing/landing-color-picker";
 import { LandingSelectionGallery } from "@/components/landing/landing-gallery";
 import { LandingOrderForm } from "@/components/landing/landing-order-form";
 import { LandingSelectionProvider } from "@/components/landing/landing-selection";
@@ -100,6 +101,7 @@ async function AutomaticLandingView({ product }: { product: Product }) {
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12 lg:px-4 lg:pt-8">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <LandingSelectionGallery />
+            <LandingColorPicker placement="photos" families={families} />
           </div>
 
           <div className="px-4 pt-5 lg:px-0 lg:pt-0">
@@ -145,6 +147,7 @@ async function AutomaticLandingView({ product }: { product: Product }) {
               <LandingOrderForm
                 codEnabled={settings.codEnabled}
                 families={families}
+                colorsAbove
                 deliveryFees={{ insideDhaka: money(settings.shippingFeeDhaka), outsideDhaka: money(settings.shippingFeeOutsideDhaka) }}
               />
             </section>

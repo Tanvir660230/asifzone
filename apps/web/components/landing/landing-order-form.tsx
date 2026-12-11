@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Check, Loader2, Lock, Minus, Plus, Ruler } from "lucide-react";
+import { Loader2, Lock, Minus, Plus, Ruler } from "lucide-react";
 import {
   NO_SIZE_VALUE,
   bdPhoneSchema,
@@ -26,16 +26,13 @@ import { stockLine, type VariantOptions } from "@/components/storefront/variant-
 import { SizeFinder } from "@/components/storefront/size-finder";
 import type { FitAnswers } from "@/lib/fit-memory";
 import { colorImage, useLandingSelection } from "./landing-selection";
-import { PHOTO_TILE_WIDTH, PhotoTileBody } from "@/components/storefront/photo-tile";
-import { ProductFamilyPicker } from "@/components/storefront/product-family-picker";
-import { familyTiles } from "@/lib/product-family";
-import { landingPagePath } from "@/lib/landing";
+import { LandingChosenColor, LandingColorPicker, useHasColorChoice } from "./landing-color-picker";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import { pixelFunnel, pixelInitiateCheckout, type PixelLineItem } from "@/lib/pixels";
 import { variantDisplayPrice } from "@/lib/pricing-display";
-import { cn, isPaleColor } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useLeadCapture } from "@/hooks/use-lead-capture";
 import { usePhoneSplit } from "@/hooks/use-phone-split";
 import { PhoneReadback } from "@/components/ui/phone-readback";
@@ -82,16 +79,21 @@ export function LandingOrderForm({
   ctaText,
   families = [],
   deliveryFees,
+  colorsAbove = false,
 }: {
   codEnabled: boolean;
   ctaText?: string;
   families?: PublicProductFamily[];
+  /** The colour is chosen under the photos (LandingColorPicker placement="photos"): the form only shows what was chosen,
+   * with a way back up. The popup for a missing choice still offers the colours. */
+  colorsAbove?: boolean;
   /** The store's two delivery charges, formatted ("৳60"), shown before the address is written so the total is never a
    * surprise. Omitted → the old "shown once you give the address" line. */
   deliveryFees?: { insideDhaka: string; outsideDhaka: string };
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const { product, options, size, color, setSize, setColor, sellable, quantity, setQuantity, setQuotedTotal } = useLandingSelection();
+  const hasColorChoice = useHasColorChoice(families);
+  const { product, options, size, color, setSize, sellable, quantity, setQuantity, setQuotedTotal } = useLandingSelection();
   const [pickerOpen, setPickerOpen] = useState(false);
 
   // The type's own labels when it names them in Bangla; otherwise the plain Bangla words.
@@ -155,10 +157,6 @@ export function LandingOrderForm({
   function pickSize(s: string) {
     setSize(s);
     pixelFunnel("SelectSize", product.id, { size: s });
-  }
-  function pickColor(c: string) {
-    setColor(c);
-    pixelFunnel("SelectColor", product.id, { color: c });
   }
   const finder =
     fit && options.showSizes ? (
@@ -246,26 +244,25 @@ export function LandingOrderForm({
     );
   }
 
-  const pickers = (
+  const pickersWith = (colors: ReactNode) => (
     <OptionPickers
       product={product}
       options={options}
       sizeLabel={sizeLabel}
-      colorLabel={colorLabel}
       size={size}
-      color={color}
       sellable={sellable}
       onSize={pickSize}
-      onColor={pickColor}
       finder={finder}
       picked={assist && size === assist.recommended ? size : null}
-      families={families}
+      colors={colors}
     />
   );
+  const fullColors = <LandingColorPicker families={families} placement="form" />;
+  const pickers = pickersWith(colorsAbove ? <LandingChosenColor /> : fullColors);
 
   return (
     <form ref={formRef} onSubmit={onSubmit} onFocusCapture={onStart} noValidate className="space-y-7" lang="bn" data-testid="landing-order-form">
-      {(options.showSizes || options.showColors) && <div id="landing-options">{pickers}</div>}
+      {(options.showSizes || hasColorChoice) && <div id="landing-options">{pickers}</div>}
 
       <div className="flex items-center justify-between gap-4">
         <div>
@@ -481,7 +478,7 @@ export function LandingOrderForm({
         widthClassName="max-w-md"
       >
         <div lang="bn" data-testid="landing-option-popup">
-          {pickers}
+          {pickersWith(fullColors)}
           <button
             type="button"
             onClick={continueFromPicker}
@@ -496,36 +493,31 @@ export function LandingOrderForm({
   );
 }
 
-/** Size chips and colour swatches, in Bangla; sold-out choices stay visible but crossed out and disabled. */
+/** The colour choice, then the size chips, in Bangla; sold-out choices stay visible but crossed out and disabled. */
 function OptionPickers({
   product,
   options,
   sizeLabel,
-  colorLabel,
   size,
-  color,
   sellable,
   onSize,
-  onColor,
   finder,
   picked,
-  families = [],
+  colors,
 }: {
   product: Product;
   options: VariantOptions;
   sizeLabel: string;
-  colorLabel: string;
   size: string | null;
-  color: string | null;
   sellable: (size: string | null, color: string | null) => boolean;
   onSize: (s: string) => void;
-  onColor: (c: string) => void;
+  /** The colour choice (or the chosen colour, when it is picked under the photos): always first — it is what an ad
+   * visitor came for. */
+  colors: ReactNode;
   /** The size finder card, under the size chips (only where the size guide has fit rules). */
   finder?: ReactNode;
   /** The size the finder suggested and the shopper kept. */
   picked?: string | null;
-  /** The product families this product is in: each colour is its own product, shown as photo tiles (as on the product page). */
-  families?: PublicProductFamily[];
 }) {
   const chip =
     "flex min-h-11 min-w-11 items-center justify-center rounded-[var(--chip-radius)] border px-4 text-sm font-medium transition-[border-color,background-color,color] duration-base ease-smooth active:scale-[0.97]";
@@ -535,82 +527,9 @@ function OptionPickers({
   const [chartOpen, setChartOpen] = useState(false);
   const guide = product.resolved?.sizeGuide;
   const chart = guide?.show && guide.chart && guide.chart.enabled !== false && guide.chart.columns.length > 0 && guide.chart.rows.length > 0 ? guide.chart : null;
-  // Every colour has its own photo: the shopper picks the jacket they can see, not a dot of colour.
-  const photos = options.showColors ? options.colors.map((c) => colorImage(product, c)) : [];
-  const byPhoto = photos.length > 1 && photos.every(Boolean);
-  const familyShown = families.some((f) => familyTiles(f, product.id) !== null);
-
-  const colorPicker = options.showColors && (
-    // min-w-0: a fieldset is min-content wide by default, which would let the photo strip widen the page.
-    <fieldset className="min-w-0">
-      <legend className="mb-2.5 text-sm font-semibold text-fg">
-        {colorLabel}
-        {color && <span className="ml-2 font-normal text-fg-muted">{color}</span>}
-      </legend>
-      {byPhoto ? (
-        <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" data-testid="landing-color-photos">
-          {options.colors.map((c, i) => {
-            const ok = sellable(size, c);
-            const selected = color === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => onColor(c)}
-                disabled={!ok}
-                aria-pressed={selected}
-                aria-label={ok ? c : `${c}, স্টকে নেই`}
-                title={c}
-                className={cn(PHOTO_TILE_WIDTH, "text-left transition-transform duration-base active:scale-[0.97]", !ok && "cursor-not-allowed")}
-              >
-                {/* The name under the photo, whole (two lines at most): designs of one colour look alike at this size. */}
-                <PhotoTileBody imageUrl={photos[i]!.url} label={c} selected={selected} unavailable={!ok} />
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2.5">
-          {options.colors.map((c) => {
-            const ok = sellable(size, c);
-            const hex = product.variants.find((v) => v.color === c)?.colorHex;
-            const selected = color === c;
-            return hex ? (
-              <button
-                key={c}
-                type="button"
-                onClick={() => onColor(c)}
-                disabled={!ok}
-                aria-pressed={selected}
-                aria-label={ok ? c : `${c}, স্টকে নেই`}
-                title={c}
-                className={cn(
-                  "flex h-11 w-11 items-center justify-center rounded-[var(--swatch-radius)] border-2 transition-shadow duration-base",
-                  selected ? "border-surface ring-2 ring-ink-900" : isPaleColor(hex) ? "border-line-strong" : "border-transparent",
-                  !ok && "cursor-not-allowed opacity-35",
-                )}
-                style={{ backgroundColor: hex }}
-              >
-                {selected && <Check size={18} strokeWidth={3} className={isPaleColor(hex) ? "text-ink-900" : "text-white"} aria-hidden="true" />}
-              </button>
-            ) : (
-              <button key={c} type="button" onClick={() => onColor(c)} disabled={!ok} aria-pressed={selected} className={cn(chip, chipState(selected, ok))}>
-                {c}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </fieldset>
-  );
-
   return (
     <div className="space-y-5">
-      {/* Photos first: the colour is what an ad visitor came for, and the gallery above follows it. When each colour is
-          its own product (a family), the family's photo tiles take that place — a tap opens that colour's landing page. */}
-      {familyShown &&
-        families.map((family) => <ProductFamilyPicker key={family.id} family={family} currentProductId={product.id} hrefFor={(slug) => landingPagePath(slug)} title={colorLabel} />)}
-      {byPhoto && colorPicker}
+      {colors}
       {options.showSizes && (
         <fieldset>
           <div className="mb-2.5 flex items-baseline justify-between gap-3">
@@ -681,7 +600,6 @@ function OptionPickers({
           )}
         </fieldset>
       )}
-      {!byPhoto && !(familyShown && options.colors.length <= 1) && colorPicker}
     </div>
   );
 }

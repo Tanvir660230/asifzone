@@ -25,6 +25,7 @@ import { buildOpenGraph, productSeoFields, storeTitle } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { LandingColorShowcase, LandingCountdown, LandingLivePrice } from "./campaign-client";
 import { LandingFaqList, LandingFooter, LandingHeader, telHref } from "./landing-chrome";
+import { LandingColorPicker } from "./landing-color-picker";
 import { LandingSelectionGallery } from "./landing-gallery";
 import { LandingMoreProducts } from "./landing-more-products";
 import { LandingOrderForm } from "./landing-order-form";
@@ -101,7 +102,7 @@ export async function CampaignLandingView({ page, product, previewBanner }: { pa
   const heading = content.design.headingFont === "sans" ? "font-sans" : "font-display";
   const sections = content.sections.filter((s) => s.enabled && visible(s));
 
-  const ctx: SectionContext = { product, settings, money, tel, whatsapp, heading, hasHero: sections.some((s) => s.type === "hero") };
+  const ctx: SectionContext = { product, settings, money, tel, whatsapp, heading, hasHero: sections.some((s) => s.type === "hero"), colorsAbove: sections.some((s) => s.type === "product") };
   const blocks: ReactNode[] = [];
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i]!;
@@ -146,6 +147,8 @@ interface SectionContext {
   heading: string;
   /** A hero holds the page's h1, so the product name steps down to h2. */
   hasHero: boolean;
+  /** The page has a gallery: the colour is chosen right under it, where the photo changes in view. */
+  colorsAbove: boolean;
 }
 
 function Band({ section, children, className, id, label }: { section: LandingSection; children: ReactNode; className?: string; id?: string; label?: string }) {
@@ -375,6 +378,7 @@ function OrderBlock({ section, ctx }: { section: OrderSection; ctx: SectionConte
         <LandingOrderForm
           codEnabled={ctx.settings.codEnabled}
           ctaText={section.ctaText}
+          colorsAbove={ctx.colorsAbove}
           deliveryFees={{ insideDhaka: ctx.money(ctx.settings.shippingFeeDhaka), outsideDhaka: ctx.money(ctx.settings.shippingFeeOutsideDhaka) }}
         />
       </div>
@@ -412,6 +416,7 @@ function ProductSection({ section: s, ctx, order }: { section: Extract<LandingSe
       <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12 lg:px-4">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <LandingSelectionGallery />
+          <LandingColorPicker placement="photos" />
         </div>
         <div className="px-4 pt-5 lg:px-0 lg:pt-0">
           <Name className={cn(ctx.heading, "text-2xl font-semibold leading-tight text-fg sm:text-3xl")} lang="en">
