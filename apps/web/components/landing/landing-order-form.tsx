@@ -61,7 +61,6 @@ const LANDING_ORDER_COPY: CodOrderCopy = {
   failed: "অর্ডারটি পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
 };
 
-
 /**
  * The one-page order form of a product landing page (/lp/[slug]): option, quantity, name, phone and address, then a
  * Cash on Delivery order through the same pipeline as checkout (server quote, stale-price guard, idempotency key). Every
