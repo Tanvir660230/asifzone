@@ -1,20 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Package, ShoppingBag } from "lucide-react";
+import { BadgePercent, Package, ShoppingBag } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { adjustOrderPriceSchema, formatVariantLabel, PRE_SHIPMENT_STATUSES, priceAdjustmentBlocker, type Order } from "@clothing-brand/shared";
+import { formatVariantLabel, PRE_SHIPMENT_STATUSES, priceAdjustmentBlocker, type Order } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getOrderFillStatus, type OrderFillLine } from "@/lib/api/admin-orders";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { formatPrice, storeCurrencySymbol } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { orderLineAmount, type OrderPermissions } from "../order-domain";
 import { BlockedHint, DetailSection } from "./detail-section";
-import type { OrderDetailCommands } from "./use-order-detail-commands";
 import { Thumbnail } from "@/components/admin/thumbnail";
 
 function Row({ label, value, tone, strong }: { label: string; value: string; tone?: "success"; strong?: boolean }) {
@@ -37,15 +33,8 @@ function FillBadge({ line }: { line: OrderFillLine }) {
 }
 
 /** 3 — what was ordered (snapshots, with returned / restocked units) and the order's totals as the server stored them;
- * the negotiated price adjustment lives here, gated by the shared guard the API also applies. */
-export function ItemsSection({ order, detail, perms }: { order: Order; detail: OrderDetailCommands; perms: OrderPermissions }) {
-  const [draft, setDraft] = useState<{ amount: string; note: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    setDraft(null);
-    setError(null);
-  }, [order.id]);
-
+ * the negotiated price adjustment opens PriceAdjustDialog, gated by the shared guard the API also applies. */
+export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; perms: OrderPermissions; onAdjustPrice: () => void }) {
   const adjustment = Number(order.priceAdjustment);
   const blocker = priceAdjustmentBlocker(order, order.payment?.paid ?? 0);
   // Attar bottles filled to order: is each line's bottle filled yet? Only while the parcel is still being made up.
@@ -57,18 +46,6 @@ export function ItemsSection({ order, detail, perms }: { order: Order; detail: O
     staleTime: 30_000,
   });
   const fillOf = new Map((fillQ.data?.lines ?? []).map((l) => [l.orderItemId, l]));
-
-  function save() {
-    if (!draft) return;
-    const amount = draft.amount.trim() === "" ? 0 : Number(draft.amount);
-    const parsed = adjustOrderPriceSchema.safeParse({ priceAdjustment: amount, note: draft.note || null });
-    if (!Number.isFinite(amount) || !parsed.success) {
-      setError(parsed.success ? "Enter a valid amount" : (parsed.error.issues[0]?.message ?? "Enter a valid amount"));
-      return;
-    }
-    setError(null);
-    detail.price.mutate(parsed.data, { onSuccess: () => setDraft(null) });
-  }
 
   return (
     <DetailSection title={`Items (${order.items.length})`} icon={ShoppingBag} testId="order-items">
@@ -117,36 +94,19 @@ export function ItemsSection({ order, detail, perms }: { order: Order; detail: O
         {Number(order.discount) > 0 && <Row label="Discount" value={`−${formatPrice(order.discount)}`} tone="success" />}
         {/* A waived delivery keeps the zone's fee on the order; the total doesn't include it. */}
         <Row label="Shipping" value={order.shippingWaived ? `Free · ${formatPrice(order.shippingFee)} waived` : formatPrice(order.shippingFee)} />
-        {adjustment !== 0 && !draft && (
+        {adjustment !== 0 && (
           <Row label="Price adjustment" value={`${adjustment > 0 ? "+" : "−"}${formatPrice(Math.abs(adjustment))}`} tone={adjustment < 0 ? "success" : undefined} />
         )}
         <Row label="Total" value={formatPrice(order.total)} strong />
       </dl>
 
-      {perms.adjustPrice && (
-        <div className="ml-auto mt-3 max-w-sm">
-          {draft ? (
-            <div className="space-y-3 rounded-xl border border-line-subtle p-3">
-              <Field htmlFor="price-adjustment" label={`Price adjustment (${storeCurrencySymbol()}, negative = discount)`} hint="Replaces any earlier adjustment. The server recomputes the total." error={error ?? undefined}>
-                <Input id="price-adjustment" type="number" step="1" inputMode="decimal" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="e.g. -100" />
-              </Field>
-              <Field htmlFor="price-adjustment-note" label="Reason (optional)">
-                <Input id="price-adjustment-note" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="e.g. loyal customer" />
-              </Field>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" size="sm" onClick={() => setDraft(null)}>
-                  Cancel
-                </Button>
-                <Button size="sm" loading={detail.price.isPending} onClick={save}>
-                  Save adjustment
-                </Button>
-              </div>
-            </div>
-          ) : blocker ? (
-            !order.deletedAt && <BlockedHint>Price can&apos;t be adjusted: {blocker.charAt(0).toLowerCase() + blocker.slice(1)}.</BlockedHint>
+      {perms.adjustPrice && !order.deletedAt && (
+        <div className="ml-auto mt-3 flex max-w-sm justify-end">
+          {blocker ? (
+            <BlockedHint>Price can&apos;t be adjusted: {blocker.charAt(0).toLowerCase() + blocker.slice(1)}.</BlockedHint>
           ) : (
-            <Button variant="link" size="sm" onClick={() => setDraft({ amount: String(adjustment), note: "" })}>
-              {adjustment !== 0 ? "Edit price adjustment" : "Adjust price"}
+            <Button variant="outline" size="sm" onClick={onAdjustPrice} data-testid="open-price-adjust">
+              <BadgePercent size={14} aria-hidden="true" /> {adjustment !== 0 ? "Edit price adjustment" : "Adjust price"}
             </Button>
           )}
         </div>

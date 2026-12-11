@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -25,6 +25,7 @@ import { AccountingSection } from "@/components/admin/orders/detail/accounting-s
 import { CourierCostsSection } from "@/components/admin/orders/detail/courier-costs-section";
 import { ModifyOrderDialog } from "@/components/admin/orders/detail/modify-order-dialog";
 import { ItemReturnDialog } from "@/components/admin/orders/detail/item-return-dialog";
+import { PriceAdjustDialog } from "@/components/admin/orders/detail/price-adjust-dialog";
 
 interface OrderDetailPanelProps {
   orderId: string;
@@ -42,8 +43,9 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
   const commands = useOrderCommands({ onPurged: onClose });
   const detail = useOrderDetailCommands(orderId);
   const { data, isLoading, error, refetch } = useQuery({ queryKey: orderKeys.detail(orderId), queryFn: () => adminOrdersApi.getOrder(orderId) });
-  // Order-adjustment dialogs (docs/ORDER_ADJUSTMENTS.md): change the order / record an item-level return.
-  const [dialog, setDialog] = useState<"modify" | "return" | null>(null);
+  // Order-adjustment dialogs (docs/ORDER_ADJUSTMENTS.md): change the order / record an item-level return / adjust the
+  // price — each also opened straight from the confirmation call.
+  const [dialog, setDialog] = useState<"modify" | "return" | "price" | null>(null);
   useEffect(() => setDialog(null), [orderId]);
 
   const outer = variant === "page" ? "space-y-5" : "space-y-4 p-4 sm:p-5";
@@ -93,11 +95,11 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
         checking={commands.pending.scoreOrderId === order.id}
       />
     ),
-    items: <ItemsSection order={order} detail={detail} perms={perms} />,
+    items: <ItemsSection order={order} perms={perms} onAdjustPrice={() => setDialog("price")} />,
     payments: <PaymentsSection order={order} detail={detail} perms={perms} confirm={commands.confirm} />,
     delivery: <DeliverySection order={order} commands={commands} detail={detail} perms={perms} />,
     // Order Operations phase 3: the confirmation call panel (outcomes, retries, escalation, call history).
-    followUp: <CallPanel order={order} perms={perms} commands={commands} />,
+    followUp: <CallPanel order={order} perms={perms} commands={commands} onChangeOrder={() => setDialog("modify")} onAdjustPrice={() => setDialog("price")} />,
     timeline: <ActivityTimeline order={order} />,
     notes: <NotesSection order={order} detail={detail} perms={perms} />,
     returns: <ReturnsSection order={order} perms={perms} />,
@@ -113,23 +115,26 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
       <AttentionPanel items={attention} />
 
       {variant === "page" ? (
+        // Wide screens: two columns. Below lg the columns dissolve (display: contents) and each section takes its place
+        // in call order — who the customer is, their courier record and the call come before the items, so a phone
+        // operator calls without scrolling past the whole order first.
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
-          <div className="min-w-0 space-y-5">
-            {sections.items}
-            {sections.changes}
-            {sections.exchanges}
-            {sections.payments}
-            {sections.delivery}
-            {sections.courierCosts}
-            {sections.timeline}
+          <div className="min-w-0 max-lg:contents lg:space-y-5">
+            <Slot order={4}>{sections.items}</Slot>
+            <Slot order={5}>{sections.changes}</Slot>
+            <Slot order={6}>{sections.exchanges}</Slot>
+            <Slot order={7}>{sections.payments}</Slot>
+            <Slot order={8}>{sections.delivery}</Slot>
+            <Slot order={9}>{sections.courierCosts}</Slot>
+            <Slot order={10}>{sections.timeline}</Slot>
           </div>
-          <aside className="min-w-0 space-y-5" aria-label="Customer, follow-up and notes">
-            {sections.customer}
-            {sections.courier}
-            {sections.followUp}
-            {sections.accounting}
-            {sections.notes}
-            {sections.returns}
+          <aside className="min-w-0 max-lg:contents lg:space-y-5" aria-label="Customer, follow-up and notes">
+            <Slot order={1}>{sections.customer}</Slot>
+            <Slot order={2}>{sections.courier}</Slot>
+            <Slot order={3}>{sections.followUp}</Slot>
+            <Slot order={11}>{sections.accounting}</Slot>
+            <Slot order={12}>{sections.notes}</Slot>
+            <Slot order={13}>{sections.returns}</Slot>
           </aside>
         </div>
       ) : (
@@ -154,6 +159,20 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
       {commands.dialogs}
       <ModifyOrderDialog order={order} open={dialog === "modify"} onClose={() => setDialog(null)} />
       <ItemReturnDialog order={order} open={dialog === "return"} onClose={() => setDialog(null)} />
+      <PriceAdjustDialog order={order} detail={detail} open={dialog === "price"} onClose={() => setDialog(null)} />
     </div>
   );
+}
+
+/** Full class names, so Tailwind sees them: a section's place in the phone layout (ignored inside the wide columns). */
+const SLOT_ORDER: Record<number, string> = {
+  1: "max-lg:order-1", 2: "max-lg:order-2", 3: "max-lg:order-3", 4: "max-lg:order-4", 5: "max-lg:order-5", 6: "max-lg:order-6",
+  7: "max-lg:order-7", 8: "max-lg:order-8", 9: "max-lg:order-9", 10: "max-lg:order-10", 11: "max-lg:order-11", 12: "max-lg:order-12",
+  13: "max-lg:order-[13]",
+};
+
+/** One section of the page layout. A section with nothing to show renders null, and its empty slot is hidden so the grid
+ * leaves no double gap. */
+function Slot({ order, children }: { order: number; children: ReactNode }) {
+  return <div className={`min-w-0 empty:hidden ${SLOT_ORDER[order]}`}>{children}</div>;
 }
