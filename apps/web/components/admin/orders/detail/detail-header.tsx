@@ -201,7 +201,9 @@ export function usePrimaryOrderAction(order: Order, perms: OrderPermissions, com
     if (!primary) return;
     const callPanel = callFirst ? document.querySelector('[data-testid="order-call-panel"]') : null;
     if (callPanel) {
-      callPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      // An instant jump, then focus on the call button: a smooth scroll here was cancelled or started seconds late
+      // (Chromium, with focus moving during it), which left "Call & confirm" looking like it did nothing.
+      callPanel.scrollIntoView({ block: "start" });
       (callPanel.querySelector("a[href^='tel:'], button") as HTMLElement | null)?.focus({ preventScroll: true });
     } else if (primary.kind === "transition") commands.requestStatusChange([order], primary.to);
     else if (primary.kind === "book_courier") void commands.bookCourier(order);

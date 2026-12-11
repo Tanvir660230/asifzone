@@ -111,8 +111,10 @@ test.describe("orders workspace", () => {
     // ── ORD-08 price adjustment (before any payment) ──
     const items = page.getByTestId("order-items");
     await items.getByRole("button", { name: "Adjust price" }).click();
-    await items.getByLabel(/Price adjustment/).fill("-10");
-    await items.getByRole("button", { name: "Save adjustment" }).click();
+    const priceDialog = page.getByRole("dialog", { name: "Adjust price" });
+    await priceDialog.getByLabel(/Or type the amount/).fill("-10");
+    await priceDialog.getByRole("button", { name: "Save new total" }).click();
+    await expect(priceDialog).toHaveCount(0);
     await expect(items.getByText("Price adjustment", { exact: true })).toBeVisible();
 
     // ── ORD-05 status: only legal moves are offered; consequences shown before confirming ──
