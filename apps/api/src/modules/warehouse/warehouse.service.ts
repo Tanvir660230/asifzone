@@ -31,6 +31,7 @@ const SIZE_ORDER = [
   "XL",
   "XXL",
   "2XL",
+  "XXXL",
   "3XL",
   "4XL",
   "5XL",
@@ -42,7 +43,7 @@ const sizeRank = (s: string) => {
   return Number.isFinite(n) ? 100 + n : 1000;
 };
 
-async function printedSummaries(
+export async function printedSummaries(
   orderIds: string[],
 ): Promise<Map<string, PrintedSummary>> {
   const rows = orderIds.length

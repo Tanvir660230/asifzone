@@ -29,6 +29,8 @@ const shippingLabelFields = {
   printerDpi: dpi,
   offsetXmm: offset,
   offsetYmm: offset,
+  packingOrder: z.boolean(),
+  separators: z.boolean(),
 };
 const productStickerFields = {
   size: z.string().min(1).max(20),

@@ -12,6 +12,8 @@ const base: StoredPrintPrefs & { selectedOrderIds: Set<string> } = {
   printerDpi: 203,
   offsetXmm: 0,
   offsetYmm: 0,
+  packingOrder: false,
+  separators: true,
   selectedOrderIds: new Set(["o1"]),
 };
 

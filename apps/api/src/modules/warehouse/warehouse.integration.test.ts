@@ -165,6 +165,19 @@ describe("routes", () => {
     expect(replay.status).toBe(200);
     expect(replay.body.run.id).toBe(created.body.run.id);
   });
+
+  it("says which orders' labels were printed before (Start packing: only not printed yet)", async () => {
+    const { variants } = await createStockedProduct({ stocks: [5], basePrice: 450 });
+    const done = await confirmed([{ variantId: variants[0]!.id, quantity: 1 }]);
+    const fresh = await confirmed([{ variantId: variants[0]!.id, quantity: 1 }]);
+    const api = await asOwner();
+    await api.post("/api/warehouse/print-runs", { kind: "COURIER_LABEL", clientRunId: runId(), orderIds: [done.id] });
+    const res = await api.post("/api/warehouse/printed", { orderIds: [done.id, fresh.id] });
+    expect(res.status).toBe(200);
+    expect(res.body.printed[done.id]).toMatchObject({ counts: { COURIER_LABEL: 1 } });
+    expect(res.body.printed[done.id].lastPrintedAt).toEqual(expect.any(String));
+    expect(res.body.printed[fresh.id]).toEqual({ counts: {}, lastPrintedAt: null });
+  });
 });
 
 describe("printing two kinds at once", () => {

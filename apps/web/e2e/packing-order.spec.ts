@@ -1,0 +1,98 @@
+import { test, expect, type Page } from "@playwright/test";
+import { buildLabelOrders } from "./fixtures/label-orders";
+
+// Start packing (docs/superpowers/plans/2026-12-11-print-packing-programme.md, phase 2): labels in packing order with a
+// separator before each group, one group alone, and only the labels not printed yet. Orders and the printed marks come
+// from page.route; the settings go to the real API.
+
+const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@example.com";
+const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe123!";
+
+const base = buildLabelOrders()[0]!;
+const item = (id: string, name: string, color: string, size: string) => ({ ...base.items[0]!, id: `${id}-i-${size}-${color}`, productNameSnapshot: name, colorSnapshot: color, sizeSnapshot: size, quantity: 1 });
+const order = (key: string, items: ReturnType<typeof item>[]) => ({ ...base, id: `pack-${key}`, orderNumber: `ORD-PACK-${key.toUpperCase()}`, items });
+const orders = [
+  order("a", [item("a", "Haven Sleeveless", "Black", "XL")]),
+  order("b", [item("b", "Haven Sleeveless", "Black", "L")]),
+  order("c", [item("c", "Haven Sleeveless", "Black", "XL"), item("c", "Haven Full Sleeve", "Coffee", "M")]),
+  order("d", [item("d", "Haven Sleeveless", "Black", "L")]),
+];
+const printed = { "pack-a": { counts: { COURIER_LABEL: 1 }, lastPrintedAt: "2026-12-10T10:00:00.000Z" } };
+
+async function login(page: Page) {
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard/);
+}
+
+async function resetLabelSettings(page: Page) {
+  const cookies = await page.context().cookies();
+  const csrf = cookies.find((c) => c.name === "csrf_token")?.value ?? "";
+  await page.request.put("/api/v1/admin/print-preferences/shipping-labels", {
+    headers: { "x-csrf-token": csrf },
+    data: { device: "e2e-packing-device", prefs: { templateId: "sticker-76x76", copies: 1, packingOrder: false, separators: true } },
+  });
+}
+
+/** Every label slot in print order: the preview shows one page (one sticker) at a time, so walk the pages. */
+async function slots(page: Page): Promise<string[]> {
+  const label = page.getByText(/Page \d+ of \d+ · \d+ labels? total/);
+  const m = /Page \d+ of (\d+)/.exec((await label.textContent()) ?? "");
+  const total = Number(m?.[1] ?? 0);
+  const prev = page.getByRole("button", { name: /previous/i });
+  while (await prev.isEnabled()) await prev.click();
+  const out: string[] = [];
+  for (let i = 0; i < total; i++) {
+    out.push(...(await page.locator("[data-testid=print-preview] img[data-order-id]").evaluateAll((els) => els.map((el) => el.getAttribute("data-order-id")!))));
+    if (i < total - 1) await page.getByRole("button", { name: /next/i }).click();
+  }
+  return out;
+}
+
+test.setTimeout(240_000);
+
+test("labels print in packing order with separators, one group alone, and only not printed yet", async ({ page }) => {
+  await login(page);
+  await resetLabelSettings(page);
+  await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+  await page.route("**/api/warehouse/printed", (route) => route.fulfill({ json: { printed: Object.fromEntries(orders.map((o) => [o.id, printed[o.id as keyof typeof printed] ?? { counts: {}, lastPrintedAt: null }])) } }));
+  await page.evaluate((ids) => sessionStorage.setItem("print-label-order-ids", JSON.stringify(ids)), orders.map((o) => o.id));
+  await page.goto("/admin/orders/print-labels");
+  await expect(page.getByTestId("print-prefs-source")).not.toHaveText(/Loading/, { timeout: 30_000 });
+  await page.getByLabel("Label template").selectOption("sticker-76x76");
+
+  // Off: the order they came in.
+  await page.getByTestId("packing-order").uncheck();
+  await expect.poll(() => slots(page), { timeout: 60_000 }).toEqual(["pack-a", "pack-b", "pack-c", "pack-d"]);
+
+  // On: L before XL, the mixed order last, a separator in front of each group.
+  await page.getByTestId("packing-order").check();
+  await page.getByTestId("packing-separators").check();
+  await expect.poll(async () => (await slots(page)).length, { timeout: 60_000 }).toBe(7);
+  const withSeparators = await slots(page);
+  expect(withSeparators.filter((id) => !id.startsWith("sep:"))).toEqual(["pack-b", "pack-d", "pack-a", "pack-c"]);
+  expect(withSeparators.filter((id) => id.startsWith("sep:"))).toHaveLength(3);
+  expect(withSeparators[0]).toMatch(/^sep:/);
+  await expect(page.getByTestId("print-prefs-summary")).toHaveText(/packing order \+ separators/);
+
+  // Separators off.
+  await page.getByTestId("packing-separators").uncheck();
+  await expect(page.getByText(/· 4 labels total/)).toBeVisible({ timeout: 60_000 });
+  expect(await slots(page)).toEqual(["pack-b", "pack-d", "pack-a", "pack-c"]);
+
+  // The order printed before is marked, and "Not printed yet" leaves it out.
+  await expect(page.getByText("Printed", { exact: true })).toHaveCount(1);
+  await page.getByTestId("pick-not-printed").click();
+  await expect(page.getByText(/· 3 labels total/)).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(3000);
+  expect(await slots(page)).toEqual(["pack-b", "pack-d", "pack-c"]);
+
+  // One group alone.
+  await page.getByRole("group", { name: "Quick pick" }).getByRole("button", { name: /Black XL/ }).click();
+  await expect(page.getByText(/· 1 label total/)).toBeVisible({ timeout: 60_000 });
+  expect(await slots(page)).toEqual(["pack-a"]);
+
+  await resetLabelSettings(page);
+});
