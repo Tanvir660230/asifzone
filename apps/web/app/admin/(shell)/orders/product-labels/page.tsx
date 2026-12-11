@@ -19,6 +19,7 @@ import { toast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/admin/page-header";
 import { ClassicLabel } from "@/components/admin/product-labels/classic-label";
 import { SupplierLists } from "@/components/admin/product-labels/supplier-lists";
+import { StickerFill } from "@/components/admin/product-labels/sticker-fill";
 import { useStickerImages } from "@/components/admin/product-labels/use-sticker-images";
 import { useCapability } from "@/hooks/use-capability";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -241,6 +242,12 @@ export default function ProductLabelsPage() {
         ) : (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
             <div className="space-y-4">
+              <StickerFill
+                onFill={(lines, what) => {
+                  setPicked(new Map(lines.map((l) => [l.variant.variantId, { variant: l.variant, quantity: Math.min(MAX_PER_PRODUCT, l.quantity) }])));
+                  toast.success(`Loaded ${formatCount(lines.reduce((n, l) => n + l.quantity, 0))} stickers — ${what}`);
+                }}
+              />
               <SearchInput value={search} onChange={setSearch} placeholder="Add by name, SKU or barcode" aria-label="Search products to label" />
               {q.length >= 2 && (
                 <Card className="divide-y divide-line-subtle overflow-hidden p-0">

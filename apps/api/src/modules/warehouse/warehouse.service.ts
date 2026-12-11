@@ -9,8 +9,10 @@ import {
   type PrintRunView,
   type ProductLabelVariant,
   type RecordPrintRunInput,
+  type StickerFillLine,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { allStockItems } from "../../domain/stock/stock-items.service";
 import { AppError } from "../../lib/app-error";
 import { codToCollectFor } from "../../domain/payments/payment-ledger.service";
 import { courierNotesForLabels } from "../courier/courier-note";
@@ -471,4 +473,40 @@ export function toLabelVariant(v: Prisma.ProductVariantGetPayload<{ select: type
     colorHex: v.colorHex ?? null,
     sortOrder: v.sortOrder,
   };
+}
+
+/** The most stickers one fill asks for per size (the label page caps a line at the same). */
+const STICKER_FILL_MAX = 500;
+const RECEIVED_REASONS = ["RESTOCK", "PURCHASE_RECEIPT", "PRODUCTION_RECEIPT"] as const;
+
+/**
+ * Stickers from stock (print & packing phase 3). "shelf": every size with pieces on the shelf — what the owner can
+ * touch, so pieces kept for orders not yet packed count too (stock-items figures.onShelf). "new": pieces that came in
+ * (restock, goods receipt, production) in the last days less the product stickers printed for that size since.
+ * Materials are never stickered. Ordered like the label search: product, then size order.
+ */
+export async function stickerFill(q: { mode: "shelf" | "new"; productId?: string; days?: number }): Promise<StickerFillLine[]> {
+  const want = new Map<string, number>();
+  if (q.mode === "shelf") {
+    const { items } = await allStockItems({ canSeeCost: false });
+    for (const i of items) {
+      if (i.group === "MATERIAL" || (q.productId && i.productId !== q.productId)) continue;
+      if (i.figures.onShelf > 0) want.set(i.variantId, i.figures.onShelf);
+    }
+  } else {
+    const since = new Date(Date.now() - (q.days ?? 14) * 86_400_000);
+    const variantWhere = q.productId ? { variant: { productId: q.productId } } : {};
+    const [came, printed] = await Promise.all([
+      prisma.stockMovement.groupBy({ by: ["variantId"], where: { reason: { in: [...RECEIVED_REASONS] }, change: { gt: 0 }, createdAt: { gte: since }, reversesMovementId: null, ...variantWhere }, _sum: { change: true } }),
+      prisma.printRunItem.groupBy({ by: ["variantId"], where: { kind: "PRODUCT_LABEL", createdAt: { gte: since }, variantId: { not: null } }, _sum: { quantity: true } }),
+    ]);
+    const done = new Map(printed.map((p) => [p.variantId!, p._sum.quantity ?? 0]));
+    for (const c of came) {
+      const due = (c._sum.change ?? 0) - (done.get(c.variantId) ?? 0);
+      if (due > 0) want.set(c.variantId, due);
+    }
+  }
+  if (!want.size) return [];
+  const variants = await listProductLabelVariants({ variantIds: [...want.keys()], limit: 1000 });
+  return variants.map((variant) => ({ variant, quantity: Math.min(STICKER_FILL_MAX, want.get(variant.variantId) ?? 0) })).filter((l) => l.quantity > 0);
 }

@@ -2,7 +2,8 @@ import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { prisma } from "../../config/prisma";
 import { asOwner, cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { changeOrderStatus } from "../orders/order.service";
-import { buildPickList, listPrintRuns, listProductLabelVariants, recordPrintRun } from "./warehouse.service";
+import { buildPickList, listPrintRuns, listProductLabelVariants, recordPrintRun, stickerFill } from "./warehouse.service";
+import { adjustVariantStock } from "../inventory/inventory.service";
 
 // Warehouse Operations §3 — picking and printing. Acceptance: units are grouped by variant across orders and split back
 // per order; orders the warehouse mustn't pick are listed as skipped, never dropped; a print is recorded once per
@@ -133,6 +134,30 @@ describe("print log", () => {
     const api = await asOwner();
     const res = await api.post("/api/warehouse/print-runs", { kind: "PRODUCT_LABEL", clientRunId: runId(), orderIds: ["x"] });
     expect(res.status).toBe(400);
+  });
+});
+
+describe("stickers from stock (print & packing phase 3)", () => {
+  it("fills from the shelf — pieces kept for orders not yet packed included — for one product", async () => {
+    const { product, variants } = await createStockedProduct({ stocks: [3, 0, 2], basePrice: 450 });
+    await placeOrder([{ variantId: variants[0]!.id, quantity: 1 }]); // pending: the piece is still on the shelf
+    const lines = await stickerFill({ mode: "shelf", productId: product.id });
+    expect(lines.map((l) => [l.variant.variantId, l.quantity])).toEqual([[variants[0]!.id, 3], [variants[2]!.id, 2]]);
+  });
+
+  it("new stock: restocked pieces not stickered yet", async () => {
+    const { product, variants } = await createStockedProduct({ stocks: [0, 0], basePrice: 450 });
+    const [a, b] = [variants[0]!.id, variants[1]!.id];
+    await adjustVariantStock(a, 5, "RESTOCK", owner, "lot");
+    await adjustVariantStock(b, 2, "RESTOCK", owner, "lot");
+    await recordPrintRun(owner, { kind: "PRODUCT_LABEL", clientRunId: runId(), orderIds: [], variants: [{ variantId: a, quantity: 3 }], copies: 1 });
+    const lines = await stickerFill({ mode: "new", productId: product.id });
+    expect(lines.map((l) => [l.variant.variantId, l.quantity])).toEqual([[a, 2], [b, 2]]);
+
+    const api = await asOwner();
+    const res = await api.get(`/api/warehouse/sticker-fill?mode=new&productId=${product.id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.lines).toHaveLength(2);
   });
 });
 

@@ -45,6 +45,17 @@ export const printRunListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+/** Stickers from stock (print & packing phase 3): "shelf" = every piece on the shelf (pieces kept for orders not yet
+ * packed included); "new" = pieces restocked or received in the last `days` that have no product sticker printed yet. */
+export const STICKER_FILL_MODES = ["shelf", "new"] as const;
+export type StickerFillMode = (typeof STICKER_FILL_MODES)[number];
+export const stickerFillQuerySchema = z.object({
+  mode: z.enum(STICKER_FILL_MODES),
+  productId: z.string().min(1).optional(),
+  days: z.coerce.number().int().min(1).max(60).default(14),
+});
+export type StickerFillQuery = z.infer<typeof stickerFillQuerySchema>;
+
 export const productLabelQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
   categoryId: z.string().optional(),
@@ -213,4 +224,9 @@ export interface PrintRunView {
   createdAt: string;
   /** Order ids (or variant ids for product labels) this run covered, and which of them were reprints. */
   items: Array<{ orderId: string | null; variantId: string | null; quantity: number; reprint: boolean }>;
+}
+
+export interface StickerFillLine {
+  variant: ProductLabelVariant;
+  quantity: number;
 }

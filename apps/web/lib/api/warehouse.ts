@@ -1,4 +1,4 @@
-import type { PrintedSummary, LabelBatchInput, LabelBatchSummary, LabelBatchView, PickListResponse, PrintKind, PrintRunView, ProductLabelVariant } from "@clothing-brand/shared";
+import type { StickerFillLine, StickerFillMode, PrintedSummary, LabelBatchInput, LabelBatchSummary, LabelBatchView, PickListResponse, PrintKind, PrintRunView, ProductLabelVariant } from "@clothing-brand/shared";
 import { apiFetch, type FetchSignal } from "../api-client";
 
 /** Picking, packing sheets, product labels and the print log (docs/WAREHOUSE_OPERATIONS.md §3). */
@@ -10,6 +10,11 @@ export const PRODUCT_LABEL_SELECTION_KEY = "product-label-selection";
 
 export function getPickList(orderIds: string[]) {
   return apiFetch<PickListResponse>("/api/warehouse/pick-list", { method: "POST", body: { orderIds } });
+}
+
+/** Stickers from stock: new pieces not stickered yet, or every piece on the shelf (print & packing phase 3). */
+export function getStickerFill(mode: StickerFillMode, { signal }: FetchSignal = {}) {
+  return apiFetch<{ lines: StickerFillLine[] }>(`/api/warehouse/sticker-fill?mode=${mode}`, { signal });
 }
 
 /** Which of these orders were printed before, per kind (Start packing: "only not printed yet"). */

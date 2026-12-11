@@ -452,6 +452,7 @@ GET /api/warehouse/label-batches → orders.read
 GET /api/warehouse/label-batches/:id → orders.read
 GET /api/warehouse/print-runs → orders.read
 GET /api/warehouse/product-labels → orders.read
+GET /api/warehouse/sticker-fill → orders.read
 PATCH /api/attributes/:id → catalog.manage
 PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage

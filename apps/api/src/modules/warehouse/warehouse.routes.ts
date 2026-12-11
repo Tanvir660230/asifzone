@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { labelBatchSchema, pickListRequestSchema, printRunListQuerySchema, productLabelQuerySchema, recordPrintRunSchema } from "@clothing-brand/shared";
+import { labelBatchSchema, pickListRequestSchema, stickerFillQuerySchema, printRunListQuerySchema, productLabelQuerySchema, recordPrintRunSchema } from "@clothing-brand/shared";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { asyncHandler } from "../../lib/async-handler";
@@ -25,6 +25,13 @@ warehouseRouter.post(
     const ids: string[] = req.body.orderIds;
     const found = await warehouse.printedSummaries(ids);
     res.json({ printed: Object.fromEntries(ids.map((id) => [id, found.get(id) ?? { counts: {}, lastPrintedAt: null }])) });
+  }),
+);
+// Stickers from stock: every piece on the shelf, or new pieces not stickered yet (print & packing phase 3).
+warehouseRouter.get(
+  "/sticker-fill", requirePermission("orders.read"), validate(stickerFillQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json({ lines: await warehouse.stickerFill(req.query as never) });
   }),
 );
 warehouseRouter.get(
