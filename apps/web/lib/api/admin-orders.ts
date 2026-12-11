@@ -20,7 +20,10 @@ import type {
   ConfirmationDecisionInput,
   ConfirmationOutcome,
   OrderConfirmationState,
+  PackCheckResponse,
+  PackItemLine,
   PackScanResponse,
+  PackSwapInput,
 } from "@clothing-brand/shared";
 import { apiDownload, apiFetch, type FetchSignal } from "../api-client";
 
@@ -272,8 +275,18 @@ export function bulkUpdateOrderStatus(ids: string[], status: OrderStatus, note?:
 }
 
 /** Pack scan: the scanned label's confirmed / processing order becomes Packed (pack-scan.service.ts). */
-export function packByScan(code: string) {
-  return apiFetch<PackScanResponse>("/api/orders/pack-scan", { method: "POST", body: { code } });
+export function packByScan(code: string, items?: string[]) {
+  return apiFetch<PackScanResponse>("/api/orders/pack-scan", { method: "POST", body: items ? { code, items } : { code } });
+}
+
+/** Two-scan pack: the label's order and what goes in it (changes nothing). */
+export function checkPack(code: string) {
+  return apiFetch<PackCheckResponse>("/api/orders/pack-scan/check", { method: "POST", body: { code } });
+}
+
+/** "Send this instead": swap one piece for the one in hand, at the same total. */
+export function packSwap(orderId: string, input: PackSwapInput) {
+  return apiFetch<{ ok: boolean; orderId: string; items: PackItemLine[] }>(`/api/orders/${orderId}/pack-swap`, { method: "POST", body: input });
 }
 
 export function bulkDeleteOrders(ids: string[]) {
