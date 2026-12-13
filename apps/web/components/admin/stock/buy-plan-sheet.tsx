@@ -58,6 +58,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
   }, [lines]);
   const total = lines.reduce((s, l) => s + qtyOf(l), 0);
   const value = lines.reduce((s, l) => s + (l.unitCost ?? 0) * qtyOf(l), 0);
+  const notes = plan.data?.notes ?? (plan.data?.ads.note ? [plan.data.ads.note] : []);
   const owedLines = lines.filter((l) => l.owed > 0 && qtyOf(l) > 0);
 
   async function copy(g: { lines: BuyPlanLine[] }, lang: "bn" | "en") {
@@ -94,8 +95,13 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
           </div>
         </div>
 
-        {plan.data?.ads.note && (
-          <p className="flex items-center gap-2 rounded-xl bg-info-50 px-3 py-2 text-sm text-info-700"><Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />{plan.data.ads.note}</p>
+        {/* how the demand was read: ads, orders that usually don't stick, one-off bulk orders left out */}
+        {notes.length > 0 && (
+          <ul className="space-y-1 rounded-xl bg-info-50 px-3 py-2 text-sm text-info-700" data-testid="buy-plan-notes">
+            {notes.map((n) => (
+              <li key={n} className="flex items-start gap-2"><Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{n}</li>
+            ))}
+          </ul>
         )}
 
         {plan.isLoading ? (
@@ -108,7 +114,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
           <>
             <dl className="grid grid-cols-3 gap-2" aria-live="polite">
               <div className="rounded-2xl bg-ink-900/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">Pieces</dt><dd className="text-xl font-semibold tabular-nums text-fg">{num(total)}</dd></div>
-              <div className="rounded-2xl bg-ink-900/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">At last price</dt><dd className="text-xl font-semibold tabular-nums text-fg">{value > 0 ? formatPriceWhole(value) : "—"}</dd></div>
+              <div className="rounded-2xl bg-ink-900/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">At buy price</dt><dd className="text-xl font-semibold tabular-nums text-fg">{value > 0 ? formatPriceWhole(value) : "—"}</dd></div>
               <div className={cn("rounded-2xl px-3 py-2.5", owedLines.length ? "bg-danger-50" : "bg-ink-900/[0.04]")}><dt className={cn("text-xs", owedLines.length ? "text-danger-700" : "text-fg-muted")}>Orders waiting</dt><dd className={cn("text-xl font-semibold tabular-nums", owedLines.length ? "text-danger-700" : "text-fg")}>{num(plan.data!.totals.ordersWaiting)}</dd></div>
             </dl>
             {pieces !== null && pieces < plan.data!.totals.owedPieces && (
