@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { addDays } from "@clothing-brand/shared";
-import { adsFactorOf, allocatePieces, demandOf, expectedOut, learnedLeadDays, lossRate, outOfStockDays, planQuantity, sizeCurve } from "./buy-plan";
+import { adsFactorOf, allocatePieces, demandOf, expectedOut, learnedLeadDays, outOfStockDays, planQuantity, shrink, sizeCurve, stageRates } from "./buy-plan";
 
 // Stock page phase 4 (owner 2026-12-02): the buy list learns from the shop's own sales and suppliers, on every store.
 
@@ -80,15 +80,32 @@ describe("sizeCurve", () => {
 });
 
 describe("smarter demand (Tahafi 2026-12-14)", () => {
-  it("learns the share of ordered pieces that end cancelled or returned, only from enough orders", () => {
-    expect(lossRate({ ordered: 100, lost: 28 })).toBe(0.28);
-    expect(lossRate({ ordered: 10, lost: 5 })).toBeNull();
-    expect(lossRate({ ordered: 100, lost: 95 })).toBe(0.7);
+  it("learns, by stage, how many pieces are cancelled before sending and how many sent come back", () => {
+    expect(stageRates({ ordered: 100, cancelled: 20, shipped: 80, returned: 8 })).toEqual({ cancel: 0.2, ret: 0.1 });
+    // too few to tell → 0, not a guess
+    expect(stageRates({ ordered: 10, cancelled: 5, shipped: 5, returned: 5 })).toEqual({ cancel: 0, ret: 0 });
+    expect(stageRates({ ordered: 100, cancelled: 95, shipped: 40, returned: 0 }).cancel).toBe(0.7);
   });
-  it("an open order counts at the share usually kept; settled ones as they are", () => {
-    expect(expectedOut({ settled: 2, open: 10 }, 0.3)).toBeCloseTo(9);
-    expect(expectedOut({ settled: 2, open: 10 }, null)).toBe(12);
-    expect(expectedOut({ settled: -1, open: 0 }, 0.3)).toBe(0);
+  it("a size with few orders stays near the shop's rate; one with many follows its own", () => {
+    const shop = { cancel: 0.2, ret: 0.1 };
+    expect(shrink(undefined, shop)).toEqual(shop);
+    const few = shrink({ ordered: 2, cancelled: 2, shipped: 0, returned: 0 }, shop);
+    expect(few.cancel).toBeLessThan(0.35);
+    const many = shrink({ ordered: 200, cancelled: 100, shipped: 100, returned: 30 }, shop);
+    expect(many.cancel).toBeGreaterThan(0.45);
+    expect(many.ret).toBeGreaterThan(0.25);
+  });
+  it("an order not sent yet counts at what survives cancelling and returning; one on its way only returning", () => {
+    const r = { cancel: 0.2, ret: 0.1 };
+    expect(expectedOut({ settled: 2, waiting: 10, sent: 0 }, r)).toBeCloseTo(2 + 10 * 0.8 * 0.9);
+    expect(expectedOut({ settled: 0, waiting: 0, sent: 10 }, r)).toBeCloseTo(9);
+    expect(expectedOut({ settled: -1, waiting: 0, sent: 0 }, r)).toBe(0);
+  });
+  it("rounds to the nearest piece, and never rounds away what is owed", () => {
+    // 0.3 a day for 2 days = 0.6 → 1; 0.2 a day = 0.4 → 0
+    expect(planQuantity({ perDay: 0.3, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 0 })).toBe(1);
+    expect(planQuantity({ perDay: 0.2, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 0 })).toBe(0);
+    expect(planQuantity({ perDay: 0.2, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 3 })).toBe(3);
   });
   it("finds the days a size had nothing to sell and sold nothing", () => {
     const days = ["d1", "d2", "d3", "d4"];

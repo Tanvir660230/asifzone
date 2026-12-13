@@ -40,7 +40,8 @@ export interface BuyPlan {
   ads: { factor: number; note: string | null };
   /** How the demand was read, in plain words (ads, orders that don't stick, one-off orders left out). */
   notes: string[];
-  learned: { lossRate: number | null; oneOffPieces: number };
+  /** The shop's learned rates: share cancelled before sending, share of sent pieces that come back. */
+  learned: { rates: { cancel: number; ret: number }; oneOffPieces: number };
   lines: BuyPlanLine[];
   totals: { pieces: number; value: number; unpriced: number; ordersWaiting: number; owedPieces: number };
   suppliers: Array<{ id: string | null; name: string; leadDays: number | null; receipts: number }>;

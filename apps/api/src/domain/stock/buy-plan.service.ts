@@ -21,13 +21,17 @@ import { getFinanceContext } from "../finance/finance-context";
 import { ON_SHELF_STATUSES } from "./count.service";
 import { lastPurchasePrice } from "./item-settings.service";
 import { allStockItems } from "./stock-items.service";
-import { BULK_ORDER_PIECES, SETTLE_AFTER_DAYS, adsFactorOf, allocatePieces, demandOf, expectedOut, learnedLeadDays, lossRate, outOfStockDays, planQuantity } from "./buy-plan";
+import { BULK_ORDER_PIECES, SETTLE_AFTER_DAYS, adsFactorOf, allocatePieces, demandOf, expectedOut, learnedLeadDays, outOfStockDays, planQuantity, shrink, stageRates, type StageRates } from "./buy-plan";
 
 export const SALES_WINDOW_DAYS = 56;
 export const HALF_LIFE_DAYS = 14;
 const USE_REASONS = ["ORDER", "CANCELLATION", "RETURN"] as const;
-/** Orders not settled yet: they may still be cancelled or come back. */
-const OPEN_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED"] as const;
+/** Orders not sent yet: they may still be cancelled, and then come back. */
+const WAITING_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING"] as const;
+/** Orders on their way: they may only come back. */
+const SENT_STATUSES = ["PACKED", "SHIPPED"] as const;
+/** Orders that were sent and have ended — the base for the share that comes back. */
+const ENDED_SENT_STATUSES = ["DELIVERED", "PARTIALLY_DELIVERED", "RETURNED", "REFUNDED"] as const;
 
 export type PriceSource = "LAST_PURCHASE" | "AVERAGE_COST" | "COST_PRICE";
 
@@ -71,7 +75,8 @@ export interface BuyPlan {
   ads: { factor: number; note: string | null };
   /** How the demand was read, in plain words, for the top of the list (ads, orders that don't stick, one-offs). */
   notes: string[];
-  learned: { lossRate: number | null; oneOffPieces: number };
+  /** The shop's learned rates (cancelled before sending, sent that come back) and the one-off pieces left out. */
+  learned: { rates: StageRates; oneOffPieces: number };
   lines: BuyPlanLine[];
   totals: { pieces: number; value: number; unpriced: number; ordersWaiting: number; owedPieces: number };
   suppliers: Array<{ id: string | null; name: string; leadDays: number | null; receipts: number }>;
@@ -90,7 +95,7 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   const [{ items, today }, { business }] = await Promise.all([allStockItems({ canSeeCost: true }), getFinanceContext()]);
   const bought = items.filter((i) => i.group !== "FILL_TO_ORDER" && (i.status !== "EMPTY" || i.figures.owed > 0));
   const ids = bought.map((i) => i.variantId);
-  if (!ids.length) return { today, coverDays, pieces: opts.pieces ?? null, ads: { factor: 1, note: null }, notes: [], learned: { lossRate: null, oneOffPieces: 0 }, lines: [], totals: { pieces: 0, value: 0, unpriced: 0, ordersWaiting: 0, owedPieces: 0 }, suppliers: [] };
+  if (!ids.length) return { today, coverDays, pieces: opts.pieces ?? null, ads: { factor: 1, note: null }, notes: [], learned: { rates: { cancel: 0, ret: 0 }, oneOffPieces: 0 }, lines: [], totals: { pieces: 0, value: 0, unpriced: 0, ordersWaiting: 0, owedPieces: 0 }, suppliers: [] };
 
   const tz = business.timezone;
   const since = new Date(Date.now() - SALES_WINDOW_DAYS * 86_400_000);
@@ -105,37 +110,56 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   ]);
   const stopped = new Set(stoppedRows.map((v) => v.id));
   const costPriceOf = new Map(costRows.map((v) => [v.id, v.costPrice ?? v.product.costPrice]));
-  const [daily, settled, nets, firstMoves, last, receipts, ads] = await Promise.all([
-    // units out per size per day — counted on the day the order was placed (its cancellations and returns with it)
-    prisma.$queryRaw<Array<{ variantId: string; day: string; settled: number; open: number; oneoff: number }>>`
-      WITH ord AS (
+  const [daily, outcomes, nets, firstMoves, last, receipts, ads] = await Promise.all([
+    // units out per size per day — counted on the day the order was placed (its cancellations and returns with it),
+    // split by where the order stands: settled, not sent yet, or on its way
+    prisma.$queryRaw<Array<{ variantId: string; day: string; settled: number; waiting: number; sent: number; oneoff: number }>>`
+      WITH pcs AS (
+        SELECT i."orderId", SUM(i.quantity) AS n
+        FROM "OrderItem" i JOIN "Order" o ON o.id = i."orderId"
+        WHERE o."createdAt" >= ${since}
+        GROUP BY 1
+      ), ord AS (
         SELECT o.id, o."createdAt",
-               o.status::text = ANY(${[...OPEN_STATUSES]}) AS open,
-               (o.total <= 0 OR (SELECT COALESCE(SUM(i.quantity), 0) FROM "OrderItem" i WHERE i."orderId" = o.id) >= ${BULK_ORDER_PIECES}) AS oneoff
-        FROM "Order" o
+               o.status::text = ANY(${[...WAITING_STATUSES]}) AS waiting,
+               o.status::text = ANY(${[...SENT_STATUSES]}) AS sent,
+               (o.total <= 0 OR COALESCE(p.n, 0) >= ${BULK_ORDER_PIECES}) AS oneoff
+        FROM "Order" o LEFT JOIN pcs p ON p."orderId" = o.id
         WHERE o."createdAt" >= ${since} AND o."deletedAt" IS NULL
       )
       SELECT m."variantId",
              to_char((COALESCE(ord."createdAt", m."createdAt") AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day,
-             COALESCE(SUM(-m.change) FILTER (WHERE ord.id IS NULL OR (NOT ord.oneoff AND NOT ord.open)), 0)::int AS settled,
-             COALESCE(SUM(-m.change) FILTER (WHERE ord.open AND NOT ord.oneoff), 0)::int AS open,
+             COALESCE(SUM(-m.change) FILTER (WHERE ord.id IS NULL OR (NOT ord.oneoff AND NOT ord.waiting AND NOT ord.sent)), 0)::int AS settled,
+             COALESCE(SUM(-m.change) FILTER (WHERE ord.waiting AND NOT ord.oneoff), 0)::int AS waiting,
+             COALESCE(SUM(-m.change) FILTER (WHERE ord.sent AND NOT ord.oneoff), 0)::int AS sent,
              COALESCE(SUM(-m.change) FILTER (WHERE ord.oneoff), 0)::int AS oneoff
       FROM "StockMovement" m
       LEFT JOIN ord ON ord.id = m."orderId"
       WHERE m."variantId" = ANY(${ids}) AND m.reason::text = ANY(${[...USE_REASONS]})
         AND ((m."orderId" IS NULL AND m."createdAt" >= ${since}) OR ord.id IS NOT NULL)
       GROUP BY 1, 2`,
-    // how much of what is ordered sticks: settled orders (placed 2–8 weeks ago), bulk and free ones left out
-    prisma.$queryRaw<Array<{ ordered: number; lost: number }>>`
-      WITH ord AS (
-        SELECT o.id FROM "Order" o
-        WHERE o."createdAt" >= ${since} AND o."createdAt" < ${settledBefore} AND o."deletedAt" IS NULL AND o.total > 0
-          AND (SELECT COALESCE(SUM(i.quantity), 0) FROM "OrderItem" i WHERE i."orderId" = o.id) < ${BULK_ORDER_PIECES}
+    // how orders end, per size: settled orders placed 2–8 weeks ago, bulk and free ones left out. Read from the orders'
+    // own outcome (not stock movements), so swapping a size on an order is not a "cancellation".
+    prisma.$queryRaw<Array<{ variantId: string; ordered: number; cancelled: number; shipped: number; returned: number }>>`
+      WITH pcs AS (
+        SELECT i."orderId", SUM(i.quantity) AS n
+        FROM "OrderItem" i JOIN "Order" o ON o.id = i."orderId"
+        WHERE o."createdAt" >= ${since} AND o."createdAt" < ${settledBefore}
+        GROUP BY 1
+      ), ord AS (
+        SELECT o.id, o.status::text AS status
+        FROM "Order" o JOIN pcs p ON p."orderId" = o.id
+        WHERE o."deletedAt" IS NULL AND o.total > 0 AND p.n < ${BULK_ORDER_PIECES}
       )
-      SELECT COALESCE(SUM(-m.change) FILTER (WHERE m.reason::text = 'ORDER'), 0)::int AS ordered,
-             COALESCE(SUM(m.change) FILTER (WHERE m.reason::text IN ('CANCELLATION', 'RETURN')), 0)::int AS lost
-      FROM "StockMovement" m JOIN ord ON ord.id = m."orderId"
-      WHERE m."variantId" = ANY(${ids})`,
+      SELECT i."variantId",
+             SUM(i.quantity)::int AS ordered,
+             COALESCE(SUM(i.quantity) FILTER (WHERE ord.status = 'CANCELLED'), 0)::int AS cancelled,
+             COALESCE(SUM(i.quantity) FILTER (WHERE ord.status = ANY(${[...ENDED_SENT_STATUSES]})), 0)::int AS shipped,
+             COALESCE(SUM(CASE WHEN ord.status IN ('RETURNED', 'REFUNDED') THEN i.quantity
+                               WHEN ord.status IN ('DELIVERED', 'PARTIALLY_DELIVERED') THEN i."returnedQuantity" ELSE 0 END), 0)::int AS returned
+      FROM "OrderItem" i JOIN ord ON ord.id = i."orderId"
+      WHERE i."variantId" IS NOT NULL
+      GROUP BY 1`,
     // every change per day, to rebuild the shelf backwards (sizes that can't sell past it only)
     shelfOnly.length
       ? prisma.$queryRaw<Array<{ variantId: string; day: string; net: number }>>`
@@ -152,7 +176,10 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     }),
     adsFactor(today),
   ]);
-  const loss = lossRate(settled[0] ?? { ordered: 0, lost: 0 });
+  // the shop's rates from every size, then each size's own pulled toward them
+  const outcomeOf = new Map(outcomes.map((o) => [o.variantId, { ordered: Number(o.ordered), cancelled: Number(o.cancelled), shipped: Number(o.shipped), returned: Number(o.returned) }]));
+  const shopCounts = [...outcomeOf.values()].reduce((a, o) => ({ ordered: a.ordered + o.ordered, cancelled: a.cancelled + o.cancelled, shipped: a.shipped + o.shipped, returned: a.returned + o.returned }), { ordered: 0, cancelled: 0, shipped: 0, returned: 0 });
+  const shopRates = stageRates(shopCounts);
 
   // days to arrive, learned per supplier
   const leadSamples = new Map<string, number[]>();
@@ -169,7 +196,7 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   const oneOffBy = new Map<string, number>();
   for (const r of daily) {
     const m = outBy.get(r.variantId) ?? new Map<string, number>();
-    m.set(r.day, expectedOut({ settled: Number(r.settled), open: Number(r.open) }, loss));
+    m.set(r.day, expectedOut({ settled: Number(r.settled), waiting: Number(r.waiting), sent: Number(r.sent) }, shrink(outcomeOf.get(r.variantId), shopRates)));
     outBy.set(r.variantId, m);
     if (Number(r.oneoff) > 0) oneOffBy.set(r.variantId, (oneOffBy.get(r.variantId) ?? 0) + Number(r.oneoff));
   }
@@ -247,7 +274,9 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   const oneOffPieces = [...oneOffBy.values()].reduce((a, b) => a + b, 0);
   const notes = [
     ads.note,
-    loss !== null && loss >= 0.05 ? `About ${Math.round(loss * 100)}% of ordered pieces end cancelled or returned — orders still open count at ${100 - Math.round(loss * 100)}%` : null,
+    shopRates.cancel >= 0.05 || shopRates.ret >= 0.05
+      ? `About ${Math.round(shopRates.cancel * 100)}% of ordered pieces are cancelled before sending and ${Math.round(shopRates.ret * 100)}% of sent ones come back — open orders count at what usually sticks, size by size`
+      : null,
     oneOffPieces > 0 ? `${oneOffPieces} piece${oneOffPieces === 1 ? "" : "s"} in bulk (${BULK_ORDER_PIECES}+ pieces) or free orders left out of the daily pace` : null,
   ].filter((n): n is string => Boolean(n));
   return {
@@ -256,7 +285,7 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     pieces,
     ads,
     notes,
-    learned: { lossRate: loss, oneOffPieces },
+    learned: { rates: shopRates, oneOffPieces },
     lines: lines.filter((l) => l.qty > 0 || !pieces),
     totals: {
       pieces: chosen.reduce((s, l) => s + l.qty, 0),

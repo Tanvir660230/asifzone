@@ -4,7 +4,7 @@
  *   demand    units out per day over the last weeks, each day weighted by recency (half-life in days), plus how much a
  *             day swings around that (the weighted standard deviation)
  *   quantity  per day × (days to arrive + days to cover) + a margin for the swing (z × sd × √(days to arrive + cover))
- *             + what is owed to customers − what is free, rounded up, never below 0
+ *             + what is owed to customers − what is free, to the nearest piece, never below 0
  *   pieces    a piece target ("bring 32") is spread a piece at a time: what is owed first, then whatever runs out soonest
  *   lead      a supplier's days from ordering to receiving, learned as the median of its receipts
  *   sizes     a new colour or a fresh batch: pieces split by each size's share of the product family's sales
@@ -12,7 +12,9 @@
  * What counts as demand (Tahafi 2026-12-14 — a 100-piece wholesale order read as 15 a day on single sizes):
  *   - a cancellation or a return counts on the day its order was placed, so it takes back that order, not a later day
  *   - a bulk order (BULK_ORDER_PIECES or more) and a free order (samples, swaps) are one-offs, not the daily pace
- *   - an order still open counts at the share that usually ends up kept (lossRate, learned from settled orders)
+ *   - an order still open counts at the share that usually sticks, learned from settled orders by stage: one not sent
+ *     yet may still be cancelled or come back, one on its way may only come back (stageRates); each size's own rates
+ *     are pulled toward the shop's until it has enough orders of its own (shrink)
  *   - a day a size that cannot sell past its shelf had none to sell is left out — no stock is not no demand
  *   - ads move demand by half their change against what the recent sales already saw, within −20% / +25%
  */
@@ -47,7 +49,9 @@ export function planQuantity(i: { perDay: number; sd: number; leadDays: number; 
   const days = Math.max(0, i.leadDays) + Math.max(0, i.coverDays);
   const margin = (i.z ?? SAFETY_Z) * i.sd * Math.sqrt(days);
   const need = i.perDay * days + margin + i.owed - Math.max(0, i.free);
-  return Math.max(0, Math.ceil(need - 1e-9));
+  // to the nearest piece: rounding every size up added half a piece per line (≈20 on a 40-size list) on top of the margin.
+  // What is owed is a whole number, so it is never rounded away.
+  return Math.max(0, Math.round(need));
 }
 
 export interface Allocatable { id: string; suggested: number; owed: number; daysLeft: number | null }
@@ -105,15 +109,40 @@ export function sizeCurve(sold: Record<string, number>, pieces: number): Record<
   return out;
 }
 
-/** Share of ordered pieces that ended cancelled or returned, from settled orders; null when there are too few to tell. */
-export function lossRate(s: { ordered: number; lost: number }, minSample = 30): number | null {
-  if (s.ordered < minSample) return null;
-  return Math.round(Math.min(0.7, Math.max(0, s.lost / s.ordered)) * 1000) / 1000;
+/** Pieces on settled orders: all ordered, those cancelled before sending, those sent, and those that came back. */
+export interface OutcomeCounts { ordered: number; cancelled: number; shipped: number; returned: number }
+export interface StageRates { cancel: number; ret: number }
+
+/** Orders below this many pieces say too little: the rate counts as 0 (the shop's) until there are more. */
+export const MIN_RATE_SAMPLE = 30;
+/** How many pieces of the shop's own rate a size starts with — a size with few orders stays near the shop's rate. */
+export const SHRINK_PIECES = 20;
+
+const clampRate = (r: number) => Math.round(Math.min(0.7, Math.max(0, r)) * 1000) / 1000;
+
+/** The shop's rates: share of ordered pieces cancelled before sending, share of sent pieces that came back. */
+export function stageRates(c: OutcomeCounts, minSample = MIN_RATE_SAMPLE): StageRates {
+  return {
+    cancel: c.ordered >= minSample ? clampRate(c.cancelled / c.ordered) : 0,
+    ret: c.shipped >= minSample ? clampRate(c.returned / c.shipped) : 0,
+  };
 }
 
-/** A day's demand: what its settled orders really took, plus what its open orders will likely keep. */
-export function expectedOut(d: { settled: number; open: number }, loss: number | null): number {
-  return Math.max(0, d.settled) + Math.max(0, d.open) * (1 - (loss ?? 0));
+/** A size's rates, pulled toward the shop's by SHRINK_PIECES pieces: its own data takes over as its orders grow. */
+export function shrink(own: OutcomeCounts | undefined, shop: StageRates, k = SHRINK_PIECES): StageRates {
+  if (!own) return shop;
+  return {
+    cancel: clampRate((own.cancelled + k * shop.cancel) / (own.ordered + k)),
+    ret: clampRate((own.returned + k * shop.ret) / (own.shipped + k)),
+  };
+}
+
+/**
+ * A day's demand: what its settled orders really took, plus what its open orders will likely keep — an order not sent
+ * yet may still be cancelled and then come back; one on its way may only come back.
+ */
+export function expectedOut(d: { settled: number; waiting: number; sent: number }, r: StageRates): number {
+  return Math.max(0, d.settled) + Math.max(0, d.waiting) * (1 - r.cancel) * (1 - r.ret) + Math.max(0, d.sent) * (1 - r.ret);
 }
 
 /**
