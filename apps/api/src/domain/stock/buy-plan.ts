@@ -8,8 +8,20 @@
  *   pieces    a piece target ("bring 32") is spread a piece at a time: what is owed first, then whatever runs out soonest
  *   lead      a supplier's days from ordering to receiving, learned as the median of its receipts
  *   sizes     a new colour or a fresh batch: pieces split by each size's share of the product family's sales
+ *
+ * What counts as demand (Tahafi 2026-12-14 — a 100-piece wholesale order read as 15 a day on single sizes):
+ *   - a cancellation or a return counts on the day its order was placed, so it takes back that order, not a later day
+ *   - a bulk order (BULK_ORDER_PIECES or more) and a free order (samples, swaps) are one-offs, not the daily pace
+ *   - an order still open counts at the share that usually ends up kept (lossRate, learned from settled orders)
+ *   - a day a size that cannot sell past its shelf had none to sell is left out — no stock is not no demand
+ *   - ads move demand by half their change against what the recent sales already saw, within −20% / +25%
  */
+import { addDays } from "@clothing-brand/shared";
 
+export const BULK_ORDER_PIECES = 10;
+/** Orders this old have mostly settled (delivered, cancelled or back): the loss rate is learned from them. */
+export const SETTLE_AFTER_DAYS = 14;
+export const ADS_ELASTICITY = 0.5;
 export const SAFETY_Z = 1; // ≈ 84% of days covered without running out — a shop that restocks every few days needs no more
 
 export function demandOf(daily: number[], halfLifeDays: number): { perDay: number; sd: number } {
@@ -91,4 +103,63 @@ export function sizeCurve(sold: Record<string, number>, pieces: number): Record<
     rest -= 1;
   }
   return out;
+}
+
+/** Share of ordered pieces that ended cancelled or returned, from settled orders; null when there are too few to tell. */
+export function lossRate(s: { ordered: number; lost: number }, minSample = 30): number | null {
+  if (s.ordered < minSample) return null;
+  return Math.round(Math.min(0.7, Math.max(0, s.lost / s.ordered)) * 1000) / 1000;
+}
+
+/** A day's demand: what its settled orders really took, plus what its open orders will likely keep. */
+export function expectedOut(d: { settled: number; open: number }, loss: number | null): number {
+  return Math.max(0, d.settled) + Math.max(0, d.open) * (1 - (loss ?? 0));
+}
+
+/**
+ * Days (oldest → newest, the last is today) on which the size had nothing to sell and sold nothing: its stock at the start
+ * of each day is rebuilt backwards from today's, the day's own net change taken off. Such a day says nothing about demand.
+ */
+export function outOfStockDays(days: string[], netByDay: Map<string, number>, stockNow: number, outByDay: Map<string, number>): Set<string> {
+  const out = new Set<string>();
+  let closing = stockNow;
+  for (let k = days.length - 1; k >= 0; k--) {
+    const day = days[k]!;
+    const opening = closing - (netByDay.get(day) ?? 0);
+    if (opening <= 0 && (outByDay.get(day) ?? 0) <= 0) out.add(day);
+    closing = opening;
+  }
+  return out;
+}
+
+/**
+ * How ads move demand: the last 3 days' spend against the spend the recent sales already reflect (weighted the same way
+ * as demand), at half the change — sales don't double when spend does — between −20% and +25%. Recent days not synced
+ * yet leave demand alone.
+ */
+export function adsFactorOf(spend: Map<string, number>, today: string, halfLifeDays: number): { factor: number; note: string | null } {
+  const none = { factor: 1, note: null };
+  const days = [...spend.keys()].filter((d) => d < today).sort();
+  if (days.length < 7) return none;
+  const recentDays = [1, 2, 3].map((k) => addDays(today, -k));
+  if (recentDays.filter((d) => spend.has(d)).length < 2) return none;
+  const recent = recentDays.reduce((a, d) => a + (spend.get(d) ?? 0), 0) / 3;
+  const first = days[0]!;
+  let w = 0;
+  let x = 0;
+  for (let k = 1; k <= 56; k++) {
+    const d = addDays(today, -k);
+    if (d < first) break;
+    const weight = Math.pow(0.5, (k - 1) / halfLifeDays);
+    w += weight;
+    x += weight * (spend.get(d) ?? 0);
+  }
+  const base = w ? x / w : 0;
+  if (base <= 0) return none;
+  const raw = recent / base;
+  const factor = Math.round(Math.min(1.25, Math.max(0.8, 1 + ADS_ELASTICITY * (raw - 1))) * 100) / 100;
+  if (Math.abs(factor - 1) < 0.05) return none;
+  const spendPct = Math.round((raw - 1) * 100);
+  const pct = Math.round((factor - 1) * 100);
+  return { factor, note: `Ads ${spendPct > 0 ? "up" : "down"} ${Math.abs(spendPct)}% these 3 days against recent weeks — demand ${pct > 0 ? "raised" : "lowered"} ${Math.abs(pct)}% to match` };
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { allocatePieces, demandOf, learnedLeadDays, planQuantity, sizeCurve } from "./buy-plan";
+import { addDays } from "@clothing-brand/shared";
+import { adsFactorOf, allocatePieces, demandOf, expectedOut, learnedLeadDays, lossRate, outOfStockDays, planQuantity, sizeCurve } from "./buy-plan";
 
 // Stock page phase 4 (owner 2026-12-02): the buy list learns from the shop's own sales and suppliers, on every store.
 
@@ -75,5 +76,38 @@ describe("sizeCurve", () => {
   });
   it("no sales yet → an even split", () => {
     expect(sizeCurve({ S: 0, M: 0, L: 0 }, 6)).toEqual({ S: 2, M: 2, L: 2 });
+  });
+});
+
+describe("smarter demand (Tahafi 2026-12-14)", () => {
+  it("learns the share of ordered pieces that end cancelled or returned, only from enough orders", () => {
+    expect(lossRate({ ordered: 100, lost: 28 })).toBe(0.28);
+    expect(lossRate({ ordered: 10, lost: 5 })).toBeNull();
+    expect(lossRate({ ordered: 100, lost: 95 })).toBe(0.7);
+  });
+  it("an open order counts at the share usually kept; settled ones as they are", () => {
+    expect(expectedOut({ settled: 2, open: 10 }, 0.3)).toBeCloseTo(9);
+    expect(expectedOut({ settled: 2, open: 10 }, null)).toBe(12);
+    expect(expectedOut({ settled: -1, open: 0 }, 0.3)).toBe(0);
+  });
+  it("finds the days a size had nothing to sell and sold nothing", () => {
+    const days = ["d1", "d2", "d3", "d4"];
+    // stock now 5; d4 restock +5 (nothing before it); d2 sold its last 1
+    const net = new Map([["d2", -1], ["d4", 5]]);
+    const out = new Map([["d2", 1]]);
+    expect([...outOfStockDays(days, net, 5, out)]).toEqual(["d4", "d3"]);
+    // d4 opened at 0 but the restock came the same day and nothing sold: still empty at the start → left out
+  });
+  it("ads move demand by half their change against what recent sales saw, and not at all without recent data", () => {
+    const today = "2026-12-14";
+    const steady = new Map(Array.from({ length: 30 }, (_, k) => [addDays(today, -(k + 1)), 1000] as [string, number]));
+    expect(adsFactorOf(steady, today, 14).factor).toBe(1);
+    const up = new Map(steady);
+    for (const k of [1, 2, 3]) up.set(addDays(today, -k), 2000);
+    const f = adsFactorOf(up, today, 14).factor;
+    expect(f).toBeGreaterThan(1);
+    expect(f).toBeLessThanOrEqual(1.25);
+    const stale = new Map([...steady].filter(([d]) => d < addDays(today, -3)));
+    expect(adsFactorOf(stale, today, 14)).toMatchObject({ factor: 1, note: null });
   });
 });

@@ -2,26 +2,34 @@
  * The buy list (stock page phase 4, owner 2026-12-02): what to buy now, from whom, for how many days — learned from this
  * shop's own records, the same way on every store (the arithmetic is in buy-plan.ts):
  *
- *   sales      units out per day over the last 8 weeks (orders less cancellations and returns), recent days weighing more;
- *              an item that started moving inside the window is averaged over the days it has existed
- *   ads        when ad spend over the last 3 full days runs above its 28-day average, demand is raised by the same share
- *              (at most +50%), and lowered when ads are cut (at most −30%) — the line says so
+ *   sales      units out per day over the last 8 weeks, recent days weighing more; an item that started moving inside the
+ *              window is averaged over the days it has existed. Each order's cancellations and returns count on the day
+ *              it was placed; bulk and free orders are left out; orders still open count at the share usually kept;
+ *              days a size that can't sell past its shelf had none are left out (smarter demand, 2026-12-14)
+ *   ads        the last 3 days' spend against what recent sales already reflect moves demand by half that change
+ *              (−20% … +25%) — the plan says so
  *   supplier   the item's usual supplier, else the one it was bought from last; days to arrive learned from that
  *              supplier's receipts (order date → receipt date, median), else the item's own setting
  *   owed       units sold past the shelf are always bought (orders waiting), first, even past a piece target
+ *   price      the last purchase price, else the average cost, else the cost price set on the size or product
  *
  * Bought items only (finished goods and materials); a fill-to-order size is filled, not bought.
  */
 import { addDays } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { getFinanceContext } from "../finance/finance-context";
+import { ON_SHELF_STATUSES } from "./count.service";
 import { lastPurchasePrice } from "./item-settings.service";
 import { allStockItems } from "./stock-items.service";
-import { allocatePieces, demandOf, learnedLeadDays, planQuantity } from "./buy-plan";
+import { BULK_ORDER_PIECES, SETTLE_AFTER_DAYS, adsFactorOf, allocatePieces, demandOf, expectedOut, learnedLeadDays, lossRate, outOfStockDays, planQuantity } from "./buy-plan";
 
 export const SALES_WINDOW_DAYS = 56;
 export const HALF_LIFE_DAYS = 14;
 const USE_REASONS = ["ORDER", "CANCELLATION", "RETURN"] as const;
+/** Orders not settled yet: they may still be cancelled or come back. */
+const OPEN_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED"] as const;
+
+export type PriceSource = "LAST_PURCHASE" | "AVERAGE_COST" | "COST_PRICE";
 
 export interface BuyPlanLine {
   variantId: string;
@@ -45,6 +53,12 @@ export interface BuyPlanLine {
   /** After a piece target, what this line gets (= suggested without one). */
   qty: number;
   unitCost: number | null;
+  /** Where unitCost came from; null when there is no price. */
+  priceFrom: PriceSource | null;
+  /** Pieces of this size in bulk or free orders inside the window, left out of the daily pace. */
+  oneOffPieces: number;
+  /** Days this size had none to sell, left out of the daily pace. */
+  outOfStockDays: number;
   reason: string;
   /** The item's own settings (usual supplier, days to arrive / to cover) — the page can set the supplier from here. */
   settings: { preferredSupplierId: string | null; leadTimeDays: number; coverDays: number; reorderPoint: number | null; safetyStock: number | null };
@@ -55,6 +69,9 @@ export interface BuyPlan {
   coverDays: number;
   pieces: number | null;
   ads: { factor: number; note: string | null };
+  /** How the demand was read, in plain words, for the top of the list (ads, orders that don't stick, one-offs). */
+  notes: string[];
+  learned: { lossRate: number | null; oneOffPieces: number };
   lines: BuyPlanLine[];
   totals: { pieces: number; value: number; unpriced: number; ordersWaiting: number; owedPieces: number };
   suppliers: Array<{ id: string | null; name: string; leadDays: number | null; receipts: number }>;
@@ -63,20 +80,9 @@ export interface BuyPlan {
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 async function adsFactor(today: string): Promise<{ factor: number; note: string | null }> {
-  const from = new Date(`${addDays(today, -31)}T00:00:00Z`);
+  const from = new Date(`${addDays(today, -(SALES_WINDOW_DAYS + 1))}T00:00:00Z`);
   const rows = await prisma.adSpendDay.groupBy({ by: ["date"], where: { date: { gte: from, lt: new Date(`${today}T00:00:00Z`) } }, _sum: { amount: true } });
-  if (rows.length < 7) return { factor: 1, note: null };
-  const byDay = new Map(rows.map((r) => [r.date.toISOString().slice(0, 10), Number(r._sum.amount ?? 0)]));
-  const recent = [1, 2, 3].map((d) => byDay.get(addDays(today, -d)) ?? 0);
-  const before = Array.from({ length: 28 }, (_, i) => byDay.get(addDays(today, -4 - i)) ?? 0);
-  const base = before.reduce((a, b) => a + b, 0) / before.length;
-  const now = recent.reduce((a, b) => a + b, 0) / recent.length;
-  if (base <= 0) return { factor: 1, note: null };
-  const raw = now / base;
-  const factor = Math.min(1.5, Math.max(0.7, raw));
-  if (Math.abs(factor - 1) < 0.1) return { factor: 1, note: null };
-  const pct = Math.round((factor - 1) * 100);
-  return { factor, note: pct > 0 ? `Ads up ${pct}% these 3 days — demand raised to match` : `Ads down ${-pct}% these 3 days — demand lowered to match` };
+  return adsFactorOf(new Map(rows.map((r) => [r.date.toISOString().slice(0, 10), Number(r._sum.amount ?? 0)])), today, HALF_LIFE_DAYS);
 }
 
 export async function buyPlan(opts: { coverDays?: number; pieces?: number | null; supplierId?: string | null }, viewer: { canSeeCost: boolean }): Promise<BuyPlan> {
@@ -84,20 +90,60 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   const [{ items, today }, { business }] = await Promise.all([allStockItems({ canSeeCost: true }), getFinanceContext()]);
   const bought = items.filter((i) => i.group !== "FILL_TO_ORDER" && (i.status !== "EMPTY" || i.figures.owed > 0));
   const ids = bought.map((i) => i.variantId);
-  if (!ids.length) return { today, coverDays, pieces: opts.pieces ?? null, ads: { factor: 1, note: null }, lines: [], totals: { pieces: 0, value: 0, unpriced: 0, ordersWaiting: 0, owedPieces: 0 }, suppliers: [] };
+  if (!ids.length) return { today, coverDays, pieces: opts.pieces ?? null, ads: { factor: 1, note: null }, notes: [], learned: { lossRate: null, oneOffPieces: 0 }, lines: [], totals: { pieces: 0, value: 0, unpriced: 0, ordersWaiting: 0, owedPieces: 0 }, suppliers: [] };
 
   const tz = business.timezone;
   const since = new Date(Date.now() - SALES_WINDOW_DAYS * 86_400_000);
+  const settledBefore = new Date(Date.now() - SETTLE_AFTER_DAYS * 86_400_000);
+  // a size that can't sell past its shelf: a day it had none says nothing about demand
+  const shelfOnly = bought.filter((i) => (i.policy?.policy ?? "TRACKED") === "TRACKED").map((i) => i.variantId);
   // A size the owner stopped selling (marked sold out, on the variant or the whole product) is not bought again for demand,
   // only to cover customers already owed one (Tahafi 2026-12-11, Light Ash XL).
-  const stoppedRows = await prisma.productVariant.findMany({ where: { id: { in: ids }, OR: [{ markedSoldOut: true }, { product: { markedSoldOut: true } }] }, select: { id: true } });
+  const [stoppedRows, costRows] = await Promise.all([
+    prisma.productVariant.findMany({ where: { id: { in: ids }, OR: [{ markedSoldOut: true }, { product: { markedSoldOut: true } }] }, select: { id: true } }),
+    prisma.productVariant.findMany({ where: { id: { in: ids } }, select: { id: true, costPrice: true, product: { select: { costPrice: true } } } }),
+  ]);
   const stopped = new Set(stoppedRows.map((v) => v.id));
-  const [daily, firstMoves, last, receipts, ads] = await Promise.all([
-    prisma.$queryRaw<Array<{ variantId: string; day: string; out: number }>>`
-      SELECT "variantId", to_char(("createdAt" AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day, (-SUM(change))::int AS out
-      FROM "StockMovement"
-      WHERE "variantId" = ANY(${ids}) AND "createdAt" >= ${since} AND reason::text = ANY(${[...USE_REASONS]})
+  const costPriceOf = new Map(costRows.map((v) => [v.id, v.costPrice ?? v.product.costPrice]));
+  const [daily, settled, nets, firstMoves, last, receipts, ads] = await Promise.all([
+    // units out per size per day — counted on the day the order was placed (its cancellations and returns with it)
+    prisma.$queryRaw<Array<{ variantId: string; day: string; settled: number; open: number; oneoff: number }>>`
+      WITH ord AS (
+        SELECT o.id, o."createdAt",
+               o.status::text = ANY(${[...OPEN_STATUSES]}) AS open,
+               (o.total <= 0 OR (SELECT COALESCE(SUM(i.quantity), 0) FROM "OrderItem" i WHERE i."orderId" = o.id) >= ${BULK_ORDER_PIECES}) AS oneoff
+        FROM "Order" o
+        WHERE o."createdAt" >= ${since} AND o."deletedAt" IS NULL
+      )
+      SELECT m."variantId",
+             to_char((COALESCE(ord."createdAt", m."createdAt") AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day,
+             COALESCE(SUM(-m.change) FILTER (WHERE ord.id IS NULL OR (NOT ord.oneoff AND NOT ord.open)), 0)::int AS settled,
+             COALESCE(SUM(-m.change) FILTER (WHERE ord.open AND NOT ord.oneoff), 0)::int AS open,
+             COALESCE(SUM(-m.change) FILTER (WHERE ord.oneoff), 0)::int AS oneoff
+      FROM "StockMovement" m
+      LEFT JOIN ord ON ord.id = m."orderId"
+      WHERE m."variantId" = ANY(${ids}) AND m.reason::text = ANY(${[...USE_REASONS]})
+        AND ((m."orderId" IS NULL AND m."createdAt" >= ${since}) OR ord.id IS NOT NULL)
       GROUP BY 1, 2`,
+    // how much of what is ordered sticks: settled orders (placed 2–8 weeks ago), bulk and free ones left out
+    prisma.$queryRaw<Array<{ ordered: number; lost: number }>>`
+      WITH ord AS (
+        SELECT o.id FROM "Order" o
+        WHERE o."createdAt" >= ${since} AND o."createdAt" < ${settledBefore} AND o."deletedAt" IS NULL AND o.total > 0
+          AND (SELECT COALESCE(SUM(i.quantity), 0) FROM "OrderItem" i WHERE i."orderId" = o.id) < ${BULK_ORDER_PIECES}
+      )
+      SELECT COALESCE(SUM(-m.change) FILTER (WHERE m.reason::text = 'ORDER'), 0)::int AS ordered,
+             COALESCE(SUM(m.change) FILTER (WHERE m.reason::text IN ('CANCELLATION', 'RETURN')), 0)::int AS lost
+      FROM "StockMovement" m JOIN ord ON ord.id = m."orderId"
+      WHERE m."variantId" = ANY(${ids})`,
+    // every change per day, to rebuild the shelf backwards (sizes that can't sell past it only)
+    shelfOnly.length
+      ? prisma.$queryRaw<Array<{ variantId: string; day: string; net: number }>>`
+          SELECT "variantId", to_char(("createdAt" AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day, SUM(change)::int AS net
+          FROM "StockMovement"
+          WHERE "variantId" = ANY(${shelfOnly}) AND "createdAt" >= ${since}
+          GROUP BY 1, 2`
+      : Promise.resolve([] as Array<{ variantId: string; day: string; net: number }>),
     prisma.stockMovement.groupBy({ by: ["variantId"], where: { variantId: { in: ids } }, _min: { createdAt: true } }),
     lastPurchasePrice(ids),
     prisma.goodsReceipt.findMany({
@@ -106,6 +152,7 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     }),
     adsFactor(today),
   ]);
+  const loss = lossRate(settled[0] ?? { ordered: 0, lost: 0 });
 
   // days to arrive, learned per supplier
   const leadSamples = new Map<string, number[]>();
@@ -119,11 +166,20 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   const supplierName = new Map(suppliers.map((s) => [s.id, s.displayName]));
 
   const outBy = new Map<string, Map<string, number>>();
+  const oneOffBy = new Map<string, number>();
   for (const r of daily) {
     const m = outBy.get(r.variantId) ?? new Map<string, number>();
-    m.set(r.day, Number(r.out));
+    m.set(r.day, expectedOut({ settled: Number(r.settled), open: Number(r.open) }, loss));
     outBy.set(r.variantId, m);
+    if (Number(r.oneoff) > 0) oneOffBy.set(r.variantId, (oneOffBy.get(r.variantId) ?? 0) + Number(r.oneoff));
   }
+  const netBy = new Map<string, Map<string, number>>();
+  for (const r of nets) {
+    const m = netBy.get(r.variantId) ?? new Map<string, number>();
+    m.set(r.day, Number(r.net));
+    netBy.set(r.variantId, m);
+  }
+  const shelfOnlySet = new Set(shelfOnly);
   const firstOf = new Map(firstMoves.map((f) => [f.variantId, f._min.createdAt]));
 
   const lines: BuyPlanLine[] = [];
@@ -137,7 +193,9 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     const age = first ? Math.ceil((Date.now() - first.getTime()) / 86_400_000) : SALES_WINDOW_DAYS;
     const days = Math.max(7, Math.min(SALES_WINDOW_DAYS, age));
     const m = outBy.get(i.variantId);
-    const series = Array.from({ length: days }, (_, k) => Math.max(0, m?.get(addDays(today, -(days - 1 - k))) ?? 0));
+    const dayList = Array.from({ length: days }, (_, k) => addDays(today, -(days - 1 - k)));
+    const empty = shelfOnlySet.has(i.variantId) ? outOfStockDays(dayList, netBy.get(i.variantId) ?? new Map(), i.stock, m ?? new Map()) : new Set<string>();
+    const series = dayList.filter((day) => !empty.has(day)).map((day) => Math.max(0, m?.get(day) ?? 0));
     const d = demandOf(series, HALF_LIFE_DAYS);
     const perDay = d.perDay * ads.factor;
     const isStopped = stopped.has(i.variantId);
@@ -145,18 +203,26 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     const suggested = isStopped ? i.figures.owed : planQuantity({ perDay, sd: d.sd, leadDays, coverDays, free: i.figures.freeToSell, owed: i.figures.owed });
     if (suggested <= 0) continue;
     const daysLeft = perDay > 0 ? Math.floor(i.figures.freeToSell / perDay) : null;
+    const oneOff = oneOffBy.get(i.variantId) ?? 0;
+    const lastBuy = last.get(i.variantId)?.unitCost ?? null;
+    const costPrice = costPriceOf.get(i.variantId);
+    const [unitCost, priceFrom]: [number | null, PriceSource | null] =
+      lastBuy !== null ? [lastBuy, "LAST_PURCHASE"] : i.avgCost != null && i.avgCost > 0 ? [i.avgCost, "AVERAGE_COST"] : costPrice != null && Number(costPrice) > 0 ? [Number(costPrice), "COST_PRICE"] : [null, null];
     const reason = [
       i.figures.owed > 0 ? `${i.figures.owed} owed to customers` : null,
       isStopped ? "stopped selling — only what is owed" : null,
       perDay > 0 ? `sells ${round1(perDay)} a day` : "no recent sales",
       daysLeft !== null ? (daysLeft === 0 ? "none left to sell" : `lasts ${daysLeft} day${daysLeft === 1 ? "" : "s"}`) : null,
       `arrives in ~${leadDays} day${leadDays === 1 ? "" : "s"}${learned !== null ? "" : " (setting)"}`,
+      oneOff > 0 ? `${oneOff} in bulk or free orders left out` : null,
+      empty.size > 0 ? `${empty.size} day${empty.size === 1 ? "" : "s"} with none to sell left out` : null,
     ].filter(Boolean).join(" · ");
     lines.push({
       variantId: i.variantId, sku: i.sku, name: i.label, productName: i.productName, size: i.size, color: i.color, unit: i.unit, imageUrl: i.imageUrl,
       supplier: supplierId ? { id: supplierId, name: supplierName.get(supplierId) ?? "Supplier" } : null,
       leadDays, leadLearned: learned !== null, perDay: round1(perDay), free: i.figures.freeToSell, owed: i.figures.owed, forOrders: i.figures.forOrders, daysLeft,
-      suggested, qty: suggested, unitCost: viewer.canSeeCost ? (last.get(i.variantId)?.unitCost ?? null) : null, reason,
+      suggested, qty: suggested, unitCost: viewer.canSeeCost ? unitCost : null, priceFrom: viewer.canSeeCost ? priceFrom : null,
+      oneOffPieces: oneOff, outOfStockDays: empty.size, reason,
       settings: { preferredSupplierId: i.settings.preferredSupplierId ?? null, leadTimeDays: i.settings.leadTimeDays, coverDays: i.settings.coverDays, reorderPoint: i.settings.reorderPoint ?? null, safetyStock: i.settings.safetyStock ?? null },
     });
   }
@@ -169,18 +235,28 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   // owed first, then soonest out, then by name
   lines.sort((a, b) => Number(b.owed > 0) - Number(a.owed > 0) || (a.daysLeft ?? 999) - (b.daysLeft ?? 999) || a.name.localeCompare(b.name));
   const chosen = lines.filter((l) => l.qty > 0);
-  const ordersWaiting = chosen.length ? await prisma.order.count({ where: { deletedAt: null, courierConsignmentId: null, status: { in: ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"] }, items: { some: { variantId: { in: chosen.filter((l) => l.owed > 0).map((l) => l.variantId) } } } } }) : 0;
+  // orders still waiting for these pieces: the same rule as the shelf (count.service) — booked with the courier or not,
+  // an order is on the shelf until it is packed (Tahafi books parcels before the goods are in)
+  const ordersWaiting = chosen.length ? await prisma.order.count({ where: { deletedAt: null, status: { in: [...ON_SHELF_STATUSES] }, items: { some: { variantId: { in: chosen.filter((l) => l.owed > 0).map((l) => l.variantId) } } } } }) : 0;
 
   const bySupplier = new Map<string | null, { id: string | null; name: string; leadDays: number | null; receipts: number }>();
   for (const l of chosen) {
     const key = l.supplier?.id ?? null;
     if (!bySupplier.has(key)) bySupplier.set(key, { id: key, name: l.supplier?.name ?? "No usual supplier yet", leadDays: key ? learnedLeadDays(leadSamples.get(key) ?? []) : null, receipts: key ? (leadSamples.get(key)?.length ?? 0) : 0 });
   }
+  const oneOffPieces = [...oneOffBy.values()].reduce((a, b) => a + b, 0);
+  const notes = [
+    ads.note,
+    loss !== null && loss >= 0.05 ? `About ${Math.round(loss * 100)}% of ordered pieces end cancelled or returned — orders still open count at ${100 - Math.round(loss * 100)}%` : null,
+    oneOffPieces > 0 ? `${oneOffPieces} piece${oneOffPieces === 1 ? "" : "s"} in bulk (${BULK_ORDER_PIECES}+ pieces) or free orders left out of the daily pace` : null,
+  ].filter((n): n is string => Boolean(n));
   return {
     today,
     coverDays,
     pieces,
     ads,
+    notes,
+    learned: { lossRate: loss, oneOffPieces },
     lines: lines.filter((l) => l.qty > 0 || !pieces),
     totals: {
       pieces: chosen.reduce((s, l) => s + l.qty, 0),
