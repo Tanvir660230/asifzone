@@ -94,8 +94,12 @@ describe("buy plan", () => {
     await prisma.product.update({ where: { id: p.product.id }, data: { stockPolicy: "UNLIMITED" } });
     const o = await placeOrder([{ variantId: p.variants[0]!.id, quantity: 1 }]);
     const before = (await buyPlan({ coverDays: 1 }, { canSeeCost: true })).totals.ordersWaiting;
+    expect(before).toBeGreaterThanOrEqual(1);
     await prisma.order.update({ where: { id: o.id }, data: { status: "PROCESSING", courierConsignmentId: `T-${o.id.slice(-8)}` } });
     expect((await buyPlan({ coverDays: 1 }, { canSeeCost: true })).totals.ordersWaiting).toBe(before);
+    // packed = off the shelf: no longer waiting for a piece
+    await prisma.order.update({ where: { id: o.id }, data: { status: "PACKED" } });
+    expect((await buyPlan({ coverDays: 1 }, { canSeeCost: true })).totals.ordersWaiting).toBe(before - 1);
   });
 
   it("GET /api/v1/finance/stock/buy-plan answers for anyone who sees stock", async () => {

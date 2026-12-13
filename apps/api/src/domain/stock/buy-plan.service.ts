@@ -123,7 +123,8 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
         SELECT o.id, o."createdAt",
                o.status::text = ANY(${[...WAITING_STATUSES]}) AS waiting,
                o.status::text = ANY(${[...SENT_STATUSES]}) AS sent,
-               (o.total <= 0 OR COALESCE(p.n, 0) >= ${BULK_ORDER_PIECES}) AS oneoff
+               ((o.total <= 0 AND NOT EXISTS (SELECT 1 FROM "ReturnRequest" rr WHERE rr."exchangeOrderId" = o.id))
+                 OR COALESCE(p.n, 0) >= ${BULK_ORDER_PIECES}) AS oneoff
         FROM "Order" o LEFT JOIN pcs p ON p."orderId" = o.id
         WHERE o."createdAt" >= ${since} AND o."deletedAt" IS NULL
       )
@@ -150,6 +151,9 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
         SELECT o.id, o.status::text AS status
         FROM "Order" o JOIN pcs p ON p."orderId" = o.id
         WHERE o."deletedAt" IS NULL AND o.total > 0 AND p.n < ${BULK_ORDER_PIECES}
+          -- only orders past the cancel point: cancelled, or sent (on its way or ended); still waiting says nothing yet
+          AND o.status::text <> ALL(${[...WAITING_STATUSES]})
+          AND NOT (o.status::text = 'PARTIALLY_DELIVERED' AND o."partialDeliveryReconciledAt" IS NULL)
       )
       SELECT i."variantId",
              SUM(i.quantity)::int AS ordered,
@@ -162,12 +166,13 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
       GROUP BY 1`,
     // every change per day, to rebuild the shelf backwards (sizes that can't sell past it only)
     shelfOnly.length
-      ? prisma.$queryRaw<Array<{ variantId: string; day: string; net: number }>>`
-          SELECT "variantId", to_char(("createdAt" AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day, SUM(change)::int AS net
+      ? prisma.$queryRaw<Array<{ variantId: string; day: string; net: number; sold: number }>>`
+          SELECT "variantId", to_char(("createdAt" AT TIME ZONE ${tz})::date, 'YYYY-MM-DD') AS day, SUM(change)::int AS net,
+                 COALESCE(-SUM(change) FILTER (WHERE reason::text = 'ORDER'), 0)::int AS sold
           FROM "StockMovement"
           WHERE "variantId" = ANY(${shelfOnly}) AND "createdAt" >= ${since}
           GROUP BY 1, 2`
-      : Promise.resolve([] as Array<{ variantId: string; day: string; net: number }>),
+      : Promise.resolve([] as Array<{ variantId: string; day: string; net: number; sold: number }>),
     prisma.stockMovement.groupBy({ by: ["variantId"], where: { variantId: { in: ids } }, _min: { createdAt: true } }),
     lastPurchasePrice(ids),
     prisma.goodsReceipt.findMany({
@@ -193,23 +198,25 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   const supplierName = new Map(suppliers.map((s) => [s.id, s.displayName]));
 
   const outBy = new Map<string, Map<string, number>>();
-  const oneOffBy = new Map<string, number>();
+  const oneOffBy = new Map<string, Map<string, number>>();
   for (const r of daily) {
     const m = outBy.get(r.variantId) ?? new Map<string, number>();
     m.set(r.day, expectedOut({ settled: Number(r.settled), waiting: Number(r.waiting), sent: Number(r.sent) }, shrink(outcomeOf.get(r.variantId), shopRates)));
     outBy.set(r.variantId, m);
-    if (Number(r.oneoff) > 0) oneOffBy.set(r.variantId, (oneOffBy.get(r.variantId) ?? 0) + Number(r.oneoff));
+    if (Number(r.oneoff) > 0) oneOffBy.set(r.variantId, (oneOffBy.get(r.variantId) ?? new Map<string, number>()).set(r.day, Number(r.oneoff)));
   }
+  // both keyed by the day each movement happened, so the shelf rebuild and "sold nothing" agree
   const netBy = new Map<string, Map<string, number>>();
+  const soldBy = new Map<string, Map<string, number>>();
   for (const r of nets) {
-    const m = netBy.get(r.variantId) ?? new Map<string, number>();
-    m.set(r.day, Number(r.net));
-    netBy.set(r.variantId, m);
+    netBy.set(r.variantId, (netBy.get(r.variantId) ?? new Map<string, number>()).set(r.day, Number(r.net)));
+    soldBy.set(r.variantId, (soldBy.get(r.variantId) ?? new Map<string, number>()).set(r.day, Number(r.sold)));
   }
   const shelfOnlySet = new Set(shelfOnly);
   const firstOf = new Map(firstMoves.map((f) => [f.variantId, f._min.createdAt]));
 
   const lines: BuyPlanLine[] = [];
+  let oneOffTotal = 0;
   for (const i of bought) {
     const supplierId = i.settings.preferredSupplierId ?? last.get(i.variantId)?.supplierId ?? null;
     if (opts.supplierId && supplierId !== opts.supplierId) continue;
@@ -221,16 +228,19 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     const days = Math.max(7, Math.min(SALES_WINDOW_DAYS, age));
     const m = outBy.get(i.variantId);
     const dayList = Array.from({ length: days }, (_, k) => addDays(today, -(days - 1 - k)));
-    const empty = shelfOnlySet.has(i.variantId) ? outOfStockDays(dayList, netBy.get(i.variantId) ?? new Map(), i.stock, m ?? new Map()) : new Set<string>();
-    const series = dayList.filter((day) => !empty.has(day)).map((day) => Math.max(0, m?.get(day) ?? 0));
-    const d = demandOf(series, HALF_LIFE_DAYS);
+    const empty = shelfOnlySet.has(i.variantId) ? outOfStockDays(dayList, netBy.get(i.variantId) ?? new Map(), i.stock, soldBy.get(i.variantId) ?? new Map()) : new Set<string>();
+    // days left out keep their real age, so an old selling day is not weighed as if it were this week
+    const kept = dayList.map((day, k) => ({ day, age: days - 1 - k })).filter((x) => !empty.has(x.day));
+    const d = demandOf(kept.map((x) => Math.max(0, m?.get(x.day) ?? 0)), HALF_LIFE_DAYS, kept.map((x) => x.age));
     const perDay = d.perDay * ads.factor;
     const isStopped = stopped.has(i.variantId);
     if (isStopped && i.figures.owed <= 0) continue;
     const suggested = isStopped ? i.figures.owed : planQuantity({ perDay, sd: d.sd, leadDays, coverDays, free: i.figures.freeToSell, owed: i.figures.owed });
     if (suggested <= 0) continue;
     const daysLeft = perDay > 0 ? Math.floor(i.figures.freeToSell / perDay) : null;
-    const oneOff = oneOffBy.get(i.variantId) ?? 0;
+    // one-offs inside this size's own window only
+    const oneOff = dayList.reduce((a, day) => a + (oneOffBy.get(i.variantId)?.get(day) ?? 0), 0);
+    oneOffTotal += oneOff;
     const lastBuy = last.get(i.variantId)?.unitCost ?? null;
     const costPrice = costPriceOf.get(i.variantId);
     const [unitCost, priceFrom]: [number | null, PriceSource | null] =
@@ -271,7 +281,7 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
     const key = l.supplier?.id ?? null;
     if (!bySupplier.has(key)) bySupplier.set(key, { id: key, name: l.supplier?.name ?? "No usual supplier yet", leadDays: key ? learnedLeadDays(leadSamples.get(key) ?? []) : null, receipts: key ? (leadSamples.get(key)?.length ?? 0) : 0 });
   }
-  const oneOffPieces = [...oneOffBy.values()].reduce((a, b) => a + b, 0);
+  const oneOffPieces = oneOffTotal;
   const notes = [
     ads.note,
     shopRates.cancel >= 0.05 || shopRates.ret >= 0.05

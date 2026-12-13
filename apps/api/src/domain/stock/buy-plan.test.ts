@@ -102,10 +102,12 @@ describe("smarter demand (Tahafi 2026-12-14)", () => {
     expect(expectedOut({ settled: -1, waiting: 0, sent: 0 }, r)).toBe(0);
   });
   it("rounds to the nearest piece, and never rounds away what is owed", () => {
-    // 0.3 a day for 2 days = 0.6 → 1; 0.2 a day = 0.4 → 0
-    expect(planQuantity({ perDay: 0.3, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 0 })).toBe(1);
-    expect(planQuantity({ perDay: 0.2, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 0 })).toBe(0);
-    expect(planQuantity({ perDay: 0.2, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 3 })).toBe(3);
+    // with stock on the shelf: 0.8 a day for 2 days − 1 free = 0.6 → 1; 0.7 a day = 0.4 → 0
+    expect(planQuantity({ perDay: 0.8, sd: 0, leadDays: 1, coverDays: 1, free: 1, owed: 0 })).toBe(1);
+    expect(planQuantity({ perDay: 0.7, sd: 0, leadDays: 1, coverDays: 1, free: 1, owed: 0 })).toBe(0);
+    // owed 3 with none left and 0.4 more expected: all 3 owed plus one for what still sells
+    expect(planQuantity({ perDay: 0.2, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 3 })).toBe(4);
+    expect(planQuantity({ perDay: 0, sd: 0, leadDays: 1, coverDays: 1, free: 0, owed: 3 })).toBe(3);
   });
   it("finds the days a size had nothing to sell and sold nothing", () => {
     const days = ["d1", "d2", "d3", "d4"];
@@ -126,5 +128,29 @@ describe("smarter demand (Tahafi 2026-12-14)", () => {
     expect(f).toBeLessThanOrEqual(1.25);
     const stale = new Map([...steady].filter(([d]) => d < addDays(today, -3)));
     expect(adsFactorOf(stale, today, 14)).toMatchObject({ factor: 1, note: null });
+  });
+});
+
+describe("review fixes (Tahafi 2026-12-14)", () => {
+  it("a recent day not synced yet does not read as ads cut", () => {
+    const today = "2026-12-14";
+    const steady = new Map(Array.from({ length: 30 }, (_, k) => [addDays(today, -(k + 1)), 1000] as [string, number]));
+    steady.delete(addDays(today, -1));
+    expect(adsFactorOf(steady, today, 14)).toMatchObject({ factor: 1, note: null });
+  });
+  it("days left out keep their real age: an old selling spell is not this week's pace", () => {
+    // sold 3 a day 50–56 days ago, nothing kept since: by position it would look like 3 a day now
+    const byPosition = demandOf(Array(7).fill(3), 14);
+    const byAge = demandOf(Array(7).fill(3), 14, [56, 55, 54, 53, 52, 51, 50]);
+    expect(byPosition.perDay).toBe(3);
+    expect(byAge.perDay).toBe(3); // the pace of those days is the same…
+    // …but mixed with a recent quiet day, the old spell weighs far less than if it were recent
+    const mixedAge = demandOf([3, 3, 0], 14, [50, 49, 0]);
+    const mixedPos = demandOf([3, 3, 0], 14);
+    expect(mixedAge.perDay).toBeLessThan(mixedPos.perDay);
+  });
+  it("a slow seller with none left is still bought; one with stock is rounded to the nearest piece", () => {
+    expect(planQuantity({ perDay: 0.03, sd: 0, leadDays: 1, coverDays: 3, free: 0, owed: 0 })).toBe(1);
+    expect(planQuantity({ perDay: 0.03, sd: 0, leadDays: 1, coverDays: 3, free: 1, owed: 0 })).toBe(0);
   });
 });

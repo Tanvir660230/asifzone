@@ -26,12 +26,17 @@ export const SETTLE_AFTER_DAYS = 14;
 export const ADS_ELASTICITY = 0.5;
 export const SAFETY_Z = 1; // ≈ 84% of days covered without running out — a shop that restocks every few days needs no more
 
-export function demandOf(daily: number[], halfLifeDays: number): { perDay: number; sd: number } {
+/**
+ * `ages` (optional, same length as `daily`): each day's real age in days (0 = today). Without it the last day is today
+ * and each one before it a day older; with it, days left out (no stock) keep the gap, so an old selling day is not
+ * weighed as if it were this week.
+ */
+export function demandOf(daily: number[], halfLifeDays: number, ages?: number[]): { perDay: number; sd: number } {
   if (!daily.length) return { perDay: 0, sd: 0 };
   const n = daily.length;
   let wSum = 0;
   let xSum = 0;
-  const weights = daily.map((_, i) => Math.pow(0.5, (n - 1 - i) / halfLifeDays)); // newest = 1
+  const weights = daily.map((_, i) => Math.pow(0.5, (ages?.[i] ?? n - 1 - i) / halfLifeDays)); // newest = 1
   daily.forEach((x, i) => {
     wSum += weights[i]!;
     xSum += weights[i]! * x;
@@ -49,9 +54,11 @@ export function planQuantity(i: { perDay: number; sd: number; leadDays: number; 
   const days = Math.max(0, i.leadDays) + Math.max(0, i.coverDays);
   const margin = (i.z ?? SAFETY_Z) * i.sd * Math.sqrt(days);
   const need = i.perDay * days + margin + i.owed - Math.max(0, i.free);
-  // to the nearest piece: rounding every size up added half a piece per line (≈20 on a 40-size list) on top of the margin.
-  // What is owed is a whole number, so it is never rounded away.
-  return Math.max(0, Math.round(need));
+  // To the nearest piece: rounding every size up added half a piece per line (≈20 on a 40-size list) on top of the margin.
+  // What is owed is a whole number, so it is never rounded away; and a size with none left that still sells is rounded
+  // up, so a slow seller is never dropped for good.
+  if (need <= 0) return 0;
+  return Math.max(0, i.free <= 0 && i.perDay > 0 ? Math.ceil(need - 1e-9) : Math.round(need));
 }
 
 export interface Allocatable { id: string; suggested: number; owed: number; daysLeft: number | null }
@@ -148,14 +155,15 @@ export function expectedOut(d: { settled: number; waiting: number; sent: number 
 /**
  * Days (oldest → newest, the last is today) on which the size had nothing to sell and sold nothing: its stock at the start
  * of each day is rebuilt backwards from today's, the day's own net change taken off. Such a day says nothing about demand.
+ * `netByDay` and `soldByDay` must be keyed the same way — by the day each stock movement happened.
  */
-export function outOfStockDays(days: string[], netByDay: Map<string, number>, stockNow: number, outByDay: Map<string, number>): Set<string> {
+export function outOfStockDays(days: string[], netByDay: Map<string, number>, stockNow: number, soldByDay: Map<string, number>): Set<string> {
   const out = new Set<string>();
   let closing = stockNow;
   for (let k = days.length - 1; k >= 0; k--) {
     const day = days[k]!;
     const opening = closing - (netByDay.get(day) ?? 0);
-    if (opening <= 0 && (outByDay.get(day) ?? 0) <= 0) out.add(day);
+    if (opening <= 0 && (soldByDay.get(day) ?? 0) <= 0) out.add(day);
     closing = opening;
   }
   return out;
@@ -170,15 +178,15 @@ export function adsFactorOf(spend: Map<string, number>, today: string, halfLifeD
   const none = { factor: 1, note: null };
   const days = [...spend.keys()].filter((d) => d < today).sort();
   if (days.length < 7) return none;
-  const recentDays = [1, 2, 3].map((k) => addDays(today, -k));
-  if (recentDays.filter((d) => spend.has(d)).length < 2) return none;
-  const recent = recentDays.reduce((a, d) => a + (spend.get(d) ?? 0), 0) / 3;
-  const first = days[0]!;
+  // a day with no row is unknown (not synced yet), not "no spend": it is left out of both sides
+  const recentDays = [1, 2, 3].map((k) => addDays(today, -k)).filter((d) => spend.has(d));
+  if (recentDays.length < 2) return none;
+  const recent = recentDays.reduce((a, d) => a + spend.get(d)!, 0) / recentDays.length;
   let w = 0;
   let x = 0;
   for (let k = 1; k <= 56; k++) {
     const d = addDays(today, -k);
-    if (d < first) break;
+    if (!spend.has(d)) continue;
     const weight = Math.pow(0.5, (k - 1) / halfLifeDays);
     w += weight;
     x += weight * (spend.get(d) ?? 0);
