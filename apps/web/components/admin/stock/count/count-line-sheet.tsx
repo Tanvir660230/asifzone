@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { variantWords, type LineFigures } from "./count-product-card";
+import { useCountWords } from "./count-words";
 import { NumberPad } from "./number-pad";
 
 export const SHORT_REASONS: Array<{ value: StockCountReason; label: string }> = [
@@ -50,6 +51,7 @@ export function LineSheet({
   onSave: (input: { reason: StockCountReason | null; note: string | null; location: string | null }) => Promise<void>;
   onRemove: () => void;
 }) {
+  const words = useCountWords();
   const [reason, setReason] = useState<StockCountReason | "">("");
   const [note, setNote] = useState("");
   const [location, setLocation] = useState("");
@@ -70,13 +72,13 @@ export function LineSheet({
       open
       onClose={onClose}
       title={`${line.productName} · ${variantWords(line)}`}
-      description={diff !== null ? (diff === 0 ? "Matches the books." : diff < 0 ? `${-diff} short of the books.` : `${diff} more than the books.`) : undefined}
+      description={diff !== null ? (words.receipt ? (diff === 0 ? "As asked." : diff < 0 ? `${-diff} short of what was asked.` : `${diff} more than asked.`) : diff === 0 ? "Matches the books." : diff < 0 ? `${-diff} short of the books.` : `${diff} more than the books.`) : undefined}
       widthClassName="max-w-md"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!f.counted && (
             <Button variant="ghost" className="mr-auto text-danger-700" onClick={onRemove}>
-              Take off this count
+              {words.receipt ? "Take off this list" : "Take off this count"}
             </Button>
           )}
           <Button variant="outline" onClick={onClose}>
@@ -101,8 +103,8 @@ export function LineSheet({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3 rounded-xl bg-ink-900/[0.035] px-3 py-2.5">
           <div>
-            <p className="text-sm font-medium text-fg">Damaged on the shelf</p>
-            <p className="text-xs text-fg-muted">Not sellable — kept out of stock at the final.</p>
+            <p className="text-sm font-medium text-fg">{words.receipt ? "Came damaged" : "Damaged on the shelf"}</p>
+            <p className="text-xs text-fg-muted">{words.receipt ? "Not put into stock or billed — give it back." : "Not sellable — kept out of stock at the final."}</p>
           </div>
           <div className="flex items-center gap-1.5">
             <button
@@ -120,7 +122,7 @@ export function LineSheet({
             </button>
           </div>
         </div>
-        {(diff === null || diff !== 0) && (
+        {!words.receipt && (diff === null || diff !== 0) && (
           <Field htmlFor="count-reason" label="Why it differs" hint={seesExpected ? "Needed for a shortfall before the count is final." : "If you know why it might differ."}>
             <Select id="count-reason" value={reason} onChange={(e) => setReason(e.target.value as StockCountReason | "")}>
               <option value="">—</option>

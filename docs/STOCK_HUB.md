@@ -424,3 +424,29 @@ could work for them. A **stock-tracked product sold from the shelf** may now tak
 - Reorder and "lasts N days" treat it as any bought item; the shop treats it as unlimited.
 - One predicate: shared `sellsPastShelf` / `boughtToOrder`, database twin `SELLS_PAST_SHELF_WHERE` (fill-capacity.service).
   Plan: docs/superpowers/plans/2026-11-21-bought-to-order.md. Tests: bought-to-order.integration.test.ts.
+
+## 15. Goods in — a delivery counted in (2026-12-15)
+
+Owner: "supplier theke mal ashle count korte parbo, modify korte parbo, stock jevabe count kori shevabe, then final
+label print". Stock › Goods in (`/admin/stock/goods-in`, also "Goods came" on Stock and the Goods in tab).
+
+- A goods in is a `StockCountSession` of kind `RECEIPT` (`supplierName`, `reference`; lines carry `ordered` and
+  `unitCost`). Counting is the stock-count screen and its routes (taps once by id, offline queue, two phones, scan, by
+  size / by product); the figure beside a size is **Asked** (how many were asked for), never the books, and there is
+  no blind mode or recount prompt.
+- Everything stays editable until Done: counts, the asked-for figure, the price per piece (shown from the last goods in,
+  else the catalog cost, until typed). Stock and money change only at Done.
+- Done (`POST /api/v1/finance/stock/goods-in/:id/finish`, purchasing.receive; the bill also needs ap.manage):
+  - costing not live (Tahafi): a RESTOCK per size keyed to the goods in (source `GoodsIn`), catalog cost set from the
+    price, and — when ticked — a posted supplier bill with one EXPENSE line per product and price on the inventory
+    account (the way YG lots were entered by hand);
+  - costing live (Asif Zone, Nasihamart): a posted direct goods receipt (good accepted, damaged rejected) and, when
+    ticked, its bill matched line by line. Every size that came needs a price.
+  - damaged pieces never go into stock and are never billed. Retry-safe: FINALIZING lock, steps saved on the session,
+    `goods-in:<id>:<step>` evidence on the receipt and bill.
+- After Done the page shows what came against the list (short / extra / damaged), the bill, and **Print N stickers**,
+  which opens Product labels with exactly the good pieces (`PRODUCT_LABEL_SELECTION_KEY`).
+- Goods in sessions are kept out of the stock-count list, Today's open counts and the "being counted" marks; the count's
+  Final and Correct refuse them. Not yet: fixing a goods in after Done (use a stock count / the bill for now).
+- Code: `domain/stock/goods-in.service.ts`, tests `goods-in.integration.test.ts`; web `components/admin/stock/goods-in/*`
+  and the `receipt` words in `count/count-words.ts`.

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Boxes, ClipboardCheck, Droplets, PackageCheck, PackagePlus, PauseCircle, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, Boxes, ClipboardCheck, Droplets, PackageCheck, PackageOpen, PackagePlus, PauseCircle, Truck, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -247,6 +247,12 @@ export function StockHub() {
           descriptionOnPhone
           action={actions.length ? (
             <>
+              {can("purchasing.receive") && (
+                // Goods in: a delivery counted in on the phone (works before go-live, like Received goods)
+                <Button variant="outline" className="hidden sm:inline-flex" onClick={() => router.push("/admin/stock/goods-in")} data-testid="stock-action-goods-in">
+                  <PackageOpen className="h-4 w-4" aria-hidden="true" /> Goods came
+                </Button>
+              )}
               {actions.map((a) => (
                 <Button
                   key={a.key}

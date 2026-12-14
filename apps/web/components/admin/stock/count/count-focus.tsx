@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { needsRecount, type CountSessionLineView } from "@clothing-brand/shared";
+import { useCountWords } from "./count-words";
 import { ItemThumb } from "@/components/admin/stock/item-thumb";
 import { cn } from "@/lib/utils";
 import { variantWords, type LineFigures } from "./count-product-card";
@@ -72,10 +73,11 @@ export function CountFocus({
   const minus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: -line.step }), { disabled: !f || f.good <= 0, resetKey: line?.variantId });
   const plus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: line.step }), { resetKey: line?.variantId });
 
+  const words = useCountWords();
   if (!line || !f || typeof document === "undefined") return null;
   const expected = seesExpected ? line.expected : null;
   const diff = expected !== null && f.counted ? f.good - expected : null;
-  const recount = expected !== null && f.counted && needsRecount(f.good, expected);
+  const recount = !words.receipt && expected !== null && f.counted && needsRecount(f.good, expected);
   const counted = lines.filter((l) => (figures.get(l.variantId) ?? l).counted).length;
 
   return createPortal(
@@ -146,7 +148,7 @@ export function CountFocus({
             <p className="mt-2 h-5 text-sm tabular-nums">
               {expected !== null && (
                 <span className="text-fg-muted">
-                  Books {expected}
+                  {words.expected} {expected}
                   {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
                 </span>
               )}
