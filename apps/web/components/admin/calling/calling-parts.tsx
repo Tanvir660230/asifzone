@@ -1,0 +1,121 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, PhoneForwarded } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { useSoftphone } from "@/components/admin/softphone/softphone-provider";
+import { cn } from "@/lib/utils";
+
+/** Small pieces calling mode's two queues share. */
+
+/** What just happened, shown over the card for a moment before the next customer slides in. */
+export interface Flash {
+  tone: "success" | "neutral" | "danger";
+  title: string;
+  detail?: string;
+}
+
+/** How long the "done" moment stays before the next customer. Long enough to read, short enough not to wait for. */
+export const FLASH_MS = 900;
+
+export function DoneFlash({ flash }: { flash: Flash }) {
+  return (
+    <div role="status" aria-live="polite" className="absolute inset-0 z-raised flex items-center justify-center bg-canvas/85 backdrop-blur-sm">
+      <div className="flex flex-col items-center gap-3 px-6 text-center animate-pop-in">
+        <span
+          className={cn(
+            "flex h-16 w-16 items-center justify-center rounded-full",
+            flash.tone === "success" ? "bg-success-100 text-success-700" : flash.tone === "danger" ? "bg-danger-50 text-danger-700" : "bg-ink-900/[0.06] text-fg",
+          )}
+        >
+          <Check size={30} strokeWidth={2.5} aria-hidden="true" />
+        </span>
+        <p className="text-lg font-semibold tracking-tight text-fg">{flash.title}</p>
+        {flash.detail && <p className="text-sm text-fg-muted">{flash.detail}</p>}
+      </div>
+    </div>
+  );
+}
+
+const AUTO_DIAL_KEY = "calling.autoDial";
+
+/** The browser line is connected, so calling mode can dial by itself. */
+export function useLineReady() {
+  const softphone = useSoftphone();
+  return Boolean(softphone && softphone.line.state === "ready");
+}
+
+/** "Dial by itself" — remembered on this device. Only offered with a ready browser line. */
+export function useAutoDial(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(localStorage.getItem(AUTO_DIAL_KEY) === "1"), []);
+  return [
+    on,
+    (next: boolean) => {
+      localStorage.setItem(AUTO_DIAL_KEY, next ? "1" : "0");
+      setOn(next);
+    },
+  ];
+}
+
+export function AutoDialSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const ready = useLineReady();
+  if (!ready) return null;
+  return (
+    <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-sm text-fg">
+      <Switch checked={on} onChange={onChange} aria-label="Dial by itself" />
+      <span className="max-sm:sr-only">Dial by itself</span>
+    </label>
+  );
+}
+
+const COUNTDOWN_S = 3;
+
+/**
+ * Dial by itself: on a new customer, counts down and calls through the browser line. Cancel stops this one; the switch
+ * stops them all. A customer is dialled once — `dialKey` changes per customer.
+ */
+export function AutoDialCountdown({ enabled, dialKey, phone, name, orderId }: { enabled: boolean; dialKey: string; phone: string; name: string; orderId?: string }) {
+  const softphone = useSoftphone();
+  const ready = useLineReady();
+  const active = enabled && ready && !softphone?.busy;
+  const [left, setLeft] = useState(COUNTDOWN_S);
+  const dialled = useRef<string | null>(null);
+  const [cancelled, setCancelled] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!active || dialled.current === dialKey || cancelled === dialKey) return;
+    setLeft(COUNTDOWN_S);
+    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, [active, dialKey, cancelled]);
+
+  useEffect(() => {
+    if (!active || left > 0 || dialled.current === dialKey || cancelled === dialKey) return;
+    dialled.current = dialKey;
+    softphone?.call(phone, { name, orderId });
+  }, [active, cancelled, dialKey, left, name, orderId, phone, softphone]);
+
+  if (!active || dialled.current === dialKey || cancelled === dialKey) return null;
+  return (
+    <div role="status" className="flex items-center gap-3 rounded-xl bg-accent/10 px-3.5 py-2.5 text-sm text-fg">
+      <PhoneForwarded size={16} className="shrink-0 text-accent" aria-hidden="true" />
+      <span className="min-w-0 flex-1 tabular-nums">
+        Calling in <span className="font-semibold">{left}</span>…
+      </span>
+      <Button variant="ghost" size="sm" onClick={() => setCancelled(dialKey)}>
+        Not now
+      </Button>
+    </div>
+  );
+}
+
+/** The bottom bar: thumb-reach actions, above the phone's home indicator. */
+export function QueueFooter({ children }: { children: ReactNode }) {
+  return (
+    <footer className="border-t border-line-subtle bg-canvas/95 px-4 py-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">{children}</div>
+    </footer>
+  );
+}

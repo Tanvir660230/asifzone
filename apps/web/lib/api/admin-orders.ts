@@ -20,6 +20,7 @@ import type {
   ConfirmationDecisionInput,
   ConfirmationOutcome,
   OrderConfirmationState,
+  MyCallingDay,
   PackCheckResponse,
   PackItemLine,
   PackScanResponse,
@@ -394,9 +395,15 @@ export function releaseConfirmation(id: string) {
   return apiFetch<OrderConfirmationState>(`/api/orders/${id}/confirmation/release`, { method: "POST" });
 }
 
-/** Claim the next order to call (null: nobody is waiting). */
-export function takeNextConfirmation() {
-  return apiFetch<{ next: { orderId: string; orderNumber: string } | null }>("/api/orders/confirmation/next", { method: "POST" });
+/** Claim the next order to call (null: nobody is waiting). `skip`: orders passed over in this calling run — never handed
+ * back, and this operator's claim on them is let go. */
+export function takeNextConfirmation(skip: string[] = []) {
+  return apiFetch<{ next: { orderId: string; orderNumber: string } | null }>("/api/orders/confirmation/next", { method: "POST", body: { skip } });
+}
+
+/** This operator's confirmation calls today (calling mode's "your day"). */
+export function getMyCallingDay() {
+  return apiFetch<MyCallingDay>("/api/orders/confirmation/my-day");
 }
 
 /** The Exception Center's counts (Today's Operations); each opens the list with `?f.exception=<id>`. */

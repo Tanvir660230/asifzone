@@ -4,6 +4,7 @@ import {
   CHECKOUT_LEAD_MAX_TRIES,
   CHECKOUT_LEAD_OPEN_DAYS,
   CHECKOUT_LEAD_QUIET_MINUTES,
+  leadCallPriority,
   CHECKOUT_LEAD_REASONS,
   nextCallingMoment,
   normalizeBdPhone,
@@ -301,7 +302,8 @@ export async function listCheckoutLeads(view: "open" | "closed", now: Date = new
   const live = rows.filter((r) => !ordered.some((o) => o.customerPhone === r.phone && o.createdAt.getTime() >= r.createdAt.getTime() - DAY));
   const dtos = await toDtos(live);
   const due = (d: CheckoutLeadDto) => (new Date(d.nextCallAt).getTime() <= now.getTime() ? 0 : 1);
-  return dtos.sort((a, b) => due(a) - due(b) || Number(b.complete) - Number(a.complete) || b.value - a.value || a.nextCallAt.localeCompare(b.nextCallAt));
+  // Due first, best first (leadCallPriority: address step, freshness, worth, courier record); the rest by when they're due.
+  return dtos.sort((a, b) => due(a) - due(b) || (due(a) === 0 ? leadCallPriority(b, now) - leadCallPriority(a, now) : 0) || a.nextCallAt.localeCompare(b.nextCallAt));
 }
 
 export async function getCheckoutLead(id: string): Promise<CheckoutLeadDto> {

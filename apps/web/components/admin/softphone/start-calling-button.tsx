@@ -1,42 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { Headset, Square } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
-import { useSoftphone } from "./softphone-provider";
+import Link from "next/link";
+import { Headset } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { callingModeHref, type CallingQueue } from "@/components/admin/calling/calling-href";
 
-/** Call now: work the queue back to back in the browser — each order opens and is called after a short countdown. */
-export function StartCallingButton() {
-  const softphone = useSoftphone();
-  const [checking, setChecking] = useState(false);
-  if (!softphone) return null;
-  if (softphone.dialer.active) {
-    return (
-      <Button variant="outline" className="min-h-[44px]" onClick={softphone.dialer.stop}>
-        <Square size={14} aria-hidden="true" /> Stop calling
-      </Button>
-    );
-  }
+/**
+ * Opens calling mode (components/admin/calling): one customer at a time, the next one as soon as the call is written
+ * down. Works with the browser line (it can dial by itself) and without it (tap to call from the phone).
+ */
+export function StartCallingButton({ queue = "orders", count, variant = "primary", className }: { queue?: CallingQueue; count?: number; variant?: "primary" | "outline"; className?: string }) {
   return (
-    <Button
-      variant="outline"
-      className="min-h-[44px]"
-      loading={checking}
-      data-testid="start-calling"
-      onClick={() => {
-        setChecking(true);
-        softphone
-          .resolveLine()
-          .then((line) => {
-            if (line.configured) softphone.dialer.start();
-            else toast.info("Set up IP Call BD in Settings › Integrations to call from the browser.");
-          })
-          .catch(() => toast.error("Couldn't check the phone line"))
-          .finally(() => setChecking(false));
-      }}
-    >
-      {!checking && <Headset size={16} aria-hidden="true" />} Start calling
-    </Button>
+    <Link href={callingModeHref(queue)} data-testid="start-calling" className={cn(buttonVariants({ variant }), "min-h-[44px]", className)}>
+      <Headset size={16} aria-hidden="true" /> Start calling
+      {count !== undefined && count > 0 && <span className="tabular-nums opacity-80">· {count}</span>}
+    </Link>
   );
 }

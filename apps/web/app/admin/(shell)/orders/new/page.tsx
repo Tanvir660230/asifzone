@@ -47,6 +47,8 @@ import { formatPrice } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
+import { toast } from "@/components/ui/toast";
+import { safeAdminReturn } from "@/components/admin/calling/calling-href";
 
 const formSchema = adminCreateOrderSchema.omit({ items: true, couponCode: true, customerId: true, markPaid: true, confirmNow: true });
 type FormValues = ReturnType<typeof formSchema.parse>;
@@ -84,6 +86,8 @@ export default function NewOrderPage() {
   const perms = useOrderPermissions();
   // Chat to order (Inbox › Create order): the chat's name and number fill in, and the order is linked to the chat.
   const fromChat = useSearchParams();
+  // Opened from calling mode ("make the order"): saving goes back there for the next customer, as does Back.
+  const returnTo = safeAdminReturn(fromChat.get("return"));
   const conversationId = fromChat.get("conversation") ?? undefined;
   const chatName = fromChat.get("name") ?? "";
   const chatPhone = (() => {
@@ -375,7 +379,10 @@ export default function NewOrderPage() {
       // Same payload again (double click, retry after a timeout) = same Idempotency-Key = the same order (Phase 9).
       const { order } = await adminOrdersApi.createManualOrder(payload, idempotencyKeyFor("manual-order", payload));
       settleIdempotencyKey("manual-order");
-      router.push(`/admin/orders/${order.id}`);
+      if (returnTo) {
+        toast.success(`${order.orderNumber} created`, { action: { label: "Open", onClick: () => router.push(`/admin/orders/${order.id}`) } });
+        router.push(returnTo);
+      } else router.push(`/admin/orders/${order.id}`);
     } catch (err) {
       // 409 QUOTE_CHANGED: prices moved since this quote — refresh it so staff confirm the new total before resubmitting.
       if (err instanceof ApiError && (err.details as { code?: string } | undefined)?.code === "QUOTE_CHANGED") void refetchQuote();
@@ -388,7 +395,7 @@ export default function NewOrderPage() {
       <PageHeader
         title="New order"
         description="For phone, Facebook or walk-in orders — stock and pricing sync the same way a storefront checkout does."
-        action={<BackLink href={backHref} label="Back to Orders" />}
+        action={returnTo ? <BackLink href={returnTo} label="Back to calling" /> : <BackLink href={backHref} label="Back to Orders" />}
       />
 
       {conversationId && (
