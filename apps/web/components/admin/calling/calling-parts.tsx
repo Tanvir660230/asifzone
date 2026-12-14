@@ -115,7 +115,7 @@ export function AutoDialCountdown({ enabled, dialKey, phone, name, orderId }: { 
 export function QueueFooter({ children }: { children: ReactNode }) {
   return (
     <footer className="border-t border-line-subtle bg-canvas/95 px-4 py-3 backdrop-blur pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">{children}</div>
+      <div className="flex max-w-5xl flex-wrap items-center gap-2">{children}</div>
     </footer>
   );
 }

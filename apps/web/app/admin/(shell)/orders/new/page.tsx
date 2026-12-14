@@ -395,7 +395,7 @@ export default function NewOrderPage() {
       <PageHeader
         title="New order"
         description="For phone, Facebook or walk-in orders — stock and pricing sync the same way a storefront checkout does."
-        action={returnTo ? <BackLink href={returnTo} label="Back to calling" /> : <BackLink href={backHref} label="Back to Orders" />}
+        action={<BackLink href={returnTo ?? backHref} label={returnTo ? "Back to calling" : "Back to Orders"} />}
       />
 
       {conversationId && (

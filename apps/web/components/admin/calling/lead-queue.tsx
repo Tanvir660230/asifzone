@@ -136,7 +136,7 @@ function LeadCallCard({
     <>
       <main className="ui-slide-from-right min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
         {/* Phones: who, then the call, then the bag. Wide screens: who and the bag on the left, the call on the right. */}
-        <div className="mx-auto grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div className="contents lg:block lg:space-y-4">
           <section aria-label="Shopper">
             <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line-subtle sm:p-5">

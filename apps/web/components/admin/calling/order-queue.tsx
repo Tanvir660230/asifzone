@@ -153,7 +153,7 @@ function OrderCallCard({
       <main className="ui-slide-from-right min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
         {/* Phones: who, then the call (thumb reach, no scrolling), then the courier record. Wide screens: who and the
             courier record on the left, the call on the right. */}
-        <div className="mx-auto grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           {/* contents on phones (each section takes its own place), one column on wide screens. */}
           <div className="contents lg:block lg:space-y-4">
           <section aria-label="Customer">
@@ -232,7 +232,7 @@ function OrderCallCard({
 
 export function CardSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pt-2" aria-busy="true" aria-label="Loading the next customer">
+    <div className="w-full max-w-5xl space-y-4 px-4 pt-2" aria-busy="true" aria-label="Loading the next customer">
       <div className="h-32 rounded-2xl ui-skeleton" />
       <div className="h-24 rounded-2xl ui-skeleton" />
       <div className="h-56 rounded-2xl ui-skeleton" />
