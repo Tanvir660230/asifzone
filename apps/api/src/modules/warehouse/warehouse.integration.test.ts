@@ -3,6 +3,7 @@ import { prisma } from "../../config/prisma";
 import { asOwner, cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { changeOrderStatus } from "../orders/order.service";
 import { printReadiness } from "./print-readiness";
+import { tonight } from "./tonight.service";
 import { buildPickList, listPrintRuns, listProductLabelVariants, recordPrintRun, stickerFill } from "./warehouse.service";
 import { adjustVariantStock } from "../inventory/inventory.service";
 
@@ -250,5 +251,32 @@ describe("print readiness", () => {
     expect(after.orders[o2.id]!.state).toBe("SHORT");
     expect(after.orders[o2.id]!.missing.map((m) => m.variantId)).toEqual([a]);
     expect(await stockOf(a)).toBe(-1);
+  });
+});
+
+describe("tonight", () => {
+  it("splits packing work into print, printed-to-pack and waiting; leaves out pending and held orders", async () => {
+    const { variants } = await createStockedProduct({ stocks: [2, 5], basePrice: 300 });
+    const [a, b] = [variants[0]!.id, variants[1]!.id];
+    const fresh = await confirmed([{ variantId: b, quantity: 1 }]);
+    const printed = await confirmed([{ variantId: b, quantity: 1 }]);
+    const short = await confirmed([{ variantId: a, quantity: 2 }]);
+    const pending = await placeOrder([{ variantId: b, quantity: 1 }]);
+    const held = await confirmed([{ variantId: b, quantity: 1 }]);
+    await prisma.order.update({ where: { id: held.id }, data: { holdUntil: new Date(Date.now() + 86_400_000) } });
+    await prisma.productVariant.update({ where: { id: a }, data: { stock: -1 } }); // 2 ordered, 1 on the shelf
+    await recordPrintRun(owner, { kind: "COURIER_LABEL", clientRunId: runId(), orderIds: [printed.id], variants: [], copies: 1 });
+
+    const t = await tonight();
+    const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
+    expect(ids(t.toPrint)).toContain(fresh.id);
+    expect(ids(t.printedToPack)).toContain(printed.id);
+    expect(t.printedToPack.find((r) => r.id === printed.id)!.printedAt).not.toBeNull();
+    expect(ids(t.waiting)).toContain(short.id);
+    expect(t.waiting.find((r) => r.id === short.id)!.missing).toMatchObject([{ variantId: a, want: 2, have: 1 }]);
+    const all = [...ids(t.toPrint), ...ids(t.printedToPack), ...ids(t.waiting)];
+    expect(all).not.toContain(pending.id);
+    expect(all).not.toContain(held.id);
+    expect(new Date(t.since).getTime()).toBeLessThanOrEqual(Date.now());
   });
 });

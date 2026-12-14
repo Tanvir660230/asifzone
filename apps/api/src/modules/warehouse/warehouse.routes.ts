@@ -6,6 +6,7 @@ import { asyncHandler } from "../../lib/async-handler";
 import * as warehouse from "./warehouse.service";
 import * as labelBatches from "./label-batches.service";
 import { printReadiness } from "./print-readiness";
+import { tonight } from "./tonight.service";
 
 /** /api/warehouse — picking, packing sheets and the print log (docs/WAREHOUSE_OPERATIONS.md §3). Reading what to pick is
  * orders.read; recording a print is orders.manage (the people who prepare orders). Nothing here changes stock, an order's
@@ -33,6 +34,13 @@ warehouseRouter.post(
   "/print-readiness", requirePermission("orders.read"), validate(pickListRequestSchema),
   asyncHandler(async (req, res) => {
     res.json(await printReadiness(req.body.orderIds));
+  }),
+);
+// Tonight: the evening's packing on one screen — goods in, print, pack, hand over (read-only).
+warehouseRouter.get(
+  "/tonight", requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.json(await tonight());
   }),
 );
 // Stickers from stock: every piece on the shelf, or new pieces not stickered yet (print & packing phase 3).

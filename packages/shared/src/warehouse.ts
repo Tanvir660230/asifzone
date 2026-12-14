@@ -271,3 +271,47 @@ export interface PrintReadinessResponse {
   orders: Record<string, OrderPrintReadiness>;
   shortages: PrintShortage[];
 }
+
+/**
+ * Tonight (docs/WAREHOUSE_OPERATIONS.md §3.6): the evening's packing on one screen — goods in, print, pack, hand over. A
+ * work night starts at noon (store time) so packing past midnight is still "tonight". Read-only.
+ */
+export interface TonightOrderItem {
+  product: string;
+  color: string;
+  size: string;
+  quantity: number;
+}
+
+export interface TonightOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  status: OrderStatus;
+  /** When its courier label was first printed (null = never). */
+  printedAt: string | null;
+  /** Booked with the courier (a parcel number on the label). */
+  booked: boolean;
+  items: TonightOrderItem[];
+  /** Pieces not on the shelf (empty when every piece is there). */
+  missing: PrintMissingLine[];
+}
+
+export interface TonightResponse {
+  generatedAt: string;
+  /** Start of this work night (noon, store time). */
+  since: string;
+  /** The last goods taken into stock (bought / received / imported), and how many pieces came in that delivery. */
+  lastStockIn: { at: string; pieces: number } | null;
+  /** Every piece here, label not printed yet — print these. */
+  toPrint: TonightOrder[];
+  /** Label printed before, every piece here, not packed yet — find the label and pack. */
+  printedToPack: TonightOrder[];
+  /** A piece isn't on the shelf (label printed or not). */
+  waiting: TonightOrder[];
+  shortages: PrintShortage[];
+  packedTonight: number;
+  /** Packed, not given to the courier yet. */
+  toHandOver: number;
+  handedOverTonight: number;
+}

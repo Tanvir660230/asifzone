@@ -118,6 +118,26 @@ print**, **Waiting for stock**, **Check first** — each selects its group with 
 left out with what it needs. The order checklist badges orders that aren't ready. After a print the check is read again
 (a printed label now keeps its piece). Printing tips fold away under one line.
 
+### 3.6 Tonight's packing (2026-12-14)
+
+Read from Tahafi's own nights (25 Nov – 13 Dec): one big label print around 9–10 pm (30–60 labels), packing until about
+1 am, goods from the supplier often taken into stock *after* that print, and labels printed for orders whose piece wasn't
+there left lying until the goods came (13 Dec: 12 of 51). `/admin/orders/tonight` (`GET /api/warehouse/tonight`,
+orders.read, `modules/warehouse/tonight.service.ts`) puts the night on one screen, in order:
+
+1. **Goods in** — when stock was last received (RESTOCK / purchase receipt / import) and how many pieces; if nothing came
+   in tonight and orders wait for stock, a hint to receive the goods first (the shelf check is only as fresh as that).
+2. **Print** — CONFIRMED / PROCESSING orders (not on hold) whose pieces are all on the shelf (§3.5) and whose label was
+   never printed. One button sends exactly those to Print labels. Unbooked ones are named (their label has no parcel
+   number) with a link to book them; nothing is booked from here.
+3. **Pack** — packed tonight, and the labels printed earlier whose pieces are now here ("find it, or print again").
+4. **Hand over** — packed and not given to the courier; given tonight.
+
+Below: **Waiting for stock** — pieces to bring and the orders (with "printed …" when a label already exists); they move
+to Print by themselves once the goods are received. A work night runs noon to noon (store time), so 1 am is still
+tonight. Read-only, optional: Orders → select → Print labels works as before. Entry points: Today's Pack step, the To
+pack list, and the Orders tabs.
+
 ## 4. Data changes
 
 Migration `20261208100000_warehouse_print_runs` — additive: tables `PrintRun`, `PrintRunItem`, CHECK constraints, an

@@ -1,4 +1,4 @@
-import type { StickerFillLine, StickerFillMode, PrintedSummary, LabelBatchInput, LabelBatchSummary, LabelBatchView, PickListResponse, PrintKind, PrintReadinessResponse, PrintRunView, ProductLabelVariant } from "@clothing-brand/shared";
+import type { StickerFillLine, StickerFillMode, PrintedSummary, LabelBatchInput, LabelBatchSummary, LabelBatchView, PickListResponse, PrintKind, PrintReadinessResponse, TonightResponse, PrintRunView, ProductLabelVariant } from "@clothing-brand/shared";
 import { apiFetch, type FetchSignal } from "../api-client";
 
 /** Picking, packing sheets, product labels and the print log (docs/WAREHOUSE_OPERATIONS.md §3). */
@@ -20,6 +20,11 @@ export function getStickerFill(mode: StickerFillMode, { signal }: FetchSignal = 
 /** Which of these orders have every piece on the shelf (print in-stock orders first, docs/WAREHOUSE_OPERATIONS.md §3.5). */
 export function getPrintReadiness(orderIds: string[], { signal }: FetchSignal = {}) {
   return apiFetch<PrintReadinessResponse>("/api/warehouse/print-readiness", { method: "POST", body: { orderIds }, signal });
+}
+
+/** Tonight's packing: goods in, print, pack, hand over (docs/WAREHOUSE_OPERATIONS.md §3.6). */
+export function getTonight({ signal }: FetchSignal = {}) {
+  return apiFetch<TonightResponse>("/api/warehouse/tonight", { signal });
 }
 
 /** Which of these orders were printed before, per kind (Start packing: "only not printed yet"). */
