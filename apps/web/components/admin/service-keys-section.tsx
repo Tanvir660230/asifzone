@@ -63,7 +63,7 @@ export function ServiceKeysSection() {
       {dialog}
       <div className="space-y-4 rounded-xl border border-line-subtle bg-surface p-4">
         <p className="max-w-2xl text-xs text-ink-500">
-          A key lets the chat app send the orders you confirm there straight into Orders, and read their status. It can do nothing else: no other
+          A key lets the chat app send the orders you confirm there straight into Orders, read their status, and cancel one the courier does not have yet. It can do nothing else: no other
           page, no settings, no customer list. Paste it into the chat app once; it is shown only now.
         </p>
 
