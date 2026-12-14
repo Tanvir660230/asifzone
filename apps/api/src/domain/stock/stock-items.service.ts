@@ -212,7 +212,7 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
     prisma.stockCount.groupBy({ by: ["variantId"], where: { variantId: { in: ids } }, _max: { countDate: true } }),
     // a count still open (draft): what has been counted so far, so the page shows it beside the books
     prisma.stockCountSessionLine.findMany({
-      where: { variantId: { in: ids }, counted: true, session: { status: { in: ["DRAFT", "FINALIZING"] } } },
+      where: { variantId: { in: ids }, counted: true, session: { status: { in: ["DRAFT", "FINALIZING"] }, kind: { not: "RECEIPT" } } },
       select: { variantId: true, good: true, session: { select: { id: true, name: true } } },
       orderBy: { updatedAt: "desc" },
     }),

@@ -32,6 +32,7 @@ import { imagesFor } from "./stock-images";
 import { assertDraft, countableWhere, expectedNow, lockDraft, readResult, seesExpected, type CountViewer } from "./count-session-shared";
 import { cycleSuggestions, repeatShortfalls } from "./cycle-count";
 import { countableSizeWhere } from "./count-catalog";
+import { GOODS_IN_KIND, assertNotGoodsIn, goodsInInfo, suggestedPrices } from "./goods-in.service";
 
 export type { CountViewer } from "./count-session-shared";
 
@@ -96,6 +97,7 @@ export async function createCountSession(input: CreateCountSessionInput, actor: 
 export async function correctCountSession(id: string, actor: Admin): Promise<{ id: string }> {
   const original = await prisma.stockCountSession.findUnique({ where: { id }, include: { lines: { select: { variantId: true } } } });
   if (!original) throw financeError(404, "COUNT_SESSION_NOT_FOUND", "Count not found");
+  assertNotGoodsIn(original.kind);
   if (original.status !== "FINAL") throw financeError(409, "COUNT_SESSION_NOT_FINAL", "Only a final count is corrected — a draft is edited directly");
   return prisma.stockCountSession.create({
     data: {
@@ -252,8 +254,9 @@ function summaryOf(s: SessionRow, countedLines: number): CountSessionSummary {
 
 export async function listCountSessions(): Promise<{ drafts: CountSessionSummary[]; recent: CountSessionSummary[] }> {
   const [drafts, recent] = await Promise.all([
-    prisma.stockCountSession.findMany({ where: { status: { in: ["DRAFT", "FINALIZING"] } }, orderBy: { updatedAt: "desc" }, include: summaryInclude }),
-    prisma.stockCountSession.findMany({ where: { status: { in: ["FINAL", "CANCELLED"] } }, orderBy: { updatedAt: "desc" }, take: 20, include: summaryInclude }),
+    // goods in (kind RECEIPT) has its own list (goods-in.service.ts)
+    prisma.stockCountSession.findMany({ where: { status: { in: ["DRAFT", "FINALIZING"] }, kind: { not: GOODS_IN_KIND } }, orderBy: { updatedAt: "desc" }, include: summaryInclude }),
+    prisma.stockCountSession.findMany({ where: { status: { in: ["FINAL", "CANCELLED"] }, kind: { not: GOODS_IN_KIND } }, orderBy: { updatedAt: "desc" }, take: 20, include: summaryInclude }),
   ]);
   const counted = await prisma.stockCountSessionLine.groupBy({ by: ["sessionId"], where: { sessionId: { in: [...drafts, ...recent].map((s) => s.id) }, counted: true }, _count: { _all: true } });
   const countedOf = new Map(counted.map((c) => [c.sessionId, c._count._all]));
@@ -278,21 +281,24 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
   });
   const ids = lines.map((l) => l.variantId);
   const productIds = [...new Set(lines.map((l) => l.variant.productId))];
-  const sees = seesExpected(viewer, s.blind);
-  const seesCost = sees && can(viewer, "costing.read");
+  // Goods in: "expected" is how many were asked for — never the books — and the receiver always sees it.
+  const receipt = s.kind === GOODS_IN_KIND;
+  const sees = receipt || seesExpected(viewer, s.blind);
+  const seesCost = !receipt && sees && can(viewer, "costing.read");
   const [now, images, admins, previous, repeatShort, siblings] = await Promise.all([
-    sees ? expectedNow(prisma, ids) : Promise.resolve(null),
+    sees && !receipt ? expectedNow(prisma, ids) : Promise.resolve(null),
     imagesFor(ids),
     prisma.adminUser.findMany({ where: { id: { in: [...new Set(lines.flatMap((l) => l.countedByIds))] } }, select: { id: true, name: true } }),
     // A correction shows what the final it corrects booked — the books' figure, so never to a blind counter.
     sees && s.correctsId ? prisma.stockCountSession.findUnique({ where: { id: s.correctsId }, select: { result: true } }) : Promise.resolve(null),
-    repeatShortfalls(ids),
+    receipt ? Promise.resolve(new Set<string>()) : repeatShortfalls(ids),
     // Sizes of the products on this count that aren't on it (a cycle count may pick one size of a product).
     productIds.length
       ? prisma.productVariant.groupBy({ by: ["productId"], where: { productId: { in: productIds }, isActive: true, ...countableWhere, id: { notIn: ids } }, _count: { _all: true } })
       : Promise.resolve([]),
   ]);
   const names = new Map(admins.map((a) => [a.id, a.name]));
+  const suggested = receipt ? await suggestedPrices(ids) : null;
   const previousCount = new Map((readResult(previous?.result ?? null).lines ?? []).map((r) => [r.variantId, r.counted]));
 
   const linesView = lines
@@ -318,9 +324,11 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
         reason: (l.reason as StockCountReason | null) ?? null,
         note: l.note,
         location: l.location,
-        expected: books?.expected ?? null,
-        difference: sees && l.counted && l.expectedAtCount !== null ? l.good - l.expectedAtCount : null,
+        expected: receipt ? l.ordered : (books?.expected ?? null),
+        difference: receipt ? (l.counted && l.ordered !== null ? l.good - l.ordered : null) : sees && l.counted && l.expectedAtCount !== null ? l.good - l.expectedAtCount : null,
         onOrders: books?.reserved ?? null,
+        ordered: receipt ? l.ordered : null,
+        price: receipt ? (l.unitCost !== null ? Number(l.unitCost) : (suggested!.get(l.variantId) ?? null)) : null,
         previous: previousCount.get(l.variantId) ?? null,
         unitCost: seesCost && l.variant.costState?.avgUnitCost != null ? Number(l.variant.costState.avgUnitCost) : null,
         repeatShort: repeatShort.has(l.variantId),
@@ -334,10 +342,11 @@ export async function getCountSession(id: string, viewer: CountViewer): Promise<
     finalizing: s.status === "FINALIZING",
     seesExpected: sees,
     seesCost,
-    canFinalize: can(viewer, "inventory.count_finalize"),
+    canFinalize: receipt ? can(viewer, "purchasing.receive") : can(viewer, "inventory.count_finalize"),
     unknownItems: unknownItemsOf(s.unknownItems).map((u) => ({ ...u, by: u.by ? (names.get(u.by) ?? null) : null })),
     linesView,
     otherSizes: Object.fromEntries(siblings.map((g) => [g.productId, g._count._all])),
-    result: sees ? (readResult(s.result).lines ?? null) : null,
+    result: sees && !receipt ? (readResult(s.result).lines ?? null) : null,
+    goodsIn: receipt ? await goodsInInfo(s, viewer) : null,
   };
 }
