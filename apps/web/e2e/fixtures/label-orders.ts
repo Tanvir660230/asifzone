@@ -115,3 +115,9 @@ export function buildLabelOrders() {
     };
   });
 }
+
+/** The print page's shelf check (POST /api/warehouse/print-readiness) answering "every piece is here" — the fixture
+ * orders are not in the database, so a spec that serves them serves this too. */
+export function allReady(orderIds: string[]) {
+  return { orders: Object.fromEntries(orderIds.map((id) => [id, { state: "READY", missing: [] }])), shortages: [] };
+}

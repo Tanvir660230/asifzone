@@ -39,6 +39,8 @@ import { usePrintPreferences } from "@/hooks/use-print-preferences";
 import { PrintPrefsBar } from "@/components/admin/print/print-prefs-bar";
 import { ordersListHref } from "@/lib/admin/orders-return";
 import { useLabelPrintLog } from "@/components/orders/use-label-print-log";
+import { PrintStockSplit } from "@/components/admin/print/print-stock-split";
+import { firstSelection } from "@/lib/print-readiness";
 
 function buildFilename(orderCount: number): string {
   const now = new Date();
@@ -124,14 +126,27 @@ export default function PrintLabelsPage() {
   const onMakeShopDefault =
     printPrefs.canMakeShopDefault && shopDefaultKey !== prefsKey ? () => void printPrefs.makeShopDefault(toShippingLabelPrefs(options)) : undefined;
 
-  // Default to "every loaded order selected" exactly once — a ref guard (not a size===0 check) so
+  // Print in-stock orders first (docs/WAREHOUSE_OPERATIONS.md §3.5): which orders have every piece on the shelf.
+  const readinessQuery = useQuery({
+    queryKey: ["warehouse-print-readiness", ids],
+    queryFn: ({ signal }) => warehouseApi.getPrintReadiness(ids!.slice(0, 300), { signal }),
+    enabled: Boolean(ids?.length),
+    retry: 1,
+  });
+
+  // Open on the ready orders (every order if the check failed) exactly once — a ref guard (not a size===0 check) so
   // intentionally deselecting everything later doesn't get silently re-selected on the next render.
   const didInitSelection = useRef(false);
   useEffect(() => {
     if (orders.length === 0 || didInitSelection.current) return;
+    const first = firstSelection(
+      orders.map((o) => o.id),
+      readinessQuery.isSuccess ? { status: "success", orders: readinessQuery.data.orders } : readinessQuery.isError ? { status: "error" } : { status: "pending" },
+    );
+    if (!first) return;
     didInitSelection.current = true;
-    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set(orders.map((o) => o.id)) }));
-  }, [orders]);
+    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set(first) }));
+  }, [orders, readinessQuery.isSuccess, readinessQuery.isError, readinessQuery.data]);
 
   const selectedOrders = useMemo(
     () => orders.filter((o) => options.selectedOrderIds.has(o.id)),
@@ -154,6 +169,9 @@ export default function PrintLabelsPage() {
   );
   function selectOnly(orderIds: string[]) {
     setOptions((prev) => ({ ...prev, selectedOrderIds: new Set(orderIds) }));
+  }
+  function leaveOut(orderIds: string[]) {
+    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set([...prev.selectedOrderIds].filter((id) => !orderIds.includes(id))) }));
   }
 
   const template = getTemplate(options.templateId);
@@ -331,7 +349,11 @@ export default function PrintLabelsPage() {
   const { logPrint, dialog: reprintDialog } = useLabelPrintLog();
   // The print log is written in the background; read the marks again once it has had time to land.
   function refreshPrinted() {
-    window.setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["warehouse-printed"] }), 1500);
+    // A printed label keeps its piece on the shelf ahead of older orders, so the stock check is read again too.
+    window.setTimeout(() => {
+      void queryClient.invalidateQueries({ queryKey: ["warehouse-printed"] });
+      void queryClient.invalidateQueries({ queryKey: ["warehouse-print-readiness"] });
+    }, 1500);
   }
 
   function handlePrintAllPages() {
@@ -411,9 +433,25 @@ export default function PrintLabelsPage() {
       </div>
 
       <div className="mx-auto max-w-7xl p-6 sm:p-10">
-        <div className="mb-6 flex items-start gap-2.5 rounded-lg border border-ink-200 bg-white px-4 py-3 text-xs leading-relaxed text-ink-600">
-          <Info size={15} className="mt-0.5 shrink-0 text-ink-400" />
-          <div>
+        <PrintStockSplit
+          orders={orders}
+          check={{
+            status: readinessQuery.isSuccess ? "success" : readinessQuery.isError ? "error" : "pending",
+            data: readinessQuery.data,
+            retry: () => void readinessQuery.refetch(),
+          }}
+          selected={options.selectedOrderIds}
+          onSelectOnly={selectOnly}
+          onLeaveOut={leaveOut}
+        />
+
+        {/* Read once, then out of the way: on a phone the tips used to push the order list a screen down. */}
+        <details className="group my-6 rounded-lg border border-ink-200 bg-white text-xs leading-relaxed text-ink-600">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-ink-700 [&::-webkit-details-marker]:hidden">
+            <Info size={15} className="shrink-0 text-ink-400" />
+            <span className="flex-1">Printing tips — print at actual size{template.kind === "sticker" ? `, paper ${geometry.pageWmm} × ${geometry.pageHmm} mm` : ""}</span>
+          </summary>
+          <div className="border-t border-ink-100 px-4 py-3">
             <p>
               This generates a real, exact-size PDF — in the print dialog it opens, confirm{" "}
               <strong className="text-ink-900">Actual size / 100%</strong> is selected (not &ldquo;Fit to page&rdquo;), so every
@@ -432,7 +470,7 @@ export default function PrintLabelsPage() {
               </p>
             )}
           </div>
-        </div>
+        </details>
 
         <PrintPrefsBar
           className="mb-6"
@@ -463,6 +501,7 @@ export default function PrintLabelsPage() {
                 printedIds,
                 printedKnown: printedQuery.isSuccess,
                 onSelectOnly: selectOnly,
+                stock: readinessQuery.data?.orders,
               }}
             />
           </div>

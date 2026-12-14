@@ -5,6 +5,7 @@ import { validate } from "../../middlewares/validate";
 import { asyncHandler } from "../../lib/async-handler";
 import * as warehouse from "./warehouse.service";
 import * as labelBatches from "./label-batches.service";
+import { printReadiness } from "./print-readiness";
 
 /** /api/warehouse — picking, packing sheets and the print log (docs/WAREHOUSE_OPERATIONS.md §3). Reading what to pick is
  * orders.read; recording a print is orders.manage (the people who prepare orders). Nothing here changes stock, an order's
@@ -25,6 +26,13 @@ warehouseRouter.post(
     const ids: string[] = req.body.orderIds;
     const found = await warehouse.printedSummaries(ids);
     res.json({ printed: Object.fromEntries(ids.map((id) => [id, found.get(id) ?? { counts: {}, lastPrintedAt: null }])) });
+  }),
+);
+// Which of these orders have every piece on the shelf — the print page prints those first and keeps the rest apart.
+warehouseRouter.post(
+  "/print-readiness", requirePermission("orders.read"), validate(pickListRequestSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await printReadiness(req.body.orderIds));
   }),
 );
 // Stickers from stock: every piece on the shelf, or new pieces not stickered yet (print & packing phase 3).

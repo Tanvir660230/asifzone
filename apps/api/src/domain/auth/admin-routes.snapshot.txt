@@ -881,6 +881,7 @@ POST /api/v1/purchasing/tax-codes → finance.configure
 POST /api/v1/storefront/read-model/rebuild → ops.repair
 POST /api/warehouse/label-batches → orders.manage
 POST /api/warehouse/pick-list → orders.read
+POST /api/warehouse/print-readiness → orders.read
 POST /api/warehouse/print-runs → orders.manage
 POST /api/warehouse/printed → orders.read
 PUT /api/catalog/care-guides/:id → catalog.configure

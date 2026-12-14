@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { buildLabelOrders, makeLogoPng } from "./fixtures/label-orders";
+import { buildLabelOrders, makeLogoPng, allReady } from "./fixtures/label-orders";
 import { LABEL_TEMPLATES, resolveGeometry } from "../lib/label-templates";
 import { LABEL_RENDER_SCALE } from "../lib/label-fit";
 
@@ -269,6 +269,7 @@ test.describe("shipping label printing", () => {
    * the store has none and the header falls back to the wordmark. */
   async function openPrintPage(page: Page, { logo }: { logo: boolean }) {
     await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+    await page.route("**/api/warehouse/print-readiness", (route) => route.fulfill({ json: allReady(orders.map((o) => o.id)) }));
     await page.route(LOGO_URL, (route) => route.fulfill({ body: makeLogoPng(), contentType: "image/png" }));
     await page.route("**/api/settings", async (route) => {
       const response = await route.fetch();

@@ -95,6 +95,29 @@ no stock, purchase-order or money effect (Tahafi's products are untracked and ca
 Search → **Add all** adds every size and colour found (one each). The admin shell turns into plain blocks when printing
 (`print:block`), so a multi-page print (stickers, pick lists, packing sheets) gets every page, not one screen's worth.
 
+### 3.5 Print in-stock orders first (2026-12-14)
+
+A courier label printed for an order whose piece is not on the shelf goes wrong after the print (the label sits, gets
+lost, or the parcel goes out short). `POST /api/warehouse/print-readiness {orderIds ≤ 300}` (orders.read,
+`modules/warehouse/print-readiness.ts`) answers per order **READY**, **SHORT** (a piece is not on the shelf),
+**UNCONFIRMED** (still PENDING) or **HELD** (a hold not over), with the missing lines, plus the missing pieces per variant.
+
+- On the shelf = `max(0, stock + units on PENDING…PROCESSING orders)` (variant stock is net of those — count.service).
+- Those pieces go to **every** waiting order of the variant, not only the asked ones, in the order the shop packs:
+  label already printed (that parcel is being made) → PROCESSING → CONFIRMED → on hold → PENDING, oldest first in each.
+  So a new order never shows ready by taking the piece an older confirmed order is owed.
+- Products not stock-tracked are always ready; attar filled to order uses its own fill readiness (fill-status.service).
+  Orders already packed or later are ready (the pieces are in the bag; a reprint).
+- Read-only and derived: nothing reserved, nothing stored, never a sold-out mark. Stock 0 only means "not here yet" —
+  Tahafi still sells it (the supplier brings it).
+
+Print page (`/admin/orders/print-labels`, `components/admin/print/print-stock-split.tsx`): three tiles — **Ready to
+print**, **Waiting for stock**, **Check first** — each selects its group with one tap. The page opens on the ready group
+(every order if the check fails, nothing if none is ready). Selecting an order that isn't ready shows a warning with
+**Leave them out**. **What's missing** lists the pieces to bring (product — colour · size, short, orders) and every order
+left out with what it needs. The order checklist badges orders that aren't ready. After a print the check is read again
+(a printed label now keeps its piece). Printing tips fold away under one line.
+
 ## 4. Data changes
 
 Migration `20261208100000_warehouse_print_runs` — additive: tables `PrintRun`, `PrintRunItem`, CHECK constraints, an

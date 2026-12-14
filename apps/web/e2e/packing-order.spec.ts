@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { buildLabelOrders } from "./fixtures/label-orders";
+import { buildLabelOrders, allReady } from "./fixtures/label-orders";
 
 // Start packing (docs/superpowers/plans/2026-12-11-print-packing-programme.md, phase 2): labels in packing order with a
 // separator before each group, one group alone, and only the labels not printed yet. Orders and the printed marks come
@@ -57,6 +57,7 @@ test("labels print in packing order with separators, one group alone, and only n
   await login(page);
   await resetLabelSettings(page);
   await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+  await page.route("**/api/warehouse/print-readiness", (route) => route.fulfill({ json: allReady(orders.map((o) => o.id)) }));
   await page.route("**/api/warehouse/printed", (route) => route.fulfill({ json: { printed: Object.fromEntries(orders.map((o) => [o.id, printed[o.id as keyof typeof printed] ?? { counts: {}, lastPrintedAt: null }])) } }));
   await page.evaluate((ids) => sessionStorage.setItem("print-label-order-ids", JSON.stringify(ids)), orders.map((o) => o.id));
   await page.goto("/admin/orders/print-labels");
@@ -95,4 +96,48 @@ test("labels print in packing order with separators, one group alone, and only n
   expect(await slots(page)).toEqual(["pack-a"]);
 
   await resetLabelSettings(page);
+});
+
+test("in-stock orders print first: the page opens on them, the rest wait apart with what is missing", async ({ page }) => {
+  await login(page);
+  await resetLabelSettings(page);
+  const missing = { orderItemId: "x", variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", want: 1, have: 0 };
+  await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+  await page.route("**/api/warehouse/print-readiness", (route) =>
+    route.fulfill({
+      json: {
+        orders: {
+          "pack-a": { state: "READY", missing: [] },
+          "pack-b": { state: "SHORT", missing: [missing] },
+          "pack-c": { state: "READY", missing: [] },
+          "pack-d": { state: "UNCONFIRMED", missing: [missing] },
+        },
+        shortages: [{ variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", short: 2, orders: 2 }],
+      },
+    }),
+  );
+  await page.evaluate((ids) => sessionStorage.setItem("print-label-order-ids", JSON.stringify(ids)), orders.map((o) => o.id));
+  await page.goto("/admin/orders/print-labels");
+  await expect(page.getByTestId("print-prefs-source")).not.toHaveText(/Loading/, { timeout: 30_000 });
+  await page.getByLabel("Label template").selectOption("sticker-76x76");
+  await page.getByTestId("packing-order").uncheck();
+
+  // Opens on the two ready orders only.
+  await expect(page.getByTestId("print-group-ready")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => slots(page), { timeout: 60_000 }).toEqual(["pack-a", "pack-c"]);
+  await expect(page.getByTestId("print-not-ready-warning")).toHaveCount(0);
+
+  // What's missing, piece by piece and order by order.
+  await page.getByTestId("print-missing").locator("summary").click();
+  await expect(page.getByTestId("print-missing")).toContainText("Haven Sleeveless — Black · L");
+  await expect(page.getByTestId("print-missing")).toContainText("2 short");
+  await expect(page.getByTestId("print-missing")).toContainText("Needs Black · L ×1");
+
+  // The waiting group on purpose: warned, and one tap leaves it out again.
+  await page.getByTestId("print-group-waiting").click();
+  await expect(page.getByText(/· 1 label total/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("checkbox", { name: /ORD-PACK-B/ })).toBeChecked();
+  await expect(page.getByTestId("print-not-ready-warning")).toContainText("1 selected order isn't ready");
+  await page.getByTestId("print-not-ready-warning").getByRole("button", { name: "Leave it out" }).click();
+  await expect(page.getByText(/Select at least one order/)).toBeVisible();
 });
