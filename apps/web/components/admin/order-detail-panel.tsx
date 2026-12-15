@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -26,6 +26,8 @@ import { CourierCostsSection } from "@/components/admin/orders/detail/courier-co
 import { ModifyOrderDialog } from "@/components/admin/orders/detail/modify-order-dialog";
 import { ItemReturnDialog } from "@/components/admin/orders/detail/item-return-dialog";
 import { PriceAdjustDialog } from "@/components/admin/orders/detail/price-adjust-dialog";
+import { NextCallBar } from "@/components/admin/orders/detail/next-call-bar";
+import { CONFIRMATION_OUTCOME_LABELS, type ConfirmationOutcome } from "@clothing-brand/shared";
 
 interface OrderDetailPanelProps {
   orderId: string;
@@ -33,12 +35,14 @@ interface OrderDetailPanelProps {
   onClose: () => void;
   /** "page": the standalone /admin/orders/[id] route, two columns on wide screens. "drawer": the list's slide-in, one column. */
   variant?: "page" | "drawer";
+  /** Open another order in place (the list's drawer); the page navigates to it. */
+  onOpenOrder?: (id: string) => void;
 }
 
 /** The one order-detail implementation, shared by the orders list's drawer and the full /admin/orders/[id] page. It
  * fetches the order (GET /api/orders/:id — auto-syncs a stale courier status, carries the payment ledger, returns,
  * courier losses) and lays out the sections; each section renders server data and issues commands. */
-export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDetailPanelProps) {
+export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrder }: OrderDetailPanelProps) {
   const perms = useOrderPermissions();
   const commands = useOrderCommands({ onPurged: onClose });
   const detail = useOrderDetailCommands(orderId);
@@ -47,6 +51,20 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
   // price — each also opened straight from the confirmation call.
   const [dialog, setDialog] = useState<"modify" | "return" | "price" | null>(null);
   useEffect(() => setDialog(null), [orderId]);
+  // Next customer: offered once this pending order is dealt with here — a call written down, or the order leaving
+  // Pending however it was moved (Change status, the phone's bottom button, the call panel).
+  const [dealt, setDealt] = useState<string | null>(null);
+  const seenStatus = useRef<{ id: string; status: string } | null>(null);
+  const status = data?.order.status;
+  useEffect(() => {
+    if (!status) return;
+    const prev = seenStatus.current;
+    if (prev?.id === orderId && prev.status === "PENDING" && status !== "PENDING") setDealt(status === "CONFIRMED" ? "Confirmed" : status === "CANCELLED" ? "Cancelled" : "Done");
+    if (prev?.id !== orderId) setDealt(null);
+    seenStatus.current = { id: orderId, status };
+  }, [orderId, status]);
+  const recorded = (outcome: ConfirmationOutcome | "SCHEDULED") =>
+    setDealt(outcome === "CONFIRMED" ? "Confirmed" : outcome === "DECLINED" ? "Cancelled" : outcome === "SCHEDULED" ? "Scheduled" : `${CONFIRMATION_OUTCOME_LABELS[outcome]} — saved`);
 
   const outer = variant === "page" ? "space-y-5" : "space-y-4 p-4 sm:p-5";
 
@@ -99,7 +117,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
     payments: <PaymentsSection order={order} detail={detail} perms={perms} confirm={commands.confirm} />,
     delivery: <DeliverySection order={order} commands={commands} detail={detail} perms={perms} />,
     // Order Operations phase 3: the confirmation call panel (outcomes, retries, escalation, call history).
-    followUp: <CallPanel order={order} perms={perms} commands={commands} onChangeOrder={() => setDialog("modify")} onAdjustPrice={() => setDialog("price")} />,
+    followUp: <CallPanel order={order} perms={perms} commands={commands} onChangeOrder={() => setDialog("modify")} onAdjustPrice={() => setDialog("price")} onRecorded={recorded} />,
     timeline: <ActivityTimeline order={order} />,
     notes: <NotesSection order={order} detail={detail} perms={perms} />,
     returns: <ReturnsSection order={order} perms={perms} />,
@@ -155,7 +173,11 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page" }: OrderDe
         </div>
       )}
 
-      {variant === "page" && <OrderPhoneActionBar order={order} perms={perms} commands={commands} />}
+      {dealt && perms.manage ? (
+        <NextCallBar done={dealt} variant={variant} onOpenOrder={onOpenOrder} onDismiss={() => setDealt(null)} />
+      ) : (
+        variant === "page" && <OrderPhoneActionBar order={order} perms={perms} commands={commands} />
+      )}
       {commands.dialogs}
       <ModifyOrderDialog order={order} open={dialog === "modify"} onClose={() => setDialog(null)} />
       <ItemReturnDialog order={order} open={dialog === "return"} onClose={() => setDialog(null)} />

@@ -218,6 +218,7 @@ GET /api/orders/:id/payment → orders.read
 GET /api/orders/:id/payment-links → orders.read
 GET /api/orders/:id/refunds → orders.read
 GET /api/orders/:id/returns → orders.read
+GET /api/orders/confirmation/my-day → orders.manage
 GET /api/orders/door-shortfalls → orders.read
 GET /api/orders/exceptions → orders.read
 GET /api/orders/export/csv → orders.export
@@ -454,6 +455,7 @@ GET /api/warehouse/label-batches/:id → orders.read
 GET /api/warehouse/print-runs → orders.read
 GET /api/warehouse/product-labels → orders.read
 GET /api/warehouse/sticker-fill → orders.read
+GET /api/warehouse/tonight → orders.read
 PATCH /api/attributes/:id → catalog.manage
 PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage
@@ -885,6 +887,7 @@ POST /api/v1/purchasing/tax-codes → finance.configure
 POST /api/v1/storefront/read-model/rebuild → ops.repair
 POST /api/warehouse/label-batches → orders.manage
 POST /api/warehouse/pick-list → orders.read
+POST /api/warehouse/print-readiness → orders.read
 POST /api/warehouse/print-runs → orders.manage
 POST /api/warehouse/printed → orders.read
 PUT /api/catalog/care-guides/:id → catalog.configure

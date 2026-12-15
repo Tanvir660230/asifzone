@@ -210,6 +210,45 @@ describe("operators", () => {
   });
 });
 
+describe("calling mode", () => {
+  it("skip: the next call never hands back an order the operator skipped — not even their own claim", async () => {
+    const a = await pendingOrder();
+    const b = await pendingOrder();
+    const first = await claimNextConfirmation(staff);
+    expect(first).toBeTruthy();
+    // Skipping the claimed order moves on to a different one, and the skipped order's claim is let go.
+    const second = await claimNextConfirmation(staff, { skip: [first!.orderId] });
+    expect(second).toBeTruthy();
+    expect(second!.orderId).not.toBe(first!.orderId);
+    const skipped = await prisma.order.findUniqueOrThrow({ where: { id: first!.orderId }, select: { confirmationClaimedById: true } });
+    expect(skipped.confirmationClaimedById).toBeNull();
+    // Over HTTP, with a bad body refused.
+    const res = await agent(staff, "STAFF").post("/api/orders/confirmation/next", { skip: [first!.orderId, second!.orderId] });
+    expect(res.status).toBe(200);
+    if (res.body.next) expect([first!.orderId, second!.orderId]).not.toContain(res.body.next.orderId);
+    expect((await agent(staff, "STAFF").post("/api/orders/confirmation/next", { skip: "nope" })).status).toBe(400);
+    for (const o of [a, b]) await recordConfirmationAttempt(o.id, staff, { outcome: "BUSY" }, { canCancel: true }).catch(() => undefined);
+    await prisma.order.updateMany({ where: { confirmationClaimedById: staff }, data: { confirmationClaimedById: null, confirmationClaimedAt: null } });
+  });
+
+  it("my day: counts only this operator's calls, confirmations and cancellations today", async () => {
+    const before = (await agent(staffB, "STAFF").get("/api/orders/confirmation/my-day")).body;
+    expect(before).toMatchObject({ calls: expect.any(Number), confirmed: expect.any(Number), cancelled: expect.any(Number), leadsOrdered: expect.any(Number) });
+    const one = await pendingOrder();
+    const two = await pendingOrder();
+    await recordConfirmationAttempt(one.id, staffB, { outcome: "NO_ANSWER" }, { canCancel: true });
+    await recordConfirmationAttempt(one.id, staffB, { outcome: "CONFIRMED" }, { canCancel: true });
+    await recordConfirmationAttempt(two.id, staffB, { outcome: "DECLINED", note: "changed mind" }, { canCancel: true });
+    // Someone else's call is not counted.
+    const three = await pendingOrder();
+    await recordConfirmationAttempt(three.id, staff, { outcome: "BUSY" }, { canCancel: true });
+    const after = (await agent(staffB, "STAFF").get("/api/orders/confirmation/my-day")).body;
+    expect(after.calls - before.calls).toBe(3);
+    expect(after.confirmed - before.confirmed).toBe(1);
+    expect(after.cancelled - before.cancelled).toBe(1);
+  });
+});
+
 describe("compatibility and queues", () => {
   it("the old Hold still works and appears in the call history", async () => {
     const order = await pendingOrder();

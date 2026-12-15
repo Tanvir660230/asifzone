@@ -24,6 +24,7 @@ import {
   ordersByPhoneSchema,
   courierScoreByPhoneSchema,
   confirmationDecisionSchema,
+  takeNextConfirmationSchema,
   recordConfirmationAttemptSchema,
   bulkOrderStatusSchema,
   bulkCourierBookSchema,
@@ -78,7 +79,8 @@ orderRouter.get("/exceptions", requireAdmin, requirePermission("orders.read"), o
 // Orders › Scheduled: every order waiting for its send day (order-schedule.service).
 orderRouter.get("/scheduled", requireAdmin, requirePermission("orders.read"), asyncHandler(async (_req, res) => res.json(await listScheduledOrders())));
 // Customer confirmation (Order Operations phase 3): claim the next order to call — before "/:id" like the others.
-orderRouter.post("/confirmation/next", requireAdmin, requirePermission("orders.manage"), confirmationController.next);
+orderRouter.post("/confirmation/next", requireAdmin, requirePermission("orders.manage"), validate(takeNextConfirmationSchema), confirmationController.next);
+orderRouter.get("/confirmation/my-day", requireAdmin, requirePermission("orders.manage"), confirmationController.myDay);
 // Blueprint P1.5: parcels cancelled after shipping that haven't come back yet (receive them with POST /:id/receive-return)
 orderRouter.get("/export/csv", requireAdmin, requirePermission("orders.export"), validate(orderListQuerySchema, "query"), orderController.exportCsv);
 orderRouter.post("/bulk/status", requireAdmin, requirePermission("orders.manage"), validate(bulkOrderStatusSchema), orderController.bulkStatus);

@@ -1,0 +1,293 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarClock, MessageCircle, Phone, PhoneOff, PartyPopper, ShoppingBag, SkipForward, UserX, X } from "lucide-react";
+import {
+  CHECKOUT_LEAD_MAX_TRIES,
+  CHECKOUT_LEAD_REASON_LABELS,
+  checkoutLeadWhatsAppText,
+  leadCallPriority,
+  orderSourceLabel,
+  toBdInternationalDigits,
+  type CheckoutLeadDto,
+  type RecordCheckoutLeadActionInput,
+} from "@clothing-brand/shared";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EmptyState, ErrorState } from "@/components/ui/empty-state";
+import * as leadsApi from "@/lib/api/checkout-leads";
+import * as settingsApi from "@/lib/api/settings";
+import { formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
+import { resolveImageUrl } from "@/lib/image-url";
+import { cn } from "@/lib/utils";
+import { CallLink } from "@/components/admin/softphone/call-link";
+import { SourceLogo } from "@/components/admin/orders/order-source";
+import { LeadDeliveryCheck, LeadOrderHistory, callLaterPicks, leadKeys, useLeadAction, useNotInterested } from "@/components/admin/leads/lead-bits";
+import { AutoDialCountdown, DoneFlash, FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
+import { CardSkeleton } from "./order-queue";
+import { callingModeHref } from "./calling-href";
+
+/** Incomplete orders that are due now, best first (leadCallPriority) — the same list the Incomplete page shows. */
+const NONE: ReadonlySet<string> = new Set();
+
+export function useDueLeads(skipped: ReadonlySet<string> = NONE) {
+  const list = useQuery({ queryKey: leadKeys.list("open"), queryFn: () => leadsApi.listCheckoutLeads("open"), refetchInterval: 60_000 });
+  const due = useMemo(() => {
+    const now = new Date();
+    return (list.data?.leads ?? [])
+      .filter((l) => new Date(l.nextCallAt).getTime() <= now.getTime() && !skipped.has(l.id))
+      .sort((a, b) => leadCallPriority(b, now) - leadCallPriority(a, now));
+  }, [list.data, skipped]);
+  const later = useMemo(() => (list.data?.leads ?? []).filter((l) => new Date(l.nextCallAt).getTime() > Date.now()), [list.data]);
+  return { list, due, later };
+}
+
+function flashFor(input: RecordCheckoutLeadActionInput): Flash {
+  if (input.action === "NO_ANSWER") return { tone: "neutral", title: "No answer", detail: "Saved — they come back for one more try" };
+  if (input.action === "CALL_LATER") return { tone: "neutral", title: "Call later", detail: input.callAt ? formatStoreDateTime(input.callAt.toISOString()) : undefined };
+  if (input.action === "NOT_INTERESTED") return { tone: "neutral", title: "Closed", detail: input.reason ? CHECKOUT_LEAD_REASON_LABELS[input.reason] : undefined };
+  if (input.action === "DO_NOT_CONTACT") return { tone: "neutral", title: "Won't call again" };
+  return { tone: "neutral", title: "Saved" };
+}
+
+/**
+ * Incomplete orders (checkout leads), one at a time: call, then tap what happened — "Make the order" opens New order
+ * with their bag filled in and comes back here after saving. Leads have no claim: one is gone from everyone's queue as
+ * soon as a call is written down.
+ */
+export function LeadQueue({ autoDial, onDone }: { autoDial: boolean; onDone: () => void }) {
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const [flash, setFlash] = useState<Flash | null>(null);
+  // A lead whose outcome is saved stays hidden while the list refreshes behind the flash.
+  const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
+  const hidden = useMemo(() => new Set([...skipped, ...handled]), [skipped, handled]);
+  const { list, due, later } = useDueLeads(hidden);
+  const lead = due[0];
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (flashTimer.current && clearTimeout(flashTimer.current)), []);
+
+  if (list.error) return <ErrorState onRetry={() => void list.refetch()} />;
+  if (list.isLoading) return <CardSkeleton />;
+  if (!lead && !flash) {
+    const nextAt = later.map((l) => l.nextCallAt).sort()[0];
+    return (
+      <EmptyState
+        icon={PartyPopper}
+        title={skipped.size ? "Everyone else is called" : "Nobody to call right now"}
+        description={
+          skipped.size
+            ? `You skipped ${skipped.size}. Call them now, or leave them for later.`
+            : nextAt
+              ? `The next one is due ${formatStoreDateTime(nextAt)}. People who leave checkout show up here after 15 minutes.`
+              : "People who type their number at checkout and leave show up here after 15 minutes."
+        }
+        action={
+          skipped.size ? (
+            <Button variant="outline" onClick={() => setSkipped(new Set())}>
+              Call the skipped ones
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  const done = (id: string, input: RecordCheckoutLeadActionInput) => {
+    setHandled((h) => new Set([...h, id]));
+    setFlash(flashFor(input));
+    onDone();
+    flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
+  };
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {lead && <LeadCallCard key={lead.id} lead={lead} autoDial={autoDial && !flash} left={due.length} onDone={done} onSkip={() => setSkipped((s) => new Set([...s, lead.id]))} />}
+      {flash && <DoneFlash flash={flash} />}
+    </div>
+  );
+}
+
+function LeadCallCard({
+  lead,
+  autoDial,
+  left,
+  onDone,
+  onSkip,
+}: {
+  lead: CheckoutLeadDto;
+  autoDial: boolean;
+  left: number;
+  onDone: (id: string, input: RecordCheckoutLeadActionInput) => void;
+  onSkip: () => void;
+}) {
+  const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000 });
+  const [step, setStep] = useState<"outcomes" | "later" | "no">("outcomes");
+  const act = useLeadAction(lead.id, { quiet: true, onDone: (_after, input) => input.action !== "WHATSAPP_SENT" && onDone(lead.id, input) });
+  const no = useNotInterested();
+  const address = [lead.shippingAddressLine, lead.shippingArea, lead.shippingDistrict].filter(Boolean).join(", ");
+  const waText = checkoutLeadWhatsAppText(lead, settings.data?.settings.storeName || "আমাদের দোকান", lead.resumeUrl);
+  const soldOut = lead.items.filter((i) => !i.available).length;
+  const orderHref = `/admin/orders/new?lead=${lead.id}&return=${encodeURIComponent(callingModeHref("leads"))}`;
+  const lastTry = lead.attempts + 1 >= CHECKOUT_LEAD_MAX_TRIES;
+
+  return (
+    <>
+      <main className="ui-slide-from-right min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
+        {/* Phones: who, then the call, then the bag. Wide screens: who and the bag on the left, the call on the right. */}
+        <div className="grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+          <div className="contents lg:block lg:space-y-4">
+          <section aria-label="Shopper">
+            <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line-subtle sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  {lead.trafficSource && (
+                    <span className="mt-1" title={lead.trafficSource ? `Came from ${orderSourceLabel(lead.trafficSource)}` : "Source not known"}>
+                      <SourceLogo channel={lead.trafficSource?.channel ?? "other"} size={32} />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <h2 className="truncate text-xl font-semibold tracking-tight text-fg">{lead.name || "No name given"}</h2>
+                    <p className="mt-0.5 text-base tabular-nums text-fg">{lead.phone}</p>
+                    <p className="mt-1 text-sm text-fg-muted">
+                      Left {timeAgo(lead.lastActivityAt)} · {lead.source === "LANDING" ? "landing page" : "checkout"}
+                      {lead.attempts > 0 && <span className="font-medium text-warning-700"> · {lead.attempts} unanswered</span>}
+                    </p>
+                  </div>
+                </div>
+                <p className="shrink-0 text-right text-xl font-semibold tabular-nums text-fg">{formatPrice(lead.value)}</p>
+              </div>
+              {address ? (
+                <p className="mt-3 text-sm text-fg">
+                  <span className="mr-1.5 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Gave address</span>
+                  {address}
+                </p>
+              ) : (
+                <p className="mt-3 text-sm text-fg-muted">No address yet — ask for it on the call.</p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <LeadDeliveryCheck lead={lead} canCheck />
+                <LeadOrderHistory lead={lead} />
+              </div>
+            </div>
+          </section>
+
+          <section aria-label="In the bag" className="max-lg:order-last">
+            <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line-subtle sm:p-5">
+              <p className="text-xs font-semibold text-fg-muted">In the bag</p>
+              <ul className="mt-2 space-y-2">
+                {lead.items.map((item) => (
+                  <li key={item.variantId} className={cn("flex items-center gap-3", !item.available && "opacity-60")}>
+                    <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-surface-muted">
+                      {item.imageUrl && <Image src={resolveImageUrl(item.imageUrl)} alt="" fill sizes="48px" className="object-cover" />}
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm">
+                      <span className="block truncate font-medium text-fg">{item.productName}</span>
+                      <span className="text-fg-muted">
+                        {[item.size, item.color].filter(Boolean).join(" / ") || "One size"} × {item.quantity}
+                        {!item.available && <span className="ml-1.5 font-medium text-danger-700">sold out</span>}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm tabular-nums text-fg">{formatPrice(item.price * item.quantity)}</span>
+                  </li>
+                ))}
+              </ul>
+              {soldOut > 0 && <p className="mt-2 text-xs text-fg-muted">Offer another size or colour for the sold-out item.</p>}
+              {lead.note && <p className="mt-2 whitespace-pre-line text-xs text-fg-subtle">{lead.note}</p>}
+            </div>
+          </section>
+
+          </div>
+
+          <section aria-label="The call" className="space-y-3">
+            <AutoDialCountdown enabled={autoDial} dialKey={lead.id} phone={lead.phone} name={lead.name ?? lead.phone} />
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <CallLink
+                phone={lead.phone}
+                name={lead.name || undefined}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-semibold text-accent-fg transition-opacity hover:opacity-90"
+              >
+                <Phone size={18} aria-hidden="true" /> Call {lead.phone}
+              </CallLink>
+              <a
+                href={`https://wa.me/${toBdInternationalDigits(lead.phone)}?text=${encodeURIComponent(waText)}`}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => act.mutate({ action: "WHATSAPP_SENT" })}
+                className={cn(buttonVariants({ variant: "outline" }), "min-h-[52px] px-4")}
+                aria-label="Send the bag link on WhatsApp"
+              >
+                <MessageCircle size={18} aria-hidden="true" /> <span className="max-sm:sr-only">WhatsApp</span>
+              </a>
+            </div>
+
+            <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line-subtle">
+              {step === "outcomes" && (
+                <>
+                  <p className="mb-2.5 text-sm font-medium text-fg">What happened on the call?</p>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="What happened on the call?">
+                    <Link href={orderHref} className={cn(buttonVariants({ variant: "primary" }), "col-span-2 min-h-[48px] justify-center")} data-testid="lead-make-order">
+                      <ShoppingBag size={16} aria-hidden="true" /> Wants it — make the order
+                    </Link>
+                    <Button variant="outline" className="min-h-[44px] justify-center" loading={act.isPending && act.variables?.action === "NO_ANSWER"} disabled={act.isPending} onClick={() => act.mutate({ action: "NO_ANSWER" })}>
+                      <PhoneOff size={15} aria-hidden="true" /> No answer
+                    </Button>
+                    <Button variant="outline" className="min-h-[44px] justify-center" disabled={act.isPending} onClick={() => setStep("later")}>
+                      <CalendarClock size={15} aria-hidden="true" /> Call later
+                    </Button>
+                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center text-danger-700" disabled={act.isPending} onClick={() => setStep("no")}>
+                      <UserX size={15} aria-hidden="true" /> Not interested
+                    </Button>
+                  </div>
+                  {lastTry && <p className="mt-2 text-xs text-fg-muted">This is the last try — another no answer closes it.</p>}
+                </>
+              )}
+              {step === "later" && (
+                <StepFrame title="When to call again?" onBack={() => setStep("outcomes")}>
+                  <div className="grid grid-cols-2 gap-2">
+                    {callLaterPicks().map((p) => (
+                      <Button key={p.label} variant="outline" className="min-h-[44px] justify-center" disabled={act.isPending} onClick={() => act.mutate({ action: "CALL_LATER", callAt: p.at })}>
+                        {p.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-fg-muted">Outside 10:00–21:00 it waits for the next morning.</p>
+                </StepFrame>
+              )}
+              {step === "no" && (
+                <StepFrame title="Why didn't they order?" onBack={() => setStep("outcomes")}>
+                  {no.fields}
+                  <Button className="mt-3 min-h-[44px] w-full" disabled={!no.ready} loading={act.isPending} onClick={() => act.mutate(no.input())}>
+                    Close it
+                  </Button>
+                </StepFrame>
+              )}
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <QueueFooter>
+        <Button variant="outline" className="min-h-[44px] flex-1 sm:flex-none" onClick={onSkip} disabled={act.isPending} data-testid="calling-skip">
+          <SkipForward size={16} aria-hidden="true" /> Skip
+        </Button>
+        <span className="ml-auto text-sm tabular-nums text-fg-muted">{left > 1 ? `${left - 1} more after this` : "Last one"}</span>
+      </QueueFooter>
+    </>
+  );
+}
+
+function StepFrame({ title, onBack, children }: { title: string; onBack: () => void; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="mb-2.5 flex items-center justify-between">
+        <p className="text-sm font-medium text-fg">{title}</p>
+        <button type="button" aria-label="Back" onClick={onBack} className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]">
+          <X size={16} />
+        </button>
+      </div>
+      {children}
+    </div>
+  );
+}

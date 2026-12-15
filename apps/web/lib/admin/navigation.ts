@@ -190,6 +190,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   // Warehouse Operations (docs/WAREHOUSE_OPERATIONS.md): the day's work in order + the Exception Center; picking and labels.
   { id: "orders.today", label: "Today", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/today", capability: "orders.view", order: 0.5, keywords: ["today", "operations", "exceptions", "handover", "unknown", "hold"] },
+  { id: "orders.tonight", label: "Tonight's packing", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/tonight", capability: "orders.view", order: 0.55, keywords: ["packing", "pack", "print", "labels", "tonight", "night", "printed", "not packed", "ready to print", "waiting"] },
   { id: "orders.product-labels", label: "Product labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/product-labels", capability: "orders.view", order: 1.8, keywords: ["barcode", "qr", "sticker", "sku", "label", "print"] },
   { id: "orders.pick-list", label: "Pick list", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/pick-list", capability: "orders.view", order: 3.1, visibility: "hidden" },
   // Order Operations phase 4: scan parcels out to the courier and back in (physical handover / receipt only).
@@ -201,6 +202,8 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "orders.exchanges", label: "Exchanges", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/exchanges", capability: "orders.view", order: 1.67, keywords: ["exchange", "swap", "size change", "replacement", "old item", "kept both", "torn", "damaged"] },
   { id: "orders.history", label: "Order history", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/history", capability: "orders.view", order: 1.7, keywords: ["history", "archive", "completed", "finished", "delivered", "cancelled", "old orders", "past orders"] },
   { id: "orders.new", label: "New order", kind: "create", parent: "orders", domain: "operate", route: "/admin/orders/new", capability: "orders.manage", order: 2, visibility: "hidden" },
+  // Calling mode (docs/CALLING_MODE.md): one customer at a time — opened from Start calling, so hidden from the tabs but found by search.
+  { id: "orders.calling", label: "Calling mode", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/calling", capability: "orders.manage", order: 0.42, visibility: "hidden", keywords: ["call", "calling", "confirm", "next customer", "dialer", "phone"] },
   { id: "orders.print-labels", label: "Print labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/print-labels", capability: "orders.view", order: 3, visibility: "hidden" },
   { id: "orders.detail", label: term("order", 1), kind: "detail", parent: "orders", domain: "operate", route: "/admin/orders/[id]", capability: "orders.view", order: 4, visibility: "hidden" },
 
