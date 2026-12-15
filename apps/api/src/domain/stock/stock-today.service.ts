@@ -132,7 +132,7 @@ export async function stockToday(viewer: { canSeeCost: boolean }) {
 
   // counts still open (not final): finish them so stock and the books catch up
   const open = await prisma.stockCountSession.findMany({
-    where: { status: { in: ["DRAFT", "FINALIZING"] } },
+    where: { status: { in: ["DRAFT", "FINALIZING"] }, kind: { not: "RECEIPT" } },
     orderBy: { updatedAt: "desc" },
     take: 3,
     select: { id: true, name: true, updatedAt: true, _count: { select: { lines: true } }, lines: { where: { counted: true }, select: { id: true } } },

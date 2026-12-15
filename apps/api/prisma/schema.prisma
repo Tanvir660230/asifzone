@@ -7316,8 +7316,11 @@ enum StockCountApprovalStatus {
 model StockCountSession {
   id            String                  @id @default(cuid())
   name          String
-  /// FULL | CYCLE | CUSTOM | CORRECTION
+  /// FULL | CYCLE | CUSTOM | CORRECTION | RECEIPT (goods in: a supplier's delivery counted in — goods-in.service.ts)
   kind          String                  @default("CUSTOM")
+  /// Goods in: who the goods came from (found or created by name when it is done) and their memo / invoice number.
+  supplierName  String?
+  reference     String?
   /// DRAFT | FINAL | CANCELLED
   status        String                  @default("DRAFT")
   /// Staff without inventory.count_finalize do not see what the books expect (no anchoring on the system figure).
@@ -7340,6 +7343,7 @@ model StockCountSession {
   updatedAt     DateTime                @updatedAt
 
   @@index([status, updatedAt])
+  @@index([kind, status])
 }
 
 /// One item of a count session. good + damaged is what is on the shelf; only good stays sellable.
@@ -7363,6 +7367,9 @@ model StockCountSessionLine {
   note            String?
   /// Optional: where it was (shop / store room) — a note, not a location system.
   location        String?
+  /// Goods in: how many were asked for (null = not on the list) and the price per piece agreed with the supplier.
+  ordered         Int?
+  unitCost        Decimal?          @db.Decimal(18, 4)
   updatedAt       DateTime          @updatedAt
 
   @@unique([sessionId, variantId])

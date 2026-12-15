@@ -26,6 +26,9 @@ import { CountProductFocus, type FocusMode } from "./count-product-focus";
 import { beep } from "./beep";
 import { useCountOps } from "./use-count-ops";
 import { CountAddSheet, type AddedToCount } from "./count-add-sheet";
+import { CountWordsProvider } from "./count-words";
+import { GoodsInReview } from "../goods-in/goods-in-review";
+import { GoodsInDone } from "../goods-in/goods-in-done";
 
 type Tab = "todo" | "done" | "diff";
 
@@ -33,12 +36,17 @@ type Tab = "todo" | "done" | "diff";
  * The counting screen (made for a phone at the shelf): products with a row per size, big − / + and a tap to type, a
  * scanner that adds one per sticker, Undo, and a sync line that says when taps are waiting for the network. Staff count
  * blind; the owner or a manager also sees the books' figure, the differences, and finishes the count from Review.
+ *
+ * A goods in (kind RECEIPT — a supplier's delivery counted in) uses the same screen: the figure beside each size is how
+ * many were asked for, and Check & finish opens the goods-in check (prices, the bill) instead of the count's review.
  */
 export function CountScreen({ id }: { id: string }) {
   const router = useRouter();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: countApi.countKeys.one(id), queryFn: () => countApi.getCountSession(id), refetchInterval: 20_000 });
   const s = q.data;
+  const receipt = s?.kind === "RECEIPT";
+  const home = receipt ? "/admin/stock/goods-in" : "/admin/stock/count";
   const closed = Boolean(s && (s.status !== "DRAFT" || s.finalizing));
   const onClosed = useCallback((lostTaps: number) => {
     if (lostTaps) toast.warning(`This count was finished on another phone — your last ${lostTaps} tap${lostTaps === 1 ? " wasn't" : "s weren't"} saved.`);
@@ -90,9 +98,11 @@ export function CountScreen({ id }: { id: string }) {
       if (closed || words) return true;
       if (tab === "todo") return !f.counted;
       if (tab === "done") return f.counted;
+      // a goods in: short or extra against the list, and anything that came without being asked for
+      if (receipt) return f.counted && (l.expected === null ? f.good > 0 : f.good !== l.expected);
       return f.counted && l.expected !== null && f.good !== l.expected;
     });
-  }, [lines, ops.figures, query, tab, closed, category]);
+  }, [lines, ops.figures, query, tab, closed, category, receipt]);
   const categories = useMemo(() => [...new Set(lines.map((l) => l.categoryName).filter((c): c is string => Boolean(c)))].sort(), [lines]);
   // One by one goes through the items of the chosen category (or all), starting at the first not counted yet.
   const focusLines = useMemo(() => {
@@ -190,10 +200,11 @@ export function CountScreen({ id }: { id: string }) {
   const tabs = [
     { value: "todo" as const, label: `To count ${lines.length - countedCount}` },
     { value: "done" as const, label: `Counted ${countedCount}` },
-    ...(s.seesExpected ? [{ value: "diff" as const, label: "Differences" }] : []),
+    ...(s.seesExpected ? [{ value: "diff" as const, label: receipt ? "Short / extra" : "Differences" }] : []),
   ];
 
   return (
+    <CountWordsProvider value={receipt ? { receipt: true, expected: "Asked" } : { receipt: false, expected: "Books" }}>
     <div className="max-w-2xl pb-24 lg:pb-0">
       {/* Sticky header: where you are, how far, and search — the counting list scrolls under it. */}
       <div className="sticky top-0 z-sticky -mx-4 bg-canvas/95 px-4 pb-3 pt-2 backdrop-blur-sm sm:-mx-6 sm:px-6">
@@ -202,7 +213,8 @@ export function CountScreen({ id }: { id: string }) {
             <h1 className="truncate text-lg font-semibold tracking-tight text-fg">{s.name}</h1>
             <p className="truncate text-xs text-fg-muted">
               {COUNT_SESSION_KIND_LABELS[s.kind]}
-              {s.status === "DRAFT" ? (s.blind && !s.seesExpected ? " · blind count" : "") : s.status === "FINAL" ? ` · final${s.finalizedAt ? ` ${formatStoreDateTime(s.finalizedAt)}` : ""}` : " · cancelled"}
+              {receipt && s.goodsIn?.reference ? ` · memo ${s.goodsIn.reference}` : ""}
+              {s.status === "DRAFT" ? (s.blind && !s.seesExpected ? " · blind count" : "") : s.status === "FINAL" ? ` · ${receipt ? "done" : "final"}${s.finalizedAt ? ` ${formatStoreDateTime(s.finalizedAt)}` : ""}` : " · cancelled"}
             </p>
           </div>
           <SyncPill pending={ops.pending} online={ops.online} />
@@ -264,7 +276,8 @@ export function CountScreen({ id }: { id: string }) {
         </p>
       )}
 
-      {s.status === "FINAL" && s.result && <FinalSummary result={s.result} onCorrect={s.canFinalize ? async () => {
+      {receipt && s.status === "FINAL" && s.goodsIn?.outcome && <GoodsInDone outcome={s.goodsIn.outcome} reference={s.goodsIn.reference} />}
+      {!receipt && s.status === "FINAL" && s.result && <FinalSummary result={s.result} onCorrect={s.canFinalize ? async () => {
         try {
           const c = await countApi.correctCountSession(id);
           router.push(`/admin/stock/count/${c.id}`);
@@ -286,7 +299,17 @@ export function CountScreen({ id }: { id: string }) {
       <div className="mt-2 space-y-3">
         {groups.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line-strong px-4 py-10 text-center text-sm text-fg-muted">
-            <p>{query ? `“${query.trim()}” isn't on this count.` : tab === "todo" ? "Everything is counted. Review it, or check the Counted tab." : tab === "diff" ? "No differences so far." : "Nothing counted yet."}</p>
+            <p>
+              {query
+                ? `“${query.trim()}” isn't on this ${receipt ? "list" : "count"}.`
+                : receipt && lines.length === 0
+                  ? "Scan a sticker, or add the products that came."
+                  : tab === "todo"
+                    ? receipt ? "Everything is counted. Check it and press Done." : "Everything is counted. Review it, or check the Counted tab."
+                    : tab === "diff"
+                      ? receipt ? "Everything came as asked so far." : "No differences so far."
+                      : "Nothing counted yet."}
+            </p>
             {query && !closed && (
               <Button variant="outline" size="sm" className="mt-3" onClick={() => setAdding(query.trim())}>
                 <Search size={14} aria-hidden="true" /> Find it in the shop and add it
@@ -375,11 +398,11 @@ export function CountScreen({ id }: { id: string }) {
               <span className="hidden sm:inline">Add an item</span>
             </Button>
             {s.canFinalize ? (
-              <Button className="ml-auto flex-1 sm:flex-none" onClick={() => { void ops.flush(); setReviewing(true); }} disabled={countedCount === 0}>
-                Review &amp; finish
+              <Button className="ml-auto flex-1 sm:flex-none" onClick={() => { void ops.flush(); setReviewing(true); }} disabled={countedCount === 0} data-testid={receipt ? "goods-in-check" : undefined}>
+                {receipt ? "Check & finish" : "Review & finish"}
               </Button>
             ) : (
-              <Button className="ml-auto flex-1 sm:flex-none" variant="outline" onClick={() => { void ops.flush(); router.push("/admin/stock/count"); }}>
+              <Button className="ml-auto flex-1 sm:flex-none" variant="outline" onClick={() => { void ops.flush(); router.push(home); }}>
                 Done for now
               </Button>
             )}
@@ -442,7 +465,20 @@ export function CountScreen({ id }: { id: string }) {
         />
       )}
       <UnknownItemSheet open={unknownOpen} prefill={unknownPrefill} onClose={() => { setUnknownOpen(false); setUnknownPrefill(""); }} onSave={async (note) => { await countApi.addUnknownItem(id, note); setUnknownOpen(false); void refresh(); toast.success("Noted with this count"); }} />
-      {reviewing && (
+      {reviewing && receipt && (
+        <GoodsInReview
+          session={s}
+          figures={ops.figures}
+          pending={ops.pending}
+          onClose={() => setReviewing(false)}
+          onDone={() => {
+            setReviewing(false);
+            void refresh();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      )}
+      {reviewing && !receipt && (
         <CountReview
           session={s}
           figures={ops.figures}
@@ -500,6 +536,7 @@ export function CountScreen({ id }: { id: string }) {
         />
       )}
     </div>
+    </CountWordsProvider>
   );
 }
 

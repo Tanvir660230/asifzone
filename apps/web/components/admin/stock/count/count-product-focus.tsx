@@ -11,6 +11,7 @@ import type { LineFigures } from "./count-product-card";
 import { NumberPad } from "./number-pad";
 import type { CountField } from "./use-count-ops";
 import { useHoldRepeat } from "./use-hold-repeat";
+import { useCountWords } from "./count-words";
 
 export type FocusMode = "size" | "product";
 
@@ -254,6 +255,7 @@ export function CountProductFocus({
 }
 
 function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: CountSessionLineView; label: string; f: LineFigures; seesExpected: boolean; onChange: (variantId: string, field: CountField, change: { delta?: number }) => void; onType: () => void }) {
+  const words = useCountWords();
   const minus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: -line.step }), { disabled: f.good <= 0, resetKey: line.variantId });
   const plus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: line.step }), { resetKey: line.variantId });
   const diff = seesExpected && f.counted && line.expected !== null ? f.good - line.expected : null;
@@ -262,7 +264,7 @@ function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: Cou
       <div className="min-w-0 flex-1">
         <p className="truncate text-base font-semibold text-fg">{label}</p>
         <p className="truncate text-xs tabular-nums text-fg-muted">
-          {seesExpected && line.expected !== null ? `Books ${line.expected}` : f.counted ? "Counted" : "Not counted"}
+          {seesExpected && line.expected !== null ? `${words.expected} ${line.expected}` : f.counted ? "Counted" : "Not counted"}
           {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
           {line.repeatShort && <span className="ml-1.5 text-warning-700">· often short</span>}
         </p>

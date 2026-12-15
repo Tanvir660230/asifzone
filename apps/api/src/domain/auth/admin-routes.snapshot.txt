@@ -387,6 +387,7 @@ GET /api/v1/finance/stock/count-sessions → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id/catalog → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
+GET /api/v1/finance/stock/goods-in → inventory.adjust
 GET /api/v1/finance/stock/health → inventory.read
 GET /api/v1/finance/stock/insights/shrinkage → inventory.read
 GET /api/v1/finance/stock/insights/suppliers → inventory.read
@@ -517,6 +518,7 @@ PATCH /api/v1/finance/payroll/runs/:id/payslips/:payslipId → finance.sensitive
 PATCH /api/v1/finance/prepaid/:id → finance.transact
 PATCH /api/v1/finance/stock/count-sessions/:id → inventory.adjust
 PATCH /api/v1/finance/stock/count-sessions/:id/lines/:variantId → inventory.adjust
+PATCH /api/v1/finance/stock/goods-in/:id → purchasing.receive
 PATCH /api/v1/manufacturing/boms/:id → manufacturing.manage
 PATCH /api/v1/manufacturing/cost-categories/:id → manufacturing.approve
 PATCH /api/v1/manufacturing/materials/:id → manufacturing.manage
@@ -822,6 +824,8 @@ POST /api/v1/finance/stock/count-sessions/:id/ops → inventory.adjust
 POST /api/v1/finance/stock/count-sessions/:id/unknown-items → inventory.adjust
 POST /api/v1/finance/stock/counts → inventory.adjust
 POST /api/v1/finance/stock/fills → manufacturing.approve
+POST /api/v1/finance/stock/goods-in → purchasing.receive
+POST /api/v1/finance/stock/goods-in/:id/finish → purchasing.receive
 POST /api/v1/finance/stock/health/fix-history → inventory.approve
 POST /api/v1/finance/stock/lots → inventory.adjust
 POST /api/v1/finance/stock/orders → purchasing.manage
@@ -916,6 +920,7 @@ PUT /api/v1/finance/opening-balances/inventory → finance.transact
 PUT /api/v1/finance/opening-balances/lines → finance.transact
 PUT /api/v1/finance/rate-cards/courier → finance.configure
 PUT /api/v1/finance/rate-cards/gateway → finance.configure
+PUT /api/v1/finance/stock/goods-in/:id/lines → purchasing.receive
 PUT /api/v1/finance/stock/items/:id/settings → inventory.adjust
 PUT /api/v1/finance/stock/products/:id/policy → inventory.adjust
 PUT /api/v1/finance/stock/products/:id/stocking → inventory.adjust

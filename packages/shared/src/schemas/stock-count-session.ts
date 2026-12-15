@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { STOCK_COUNT_REASONS, type StockCountReason } from "./stock";
+import type { GoodsInInfo } from "./goods-in";
 
 /**
  * Stock count sessions (apps/api domain/stock/count-session.service.ts): a count done over time on a phone — +1 / −1 taps
@@ -7,7 +8,8 @@ import { STOCK_COUNT_REASONS, type StockCountReason } from "./stock";
  * the differences through the stock hub count. A CORRECTION re-counts the items of a final session.
  */
 
-export const COUNT_SESSION_KINDS = ["FULL", "CYCLE", "CUSTOM", "CORRECTION"] as const;
+/** RECEIPT = goods in (a supplier's delivery counted in, schemas/goods-in.ts) — listed and finished on its own page. */
+export const COUNT_SESSION_KINDS = ["FULL", "CYCLE", "CUSTOM", "CORRECTION", "RECEIPT"] as const;
 export type CountSessionKind = (typeof COUNT_SESSION_KINDS)[number];
 export type CountSessionStatus = "DRAFT" | "FINAL" | "CANCELLED";
 
@@ -16,6 +18,7 @@ export const COUNT_SESSION_KIND_LABELS: Readonly<Record<CountSessionKind, string
   CYCLE: "Cycle count",
   CUSTOM: "Chosen items",
   CORRECTION: "Correction",
+  RECEIPT: "Goods in",
 };
 
 /** Cycle count classes: A (fast or valuable) weekly, B monthly, C every three months (owner 2026-12-02). */
@@ -155,6 +158,11 @@ export interface CountSessionLineView {
   previous: number | null;
   /** Average cost a piece (or unit) — only for viewers who see costs; prices a difference in the review. */
   unitCost: number | null;
+  /** Goods in: how many were asked for (null = not on the list; always null on a stock count). There `expected` is this
+   * figure and `difference` is good − asked for. */
+  ordered: number | null;
+  /** Goods in: the price per piece (null = not priced yet; always null on a stock count). */
+  price: number | null;
   /** Short in at least 2 of its last 3 counts — worth a careful look. */
   repeatShort: boolean;
   /** Changes with every tap on the line; the phone keeps whichever figure is newer. */
@@ -200,6 +208,8 @@ export interface CountSessionView extends CountSessionSummary {
   /** Per product on the count: how many of its active sizes / colours are not on it yet (only products missing some). */
   otherSizes: Record<string, number>;
   result: CountSessionResultLine[] | null;
+  /** Goods in only (kind RECEIPT): the supplier, who may finish it, and what Done did. */
+  goodsIn: GoodsInInfo | null;
 }
 
 export interface CycleSuggestion {

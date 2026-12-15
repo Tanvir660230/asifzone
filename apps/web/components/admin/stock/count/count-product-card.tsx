@@ -2,6 +2,7 @@
 
 import { Check, Minus, MoreHorizontal, Plus } from "lucide-react";
 import { needsRecount, type CountSessionLineView } from "@clothing-brand/shared";
+import { useCountWords } from "./count-words";
 import { ItemThumb } from "@/components/admin/stock/item-thumb";
 import { cn } from "@/lib/utils";
 import type { CountField } from "./use-count-ops";
@@ -42,6 +43,7 @@ interface Props {
  * look; a blind counter sees only what they counted.
  */
 export function CountProductCard({ productName, lines, figures, seesExpected, readOnly, highlight, needsReason, onChange, onType, onMore, otherSizes = 0, onRestToZero, onAddOtherSizes }: Props) {
+  const words = useCountWords();
   const first = lines[0]!;
   const fig = (l: CountSessionLineView) => figures.get(l.variantId) ?? { good: l.good, damaged: l.damaged, counted: l.counted };
   const countedLines = lines.filter((l) => fig(l).counted);
@@ -83,7 +85,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
         {lines.map((l) => {
           const f = figures.get(l.variantId) ?? { good: l.good, damaged: l.damaged, counted: l.counted };
           const diff = seesExpected && f.counted && l.expected !== null ? f.good - l.expected : null;
-          const recount = seesExpected && f.counted && l.expected !== null && needsRecount(f.good, l.expected);
+          const recount = !words.receipt && seesExpected && f.counted && l.expected !== null && needsRecount(f.good, l.expected);
           return (
             <li
               key={l.variantId}
@@ -99,10 +101,10 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                   <p className="truncate text-xs tabular-nums text-fg-muted">
                     {seesExpected && l.expected !== null ? (
                       <>
-                        Books {l.expected}
+                        {words.expected} {l.expected}
                         {l.onOrders ? ` · ${l.onOrders} in parcels` : ""}
                         {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
-                        {diff === 0 && <Check size={13} strokeWidth={2.5} className="ml-1 inline align-[-2px] text-success-700" aria-label="matches the books" />}
+                        {diff === 0 && <Check size={13} strokeWidth={2.5} className="ml-1 inline align-[-2px] text-success-700" aria-label={words.receipt ? "as asked" : "matches the books"} />}
                       </>
                     ) : f.counted ? (
                       `Counted${l.countedBy.length > 1 ? ` by ${l.countedBy.join(" & ")}` : ""}`
