@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, BadgePercent, CalendarClock, Check, PenLine, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { AlertTriangle, BadgePercent, CalendarClock, Check, PenLine, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
 import {
   CALLBACK_OUTCOMES,
   CONFIRMATION_ESCALATION_LABELS,
@@ -37,10 +36,9 @@ import type { OrderCommands } from "../use-order-commands";
 import { DetailSection } from "./detail-section";
 import { ScheduleSheet } from "./schedule-sheet";
 import { CallLink } from "@/components/admin/softphone/call-link";
-import { DialerBar } from "@/components/admin/softphone/dialer-bar";
 import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
 import { CustomerHistoryButton } from "@/components/admin/softphone/customer-timeline";
-import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
+import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
 const OUTCOME_BUTTONS: { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" }[] = [
@@ -75,6 +73,8 @@ export function CallPanel({
   commands,
   onChangeOrder,
   onAdjustPrice,
+  onRecorded,
+  compact = false,
 }: {
   order: Order;
   perms: OrderPermissions;
@@ -83,6 +83,10 @@ export function CallPanel({
   onChangeOrder?: () => void;
   /** A price agreed on the call: opens the price adjustment. */
   onAdjustPrice?: () => void;
+  /** A call was written down (or the order scheduled): the order page offers the next customer, calling mode moves on. */
+  onRecorded?: (outcome: ConfirmationOutcome | "SCHEDULED") => void;
+  /** Calling mode: just the call — no assignment row, browser-call log or customer timeline (the screen shows its own). */
+  compact?: boolean;
 }) {
   const queryClient = useQueryClient();
   const pending = order.status === "PENDING" && !order.deletedAt;
@@ -96,24 +100,6 @@ export function CallPanel({
   const [scheduling, setScheduling] = useState(false);
   useEffect(() => setDraft(null), [order.id]);
   const { data: me } = useCurrentAdmin();
-  // After a call is saved, the next customer is one tap away — no trip back to the list.
-  const router = useRouter();
-  const [justSaved, setJustSaved] = useState(false);
-  const [takingNext, setTakingNext] = useState(false);
-  useEffect(() => setJustSaved(false), [order.id]);
-  async function nextCustomer() {
-    setTakingNext(true);
-    try {
-      const { next } = await adminOrdersApi.takeNextConfirmation();
-      if (next) router.push(`/admin/orders/${next.orderId}`);
-      else toast.info("Nobody else is waiting for a call");
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Couldn't take the next call"));
-    } finally {
-      setTakingNext(false);
-    }
-  }
-
   const onDone = (s: OrderConfirmationState) => {
     queryClient.setQueryData(orderKeys.confirmation(order.id), s);
     invalidateOrderQueries(queryClient, order.id);
@@ -123,14 +109,11 @@ export function CallPanel({
     toast.error(getErrorMessage(err, "Couldn't save the call"));
     void refetch();
   };
-  const softphone = useSoftphone();
   const record = useMutation({
     mutationFn: (input: { outcome: ConfirmationOutcome; note?: string; callbackAt?: string }) => adminOrdersApi.recordConfirmationAttempt(order.id, input),
     onSuccess: (s, input) => {
       onDone(s);
-      setJustSaved(true);
-      // Back-to-back calling: once this call is written down, move to the next customer.
-      if (softphone?.dialer.active) setTimeout(() => softphone.dialer.next(), 1200);
+      onRecorded?.(input.outcome);
       if (input.outcome === "CONFIRMED") toast.success(`${order.orderNumber} confirmed`);
       else if (input.outcome === "DECLINED") toast.success(`${order.orderNumber} cancelled — ${input.note}`);
       else if (s.escalatedAt) toast.warning(`${order.orderNumber} escalated — an owner or manager decides next`);
@@ -217,7 +200,6 @@ export function CallPanel({
 
           {pending && perms.manage && !escalated && (
             <>
-              <DialerBar phone={order.customerPhone} name={order.customerName} orderId={order.id} enabled={!claimedByOther} />
               <CallLink
                 phone={order.customerPhone}
                 name={order.customerName}
@@ -262,13 +244,10 @@ export function CallPanel({
                   order={order}
                   perms={perms}
                   onClose={() => setScheduling(false)}
-                  onDone={() => {
-                    // Back-to-back calling moves on, as after any outcome.
-                    if (softphone?.dialer.active) setTimeout(() => softphone.dialer.next(), 1200);
-                  }}
+                  onDone={() => onRecorded?.("SCHEDULED")}
                 />
               )}
-              {state.claimedBy && !claimedByOther && (
+              {state.claimedBy && !claimedByOther && !compact && (
                 <button type="button" className="text-xs text-fg-muted underline-offset-2 hover:underline" onClick={() => release.mutate()}>
                   Not calling now — let someone else take it
                 </button>
@@ -276,17 +255,11 @@ export function CallPanel({
             </>
           )}
 
-          {pending && perms.manage && <AssignRow state={state} disabled={busy} onAssign={(assigneeId) => decide.mutate({ action: "assign", assigneeId })} />}
-
-          {justSaved && perms.manage && (
-            <Button variant="outline" className="min-h-[44px] w-full" loading={takingNext} onClick={nextCustomer} data-testid="call-next-customer">
-              Next customer <ArrowRight size={15} aria-hidden="true" />
-            </Button>
-          )}
+          {pending && perms.manage && !compact && <AssignRow state={state} disabled={busy} onAssign={(assigneeId) => decide.mutate({ action: "assign", assigneeId })} />}
 
           <AttemptHistory state={state} />
-          <OrderCallLog orderId={order.id} />
-          <CustomerHistoryButton phone={order.customerPhone} name={order.customerName} />
+          {!compact && <OrderCallLog orderId={order.id} />}
+          {!compact && <CustomerHistoryButton phone={order.customerPhone} name={order.customerName} />}
         </div>
       )}
     </DetailSection>

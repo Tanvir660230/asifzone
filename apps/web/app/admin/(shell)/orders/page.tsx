@@ -249,11 +249,11 @@ export default function OrdersPage() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface px-4 py-3">
           <div className="min-w-0 flex-1 basis-64 space-y-2">
             <CallsLiveStrip />
-            <p className="text-sm text-fg-muted">Due callbacks come first, then older and bigger orders. A taken order is yours for 15 minutes.</p>
+            <p className="text-sm text-fg-muted">Calling mode shows one customer at a time and moves on by itself. Due callbacks come first, then older and bigger orders; a taken order is yours for 15 minutes.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <StartCallingButton />
-            <Button loading={takingNext} onClick={takeNext} data-testid="take-next-call" className="min-h-[44px]">
+            <StartCallingButton count={stats?.queueCounts.callNow} />
+            <Button variant="outline" loading={takingNext} onClick={takeNext} data-testid="take-next-call" className="min-h-[44px]">
               {!takingNext && <PhoneCall size={16} />} Take next call
             </Button>
           </div>
@@ -361,7 +361,7 @@ export default function OrdersPage() {
         navItemLabel="order"
         announcement={stepAnnouncement}
       >
-        {drawerOrderId && <OrderDetailPanel orderId={drawerOrderId} onClose={() => setDrawerOrderId(null)} variant="drawer" />}
+        {drawerOrderId && <OrderDetailPanel orderId={drawerOrderId} onClose={() => setDrawerOrderId(null)} onOpenOrder={setDrawerOrderId} variant="drawer" />}
       </Drawer>
 
       {commands.dialogs}

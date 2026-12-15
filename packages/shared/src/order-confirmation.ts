@@ -179,6 +179,19 @@ export const confirmationDecisionSchema = z.discriminatedUnion("action", [
 ]);
 export type ConfirmationDecisionInput = z.infer<typeof confirmationDecisionSchema>;
 
+/** "Take next call", from calling mode: the orders this operator skipped in this run are never handed back. */
+export const takeNextConfirmationSchema = z.object({ skip: z.array(z.string().min(1).max(64)).max(200).optional() }).default({});
+export type TakeNextConfirmationInput = z.infer<typeof takeNextConfirmationSchema>;
+
+/** Calling mode's "your day": this operator's confirmation calls today (store day). */
+export interface MyCallingDay {
+  calls: number;
+  confirmed: number;
+  cancelled: number;
+  /** Incomplete orders this operator turned into orders today. */
+  leadsOrdered: number;
+}
+
 export interface ConfirmationAttemptRow {
   id: string;
   outcome: ConfirmationOutcome;

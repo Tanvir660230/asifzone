@@ -5,6 +5,8 @@ import {
   CONFIRMATION_ESCALATION_LABELS,
   CONFIRMATION_OUTCOME_LABELS,
   UNREACHED_OUTCOMES,
+  businessDate,
+  businessDayStartUtc,
   confirmationEffect,
   formatDateTime,
   suggestedRetryAt,
@@ -138,11 +140,18 @@ export async function recordConfirmationAttempt(orderId: string, adminId: string
 }
 
 /** "Take next call": claim the next order in Call now for this operator — their assigned orders first, then unassigned
- * ones; never one another operator holds. A claim this operator already holds on a Call-now order is returned again. */
-export async function claimNextConfirmation(adminId: string): Promise<{ orderId: string; orderNumber: string } | null> {
+ * ones; never one another operator holds. A claim this operator already holds on a Call-now order is returned again,
+ * unless it is in `skip`. */
+export async function claimNextConfirmation(adminId: string, opts: { skip?: string[] } = {}): Promise<{ orderId: string; orderNumber: string } | null> {
   const [policy, now] = [await getConfirmationPolicy(), new Date()];
   const queue = callNowWhere(now, policy);
-  const live = { deletedAt: null, ...queue };
+  const skip = [...new Set(opts.skip ?? [])];
+  // Calling mode's Skip: orders this operator passed over are never handed back in this run, and their own claim on
+  // them is let go so a colleague can take them.
+  if (skip.length) {
+    await prisma.order.updateMany({ where: { id: { in: skip }, confirmationClaimedById: adminId }, data: { confirmationClaimedById: null, confirmationClaimedAt: null } });
+  }
+  const live: Prisma.OrderWhereInput = { deletedAt: null, ...queue, ...(skip.length ? { id: { notIn: skip } } : {}) };
 
   const mine = await prisma.order.findFirst({
     where: { ...live, confirmationClaimedById: adminId, confirmationClaimedAt: { gt: new Date(now.getTime() - claimTtlMs) } },
@@ -309,4 +318,17 @@ export async function getConfirmationState(orderId: string): Promise<OrderConfir
     suggestedRetryAt: suggestedRetryAt(order.confirmationUnreached + 1, now, timeZone, policy).toISOString(),
     policy,
   };
+}
+
+/** Calling mode's "your day" line: this operator's confirmation calls today (store day), how many confirmed and how many
+ * cancelled on the call, and incomplete orders they turned into orders. Counts of work only. */
+export async function getMyCallingDay(adminId: string, now: Date = new Date()) {
+  const timeZone = await getTimezone();
+  const since = businessDayStartUtc(businessDate(now, timeZone), timeZone);
+  const [byOutcome, leadsOrdered] = await Promise.all([
+    prisma.orderConfirmationAttempt.groupBy({ by: ["outcome"], where: { adminId, createdAt: { gte: since } }, _count: { _all: true } }),
+    prisma.checkoutLead.count({ where: { closedById: adminId, outcome: "ORDERED_BY_STAFF", closedAt: { gte: since } } }),
+  ]);
+  const n = (o: string) => byOutcome.find((r) => r.outcome === o)?._count._all ?? 0;
+  return { calls: byOutcome.reduce((t, r) => t + r._count._all, 0), confirmed: n("CONFIRMED"), cancelled: n("DECLINED"), leadsOrdered };
 }

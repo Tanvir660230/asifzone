@@ -201,6 +201,8 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "orders.exchanges", label: "Exchanges", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/exchanges", capability: "orders.view", order: 1.67, keywords: ["exchange", "swap", "size change", "replacement", "old item", "kept both", "torn", "damaged"] },
   { id: "orders.history", label: "Order history", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/history", capability: "orders.view", order: 1.7, keywords: ["history", "archive", "completed", "finished", "delivered", "cancelled", "old orders", "past orders"] },
   { id: "orders.new", label: "New order", kind: "create", parent: "orders", domain: "operate", route: "/admin/orders/new", capability: "orders.manage", order: 2, visibility: "hidden" },
+  // Calling mode (docs/CALLING_MODE.md): one customer at a time — opened from Start calling, so hidden from the tabs but found by search.
+  { id: "orders.calling", label: "Calling mode", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/calling", capability: "orders.manage", order: 0.42, visibility: "hidden", keywords: ["call", "calling", "confirm", "next customer", "dialer", "phone"] },
   { id: "orders.print-labels", label: "Print labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/print-labels", capability: "orders.view", order: 3, visibility: "hidden" },
   { id: "orders.detail", label: term("order", 1), kind: "detail", parent: "orders", domain: "operate", route: "/admin/orders/[id]", capability: "orders.view", order: 4, visibility: "hidden" },
 

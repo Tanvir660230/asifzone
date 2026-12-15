@@ -218,6 +218,7 @@ GET /api/orders/:id/payment → orders.read
 GET /api/orders/:id/payment-links → orders.read
 GET /api/orders/:id/refunds → orders.read
 GET /api/orders/:id/returns → orders.read
+GET /api/orders/confirmation/my-day → orders.manage
 GET /api/orders/door-shortfalls → orders.read
 GET /api/orders/exceptions → orders.read
 GET /api/orders/export/csv → orders.export

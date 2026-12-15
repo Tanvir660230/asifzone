@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { callingModeHref } from "@/components/admin/calling/calling-href";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, ClipboardList, PackageCheck, PackageOpen, PhoneCall, ScanLine, Tag, Truck } from "lucide-react";
 import {
@@ -13,15 +12,13 @@ import {
   type OperationsStageId,
   type OrderExceptionId,
 } from "@clothing-brand/shared";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { orderKeys } from "@/components/admin/orders/order-domain";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
-import { getErrorMessage } from "@/lib/api-client";
 import { formatCount, formatStoreTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -54,28 +51,13 @@ const STAGE_ACTION: Record<OperationsStageId, { label: string; href?: string; ic
  * the Exception Center: facts that disagree. Every number is the server's count of exactly the list it opens.
  */
 export default function TodayOperationsPage() {
-  const router = useRouter();
   const stats = useQuery({ queryKey: orderKeys.stats, queryFn: adminOrdersApi.getOrderStats, refetchInterval: 60_000 });
   const board = useQuery({ queryKey: [...orderKeys.stats, "exceptions"], queryFn: ({ signal }) => adminOrdersApi.getOrderExceptions({ signal }), refetchInterval: 60_000 });
-  const [calling, setCalling] = useState(false);
 
   const count = (ref: OperationsItemRef): number => ("queue" in ref ? stats.data?.queueCounts?.[ref.queue] : board.data?.exceptions[ref.exception]?.count) ?? 0;
   const loading = stats.isLoading || board.isLoading;
   const failed = stats.isError || board.isError;
   const open = EXCEPTION_CENTER_IDS.filter((id) => (board.data?.exceptions[id]?.count ?? 0) > 0);
-
-  async function callNext() {
-    setCalling(true);
-    try {
-      const { next } = await adminOrdersApi.takeNextConfirmation();
-      if (next) router.push(`/admin/orders/${next.orderId}`);
-      else toast.info("Nobody is waiting for a call right now");
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Couldn't take the next call"));
-    } finally {
-      setCalling(false);
-    }
-  }
 
   return (
     <ListPage
@@ -144,9 +126,14 @@ export default function TodayOperationsPage() {
                   </div>
                   {!idle && !loading &&
                     (stage.id === "confirm" ? (
-                      <Button size="sm" loading={calling} disabled={main === 0} onClick={callNext} className="w-full sm:w-auto">
+                      // Calling mode: one customer after another, without coming back here between calls.
+                      <Link
+                        href={callingModeHref("orders")}
+                        aria-disabled={main === 0 || undefined}
+                        className={cn(buttonVariants({ size: "sm" }), "w-full sm:w-auto", main === 0 && "pointer-events-none opacity-50")}
+                      >
                         <action.icon size={14} /> {action.label}
-                      </Button>
+                      </Link>
                     ) : (
                       // Open goes where the work is: the stage's main list, or — when that is empty — the first list with something in it.
                       <Link
