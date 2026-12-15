@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { buildLabelOrders } from "./fixtures/label-orders";
+import { buildLabelOrders, allReady } from "./fixtures/label-orders";
 
 // Start packing (docs/superpowers/plans/2026-12-11-print-packing-programme.md, phase 2): labels in packing order with a
 // separator before each group, one group alone, and only the labels not printed yet. Orders and the printed marks come
@@ -57,6 +57,7 @@ test("labels print in packing order with separators, one group alone, and only n
   await login(page);
   await resetLabelSettings(page);
   await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+  await page.route("**/api/warehouse/print-readiness", (route) => route.fulfill({ json: allReady(orders.map((o) => o.id)) }));
   await page.route("**/api/warehouse/printed", (route) => route.fulfill({ json: { printed: Object.fromEntries(orders.map((o) => [o.id, printed[o.id as keyof typeof printed] ?? { counts: {}, lastPrintedAt: null }])) } }));
   await page.evaluate((ids) => sessionStorage.setItem("print-label-order-ids", JSON.stringify(ids)), orders.map((o) => o.id));
   await page.goto("/admin/orders/print-labels");
@@ -94,5 +95,92 @@ test("labels print in packing order with separators, one group alone, and only n
   await expect(page.getByText(/· 1 label total/)).toBeVisible({ timeout: 60_000 });
   expect(await slots(page)).toEqual(["pack-a"]);
 
+  await resetLabelSettings(page);
+});
+
+test("in-stock orders print first: the page opens on them, the rest wait apart with what is missing", async ({ page }) => {
+  await login(page);
+  await resetLabelSettings(page);
+  const missing = { orderItemId: "x", variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", want: 1, have: 0 };
+  await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+  await page.route("**/api/warehouse/print-readiness", (route) =>
+    route.fulfill({
+      json: {
+        orders: {
+          "pack-a": { state: "READY", missing: [] },
+          "pack-b": { state: "SHORT", missing: [missing] },
+          "pack-c": { state: "READY", missing: [] },
+          "pack-d": { state: "UNCONFIRMED", missing: [missing] },
+        },
+        shortages: [{ variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", short: 2, orders: 2 }],
+      },
+    }),
+  );
+  await page.evaluate((ids) => sessionStorage.setItem("print-label-order-ids", JSON.stringify(ids)), orders.map((o) => o.id));
+  await page.goto("/admin/orders/print-labels");
+  await expect(page.getByTestId("print-prefs-source")).not.toHaveText(/Loading/, { timeout: 30_000 });
+  await page.getByLabel("Label template").selectOption("sticker-76x76");
+  await page.getByTestId("packing-order").uncheck();
+
+  // Opens on the two ready orders only.
+  await expect(page.getByTestId("print-group-ready")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => slots(page), { timeout: 60_000 }).toEqual(["pack-a", "pack-c"]);
+  await expect(page.getByTestId("print-not-ready-warning")).toHaveCount(0);
+
+  // What's missing, piece by piece and order by order.
+  await page.getByTestId("print-missing").locator("summary").click();
+  await expect(page.getByTestId("print-missing")).toContainText("Haven Sleeveless — Black · L");
+  await expect(page.getByTestId("print-missing")).toContainText("2 short");
+  await expect(page.getByTestId("print-missing")).toContainText("Needs Black · L ×1");
+
+  // The waiting group on purpose: warned, and one tap leaves it out again.
+  await page.getByTestId("print-group-waiting").click();
+  await expect(page.getByText(/· 1 label total/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("checkbox", { name: /ORD-PACK-B/ })).toBeChecked();
+  await expect(page.getByTestId("print-not-ready-warning")).toContainText("1 selected order isn't ready");
+  await page.getByTestId("print-not-ready-warning").getByRole("button", { name: "Leave it out" }).click();
+  await expect(page.getByText(/Select at least one order/)).toBeVisible();
+});
+
+test("tonight's packing: print what is in stock, find labels printed earlier, see what is missing", async ({ page }) => {
+  await login(page);
+  await resetLabelSettings(page);
+  const row = (o: (typeof orders)[number], extra: Record<string, unknown> = {}) => ({
+    id: o.id, orderNumber: o.orderNumber, customerName: o.customerName, status: "PROCESSING", printedAt: null, booked: true,
+    items: o.items.map((i) => ({ product: i.productNameSnapshot, color: i.colorSnapshot, size: i.sizeSnapshot, quantity: i.quantity })), missing: [], ...extra,
+  });
+  const missing = { orderItemId: "x", variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", want: 1, have: 0 };
+  await page.route("**/api/warehouse/tonight", (route) =>
+    route.fulfill({
+      json: {
+        generatedAt: new Date().toISOString(),
+        since: new Date(Date.now() - 6 * 3_600_000).toISOString(),
+        lastStockIn: { at: new Date(Date.now() - 30 * 3_600_000).toISOString(), pieces: 43 },
+        toPrint: [row(orders[0]!), row(orders[2]!, { booked: false })],
+        printedToPack: [row(orders[3]!, { printedAt: new Date(Date.now() - 24 * 3_600_000).toISOString() })],
+        waiting: [row(orders[1]!, { missing: [missing] })],
+        shortages: [{ variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", short: 1, orders: 1 }],
+        packedTonight: 7,
+        toHandOver: 3,
+        handedOverTonight: 4,
+      },
+    }),
+  );
+  await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+  await page.route("**/api/warehouse/print-readiness", (route) => route.fulfill({ json: allReady(orders.map((o) => o.id)) }));
+  await page.goto("/admin/orders/tonight");
+
+  await expect(page.getByRole("region", { name: "Goods in" })).toContainText("43 pcs");
+  await expect(page.getByRole("region", { name: "Goods in" })).toContainText("Goods came today?");
+  await expect(page.getByRole("region", { name: "Print" })).toContainText("1 not booked with the courier yet");
+  await expect(page.getByRole("region", { name: "Pack" })).toContainText("printed earlier");
+  await expect(page.getByRole("region", { name: "Pack" })).toContainText("ORD-PACK-D");
+  await expect(page.getByRole("region", { name: "Hand over" })).toContainText("4 given to the courier tonight");
+  await expect(page.getByRole("region", { name: "Waiting for stock" })).toContainText("Haven Sleeveless — Black · L");
+
+  // Print hands exactly the in-stock orders to the print page.
+  await page.getByTestId("tonight-print").click();
+  await expect(page).toHaveURL(/\/admin\/orders\/print-labels/);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("print-label-order-ids") ?? "[]"))).toEqual(["pack-a", "pack-c"]);
   await resetLabelSettings(page);
 });

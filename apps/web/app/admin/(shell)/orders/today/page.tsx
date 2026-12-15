@@ -39,7 +39,7 @@ function hrefFor(ref: OperationsItemRef): string {
 const STAGE_ACTION: Record<OperationsStageId, { label: string; href?: string; icon: typeof ArrowRight; hint: string }> = {
   confirm: { label: "Call next", icon: PhoneCall, hint: "Opens the next customer to call, with the call buttons." },
   prepare: { label: "Open", href: "/admin/orders?queue=readyToBook", icon: Truck, hint: "Select all, then Book courier and Pick list." },
-  pack: { label: "Open", href: "/admin/orders?queue=toPack", icon: PackageCheck, hint: "Pack each parcel, then tap Packed — or select them all and Mark packed." },
+  pack: { label: "Tonight's packing", href: "/admin/orders/tonight", icon: PackageCheck, hint: "Print what is in stock, find labels printed earlier, then pack and hand over." },
   dispatch: { label: "Open", href: "/admin/orders?queue=handoverPending", icon: PackageCheck, hint: "Select what the rider took, then “Rider took these” — or scan them." },
   delivery: { label: "Open", href: "/admin/orders?queue=stuckInTransit", icon: ArrowRight, hint: "Call the customer or check the parcel in Steadfast." },
   returns: { label: "Receive", href: "/admin/orders/returns-in", icon: PackageOpen, hint: "Scan the parcel, say what came back, confirm." },

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { buildLabelOrders } from "./fixtures/label-orders";
+import { buildLabelOrders, allReady } from "./fixtures/label-orders";
 
 // Print settings follow the person (docs/superpowers/plans/2026-12-11-print-settings-sync.md): the label page opens
 // with what was last used, offers the last setups, and calibration sets the printer offset. Orders come from
@@ -19,6 +19,7 @@ async function login(page: Page) {
 
 async function openLabels(page: Page) {
   await page.route("**/api/orders/bulk/get", (route) => route.fulfill({ json: { orders } }));
+  await page.route("**/api/warehouse/print-readiness", (route) => route.fulfill({ json: allReady(orders.map((o) => o.id)) }));
   await page.evaluate((ids) => sessionStorage.setItem("print-label-order-ids", JSON.stringify(ids)), orders.map((o) => o.id));
   await page.goto("/admin/orders/print-labels");
   await expect(page.getByTestId("print-prefs-source")).not.toHaveText(/Loading/, { timeout: 30_000 });
