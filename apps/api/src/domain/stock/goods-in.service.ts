@@ -8,10 +8,10 @@
  *   check     asked for vs came (short / extra), the price per piece (the last price paid, else the catalog cost, until
  *             someone types another) — every number stays editable until Done
  *   Done      the good pieces go into stock and, when asked, the supplier's bill is made to pay later:
- *               - before stock costing is live (Tahafi today): a RESTOCK per size, the catalog cost set from the price,
+ *               - before stock costing is live: a RESTOCK per size, the catalog cost set from the price,
  *                 and a posted bill whose lines are the goods (one per product and price) on the inventory account — the
  *                 way YG lots were entered by hand until now
- *               - once costing is live (Asif Zone, Nasihamart): a posted goods receipt without an order (good accepted,
+ *               - once costing is live: a posted goods receipt without an order (good accepted,
  *                 damaged rejected) and, when asked, its bill matched line by line — the same documents as Bought
  *             damaged pieces never go into stock and are never billed: they go back to the supplier
  *

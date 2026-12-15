@@ -11,7 +11,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as goodsInApi from "@/lib/api/goods-in";
 import { countKeys } from "@/lib/api/stock-count";
-import { formatPriceWhole } from "@/lib/format";
+import { formatPriceWhole, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { variantWords, type LineFigures } from "../count/count-product-card";
 
@@ -233,7 +233,7 @@ function PriceBox({ label, value, onChange, onCommit, small }: { label: string; 
   return (
     <span className="relative inline-flex items-center">
       <span className="pointer-events-none absolute left-2.5 text-sm text-fg-subtle" aria-hidden="true">
-        ৳
+        {storeCurrencySymbol()}
       </span>
       <Input
         type="number"
