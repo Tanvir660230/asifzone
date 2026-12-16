@@ -164,7 +164,9 @@ describe("navigation manifest — derivation", () => {
     expect(navNode("finance")?.label).toBe("Money & books");
     const owner = access("OWNER");
     // ERP v2 (2026-12-16): Books is a group of Money opening on Month-end; partners beside it, payroll under More; supplier bills moved to Stock & buying
-    expect(navChildren("finance", owner).map((c) => c.node.label)).toEqual(["Overview", "Spending", "Accounts & cash", "Payments & refunds", "Courier & gateway", "Owner & partners", "Books", "More"]);
+    expect(navChildren("finance", owner).map((c) => c.node.label)).toEqual(["Overview", "Spending", "Accounts & cash", "Payments & refunds", "Courier & gateway", "Owner & partners", "Books", "Costs & payroll"]);
+    // no "More" anywhere in the menu (ERP v2 waves 5–6)
+    expect(NAV_NODES.filter((n) => n.label === "More").map((n) => n.id)).toEqual([]);
     expect(navChildren("books", owner).map((c) => c.node.label)).toEqual(["Month-end", "Financial statements", "Sales", "Ledger", "Journals", "Fixed assets", "Budgets & cash forecast", "Missing costs & exceptions", "Records & allocations"]);
     expect(navChildren("analytics", owner).map((c) => c.node.label)).toEqual(["Overview", "Sales", "Products", "Customers", "Marketing", "Operations", "Profit", "Product costs & price planner", "Purchasing reports", "AI assistant"]);
     expect(navNode("analytics")?.index).toBe("/admin/analytics/overview");
@@ -172,9 +174,14 @@ describe("navigation manifest — derivation", () => {
     expect(deprecatedRedirect("/admin/finance/refills")).toBe("/admin/stock?open=filled");
     for (const route of ["/admin/payments/transactions", "/admin/payments/refunds", "/admin/payments/attempts", "/admin/payments/overview"]) expect(resolveNavNode(route)?.parent, route).toBe("finance.selling");
     for (const route of ["/admin/finance/settlements", "/admin/finance/courier", "/admin/finance/courier-costs"]) expect(resolveNavNode(route)?.parent, route).toBe("finance.courier-gateway");
-    // the formal purchasing path sits under Stock › More; suppliers, their bills and dues under Stock › Suppliers & bills
-    // (owner Q2, ERP v2); ads under Marketing
-    expect(resolveNavNode("/admin/finance/goods-receipts")?.parent).toBe("inventory.more");
+    // every way of buying sits under Stock › Buying, Goods in first; the stock value check and packing rules under Stock ›
+    // Records (ERP v2 wave 5: no "More"); suppliers, their bills and dues under Stock › Suppliers & bills (owner Q2); ads
+    // under Marketing
+    expect(navNode("inventory.more")).toBeUndefined();
+    expect(navChildren("inventory.buying", owner).map((c) => c.href)).toEqual([
+      "/admin/stock/goods-in", "/admin/stock/purchases", "/admin/finance/purchase-orders", "/admin/finance/goods-receipts", "/admin/finance/supplier-returns", "/admin/finance/landed-costs",
+    ]);
+    for (const route of ["/admin/finance/stock-check", "/admin/finance/packaging", "/admin/inventory", "/admin/stock/usage"]) expect(resolveNavNode(route)?.parent, route).toBe("inventory.records");
     for (const route of ["/admin/finance/suppliers", "/admin/finance/supplier-invoices", "/admin/finance/payables", "/admin/finance/payables/s1"]) expect(resolveNavNode(route)?.parent, route).toBe("inventory.suppliers");
     expect(navChildren("inventory.suppliers", owner).map((c) => c.href)).toEqual(["/admin/finance/payables", "/admin/finance/supplier-invoices", "/admin/finance/suppliers"]);
     expect(resolveNavNode("/admin/finance/ads")?.parent).toBe("marketing");
@@ -183,7 +190,7 @@ describe("navigation manifest — derivation", () => {
       "/admin/finance/opening", "/admin/finance/inventory-cutover", "/admin/finance/mappings", "/admin/finance/rates", "/admin/finance/tax-codes", "/admin/finance/checks", "/admin/finance/activity",
     ]);
     // every listed money and books page explains itself in one sentence (the Overview's map shows it)
-    const listed = ["finance", "settings.books", "inventory.more", "inventory.suppliers"].flatMap((g) => navChildren(g, owner)).flatMap((i) => (i.children.length ? i.children : [i]));
+    const listed = ["finance", "settings.books", "inventory.buying", "inventory.records", "inventory.suppliers"].flatMap((g) => navChildren(g, owner)).flatMap((i) => (i.children.length ? i.children : [i]));
     for (const item of listed) expect(item.node.description, item.node.id).toBeTruthy();
   });
 
@@ -248,7 +255,7 @@ describe("navigation manifest — derivation", () => {
     // Inventory groups stock and production (docs/MANUFACTURING.md, STOCK_HUB §7): Stock, Stock levels, Stock check (admin
     // audit phase 3: where every piece went, moved from Finance) and Production, whose own pages are its tabs; a lone module
     // still shows none (Customers).
-    expect(sectionTabsFor("/admin/inventory", access("OWNER")).map((t) => t.href)).toEqual(["/admin/stock", "/admin/stock/purchases", "/admin/stock/goods-in", "/admin/stock/count", "/admin/finance/payables", "/admin/stock/usage", "/admin/manufacturing/home", "/admin/inventory", "/admin/finance/purchase-orders"]);
+    expect(sectionTabsFor("/admin/inventory", access("OWNER")).map((t) => t.href)).toEqual(["/admin/inventory", "/admin/stock/usage", "/admin/finance/stock-check", "/admin/finance/packaging"]);
     expect(sectionTabsFor("/admin/manufacturing/boms", access("OWNER")).map((t) => t.href)).toEqual(["/admin/manufacturing/home", "/admin/manufacturing/production-orders", "/admin/manufacturing/boms", "/admin/manufacturing/materials"]);
     // Customers & inbox: four loose pages, the section bar's to show — no in-page tabs (ModuleTabs draws nothing for them)
     expect(sectionTabsFor("/admin/customers", access("OWNER")).every((t) => t.node.parent === "customers")).toBe(true);
@@ -269,7 +276,7 @@ describe("navigation manifest — derivation", () => {
     expect(sectionBarFor("/admin/orders/abc123", access("OWNER"))).toBeNull();
     expect(sectionBarFor("/admin/products/abc123/edit", access("OWNER"))).toBeNull();
     // Inventory holds Stock and Manufacturing (docs/MANUFACTURING.md), so it has a section bar of its own
-    expect(sectionBarFor("/admin/inventory", access("OWNER"))?.tabs.map((t) => t.href)).toEqual(["/admin/stock", "/admin/stock/purchases", "/admin/stock/goods-in", "/admin/stock/count", "/admin/finance/payables", "/admin/stock/usage", "/admin/manufacturing/home", "/admin/inventory", "/admin/finance/purchase-orders"]);
+    expect(sectionBarFor("/admin/inventory", access("OWNER"))?.tabs.map((t) => t.href)).toEqual(["/admin/stock", "/admin/stock/goods-in", "/admin/stock/count", "/admin/finance/payables", "/admin/manufacturing/home", "/admin/inventory"]);
     // a Production page keeps the module bar on "Production"
     expect(sectionBarFor("/admin/manufacturing/materials", access("OWNER"))?.activeHref).toBe("/admin/manufacturing/home");
     expect(sectionBarFor("/admin/manufacturing/production-orders/po1", access("OWNER"))).toBeNull(); // a detail view
