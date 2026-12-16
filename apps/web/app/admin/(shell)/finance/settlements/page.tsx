@@ -170,7 +170,7 @@ export default function SettlementsPage() {
                   <TableCell align="right" className="tabular-nums font-medium">{formatPrice(s.netAmount)}</TableCell>
                   <TableCell><Badge variant={STATUS_BADGE[s.status]}>{s.status.toLowerCase()}</Badge></TableCell>
                   <TableCell align="right">
-                    <span className="flex justify-end gap-1">
+                    <span className="flex flex-wrap justify-end gap-1">
                       {s.status === "DRAFT" && s.unmatchedLines > 0 && can("finance.transact") && (
                         <Button size="sm" variant="outline" loading={outside.isPending && outside.variables === s.id} onClick={async () => { if (await confirm(`${s.unmatchedLines} parcel(s) in ${s.reference} match no order on the site. Count them as sales outside the website (sent straight through the courier)?`, { title: "Sales outside the website", confirmLabel: "Count them", tone: "default" })) outside.mutate(s.id); }} data-testid="mark-outside-sales">Outside sales</Button>
                       )}

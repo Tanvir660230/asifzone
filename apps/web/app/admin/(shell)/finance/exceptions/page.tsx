@@ -162,7 +162,7 @@ export default function FinanceExceptionsPage() {
                   <TableCell><Badge variant={e.status === "OPEN" ? "warning" : "success"}>{e.status.toLowerCase()}</Badge></TableCell>
                   <TableCell align="right">
                     {e.status !== "RESOLVED" && (
-                      <span className="flex justify-end gap-1">
+                      <span className="flex flex-wrap justify-end gap-1">
                         {e.status === "OPEN" && can("finance.reconcile") && <Button size="sm" variant="ghost" onClick={() => { setNote(""); setActing({ e, mode: "ack" }); }}>Acknowledge</Button>}
                         {ESTIMABLE.has(e.kind) && can("finance.post") && (
                           <Button size="sm" variant="outline" disabled={!estimates} title={estimates ? undefined : "The cost policy books known costs only"} onClick={() => { setNote(""); setUnitCost(String((e.details as { suggestedUnitCost?: number }).suggestedUnitCost ? ((e.details as { suggestedUnitCost: number }).suggestedUnitCost / 100) : "")); setActing({ e, mode: "estimate" }); }}>

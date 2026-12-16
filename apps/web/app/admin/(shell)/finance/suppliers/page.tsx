@@ -104,7 +104,7 @@ export default function SuppliersPage() {
                   </TableCell>
                   <TableCell align="right">
                     {can("suppliers.manage") && (
-                      <span className="flex justify-end gap-1">
+                      <span className="flex flex-wrap justify-end gap-1">
                         <Button size="sm" variant="ghost" onClick={() => setEditing(s)}>Edit</Button>
                         {s.status === "ACTIVE" ? (
                           <Button size="sm" variant="ghost" onClick={() => { setReason(""); setStatusOf({ s, to: "ON_HOLD" }); }}>Hold</Button>
