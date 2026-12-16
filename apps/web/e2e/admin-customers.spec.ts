@@ -13,14 +13,12 @@ test.describe("admin customer management", () => {
   });
 
   test("lists customers and opens a detail panel", async ({ page }) => {
-    // Phones reach every module through the tab bar's More sheet; desktop through the sidebar.
+    // ERP v2: Customers is a page of Customers & inbox (the phone tab bar's "Inbox"), reached from the module's page bar.
     const more = page.getByRole("button", { name: "More navigation" });
-    if (await more.isVisible()) {
-      await more.click();
-      await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Customers" }).click();
-    } else {
-      await page.getByRole("link", { name: "Customers" }).click();
-    }
+    if (await more.isVisible()) await page.getByRole("link", { name: "Inbox", exact: true }).first().click();
+    else await page.getByRole("link", { name: "Customers & inbox" }).click();
+    await expect(page).toHaveURL(/\/admin\/feedback/);
+    await page.getByRole("navigation", { name: "Customers & inbox pages" }).getByRole("link", { name: "Customers", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/customers$/);
     await expect(page.getByRole("heading", { name: "Customers" })).toBeVisible();
 

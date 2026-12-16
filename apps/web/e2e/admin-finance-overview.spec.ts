@@ -38,7 +38,8 @@ test("Money opens on the owner's overview; every other money and books page is i
   await owner.keyboard.press("Escape");
   await owner.getByTestId("finance-map-fold").locator("summary").click();
   const map = owner.getByTestId("finance-map");
-  for (const group of ["Money", "Money › Payments & refunds", "Money › Bills to pay", "Books", "Books › Statements", "Reports › Profit", "Books setup"]) {
+  // ERP v2: Books is a group of Money & books; supplier bills and dues sit under Stock & buying, still listed here
+  for (const group of ["Money & books", "Money & books › Payments & refunds", "Money & books › Books", "Stock & buying › Suppliers & bills", "Reports › Profit", "Books setup"]) {
     await expect(map.getByRole("heading", { name: group, exact: true })).toBeVisible();
   }
   await map.getByRole("link", { name: /Start the books/ }).click();

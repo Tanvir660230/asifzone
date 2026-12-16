@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/admin/page-header";
+import { ModuleTabs } from "@/components/admin/module-tabs";
 import { ClassicLabel } from "@/components/admin/product-labels/classic-label";
 import { SupplierLists } from "@/components/admin/product-labels/supplier-lists";
 import { StickerFill } from "@/components/admin/product-labels/sticker-fill";
@@ -209,6 +210,7 @@ export default function ProductLabelsPage() {
               ) : undefined
             }
           />
+          <ModuleTabs className="-mt-4" />
         </div>
 
         <SegmentedControl<Tab>

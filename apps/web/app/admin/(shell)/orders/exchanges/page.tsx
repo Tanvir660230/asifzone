@@ -49,7 +49,6 @@ export default function ExchangesPage() {
       title="Exchanges"
       description="Size and colour swaps at the customer's door. Open each order to set what happened."
       className="max-w-3xl"
-      tabs={false}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show">
         {(["open", "all"] as const).map((f) => (
