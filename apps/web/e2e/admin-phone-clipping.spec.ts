@@ -59,9 +59,11 @@ function findClipped() {
 }
 
 test.describe("admin on a phone — nothing cut off", () => {
+  // the narrowest phone the admin promises to work on (CLAUDE.md: every UI works at 375px)
+  test.use({ viewport: { width: 375, height: 812 } });
   test.describe.configure({ timeout: PAGES.length * 45_000 });
 
-  test("no button or link runs off the screen on any listed page", async ({ page }, info) => {
+  test("no page is wider than the screen, and no button or link runs off it", async ({ page }, info) => {
     test.skip(info.project.name !== "mobile", "phone width only");
     await login(page);
     const failures: string[] = [];
@@ -71,6 +73,9 @@ test.describe("admin on a phone — nothing cut off", () => {
       await page.locator("h1").first().waitFor({ state: "visible", timeout: 15_000 }).catch(() => undefined);
       const clipped = await page.evaluate(findClipped);
       if (clipped.length) failures.push(`${route}: ${clipped.join(", ")}`);
+      // and the page itself never scrolls sideways
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (extra > 1) failures.push(`${route}: the page is ${extra}px wider than the screen`);
     }
     expect(failures, failures.join("\n")).toEqual([]);
   });
