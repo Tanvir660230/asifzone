@@ -98,7 +98,7 @@ test.describe("parcel scanning", () => {
     }
   });
 
-  test("dispatch: twenty fast wedge scans, a quiet repeat, an unknown code, confirm, re-scan", async ({ page }) => {
+  test("dispatch: twenty fast wedge scans, a quiet re-read, a second packet with the same label, an unknown code, count, confirm, re-scan", async ({ page }) => {
     test.setTimeout(180_000);
     const ids = await placeOrders(page, 20);
     try {
@@ -107,14 +107,29 @@ test.describe("parcel scanning", () => {
       await expect(page.getByTestId("scan-input")).toBeFocused();
 
       for (const code of codes) await wedgeScan(page, code);
-      await wedgeScan(page, codes[0]!);
-      await wedgeScan(page, "NOT-OUR-CODE-0001");
+      // The label just scanned, read again at once (its other code): quiet — one parcel, one row, one beep.
+      await wedgeScan(page, codes[19]!);
       await expect(page.locator('[data-testid="scan-row"][data-result="ACCEPTED"]')).toHaveCount(20, { timeout: 30_000 });
-      // A parcel scanned again (its other code, or the same one twice) is quiet: one parcel, one row, one beep.
       await expect(page.locator('[data-testid="scan-row"][data-result="DUPLICATE"]')).toHaveCount(0);
+      // The first parcel again, after nineteen others: a second packet with a copy of its label — a stop, logged.
+      await wedgeScan(page, codes[0]!);
+      await expect(page.locator('[data-testid="scan-row"][data-result="DUPLICATE"]')).toHaveCount(1);
+      await expect(page.getByTestId("scan-feedback")).toContainText("second packet with the same label");
+      await expect(page.getByTestId("scan-feedback")).toHaveAttribute("data-tone", "error");
+      await wedgeScan(page, "NOT-OUR-CODE-0001");
       await expect(page.locator('[data-testid="scan-row"][data-result="INVALID"]')).toHaveCount(1);
       await expect(page.getByTestId("scan-feedback")).toHaveAttribute("data-tone", "error");
 
+      // Before the handover: count the packets. Count differs → recount by scanning finds the double packet.
+      await page.getByTestId("confirm-batch").click();
+      await expect(page.getByTestId("count-expected")).toHaveText("20");
+      await page.getByTestId("count-differs").click();
+      await wedgeScan(page, codes[3]!);
+      await wedgeScan(page, codes[4]!);
+      await expect(page.getByTestId("recount-panel")).toContainText("2 of 20");
+      await wedgeScan(page, codes[3]!);
+      await expect(page.getByTestId("recount-panel")).toContainText("1 double packet");
+      await expect(page.getByTestId("scan-feedback")).toContainText("Double packet");
       await page.getByTestId("confirm-batch").click();
       await expect(page.getByRole("status").filter({ hasText: "Handed to the courier: 20 parcels" })).toBeVisible();
       for (const id of [ids[0]!, ids[19]!]) {
@@ -147,6 +162,7 @@ test.describe("parcel scanning", () => {
       await expect(page.locator('[data-testid="scan-row"][data-result="ACCEPTED"]')).toHaveCount(1, { timeout: 15_000 });
       await expect(page.getByTestId("confirm-batch")).toBeEnabled();
       await page.getByTestId("confirm-batch").click();
+      await page.getByTestId("count-matches").click();
       await expect(page.getByRole("status").filter({ hasText: "Handed to the courier: 1 parcel" })).toBeVisible();
     } finally {
       await cleanup(page, ids);

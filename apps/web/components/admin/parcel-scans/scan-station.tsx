@@ -14,6 +14,8 @@ import { getOrderStats } from "@/lib/api/admin-orders";
 import * as scansApi from "@/lib/api/parcel-scans";
 import { formatCount, formatStoreTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Modal } from "@/components/ui/modal";
+import { isSameLabelReread, recountScan, type LastRead } from "@/lib/scan-reread";
 import { CameraScanner } from "./camera-scanner";
 import { DispatchParcel, LastParcel, DispatchProgress } from "./scan-station-parts";
 import { ScannerBar } from "./scanner-bar";
@@ -29,7 +31,9 @@ import { useScannerSound, useScannerVoice, type ScannerTone } from "./scanner-so
  * Dispatch answers from the manifest (every parcel the rider may take, with all its codes): the beep, colour and
  * vibration come in milliseconds, before the server has replied; the server's answer still decides, and is announced
  * only when it differs. A Steadfast label carries a QR and a barcode for the same parcel, and the camera reads both: the
- * second code of a parcel already in the batch is dropped without a sound — one parcel, one beep.
+ * second code of a parcel already in the batch is dropped without a sound — one parcel, one beep. The same parcel read
+ * again after a pause or after another parcel is a second packet with a copy of its label: that stops the scan
+ * (scan-reread.ts). Before a handover the packets can be counted, and recounted by scanning, which finds such a packet.
  */
 
 type Pending = {
@@ -128,6 +132,14 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   const [confirming, setConfirming] = useState(false);
   const [finished, setFinished] = useState<ParcelScanBatchView | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  // DISPATCH: the packet count asked before a handover, and the recount by scanning when it doesn't match.
+  const [countOpen, setCountOpen] = useState(false);
+  const [recount, setRecount] = useState<{ seen: ReadonlySet<string>; doubles: string[] } | null>(null);
+  const recountRef = useRef(recount);
+  recountRef.current = recount;
+  // The last parcel read (manifest or server), to tell the same label read twice from a second packet with its copy.
+  const lastReadRef = useRef<LastRead | null>(null);
+  const serverReadRef = useRef<LastRead | null>(null);
   const storageKey = `parcel-scan-queue:${kind}`;
 
   const { data: stats } = useQuery({ queryKey: orderKeys.stats, queryFn: getOrderStats, refetchInterval: 60_000 });
@@ -229,16 +241,17 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
     return created;
   }, [kind]);
 
-  /** One answer: colour and words on screen, its sound and vibration, and (when on) a short spoken phrase. A duplicate
-   * in this batch stays quiet — it is the same parcel read twice, nothing the operator must act on. */
+  /** One answer: colour and words on screen, its sound and vibration, and (when on) a short spoken phrase. At dispatch a
+   * parcel already counted is a stop — a packet the rider must not take twice. (The same label read twice in a row never
+   * reaches here: submit() drops it.) */
   const announce = useCallback(
     (result: ParcelScanResult, text: string, phrase: string) => {
-      setLast({ tone: RESULT_TONE[result], text, stop: result === "INELIGIBLE" });
-      if (result === "DUPLICATE") return;
-      play(RESULT_SOUND[result]);
+      const counted = kind === "DISPATCH" && (result === "DUPLICATE" || result === "ALREADY_PROCESSED");
+      setLast({ tone: counted ? "error" : RESULT_TONE[result], text, stop: result === "INELIGIBLE" || counted });
+      play(counted ? "invalid" : RESULT_SOUND[result]);
       speak(phrase);
     },
-    [play, speak],
+    [kind, play, speak],
   );
   const showParcel = useCallback((orderId: string) => {
     setPeekId(orderId);
@@ -247,6 +260,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
 
   // One sender at a time, in scan order: the server's answers come back in the order the parcels were scanned.
   const sending = useRef(false);
+  const recountStepRef = useRef<(orderId: string, orderNumber: string, reread: boolean) => boolean>(() => false);
   const flush = useCallback(async () => {
     if (sending.current) return;
     sending.current = true;
@@ -259,6 +273,20 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
           const b = await ensureBatch();
           const event = await scansApi.recordScan(b.id, next.code, next.clientScanId);
           setQueue((cur) => cur.filter((p) => p.clientScanId !== next.clientScanId));
+          // Without the manifest the server names the parcel: the same label's other code, read a moment later, is
+          // dropped here as it would have been on the device.
+          const readAt = Date.parse(next.at);
+          const sameLabel = event.result === "DUPLICATE" && !next.announced && Boolean(event.orderId) && isSameLabelReread(serverReadRef.current, event.orderId!, readAt);
+          if (event.orderId) serverReadRef.current = { orderId: event.orderId, at: readAt };
+          if (sameLabel) {
+            setQueue((cur) => cur.filter((p) => p.clientScanId !== next.clientScanId));
+            continue;
+          }
+          // A recount scan the manifest couldn't name (not loaded yet): the server named a parcel of this batch.
+          if (recountRef.current && event.result === "DUPLICATE" && !next.announced && event.orderId) {
+            recountStepRef.current(event.orderId, event.orderNumber ?? event.code, false);
+            continue;
+          }
           setBatch((cur) => (cur ? { ...cur, events: [event, ...cur.events.filter((e) => e.clientScanId !== event.clientScanId)], accepted: cur.accepted + (event.result === "ACCEPTED" ? 1 : 0) } : cur));
           // Already announced from the manifest and the server agrees: nothing more to say.
           if (next.announced !== event.result) {
@@ -315,8 +343,22 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
     const scanned: Pending = { clientScanId: newScanId(), code: value, at: new Date().toISOString(), state: "waiting" };
     const parcel = scanIndex ? lookupScanCode(scanIndex, value) : null;
     if (parcel) {
-      // The other code of a parcel already scanned (QR + barcode on one label): one parcel, one beep.
-      if (acceptedRef.current.has(parcel.orderId) || queueRef.current.some((p) => p.orderId === parcel.orderId)) return;
+      const now = Date.now();
+      const reread = isSameLabelReread(lastReadRef.current, parcel.orderId, now);
+      lastReadRef.current = { orderId: parcel.orderId, at: now };
+      if (recountRef.current && recountStep(parcel.orderId, parcel.orderNumber, reread)) return;
+      const counted = acceptedRef.current.has(parcel.orderId) || queueRef.current.some((p) => p.orderId === parcel.orderId);
+      // The other code of the label just read (QR + barcode), or the label held in view: one parcel, one beep.
+      if (reread) return;
+      if (counted) {
+        // The same parcel again, later: a second packet carrying a copy of this label. It is logged on the batch.
+        announce("DUPLICATE", `${parcel.orderNumber} is already in this batch. Is this a second packet with the same label? Keep one, open the other.`, "Second label. Check for a double packet");
+        scanned.orderId = parcel.orderId;
+        scanned.announced = "DUPLICATE";
+        setQueue((cur) => [...cur, scanned]);
+        queueMicrotask(() => void flush());
+        return;
+      }
       const elsewhere = parcel.openBatch && parcel.openBatch.id !== batchRef.current?.id;
       const verdict = elsewhere
         ? { result: "ALREADY_PROCESSED" as const, message: `${parcel.orderNumber} is already in ${parcel.openBatch!.by ? `${parcel.openBatch!.by}'s` : "another"} open batch` }
@@ -328,6 +370,52 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
     }
     setQueue((cur) => [...cur, scanned]);
     queueMicrotask(() => void flush());
+  }
+
+  /** Recount (DISPATCH): a parcel of the batch is ticked once; seen again it is the double packet. True when handled. */
+  function recountStep(orderId: string, orderNumber: string, reread: boolean) {
+    const rc = recountRef.current;
+    if (!rc) return false;
+    const answer = reread ? "reread" : recountScan(acceptedRef.current, rc.seen, null, orderId, Date.now());
+    if (answer === "not-in-batch") return false;
+    if (answer === "reread") return true;
+    if (answer === "double") {
+      const next = { seen: rc.seen, doubles: rc.doubles.includes(orderNumber) ? rc.doubles : [...rc.doubles, orderNumber] };
+      recountRef.current = next;
+      setRecount(next);
+      play("invalid");
+      speak("Double packet");
+      setLast({ tone: "error", text: `Double packet: ${orderNumber} was already counted. This packet has a copy of its label — take it out and open it.`, stop: true });
+      return true;
+    }
+    const seen = new Set(rc.seen).add(orderId);
+    const next = { seen, doubles: rc.doubles };
+    recountRef.current = next;
+    setRecount(next);
+    const total = acceptedRef.current.size;
+    play(seen.size >= total ? "success" : "scan");
+    speak(seen.size >= total ? "All counted" : `${seen.size}`);
+    setLast({ tone: "ok", text: `Counted ${seen.size} of ${total} — ${orderNumber}` });
+    return true;
+  }
+
+  recountStepRef.current = recountStep;
+
+  function startRecount() {
+    setCountOpen(false);
+    const next = { seen: new Set<string>(), doubles: [] };
+    recountRef.current = next;
+    setRecount(next);
+    lastReadRef.current = null;
+    setLast({ tone: "warn", text: "Recount: scan every packet on the table once more. A packet with a copy of a label stops the scan." });
+    inputRef.current?.focus();
+  }
+
+  function endRecount() {
+    recountRef.current = null;
+    setRecount(null);
+    setLast(null);
+    inputRef.current?.focus();
   }
 
   /** DISPATCH content check: a scan of one of the open parcel's own SKUs ticks it (nothing is written). True if it was. */
@@ -363,6 +451,11 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       void queryClient.invalidateQueries({ queryKey: MANIFEST_KEY });
       setPeekId(null);
       setPeekOpen(false);
+      setCountOpen(false);
+      recountRef.current = null;
+      setRecount(null);
+      lastReadRef.current = null;
+      serverReadRef.current = null;
       play("success");
       speak(`Confirmed ${done.accepted} ${done.accepted === 1 ? "parcel" : "parcels"}`);
       toast.success(`${done.accepted} parcel${done.accepted === 1 ? "" : "s"} confirmed`);
@@ -637,11 +730,55 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       </section>
 
       <div className="sticky bottom-0 -mx-4 border-t border-line bg-canvas/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <Button className="min-h-[48px] w-full sm:w-auto" disabled={!canConfirm} loading={confirming} onClick={() => void confirm()} data-testid="confirm-batch">
+        {recount && (
+          <div className={cn("mb-3 rounded-xl px-3.5 py-3 text-sm", recount.doubles.length ? "bg-danger-soft text-danger-fg" : "bg-surface-muted text-fg")} data-testid="recount-panel" role="status">
+            <p className="font-semibold tabular-nums">
+              Recount: {recount.seen.size} of {accepted} packets scanned
+              {recount.doubles.length ? ` · ${recount.doubles.length} double packet${recount.doubles.length === 1 ? "" : "s"}` : ""}
+            </p>
+            {recount.doubles.length > 0 ? (
+              <p className="mt-1">Take out and open: {recount.doubles.join(", ")}. Put the item back on the shelf or with its right order.</p>
+            ) : (
+              <p className="mt-1 text-fg-muted">Scan every packet on the table once more. A second packet with the same label stops the scan.</p>
+            )}
+            <button type="button" className="mt-2 text-xs font-medium underline underline-offset-2" onClick={endRecount}>
+              End recount
+            </button>
+          </div>
+        )}
+        <Button
+          className="min-h-[48px] w-full sm:w-auto"
+          disabled={!canConfirm}
+          loading={confirming}
+          onClick={() => (kind === "DISPATCH" && !recount ? setCountOpen(true) : void confirm())}
+          data-testid="confirm-batch"
+        >
           {copy.confirm(accepted)}
         </Button>
         {unanswered > 0 && <p className="mt-1.5 text-xs text-fg-muted">Confirm unlocks once every scan has been checked by the server.</p>}
       </div>
+
+      <Modal
+        open={countOpen}
+        onClose={() => setCountOpen(false)}
+        title="Count the packets"
+        widthClassName="max-w-sm"
+        footer={
+          <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
+            <Button className="min-h-[48px] sm:flex-1" loading={confirming} onClick={() => void confirm()} data-testid="count-matches">
+              {accepted} packet{accepted === 1 ? "" : "s"} — hand over
+            </Button>
+            <Button variant="outline" className="min-h-[48px] sm:flex-1" onClick={startRecount} data-testid="count-differs">
+              Count is different
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-center text-5xl font-semibold tabular-nums text-fg" data-testid="count-expected">{accepted}</p>
+        <p className="mt-2 text-center text-sm text-fg-muted">
+          Count the packets the rider is taking. More packets than this means a label went on two packets — recount by scanning to find it.
+        </p>
+      </Modal>
 
       {cameraOpen && (
         <CameraScanner
