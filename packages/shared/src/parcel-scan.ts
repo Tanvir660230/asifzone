@@ -172,6 +172,8 @@ export interface PackCheckResponse {
   orderNumber?: string;
   customerName?: string;
   items?: PackItemLine[];
+  /** The order is packed or already sent: this label was used before — a second copy of it must not go on a packet. */
+  alreadyPacked?: boolean;
 }
 
 /** "Send this instead" at the packing table: one piece of the order swapped for the one in hand, at the same total. */

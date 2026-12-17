@@ -12,6 +12,7 @@ import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-sc
 import { useScannerSound, type ScannerTone } from "@/components/admin/parcel-scans/scanner-sound";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getErrorMessage } from "@/lib/api-client";
+import { isSameLabelReread, type LastRead } from "@/lib/scan-reread";
 import { orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries } from "./order-domain";
@@ -52,6 +53,9 @@ const TONE: Record<ParcelScanResult, { sound: ScannerTone; icon: typeof CheckCir
  * Check items (print & packing phase 4): the label scan opens the parcel and lists what goes in; each piece's sticker is
  * scanned next, and the order is packed only when they are exactly its items. A wrong piece is flagged at once, with
  * "Send this instead" when the price is the same (an order change, logged) — otherwise put it back.
+ *
+ * A label scanned again moments later is the same label (quiet); an order already packed scanned later is a second copy
+ * of its label, maybe on a second packet: that stops the scan (scan-reread.ts).
  */
 export function PackScanBar() {
   const queryClient = useQueryClient();
@@ -67,6 +71,20 @@ export function PackScanBar() {
   const [checkItems, setCheckItems] = useState(false);
   const [parcel, setParcel] = useState<OpenParcel | null>(null);
   const [swapError, setSwapError] = useState<string | null>(null);
+  const lastReadRef = useRef<LastRead | null>(null);
+
+  /** Notes this read of an order; true when it is the same label read again a moment ago. */
+  function sameLabel(orderId: string | undefined, at: number) {
+    if (!orderId) return false;
+    const reread = isSameLabelReread(lastReadRef.current, orderId, at);
+    lastReadRef.current = { orderId, at };
+    return reread;
+  }
+
+  function secondLabel(message: string) {
+    play("invalid");
+    setFeedback({ tone: "error", text: `${message}. A second copy of the label? Don't stick it on another packet — tear it up.`, stop: true });
+  }
 
   useEffect(() => {
     try {
@@ -90,7 +108,15 @@ export function PackScanBar() {
   const addLine = (line: Omit<Line, "id">) => setLines((prev) => [{ ...line, id: ++seq.current }, ...prev].slice(0, 5));
 
   async function openParcel(value: string) {
+    const at = Date.now();
     const res = await adminOrdersApi.checkPack(value);
+    const reread = sameLabel(res.orderId, at);
+    if (!res.ok && reread) return;
+    if (!res.ok && res.alreadyPacked) {
+      secondLabel(res.message);
+      addLine({ result: "ALREADY_PROCESSED", message: res.message, orderId: res.orderId, orderNumber: res.orderNumber });
+      return;
+    }
     if (!res.ok || !res.items || !res.orderId) {
       play("invalid");
       setFeedback({ tone: "error", text: res.message });
@@ -184,7 +210,19 @@ export function PackScanBar() {
     }
     if (scanned !== undefined) setFeedback({ tone: "busy", text: `Packing ${value}…` });
     try {
+      const at = Date.now();
       const res = await adminOrdersApi.packByScan(value);
+      const reread = sameLabel(res.orderId, at);
+      if (res.result === "ALREADY_PROCESSED") {
+        // The label's other code a moment after it was packed: nothing to say. Later: a second copy of the label.
+        if (reread) {
+          setFeedback(null);
+          return;
+        }
+        secondLabel(res.message);
+        setLines((prev) => [{ ...res, id: ++seq.current }, ...prev].slice(0, 5));
+        return;
+      }
       play(TONE[res.result].sound);
       setFeedback({ tone: CAMERA_TONE[res.result], text: res.message });
       setLines((prev) => [{ ...res, id: ++seq.current }, ...prev].slice(0, 5));
