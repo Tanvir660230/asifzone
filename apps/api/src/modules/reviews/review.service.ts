@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { normalizeBdPhone, PHONE_REGEX, toAsciiDigits } from "@clothing-brand/shared";
 import type { AdminReviewListQuery, CreateReviewInput, FeaturedReview, FeaturedReviewsQuery, ReviewListQuery } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
@@ -81,13 +82,14 @@ async function hasDeliveredPurchase(customerId: string, productId: string) {
 // whole queue. Anything a person should look at first still waits: photos (they publish with it), a link or a phone
 // number in the text (spam, or a rival's number), and every review under 5★.
 const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|xyz|bd|io|me|link|shop|store|site|top|info)\b)/i;
-const PHONE = /(\+?88)?01[3-9]\d{8}/;
-const BANGLA_DIGIT = /[০-৯]/g;
+/** A run of digits long enough to be a phone number, spaces/dashes/brackets allowed inside ("017 1234-5678", "+880…"). */
+const DIGIT_RUN = /\+?\d[\d\s\-().]{8,}\d/g;
 
 export function initialReviewStatus(r: { rating: number; isVerifiedPurchase: boolean; images: string[]; title?: string | null; body: string }) {
   if (r.rating !== 5 || !r.isVerifiedPurchase || r.images.length > 0) return "PENDING" as const;
-  const text = `${r.title ?? ""} ${r.body}`.replace(BANGLA_DIGIT, (d) => String(d.charCodeAt(0) - 0x09e6));
-  if (LINK.test(text) || PHONE.test(text.replace(/[\s.\-()]/g, ""))) return "PENDING" as const;
+  const text = toAsciiDigits(`${r.title ?? ""} ${r.body}`);
+  const hasPhone = (text.match(DIGIT_RUN) ?? []).some((run) => PHONE_REGEX.test(normalizeBdPhone(run)));
+  if (LINK.test(text) || hasPhone) return "PENDING" as const;
   return "APPROVED" as const;
 }
 

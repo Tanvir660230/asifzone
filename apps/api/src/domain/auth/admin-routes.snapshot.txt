@@ -690,6 +690,7 @@ POST /api/products/groupings/preview → catalog.manage
 POST /api/products/import/commit → products.import
 POST /api/products/import/validate → products.import
 POST /api/redirects/ → storefront.configure
+POST /api/reviews/admin/bulk → content.manage
 POST /api/settings/integrations/meta/import-history → settings.manage
 POST /api/settings/integrations/webpush/generate-keys → settings.manage
 POST /api/settings/integrations/whatsapp/connect → settings.manage
