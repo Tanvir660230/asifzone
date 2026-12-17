@@ -156,7 +156,7 @@ export default function AdSpendPage() {
           <Button size="sm" onClick={() => setEditing("new")} disabled={!adAccounts.length} data-testid="new-campaign"><Plus className="h-4 w-4" /> Campaign</Button>
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {accounts.data && adAccounts.length === 0 && (
         <Alert variant="info" title="Add your ad account first">

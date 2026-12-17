@@ -119,7 +119,7 @@ export function CategoryTree({ categories, stock, onToggleActive, onEdit, onDele
 
   if (categories.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center text-fg-subtle">
+      <div className="rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center text-fg-subtle max-sm:px-4">
         No categories yet — add your first one.
       </div>
     );

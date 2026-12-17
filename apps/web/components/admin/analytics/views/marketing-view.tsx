@@ -34,7 +34,7 @@ export default function MarketingIntelligencePage() {
   const { data: loyalty } = useQuery({ queryKey: ["bi-marketing-loyalty"], queryFn: analyticsApi.getLoyaltyPointsOverview });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="ui-heading">Marketing insights</h2>
@@ -57,7 +57,7 @@ export default function MarketingIntelligencePage() {
       </div>
 
       {/* Attribution */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Traffic sources</CardTitle>
@@ -83,7 +83,7 @@ export default function MarketingIntelligencePage() {
       </section>
 
       {/* Promotions */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Coupon effectiveness</CardTitle>
@@ -186,7 +186,7 @@ export default function MarketingIntelligencePage() {
       </section>
 
       {/* Sends & loyalty */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Email / SMS / push delivery</CardTitle>

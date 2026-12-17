@@ -46,7 +46,7 @@ export default function ProductCostsPage() {
       title="Product costs"
       description="What one sale of each size costs — making, packing, delivery, fees, returns, ads — and the profit left. A plan to price by; the books keep what things really cost."
       action={can("costing.adjust") && <Button size="sm" variant="outline" onClick={() => setDefaultsOpen(true)} data-testid="cost-defaults-open">Shop & category defaults</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
       tabs={false}
     >
       {q.data && (

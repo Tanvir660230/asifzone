@@ -67,7 +67,7 @@ export default function FixedAssetsPage() {
       title="Fixed assets"
       description="Equipment, computers, furniture and vehicles — what they cost, how they depreciate and what they are worth in the books."
       action={can("finance.transact") && <Button size="sm" onClick={() => setAdding(true)} data-testid="new-asset"><Plus className="h-4 w-4" /> Register asset</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {q.isLoading && <Skeleton className="h-48 w-full" />}
       {q.isError && <Alert variant="danger" title="The register couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}

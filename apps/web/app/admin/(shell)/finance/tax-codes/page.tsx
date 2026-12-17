@@ -66,7 +66,7 @@ export default function TaxCodesPage() {
       title="Purchase tax codes"
       description="Rates used on purchases. The recoverable share goes to input VAT; the rest becomes part of the cost. A rate never changes — add a new code and deactivate the old one."
       action={can("finance.configure") && <Button size="sm" onClick={() => { setF({ code: "", name: "", rate: "", recoverablePct: "100", description: "" }); setCreating(true); }} data-testid="new-tax-code"><Plus className="h-4 w-4" /> New tax code</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {status.data && !status.data.readiness.ready && (
         <Alert variant="warning" title="Purchasing accounts not set up">

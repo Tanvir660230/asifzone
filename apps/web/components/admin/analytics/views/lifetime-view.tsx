@@ -22,7 +22,7 @@ export default function LifetimeDataPage() {
   const { data: cohorts } = useQuery({ queryKey: ["bi-lifetime-cohorts"], queryFn: analyticsApi.getCohortRetention });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
         <h2 className="ui-heading">Lifetime data</h2>
         <p className="mt-1 text-sm text-fg-muted">The store&apos;s all-time numbers, year over year, and how well it holds onto customers.</p>

@@ -326,7 +326,7 @@ export function ShipmentCostDrawer({
         }}
         noValidate
       >
-        <div className="flex-1 space-y-6 px-5 py-5">
+        <div className="flex-1 space-y-6 px-5 py-5 max-sm:space-y-4">
           {/* At a glance — recalculated as you type, with the same rules the server saves with. */}
           <section aria-label="Position" className="ui-inset space-y-3 bg-surface-muted p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

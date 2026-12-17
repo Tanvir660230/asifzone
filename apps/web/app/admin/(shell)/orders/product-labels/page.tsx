@@ -194,7 +194,7 @@ export default function ProductLabelsPage() {
     <div>
       {/* The sticker printer's page is one label; the screen layout is hidden while printing. */}
       <style>{`@media print { @page { size: ${dims.page}; margin: 0; } }`}</style>
-      <div className="space-y-6 print:hidden">
+      <div className="space-y-6 print:hidden max-sm:space-y-4">
         <div>
           <Link href="/admin/orders/today" data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
             <ArrowLeft size={14} /> Today
@@ -242,7 +242,7 @@ export default function ProductLabelsPage() {
             }}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] max-sm:gap-4">
             <div className="space-y-4">
               <StickerFill
                 onFill={(lines, what) => {

@@ -53,7 +53,7 @@ export default function PaymentsOverviewPage() {
   const searchResults = debouncedPhone.trim().length >= 4 ? (searchData?.results ?? []) : [];
 
   return (
-    <ListPage title="Gateway monitor" description="Today's SSLCommerz and EPS checkouts, the EPS reconciliation queue and refund-risk signals — updated roughly every minute." className="space-y-8">
+    <ListPage title="Gateway monitor" description="Today's SSLCommerz and EPS checkouts, the EPS reconciliation queue and refund-risk signals — updated roughly every minute." className="space-y-8 max-sm:space-y-4">
       {/* Customer lookup */}
       <section>
         <h2 className="ui-group-label mb-3">

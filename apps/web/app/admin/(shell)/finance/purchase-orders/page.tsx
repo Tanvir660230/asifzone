@@ -59,7 +59,7 @@ export default function PurchaseOrdersPage() {
       title="Purchase orders"
       description="Orders to suppliers: what, how many and at what price. Goods arrive against an order on a goods receipt, which brings the stock and its cost in."
       action={can("purchasing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-po"><Plus className="h-4 w-4" /> New order</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search number, supplier or SKU" wrapperClassName="w-full sm:w-72" />

@@ -64,7 +64,7 @@ export default function BomsPage() {
       title="Recipes"
       description="What one finished unit takes — oil, bottle, box, sticker, fabric — with expected wastage. An approved version is what filling and production use; approving a new one retires the old."
       action={can("manufacturing.manage") && <Button size="sm" onClick={() => setEditing("new")} data-testid="new-bom"><Plus className="h-4 w-4" /> New recipe</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {list.isLoading && <Skeleton className="h-40 w-full" />}
       {list.isError && <Alert variant="danger" title="Recipes couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}

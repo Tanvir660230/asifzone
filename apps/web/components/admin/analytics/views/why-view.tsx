@@ -104,11 +104,11 @@ function Body({ d }: { d: WhyChanged }) {
   const aov = (p: WhyChanged["numbers"]["before"]) => (p.realisedOrders ? taka(p.netSales / p.realisedOrders) : "—");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <p className="text-sm text-fg-muted">
         {span(d.range)} compared with {span(d.previous)}, the same number of days just before it.
       </p>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Website orders</CardTitle>
@@ -152,7 +152,7 @@ function Body({ d }: { d: WhyChanged }) {
           </CardContent>
         </Card>
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Movers title="Products" data={d.movers.products} />
         <Movers title="Districts" data={d.movers.districts} />
         <Movers title="Channels" data={d.movers.channels} />
@@ -175,7 +175,7 @@ export default function WhyView() {
   if (isError) return <ErrorState description="The comparison didn't load." onRetry={() => void refetch()} />;
   if (isLoading || !data) {
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4" aria-busy="true" aria-label="Loading">
         <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
         <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>

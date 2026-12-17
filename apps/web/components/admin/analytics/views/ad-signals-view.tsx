@@ -109,7 +109,7 @@ export default function AdSignalsView() {
   const c = data.coverage;
   const noneConnected = data.platforms.every((p) => !p.connected);
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       {noneConnected && (
         <div className="flex items-start gap-3 rounded-xl border border-info-100 bg-info-soft/60 p-3.5 text-sm text-info-fg">
           <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -129,14 +129,14 @@ export default function AdSignalsView() {
         ))}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Match coverage</CardTitle>
           </CardHeader>
           <CardContent>
             {c.websiteOrders === 0 ? (
-              <p className="py-6 text-center text-sm text-fg-muted">No website orders with ad details in this period.</p>
+              <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No website orders with ad details in this period.</p>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-fg-muted">Of {n(c.websiteOrders)} website orders placed in this period, how many an ad platform can tie to its ad.</p>
@@ -161,7 +161,7 @@ export default function AdSignalsView() {
           </CardHeader>
           <CardContent>
             {data.recentIssues.length === 0 ? (
-              <p className="py-6 text-center text-sm text-fg-muted">Nothing skipped or failed in this period.</p>
+              <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">Nothing skipped or failed in this period.</p>
             ) : (
               <TableContainer>
                 <Table>

@@ -98,7 +98,7 @@ export default function InventoryCutoverPage() {
           </Button>
         ) : undefined
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {overview.isLoading && <Skeleton className="h-40 w-full" />}
       {overview.isError && <Alert variant="danger" title="The cutover couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}

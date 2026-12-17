@@ -51,7 +51,7 @@ export function GoodsInHome() {
           <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-8 max-sm:space-y-4">
           <section aria-labelledby="goods-in-open">
             <h2 id="goods-in-open" className="ui-subheading mb-2.5">
               Being counted
@@ -203,11 +203,11 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find products" aria-label="Find products" />
           <div className="ui-inset max-h-[32vh] overflow-y-auto">
             {overview.isError ? (
-              <p className="px-3 py-6 text-center text-sm text-fg-muted">Couldn&apos;t load the products — you can still start and scan.</p>
+              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">Couldn&apos;t load the products — you can still start and scan.</p>
             ) : overview.isLoading ? (
               <Skeleton className="m-3 h-20 rounded-lg" />
             ) : products.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-fg-muted">No products match.</p>
+              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">No products match.</p>
             ) : (
               <ul className="divide-y divide-line-subtle">
                 {products.map((p) => (

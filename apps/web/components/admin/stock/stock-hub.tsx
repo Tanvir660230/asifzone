@@ -237,7 +237,7 @@ export function StockHub() {
   ].filter(Boolean).join(" · ") : " ";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
         <ModuleTabs />
         <PageHeader
@@ -298,7 +298,7 @@ export function StockHub() {
       ))}
 
       {overview.isLoading || (!ready && !data) ? (
-        <div className="space-y-8" aria-busy="true" aria-label="Loading stock">
+        <div className="space-y-8 max-sm:space-y-4" aria-busy="true" aria-label="Loading stock">
           {[0, 1, 2].map((k) => (
             <div key={k} className="space-y-3">
               <Skeleton className="h-6 w-40" />
@@ -429,7 +429,7 @@ export function StockHub() {
             <SegmentedControl aria-label="View" size="md" value={phoneView} onChange={setPhoneView} options={[{ value: "stock", label: "Stock", testId: "stock-view-stock" }, { value: "activity", label: "Activity", testId: "stock-view-activity" }]} />
           )}
           <div className="ui-stock-workspace">
-            <div className={cn("min-w-0 space-y-8", !wide && phoneView !== "stock" && "hidden")}>
+            <div className={cn("min-w-0 space-y-8 max-sm:space-y-4", !wide && phoneView !== "stock" && "hidden")}>
               {!search.trim() && (
                 <TodayList
                   data={today.data}

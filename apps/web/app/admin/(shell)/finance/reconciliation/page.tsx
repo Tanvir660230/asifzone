@@ -53,7 +53,7 @@ export default function ReconciliationPage() {
   const valid = form.financialAccountId && form.periodStart && form.periodEnd && form.openingStatementBalance !== "" && form.closingStatementBalance !== "";
 
   return (
-    <ListPage title="Bank reconciliation" description="Compare a statement period with the books. Differences are matched, left outstanding with a reason, or resolved by an explicit adjustment — the books are never overwritten." className="space-y-6">
+    <ListPage title="Bank reconciliation" description="Compare a statement period with the books. Differences are matched, left outstanding with a reason, or resolved by an explicit adjustment — the books are never overwritten." className="space-y-6 max-sm:space-y-4">
       {can("finance.reconcile") && (
         <Card className="p-4">
           <h2 className="ui-group-label mb-3">Start a reconciliation</h2>

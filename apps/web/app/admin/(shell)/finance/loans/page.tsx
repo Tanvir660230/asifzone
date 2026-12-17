@@ -75,7 +75,7 @@ export default function LoansPage() {
       title="Loans"
       description="Money borrowed: what is still owed, the interest it costs each month and the repayments made."
       action={can("finance.transact") && <Button size="sm" onClick={() => setDrawing(true)} data-testid="new-loan"><Plus className="h-4 w-4" /> Record a loan</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {q.isLoading && <Skeleton className="h-48 w-full" />}
       {q.isError && <Alert variant="danger" title="Loans couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}

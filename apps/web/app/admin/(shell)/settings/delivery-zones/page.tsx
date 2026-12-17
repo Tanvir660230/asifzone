@@ -114,7 +114,7 @@ function ZoneEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
 
   const currency = storeCurrencyCode();
   return (
-    <form onSubmit={submit} className="space-y-5 px-6 py-5">
+    <form onSubmit={submit} className="space-y-5 px-6 py-5 max-sm:px-4">
       <Field label="Name" htmlFor="zone-name">
         <Input id="zone-name" value={d.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} placeholder="e.g. Chattogram city" required />
       </Field>

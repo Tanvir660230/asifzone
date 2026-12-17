@@ -429,7 +429,7 @@ export default function NewOrderPage() {
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px] lg:gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px] lg:gap-8 max-sm:gap-4">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 lg:order-1">
           {/* Customer */}
           <div className="ui-card p-5">
@@ -656,7 +656,7 @@ export default function NewOrderPage() {
             </div>
 
             {items.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line py-6 text-center text-sm text-fg-subtle">
+              <p className="rounded-lg border border-dashed border-line py-6 text-center text-sm text-fg-subtle max-sm:py-5">
                 No items added yet — search a product above.
               </p>
             ) : (

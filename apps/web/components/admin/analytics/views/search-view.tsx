@@ -58,7 +58,7 @@ export default function SearchAnalyticsPage() {
     : [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="ui-heading">Search analytics</h2>
@@ -102,7 +102,7 @@ export default function SearchAnalyticsPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Popular queries</CardTitle>
@@ -205,7 +205,7 @@ export default function SearchAnalyticsPage() {
       </section>
 
       {/* Search audience */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Searches by device</CardTitle>

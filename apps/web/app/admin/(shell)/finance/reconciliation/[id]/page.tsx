@@ -51,7 +51,7 @@ export default function ReconciliationRunPage() {
   const inProgress = r.status === "IN_PROGRESS";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <PageHeader
         title={`${account?.name ?? "Account"} · ${r.periodStart} → ${r.periodEnd}`}
         action={<Badge variant={r.status === "COMPLETED" ? "success" : r.status === "ABANDONED" ? "neutral" : "warning"}>{r.status.replace("_", " ").toLowerCase()}</Badge>}

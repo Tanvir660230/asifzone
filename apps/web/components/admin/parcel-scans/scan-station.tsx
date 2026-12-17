@@ -419,7 +419,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   if (loadState === "loading") return <div className="mt-4 h-48 rounded-xl ui-skeleton" aria-hidden="true" />;
   if (loadState === "error")
     return (
-      <div className="ui-card mt-4 p-6 text-sm">
+      <div className="ui-card mt-4 p-6 text-sm max-sm:px-4 max-sm:py-5">
         <p className="text-fg">Couldn&apos;t open the scanning station.</p>
         <Button className="mt-3" variant="outline" size="sm" onClick={() => void loadBatch()}>
           Try again

@@ -40,14 +40,14 @@ export default function SalesIntelligencePage() {
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
         <h2 className="ui-heading">Sales insights</h2>
         <p className="mt-1 text-sm text-fg-muted">Order mix, discounts, returns, and how well the courier is actually performing.</p>
       </div>
 
       {/* Order mix */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Orders by status (lifetime)</CardTitle>
@@ -90,7 +90,7 @@ export default function SalesIntelligencePage() {
       </section>
 
       {/* Returns & exchanges */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Return / exchange requests</CardTitle>
@@ -135,7 +135,7 @@ export default function SalesIntelligencePage() {
       </section>
 
       {/* Courier */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Courier delivery outcomes</CardTitle>

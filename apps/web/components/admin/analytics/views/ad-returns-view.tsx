@@ -79,7 +79,7 @@ export default function AdReturnsView() {
   const t = data.totals;
   const withSpend = t.spend > 0;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       {!withSpend && (
         <div className="flex items-start gap-3 rounded-xl border border-info-100 bg-info-soft/60 p-3.5 text-sm text-info-fg">
           <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />

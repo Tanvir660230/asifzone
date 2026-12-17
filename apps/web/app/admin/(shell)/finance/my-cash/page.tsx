@@ -58,7 +58,7 @@ export default function MyCashPage() {
           <Button size="sm" variant="outline" onClick={() => setDialog("expense")} data-testid="cash-expense"><Receipt className="h-4 w-4" /> Pay a cost</Button>
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {me.isLoading && <Skeleton className="h-40 w-full" />}
       {me.isError && <Alert variant="danger" title="Your cash couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => me.refetch()}>Retry</Button>}>{getErrorMessage(me.error, "")}</Alert>}

@@ -119,7 +119,7 @@ export default function StockPurchasesPage() {
           <Plus className="h-4 w-4" aria-hidden /> New purchase
         </Link>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {/* stock UI redesign: orders still to arrive head the list, received with Receive in place */}
       {can("purchasing.view") && <ExpectedOrders canReceive={can("purchasing.receive")} canPay={can("finance.transact")} />}

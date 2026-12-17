@@ -140,6 +140,11 @@ const fontVariables = {
 
 /** Named type roles beyond Tailwind's size scale — titles use the display face with tight tracking. */
 const fontSize = {
+  // The two small steps read a variable, so a surface sets its reading size in one place instead of rewriting the
+  // classes behind their back. Unset (the storefront) they are Tailwind's own 12/16 and 14/20; the Store Console sets
+  // 13/18 and 15/22 (globals.css) and its tables keep the compact pair.
+  xs: ["var(--text-xs, 0.75rem)", { lineHeight: "var(--text-xs-lh, 1rem)" }],
+  sm: ["var(--text-sm, 0.875rem)", { lineHeight: "var(--text-sm-lh, 1.25rem)" }],
   "display-sm": ["1.5rem", { lineHeight: "2rem", letterSpacing: "-0.01em" }],
   "display-md": ["1.875rem", { lineHeight: "2.25rem", letterSpacing: "-0.015em" }],
   "display-lg": ["2.25rem", { lineHeight: "2.5rem", letterSpacing: "-0.02em" }],

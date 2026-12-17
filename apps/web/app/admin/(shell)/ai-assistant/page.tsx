@@ -71,7 +71,7 @@ export default function AiAssistantPage() {
   const aiOff = Boolean(aiStatus) && !configured;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <PageHeader title="AI assistant" description="Ask about your store, get alerts, and write store content." />
 
       {aiOff ? (
@@ -83,7 +83,7 @@ export default function AiAssistantPage() {
         canUseAi && <AssistantChat configured={configured} />
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Slow moving products (30d)</CardTitle>

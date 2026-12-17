@@ -100,7 +100,7 @@ export default function VisitorAnalyticsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
         <h2 className="ui-heading">Visitor analytics</h2>
         <p className="mt-1 text-sm text-fg-muted">Who&apos;s coming to the site, where from, and what they do once they&apos;re here.</p>
@@ -159,7 +159,7 @@ export default function VisitorAnalyticsPage() {
       </section>
 
       {/* Entry & exit pages */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Landing pages</CardTitle>
@@ -185,7 +185,7 @@ export default function VisitorAnalyticsPage() {
           From an offline IP-to-location lookup — country is reliable, but region/city accuracy is rough, especially for mobile-carrier
           IPs, which often resolve to the same city regardless of the visitor&apos;s actual location.
         </p>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Countries</CardTitle>
@@ -222,7 +222,7 @@ export default function VisitorAnalyticsPage() {
       </section>
 
       {/* Device / browser / OS / language / referral */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Devices</CardTitle>

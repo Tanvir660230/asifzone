@@ -67,7 +67,7 @@ export default function FinanceAccountPage() {
   const all = accounts.data?.financialAccounts ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <PageHeader
         title={a?.name ?? "Money account"}
         eyebrow={a ? `${financeApi.ACCOUNT_KIND_LABEL[a.kind]}${a.provider ? ` · ${a.provider}` : ""}${a.accountReference ? ` · ${a.accountReference}` : ""}` : undefined}

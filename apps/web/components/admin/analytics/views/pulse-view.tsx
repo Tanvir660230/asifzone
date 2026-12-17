@@ -193,7 +193,7 @@ function HourlyChart({ pulse }: { pulse: OpsPulse }) {
 
 /** A labelled share bar: one row per part of a whole. */
 function ShareRows({ rows, total, emptyLabel }: { rows: Array<{ key: string; label: string; value: number; tone: string; href?: string }>; total: number; emptyLabel: string }) {
-  if (total === 0) return <p className="py-6 text-center text-sm text-fg-muted">{emptyLabel}</p>;
+  if (total === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">{emptyLabel}</p>;
   return (
     <ul className="space-y-3">
       {rows.map((r) => {
@@ -265,7 +265,7 @@ function QueueList({ queues }: { queues: OpsPulse["queues"] }) {
 
 /** Order status changes each staff member made that day — the work done, busiest first. */
 function StaffList({ pulse }: { pulse: OpsPulse }) {
-  if (pulse.staff.length === 0) return <p className="py-6 text-center text-sm text-fg-muted">No one changed an order on this day.</p>;
+  if (pulse.staff.length === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No one changed an order on this day.</p>;
   const top = pulse.staff[0]!.total;
   return (
     <ul className="space-y-3">
@@ -431,7 +431,7 @@ function Section({ title, children, className }: { title: string; children: Reac
 
 function PulseSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading">
+    <div className="space-y-6 max-sm:space-y-4" aria-busy="true" aria-label="Loading">
       <div className="h-8 w-64 animate-pulse rounded-md bg-accent/[0.06]" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
@@ -483,7 +483,7 @@ export default function PulseView() {
   ].filter((r) => r.value > 0);
 
   return (
-    <div className={cn("space-y-6 transition-opacity duration-fast", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData || undefined}>
+    <div className={cn("space-y-6 transition-opacity duration-fast max-sm:space-y-4", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData || undefined}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="ui-heading">
@@ -529,7 +529,7 @@ export default function PulseView() {
         <DeliveryRateTile pulse={pulse} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Section title="Orders by hour" className="lg:col-span-2">
           <HourlyChart pulse={pulse} />
         </Section>
@@ -538,7 +538,7 @@ export default function PulseView() {
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Section title={isToday ? "Where today's orders stand" : "Where that day's orders stand now"}>
           <ShareRows rows={cohortRows} total={c.placed} emptyLabel="No orders were placed on this day." />
         </Section>

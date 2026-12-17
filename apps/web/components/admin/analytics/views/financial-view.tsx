@@ -26,7 +26,7 @@ export default function FinancialAnalyticsPage() {
   const drill = (metric: string) => setTarget({ metric, range: { preset: "this_month" }, rangeLabel: "This month" });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
         <h2 className="ui-heading">Financial analytics</h2>
         <p className="mt-1 text-sm text-fg-muted">

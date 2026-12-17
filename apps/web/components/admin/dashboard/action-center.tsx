@@ -294,7 +294,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex items-center gap-4 px-5 py-6 sm:px-6">
+        <div className="flex items-center gap-4 px-5 py-6 sm:px-6 max-sm:py-5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success-fg">
             <CheckCircle2 size={22} />
           </div>

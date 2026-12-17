@@ -41,7 +41,7 @@ export function TraceSheet({ item, showCost, onClose }: { item: StockItem; showC
       ) : q.isError || !t ? (
         <ErrorState title="This couldn't be loaded" description={getErrorMessage(q.error, "Check your connection and try again.")} onRetry={() => q.refetch()} variant="bordered" />
       ) : (
-        <div className="space-y-6" data-testid="stock-trace">
+        <div className="space-y-6 max-sm:space-y-4" data-testid="stock-trace">
           <Figures t={t} />
           <Recipe t={t} showCost={showCost} />
           <WaitingOrders t={t} />

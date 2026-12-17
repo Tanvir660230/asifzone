@@ -110,7 +110,7 @@ export default function StockCheckPage() {
       title="Stock check"
       description="Where every piece went, from the shop's own orders and stock. Nothing here changes stock or the books — counts sit beside the site's numbers, and differences stay visible."
       action={d && <Button size="sm" variant="outline" onClick={exportCsv} data-testid="stock-check-csv"><Download className="h-4 w-4" /> CSV</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {report.isLoading && <div className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-64 w-full" /></div>}
       {report.isError && <Alert variant="danger" title="The stock check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => report.refetch()}>Retry</Button>}>{getErrorMessage(report.error, "")}</Alert>}
@@ -150,7 +150,7 @@ export default function StockCheckPage() {
                 <p className="text-sm text-fg-muted">Through the site = still out on orders + in stock. Cancelled pieces put back are not counted twice.</p>
               </div>
             </div>
-            {groups.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted">No products with stock or orders yet.</p> : (
+            {groups.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5">No products with stock or orders yet.</p> : (
               <TableContainer className="mt-3 rounded-none border-x-0 border-b-0">
                 <Table>
                   <TableHead>
@@ -225,7 +225,7 @@ export default function StockCheckPage() {
                 {d.checks.recipes === 0 && <> No recipe is approved yet — add one in <Link href="/admin/manufacturing/boms" className="text-accent hover:underline">Recipes</Link>.</>}
               </p>
             </div>
-            {materials.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted">No materials yet — add oil, bottles and packaging in <Link href="/admin/manufacturing/materials" className="text-accent hover:underline">Materials</Link>.</p> : (
+            {materials.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5">No materials yet — add oil, bottles and packaging in <Link href="/admin/manufacturing/materials" className="text-accent hover:underline">Materials</Link>.</p> : (
               <TableContainer className="mt-3 rounded-none border-x-0 border-b-0">
                 <Table>
                   <TableHead>

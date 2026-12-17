@@ -45,7 +45,7 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
           ))}
         </ul>
       ) : !data || data.items.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center max-sm:px-4">
           <ShoppingBag size={22} className="text-ink-300" />
           <p className="text-sm text-fg-muted">No orders yet — they&apos;ll show up here as they come in.</p>
         </div>

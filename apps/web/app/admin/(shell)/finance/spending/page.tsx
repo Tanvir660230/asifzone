@@ -125,7 +125,7 @@ export default function SpendingPage() {
         )}
       </div>
 
-      <div className="mt-5 space-y-6">
+      <div className="mt-5 space-y-6 max-sm:space-y-4">
         {q.isError ? (
           <ErrorState description={getErrorMessage(q.error, "The spending didn't load.")} onRetry={() => void q.refetch()} />
         ) : !q.data ? (

@@ -71,7 +71,7 @@ export default function FinanceAccountsPage() {
           {can("finance.transact") && <RecordMovementMenu onPick={setDialog} />}
         </div>
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {(pending.data?.movements.length ?? 0) > 0 && (
         <Card className="p-4" data-testid="pending-approvals">

@@ -105,7 +105,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
                   ))}
                 </InsetGroup>
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-6 max-sm:space-y-4">
                   <div className="flex items-center gap-3 px-1">
                     <StoreIdentity collapse={false} />
                   </div>

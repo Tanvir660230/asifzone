@@ -63,7 +63,7 @@ export default function ProductIntelligencePage() {
   const bottomConverting = [...conversionSorted].reverse().slice(0, 10);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="ui-heading">Product insights</h2>
@@ -86,7 +86,7 @@ export default function ProductIntelligencePage() {
       </div>
 
       {/* Interest */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Most viewed</CardTitle>
@@ -158,7 +158,7 @@ export default function ProductIntelligencePage() {
       </section>
 
       {/* Conversion */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Highest conversion (views → orders)</CardTitle>
@@ -196,7 +196,7 @@ export default function ProductIntelligencePage() {
       </section>
 
       {/* Revenue & Profit */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>{`Highest net merchandise sales (${range === "all" ? "365d" : `${range}D`})`}</CardTitle>
@@ -307,7 +307,7 @@ export default function ProductIntelligencePage() {
       </section>
 
       {/* Variant Intelligence */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Variant (SKU) performance</CardTitle>
@@ -388,7 +388,7 @@ export default function ProductIntelligencePage() {
       </section>
 
       {/* Inventory Intelligence */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Inventory turnover</CardTitle>
@@ -422,7 +422,7 @@ export default function ProductIntelligencePage() {
       </section>
 
       {/* Moved here from the dashboard's old "Catalog Performance" tab. */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>{`Top brands (${range === "all" ? "365d" : `${range}D`})`}</CardTitle>

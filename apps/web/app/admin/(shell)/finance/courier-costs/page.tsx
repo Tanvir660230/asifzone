@@ -100,7 +100,7 @@ export default function CourierCostsPage() {
           <RefreshCw size={13} aria-hidden="true" /> Check Steadfast payouts
         </Button>
       ) : undefined}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <Card className="p-3 sm:p-4">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4" role="group" aria-label="Filters">
@@ -187,7 +187,7 @@ export default function CourierCostsPage() {
 
           {/* Phones: a list of cards. */}
           <ul className="space-y-2 sm:hidden" aria-label="Shipment legs">
-            {d.items.length === 0 && <li className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-muted">No legs match these filters.</li>}
+            {d.items.length === 0 && <li className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-muted max-sm:px-4 max-sm:py-5">No legs match these filters.</li>}
             {d.items.map((s) => (
               <li key={s.id}>
                 <button type="button" onClick={() => setOpen({ shipmentId: s.id, orderId: s.order.id })} className="ui-card w-full space-y-1.5 p-3 text-left">

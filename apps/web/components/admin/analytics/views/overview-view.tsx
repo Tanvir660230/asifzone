@@ -146,7 +146,7 @@ export default function ExecutiveOverviewPage() {
         : { variant: "success" as const, label: "Looking healthy" };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       {/* Executive summary strip: 5-second plain-English verdict with jump link to real Books Profit. */}
       <Card className="p-4 sm:p-5" data-testid="owner-smart-summary">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -273,7 +273,7 @@ export default function ExecutiveOverviewPage() {
         </div>
         <div className="space-y-2.5">
           {!insights ? (
-            <p className="py-6 text-center text-sm text-fg-subtle">Checking for alerts…</p>
+            <p className="py-6 text-center text-sm text-fg-subtle max-sm:py-5">Checking for alerts…</p>
           ) : topInsights.length === 0 ? (
             <Card className="flex items-center gap-3 p-4">
               <CheckCircle2 size={18} className="shrink-0 text-success-fg" />
@@ -299,7 +299,7 @@ export default function ExecutiveOverviewPage() {
 
       {/* Sales trend, with the period comparison called out in the hero above rather than repeated
           here — the chart's job is showing the shape of the trend, not restating the number. */}
-      <Card className="p-6 sm:p-8">
+      <Card className="p-6 sm:p-8 max-sm:px-4 max-sm:py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-fg-subtle">Sales trend</p>
@@ -322,7 +322,7 @@ export default function ExecutiveOverviewPage() {
           variant → cart → checkout → payment → success), not a collapsed 5-step version: folding
           those stages together would mean recomputing drop-off percentages across steps that
           weren't actually adjacent, which risks misrepresenting where visitors actually leave. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 max-sm:gap-4">
         <Card className="lg:col-span-3">
           <CardHeader className="flex items-center justify-between gap-3">
             <CardTitle>Visitor → order conversion funnel</CardTitle>
@@ -341,7 +341,7 @@ export default function ExecutiveOverviewPage() {
       </div>
 
       {/* Product & category performance */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <CardTitle>Top products</CardTitle>
@@ -373,7 +373,7 @@ export default function ExecutiveOverviewPage() {
       </div>
 
       {/* Customer analytics + geographic distribution */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <CardTitle>Customer analytics</CardTitle>
@@ -428,7 +428,7 @@ export default function ExecutiveOverviewPage() {
       </div>
 
       {/* Payment performance + marketing */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader className="flex items-center gap-2">
             <CreditCard size={16} className="text-fg-subtle" />
@@ -490,7 +490,7 @@ export default function ExecutiveOverviewPage() {
       </div>
 
       {/* Inventory alerts + refunds/cancellations */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">

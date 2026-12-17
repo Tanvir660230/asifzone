@@ -60,7 +60,7 @@ export default function AccountMappingPage() {
     <ListPage
       title="Account mapping"
       description="Which account in the books each automatic entry uses — sales, cost of goods, courier fees, supplier bills. The defaults work for most shops; change one only if your accountant asks."
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {mappings.isLoading || chart.isLoading ? (
         <Skeleton className="h-96 w-full" />

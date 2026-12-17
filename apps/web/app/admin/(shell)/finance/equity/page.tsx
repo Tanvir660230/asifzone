@@ -73,7 +73,7 @@ export default function EquityPage() {
       title="Owner & partners"
       description="What the owner has put in and taken out, and each partner's share of the profit — earned, paid and still owed."
       action={can("finance.configure") && d && <Button size="sm" variant="outline" onClick={() => setEditing("new")} data-testid="new-partner"><Plus className="h-4 w-4" /> Add partner</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {(overview.isLoading || shares.isLoading) && <div className="space-y-3"><Skeleton className="h-56 w-full" /><Skeleton className="h-56 w-full" /></div>}
       {overview.isError && <Alert variant="danger" title="Couldn't load the owner and partners" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}

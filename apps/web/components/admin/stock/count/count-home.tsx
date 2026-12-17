@@ -44,7 +44,7 @@ export function CountHome() {
           <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-8 max-sm:space-y-4">
           <section aria-labelledby="count-drafts">
             <h2 id="count-drafts" className="ui-subheading mb-2.5">
               In progress
@@ -187,7 +187,7 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
               {overview.isLoading ? (
                 <Skeleton className="m-3 h-20 rounded-lg" />
               ) : products.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-fg-muted">No products match.</p>
+                <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">No products match.</p>
               ) : (
                 <ul className="divide-y divide-line-subtle">
                   {products.map((p) => (

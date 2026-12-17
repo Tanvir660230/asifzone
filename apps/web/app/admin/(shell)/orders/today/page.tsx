@@ -44,7 +44,7 @@ export default function TodayOperationsPage() {
           </Link>
         </div>
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {failed ? (
         <ErrorState

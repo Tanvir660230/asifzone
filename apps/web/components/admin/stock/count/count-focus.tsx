@@ -141,7 +141,7 @@ export function CountFocus({
           </div>
         ) : (
           <>
-            <button type="button" onClick={() => setPad(true)} className="mt-6 rounded-3xl px-6 py-1" aria-label={`Counted ${f.counted ? f.good : "nothing yet"}. Tap to type`}>
+            <button type="button" onClick={() => setPad(true)} className="mt-6 rounded-3xl px-6 py-1 max-sm:px-4" aria-label={`Counted ${f.counted ? f.good : "nothing yet"}. Tap to type`}>
               <span className={cn("block text-7xl font-semibold tabular-nums leading-none tracking-tight", f.counted ? "text-fg" : "text-fg-subtle")}>{f.counted ? f.good : 0}</span>
               <span className="mt-2 block text-xs text-fg-muted">{line.unit === "pcs" ? "tap to type" : `${line.unit} · tap to type`}</span>
             </button>
@@ -160,7 +160,7 @@ export function CountFocus({
 
       {!pad && (
         <footer className="space-y-3 px-5 pb-4 pt-2">
-          <div className="flex items-center justify-center gap-6">
+          <div className="flex items-center justify-center gap-6 max-sm:gap-4">
             <button
               type="button"
               {...minus}

@@ -159,7 +159,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
   return (
     <Modal open={open} onClose={onClose} title={title} widthClassName="max-w-3xl">
       {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
-      <form onSubmit={handleSubmit(submit)} className="space-y-6">
+      <form onSubmit={handleSubmit(submit)} className="space-y-6 max-sm:space-y-4">
         <section className="space-y-4">
           <h3 className="ui-group-label">Basics</h3>
           <div className="grid grid-cols-2 gap-4">

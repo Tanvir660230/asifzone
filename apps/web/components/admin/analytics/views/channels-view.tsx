@@ -95,7 +95,7 @@ export default function ChannelsView() {
   const visitOnly = channels.filter((c) => c.orders === 0 && c.netSales === 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Summary label="Website visits" value={formatCount(totals.sessions)} />
         <Summary label="Orders from the website" value={formatCount(webOrders)} note={`${pct(totals.sessions ? webOrders / totals.sessions : null, 2)} of visits ordered`} />

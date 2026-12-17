@@ -56,7 +56,7 @@ export default function FinanceActivityPage() {
     );
   }
   return (
-    <ListPage title="Activity log" description="Every change made in Finance — who did it, when and why — and the accounting events orders send to the books." className="space-y-6">
+    <ListPage title="Activity log" description="Every change made in Finance — who did it, when and why — and the accounting events orders send to the books." className="space-y-6 max-sm:space-y-4">
       <SegmentedControl aria-label="Show" options={[{ value: "changes" as const, label: "Changes" }, { value: "events" as const, label: "Accounting events" }]} value={view} onChange={setView} />
       {view === "changes" ? <Changes /> : <Events />}
     </ListPage>

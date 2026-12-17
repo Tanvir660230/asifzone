@@ -80,7 +80,7 @@ export default function StartTheBooksPage() {
     <ListPage
       title="Start the books"
       description="Pick the day your books begin and write down what the business had and owed on that day. Everything after it is recorded automatically."
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {loading ? (
         <Skeleton className="h-96 w-full" />

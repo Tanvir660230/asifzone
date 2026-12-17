@@ -60,7 +60,7 @@ export default function SupplierReturnsPage() {
       title="Supplier returns"
       description="Goods sent back to a supplier. Shipping a return takes the units out of stock at their average cost; what the supplier owes you back is settled on the invoice side."
       action={can("purchasing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-return"><Plus className="h-4 w-4" /> New return</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
         <option value="">Every status</option>

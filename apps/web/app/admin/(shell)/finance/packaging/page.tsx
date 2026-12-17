@@ -65,7 +65,7 @@ export default function PackagingPage() {
           {can("finance.configure") && Boolean(d?.materials.length) && <Button size="sm" onClick={() => setAdding(true)} data-testid="new-packing-rule"><Plus className="h-4 w-4" /> Rule</Button>}
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {data.isLoading && <Skeleton className="h-40 w-full" />}
       {data.isError && <Alert variant="danger" title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => data.refetch()}>Retry</Button>}>{getErrorMessage(data.error, "")}</Alert>}

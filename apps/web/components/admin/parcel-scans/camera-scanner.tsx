@@ -441,7 +441,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
             <>
               {/* muted + playsInline: required on iPhone so the video plays here, never in the full-screen player. */}
               <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" muted playsInline autoPlay aria-label="Camera preview" />
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 max-sm:px-4">
                 <div
                   ref={boxRef}
                   className={cn(
@@ -635,7 +635,7 @@ function BlockedHelp({ phase, onClose, onRetry, onType }: { phase: Phase; onClos
           : { title: "No camera found", body: "This browser or device has no camera we can use. Type the code instead." };
   const ghost = "border-white/25 bg-white/10 text-white hover:bg-white/20";
   return (
-    <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+    <div className="flex h-full flex-col items-center justify-center px-6 text-center max-sm:px-4">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
         <AlertTriangle size={26} className="text-warning-fg" />
       </div>

@@ -44,7 +44,7 @@ export default function FinanceOverviewPage() {
   const books = can("finance.view");
 
   return (
-    <ListPage title="Money" description="How the month is going, where your money is and who is owed what." className="space-y-8" tabs={false}>
+    <ListPage title="Money" description="How the month is going, where your money is and who is owed what." className="space-y-8 max-sm:space-y-4" tabs={false}>
       {ready && books && <OwnerHome />}
       {ready && !books && (
         <Alert variant="info" title="You see the payments side of Money">

@@ -76,7 +76,7 @@ export default function GoodsReceiptsPage() {
       title="Goods receipts"
       description="Deliveries from suppliers. Posting a receipt adds the accepted units to stock at their cost and records what you owe until the invoice arrives."
       action={can("purchasing.receive") && can("purchasing.approve") && <Button size="sm" variant="outline" onClick={() => setDirect(true)} data-testid="new-direct-receipt"><Plus className="h-4 w-4" /> Receipt without an order</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {overview.data && !costingActive && <Alert variant="info" title="Receipts post after the valuation cutover">Drafts can be prepared; posting waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>}
       <div className="flex flex-wrap items-center gap-3">

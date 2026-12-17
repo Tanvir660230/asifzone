@@ -109,7 +109,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
         ) : plan.isError ? (
           <p className="text-sm text-fg-muted">{getErrorMessage(plan.error, "The buy list couldn't be worked out.")} <button type="button" className="underline" onClick={() => plan.refetch()}>Try again</button></p>
         ) : lines.length === 0 ? (
-          <p className="rounded-2xl bg-success-soft px-4 py-6 text-center text-sm text-success-fg" data-testid="buy-plan-empty">Nothing to buy for {days} days — every item has enough.</p>
+          <p className="rounded-2xl bg-success-soft px-4 py-6 text-center text-sm text-success-fg max-sm:py-5" data-testid="buy-plan-empty">Nothing to buy for {days} days — every item has enough.</p>
         ) : (
           <>
             <dl className="grid grid-cols-3 gap-2" aria-live="polite">

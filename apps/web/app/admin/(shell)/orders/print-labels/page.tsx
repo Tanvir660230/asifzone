@@ -414,7 +414,7 @@ export default function PrintLabelsPage() {
           scrolling label list, and translucency there let row text visibly bleed/cut through the
           bar's bottom edge as it scrolled underneath. */}
       <div className="sticky top-14 z-10 border-b border-line bg-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-10">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-10 max-sm:px-4">
           <Link
             href={backHref}
             aria-label="Back to Orders"
@@ -432,7 +432,7 @@ export default function PrintLabelsPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl p-6 sm:p-10">
+      <div className="mx-auto max-w-7xl p-6 sm:p-10 max-sm:px-4 max-sm:py-5">
         <PrintStockSplit
           orders={orders}
           check={{
@@ -481,7 +481,7 @@ export default function PrintLabelsPage() {
           onMakeShopDefault={onMakeShopDefault}
         />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr] max-sm:gap-4">
           <div className="ui-card p-4 lg:sticky lg:top-32 lg:self-start">
             <PrintLabelOptions
               orders={orders}

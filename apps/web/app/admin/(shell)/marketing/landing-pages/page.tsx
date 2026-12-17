@@ -62,7 +62,7 @@ export default function LandingPagesPage() {
           <Plus className="h-4 w-4" aria-hidden /> New page
         </Button>
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <SegmentedControl
         aria-label="Which landing pages"

@@ -84,7 +84,7 @@ function EditorSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading the page">
       <Skeleton className="h-8 w-64" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] max-sm:gap-4">
         <Skeleton className="h-[32rem]" />
         <Skeleton className="hidden h-[32rem] lg:block" />
       </div>
@@ -297,7 +297,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
         </p>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] max-sm:gap-4">
         <div className="space-y-5">
           <Panel title="Page">
             <div className="space-y-3">

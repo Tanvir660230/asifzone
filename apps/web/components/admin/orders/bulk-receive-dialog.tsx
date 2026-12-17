@@ -105,7 +105,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
         </Alert>
       )}
       {!rows && !error && (
-        <div className="flex items-center gap-2 py-6 text-sm text-fg-muted">
+        <div className="flex items-center gap-2 py-6 text-sm text-fg-muted max-sm:py-5">
           <Spinner size={14} /> Checking each parcel…
         </div>
       )}

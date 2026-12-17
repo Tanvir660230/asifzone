@@ -57,7 +57,7 @@ export default function ProfitPage() {
   if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={TrendingUp} page="Profit" /></div>;
   const r = report.data;
   return (
-    <ListPage title="Profit" description="What the business kept — today, this week, this month or any days you pick — and the sales, ads and costs behind it." className="space-y-6">
+    <ListPage title="Profit" description="What the business kept — today, this week, this month or any days you pick — and the sales, ads and costs behind it." className="space-y-6 max-sm:space-y-4">
       {ready && <ProfitDashboard period={period} onChange={onPeriod} />}
       {r?.ladder && <ProfitLadder report={r} />}
       <h2 className="pt-4 text-xl font-semibold tracking-tight text-fg">By product and order</h2>

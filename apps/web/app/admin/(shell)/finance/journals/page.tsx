@@ -71,7 +71,7 @@ export default function JournalsPage() {
       title="Journals"
       description="Every entry in the books. Automatic entries come from sales, purchases, production and money movements; enter anything else here."
       action={can("finance.transact") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-journal"><Plus className="h-4 w-4" /> Manual journal</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap items-end gap-3">
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-[calc(50%-6px)] sm:w-44">

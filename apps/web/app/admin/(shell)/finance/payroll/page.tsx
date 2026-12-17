@@ -60,7 +60,7 @@ export default function PayrollPage() {
     );
   }
   return (
-    <ListPage title="Payroll" description="Pay runs for each month, the people paid and the pay components you define." className="space-y-6">
+    <ListPage title="Payroll" description="Pay runs for each month, the people paid and the pay components you define." className="space-y-6 max-sm:space-y-4">
       <SegmentedControl aria-label="View" options={[{ value: "runs" as const, label: "Pay runs" }, { value: "employees" as const, label: "Employees" }, { value: "components" as const, label: "Pay components" }]} value={view} onChange={setView} />
       {view === "runs" && <Runs initialRun={params.get("run")} onSetup={setView} />}
       {view === "employees" && <Employees />}

@@ -79,7 +79,7 @@ export default function SalesAccountingPage() {
           </div>
         )
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {s && !s.readiness.ready && (
         <Alert variant="warning" title="Accounts not mapped">

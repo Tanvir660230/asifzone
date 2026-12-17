@@ -53,7 +53,7 @@ export default function CustomerIntelligencePage() {
   const { data: cohorts } = useQuery({ queryKey: ["bi-customers-cohorts"], queryFn: analyticsApi.getCohortRetention });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="ui-heading">Customer insights</h2>
@@ -115,7 +115,7 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* RFM & frequency */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>RFM — top customers by lifetime value</CardTitle>
@@ -180,7 +180,7 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* Preferences */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Preferred category</CardTitle>
@@ -248,7 +248,7 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* Location */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>By division</CardTitle>
@@ -284,7 +284,7 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* Timing */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Most purchased hour</CardTitle>

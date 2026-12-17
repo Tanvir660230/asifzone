@@ -78,7 +78,7 @@ export default function ExpensesPage() {
           <Button size="sm" className="order-first sm:order-last" onClick={() => setAddingCost(true)} data-testid="record-expense"><Plus className="h-4 w-4" /> Add cost</Button>
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Spent this period" value={s ? formatPrice(s.totals.total) : "…"} hint={s ? `${formatPrice(s.totals.fixed)} fixed · ${formatPrice(s.totals.variable)} variable` : undefined} />

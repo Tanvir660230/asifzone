@@ -29,8 +29,8 @@ export function RevenueChartCard({ series, range, onRangeChange, loading }: Reve
   }, [series]);
 
   return (
-    <Card className="p-6 sm:p-8">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+    <Card className="p-6 sm:p-8 max-sm:px-4 max-sm:py-5">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between max-sm:gap-4">
         <div>
           <p className="text-xs font-semibold text-fg-subtle">Realised net sales</p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">

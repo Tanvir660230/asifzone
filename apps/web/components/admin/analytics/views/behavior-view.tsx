@@ -29,7 +29,7 @@ export default function UserBehaviorPage() {
   const { data: feedback } = useQuery({ queryKey: ["bi-behavior-feedback", apiDays], queryFn: () => analyticsApi.getFeedbackVolume(apiDays) });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="ui-heading">User behaviour</h2>
@@ -52,7 +52,7 @@ export default function UserBehaviorPage() {
       </div>
 
       {/* Wishlist */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Most wishlisted (lifetime)</CardTitle>
@@ -84,7 +84,7 @@ export default function UserBehaviorPage() {
       </section>
 
       {/* Reviews */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>

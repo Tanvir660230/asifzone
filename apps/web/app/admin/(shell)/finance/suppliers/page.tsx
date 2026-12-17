@@ -62,7 +62,7 @@ export default function SuppliersPage() {
       title="Suppliers"
       description="The businesses you buy stock and services from. A supplier's code is permanent and a supplier is never deleted — put it on hold or make it inactive instead."
       action={can("suppliers.manage") && <Button size="sm" onClick={() => setEditing("new")} data-testid="new-supplier"><Plus className="h-4 w-4" /> New supplier</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap gap-3">
         <Input aria-label="Search suppliers" placeholder="Search name, code or phone" value={q} onChange={(e) => setQ(e.target.value)} className="w-72" />

@@ -140,7 +140,7 @@ export function ActivityPanel({ className }: { className?: string }) {
       ) : q.isError ? (
         <p className="text-sm text-fg-muted">{getErrorMessage(q.error, "The activity couldn't be loaded.")} <button type="button" onClick={() => q.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button></p>
       ) : events.length === 0 ? (
-        <p className="py-6 text-sm text-fg-muted" data-testid="activity-empty">{filter === "ALL" ? "Nothing has been recorded here yet. Purchases, fills and counts appear as they happen." : "Nothing of this kind yet."}</p>
+        <p className="py-6 text-sm text-fg-muted max-sm:py-5" data-testid="activity-empty">{filter === "ALL" ? "Nothing has been recorded here yet. Purchases, fills and counts appear as they happen." : "Nothing of this kind yet."}</p>
       ) : (
         <div className="space-y-4">
           {days.map((d) => (

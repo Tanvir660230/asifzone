@@ -71,7 +71,7 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
         </div>
       )}
 
-      <div className={cn("grid grid-cols-1 items-start gap-6", showPreview && "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
+      <div className={cn("grid grid-cols-1 items-start gap-6 max-sm:gap-4", showPreview && "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
         <div className="min-w-0 space-y-4">
           {/* Sticky glass header: where you are, whether it's saved, and the step track. */}
           <div className="glass-panel space-y-3 rounded-2xl p-3 sm:p-4 lg:sticky lg:top-chrome lg:z-sticky">
@@ -219,7 +219,7 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
         <p className="mt-1.5 max-w-2xl text-sm text-fg-muted">{STEP_DESCRIPTION[step.id]}</p>
       </header>
 
-      <div className="space-y-8 px-5 py-6 animate-fade-in sm:px-7">
+      <div className="space-y-8 px-5 py-6 animate-fade-in sm:px-7 max-sm:space-y-4 max-sm:py-5">
         {b.error && (
           <Alert variant="danger" title="This can't be saved yet">
             {b.error}

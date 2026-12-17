@@ -124,7 +124,7 @@ export function OpeningStockEditor({ items, onChange, readOnly }: { items: Openi
             </tbody>
           </Table>
         </HScrollShadow>
-        {shown.length === 0 && <p className="p-6 text-center text-sm text-fg-muted">{items.length === 0 ? "No stock counted yet." : "No item matches that search."}</p>}
+        {shown.length === 0 && <p className="p-6 text-center text-sm text-fg-muted max-sm:px-4 max-sm:py-5">{items.length === 0 ? "No stock counted yet." : "No item matches that search."}</p>}
       </div>
       {pages > 1 && (
         <div className="flex items-center justify-between gap-3 text-sm text-fg-muted">

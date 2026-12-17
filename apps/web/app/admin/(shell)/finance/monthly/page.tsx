@@ -37,7 +37,7 @@ export default function MonthlyProfitPage() {
   const total = months.reduce((s, m) => ({ sales: s.sales + m.sales, profit: s.profit + m.profit }), { sales: 0, profit: 0 });
 
   return (
-    <ListPage title="Month by month" description={`Every month since the books started${q.data?.booksStartedOn ? ` (${q.data.booksStartedOn})` : ""}: what it sold, what it cost and what was left — and what is still to settle before the month can be closed.`} className="space-y-6" tabs={false}>
+    <ListPage title="Month by month" description={`Every month since the books started${q.data?.booksStartedOn ? ` (${q.data.booksStartedOn})` : ""}: what it sold, what it cost and what was left — and what is still to settle before the month can be closed.`} className="space-y-6 max-sm:space-y-4" tabs={false}>
       {q.data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Card className="p-4"><p className="text-sm text-fg-muted">Sales since the start</p><p className="text-2xl font-semibold tabular-nums text-fg">{formatPrice(total.sales)}</p></Card>

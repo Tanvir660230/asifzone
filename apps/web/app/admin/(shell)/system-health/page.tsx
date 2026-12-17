@@ -354,7 +354,7 @@ export default function SystemHealthPage() {
           </p>
         </div>
       )}
-      <div className="mt-10 space-y-10">
+      <div className="mt-10 space-y-10 max-sm:space-y-6">
         <ErrorsSection />
         <SiteSpeedSection />
       </div>

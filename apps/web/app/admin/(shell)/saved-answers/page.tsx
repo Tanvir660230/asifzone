@@ -251,7 +251,7 @@ export default function SavedAnswersPage() {
         ) : undefined
       }
     >
-      <div className="max-w-3xl space-y-6">
+      <div className="max-w-3xl space-y-6 max-sm:space-y-4">
         {data && (
           <p className="flex items-center gap-2 text-sm text-fg-muted">
             <BookOpenCheck size={15} className="text-accent" aria-hidden="true" />

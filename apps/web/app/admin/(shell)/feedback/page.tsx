@@ -193,7 +193,7 @@ function Composer({ thread }: { thread: ConversationDetail }) {
 
   if (!channel) {
     return (
-      <p className="border-t border-line-subtle px-6 py-4 text-sm text-fg-muted">
+      <p className="border-t border-line-subtle px-6 py-4 text-sm text-fg-muted max-sm:px-4">
         {thread.replyChannels.length === 0 ? (
           "This customer left no way to reply."
         ) : (
@@ -221,7 +221,7 @@ function Composer({ thread }: { thread: ConversationDetail }) {
 
   return (
     <form
-      className="space-y-2 border-t border-line-subtle px-6 py-4"
+      className="space-y-2 border-t border-line-subtle px-6 py-4 max-sm:px-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) send.mutate();
@@ -334,7 +334,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <article className="flex h-full min-h-0 flex-col">
-      <header className="border-b border-line-subtle px-6 py-4">
+      <header className="border-b border-line-subtle px-6 py-4 max-sm:px-4">
         <button type="button" onClick={onBack} className="mb-3 flex items-center gap-1 text-sm font-medium text-accent lg:hidden">
           <ArrowLeft size={14} aria-hidden="true" /> Inbox
         </button>
@@ -407,7 +407,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
       </header>
       {thread.orders.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle px-6 py-2.5 text-sm" data-testid="chat-orders">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle px-6 py-2.5 text-sm max-sm:px-4" data-testid="chat-orders">
           <span className="flex items-center gap-1.5 text-fg-muted">
             <ShoppingBag size={14} aria-hidden="true" /> {thread.orders.length === 1 ? "Order from this chat:" : `${thread.orders.length} orders from this chat:`}
           </span>
@@ -425,7 +425,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
           ))}
         </div>
       )}
-      <ol className="flex-1 space-y-3 overflow-y-auto px-6 py-5" aria-label="Messages">
+      <ol className="flex-1 space-y-3 overflow-y-auto px-6 py-5 max-sm:px-4" aria-label="Messages">
         {thread.messages.map((m) => (
           <MessageBlock key={m.id} message={m} contactName={thread.contactName} thread={thread.channel} />
         ))}

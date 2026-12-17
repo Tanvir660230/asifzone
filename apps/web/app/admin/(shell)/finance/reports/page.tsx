@@ -126,7 +126,7 @@ export default function FinanceReportsPage() {
   }
   const shaped = q.data && def ? def.shape(q.data) : null;
   return (
-    <ListPage title="Purchasing reports" description="Purchasing, payables and inventory — every total agrees with the books." className="space-y-6">
+    <ListPage title="Purchasing reports" description="Purchasing, payables and inventory — every total agrees with the books." className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <Field htmlFor="report" label="Report" className="w-full sm:w-64">
           <Select id="report" value={id ?? ""} onChange={(e) => setChosen(e.target.value as ReportId)} data-testid="report-select">

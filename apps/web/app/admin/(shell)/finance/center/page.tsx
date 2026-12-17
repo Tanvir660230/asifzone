@@ -56,7 +56,7 @@ export default function FinanceCenterPage() {
   const [view, setView] = useState<View>(initial);
   if (ready && !can("finance.view")) return <div><ModuleTabs /><PermissionState icon={Scale} page="the owner's summary" /></div>;
   return (
-    <ListPage title="Owner's summary" description="What you have put into the business, which figures are still estimates, costs waiting to be split, renewals and the SMS balance." className="space-y-6">
+    <ListPage title="Owner's summary" description="What you have put into the business, which figures are still estimates, costs waiting to be split, renewals and the SMS balance." className="space-y-6 max-sm:space-y-4">
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <SegmentedControl aria-label="View" options={VIEWS} value={view} onChange={setView} />
       </div>
@@ -66,7 +66,7 @@ export default function FinanceCenterPage() {
       {view === "renewals" && <Renewals />}
       {view === "sms" && <Sms canRecord={can("finance.transact")} />}
       {view === "settings" && (
-        <div className="space-y-6">
+        <div className="space-y-6 max-sm:space-y-4">
           <Autopilot canEdit={can("finance.sensitive")} />
           <Settings canEdit={can("finance.configure")} />
         </div>
@@ -89,7 +89,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
   const v = d.verification;
   const unsure = (v.ESTIMATED?.count ?? 0) + (v.NEEDS_CHECK?.count ?? 0) + (v.DISPUTED?.count ?? 0);
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Owner">
         <StatTile label="You have put in (net)" value={formatPriceWhole(Math.round(d.owner.netInvested))} icon={<Wallet />} tone="accent" href="/admin/finance/equity" />
         <StatTile label="Paid from your pocket, not repaid" value={formatPriceWhole(Math.round(d.owner.ownerPaidNotRepaid))} icon={<Wallet />} href="/admin/finance/expenses" />
@@ -111,7 +111,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
         <Card className="overflow-hidden p-0">
           <div className="border-b border-line-subtle px-5 py-4"><h2 className="ui-subheading">Missing or unsure</h2><p className="text-xs text-fg-muted">The books never guess these — each one says what is needed.</p></div>
           {d.missing.length === 0 ? (
-            <div className="flex items-center gap-2 px-5 py-6 text-sm text-fg-muted"><CircleCheck className="h-4 w-4 text-success-fg" aria-hidden /> Nothing missing — every figure is confirmed.</div>
+            <div className="flex items-center gap-2 px-5 py-6 text-sm text-fg-muted max-sm:py-5"><CircleCheck className="h-4 w-4 text-success-fg" aria-hidden /> Nothing missing — every figure is confirmed.</div>
           ) : (
             <ul className="divide-y divide-line-subtle">
               {d.missing.map((m) => (

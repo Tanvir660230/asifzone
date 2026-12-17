@@ -91,7 +91,7 @@ export default function MaterialsPage() {
       title="Materials"
       description="What you make products from — oil, bottles, boxes, stickers, fabric, trims, packaging. Bought on Received goods and used by recipes; never sold in the shop."
       action={canManage && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-material"><Plus className="h-4 w-4" /> New material</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

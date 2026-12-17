@@ -22,7 +22,7 @@ export const FLASH_MS = 900;
 export function DoneFlash({ flash }: { flash: Flash }) {
   return (
     <div role="status" aria-live="polite" className="absolute inset-0 z-raised flex items-center justify-center bg-canvas/85 backdrop-blur-sm">
-      <div className="flex flex-col items-center gap-3 px-6 text-center animate-pop-in">
+      <div className="flex flex-col items-center gap-3 px-6 text-center animate-pop-in max-sm:px-4">
         <span
           className={cn(
             "flex h-16 w-16 items-center justify-center rounded-full",

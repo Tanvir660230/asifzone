@@ -122,7 +122,7 @@ function OwnerMoneyForm({ into, onDone }: { into: boolean; onDone: () => void })
     onError: (e) => toast.error(getErrorMessage(e, "That couldn't be recorded")),
   });
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+    <form className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
       <AmountInput id="qo-amount" value={amount} onChange={setAmount} autoFocus />
       <AccountChips
         label={into ? "Put into" : "Taken from"}
@@ -161,7 +161,7 @@ function PayPartnerForm({ partners, initialId, onDone }: { partners: NonNullable
     onError: (e) => toast.error(getErrorMessage(e, "The payment couldn't be recorded")),
   });
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+    <form className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
       {partners.length > 1 && (
         <ChoiceChips
           label="Partner"

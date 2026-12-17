@@ -340,7 +340,7 @@ export function IntegrationsPane() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <p className="max-w-2xl text-sm text-fg-muted">
         Keys are stored encrypted for this store only and are never shown again after saving. A value saved here takes effect right away and replaces any
         value set on the server.

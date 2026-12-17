@@ -76,7 +76,7 @@ export default function FinanceChecksPage() {
       title="Books health check"
       description="Revenue and cost of goods are proved against the dashboard's own figures, and the ledger against itself. A difference lists the orders or records behind it."
       action={can("finance.reconcile") && <Button size="sm" loading={run.isPending} onClick={() => run.mutate()} data-testid="run-checks">Run all checks</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {failed && <Alert variant="danger" title="The checks couldn't load">{getErrorMessage(failed)}</Alert>}
       {all.length > 0 && !runs.isLoading && (

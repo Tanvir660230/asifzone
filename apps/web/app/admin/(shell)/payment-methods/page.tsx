@@ -155,9 +155,9 @@ export default function PaymentMethodsPage() {
       </p>
 
       <div className="ui-card overflow-hidden">
-        {isLoading && <p className="p-6 text-sm text-fg-subtle">Loading…</p>}
+        {isLoading && <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading…</p>}
         {!isLoading && methods.length === 0 && (
-          <p className="p-6 text-sm text-fg-subtle">No payment methods yet — add one to show its logo on the site.</p>
+          <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">No payment methods yet — add one to show its logo on the site.</p>
         )}
         {methods.length > 0 && (
           <ul className="divide-y divide-line-subtle">

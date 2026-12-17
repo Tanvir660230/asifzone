@@ -60,7 +60,7 @@ function ProductPageMode({ product, policy }: { product: Product; policy: StoreP
       {blocks.length > 0 && (
         <div className="mx-auto max-w-7xl space-y-3 px-4 pb-12 sm:px-6 lg:px-8" data-testid="preview-blocks">
           {blocks.map((b) => (
-            <div key={b.key} className="rounded-xl border border-dashed border-line px-4 py-6 text-center">
+            <div key={b.key} className="rounded-xl border border-dashed border-line px-4 py-6 text-center max-sm:py-5">
               <p className="font-display text-lg text-fg">{b.title}</p>
               <p className="mt-1 text-xs text-fg-subtle">Filled in from live store data on the real page</p>
             </div>
@@ -84,7 +84,7 @@ function SearchMode({ product }: { product: Product }) {
   const image = product.images[0];
   const price = Number(product.activeFlashSale?.flashPrice ?? product.basePrice);
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8 max-sm:space-y-4">
       <div className="mx-auto max-w-2xl rounded-2xl border border-line-subtle bg-white shadow-float">
         <p className="border-b border-line-subtle px-4 py-3 text-sm text-fg">{product.name}</p>
         <div className="px-2 pb-2 pt-2">
@@ -154,7 +154,7 @@ export function LivePreviewFrame({ policy }: { policy: StorePolicy }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  if (!message) return <p className="p-6 text-sm text-fg-subtle">Loading preview…</p>;
+  if (!message) return <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading preview…</p>;
   const { product, mode } = message;
   return (
     <div data-testid={`preview-mode-${mode}`}>

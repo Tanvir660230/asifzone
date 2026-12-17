@@ -99,7 +99,7 @@ export default function FinanceExceptionsPage() {
   // a person may approve an estimate under either estimate policy (an automatic one only fills the ones it can)
   const estimates = current !== "KNOWN_ONLY";
   return (
-    <ListPage title="Missing costs & exceptions" description="Accounting problems the books won't guess about — each names its source record. Missing costs are never invented." className="space-y-6">
+    <ListPage title="Missing costs & exceptions" description="Accounting problems the books won't guess about — each names its source record. Missing costs are never invented." className="space-y-6 max-sm:space-y-4">
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="min-w-0 text-sm text-fg">
           <p>Cost policy: <span className="font-semibold">{POLICY[current].label}</span></p>

@@ -153,7 +153,7 @@ function DeliverySheet({ order, canPay, onClose }: { order: ExpectedOrder; canPa
       widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="delivery-save">Receive</Button></>}
     >
-      <div className="space-y-6">
+      <div className="space-y-6 max-sm:space-y-4">
         <section aria-labelledby="delivery-items" className="space-y-3">
           <h3 id="delivery-items" className="text-sm font-medium text-fg">What arrived</h3>
           {rows.map((r) => (

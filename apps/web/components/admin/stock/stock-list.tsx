@@ -247,7 +247,7 @@ export function StockList({
             ))}
           </div>
         ) : list.isError ? (
-          <p className="px-4 py-6 text-sm text-fg-muted">
+          <p className="px-4 py-6 text-sm text-fg-muted max-sm:py-5">
             {getErrorMessage(list.error, "The stock list couldn't be loaded.")}{" "}
             <button type="button" onClick={() => list.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button>
           </p>

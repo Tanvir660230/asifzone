@@ -56,7 +56,7 @@ export default function LedgerPage() {
     );
   }
   return (
-    <ListPage title="Ledger" description="Every account and its balance from posted journals. Open an account to see each posting." className="space-y-6">
+    <ListPage title="Ledger" description="Every account and its balance from posted journals. Open an account to see each posting." className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search code or name" wrapperClassName="w-full sm:w-72" />
         <label className="flex items-center gap-2 text-sm text-fg">

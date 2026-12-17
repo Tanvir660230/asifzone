@@ -25,7 +25,7 @@ export default function AiInsightsPage() {
   const { data: demandForecast } = useQuery({ queryKey: ["bi-ai-demand-forecast"], queryFn: () => analyticsApi.getDemandForecast(14, 10) });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
         <h2 className="ui-heading">AI Insights</h2>
         <p className="mt-1 text-sm text-fg-muted">Automated, rule-based alerts and sales-velocity predictions surfaced from the rest of the BI system.</p>
@@ -53,7 +53,7 @@ export default function AiInsightsPage() {
       </section>
 
       {/* Predictions */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Likely best sellers (7d velocity vs. prior 7d)</CardTitle>

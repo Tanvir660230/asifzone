@@ -836,7 +836,7 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
 
   if (live) {
     return (
-      <div className="space-y-4 rounded-2xl border border-success-line bg-success-soft p-6" role="status" data-testid="publish-live">
+      <div className="space-y-4 rounded-2xl border border-success-line bg-success-soft p-6 max-sm:px-4 max-sm:py-5" role="status" data-testid="publish-live">
         <p className="flex items-center gap-2 font-display text-xl text-success-fg">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-success-solid text-white">
             <Check size={18} aria-hidden="true" />
@@ -861,7 +861,7 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
 
   if (blockers.length) {
     return (
-      <div className="space-y-4 rounded-2xl border border-danger-line bg-danger-soft p-6" data-testid="publish-blocked">
+      <div className="space-y-4 rounded-2xl border border-danger-line bg-danger-soft p-6 max-sm:px-4 max-sm:py-5" data-testid="publish-blocked">
         <p className="font-display text-xl text-danger-fg">
           {blockers.length} {blockers.length === 1 ? "thing needs" : "things need"} attention
         </p>
@@ -885,7 +885,7 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
   }
 
   return (
-    <div className="ui-inset space-y-4 bg-surface-muted/60 p-6" data-testid="publish-ready">
+    <div className="ui-inset space-y-4 bg-surface-muted/60 p-6 max-sm:px-4 max-sm:py-5" data-testid="publish-ready">
       <p className="font-display text-xl text-fg">Ready to publish?</p>
       <p className="text-sm text-fg">
         Product: <span className="font-medium text-fg">{name}</span>

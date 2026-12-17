@@ -201,7 +201,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="space-y-10 lg:space-y-7">
+    <div className="space-y-10 lg:space-y-7 max-sm:space-y-6">
       {/* Greeting — a plain large title on the canvas, the page's one primary action beside it */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
@@ -364,7 +364,7 @@ export default function DashboardPage() {
 
       {/* 3 — What just happened */}
       {everything && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-5 max-sm:gap-4">
           <div className="min-w-0 xl:col-span-3">
             <RevenueChartCard series={chartRevenue?.series} range={chartRange} onRangeChange={setChartRange} loading={chartRevenueFetching} />
           </div>
@@ -374,7 +374,7 @@ export default function DashboardPage() {
 
       {/* 4 — Is money and delivery healthy */}
       {showMoney && (canPayments || canAnalytics) && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
           {canPayments && <PaymentsHealthCard data={payments} />}
           {canAnalytics && <CourierHealthCard courierLoss30d={summary?.courierLoss30d} />}
         </div>
@@ -384,7 +384,7 @@ export default function DashboardPage() {
 
       {/* 5 — What's about to run out */}
       {everything && canAnalytics && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 max-sm:gap-4">
           <Card className="min-w-0">
             <CardHeader className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">

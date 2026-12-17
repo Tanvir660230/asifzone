@@ -38,7 +38,7 @@ export default function InventoryIntelligencePage() {
   const { data: discrepancies } = useQuery({ queryKey: ["bi-inventory-discrepancies"], queryFn: inventoryApi.getStockReconciliation });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="ui-heading">Inventory insights</h2>
@@ -60,7 +60,7 @@ export default function InventoryIntelligencePage() {
         </div>
       </div>
 
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Inventory turnover</CardTitle>
@@ -109,7 +109,7 @@ export default function InventoryIntelligencePage() {
         </Card>
       </section>
 
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>{`Slow moving (${range === "all" ? "365d" : `${range}D`})`}</CardTitle>
@@ -153,7 +153,7 @@ export default function InventoryIntelligencePage() {
         </Card>
       </section>
 
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Stock movement by reason</CardTitle>

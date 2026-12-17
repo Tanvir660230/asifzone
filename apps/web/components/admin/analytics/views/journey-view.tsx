@@ -20,7 +20,7 @@ export default function VisitorJourneyPage() {
   const { data: funnel, isLoading } = useQuery({ queryKey: ["bi-journey-funnel", days], queryFn: () => analyticsApi.getJourneyFunnel(days) });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="ui-heading">Visitor journey</h2>
@@ -42,7 +42,7 @@ export default function VisitorJourneyPage() {
         </div>
       </div>
 
-      <Card className="p-6 sm:p-8">
+      <Card className="p-6 sm:p-8 max-sm:px-4 max-sm:py-5">
         <p className="mb-6 text-xs text-fg-subtle">
           Each step counts sessions that reached it independently, not a strict ordered path — a session can view a product without
           visiting a category page first, so a later step can show more sessions than the one before it.

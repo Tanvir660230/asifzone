@@ -296,7 +296,7 @@ export default function CategoriesPage() {
           </Table>
         </TableContainer>
       ) : (
-        <div className={cn(wide && "grid grid-cols-[minmax(420px,1fr)_minmax(400px,520px)] items-start gap-6")}>
+        <div className={cn(wide && "grid grid-cols-[minmax(420px,1fr)_minmax(400px,520px)] items-start gap-6 max-sm:gap-4")}>
         <CategoryTree
           categories={categories}
           stock={stockData?.stock}

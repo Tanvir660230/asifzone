@@ -60,7 +60,7 @@ export default function ProductionOrdersPage() {
       title="Production runs"
       description="Products you commission from a factory or make in-house — planned by size and colour, with the materials and costs they need."
       action={can("manufacturing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-mo"><Plus className="h-4 w-4" /> New production run</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {setup.data && !setup.data.readiness.ready && <SetupNotice canSetUp={can("finance.configure")} />}
       <div className="flex flex-wrap gap-3">

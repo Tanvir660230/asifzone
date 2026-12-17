@@ -630,7 +630,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           {smsHistorySection}
           <RecordTasks type="CUSTOMER" id={customer.id} label={customer.name} />
           {notesSection}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 max-sm:gap-4">
             {addressesSection}
             {pointsSection}
           </div>

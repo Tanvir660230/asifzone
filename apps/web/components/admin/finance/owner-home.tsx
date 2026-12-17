@@ -67,7 +67,7 @@ export function OwnerHome() {
       )}
 
       {notStarted && (
-        <div className="ui-card p-6 text-center" data-testid="owner-home-not-started">
+        <div className="ui-card p-6 text-center max-sm:px-4 max-sm:py-5" data-testid="owner-home-not-started">
           <CalendarCheck className="mx-auto h-8 w-8 text-fg-muted" aria-hidden="true" />
           <h2 className="ui-heading mt-3">Your books haven&apos;t started yet</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-fg-muted">Choose the day your books start and what you had that day. From then on every sale, cost and payment is added up here by itself.</p>
@@ -132,7 +132,7 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
 
   return (
     <section className="liquid-pass p-5 sm:p-6" aria-label={`${label}: ${loss ? "loss" : "profit"}`} data-testid="owner-month">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end max-sm:gap-4">
         <div>
           <p className="text-base font-medium text-fg-muted">{label}</p>
           <p className={cn("mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-figure-lg", loss ? "text-danger-fg" : "text-fg")}>

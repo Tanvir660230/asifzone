@@ -109,9 +109,9 @@ export default function SocialLinksPage() {
       </p>
 
       <div className="ui-card overflow-hidden">
-        {isLoading && <p className="p-6 text-sm text-fg-subtle">Loading…</p>}
+        {isLoading && <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading…</p>}
         {!isLoading && links.length === 0 && (
-          <p className="p-6 text-sm text-fg-subtle">No social links yet — add one to show its icon in the footer.</p>
+          <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">No social links yet — add one to show its icon in the footer.</p>
         )}
         {links.length > 0 && (
           <ul className="divide-y divide-line-subtle">

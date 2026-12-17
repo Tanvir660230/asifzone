@@ -45,7 +45,7 @@ export default function LandedCostsPage() {
       title="Landed costs"
       description="The van, the porter or customs that brought a delivery in — added to those goods, so 500 caps cost what they really cost."
       action={can("finance.transact") && costing && <Button size="sm" onClick={() => setAdding(true)} data-testid="new-landed-cost"><Plus className="h-4 w-4" /> Landed cost</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {list.isLoading && <Skeleton className="h-32 w-full" />}
       {list.isError && <Alert variant="danger" title="Landed costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}

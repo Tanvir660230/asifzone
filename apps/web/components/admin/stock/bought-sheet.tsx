@@ -347,7 +347,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     </>
   );
   const content = (
-      <form id="stock-bought-form" className="space-y-6" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
+      <form id="stock-bought-form" className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
         {problem && <div ref={errorRef}><ProblemAlert problem={problem} /></div>}
         {canOrder && !simple && !reviewing && (
           <div className="space-y-1.5">
@@ -409,7 +409,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
           </section>
         )}
 
-        <div className={cn("space-y-6", reviewing && "hidden")}>
+        <div className={cn("space-y-6 max-sm:space-y-4", reviewing && "hidden")}>
         <section aria-labelledby="bought-items" className="space-y-3">
           <h3 id="bought-items" className="text-sm font-medium text-fg">Items</h3>
           {lines.map((l, i) => (

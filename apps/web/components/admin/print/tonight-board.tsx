@@ -51,7 +51,7 @@ export function TonightBoard() {
   const goodsInTonight = t.lastStockIn ? new Date(t.lastStockIn.at) >= new Date(t.since) : false;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <Card className="divide-y divide-line-subtle overflow-hidden p-0">
         <Step n={1} done={goodsInTonight} label="Goods in">
           <p className="text-fg">

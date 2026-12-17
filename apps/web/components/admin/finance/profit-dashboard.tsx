@@ -46,14 +46,14 @@ export function ProfitDashboard({ period, onChange }: { period: ProfitPeriod; on
   const comparable = Boolean(d && d.booksStartedOn && d.prior.from >= d.booksStartedOn);
 
   return (
-    <div className="space-y-6" data-testid="profit-dashboard">
+    <div className="space-y-6 max-sm:space-y-4" data-testid="profit-dashboard">
       <PeriodBar period={period} onChange={onChange} bad={bad} tooLong={tooLong} />
 
       {q.isError && <Alert variant="danger" title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Try again in a moment.")}</Alert>}
       {!d && !q.isError && !bad && !tooLong && <DashboardSkeleton />}
 
       {d && (
-        <div className={cn("space-y-6 transition-opacity duration-fast", q.isPlaceholderData && "opacity-60")} aria-busy={q.isFetching}>
+        <div className={cn("space-y-6 transition-opacity duration-fast max-sm:space-y-4", q.isPlaceholderData && "opacity-60")} aria-busy={q.isFetching}>
           {!d.booksStartedOn && (
             <Alert variant="info" title="The books haven't started yet">
               Profit appears here once the books are started — <Link href="/admin/finance/opening" className="font-medium text-accent underline underline-offset-2">start the books</Link>.
@@ -79,7 +79,7 @@ export function ProfitDashboard({ period, onChange }: { period: ProfitPeriod; on
 
           <ChartCard data={short ? chartQ.data?.days ?? null : d.days} period={period} onChange={onChange} highlight={short ? { from, to } : undefined} />
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] max-sm:gap-4">
             <WhereItWent totals={d.totals} />
             <AdsCard q={campaigns} totals={d.totals} />
           </div>
@@ -400,7 +400,7 @@ function AdStat({ label, value }: { label: string; value: string }) {
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <Skeleton className="h-36 w-full rounded-2xl" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
       <Skeleton className="h-80 w-full rounded-2xl" />

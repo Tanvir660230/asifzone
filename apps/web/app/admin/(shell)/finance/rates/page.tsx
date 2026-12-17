@@ -59,7 +59,7 @@ export default function RatesPage() {
       title="Courier & gateway rates"
       description="What Steadfast charges by area and what EPS keeps. Each order's delivery cost shows the day it's delivered; the payout then replaces it with the exact charge."
       action={can("finance.reconcile") && cards.length > 0 && <Button size="sm" variant="outline" loading={recalc.isPending} onClick={() => recalc.mutate()} data-testid="recalc-orders"><RefreshCw className="h-4 w-4" /> Re-check all orders</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {rates.isLoading && <Skeleton className="h-40 w-full" />}
       {rates.isError && <Alert variant="danger" title="Rates couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rates.refetch()}>Retry</Button>}>{getErrorMessage(rates.error, "")}</Alert>}

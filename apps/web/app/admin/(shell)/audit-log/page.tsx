@@ -200,7 +200,7 @@ export default function AuditLogPage() {
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title="Audit entry">
         {open && (
-          <div className="space-y-5 px-6 py-5 text-sm">
+          <div className="space-y-5 px-6 py-5 text-sm max-sm:px-4">
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
               <dt className="text-fg-muted">When</dt>
               <dd>{formatStoreDateTime(open.createdAt)}</dd>

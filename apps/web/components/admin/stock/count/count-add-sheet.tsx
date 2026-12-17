@@ -99,7 +99,7 @@ export function CountAddSheet({
 
         <div aria-live="polite" className="space-y-2.5">
           {q.length < 2 ? (
-            <p className="px-1 py-6 text-center text-sm text-fg-muted">Type at least 2 letters. Every word must match — “black full xl” finds that size.</p>
+            <p className="px-1 py-6 text-center text-sm text-fg-muted max-sm:py-5">Type at least 2 letters. Every word must match — “black full xl” finds that size.</p>
           ) : search.isError && !data ? (
             <ErrorState onRetry={() => void search.refetch()} />
           ) : !data ? (

@@ -155,7 +155,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
           <div>
             <p className="mb-2 text-sm font-medium text-fg">Products ({members.length})</p>
             {members.length === 0 ? (
-              <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-fg-muted">Add at least two products below.</p>
+              <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-fg-muted max-sm:py-5">Add at least two products below.</p>
             ) : (
               <ol className="ui-inset divide-y divide-line" data-testid="family-members">
                 {members.map((m, i) => {

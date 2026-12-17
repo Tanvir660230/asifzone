@@ -492,7 +492,7 @@ export function ReceiveStation() {
       {view.kind === "unknown" && <UnknownCode code={view.result.code} onOpened={(id) => void openParcel(id, view.result.code, "ALIAS")} onSay={say} />}
 
       {view.kind === "idle" && (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-10 text-center">
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-10 text-center max-sm:px-4">
           <PackageOpen size={28} className="text-fg-subtle" aria-hidden="true" />
           <p className="mt-2 text-sm font-medium text-fg">Ready for the next parcel</p>
           <p className="mt-1 max-w-sm text-xs text-fg-muted">The Steadfast slip barcode, its QR, our label, the order number or the customer&apos;s phone all work. No return request is needed.</p>

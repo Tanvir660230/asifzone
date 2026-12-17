@@ -90,7 +90,7 @@ export default function PickListPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <div className="print:hidden">
         <Link href={backHref} data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
           <ArrowLeft size={14} /> Orders

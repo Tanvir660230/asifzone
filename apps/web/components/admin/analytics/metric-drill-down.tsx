@@ -51,7 +51,7 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
   return (
     <Drawer open={Boolean(target)} onClose={onClose} title={def ? def.label : "Breakdown"} widthClassName="max-w-xl">
       {target && def && (
-        <div className="space-y-4 px-6 py-5">
+        <div className="space-y-4 px-6 py-5 max-sm:px-4">
           <div>
             <p className="text-sm text-fg-muted">
               {target.rangeLabel}

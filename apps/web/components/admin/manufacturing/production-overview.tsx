@@ -34,7 +34,7 @@ export function ProductionOverview() {
   if (!allowed) return null;
   const d = q.data;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="ui-heading">Production runs</h2>
         <Link href="/admin/manufacturing/production-orders"><Button size="sm" variant="outline">All production runs</Button></Link>

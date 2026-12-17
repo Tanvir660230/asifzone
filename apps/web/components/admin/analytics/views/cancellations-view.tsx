@@ -36,7 +36,7 @@ function Reasons({ data }: { data: Cancellations }) {
       </CardHeader>
       <CardContent>
         {data.reasons.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-muted">No cancellations before sending in this period.</p>
+          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No cancellations before sending in this period.</p>
         ) : (
           <ul className="space-y-3" data-testid="cancel-reasons">
             {data.reasons.map((r) => (
@@ -85,7 +85,7 @@ function BreakdownTable({ title, rows, overall, min, nameHeader, note }: { title
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-sm text-fg-muted">
+                  <td colSpan={3} className="px-4 py-6 text-center text-sm text-fg-muted max-sm:py-5">
                     Not enough orders yet.
                   </td>
                 </tr>
@@ -139,7 +139,7 @@ export default function CancellationsView() {
   const t = data.totals;
   const top = data.reasons.find((r) => r.reason !== "unspecified");
   return (
-    <div className="space-y-6" data-testid="cancellations-view">
+    <div className="space-y-6 max-sm:space-y-4" data-testid="cancellations-view">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Tile label="Orders" value={formatCount(t.orders)} note="placed in this period" />
         <Tile label="Cancelled before sending" value={t.orders ? pct(t.cancelRate) : "—"} note={`${formatCount(t.cancelledBeforeSending)} orders`} />

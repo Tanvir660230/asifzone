@@ -25,7 +25,7 @@ export default function PayslipsPrintPage() {
 
   if (run.isLoading) {
     return (
-      <div className="mx-auto max-w-3xl animate-pulse space-y-4 p-6 sm:p-10">
+      <div className="mx-auto max-w-3xl animate-pulse space-y-4 p-6 sm:p-10 max-sm:px-4 max-sm:py-5">
         <div className="h-6 w-40 rounded bg-surface-hover" />
         <div className="h-64 w-full rounded bg-surface-hover" />
       </div>
@@ -33,7 +33,7 @@ export default function PayslipsPrintPage() {
   }
   if (run.isError || !run.data) {
     return (
-      <div className="mx-auto max-w-3xl p-6 sm:p-10">
+      <div className="mx-auto max-w-3xl p-6 sm:p-10 max-sm:px-4 max-sm:py-5">
         <Alert variant="danger" title="The payslips couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => run.refetch()}>Retry</Button>}>{getErrorMessage(run.error, "")}</Alert>
       </div>
     );
@@ -51,7 +51,7 @@ export default function PayslipsPrintPage() {
         </Button>
       </div>
       {!slips.length && <Alert variant="neutral" title="No payslips to print">This pay run has no payslips{slipId ? " with that id" : ""}.</Alert>}
-      <div className="space-y-8 print:space-y-0">
+      <div className="space-y-8 print:space-y-0 max-sm:space-y-4">
         {slips.map((p) => <PayslipDocument key={p.id} run={r} slip={p} storeName={storeName} />)}
       </div>
     </div>
@@ -90,7 +90,7 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
         </div>
       </dl>
 
-      <div className="grid gap-6 sm:grid-cols-2 print:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2 print:grid-cols-2 max-sm:gap-4">
         <Section title="Earnings" lines={earnings} total={slip.gross} totalLabel="Gross pay" />
         <Section title="Deductions" lines={deductions} total={slip.deductions} totalLabel="Total deductions" />
       </div>

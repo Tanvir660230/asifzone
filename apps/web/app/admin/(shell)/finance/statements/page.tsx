@@ -66,7 +66,7 @@ export default function StatementsPage() {
     );
   }
   return (
-    <ListPage title="Financial statements" description="Profit, financial position and cash — straight from the posted books." className="space-y-6">
+    <ListPage title="Financial statements" description="Profit, financial position and cash — straight from the posted books." className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <SegmentedControl aria-label="Statement" options={VIEWS} value={view} onChange={setView} className="w-full overflow-x-auto sm:w-auto" />
         {view !== "balance" && <Field htmlFor="st-from" label="From" className="w-[calc(50%-6px)] sm:w-40"><Input id="st-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}

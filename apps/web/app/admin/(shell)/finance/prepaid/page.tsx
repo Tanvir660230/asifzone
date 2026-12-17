@@ -48,7 +48,7 @@ export default function PrepaidPage() {
       title="Prepaid costs"
       description="A year of hosting, a domain, rent in advance: paid once, then used up month by month — so each month's profit carries its share."
       action={can("finance.transact") && <Button size="sm" onClick={() => setAdding(true)} data-testid="new-prepaid"><Plus className="h-4 w-4" /> Prepaid cost</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {list.isLoading && <Skeleton className="h-40 w-full" />}
       {list.isError && <Alert variant="danger" title="Prepaid costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
