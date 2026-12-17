@@ -173,17 +173,25 @@ describe("navigation manifest — derivation", () => {
     expect(resolveNavNode("/admin/finance")?.id).toBe("finance.home");
     expect(navNode("finance")?.label).toBe("Money & books");
     const owner = access("OWNER");
-    // ERP v2 (2026-12-16): Books is a group of Money opening on Month-end; partners beside it, payroll under More; supplier bills moved to Stock & buying
-    expect(navChildren("finance", owner).map((c) => c.node.label)).toEqual(["Overview", "Spending", "Accounts & cash", "Payments & refunds", "Courier & gateway", "Owner & partners", "Books", "Costs & payroll"]);
+    // Money made simple (2026-12-17, docs/FINANCE_SIMPLE.md): the owner's everyday groups first, Books (the accountant's
+    // view) last; Profit moved here from Reports; supplier bills stay in Stock & buying
+    expect(navChildren("finance", owner).map((c) => c.node.label)).toEqual(["Overview", "Cash & accounts", "Money coming in", "Bills to pay", "Spending", "Profit", "Owner, partners & staff", "Books"]);
+    expect(navChildren("finance.selling", owner).map((c) => c.node.label)).toEqual(["Steadfast check", "Payouts", "Customer payments", "Costs", "Refunds", "Online checkouts", "Gateway monitor"]);
+    expect(navChildren("finance.costs", owner).map((c) => c.node.label)).toEqual(["All spending", "Expenses", "Paid in advance"]);
+    expect(navChildren("finance.people", owner).map((c) => c.node.label)).toEqual(["Owner & partners", "Payroll"]);
+    expect(navChildren("finance.money", owner).map((c) => c.node.label)).toEqual(["My cash", "Money accounts", "Loans"]);
+    expect(resolveNavNode("/admin/finance/bills")?.id).toBe("finance.bills");
     // no "More" anywhere in the menu (ERP v2 waves 5–6)
     expect(NAV_NODES.filter((n) => n.label === "More").map((n) => n.id)).toEqual([]);
-    expect(navChildren("books", owner).map((c) => c.node.label)).toEqual(["Month-end", "Financial statements", "Sales", "Ledger", "Journals", "Fixed assets", "Budgets & cash forecast", "Missing costs & exceptions", "Records & allocations"]);
-    expect(navChildren("analytics", owner).map((c) => c.node.label)).toEqual(["Overview", "Sales", "Products", "Customers", "Marketing", "Operations", "Profit", "Product costs & price planner", "Purchasing reports", "AI assistant"]);
+    expect(navChildren("books", owner).map((c) => c.node.label)).toEqual(["Month-end", "Financial statements", "Sales", "Ledger", "Journals", "Fixed assets", "Budgets & cash forecast", "Missing costs & exceptions", "Records & allocations", "Bank reconciliation"]);
+    expect(navChildren("analytics", owner).map((c) => c.node.label)).toEqual(["Overview", "Sales", "Products", "Customers", "Marketing", "Operations", "Product costs & price planner", "Purchasing reports", "AI assistant"]);
+    for (const route of ["/admin/finance/profit", "/admin/finance/monthly"]) expect(resolveNavNode(route)?.parent, route).toBe("reports.profit");
+    expect(navNode("reports.profit")?.parent).toBe("finance");
     expect(navNode("analytics")?.index).toBe("/admin/analytics/overview");
     expect(resolveNavNode("/admin/finance/my-cash")?.parent).toBe("finance.money");
     expect(deprecatedRedirect("/admin/finance/refills")).toBe("/admin/stock?open=filled");
     for (const route of ["/admin/payments/transactions", "/admin/payments/refunds", "/admin/payments/attempts", "/admin/payments/overview"]) expect(resolveNavNode(route)?.parent, route).toBe("finance.selling");
-    for (const route of ["/admin/finance/settlements", "/admin/finance/courier", "/admin/finance/courier-costs"]) expect(resolveNavNode(route)?.parent, route).toBe("finance.courier-gateway");
+    for (const route of ["/admin/finance/settlements", "/admin/finance/courier", "/admin/finance/courier-costs"]) expect(resolveNavNode(route)?.parent, route).toBe("finance.selling");
     // every way of buying sits under Stock › Buying, Goods in first; the stock value check and packing rules under Stock ›
     // Records (ERP v2 wave 5: no "More"); suppliers, their bills and dues under Stock › Suppliers & bills (owner Q2); ads
     // under Marketing
@@ -241,7 +249,7 @@ describe("navigation manifest — derivation", () => {
     // everyone's, no capability.
     expect(owner).toEqual(["home", "tasks", "orders", "customers", "products", "inventory", "marketing", "finance", "analytics", "settings"]);
     expect(navTree(access("OWNER")).map((g) => g.label)).toEqual([null, "Sell", "Make & stock", "Grow", "Money", null]);
-    // Staff keep Money › Payments & refunds (blueprint Q8 note) and never see the books
+    // Staff keep Money › Money coming in (blueprint Q8 note) and never see the books
     expect(staff).toContain("finance");
     expect(staff).toContain("tasks");
     expect(childIds(access("STAFF"), "finance")).not.toContain("books");
