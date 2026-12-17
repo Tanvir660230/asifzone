@@ -233,7 +233,7 @@ export default function AdSpendPage() {
                       <TableCell align="right" className="tabular-nums">{c.roas === null ? "—" : `${c.roas}×`}</TableCell>
                       <TableCell align="right">
                         {can("finance.transact") && (
-                          <span className="flex justify-end gap-1">
+                          <span className="flex flex-wrap justify-end gap-1">
                             <Button size="sm" variant="outline" onClick={() => setSpendFor(c)}>Add spend</Button>
                             <Button size="sm" variant="ghost" aria-label={`Edit ${c.name}`} onClick={() => setEditing(c)}><Pencil className="h-4 w-4" /></Button>
                             <Button size="sm" variant="ghost" aria-label={c.archivedAt ? `Bring back ${c.name}` : `Archive ${c.name}`} title={c.archivedAt ? "Bring back" : "Archive — out of the month-end ad check"} loading={archive.isPending && archive.variables?.id === c.id} onClick={() => archive.mutate(c)}>

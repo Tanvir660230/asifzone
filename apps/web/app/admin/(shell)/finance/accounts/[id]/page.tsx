@@ -173,7 +173,7 @@ export default function FinanceAccountPage() {
                     <TableCell><Badge variant={MOVEMENT_BADGE[m.status]}>{m.status.replace("_", " ").toLowerCase()}</Badge></TableCell>
                     <TableCell align="right">
                       {m.status === "PENDING_APPROVAL" && can("finance.post") && (
-                        <span className="flex justify-end gap-1">
+                        <span className="flex flex-wrap justify-end gap-1">
                           <Button size="sm" variant="ghost" onClick={() => act.mutate({ movementId: m.id, action: "reject" })}>{m.receiverAdminId ? "Cancel" : "Reject"}</Button>
                           {m.receiverAdminId ? (
                             <span className="self-center text-xs text-ink-500">Waiting for the receiver</span>

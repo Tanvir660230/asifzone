@@ -42,7 +42,7 @@ export default function PayablesPage() {
   }
   const d = q.data;
   return (
-    <ListPage title="Supplier dues" description="What you owe each supplier, by how far past due — open bills, less credits and advances. Open a supplier to pay." action={<Link href="/admin/finance/supplier-invoices"><Button size="sm" variant="outline">Supplier bills</Button></Link>} className="space-y-6">
+    <ListPage title="Supplier dues" description="What you owe each supplier, by how far past due — open bills, less credits and advances. Open a supplier to pay." className="space-y-6">
       {q.isLoading && <Skeleton className="h-48 w-full" />}
       {q.isError && <Alert variant="danger" title="Payables couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {d && (

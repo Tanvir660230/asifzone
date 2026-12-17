@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Plus } from "lucide-react";
+import { ArrowUpRight, PhoneMissed, Plus, ScanLine, Tag, UserRoundX, PackageOpen } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/empty-state";
 import { PermissionGate } from "@/components/admin/permission-gate";
 import { MetricCard, MetricCardSkeleton, MetricStrip } from "@/components/admin/metric-card";
 import { RevenueChartCard, type RevenueRangeDays } from "@/components/admin/revenue-chart-card";
@@ -18,6 +19,9 @@ import { RecentOrdersCard } from "@/components/admin/dashboard/recent-orders-car
 import { CourierHealthCard, PaymentsHealthCard } from "@/components/admin/dashboard/health-cards";
 import { InsightsStrip } from "@/components/admin/dashboard/insights-strip";
 import { AbandonedCartsDrawer } from "@/components/admin/dashboard/abandoned-carts-drawer";
+import { HOME_FOCUS_STAGES, useHomeFocus, type HomeFocus } from "@/components/admin/dashboard/home-focus";
+import { WorkLine, useWorkLineCounts } from "@/components/admin/orders/work-line";
+import { SegmentedControl } from "@/components/ui/tabs";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { useAttentionCounts } from "@/hooks/use-attention-counts";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -51,6 +55,25 @@ function SectionLink({ href, children }: { href: string; children: React.ReactNo
 
 const LOW_STOCK_SHOWN = 6;
 
+/** A few big shortcuts under a focus's work line — where that person's other daily jobs start. */
+function ShortcutRow({ items }: { items: Array<{ href: string; icon: typeof Plus; label: string; count?: number }> }) {
+  return (
+    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      {items.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          className="ui-hit flex min-h-12 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-fg shadow ring-1 ring-line transition-colors hover:bg-ink-900/[0.03]"
+        >
+          <item.icon size={17} className="shrink-0 text-fg-muted" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {item.count ? <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-700">{item.count}</span> : null}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The admin home: an operations cockpit, not an analytics report (Blueprint V2 §K-Home). Top to bottom it answers "what's
  * waiting on me" (Action Center), "how is today going" (today's figures), "what just happened" (revenue + recent orders),
@@ -65,6 +88,10 @@ export default function DashboardPage() {
   const canOrders = can("orders.view");
   const canInventory = can("inventory.view");
   const canPayments = can("payments.view");
+  // What this person does here (calls, packing, money, or everything) — Home shows that work first and leaves the rest out.
+  const { focus, setFocus, options: focusOptions } = useHomeFocus();
+  const everything = focus === "all";
+  const showMoney = focus === "all" || focus === "money";
 
   // Computed after mount (not during render) so server markup and the first client paint match — `new Date()` depends
   // on the reader's clock/timezone and would otherwise risk a hydration mismatch.
@@ -83,17 +110,19 @@ export default function DashboardPage() {
   const { orderStats, payments } = attention;
 
   // Orders waiting with a Risky courier record (2026-12-08) — stored checks only, never a courier call.
-  const { data: courierTrust } = useQuery({ queryKey: ["courier-trust-report"], queryFn: analyticsApi.getCourierTrustReport, enabled: canOrders, staleTime: 60_000 });
-  const { data: summary } = useQuery({ queryKey: ["analytics-summary"], queryFn: analyticsApi.getSummary, enabled: canAnalytics });
+  const { data: courierTrust } = useQuery({ queryKey: ["courier-trust-report"], queryFn: analyticsApi.getCourierTrustReport, enabled: canOrders && showMoney, staleTime: 60_000 });
+  const workStages = HOME_FOCUS_STAGES[focus];
+  const workCounts = useWorkLineCounts(canOrders && workStages.length > 0);
+  const { data: summary } = useQuery({ queryKey: ["analytics-summary"], queryFn: analyticsApi.getSummary, enabled: canAnalytics && everything });
   // One key per range, so the sparkline's 30 days and the chart's default 30D are a single request.
   const { data: revenue } = useQuery({
     queryKey: ["analytics-revenue", 30],
     queryFn: () => analyticsApi.getRevenueSeries(30),
-    enabled: canAnalytics,
+    enabled: canAnalytics && everything,
   });
   // Below the fold (Blueprint V2 §performance): charts and tables start once the attention row has answered, so the
   // first requests on Home are the ones the owner reads first.
-  const belowFold = canAnalytics && !attention.loading;
+  const belowFold = everything && canAnalytics && !attention.loading;
   // Independent of the 30-day `revenue` above (the today card's sparkline) — drives only the chart's 7D/30D/90D filter.
   const [chartRange, setChartRange] = useState<RevenueRangeDays>(30);
   const { data: chartRevenue, isFetching: chartRevenueFetching } = useQuery({
@@ -105,7 +134,7 @@ export default function DashboardPage() {
   const { data: activeVisitors } = useQuery({
     queryKey: ["analytics-active-visitors"],
     queryFn: analyticsApi.getActiveVisitors,
-    enabled: canAnalytics,
+    enabled: canAnalytics && everything,
     refetchInterval: 30_000,
   });
   // Profit comes from the books (after goods, packing, courier, fees, ads and running costs), the figure Finance shows —
@@ -139,6 +168,38 @@ export default function DashboardPage() {
   });
 
 
+  // The day's order work, in the order it happens (the same list as Orders › Today): first for a caller or a packer, under
+  // the to-do list for the owner.
+  const workSection = canOrders && workStages.length > 0 && (
+    <section aria-label="Your work">
+      <SectionHeader title={focus === "calls" ? "Calls" : focus === "packing" ? "Packing and parcels" : "Today's work"} action={<SectionLink href="/admin/orders/today">Work line</SectionLink>} />
+      {workCounts.failed ? (
+        <ErrorState description="The work counts didn't load. The orders list still works." onRetry={workCounts.refetch} />
+      ) : (
+        <WorkLine counts={workCounts} stages={workStages} hints={!everything} />
+      )}
+      {focus === "calls" && (
+        <ShortcutRow
+          items={[
+            { href: "/admin/orders/calls", icon: PhoneMissed, label: "Missed calls", count: attention.callbacksOpen },
+            { href: "/admin/orders/incomplete", icon: UserRoundX, label: "Incomplete orders" },
+            { href: "/admin/orders?queue=followUpDue", icon: PhoneMissed, label: "Follow-ups due", count: orderStats?.followUpDue },
+          ]}
+        />
+      )}
+      {focus === "packing" && (
+        <ShortcutRow
+          items={[
+            { href: "/admin/orders/dispatch", icon: ScanLine, label: "Dispatch scan" },
+            { href: "/admin/orders/product-labels", icon: Tag, label: "Product labels" },
+            { href: "/admin/orders/returns-in", icon: PackageOpen, label: "Returns in", count: orderStats?.queueCounts?.comingBack },
+          ]}
+        />
+      )}
+    </section>
+  
+  );
+
   return (
     <div className="space-y-10 lg:space-y-7">
       {/* Greeting — a plain large title on the canvas, the page's one primary action beside it */}
@@ -150,8 +211,8 @@ export default function DashboardPage() {
           </h1>
           <p className="mt-0.5 text-sm text-fg-muted">{dateLabel || " "}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {activeVisitors && (
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {everything && activeVisitors && (
             <Link
               href={canAnalytics ? "/admin/analytics/marketing?view=visitors" : "#"}
               className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-3 sm:px-3.5 text-sm font-medium text-fg-muted shadow ring-1 ring-line transition-colors hover:text-fg"
@@ -163,101 +224,123 @@ export default function DashboardPage() {
               {activeVisitors.count} on the store now
             </Link>
           )}
-          <PermissionGate capability="orders.manage">
-            <Link href="/admin/orders/new" className={buttonVariants({ variant: "primary" })}>
-              <Plus size={16} aria-hidden="true" /> Create order
-            </Link>
-          </PermissionGate>
+          {(everything || focus === "calls") && (
+            <PermissionGate capability="orders.manage">
+              <Link href="/admin/orders/new" className={buttonVariants({ variant: "primary" })}>
+                <Plus size={16} aria-hidden="true" /> Create order
+              </Link>
+            </PermissionGate>
+          )}
         </div>
       </header>
 
+      {focusOptions.length > 2 && (
+        <SegmentedControl<HomeFocus>
+          aria-label="Show work for"
+          size="md"
+          className="-mt-4 lg:-mt-2"
+          options={focusOptions}
+          value={focus}
+          onChange={setFocus}
+        />
+      )}
+
+      {/* 0 — Calls or packing: that person's work comes first */}
+      {!everything && workSection}
+
       {/* 1 — What's waiting on me */}
-      <ActionCenter
-        orderStats={orderStats}
-        payments={payments}
-        pendingReviews={attention.pendingReviews}
-        unreadFeedback={attention.unreadFeedback}
-        lowStockCount={summary?.lowStockCount}
-        financeAlerts={attention.financeAlertCounts}
-        financeAlertList={attention.financeAlertList}
-        openErrors={attention.openErrors}
-        possibleDuplicatePurchases={attention.possibleDuplicatePurchases}
-        stockWaiting={attention.stockWaiting}
-        parcelsToReceive={attention.parcelsToReceive}
-        riskyCourierWaiting={courierTrust?.waiting.risky}
-        loading={attention.loading}
-      />
+      {showMoney && (
+        <ActionCenter
+          orderStats={orderStats}
+          payments={payments}
+          pendingReviews={attention.pendingReviews}
+          unreadFeedback={attention.unreadFeedback}
+          lowStockCount={summary?.lowStockCount}
+          financeAlerts={attention.financeAlertCounts}
+          financeAlertList={attention.financeAlertList}
+          openErrors={attention.openErrors}
+          possibleDuplicatePurchases={attention.possibleDuplicatePurchases}
+          stockWaiting={attention.stockWaiting}
+          parcelsToReceive={attention.parcelsToReceive}
+          riskyCourierWaiting={courierTrust?.waiting.risky}
+          loading={attention.loading}
+        />
+      )}
+
+      {everything && workSection}
 
       {/* 2 — How today is going */}
-      <section aria-label="Today">
-        <SectionHeader title="Today" action={canOrders ? <SectionLink href="/admin/orders">All orders</SectionLink> : undefined} />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {orderStats && (revenue || !canAnalytics) ? (
-            <MetricCard
-              label="Net sales today"
-              value={formatPriceWhole(orderStats.todayRevenue)}
-              detail={`${orderStats.todayOrders} order${orderStats.todayOrders === 1 ? "" : "s"} today`}
-              trendPct={summary ? computeTrendPct(summary.revenue30d, summary.revenuePrev30d) : undefined}
-              trendLabel="30-day trend"
-              sparkline={revenue?.series.slice(-14).map((p) => p.revenue)}
-              href={canAnalytics ? "/admin/analytics/sales" : undefined}
-            />
-          ) : (
-            <MetricCardSkeleton />
-          )}
-          {orderStats ? (
-            <>
-              <MetricCard label="Orders today" value={String(orderStats.todayOrders)} detail="Placed since midnight" href="/admin/orders" />
+      {everything && (
+        <section aria-label="Today">
+          <SectionHeader title="Today" action={canOrders ? <SectionLink href="/admin/orders">All orders</SectionLink> : undefined} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {orderStats && (revenue || !canAnalytics) ? (
               <MetricCard
-                label="To confirm"
-                value={String(orderStats.pending)}
-                detail="Pending or confirmed, not yet moving"
-                tone={orderStats.pending > 0 ? "attention" : "default"}
-                href="/admin/orders?status=PENDING,CONFIRMED"
+                label="Net sales today"
+                value={formatPriceWhole(orderStats.todayRevenue)}
+                detail={`${orderStats.todayOrders} order${orderStats.todayOrders === 1 ? "" : "s"} today`}
+                trendPct={summary ? computeTrendPct(summary.revenue30d, summary.revenuePrev30d) : undefined}
+                trendLabel="30-day trend"
+                sparkline={revenue?.series.slice(-14).map((p) => p.revenue)}
+                href={canAnalytics ? "/admin/analytics/sales" : undefined}
               />
-              <MetricCard
-                label="Follow-up calls due"
-                value={String(orderStats.followUpDue)}
-                detail="Callback time reached"
-                tone={orderStats.followUpDue > 0 ? "attention" : "default"}
-                href="/admin/orders?queue=followUpDue"
-              />
-            </>
-          ) : (
-            <>
+            ) : (
               <MetricCardSkeleton />
-              <MetricCardSkeleton />
-              <MetricCardSkeleton />
-            </>
-          )}
-        </div>
-        <MetricStrip
-          className="mt-4"
-          items={[
-            { label: "On the store now", value: activeVisitors ? String(activeVisitors.count) : "—", href: canAnalytics ? "/admin/analytics/marketing?view=visitors" : undefined },
-            {
-              label: "Payment success today",
-              value: payments ? (payments.attemptsToday > 0 ? `${Math.round(payments.successRateTodayPct)}%` : "No attempts") : "—",
-              href: canPayments ? "/admin/payments/overview" : undefined,
-            },
-            {
-              label: "Abandoned carts",
-              value: cartAbandonment ? `${cartAbandonment.cartCount} · ${formatPrice(cartAbandonment.potentialRevenue)}` : "—",
-              onClick: canCustomers ? () => setCartsOpen(true) : undefined,
-              href: !canCustomers && canAnalytics ? "/admin/analytics/products" : undefined,
-            },
-          ]}
-        />
-      </section>
+            )}
+            {orderStats ? (
+              <>
+                <MetricCard label="Orders today" value={String(orderStats.todayOrders)} detail="Placed since midnight" href="/admin/orders" />
+                <MetricCard
+                  label="To confirm"
+                  value={String(orderStats.pending)}
+                  detail="Pending or confirmed, not yet moving"
+                  tone={orderStats.pending > 0 ? "attention" : "default"}
+                  href="/admin/orders?status=PENDING,CONFIRMED"
+                />
+                <MetricCard
+                  label="Follow-up calls due"
+                  value={String(orderStats.followUpDue)}
+                  detail="Callback time reached"
+                  tone={orderStats.followUpDue > 0 ? "attention" : "default"}
+                  href="/admin/orders?queue=followUpDue"
+                />
+              </>
+            ) : (
+              <>
+                <MetricCardSkeleton />
+                <MetricCardSkeleton />
+                <MetricCardSkeleton />
+              </>
+            )}
+          </div>
+          <MetricStrip
+            className="mt-4"
+            items={[
+              { label: "On the store now", value: activeVisitors ? String(activeVisitors.count) : "—", href: canAnalytics ? "/admin/analytics/marketing?view=visitors" : undefined },
+              {
+                label: "Payment success today",
+                value: payments ? (payments.attemptsToday > 0 ? `${Math.round(payments.successRateTodayPct)}%` : "No attempts") : "—",
+                href: canPayments ? "/admin/payments/overview" : undefined,
+              },
+              {
+                label: "Abandoned carts",
+                value: cartAbandonment ? `${cartAbandonment.cartCount} · ${formatPrice(cartAbandonment.potentialRevenue)}` : "—",
+                onClick: canCustomers ? () => setCartsOpen(true) : undefined,
+                href: !canCustomers && canAnalytics ? "/admin/analytics/products" : undefined,
+              },
+            ]}
+          />
+        </section>
+      )}
 
-      {canAnalytics && (
+      {everything && canAnalytics && (
         <section aria-label="This month's targets">
           <SectionHeader title="This month" action={<SectionLink href="/admin/analytics/overview">Reports</SectionLink>} />
           <MonthTargets />
         </section>
       )}
 
-      {can("finance.view") && (
+      {showMoney && canBooks && (
         <section aria-label="Profit">
           <SectionHeader title="Profit" action={<SectionLink href="/admin/finance/profit">Any period</SectionLink>} />
           <ProfitGlance />
@@ -265,23 +348,27 @@ export default function DashboardPage() {
       )}
 
       {/* 3 — What just happened */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <div className="min-w-0 xl:col-span-3">
-          <RevenueChartCard series={chartRevenue?.series} range={chartRange} onRangeChange={setChartRange} loading={chartRevenueFetching} />
+      {everything && (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+          <div className="min-w-0 xl:col-span-3">
+            <RevenueChartCard series={chartRevenue?.series} range={chartRange} onRangeChange={setChartRange} loading={chartRevenueFetching} />
+          </div>
+          <div className="min-w-0 xl:col-span-2">{canOrders && <RecentOrdersCard />}</div>
         </div>
-        <div className="min-w-0 xl:col-span-2">{canOrders && <RecentOrdersCard />}</div>
-      </div>
+      )}
 
       {/* 4 — Is money and delivery healthy */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {canPayments && <PaymentsHealthCard data={payments} />}
-        {canAnalytics && <CourierHealthCard courierLoss30d={summary?.courierLoss30d} />}
-      </div>
+      {showMoney && (canPayments || canAnalytics) && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {canPayments && <PaymentsHealthCard data={payments} />}
+          {canAnalytics && <CourierHealthCard courierLoss30d={summary?.courierLoss30d} />}
+        </div>
+      )}
 
-      <InsightsStrip enabled={canAnalytics} />
+      {everything && <InsightsStrip enabled={canAnalytics} />}
 
       {/* 5 — What's about to run out */}
-      {canAnalytics && (
+      {everything && canAnalytics && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Card className="min-w-0">
             <CardHeader className="flex items-center justify-between gap-3">
@@ -324,7 +411,7 @@ export default function DashboardPage() {
       )}
 
       {/* 6 — 30-day pulse */}
-      {canAnalytics && (
+      {everything && canAnalytics && (
         <section aria-label="Last 30 days">
           <SectionHeader title="Last 30 days" action={<SectionLink href="/admin/analytics/overview">Open Analytics</SectionLink>} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">

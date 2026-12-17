@@ -133,7 +133,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
       hideable: false,
       align: "right",
       cell: (p) => (
-        <span className="flex justify-end gap-1">
+        <span className="flex flex-wrap justify-end gap-1">
           <Link href={`/admin/marketing/landing-pages/${p.id}`} className={buttonVariants({ size: "sm", variant: "ghost" })}>
             Edit
           </Link>
@@ -193,7 +193,7 @@ function ProductPages({ byPath }: { byPath: Map<string, string[]> }) {
       hideable: false,
       align: "right",
       cell: (p) => (
-        <span className="flex justify-end gap-1">
+        <span className="flex flex-wrap justify-end gap-1">
           <LinkActions slug={p.slug} name={p.name} live />
         </span>
       ),

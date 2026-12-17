@@ -60,6 +60,7 @@ export function CallingMode() {
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Calling mode" data-surface="admin" className="fixed inset-0 z-overlay flex flex-col bg-canvas pt-[env(safe-area-inset-top)]">
       <header className="border-b border-line-subtle px-4 pb-3 pt-3">
+        <h1 className="sr-only">Calling mode</h1>
         <div className="flex max-w-5xl items-center gap-3">
           <button type="button" onClick={close} aria-label="Close calling mode" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg hover:bg-ink-900/[0.08]">
             <X size={20} />

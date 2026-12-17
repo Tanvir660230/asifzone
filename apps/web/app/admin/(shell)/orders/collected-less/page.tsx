@@ -31,7 +31,6 @@ export default function CollectedLessPage() {
       title="Collected less"
       description="The courier collected less than these orders say. Say why for each: the order's total, payment and the books follow."
       className="max-w-2xl"
-      tabs={false}
     >
       {list.isError ? (
         <ErrorState description="The list didn't load." onRetry={() => void list.refetch()} />
