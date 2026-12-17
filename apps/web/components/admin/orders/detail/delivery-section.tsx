@@ -18,6 +18,7 @@ import { CourierCell } from "../order-badges";
 import { COURIER_PROVIDER_LABEL, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 import { BlockedHint, DetailSection, Fact } from "./detail-section";
+import { AlternateCourierBooking } from "./alternate-courier";
 import { CourierNotePanel } from "./courier-note-panel";
 import { UnitStepper } from "./unit-stepper";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
@@ -440,6 +441,8 @@ export function DeliverySection({
             )}
           </div>
         )}
+
+        {!booked && !lostBooking && perms.courier && !deleted && !bookBlocker && <AlternateCourierBooking order={order} />}
 
         {!booked && !lostBooking && perms.courier && !deleted && (
           <details className="rounded-xl border border-line-subtle p-3.5" data-testid="courier-link-panel-parcel">

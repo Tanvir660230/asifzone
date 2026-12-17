@@ -57,6 +57,11 @@ const SANDBOX_LIVE_EPS = [
   { value: "false", label: "Live (real payments)" },
 ] as const;
 
+const COURIER_MODES = [
+  { value: "false", label: "Sandbox (test parcels)" },
+  { value: "true", label: "Live (real parcels)" },
+] as const;
+
 const TRACKING_CONSENT_OPTIONS = [
   { value: "ask", label: "Ask first (only after Allow)" },
   { value: "notice", label: "Unless the shopper declines" },
@@ -105,6 +110,33 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         kind: "secret",
         help: "A password of your own for the delivery-status webhook. Generate one, then paste the webhook URL into Steadfast › Notify URL.",
       },
+    ],
+  },
+  {
+    id: "pathao",
+    name: "Pathao",
+    group: "courier",
+    description: "A second courier: book an order with Pathao from its delivery card and keep its status in step. Steadfast stays the main courier.",
+    docsHint: "Pathao merchant panel › Developers API (client ID and secret); your merchant login; Stores › store ID",
+    fields: [
+      { key: "PATHAO_CLIENT_ID", label: "Client ID", kind: "text", required: true },
+      { key: "PATHAO_CLIENT_SECRET", label: "Client secret", kind: "secret", required: true },
+      { key: "PATHAO_USERNAME", label: "Merchant email", kind: "text", required: true },
+      { key: "PATHAO_PASSWORD", label: "Merchant password", kind: "secret", required: true },
+      { key: "PATHAO_STORE_ID", label: "Store ID", kind: "text", required: true, help: "The pickup store parcels leave from (Pathao panel › Stores)." },
+      { key: "PATHAO_LIVE", label: "Mode", kind: "select", options: COURIER_MODES, help: "Book one test parcel in Sandbox first; switch to Live once it books and its status syncs." },
+    ],
+  },
+  {
+    id: "redx",
+    name: "RedX",
+    group: "courier",
+    description: "A second courier: book an order with RedX from its delivery card and keep its status in step. Steadfast stays the main courier.",
+    docsHint: "RedX merchant panel › Developer API › access token",
+    fields: [
+      { key: "REDX_API_TOKEN", label: "API access token", kind: "secret", required: true },
+      { key: "REDX_PICKUP_STORE_ID", label: "Pickup store ID", kind: "text", help: "Optional: the pickup store parcels leave from." },
+      { key: "REDX_LIVE", label: "Mode", kind: "select", options: COURIER_MODES, help: "Book one test parcel in Sandbox first; switch to Live once it books and its status syncs." },
     ],
   },
   {

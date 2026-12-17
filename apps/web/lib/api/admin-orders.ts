@@ -306,6 +306,33 @@ export function bookCourier(id: string) {
   return apiFetch<{ order: Order }>(`/api/orders/${id}/courier/book`, { method: "POST" });
 }
 
+export type AlternateCourierId = "pathao" | "redx";
+export interface CourierPlace {
+  id: number;
+  name: string;
+}
+export interface AlternatePlaceOptions {
+  courier: AlternateCourierId;
+  configured: boolean;
+  cities: CourierPlace[];
+  zones: CourierPlace[];
+  areas: CourierPlace[];
+  suggested: { cityId?: number; zoneId?: number; areaId?: number };
+}
+
+/** Pathao / RedX: that courier's place lists for this order, the order's thana matched first. */
+export function alternateCourierPlaces(id: string, courier: AlternateCourierId, pick: { cityId?: number; zoneId?: number } = {}) {
+  const q = new URLSearchParams();
+  if (pick.cityId) q.set("cityId", String(pick.cityId));
+  if (pick.zoneId) q.set("zoneId", String(pick.zoneId));
+  const qs = q.toString();
+  return apiFetch<AlternatePlaceOptions>(`/api/orders/${id}/courier/${courier}/places${qs ? `?${qs}` : ""}`);
+}
+
+export function bookAlternateCourier(id: string, courier: AlternateCourierId, place: { cityId?: number; zoneId?: number; areaId?: number; areaName?: string }) {
+  return apiFetch<{ order: Order }>(`/api/orders/${id}/courier/${courier}/book`, { method: "POST", body: place });
+}
+
 export function refreshCourierStatus(id: string) {
   return apiFetch<{ order: Order }>(`/api/orders/${id}/courier/refresh`, { method: "POST" });
 }

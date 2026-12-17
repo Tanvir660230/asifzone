@@ -9,6 +9,7 @@
 import { env } from "../config/env";
 import { installId } from "../config/installation";
 import * as steadfast from "./courier/steadfast";
+import * as alternate from "./courier/alternate-courier";
 import * as metaInsights from "./ads/meta-insights";
 import * as tiktokReport from "./ads/tiktok-report";
 import { integrationSetting } from "../config/integration-overrides";
@@ -365,3 +366,20 @@ export function generatePushKeyPair(): { publicKey: string; privateKey: string }
 export function pushPublicKey(): string {
   return env.webPush.publicKey && env.webPush.privateKey ? env.webPush.publicKey : "";
 }
+
+/**
+ * Pathao and RedX beside Steadfast (providers/courier/alternate-courier.ts): one parcel at a time from an order, status
+ * kept in step. Reached only through here, like every provider.
+ */
+export const alternateCouriers = {
+  names: alternate.ALTERNATE_COURIERS,
+  of: (carrier: string | null | undefined) => alternate.alternateCourierOf(carrier),
+  configured: (id: alternate.AlternateCourierId) => alternate.alternateConfigured(id),
+  book: (id: alternate.AlternateCourierId, input: alternate.AlternateBookingInput) => alternate.bookAlternate(id, input),
+  status: (id: alternate.AlternateCourierId, consignmentId: string) => alternate.alternateStatus(id, consignmentId),
+  matchAreas: alternate.matchAreas,
+  pathaoCities: () => alternate.pathaoAreas.cities(),
+  pathaoZones: (cityId: number) => alternate.pathaoAreas.zones(cityId),
+  pathaoAreas: (zoneId: number) => alternate.pathaoAreas.areas(zoneId),
+  redxAreas: () => alternate.redxAreas(),
+};
