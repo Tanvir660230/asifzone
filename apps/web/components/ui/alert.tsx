@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 export const alertVariants = cva("flex gap-3 rounded-xl border px-4 py-3 text-sm", {
   variants: {
     variant: {
-      info: "border-info-200 bg-info-50 text-info-700",
-      success: "border-success-200 bg-success-50 text-success-700",
-      warning: "border-warning-200 bg-warning-50 text-warning-700",
-      danger: "border-danger-200 bg-danger-50 text-danger-700",
+      info: "border-info-line bg-info-soft text-info-fg",
+      success: "border-success-line bg-success-soft text-success-fg",
+      warning: "border-warning-line bg-warning-soft text-warning-fg",
+      danger: "border-danger-line bg-danger-soft text-danger-fg",
       neutral: "border-line bg-surface-muted text-ink-700",
     },
   },

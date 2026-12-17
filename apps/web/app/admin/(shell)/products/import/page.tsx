@@ -99,7 +99,7 @@ export default function ProductImportPage() {
   const canImport = mayImport && report !== null && willWrite > 0 && (!hasErrors || (skipInvalid && !fileLevel)) && !result && busy === null;
 
   return (
-    <ListPage title="Import & export products" className="space-y-6 max-sm:space-y-4">
+    <ListPage loadErrors title="Import & export products" className="space-y-6 max-sm:space-y-4">
       <FormSection title="Get a file" description="One row per variant. Export what you have to edit it in a spreadsheet, or start from an empty template for one product type.">
         <div className="flex flex-wrap items-end gap-3">
           <a href={productsApi.exportFullCsvUrl()}>

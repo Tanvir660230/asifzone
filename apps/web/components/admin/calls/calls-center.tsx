@@ -116,7 +116,7 @@ export function CallsCenter() {
     );
 
   return (
-    <ListPage
+    <ListPage loadErrors
       title="Calls"
       description="Who is waiting for a call back, and every call made or taken in the browser."
       action={
