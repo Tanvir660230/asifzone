@@ -213,8 +213,8 @@ orderRouter.post("/:id/payment-links", requireAdmin, requirePermission("payments
 orderRouter.post("/:id/payment-links/:linkId/cancel", requireAdmin, requirePermission("payments.record"), adjustments.adminCancelPaymentLink);
 orderRouter.post("/:id/payment-links/:linkId/send", requireAdmin, requirePermission("payments.record"), validate(sendPaymentLinkSchema), adjustments.adminSendPaymentLink);
 orderRouter.post("/:id/courier/book", requireAdmin, requirePermission("courier.manage"), orderController.bookCourier);
-orderRouter.get("/:id/courier/:courier(pathao|redx)/places", requireAdmin, requirePermission("courier.manage"), orderController.alternateCourierPlaces);
-orderRouter.post("/:id/courier/:courier(pathao|redx)/book", requireAdmin, requirePermission("courier.manage"), validate(bookAlternateCourierSchema), orderController.bookAlternateCourier);
+orderRouter.get("/:id/courier/:courier/places", requireAdmin, requirePermission("courier.manage"), orderController.alternateCourierPlaces);
+orderRouter.post("/:id/courier/:courier/book", requireAdmin, requirePermission("courier.manage"), validate(bookAlternateCourierSchema), orderController.bookAlternateCourier);
 orderRouter.post("/:id/courier/refresh", requireAdmin, requirePermission("courier.manage"), orderController.refreshCourier);
 orderRouter.post("/:id/courier/link", requireAdmin, requirePermission("courier.manage"), validate(linkCourierConsignmentSchema), orderController.linkCourier);
 orderRouter.post("/:id/courier/unlink", requireAdmin, requirePermission("courier.manage"), orderController.unlinkCourier);
