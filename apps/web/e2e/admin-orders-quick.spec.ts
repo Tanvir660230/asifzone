@@ -112,3 +112,31 @@ test("while rows are held, 'N new' counts a new order even when another one left
     }
   }
 });
+
+test("a Pending order opens on its call card on a phone, and New order for the customer fills their details", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1024, "the phone layout");
+  test.setTimeout(90_000);
+  await login(page);
+  const name = `Repeat${Date.now().toString(36)}`;
+  const id = await placeOrder(page, name);
+  try {
+    await page.goto(`/admin/orders/${id}`);
+    const call = page.getByTestId("order-call-panel");
+    const customer = page.getByTestId("order-customer");
+    await expect(call).toBeVisible();
+    const [callBox, customerBox] = [await call.boundingBox(), await customer.boundingBox()];
+    expect(callBox!.y).toBeLessThan(customerBox!.y);
+    // The four outcomes used for 99% of calls are on screen; the rare ones wait behind More.
+    const outcomes = call.getByRole("group", { name: "What happened on the call?" });
+    await expect(outcomes.getByRole("button", { name: "Phone off" })).toBeVisible();
+    await expect(outcomes.getByRole("button", { name: "Wrong number" })).toHaveCount(0);
+
+    await customer.getByTestId("new-order-for-customer").click();
+    await expect(page).toHaveURL(/\/admin\/orders\/new\?phone=/);
+    await expect(page.locator("#customerName")).toHaveValue(name);
+    await expect(page.locator("#shippingAddressLine")).toHaveValue(/House 5/);
+  } finally {
+    await adminFetch(page, `/api/orders/${id}`, "DELETE");
+    await adminFetch(page, `/api/orders/${id}/permanent`, "DELETE");
+  }
+});

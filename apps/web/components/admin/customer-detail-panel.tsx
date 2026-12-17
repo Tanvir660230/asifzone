@@ -18,6 +18,7 @@ import {
   Heart,
   History,
   Radar,
+  Plus,
 } from "lucide-react";
 import { toBdInternationalDigits } from "@clothing-brand/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -185,6 +186,13 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           )}
         </div>
         <div data-phone-row="" className="flex flex-wrap items-center gap-2">
+          {/* The everyday reason to open a customer: they want something again. New order opens with their number, which
+              fills their name and last address — only the product is left to pick. */}
+          {customer.phone && orderPerms.manage && (
+            <Link href={`/admin/orders/new?phone=${encodeURIComponent(customer.phone)}`} className={buttonVariants({ size: "sm" })} data-testid="customer-new-order">
+              <Plus size={14} aria-hidden="true" /> New order
+            </Link>
+          )}
           {customer.phone && (
             <>
               <CallLink phone={customer.phone} name={customer.name} className={buttonVariants({ variant: "outline", size: "sm" })}>

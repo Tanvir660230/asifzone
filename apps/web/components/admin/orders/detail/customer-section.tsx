@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Copy, ExternalLink, MessageCircle, Pencil, Phone, User } from "lucide-react";
+import { Copy, ExternalLink, MessageCircle, Pencil, Phone, Plus, User } from "lucide-react";
 import {
   BD_DIVISION_BY_DISTRICT,
   customerDetailsEditBlocker,
@@ -208,9 +208,16 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
               <IconButton variant="outline" aria-label="Copy phone number" onClick={() => copyToClipboard(order.customerPhone, "Phone number copied")}>
                 <Copy size={14} />
               </IconButton>
+              {/* They want something else too: New order opens with this number, which fills their name and last address. */}
+              {perms.manage && (
+                <Link href={`/admin/orders/new?phone=${encodeURIComponent(order.customerPhone)}`} className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="new-order-for-customer">
+                  <Plus size={13} aria-hidden="true" /> New order
+                </Link>
+              )}
             </div>
-            {/* Admin reads carry `source` (null = not known); other callers leave it out and the line stays hidden. */}
-            {order.source !== undefined && <OrderSourceLine source={order.source} />}
+            {/* Where they came from, when it is known (admin reads carry `source`; null = not known, said nowhere — a box
+                saying "not known" on every phone order was noise). */}
+            {order.source && <OrderSourceLine source={order.source} />}
           </div>
           <div className="space-y-3">
             <address className="text-sm not-italic leading-relaxed text-ink-700">

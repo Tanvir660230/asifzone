@@ -1,5 +1,6 @@
 "use client";
 
+import { useShowsOrder } from "@/components/admin/softphone/call-surface";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
@@ -44,6 +45,8 @@ interface OrderDetailPanelProps {
  * courier losses) and lays out the sections; each section renders server data and issues commands. */
 export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrder }: OrderDetailPanelProps) {
   const perms = useOrderPermissions();
+  // On screen in full: a call about this order may shrink to its slim bar on a phone (softphone-dock).
+  useShowsOrder(orderId);
   const commands = useOrderCommands({ onPurged: onClose });
   const detail = useOrderDetailCommands(orderId);
   const { data, isLoading, error, refetch } = useQuery({ queryKey: orderKeys.detail(orderId), queryFn: () => adminOrdersApi.getOrder(orderId) });
@@ -101,6 +104,9 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
 
   const { order } = data;
   const attention = orderAttention(order);
+  // A Pending order is opened to be called: on a phone its call card (call button, what to read back, what happened)
+  // comes first, then who the customer is — not a screen of customer and courier cards before it.
+  const callFirst = order.status === "PENDING" && perms.manage && !order.deletedAt;
   const sections = {
     customer: <CustomerSection order={order} detail={detail} perms={perms} stacked={variant === "page"} />,
     // The Courier record (2026-12-08): Steadfast parcels + this store's history + reports, one verdict.
@@ -147,9 +153,9 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
             <Slot order={10}>{sections.timeline}</Slot>
           </div>
           <aside className="min-w-0 max-lg:contents lg:space-y-5" aria-label="Customer, follow-up and notes">
-            <Slot order={1}>{sections.customer}</Slot>
-            <Slot order={2}>{sections.courier}</Slot>
-            <Slot order={3}>{sections.followUp}</Slot>
+            <Slot order={callFirst ? 2 : 1}>{sections.customer}</Slot>
+            <Slot order={callFirst ? 3 : 2}>{sections.courier}</Slot>
+            <Slot order={callFirst ? 1 : 3}>{sections.followUp}</Slot>
             <Slot order={11}>{sections.accounting}</Slot>
             <Slot order={12}>{sections.notes}</Slot>
             <Slot order={13}>{sections.returns}</Slot>
@@ -157,9 +163,10 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
         </div>
       ) : (
         <div className="space-y-4">
+          {callFirst && sections.followUp}
           {sections.customer}
           {sections.courier}
-          {sections.followUp}
+          {!callFirst && sections.followUp}
           {sections.items}
           {sections.changes}
           {sections.exchanges}

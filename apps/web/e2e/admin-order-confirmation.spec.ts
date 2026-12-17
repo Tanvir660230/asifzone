@@ -72,6 +72,8 @@ test.describe("customer confirmation calls", () => {
       await expect(panel(page)).toContainText("Not called yet");
 
       // "Will confirm later" needs a time; it schedules a callback and the order stays Pending.
+      // Rare outcomes sit behind "More" (the five used for 99% of calls are always shown).
+      await outcome(page, "More").click();
       await outcome(page, "Will confirm later").click();
       await panel(page).getByRole("button", { name: "Tomorrow 18:00" }).click();
       await panel(page).getByRole("textbox", { name: "Call note" }).fill("will ask her husband");

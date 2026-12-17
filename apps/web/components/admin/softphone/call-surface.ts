@@ -37,3 +37,44 @@ export function useShellCovered(): boolean {
     () => false,
   );
 }
+
+/**
+ * Orders on screen right now (an order page, the list's drawer, calling mode's card). On a phone the call shrinks to a
+ * slim bar once the customer picks up — only worth it when the order being talked about is already in front of the
+ * person; otherwise the read-back (items, amount, address) has to stay in the call panel.
+ */
+const onScreen = new Map<string, number>();
+const orderListeners = new Set<() => void>();
+let onScreenVersion = 0;
+
+function subscribeOrders(listener: () => void) {
+  orderListeners.add(listener);
+  return () => orderListeners.delete(listener);
+}
+
+/** Call from a view that shows `orderId` in full while it is mounted. */
+export function useShowsOrder(orderId: string | null | undefined) {
+  useEffect(() => {
+    if (!orderId) return;
+    onScreen.set(orderId, (onScreen.get(orderId) ?? 0) + 1);
+    onScreenVersion += 1;
+    orderListeners.forEach((l) => l());
+    return () => {
+      const n = (onScreen.get(orderId) ?? 1) - 1;
+      if (n <= 0) onScreen.delete(orderId);
+      else onScreen.set(orderId, n);
+      onScreenVersion += 1;
+      orderListeners.forEach((l) => l());
+    };
+  }, [orderId]);
+}
+
+/** Whether `orderId` is on screen in full (see useShowsOrder). */
+export function useOrderOnScreen(orderId: string | null | undefined): boolean {
+  useSyncExternalStore(
+    subscribeOrders,
+    () => onScreenVersion,
+    () => 0,
+  );
+  return Boolean(orderId && onScreen.has(orderId));
+}

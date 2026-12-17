@@ -100,6 +100,7 @@ test.describe("orders workspace", () => {
 
     // ── ORD-07 confirmation call (phase 3 call panel): a callback on a pending order, then clear it ──
     const followUp = page.getByTestId("order-call-panel");
+    await followUp.getByRole("group", { name: "What happened on the call?" }).getByRole("button", { name: "More" }).click();
     await followUp.getByRole("group", { name: "What happened on the call?" }).getByRole("button", { name: "Call back later" }).click();
     await followUp.getByRole("button", { name: "+1 h" }).click();
     await followUp.getByRole("button", { name: "Save call" }).click();

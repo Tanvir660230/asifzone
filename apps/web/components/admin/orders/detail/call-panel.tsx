@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BadgePercent, CalendarClock, Check, PenLine, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
+import { AlertTriangle, BadgePercent, CalendarClock, Check, ChevronDown, PenLine, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
 import {
   CALLBACK_OUTCOMES,
   CONFIRMATION_ESCALATION_LABELS,
@@ -41,17 +41,18 @@ import { CustomerHistoryButton } from "@/components/admin/softphone/customer-tim
 import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
-const OUTCOME_BUTTONS: { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" }[] = [
+type OutcomeButton = { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" };
+/** In order of use (Asif Zone, 60 days to 2026-12-17: Confirmed 2,160 · No answer 1,033 · Phone off 256 · Busy 141 ·
+ * Declined 25) — these five cover 99% of calls and are always shown. */
+const OUTCOME_BUTTONS: OutcomeButton[] = [
   { outcome: "CONFIRMED", icon: Check, tone: "primary" },
   { outcome: "NO_ANSWER", icon: PhoneOff },
   { outcome: "SWITCHED_OFF" },
   { outcome: "BUSY" },
-  { outcome: "CALLBACK_REQUESTED" },
-  { outcome: "WILL_CONFIRM_LATER" },
-  { outcome: "WRONG_NUMBER" },
   { outcome: "DECLINED", tone: "danger" },
-  { outcome: "OTHER" },
 ];
+/** Rare (13, 7, 7 and 0 in the same 60 days): behind "More". */
+const MORE_OUTCOMES: OutcomeButton[] = [{ outcome: "CALLBACK_REQUESTED" }, { outcome: "WILL_CONFIRM_LATER" }, { outcome: "WRONG_NUMBER" }, { outcome: "OTHER" }];
 
 function storeMorning(daysAhead: number, hour = 10): Date {
   const { timezone } = getStoreConfig();
@@ -98,6 +99,7 @@ export function CallPanel({
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [moreOutcomes, setMoreOutcomes] = useState(false);
   useEffect(() => setDraft(null), [order.id]);
   const { data: me } = useCurrentAdmin();
   const onDone = (s: OrderConfirmationState) => {
@@ -218,7 +220,7 @@ export function CallPanel({
               ) : (
                 // Two columns everywhere: the panel sits in a ~360px side column on the order page, where three overflowed.
                 <div className="grid grid-cols-2 gap-2" role="group" aria-label="What happened on the call?">
-                  {OUTCOME_BUTTONS.filter((b) => b.outcome !== "DECLINED" || perms.cancel).map(({ outcome, icon: Icon, tone }) => (
+                  {[...OUTCOME_BUTTONS, ...(moreOutcomes ? MORE_OUTCOMES : [])].filter((b) => b.outcome !== "DECLINED" || perms.cancel).map(({ outcome, icon: Icon, tone }) => (
                     <Button
                       key={outcome}
                       variant={tone === "primary" ? "primary" : "outline"}
@@ -231,8 +233,13 @@ export function CallPanel({
                       {Icon && <Icon size={15} aria-hidden="true" />} {CONFIRMATION_OUTCOME_LABELS[outcome]}
                     </Button>
                   ))}
+                  {!moreOutcomes && (
+                    <Button variant="ghost" className="col-span-2 min-h-[40px] justify-center text-fg-muted" onClick={() => setMoreOutcomes(true)} aria-expanded={false} data-outcome="MORE">
+                      More <ChevronDown size={15} aria-hidden="true" />
+                    </Button>
+                  )}
                   {/* The customer wants it on a later day: schedule it (it comes back on its send morning). */}
-                  {!order.holdUntil && (
+                  {moreOutcomes && !order.holdUntil && (
                     <Button variant="outline" className="col-span-2 min-h-[44px] justify-center" disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
                       <CalendarClock size={15} aria-hidden="true" /> Wants it on a later day
                     </Button>
