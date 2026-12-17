@@ -10,7 +10,7 @@ const EMPTY_BREAKDOWN_COUNTS: BreakdownCounts = { "5": 0, "4": 0, "3": 0, "2": 0
 
 /** Recomputes Product.avgRating/reviewCount from APPROVED reviews only — called after any
  * moderation action or delete so the denormalized fields never drift from real approved reviews. */
-async function recomputeProductRating(productId: string) {
+export async function recomputeProductRating(productId: string) {
   const agg = await prisma.productReview.aggregate({
     where: { productId, status: "APPROVED" },
     _avg: { rating: true },
@@ -77,6 +77,20 @@ async function hasDeliveredPurchase(customerId: string, productId: string) {
   return Boolean(match);
 }
 
+// Owner rule (2026-12-18): a 5★ review from a real buyer goes live on its own — moderating them one by one was the
+// whole queue. Anything a person should look at first still waits: photos (they publish with it), a link or a phone
+// number in the text (spam, or a rival's number), and every review under 5★.
+const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|xyz|bd|io|me|link|shop|store|site|top|info)\b)/i;
+const PHONE = /(\+?88)?01[3-9]\d{8}/;
+const BANGLA_DIGIT = /[০-৯]/g;
+
+export function initialReviewStatus(r: { rating: number; isVerifiedPurchase: boolean; images: string[]; title?: string | null; body: string }) {
+  if (r.rating !== 5 || !r.isVerifiedPurchase || r.images.length > 0) return "PENDING" as const;
+  const text = `${r.title ?? ""} ${r.body}`.replace(BANGLA_DIGIT, (d) => String(d.charCodeAt(0) - 0x09e6));
+  if (LINK.test(text) || PHONE.test(text.replace(/[\s.\-()]/g, ""))) return "PENDING" as const;
+  return "APPROVED" as const;
+}
+
 export async function createReview(customerId: string, input: CreateReviewInput) {
   const product = await prisma.product.findUnique({ where: { id: input.productId }, select: { id: true } });
   if (!product) throw AppError.notFound("Product not found");
@@ -88,20 +102,14 @@ export async function createReview(customerId: string, input: CreateReviewInput)
   if (!customer) throw AppError.notFound("Customer not found");
 
   const isVerifiedPurchase = await hasDeliveredPurchase(customerId, input.productId);
+  const draft = { rating: input.rating, title: input.title ?? null, body: input.body, images: input.images ?? [], isVerifiedPurchase };
 
   try {
-    return await prisma.productReview.create({
-      data: {
-        productId: input.productId,
-        customerId,
-        customerName: customer.name,
-        rating: input.rating,
-        title: input.title ?? null,
-        body: input.body,
-        images: input.images ?? [],
-        isVerifiedPurchase,
-      },
+    const review = await prisma.productReview.create({
+      data: { ...draft, productId: input.productId, customerId, customerName: customer.name, status: initialReviewStatus(draft) },
     });
+    if (review.status === "APPROVED") await recomputeProductRating(review.productId);
+    return review;
   } catch (err) {
     // A concurrent double-submit (double-click, retry) can race past the getMyReviewForProduct
     // check above — the productId_customerId unique constraint is the real backstop, caught here
@@ -116,13 +124,16 @@ export async function createReview(customerId: string, input: CreateReviewInput)
 // --- admin ---
 
 export async function listReviewsAdmin(query: AdminReviewListQuery) {
-  const where = query.status ? { status: query.status } : {};
+  const where: Prisma.ProductReviewWhereInput = {
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.ratingMin || query.ratingMax ? { rating: { gte: query.ratingMin, lte: query.ratingMax } } : {}),
+  };
   return paginate(
     query,
     (p) =>
       prisma.productReview.findMany({
         where,
-        include: { product: { select: { id: true, name: true, slug: true } } },
+        include: { product: { select: { id: true, name: true, slug: true } }, customer: { select: { phone: true } } },
         orderBy: { createdAt: "desc" },
         ...p,
       }),
@@ -145,6 +156,17 @@ export async function moderateReview(id: string, status: "APPROVED" | "REJECTED"
     await recomputeProductRating(review.productId);
   }
   return prisma.productReview.findUnique({ where: { id }, include: { product: { select: { id: true, name: true, slug: true } } } });
+}
+
+/** Approve or reject many at once. Each product's rating is recomputed once, and only where a review entered or left
+ * APPROVED — the same rule as moderateReview, without a recompute per review. */
+export async function bulkModerateReviews(ids: string[], status: "APPROVED" | "REJECTED") {
+  const changing = await prisma.productReview.findMany({ where: { id: { in: ids }, status: { not: status } }, select: { id: true, productId: true, status: true } });
+  if (!changing.length) return { updated: 0 };
+  await prisma.productReview.updateMany({ where: { id: { in: changing.map((r) => r.id) } }, data: { status } });
+  const products = new Set(changing.filter((r) => status === "APPROVED" || r.status === "APPROVED").map((r) => r.productId));
+  for (const productId of products) await recomputeProductRating(productId);
+  return { updated: changing.length };
 }
 
 export async function deleteReview(id: string) {

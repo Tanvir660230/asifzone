@@ -284,9 +284,9 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                       <div className="text-sm font-medium text-fg">{titleColumn?.cell(row)}</div>
                       <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                         {metaColumns.map((col) => (
-                          <div key={col.id} className="min-w-0">
+                          <div key={col.id} className={col.card === "wide" ? "col-span-2 min-w-0" : "min-w-0"}>
                             <dt className="text-fg-subtle">{col.label ?? (typeof col.header === "string" ? col.header : col.id)}</dt>
-                            <dd className="truncate text-fg">{col.cell(row)}</dd>
+                            <dd className={col.card === "wide" ? "whitespace-normal text-fg" : "truncate text-fg"}>{col.cell(row)}</dd>
                           </div>
                         ))}
                       </dl>
