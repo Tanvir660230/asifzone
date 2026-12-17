@@ -70,7 +70,7 @@ export default function PayablesPage() {
                     {d.suppliers.map((s) => (
                       <TableRow key={s.supplier.id} data-testid="ageing-row">
                         <TableCell className="min-w-44"><Link href={`/admin/finance/payables/${s.supplier.id}`} className="underline-offset-4 hover:underline">{s.supplier.displayName}</Link><span className="block text-xs text-fg-muted">{s.supplier.code} · {s.invoices} bill{s.invoices === 1 ? "" : "s"}</span></TableCell>
-                        {BUCKETS.map((b) => <TableCell key={b.key} align="right" className={b.key !== "current" && s[b.key] > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{s[b.key] ? formatPrice(s[b.key]) : "—"}</TableCell>)}
+                        {BUCKETS.map((b) => <TableCell key={b.key} align="right" className={b.key !== "current" && s[b.key] > 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{s[b.key] ? formatPrice(s[b.key]) : "—"}</TableCell>)}
                         <TableCell align="right" className="tabular-nums">{s.credits ? `−${formatPrice(s.credits)}` : "—"}</TableCell>
                         <TableCell align="right" className="tabular-nums">{s.advances ? `−${formatPrice(s.advances)}` : "—"}</TableCell>
                         <TableCell align="right" className="font-semibold tabular-nums">{formatPrice(s.balance)}</TableCell>
@@ -101,7 +101,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wa
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-700" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
+      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
     </Card>
   );
 }

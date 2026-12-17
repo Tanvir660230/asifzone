@@ -156,7 +156,7 @@ export function ConnectWhatsApp({ appId, configId, onConnected }: { appId: strin
         {connect.isPending ? "Connecting…" : waiting ? "Waiting for Meta…" : "Connect WhatsApp"}
       </Button>
       {warnings.length > 0 && (
-        <ul className="list-disc space-y-1 pl-4 text-warning-700" aria-live="polite">
+        <ul className="list-disc space-y-1 pl-4 text-warning-fg" aria-live="polite">
           {warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}

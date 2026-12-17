@@ -69,9 +69,9 @@ export function callLaterPicks(now = new Date()): Array<{ label: string; at: Dat
 }
 
 const RISK_STYLE = {
-  good: "bg-success-100 text-success-700",
-  mixed: "bg-warning-100 text-warning-700",
-  risky: "bg-danger-50 text-danger-700",
+  good: "bg-success-100 text-success-fg",
+  mixed: "bg-warning-100 text-warning-fg",
+  risky: "bg-danger-soft text-danger-fg",
   new: "bg-accent/[0.05] text-fg-muted",
 } as const;
 
@@ -106,7 +106,7 @@ export function LeadDeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; c
         {label}
       </span>
       {score.fraudReports > 0 && (
-        <span className="rounded-full bg-danger-50 px-2.5 py-1 text-xs font-medium text-danger-700">
+        <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger-fg">
           {score.fraudReports} fraud report{score.fraudReports === 1 ? "" : "s"}
         </span>
       )}
@@ -139,7 +139,7 @@ export function LeadOrderHistory({ lead }: { lead: CheckoutLeadDto }) {
       {parts.map((p, i) => (
         <span key={p.text}>
           {i > 0 && " · "}
-          <span className={cn(p.bad && "font-medium text-danger-700")}>{p.text}</span>
+          <span className={cn(p.bad && "font-medium text-danger-fg")}>{p.text}</span>
         </span>
       ))}
     </span>

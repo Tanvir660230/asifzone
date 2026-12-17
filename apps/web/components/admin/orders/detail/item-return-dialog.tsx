@@ -195,7 +195,7 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
             ))}
             {compAmount > 0 && <MoneyOutcome kind={compensation === "STORE_CREDIT" ? "credit" : "refund"} amount={compAmount} audience="staff" />}
             {compensation !== "NONE" && compAmount === 0 && (
-              <p className="text-xs text-warning-700">Nothing was received for this order that could be given back, so no money moves.</p>
+              <p className="text-xs text-warning-fg">Nothing was received for this order that could be given back, so no money moves.</p>
             )}
           </fieldset>
         )}

@@ -28,7 +28,7 @@ export function HoldChip({ holdUntil }: { holdUntil?: string | null }) {
       title={`On hold until ${formatStoreDateTime(holdUntil)}`}
       className={cn(
         "inline-flex h-6 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium",
-        due ? "bg-warning-100 text-warning-700" : "bg-info-100 text-info-700",
+        due ? "bg-warning-100 text-warning-fg" : "bg-info-100 text-info-fg",
       )}
     >
       {due ? "Hold due" : `On hold · ${formatStoreDate(holdUntil, { day: "numeric", month: "short" })}`}
@@ -81,7 +81,7 @@ export function PaymentBadges({
       <span
         className={cn(
           "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
-          method === "COD" ? "bg-surface-hover text-ink-700" : "bg-info-100 text-info-700",
+          method === "COD" ? "bg-surface-hover text-ink-700" : "bg-info-100 text-info-fg",
         )}
         title={method === "COD" ? "Cash on delivery" : `Paid online (${method})`}
       >
@@ -119,7 +119,7 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
             href={order.courierTrackingLink}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-info-600"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-info-fg"
             aria-label="Track parcel (opens courier site)"
             title="Track parcel"
           >
@@ -127,7 +127,7 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
           </a>
         )}
         {order.courierSyncError && !hideSyncError && (
-          <span className="inline-flex items-center text-danger-600" title={`Sync failed: ${order.courierSyncError}`}>
+          <span className="inline-flex items-center text-danger-fg" title={`Sync failed: ${order.courierSyncError}`}>
             <AlertTriangle size={13} aria-hidden="true" />
             <span className="sr-only">Courier sync failed: {order.courierSyncError}</span>
           </span>
@@ -160,7 +160,7 @@ export function OrderRiskBadge({ risk }: { risk: OrderRisk | undefined }) {
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold",
-        risk.level === "high" ? "bg-danger-100 text-danger-700" : "bg-warning-100 text-warning-700",
+        risk.level === "high" ? "bg-danger-100 text-danger-fg" : "bg-warning-100 text-warning-fg",
       )}
       title={why}
     >

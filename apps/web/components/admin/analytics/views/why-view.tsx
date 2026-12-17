@@ -34,7 +34,7 @@ function Bridge({ rows, before, after, fmt }: { rows: Array<{ label: string; val
   return (
     <ul className="space-y-2.5" aria-hidden="true">
       {line("Last period", fmt(before), bar(before, "bg-ink-400"), true)}
-      {rows.map((r) => line(r.label, signed(r.value, fmt), bar(r.value, r.value >= 0 ? "bg-success-500" : "bg-danger-400")))}
+      {rows.map((r) => line(r.label, signed(r.value, fmt), bar(r.value, r.value >= 0 ? "bg-success-solid" : "bg-danger-400")))}
       {line("This period", fmt(after), bar(after, "bg-accent"), true)}
     </ul>
   );
@@ -62,7 +62,7 @@ function Movers({ title, data, money = true }: { title: string; data: { up: Move
             <span className="min-w-0 truncate text-fg" title={m.key}>
               {m.key}
             </span>
-            <span className={cn("shrink-0 font-semibold tabular-nums", up ? "text-success-700" : "text-danger-600")}>
+            <span className={cn("shrink-0 font-semibold tabular-nums", up ? "text-success-fg" : "text-danger-fg")}>
               {signed(m.change, (x) => fmt(x))}
               <span className="sr-only"> ({fmt(m.before)} to {fmt(m.after)})</span>
             </span>

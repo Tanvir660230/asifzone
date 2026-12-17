@@ -179,7 +179,7 @@ function OutlineRow({
           <Icon size={15} aria-hidden="true" />
           {level && (
             <span
-              className={cn("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface", level === "error" ? "bg-danger-500" : "bg-warning-500")}
+              className={cn("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface", level === "error" ? "bg-danger-solid" : "bg-warning-solid")}
               aria-label={level === "error" ? "Needs fixing" : "Has a suggestion"}
             />
           )}

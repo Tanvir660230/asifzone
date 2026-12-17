@@ -111,7 +111,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
       }
     >
       {exchanges.isError || issues.isError ? (
-        <p className="text-sm text-danger-700">Couldn&apos;t load problems and exchanges — refresh the page.</p>
+        <p className="text-sm text-danger-fg">Couldn&apos;t load problems and exchanges — refresh the page.</p>
       ) : exchanges.isLoading || issues.isLoading ? (
         <div className="h-12 rounded-xl ui-skeleton" aria-busy="true" />
       ) : rows.length === 0 && problems.length === 0 ? null : (
@@ -119,9 +119,9 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
           {problems.length > 0 && (
             <ul className="space-y-2" aria-label="Reported problems" data-testid="reported-problems">
               {problems.map((p) => (
-                <li key={p.id} className={cn("rounded-xl border p-3 text-sm", p.resolvedAt ? "border-line-subtle" : "border-warning-200 bg-warning-50")}>
+                <li key={p.id} className={cn("rounded-xl border p-3 text-sm", p.resolvedAt ? "border-line-subtle" : "border-warning-line bg-warning-soft")}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <AlertTriangle size={14} className={p.resolvedAt ? "text-fg-subtle" : "text-warning-700"} aria-hidden="true" />
+                    <AlertTriangle size={14} className={p.resolvedAt ? "text-fg-subtle" : "text-warning-fg"} aria-hidden="true" />
                     <span className="font-medium text-fg">{p.kindLabel}</span>
                     {p.itemLabel && <span className="text-ink-600">· {p.itemLabel}</span>}
                     <Badge variant={p.resolvedAt ? "neutral" : "warning"} dot>
@@ -174,7 +174,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
                   )}
                   {r.overrideReason && <p className="text-xs text-fg-muted">Past the exchange window: {r.overrideReason}</p>}
                   {r.swapNote && (
-                    <p className={cn("mt-1 text-xs", r.swapStatus === "AWAITING_SWAP" ? "font-medium text-warning-700" : "text-fg-muted")} data-testid="swap-note">
+                    <p className={cn("mt-1 text-xs", r.swapStatus === "AWAITING_SWAP" ? "font-medium text-warning-fg" : "text-fg-muted")} data-testid="swap-note">
                       {r.swapNote}
                     </p>
                   )}
@@ -387,7 +387,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
     >
       <div className="space-y-4">
         {answered && (
-          <p className="rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm text-ink-700">
+          <p className="rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-ink-700">
             For the reported problem: <span className="font-medium">{answered.kindLabel}</span> — &ldquo;{answered.note}&rdquo;
           </p>
         )}
@@ -411,7 +411,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
             {!slug ? (
               <p className="text-sm text-fg-muted">This product is no longer in the catalogue — create the replacement as a new order.</p>
             ) : product.isError ? (
-              <p className="text-sm text-danger-700">Couldn&apos;t load the sizes — try again.</p>
+              <p className="text-sm text-danger-fg">Couldn&apos;t load the sizes — try again.</p>
             ) : !product.data ? (
               <div className="h-11 rounded-xl ui-skeleton" aria-busy="true" />
             ) : (
@@ -455,7 +455,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
         {p && (
           <div className="rounded-xl border border-line-subtle bg-surface-muted p-3 text-sm" data-testid="exchange-summary">
             {!p.replacement.inStock ? (
-              <p className="text-danger-700">That size is out of stock.</p>
+              <p className="text-danger-fg">That size is out of stock.</p>
             ) : (
               <>
                 <p className="font-medium text-fg tabular-nums">
@@ -469,7 +469,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
             )}
           </div>
         )}
-        {(create.error || preview.error) && <p className="text-sm text-danger-700">{errorText(create.error ?? preview.error)}</p>}
+        {(create.error || preview.error) && <p className="text-sm text-danger-fg">{errorText(create.error ?? preview.error)}</p>}
       </div>
     </Modal>
   );

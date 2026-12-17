@@ -43,7 +43,7 @@ function targetLabel(c: Coupon): string {
 function UsageCell({ used, limit }: { used: number; limit: number | null }) {
   if (limit === null) return <span className="text-fg-muted">{used}</span>;
   const pct = Math.min(100, Math.round((used / limit) * 100));
-  const barColor = pct >= 100 ? "bg-danger-500" : pct >= 75 ? "bg-brass-500" : "bg-success-500";
+  const barColor = pct >= 100 ? "bg-danger-solid" : pct >= 75 ? "bg-brass-500" : "bg-success-solid";
   return (
     <div className="w-24">
       <span className="text-xs text-fg-muted">

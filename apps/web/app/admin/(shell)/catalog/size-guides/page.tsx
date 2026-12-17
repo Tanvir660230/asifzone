@@ -176,7 +176,7 @@ export default function SizeGuidesPage() {
                   >
                     {g.isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
                   </button>
-                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-600")} aria-label={`Delete ${g.name}`}>
+                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${g.name}`}>
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -190,7 +190,7 @@ export default function SizeGuidesPage() {
       {!canManage && <p className="mt-3 text-xs text-fg-subtle">Only the store owner can change catalog setup.</p>}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add size guide" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-3xl">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -235,7 +235,7 @@ export default function SizeGuidesPage() {
                         <div className="flex items-center gap-1">
                           <Input value={col} className="h-8 text-xs font-semibold" aria-label={`Column ${c + 1} heading`} onChange={(e) => setDraft((d) => ({ ...d, columns: d.columns.map((x, i) => (i === c ? e.target.value : x)) }))} />
                           {draft.columns.length > 1 && (
-                            <button type="button" className="px-1 text-xs text-danger-500" aria-label={`Remove column ${col}`} onClick={() => setDraft((d) => ({ ...d, columns: d.columns.filter((_, i) => i !== c), rows: d.rows.map((r) => r.filter((_, i) => i !== c)) }))}>
+                            <button type="button" className="px-1 text-xs text-danger-fg" aria-label={`Remove column ${col}`} onClick={() => setDraft((d) => ({ ...d, columns: d.columns.filter((_, i) => i !== c), rows: d.rows.map((r) => r.filter((_, i) => i !== c)) }))}>
                               ×
                             </button>
                           )}
@@ -255,7 +255,7 @@ export default function SizeGuidesPage() {
                       ))}
                       <td className="border-b border-ink-50 text-center">
                         {draft.rows.length > 1 && (
-                          <button type="button" className="text-xs font-bold text-danger-500" aria-label={`Remove row ${r + 1}`} onClick={() => setDraft((d) => ({ ...d, rows: d.rows.filter((_, i) => i !== r) }))}>
+                          <button type="button" className="text-xs font-bold text-danger-fg" aria-label={`Remove row ${r + 1}`} onClick={() => setDraft((d) => ({ ...d, rows: d.rows.filter((_, i) => i !== r) }))}>
                             ×
                           </button>
                         )}

@@ -369,7 +369,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
       details: (
         <div className="space-y-2">
           {risky && trust && (
-            <div className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="book-risky-warning">
+            <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="book-risky-warning">
               <p className="font-semibold">
                 {COURIER_TRUST_LEVEL_LABEL.RISKY}
                 {trust.pct !== null && ` · ${trust.pct}% likely delivered`} — think about asking the delivery charge in advance.

@@ -105,7 +105,7 @@ export function ServiceKeysSection() {
           <Skeleton className="h-12 w-full rounded-lg" />
         ) : isError ? (
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <p className="text-danger-600">Couldn&apos;t load the keys.</p>
+            <p className="text-danger-fg">Couldn&apos;t load the keys.</p>
             <Button type="button" size="sm" variant="outline" onClick={() => refetch()}>
               Try again
             </Button>

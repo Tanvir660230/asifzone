@@ -52,7 +52,7 @@ function Figure({ label, value, sub, tone }: { label: string; value: number; sub
   return (
     <div className="min-w-0">
       <p className="text-xs font-medium text-fg-subtle">{label}</p>
-      <p className={cn("mt-1 text-xl font-semibold tracking-tight tabular-nums text-fg", tone === "attention" && value > 0 && "text-warning-700")}>{formatPrice(value)}</p>
+      <p className={cn("mt-1 text-xl font-semibold tracking-tight tabular-nums text-fg", tone === "attention" && value > 0 && "text-warning-fg")}>{formatPrice(value)}</p>
       {sub && <p className="mt-0.5 text-xs text-fg-muted">{sub}</p>}
     </div>
   );

@@ -119,7 +119,7 @@ export function TaskRow({ task, showSubject = true }: { task: WorkTask; showSubj
         {task.note && <p className="mt-0.5 text-sm text-fg-muted">{task.note}</p>}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
           {!isDone && (
-            <span className={cn("inline-flex items-center gap-1", bucket === "late" && "font-medium text-danger-700")}>
+            <span className={cn("inline-flex items-center gap-1", bucket === "late" && "font-medium text-danger-fg")}>
               <CalendarClock className="h-3.5 w-3.5" aria-hidden />
               {dueLabel(task.dueAt)}
             </span>

@@ -34,7 +34,7 @@ export function ProductPicker({ value, onChange }: { value: ProducibleProduct | 
       {debounced.length >= 2 && (
         <ul id={listId} role="listbox" aria-label="Product results" className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-float">
           {results.isLoading && <li className="px-3 py-2 text-sm text-fg-muted">Searching…</li>}
-          {results.isError && <li className="px-3 py-2 text-sm text-danger-700">Search failed — try again</li>}
+          {results.isError && <li className="px-3 py-2 text-sm text-danger-fg">Search failed — try again</li>}
           {results.data?.products.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">No stock-tracked product matches</li>}
           {results.data?.products.map((p) => (
             <li key={p.id} role="option" aria-selected={false}>

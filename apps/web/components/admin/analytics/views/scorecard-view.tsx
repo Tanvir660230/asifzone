@@ -13,9 +13,9 @@ import { formatBookDate, formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const DOT: Record<targetsApi.ScorecardStatus, string> = {
-  good: "bg-success-500",
-  watch: "bg-warning-500",
-  bad: "bg-danger-500",
+  good: "bg-success-solid",
+  watch: "bg-warning-solid",
+  bad: "bg-danger-solid",
   neutral: "bg-ink-300",
 };
 const WORD: Record<targetsApi.ScorecardStatus, string> = { good: "Good", watch: "Watch", bad: "Needs attention", neutral: "" };

@@ -70,9 +70,9 @@ export default function LifetimeDataPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Per-customer RFM and purchase-frequency detail already live under{" "}
           <Link href="/admin/analytics/customers" className="font-medium underline">
             Customer Intelligence

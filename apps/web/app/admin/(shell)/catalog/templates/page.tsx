@@ -269,7 +269,7 @@ export default function TemplatesPage() {
       />
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add template" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-3xl">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -392,7 +392,7 @@ export default function TemplatesPage() {
                         <button type="button" onClick={() => moveAttr(i, 1)} disabled={i === draft.attributes.length - 1} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={`Move ${def?.label} down`}>
                           <ArrowDown size={15} />
                         </button>
-                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-600")} aria-label={`Remove ${def?.label}`}>
+                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Remove ${def?.label}`}>
                           <X size={15} />
                         </button>
                       </div>

@@ -33,7 +33,7 @@ export function AmountInput({ id, value, onChange, label = "Amount", autoFocus, 
           data-display=""
         />
       </label>
-      {error && <p id={`${id}-error`} className="mt-1 text-sm text-danger-600">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 text-sm text-danger-fg">{error}</p>}
     </div>
   );
 }

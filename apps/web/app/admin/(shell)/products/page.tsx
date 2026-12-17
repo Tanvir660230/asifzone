@@ -86,7 +86,7 @@ function Thumb({ p, className }: { p: ListedProduct; className?: string }) {
 function Completeness({ value }: { value: ListedProduct["completeness"] }) {
   if (!value) return <span className="text-fg-subtle">—</span>;
   const title = value.missing.length ? `Missing: ${value.missing.join(", ")}` : "Everything filled in";
-  const tone = value.score >= 90 ? "bg-success-500" : value.score >= 60 ? "bg-warning-500" : "bg-danger-500";
+  const tone = value.score >= 90 ? "bg-success-solid" : value.score >= 60 ? "bg-warning-solid" : "bg-danger-solid";
   return (
     <span className="flex items-center gap-2" title={title}>
       <span className="h-1 w-10 overflow-hidden rounded-full bg-accent/[0.08]" role="meter" aria-valuenow={value.score} aria-valuemin={0} aria-valuemax={100} aria-label={`Completeness. ${title}`}>

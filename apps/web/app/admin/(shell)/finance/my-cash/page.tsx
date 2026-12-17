@@ -66,7 +66,7 @@ export default function MyCashPage() {
       {d && (
         <>
           {d.incoming.length > 0 && (
-            <Card className="space-y-3 border-warning-300 bg-warning-50/40 p-4 sm:p-5" data-testid="incoming-handovers">
+            <Card className="space-y-3 border-warning-300 bg-warning-soft/40 p-4 sm:p-5" data-testid="incoming-handovers">
               <h2 className="text-lg font-semibold tracking-tight text-fg">Waiting for you to confirm</h2>
               <p className="text-sm text-fg-muted">Confirm only once the cash is in your hand — until then it still counts as the sender’s.</p>
               <ul className="divide-y divide-line-subtle">
@@ -230,7 +230,7 @@ function CountModal({ me, onClose, onDone }: { me: booksApi.MyCustody; onClose: 
         )}
         <Field htmlFor="cc-counted" label="Counted" required><Input id="cc-counted" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus /></Field>
         {account && diff !== null && Number.isFinite(diff) && (
-          <p className={diff === 0 ? "text-sm text-success-700" : "text-sm text-warning-700"} data-testid="count-difference">
+          <p className={diff === 0 ? "text-sm text-success-fg" : "text-sm text-warning-fg"} data-testid="count-difference">
             {diff === 0 ? `Matches the books (${formatPrice(account.balance)}).` : `${diff < 0 ? "Short" : "Over"} by ${formatPrice(Math.abs(diff))} — the books say ${formatPrice(account.balance)}.`}
           </p>
         )}

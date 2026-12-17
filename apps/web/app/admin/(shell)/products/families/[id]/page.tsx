@@ -214,7 +214,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
           )}
 
           {error && (
-            <p role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700">
+            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger-fg">
               {error}
             </p>
           )}

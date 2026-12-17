@@ -195,7 +195,7 @@ function RealWastage({ bom, canChange, onDone }: { bom: Bom; canChange: boolean;
         {used.map((l) => {
           const name = bom.lines.find((x) => x.material.variantId === l.materialVariantId)?.material.name ?? "Material";
           const off = Math.abs(l.actualPct! - recipePct(l.materialVariantId)) >= 0.5;
-          return <li key={l.materialVariantId} className="flex flex-wrap justify-between gap-2"><span className="min-w-0 text-ink-700">{name}</span><span className={off ? "tabular-nums text-warning-700" : "tabular-nums text-ink-600"}>recipe {recipePct(l.materialVariantId)}% · real {l.actualPct}% ({l.orders} {l.orders === 1 ? "fill" : "fills"})</span></li>;
+          return <li key={l.materialVariantId} className="flex flex-wrap justify-between gap-2"><span className="min-w-0 text-ink-700">{name}</span><span className={off ? "tabular-nums text-warning-fg" : "tabular-nums text-ink-600"}>recipe {recipePct(l.materialVariantId)}% · real {l.actualPct}% ({l.orders} {l.orders === 1 ? "fill" : "fills"})</span></li>;
         })}
       </ul>
       {differ.length > 0 && canChange && <Button size="sm" variant="outline" className="mt-2" loading={make.isPending} onClick={() => make.mutate()} data-testid="bom-use-real-wastage">New version with the real wastage</Button>}

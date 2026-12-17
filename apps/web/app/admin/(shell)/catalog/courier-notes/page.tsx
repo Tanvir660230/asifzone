@@ -186,7 +186,7 @@ export default function CourierNotesPage() {
                         <button onClick={() => openEditor(rule)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Edit ${rule.name}`}>
                           <Pencil size={16} />
                         </button>
-                        <button onClick={() => handleDelete(rule)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-600")} aria-label={`Delete ${rule.name}`}>
+                        <button onClick={() => handleDelete(rule)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${rule.name}`}>
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -200,7 +200,7 @@ export default function CourierNotesPage() {
       )}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add courier note" : "Edit courier note"} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();

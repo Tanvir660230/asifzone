@@ -250,7 +250,7 @@ function InviteLinkPanel({ result, onDone }: { result: { email: string; emailSen
           We emailed an invite to <strong className="font-medium text-fg">{result.email}</strong>. You can also send them this link yourself.
         </p>
       ) : (
-        <div className="rounded-lg border border-warning-200 bg-warning-50 px-3 py-2.5 text-sm text-warning-700" role="status">
+        <div className="rounded-lg border border-warning-line bg-warning-soft px-3 py-2.5 text-sm text-warning-fg" role="status">
           The invite is ready, but the email to <strong className="font-medium">{result.email}</strong> couldn&rsquo;t be sent (the store&rsquo;s email
           sending isn&rsquo;t fully set up). Send them this link on WhatsApp or another chat — it works for 7 days.
         </div>
@@ -395,7 +395,7 @@ export default function AdminTeamPage() {
     >
       {ownersWithoutTwoStep.length > 0 && (
         <Card className="mb-4 flex items-start gap-3 p-4" data-testid="team-two-step-nudge">
-          <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-warning-600" aria-hidden />
+          <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-warning-fg" aria-hidden />
           <p className="text-sm text-fg">
             {ownersWithoutTwoStep.map((a) => a.name).join(", ")} {ownersWithoutTwoStep.length === 1 ? "is an owner" : "are owners"} without 2-step sign-in.
             <span className="text-fg-muted"> Owners can see everything — turn it on from the account menu (top right) › 2-step sign-in.</span>
@@ -495,7 +495,7 @@ export default function AdminTeamPage() {
       )}
 
       <Modal open={inviting} onClose={() => setInviting(false)} title="Invite admin">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <InviteForm onSubmit={handleInvite} onCancel={() => setInviting(false)} />
       </Modal>
 

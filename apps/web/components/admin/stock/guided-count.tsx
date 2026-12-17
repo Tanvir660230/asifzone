@@ -113,20 +113,20 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
 
         {result ? (
           <div className="flex flex-col items-start gap-3" role="status" data-testid="guided-done">
-            <CheckCircle2 className="h-8 w-8 text-success-600" aria-hidden="true" />
+            <CheckCircle2 className="h-8 w-8 text-success-fg" aria-hidden="true" />
             <p className="text-base text-fg">{num(result.lines.length)} item{result.lines.length === 1 ? "" : "s"} counted{result.lines.every((l) => l.difference === 0) ? " — all match the books." : "."}</p>
-            {waiting > 0 && <p className="text-sm text-warning-700" data-testid="guided-waiting">{num(waiting)} loss{waiting === 1 ? "" : "es"} over the limit {waiting === 1 ? "waits" : "wait"} for the owner&apos;s approval. The stock changes once approved.</p>}
+            {waiting > 0 && <p className="text-sm text-warning-fg" data-testid="guided-waiting">{num(waiting)} loss{waiting === 1 ? "" : "es"} over the limit {waiting === 1 ? "waits" : "wait"} for the owner&apos;s approval. The stock changes once approved.</p>}
           </div>
         ) : done ? (
           <div className="space-y-3" data-testid="guided-summary">
-            <p className="text-sm text-fg">{num(entered.length - short.length - over.length)} match · <span className={short.length ? "text-danger-700" : undefined}>{num(short.length)} short</span> · {num(over.length)} over</p>
+            <p className="text-sm text-fg">{num(entered.length - short.length - over.length)} match · <span className={short.length ? "text-danger-fg" : undefined}>{num(short.length)} short</span> · {num(over.length)} over</p>
             {showCost && short.length > 0 && <p className="text-sm text-fg-muted">Loss at average cost: <span className="font-semibold tabular-nums text-fg">{formatPrice(lossValue)}</span></p>}
-            {incompleteGrid && <p className="text-sm text-danger-700" role="alert">Count every size of a product, or skip all of them — go back to fill the empty ones.</p>}
+            {incompleteGrid && <p className="text-sm text-danger-fg" role="alert">Count every size of a product, or skip all of them — go back to fill the empty ones.</p>}
             <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
               {entered.map((i) => (
                 <li key={i.variantId} className="flex justify-between gap-3 px-3 py-2">
                   <span className="min-w-0 truncate text-fg">{name(i)}</span>
-                  <span className={cn("tabular-nums", diff(i) < 0 ? "text-danger-700" : diff(i) > 0 ? "text-success-700" : "text-fg-muted")}>{diff(i) === 0 ? "matches" : `${diff(i) > 0 ? "+" : ""}${num(diff(i))}`}</span>
+                  <span className={cn("tabular-nums", diff(i) < 0 ? "text-danger-fg" : diff(i) > 0 ? "text-success-fg" : "text-fg-muted")}>{diff(i) === 0 ? "matches" : `${diff(i) > 0 ? "+" : ""}${num(diff(i))}`}</span>
                 </li>
               ))}
             </ul>
@@ -186,14 +186,14 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
                   onClick={() => setCounted((c) => ({ ...c, [step.variantId]: String(step.expectedOnShelf) }))}
                   data-testid="guided-confirm-match"
                 >
-                  <Check className="h-4 w-4 text-success-600" aria-hidden="true" /> Matches books ({num(step.expectedOnShelf)}{unit(step)})
+                  <Check className="h-4 w-4 text-success-fg" aria-hidden="true" /> Matches books ({num(step.expectedOnShelf)}{unit(step)})
                 </Button>
               </div>
             )}
-            {belowOrders(step) && <p className="text-sm text-danger-700" role="alert">{num(step.reserved)} are packed for orders — check those parcels first.</p>}
+            {belowOrders(step) && <p className="text-sm text-danger-fg" role="alert">{num(step.reserved)} are packed for orders — check those parcels first.</p>}
             {/^\d+$/.test(value(step)) && diff(step) !== 0 && !belowOrders(step) && (
               <div className="space-y-2">
-                <p className={cn("rounded-xl px-3 py-2 text-sm", diff(step) < 0 ? "bg-warning-100 text-warning-700" : "bg-success-100 text-success-700")} data-testid="guided-diff">
+                <p className={cn("rounded-xl px-3 py-2 text-sm", diff(step) < 0 ? "bg-warning-100 text-warning-fg" : "bg-success-100 text-success-fg")} data-testid="guided-diff">
                   {num(Math.abs(diff(step)))} {diff(step) < 0 ? "fewer" : "more"} than the books. Why?
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Reason">
@@ -209,7 +209,7 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
                 </div>
               </div>
             )}
-            {/^\d+$/.test(value(step)) && diff(step) === 0 && <p className="text-sm text-success-700" data-testid="guided-match">Matches the books.</p>}
+            {/^\d+$/.test(value(step)) && diff(step) === 0 && <p className="text-sm text-success-fg" data-testid="guided-match">Matches the books.</p>}
           </div>
         ) : (
           <p className="text-sm text-fg-muted">Nothing to count this week.</p>

@@ -160,7 +160,7 @@ export default function AdminRedirectsPage() {
       />
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add redirect" : "Edit redirect"}>
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         {editing !== null && (
           <RedirectForm initial={editing === "new" ? undefined : editing} onSubmit={handleSubmit} onCancel={() => setEditing(null)} />
         )}

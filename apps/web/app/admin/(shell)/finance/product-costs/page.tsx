@@ -52,7 +52,7 @@ export default function ProductCostsPage() {
       {q.data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Card className="p-4"><p className="text-sm text-fg-muted">Sizes with every cost known</p><p className="text-2xl font-semibold tabular-nums text-fg">{rows.length - unknown} of {rows.length}</p></Card>
-          <Card className="p-4"><p className="text-sm text-fg-muted">Below their target</p><p className={cn("text-2xl font-semibold tabular-nums", below ? "text-warning-700" : "text-fg")}>{below}</p></Card>
+          <Card className="p-4"><p className="text-sm text-fg-muted">Below their target</p><p className={cn("text-2xl font-semibold tabular-nums", below ? "text-warning-fg" : "text-fg")}>{below}</p></Card>
           <Card className="p-4"><p className="text-sm text-fg-muted">Returns, last 60 days</p><p className="text-2xl font-semibold tabular-nums text-fg">{q.data.returnRateActual === null ? "—" : `${q.data.returnRateActual}%`}</p></Card>
         </div>
       )}
@@ -79,9 +79,9 @@ export default function ProductCostsPage() {
                 <TableRow key={s.variantId} data-testid="product-cost-row">
                   <TableCell><Link href={`/admin/products/${p.productId}/edit?step=pricing`} className="tap-target font-medium text-fg hover:underline">{p.name}</Link> <span className="text-fg-muted">{s.label}</span></TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.price)}</TableCell>
-                  <TableCell align="right" className={cn("tabular-nums", s.making === null && "text-warning-700")}>{s.making === null ? "unknown" : formatPrice(s.making)}</TableCell>
+                  <TableCell align="right" className={cn("tabular-nums", s.making === null && "text-warning-fg")}>{s.making === null ? "unknown" : formatPrice(s.making)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.selling)}</TableCell>
-                  <TableCell align="right" className={cn("font-semibold tabular-nums", s.profit < 0 ? "text-danger-700" : "text-fg")}>{formatPrice(s.profit)}{!s.complete && " −?"}</TableCell>
+                  <TableCell align="right" className={cn("font-semibold tabular-nums", s.profit < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(s.profit)}{!s.complete && " −?"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{s.marginPct === null ? "—" : `${s.marginPct.toFixed(1)}%`}</TableCell>
                   <TableCell>
                     <span className="flex flex-wrap gap-1">

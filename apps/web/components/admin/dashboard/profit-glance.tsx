@@ -54,10 +54,10 @@ export function ProfitGlance() {
             {days.map((x) => (
               <div key={x.date} className="flex flex-1 flex-col" title={`${formatBusinessDate(x.date)}: ${money(x.salesProfit)}`}>
                 <div className="flex flex-1 items-end border-b border-line">
-                  {x.salesProfit > 0 && <span className="w-full rounded-t-[3px] bg-success-500" style={{ height: `${(x.salesProfit / max) * 100}%` }} />}
+                  {x.salesProfit > 0 && <span className="w-full rounded-t-[3px] bg-success-solid" style={{ height: `${(x.salesProfit / max) * 100}%` }} />}
                 </div>
                 <div className="flex flex-1 items-start">
-                  {x.salesProfit < 0 && <span className="w-full rounded-b-[3px] bg-danger-500" style={{ height: `${(-x.salesProfit / max) * 100}%` }} />}
+                  {x.salesProfit < 0 && <span className="w-full rounded-b-[3px] bg-danger-solid" style={{ height: `${(-x.salesProfit / max) * 100}%` }} />}
                 </div>
               </div>
             ))}
@@ -73,7 +73,7 @@ function Figure({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-0">
       <p className="text-sm font-medium text-fg-muted">{label}</p>
-      <p className={cn("mt-1 truncate text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl", loss ? "text-danger-600" : "text-fg")}>
+      <p className={cn("mt-1 truncate text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl", loss ? "text-danger-fg" : "text-fg")}>
         {loss ? `${money(-value)} loss` : money(value)}
       </p>
     </div>

@@ -31,7 +31,7 @@ export function OrderProgress({ order }: { order: Order }) {
     const closedAt = [...history].reverse().find((h) => h.status === order.status)?.createdAt;
     return (
       <div className="flex flex-wrap items-center gap-x-2 rounded-xl border border-line bg-surface px-5 py-3.5 text-sm shadow">
-        <span className={cn("h-2 w-2 rounded-full", order.status === "RETURNED" ? "bg-danger-500" : "bg-ink-400")} aria-hidden />
+        <span className={cn("h-2 w-2 rounded-full", order.status === "RETURNED" ? "bg-danger-solid" : "bg-ink-400")} aria-hidden />
         <span className="font-semibold text-fg">{orderStatusLabel(order.status)}</span>
         {closedAt && <span className="text-fg-muted">· {formatStoreDateTime(closedAt)}</span>}
       </div>

@@ -51,7 +51,7 @@ export function NextCallBar({ done, onOpenOrder, onDismiss, variant }: { done: s
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-sm text-fg">
-          <CheckCircle2 size={18} className="shrink-0 text-success-600" aria-hidden="true" />
+          <CheckCircle2 size={18} className="shrink-0 text-success-fg" aria-hidden="true" />
           <span className="min-w-0">
             <span className="font-medium">{done}</span>
             {waiting !== undefined && (

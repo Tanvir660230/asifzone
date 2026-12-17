@@ -370,7 +370,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
                 <Icon size={24} strokeWidth={active ? 2.1 : 1.7} aria-hidden />
                 {badge > 0 && (
                   <span
-                    className="absolute -top-1 left-[15px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-500 px-[5px] text-xs font-semibold tabular-nums leading-none text-white"
+                    className="absolute -top-1 left-[15px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-solid px-[5px] text-xs font-semibold tabular-nums leading-none text-white"
                     aria-label={`${badge} waiting`}
                   >
                     {formatBadge(badge)}

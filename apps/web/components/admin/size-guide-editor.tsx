@@ -128,7 +128,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                                   const rows = sg.rows.map((r: string[]) => r.filter((_: any, i: number) => i !== ci));
                                   update({ ...sg, columns: cols, rows });
                                 }}
-                                className="px-1 text-xs text-danger-500"
+                                className="px-1 text-xs text-danger-fg"
                                 aria-label={`Remove column ${col}`}
                               >
                                 ×
@@ -162,7 +162,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                             <button
                               type="button"
                               onClick={() => update({ ...sg, rows: sg.rows.filter((_: any, idx: number) => idx !== ri) })}
-                              className="text-xs font-bold text-danger-500"
+                              className="text-xs font-bold text-danger-fg"
                               aria-label={`Remove row ${ri + 1}`}
                             >
                               ×

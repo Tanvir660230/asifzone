@@ -40,13 +40,13 @@ export function AccountingSection({ order }: { order: Order }) {
       actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-ink-600 hover:text-fg">Sales accounting</Link>}
     >
       {q.isLoading && <Skeleton className="h-16 w-full" />}
-      {q.isError && <p className="text-sm text-danger-700">The books couldn&apos;t be read: {getErrorMessage(q.error, "")}</p>}
+      {q.isError && <p className="text-sm text-danger-fg">The books couldn&apos;t be read: {getErrorMessage(q.error, "")}</p>}
       {q.data && (
         <div className="space-y-3">
           {q.data.exceptions.filter((e) => e.status !== "RESOLVED").map((e) => (
-            <Link key={e.id} href="/admin/finance/exceptions" className="flex items-start gap-2 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800 hover:bg-warning-100">
+            <Link key={e.id} href="/admin/finance/exceptions" className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg hover:bg-warning-100">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0">{e.title}<span className="block text-xs text-warning-700">Finance exception · {e.status === "OPEN" ? "open — review it" : "acknowledged"}</span></span>
+              <span className="min-w-0">{e.title}<span className="block text-xs text-warning-fg">Finance exception · {e.status === "OPEN" ? "open — review it" : "acknowledged"}</span></span>
             </Link>
           ))}
           {q.data.events.length === 0 ? (
@@ -87,7 +87,7 @@ function EventRow({ event }: { event: AccountingEvent }) {
           <Badge variant={status.variant}>{status.label}</Badge>
         </span>
       </div>
-      {event.lastError && event.status === "FAILED" && <p className="mt-1 text-xs text-danger-700">{event.lastError}</p>}
+      {event.lastError && event.status === "FAILED" && <p className="mt-1 text-xs text-danger-fg">{event.lastError}</p>}
       {open && journal && <JournalLines id={journal.id} />}
     </li>
   );
@@ -97,7 +97,7 @@ function JournalLines({ id }: { id: string }) {
   const journal = useQuery({ queryKey: ["finance", "journal", id], queryFn: () => financeApi.getJournal(id) });
   const chart = useQuery({ queryKey: financeApi.ledgerKeys.chart(), queryFn: financeApi.listChart });
   if (journal.isLoading || chart.isLoading) return <Skeleton className="mt-2 h-12 w-full" />;
-  if (journal.isError || !journal.data) return <p className="mt-2 text-xs text-danger-700">{getErrorMessage(journal.error, "The journal couldn't be loaded")}</p>;
+  if (journal.isError || !journal.data) return <p className="mt-2 text-xs text-danger-fg">{getErrorMessage(journal.error, "The journal couldn't be loaded")}</p>;
   const name = new Map((chart.data?.accounts ?? []).map((a) => [a.id, `${a.code} ${a.name}`]));
   return (
     <ul className="mt-2 space-y-0.5 rounded-lg bg-surface-muted px-3 py-2 text-xs">

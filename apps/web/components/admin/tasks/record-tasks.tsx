@@ -34,7 +34,7 @@ export function RecordTasks({ type, id, label }: { type: TaskSubjectType; id: st
     >
       {(adding || open.length > 0 || query.isError) && (
         <div className="space-y-2 px-4 py-1 sm:px-5">
-          {query.isError && <p className="text-sm text-danger-700">Couldn&rsquo;t load the follow-ups.</p>}
+          {query.isError && <p className="text-sm text-danger-fg">Couldn&rsquo;t load the follow-ups.</p>}
           {open.length > 0 && (
             <ul className="divide-y divide-line">
               {open.map((t) => (

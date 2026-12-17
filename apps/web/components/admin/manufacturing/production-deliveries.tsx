@@ -55,7 +55,7 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
         {([["Planned", p.planned], ["Delivered", p.delivered], ["Accepted", p.accepted], ["Rejected", p.rejected], ["Still due", p.outstanding]] as const).map(([label, n]) => (
           <Card key={label} className="p-3">
             <dt className="text-xs text-ink-600">{label}</dt>
-            <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-700" : "text-lg font-semibold tabular-nums text-fg"}>{n.toLocaleString()}</dd>
+            <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{n.toLocaleString()}</dd>
           </Card>
         ))}
       </dl>
@@ -79,7 +79,7 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
                     <TableCell>{l.size} / {l.color || "—"}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.plannedQty}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.acceptedQty}</TableCell>
-                    <TableCell align="right" className={l.rejectedQty ? "tabular-nums text-danger-700" : "tabular-nums"}>{l.rejectedQty}</TableCell>
+                    <TableCell align="right" className={l.rejectedQty ? "tabular-nums text-danger-fg" : "tabular-nums"}>{l.rejectedQty}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.reworkQty}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.outstanding}</TableCell>
                   </TableRow>

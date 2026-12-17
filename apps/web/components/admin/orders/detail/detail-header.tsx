@@ -95,7 +95,7 @@ export function DetailHeader({
             {order.exchangeOf && (
               <span>
                 Replacement for{" "}
-                <Link href={`/admin/orders/${order.exchangeOf.order.id}`} className="font-medium text-info-700 hover:underline">
+                <Link href={`/admin/orders/${order.exchangeOf.order.id}`} className="font-medium text-info-fg hover:underline">
                   {order.exchangeOf.order.orderNumber}
                 </Link>
               </span>

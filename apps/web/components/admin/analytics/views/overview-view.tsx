@@ -68,9 +68,9 @@ function daysBetween(from: Date, to: Date): number {
 }
 
 const INSIGHT_SEVERITY_STYLE: Record<string, { icon: typeof AlertTriangle; classes: string }> = {
-  critical: { icon: AlertOctagon, classes: "border-danger-100 bg-danger-50/60 text-danger-700" },
-  warning: { icon: AlertTriangle, classes: "border-warning-100 bg-warning-50/60 text-warning-700" },
-  info: { icon: CheckCircle2, classes: "border-info-100 bg-info-50/60 text-info-700" },
+  critical: { icon: AlertOctagon, classes: "border-danger-100 bg-danger-soft/60 text-danger-fg" },
+  warning: { icon: AlertTriangle, classes: "border-warning-100 bg-warning-soft/60 text-warning-fg" },
+  info: { icon: CheckCircle2, classes: "border-info-100 bg-info-soft/60 text-info-fg" },
 };
 
 const ACTIVITY_ICON: Record<string, typeof ShoppingBag> = {
@@ -165,7 +165,7 @@ export default function ExecutiveOverviewPage() {
                   {overview && (
                     <>
                       {" "}Return rate is{" "}
-                      <span className={cn("font-medium tabular-nums", returnRate > 10 ? "text-warning-800" : "text-fg")}>{returnRate.toFixed(1)}%</span>
+                      <span className={cn("font-medium tabular-nums", returnRate > 10 ? "text-warning-fg" : "text-fg")}>{returnRate.toFixed(1)}%</span>
                       {lowStockCount > 0 ? ` · ${lowStockCount} item${lowStockCount === 1 ? "" : "s"} low on stock.` : "."}
                     </>
                   )}
@@ -185,13 +185,13 @@ export default function ExecutiveOverviewPage() {
         {overview && (
           <div className="mt-3 flex flex-wrap gap-2 border-t border-line-subtle pt-3 text-xs">
             <Link href="/admin/orders/returns-in" className="rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-fg">
-              Returns: <span className={cn("font-semibold tabular-nums", returnRate > 10 ? "text-warning-800" : "text-success-700")}>{returnRate.toFixed(1)}%</span>
+              Returns: <span className={cn("font-semibold tabular-nums", returnRate > 10 ? "text-warning-fg" : "text-success-fg")}>{returnRate.toFixed(1)}%</span>
             </Link>
             <Link href="/admin/inventory" className="rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-fg">
-              Low stock: <span className={cn("font-semibold tabular-nums", lowStockCount > 0 ? "text-warning-800" : "text-fg")}>{lowStockCount}</span>
+              Low stock: <span className={cn("font-semibold tabular-nums", lowStockCount > 0 ? "text-warning-fg" : "text-fg")}>{lowStockCount}</span>
             </Link>
             <Link href="/admin/analytics/overview?view=insights" className="rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-fg">
-              Alerts: <span className={cn("font-semibold tabular-nums", criticalCount > 0 ? "text-danger-700" : warningCount > 0 ? "text-warning-800" : "text-success-700")}>{criticalCount + warningCount}</span>
+              Alerts: <span className={cn("font-semibold tabular-nums", criticalCount > 0 ? "text-danger-fg" : warningCount > 0 ? "text-warning-fg" : "text-success-fg")}>{criticalCount + warningCount}</span>
             </Link>
           </div>
         )}
@@ -276,7 +276,7 @@ export default function ExecutiveOverviewPage() {
             <p className="py-6 text-center text-sm text-fg-subtle">Checking for alerts…</p>
           ) : topInsights.length === 0 ? (
             <Card className="flex items-center gap-3 p-4">
-              <CheckCircle2 size={18} className="shrink-0 text-success-500" />
+              <CheckCircle2 size={18} className="shrink-0 text-success-fg" />
               <p className="text-sm text-ink-600">No active alerts — nothing needs attention right now.</p>
             </Card>
           ) : (
@@ -449,7 +449,7 @@ export default function ExecutiveOverviewPage() {
             {overview && (
               <div className="mt-4 flex items-center justify-between rounded-xl bg-surface-muted/60 px-3.5 py-3 text-sm">
                 <span className="flex items-center gap-1.5 text-ink-600">
-                  <Clock size={14} className="text-warning-500" /> Pending payments
+                  <Clock size={14} className="text-warning-fg" /> Pending payments
                 </span>
                 <span className="font-semibold tabular-nums text-fg">
                   {overview.pendingPaymentsCount} · {formatPrice(overview.pendingPaymentsAmount)}
@@ -497,7 +497,7 @@ export default function ExecutiveOverviewPage() {
               <Boxes size={16} className="text-fg-subtle" />
               <CardTitle>Inventory &amp; low stock</CardTitle>
               {lowStock && lowStock.variants.length > 0 && (
-                <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-600">{lowStock.variants.length}</span>
+                <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">{lowStock.variants.length}</span>
               )}
             </div>
             <Link href="/admin/analytics/products?view=inventory" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
@@ -606,9 +606,9 @@ export default function ExecutiveOverviewPage() {
         </CardContent>
       </Card>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Net Profit, Cash Balance, and Outstanding Supplier Due aren&apos;t shown yet — they need an expense and supplier ledger that
           doesn&apos;t exist in the system today. Planned for a future Financial Ops phase.
         </p>

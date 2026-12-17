@@ -292,7 +292,7 @@ export default function ProductLabelsPage() {
                         <p className="text-fg-muted">
                           {[r.variant.size, r.variant.color].filter(Boolean).join(" · ")} <span className="font-mono text-xs text-fg-subtle">{r.variant.code}</span>
                         </p>
-                        {dot && images.get(r.id)?.ok === false && <p className="text-danger-600">{(images.get(r.id) as { error: string }).error}</p>}
+                        {dot && images.get(r.id)?.ok === false && <p className="text-danger-fg">{(images.get(r.id) as { error: string }).error}</p>}
                       </div>
                       <div className="flex items-center gap-1">
                         <IconButton variant="outline" size="sm" aria-label={`One label fewer for ${r.variant.productName} ${r.variant.size}`} onClick={() => setQty(r.id, r.quantity - 1)}>

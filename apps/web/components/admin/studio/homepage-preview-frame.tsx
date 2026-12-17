@@ -291,7 +291,7 @@ function SelectionOverlay({
           className="absolute rounded-sm border border-dashed border-info-500"
           style={{ top: boxes.hovered.top, left: boxes.hovered.left, width: boxes.hovered.width, height: boxes.hovered.height }}
         >
-          <span className="absolute left-2 top-2 rounded bg-info-500 px-2 py-0.5 text-xs font-medium text-info-50 shadow-sm">
+          <span className="absolute left-2 top-2 rounded bg-info-solid px-2 py-0.5 text-xs font-medium text-info-50 shadow-sm">
             {label(boxes.hovered.id)?.name}
           </span>
         </div>

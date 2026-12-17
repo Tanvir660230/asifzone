@@ -15,7 +15,7 @@ import { Thumbnail } from "@/components/admin/thumbnail";
 
 function Row({ label, value, tone, strong }: { label: string; value: string; tone?: "success"; strong?: boolean }) {
   return (
-    <div className={cn("flex justify-between gap-4", strong ? "border-t border-line-subtle pt-2 text-base font-semibold text-fg" : "text-ink-600", tone === "success" && "text-success-700")}>
+    <div className={cn("flex justify-between gap-4", strong ? "border-t border-line-subtle pt-2 text-base font-semibold text-fg" : "text-ink-600", tone === "success" && "text-success-fg")}>
       <dt>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
@@ -61,7 +61,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
             </span>
             <div className="min-w-0 flex-1">
               {item.live?.productSlug ? (
-                <Link prefetch={false} href={`/product/${item.live.productSlug}`} target="_blank" className="font-medium text-fg hover:text-info-700 hover:underline">
+                <Link prefetch={false} href={`/product/${item.live.productSlug}`} target="_blank" className="font-medium text-fg hover:text-info-fg hover:underline">
                   {item.productNameSnapshot}
                 </Link>
               ) : (
@@ -72,7 +72,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
               </p>
               <p className="mt-0.5 text-xs text-fg-muted">
                 {item.quantity} × {formatPrice(item.priceSnapshot)}
-                {item.returnedQuantity > 0 && <span className="ml-2 font-medium text-warning-700">{item.returnedQuantity} returned</span>}
+                {item.returnedQuantity > 0 && <span className="ml-2 font-medium text-warning-fg">{item.returnedQuantity} returned</span>}
                 {item.restockedQuantity > 0 && <span className="ml-2 text-fg-subtle">{item.restockedQuantity} back in stock</span>}
               </p>
               {onShelf && fillOf.has(item.id) && <FillBadge line={fillOf.get(item.id)!} />}

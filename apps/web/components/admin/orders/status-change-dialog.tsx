@@ -34,7 +34,7 @@ export interface StatusChangeRequest {
 }
 
 const TONE_ICON = { info: Info, warning: TriangleAlert, blocked: Ban } as const;
-const TONE_CLASS = { info: "text-ink-600", warning: "text-warning-700", blocked: "text-danger-700" } as const;
+const TONE_CLASS = { info: "text-ink-600", warning: "text-warning-fg", blocked: "text-danger-fg" } as const;
 
 export function ConsequenceList({ items }: { items: Array<OrderTransitionConsequence & { suffix?: string }> }) {
   if (items.length === 0) return <p className="text-sm text-fg-muted">No stock, payment or customer effects — the order just moves.</p>;
@@ -140,7 +140,7 @@ export function StatusChangeDialog({
             {plan.unchanged.length > 0 && <>, {plan.unchanged.length} already there</>}
             {plan.refused.length > 0 && (
               <>
-                , <span className="font-medium text-danger-700">{plan.refused.length} can&apos;t</span>
+                , <span className="font-medium text-danger-fg">{plan.refused.length} can&apos;t</span>
               </>
             )}
             .
@@ -156,7 +156,7 @@ export function StatusChangeDialog({
 
         {plan.refused.length > 0 && (
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-danger-600">Not allowed — skipped by the server</p>
+            <p className="mb-1.5 text-xs font-semibold text-danger-fg">Not allowed — skipped by the server</p>
             <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-ink-600">
               {plan.refused.map((o) => (
                 <li key={o.id}>

@@ -193,7 +193,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
                           {(taxCodes.data?.taxCodes ?? []).map((t: TaxCode) => <option key={t.id} value={t.id}>{t.code} — {t.name}</option>)}
                         </Select>
                       </Field>
-                      {err && <p className="text-xs text-danger-700 sm:col-span-4">{err}</p>}
+                      {err && <p className="text-xs text-danger-fg sm:col-span-4">{err}</p>}
                     </div>
                   )}
                 </li>

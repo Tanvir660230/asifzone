@@ -48,7 +48,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
     return (
       <div className={cn(shell, "flex items-center justify-between gap-2 text-xs text-fg-muted")} data-testid="phone-courier-error">
         <span className="flex items-center gap-1.5">
-          <AlertTriangle size={13} className="text-warning-700" aria-hidden="true" />
+          <AlertTriangle size={13} className="text-warning-fg" aria-hidden="true" />
           Couldn&apos;t get the Steadfast record right now.
         </span>
         <button type="button" className="font-medium text-ink-700 underline-offset-2 hover:underline" onClick={() => void q.refetch()}>
@@ -97,7 +97,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
                 <span className="tabular-nums">{formatCount(t.courier.delivered)}</span> of{" "}
                 <span className="tabular-nums">{formatCount(t.courier.parcels)}</span> delivered
                 {t.courier.returned > 0 && (
-                  <span className="text-danger-700">
+                  <span className="text-danger-fg">
                     {" "}· <span className="tabular-nums">{formatCount(t.courier.returned)}</span> returned
                   </span>
                 )}
@@ -110,14 +110,14 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
             <p className="mt-0.5 text-xs text-ink-700">
               This store: <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
               {t.store.refused > 0 && (
-                <span className="text-danger-700">
+                <span className="text-danger-fg">
                   {" "}· <span className="tabular-nums">{formatCount(t.store.refused)}</span> refused
                 </span>
               )}
             </p>
           )}
           {t.reports.count > 0 && (
-            <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-danger-700" data-testid="phone-courier-reports">
+            <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-danger-fg" data-testid="phone-courier-reports">
               <AlertTriangle size={12} aria-hidden="true" />
               {formatCount(t.reports.count)} fraud report{t.reports.count === 1 ? "" : "s"} by other merchants
               {t.reports.doubtful ? " (Steadfast marks them doubtful)" : ""}

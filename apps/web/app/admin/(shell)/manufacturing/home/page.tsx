@@ -38,9 +38,9 @@ export default function ProductionHomePage() {
   }
 
   const actions = [
-    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Oil, bottles, boxes — in litres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-700", show: can("purchasing.receive") },
-    { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-700", show: can("manufacturing.view") },
-    { href: "/admin/manufacturing/boms", label: "Recipes", detail: "What goes into one bottle or piece", icon: ListTree, tint: "bg-warning-100 text-warning-700", show: true },
+    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Oil, bottles, boxes — in litres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
+    { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-fg", show: can("manufacturing.view") },
+    { href: "/admin/manufacturing/boms", label: "Recipes", detail: "What goes into one bottle or piece", icon: ListTree, tint: "bg-warning-100 text-warning-fg", show: true },
     { href: "/admin/finance/product-costs", label: "Price & profit", detail: "What each sale costs and earns", icon: ChartNoAxesCombined, tint: "bg-surface-hover text-ink-700", show: can("costing.view") },
   ].filter((a) => a.show);
   const d = q.data;
@@ -81,7 +81,7 @@ export default function ProductionHomePage() {
               <ul>
                 {needs.map((n) => (
                   <li key={n.key} className="flex items-center gap-3 border-t border-line-subtle px-4 py-3">
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", n.tone === "danger" ? "bg-danger-500" : "bg-warning-500")} aria-hidden="true" />
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full", n.tone === "danger" ? "bg-danger-solid" : "bg-warning-solid")} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-medium text-fg">{n.title}</span>
                       <span className="block text-sm text-fg-muted">{n.detail}</span>
@@ -114,7 +114,7 @@ export default function ProductionHomePage() {
                     {d.canMake.map((r) => (
                       <TableRow key={r.variantId} data-testid="can-make-row">
                         <TableCell><span className="font-medium text-fg">{r.productName}</span> <span className="text-fg-muted">{r.label}</span></TableCell>
-                        <TableCell align="right" className={cn("tabular-nums font-semibold", r.canMake <= 10 ? "text-warning-700" : "text-fg")}>{num(r.canMake)}</TableCell>
+                        <TableCell align="right" className={cn("tabular-nums font-semibold", r.canMake <= 10 ? "text-warning-fg" : "text-fg")}>{num(r.canMake)}</TableCell>
                         <TableCell className="text-sm text-fg-muted">{r.limiting ? `${r.limiting.name} · ${num(Math.max(0, r.limiting.stock))} ${r.limiting.unit}` : "—"}</TableCell>
                       </TableRow>
                     ))}

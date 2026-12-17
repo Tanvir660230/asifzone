@@ -102,7 +102,7 @@ export function CallsCenter() {
 
   const waiting = live.data?.missedOpen ?? 0;
   const tabOptions = [
-    { value: "callback" as const, label: waiting > 0 ? <>Call back <span className="tabular-nums text-warning-700">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
+    { value: "callback" as const, label: waiting > 0 ? <>Call back <span className="tabular-nums text-warning-fg">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
     { value: "today" as const, label: "Today", testId: "calls-tab-today" },
     { value: "all" as const, label: "All calls", testId: "calls-tab-all" },
     { value: "mine" as const, label: "My calls", testId: "calls-tab-mine" },

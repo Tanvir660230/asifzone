@@ -442,7 +442,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       />
 
       {finished && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-800">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-line bg-success-soft px-4 py-3 text-sm text-success-fg">
           <span className="flex items-center gap-2">
             <CheckCircle2 size={16} aria-hidden="true" /> {copy.done}: {finished.accepted} parcel{finished.accepted === 1 ? "" : "s"} ({formatStoreTime(finished.confirmedAt ?? finished.createdAt)}).
           </span>
@@ -522,10 +522,10 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
           className={cn(
             "mt-3 flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium",
             !last && "bg-surface-muted text-fg-muted",
-            last?.tone === "ok" && "bg-success-50 text-success-800",
-            last?.tone === "warn" && "bg-warning-50 text-warning-800",
-            last?.tone === "error" && "bg-danger-50 text-danger-700",
-            last?.tone === "waiting" && "bg-info-50 text-info-800",
+            last?.tone === "ok" && "bg-success-soft text-success-fg",
+            last?.tone === "warn" && "bg-warning-soft text-warning-fg",
+            last?.tone === "error" && "bg-danger-soft text-danger-fg",
+            last?.tone === "waiting" && "bg-info-soft text-info-fg",
           )}
         >
           {last?.tone === "ok" && <CheckCircle2 size={16} aria-hidden="true" />}
@@ -536,7 +536,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         </div>
 
         {!online && (
-          <p className="mt-2 flex items-center gap-2 text-xs text-info-800">
+          <p className="mt-2 flex items-center gap-2 text-xs text-info-fg">
             <CloudOff size={13} aria-hidden="true" /> Offline — scans are kept on this device and checked when the connection is back. Confirming waits until then.
           </p>
         )}
@@ -565,7 +565,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         <p className="text-xs text-fg-muted" data-testid="courier-check">
           Daily courier check {automation.run.day}: {automation.run.stuckInTransit} stuck in transit · {automation.run.returnOverdue} overdue return
           {automation.run.returnOverdue === 1 ? "" : "s"} · {automation.run.payoutsChecked} payout{automation.run.payoutsChecked === 1 ? "" : "s"} checked
-          {automation.run.outcome !== "OK" && automation.run.message ? <span className="text-warning-800"> — {automation.run.message}</span> : null}
+          {automation.run.outcome !== "OK" && automation.run.message ? <span className="text-warning-fg"> — {automation.run.message}</span> : null}
         </p>
       )}
 
@@ -592,9 +592,9 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
           <ul className="max-h-[50vh] divide-y divide-line-subtle overflow-y-auto" data-testid="scan-list">
             {pending.map((p) => (
               <li key={p.clientScanId} className="flex items-center gap-3 px-4 py-2.5 text-sm" data-testid="scan-row" data-result={p.state === "failed" ? "FAILED" : "PENDING"}>
-                {p.state === "sending" ? <Loader2 size={15} className="animate-spin text-fg-subtle" aria-hidden="true" /> : p.state === "failed" ? <XCircle size={15} className="text-danger-600" aria-hidden="true" /> : <CloudOff size={15} className="text-info-700" aria-hidden="true" />}
+                {p.state === "sending" ? <Loader2 size={15} className="animate-spin text-fg-subtle" aria-hidden="true" /> : p.state === "failed" ? <XCircle size={15} className="text-danger-fg" aria-hidden="true" /> : <CloudOff size={15} className="text-info-fg" aria-hidden="true" />}
                 <span className="min-w-0 flex-1 truncate font-mono text-xs text-fg">{p.code}</span>
-                <span className={cn("text-xs", p.state === "failed" ? "text-danger-700" : "text-info-800")}>{p.state === "failed" ? p.error : p.state === "sending" ? "Checking…" : "Waiting for connection"}</span>
+                <span className={cn("text-xs", p.state === "failed" ? "text-danger-fg" : "text-info-fg")}>{p.state === "failed" ? p.error : p.state === "sending" ? "Checking…" : "Waiting for connection"}</span>
                 {p.state === "failed" && (
                   <button type="button" aria-label={`Dismiss ${p.code}`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => setQueue((cur) => cur.filter((x) => x.clientScanId !== p.clientScanId))}>
                     <X size={14} />
@@ -606,7 +606,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
               const tone = RESULT_TONE[e.result];
               return (
                 <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 text-sm" data-testid="scan-row" data-result={e.result}>
-                  {tone === "ok" ? <CheckCircle2 size={15} className="shrink-0 text-success-600" aria-hidden="true" /> : tone === "warn" ? <AlertTriangle size={15} className="shrink-0 text-warning-600" aria-hidden="true" /> : <CircleSlash size={15} className="shrink-0 text-danger-600" aria-hidden="true" />}
+                  {tone === "ok" ? <CheckCircle2 size={15} className="shrink-0 text-success-fg" aria-hidden="true" /> : tone === "warn" ? <AlertTriangle size={15} className="shrink-0 text-warning-fg" aria-hidden="true" /> : <CircleSlash size={15} className="shrink-0 text-danger-fg" aria-hidden="true" />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-fg">
                       {e.orderNumber ? (
@@ -618,12 +618,12 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
                       )}
                       {e.customerName && <span className="text-fg-muted"> · {e.customerName}</span>}
                     </span>
-                    <span className={cn("block truncate text-xs", tone === "ok" ? "text-fg-subtle" : tone === "warn" ? "text-warning-800" : "text-danger-700")}>
+                    <span className={cn("block truncate text-xs", tone === "ok" ? "text-fg-subtle" : tone === "warn" ? "text-warning-fg" : "text-danger-fg")}>
                       {e.result === "ACCEPTED" ? (e.discrepancy ? e.message : PARCEL_SCAN_RESULT_LABELS.ACCEPTED) : e.message}
                       {e.resolvedBy && e.result === "ACCEPTED" ? ` · ${SCAN_MATCH_LABELS[e.resolvedBy]}` : ""}
                     </span>
                   </span>
-                  {e.discrepancy && <span className="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-800">Check</span>}
+                  {e.discrepancy && <span className="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-fg">Check</span>}
                   {e.result === "ACCEPTED" && batch?.status === "OPEN" && (
                     <button type="button" aria-label={`Remove ${e.orderNumber ?? e.code} from the batch`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => void remove(e)}>
                       <X size={14} />

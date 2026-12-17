@@ -152,7 +152,7 @@ function LeadCallCard({
                     <p className="mt-0.5 text-base tabular-nums text-fg">{lead.phone}</p>
                     <p className="mt-1 text-sm text-fg-muted">
                       Left {timeAgo(lead.lastActivityAt)} · {lead.source === "LANDING" ? "landing page" : "checkout"}
-                      {lead.attempts > 0 && <span className="font-medium text-warning-700"> · {lead.attempts} unanswered</span>}
+                      {lead.attempts > 0 && <span className="font-medium text-warning-fg"> · {lead.attempts} unanswered</span>}
                     </p>
                   </div>
                 </div>
@@ -160,7 +160,7 @@ function LeadCallCard({
               </div>
               {address ? (
                 <p className="mt-3 text-sm text-fg">
-                  <span className="mr-1.5 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Gave address</span>
+                  <span className="mr-1.5 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-fg">Gave address</span>
                   {address}
                 </p>
               ) : (
@@ -186,7 +186,7 @@ function LeadCallCard({
                       <span className="block truncate font-medium text-fg">{item.productName}</span>
                       <span className="text-fg-muted">
                         {[item.size, item.color].filter(Boolean).join(" / ") || "One size"} × {item.quantity}
-                        {!item.available && <span className="ml-1.5 font-medium text-danger-700">sold out</span>}
+                        {!item.available && <span className="ml-1.5 font-medium text-danger-fg">sold out</span>}
                       </span>
                     </span>
                     <span className="shrink-0 text-sm tabular-nums text-fg">{formatPrice(item.price * item.quantity)}</span>
@@ -236,7 +236,7 @@ function LeadCallCard({
                     <Button variant="outline" className="min-h-[44px] justify-center" disabled={act.isPending} onClick={() => setStep("later")}>
                       <CalendarClock size={15} aria-hidden="true" /> Call later
                     </Button>
-                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center text-danger-700" disabled={act.isPending} onClick={() => setStep("no")}>
+                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center text-danger-fg" disabled={act.isPending} onClick={() => setStep("no")}>
                       <UserX size={15} aria-hidden="true" /> Not interested
                     </Button>
                   </div>

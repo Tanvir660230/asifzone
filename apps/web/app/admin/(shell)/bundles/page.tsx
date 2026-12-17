@@ -114,7 +114,7 @@ export default function BundlesPage() {
         onClose={() => setEditing(null)}
         title={editing === "new" ? "Add bundle" : `Edit ${editing ? editing.name : ""}`}
       >
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         {editing !== null && (
           <BundleForm
             categories={categories}

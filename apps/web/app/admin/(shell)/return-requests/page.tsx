@@ -126,7 +126,7 @@ export default function AdminReturnRequestsPage() {
   const orderLink = (r: ReturnRequest) =>
     r.order ? (
       <span className="flex flex-col">
-        <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-fg hover:text-info-700 hover:underline">
+        <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-fg hover:text-info-fg hover:underline">
           {r.order.orderNumber}
         </Link>
         {r.order.customerPhone && (
@@ -148,7 +148,7 @@ export default function AdminReturnRequestsPage() {
         </span>
       )}
       {r.exchangeOrder && (
-        <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="block text-xs text-info-700 hover:underline">
+        <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="block text-xs text-info-fg hover:underline">
           Replacement {r.exchangeOrder.orderNumber}
         </Link>
       )}

@@ -202,7 +202,7 @@ function ZoneEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
           <Button
             type="button"
             variant="ghost"
-            className="text-danger-600"
+            className="text-danger-fg"
             disabled={remove.isPending}
             onClick={() => {
               if (window.confirm(`Delete the zone "${d.name}"? Addresses it covers fall back to the other zones.`)) remove.mutate();

@@ -91,7 +91,7 @@ export function MyWork() {
           {GROUPS.filter((g) => grouped[g.id].length > 0).map((g) => (
             <section key={g.id} aria-labelledby={`tasks-${g.id}`}>
               <h2 id={`tasks-${g.id}`} className="mb-1 flex items-baseline gap-2 px-1 text-sm font-semibold text-fg">
-                <span className={g.id === "late" ? "text-danger-700" : undefined}>{g.title}</span>
+                <span className={g.id === "late" ? "text-danger-fg" : undefined}>{g.title}</span>
                 <span className="text-xs font-normal tabular-nums text-fg-muted">{grouped[g.id].length}</span>
               </h2>
               <Card className="px-4 sm:px-5">

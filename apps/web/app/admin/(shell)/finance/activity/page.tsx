@@ -149,7 +149,7 @@ function Events() {
                       <TableCell className="min-w-[240px]">
                         <span className="block text-sm text-fg">{words(e.eventType)}</span>
                         <span className="block font-mono text-xs text-fg-subtle">{e.sourceEntityType} {e.sourceEntityId.slice(-8)}</span>
-                        {e.lastError && <span className="mt-1 block text-xs text-danger-700">{e.lastError}</span>}
+                        {e.lastError && <span className="mt-1 block text-xs text-danger-fg">{e.lastError}</span>}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">{formatBookDate(e.financialDate)}</TableCell>
                       <TableCell><Badge variant={EVENT_STATUS[e.status].variant}>{EVENT_STATUS[e.status].label}</Badge>{e.attempts > 1 && <span className="ml-2 text-xs text-fg-subtle">{e.attempts} tries</span>}</TableCell>

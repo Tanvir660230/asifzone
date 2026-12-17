@@ -29,13 +29,13 @@ const REASONS = ["ORDER", "CANCELLATION", "RETURN", "RESTOCK", "ADJUSTMENT", "IM
 
 const REASON_BADGE: Partial<Record<StockMovement["reason"], string>> = {
   ORDER: "bg-surface-hover text-ink-700",
-  RESTOCK: "bg-success-100 text-success-700",
-  ADJUSTMENT: "bg-warning-100 text-warning-700",
-  RETURN: "bg-info-100 text-info-700",
-  CANCELLATION: "bg-info-100 text-info-700",
+  RESTOCK: "bg-success-100 text-success-fg",
+  ADJUSTMENT: "bg-warning-100 text-warning-fg",
+  RETURN: "bg-info-100 text-info-fg",
+  CANCELLATION: "bg-info-100 text-info-fg",
   IMPORT: "bg-surface-hover text-ink-700",
-  DAMAGED: "bg-danger-100 text-danger-700",
-  LOST: "bg-danger-100 text-danger-700",
+  DAMAGED: "bg-danger-100 text-danger-fg",
+  LOST: "bg-danger-100 text-danger-fg",
 };
 
 export default function InventoryPage() {
@@ -201,7 +201,7 @@ export default function InventoryPage() {
                   <td className="px-4 py-3">
                     <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-ink-700"}>{m.reason}</Badge>
                   </td>
-                  <td className={`px-4 py-3 text-right font-medium ${m.change > 0 ? "text-success-600" : "text-danger-600"}`}>
+                  <td className={`px-4 py-3 text-right font-medium ${m.change > 0 ? "text-success-fg" : "text-danger-fg"}`}>
                     {m.change > 0 ? `+${m.change}` : m.change}
                   </td>
                   <td className="px-4 py-3">
@@ -248,7 +248,7 @@ export default function InventoryPage() {
                   <p className="text-fg-subtle">—</p>
                 )}
               </div>
-              <span className={cn("shrink-0 font-medium", m.change > 0 ? "text-success-600" : "text-danger-600")}>
+              <span className={cn("shrink-0 font-medium", m.change > 0 ? "text-success-fg" : "text-danger-fg")}>
                 {m.change > 0 ? `+${m.change}` : m.change}
               </span>
             </div>
@@ -293,13 +293,13 @@ export default function InventoryPage() {
         {reconciliationQuery.isFetching && <p className="text-sm text-fg-muted">Checking every variant against its ledger…</p>}
         {!reconciliationQuery.isFetching && reconciliationQuery.data && (
           reconciliationQuery.data.discrepancies.length === 0 ? (
-            <p className="text-sm text-success-700">Everything matches — no drift found.</p>
+            <p className="text-sm text-success-fg">Everything matches — no drift found.</p>
           ) : (
             <ul className="space-y-2">
               {reconciliationQuery.data.discrepancies.map((d) => (
                 <li
                   key={d.variantId}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-warning-200 bg-warning-50/60 px-3 py-2 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-warning-line bg-warning-soft/60 px-3 py-2 text-sm"
                 >
                   <div>
                     <div className="font-medium text-fg">

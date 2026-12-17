@@ -211,7 +211,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             size="sm"
             disabled={fieldsMutation.isPending}
             onClick={toggleCodRisk}
-            className={customer.codRisk ? "border-warning-400 text-warning-700" : undefined}
+            className={customer.codRisk ? "border-warning-400 text-warning-fg" : undefined}
           >
             <ShieldAlert size={14} /> {customer.codRisk ? "Unflag COD risk" : "Flag COD risk"}
           </Button>
@@ -230,7 +230,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   const riskSection = (
     <>
       {customer.riskSignals.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+        <div className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-fg">
           <Radar size={16} className="mt-0.5 shrink-0" />
           <div>
             <p className="font-medium">Auto-flagged as suspicious — not proof, worth a look:</p>
@@ -281,7 +281,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Package size={16} className="text-info-500" /> Favourite products
+              <Package size={16} className="text-info-fg" /> Favourite products
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5 text-sm">
@@ -308,7 +308,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Send size={16} className="text-info-500" /> Send SMS
+            <Send size={16} className="text-info-fg" /> Send SMS
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -360,9 +360,9 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                   <Badge
                     className={
                       entry.status === "SENT"
-                        ? "bg-success-100 text-success-700"
+                        ? "bg-success-100 text-success-fg"
                         : entry.status === "FAILED"
-                          ? "bg-danger-100 text-danger-700"
+                          ? "bg-danger-100 text-danger-fg"
                           : undefined
                     }
                   >
@@ -372,7 +372,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                 <p className="mt-1 text-ink-600">{entry.body}</p>
                 <p className="mt-1 text-xs text-fg-subtle">
                   {entry.sentAt ? new Date(entry.sentAt).toLocaleString() : new Date(entry.createdAt).toLocaleString()}
-                  {entry.error && <span className="text-danger-600"> · {entry.error}</span>}
+                  {entry.error && <span className="text-danger-fg"> · {entry.error}</span>}
                 </p>
               </div>
             ))}
@@ -437,7 +437,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Gift size={16} className="text-info-500" /> Reward Points
+              <Gift size={16} className="text-info-fg" /> Reward Points
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -470,7 +470,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                 {customer.pointsLedger.map((entry) => (
                   <li key={entry.id} className="flex justify-between">
                     <span>{entry.reason}</span>
-                    <span className={entry.points >= 0 ? "text-success-600" : "text-danger-600"}>
+                    <span className={entry.points >= 0 ? "text-success-fg" : "text-danger-fg"}>
                       {entry.points >= 0 ? "+" : ""}
                       {entry.points}
                     </span>
@@ -529,7 +529,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                   href={`/product/${item.product.slug}`}
                   prefetch={false}
                   target="_blank"
-                  className="text-info-600 hover:underline"
+                  className="text-info-fg hover:underline"
                 >
                   {item.product.name}
                 </Link>

@@ -24,7 +24,7 @@ export function CountState({ item }: { item: StockListItem }) {
   if (item.counting) {
     const diff = item.counting.good - item.figures.onShelf;
     return (
-      <div className="rounded-xl bg-info-50 px-3 py-2.5 text-sm text-info-700" data-testid="stock-item-counting">
+      <div className="rounded-xl bg-info-soft px-3 py-2.5 text-sm text-info-fg" data-testid="stock-item-counting">
         Counted <b>{num(item.counting.good)}</b> in “{item.counting.name}” — books say {num(item.figures.onShelf)}
         {diff !== 0 ? ` (${diff > 0 ? "+" : ""}${num(diff)})` : ""}. Not final yet.{" "}
         <Link href={`/admin/stock/count/${item.counting.sessionId}`} className="font-medium underline underline-offset-4">Open the count</Link>
@@ -66,9 +66,9 @@ export function LotsSection({ item, canAdjust }: { item: StockListItem; canAdjus
       {lots.length > 0 && (
         <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
           {lots.map((l) => (
-            <li key={l.id} className={cn("flex items-center gap-3 px-3 py-2 text-sm", l.left > 0 && l.daysLeft <= 30 && "bg-warning-50/60")}>
+            <li key={l.id} className={cn("flex items-center gap-3 px-3 py-2 text-sm", l.left > 0 && l.daysLeft <= 30 && "bg-warning-soft/60")}>
               <span className="min-w-0 flex-1">
-                <span className="block text-fg">Expires {formatBookDate(l.expiresOn)}{l.left > 0 && l.daysLeft <= 30 ? <span className="text-warning-700"> · {l.daysLeft < 0 ? "expired" : `in ${num(l.daysLeft)} days`}</span> : null}</span>
+                <span className="block text-fg">Expires {formatBookDate(l.expiresOn)}{l.left > 0 && l.daysLeft <= 30 ? <span className="text-warning-fg"> · {l.daysLeft < 0 ? "expired" : `in ${num(l.daysLeft)} days`}</span> : null}</span>
                 <span className="block text-xs text-fg-muted">{num(l.left)} of {num(l.quantity)} left · came in {formatBookDate(l.receivedOn)}</span>
               </span>
               {canAdjust && (

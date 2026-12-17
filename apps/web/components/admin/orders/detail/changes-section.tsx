@@ -73,8 +73,8 @@ export function ChangesSection({
       {showModify && modifyBlocker && returnBlocker && !order.deletedAt && <BlockedHint>Items can&apos;t be changed: {lower(modifyBlocker)}.</BlockedHint>}
 
       {waiting && (
-        <div className="mb-3 flex items-start gap-3 rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm" data-testid="waiting-change">
-          <CreditCard size={18} className="mt-0.5 shrink-0 text-warning-700" aria-hidden="true" />
+        <div className="mb-3 flex items-start gap-3 rounded-xl border border-warning-line bg-warning-soft p-3 text-sm" data-testid="waiting-change">
+          <CreditCard size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden="true" />
           <div>
             <p className="font-medium text-fg">Change #{waiting.sequence} is waiting for {formatPrice(waiting.amountDue)}</p>
             <p className="text-ink-600">
@@ -101,12 +101,12 @@ export function ChangesSection({
               <p className="mt-1 tabular-nums text-ink-700">
                 {formatPrice(m.previousTotal)} → {formatPrice(m.newTotal)}
                 {m.amountCredited > 0 && (
-                  <span className="ml-2 inline-flex items-center gap-1 text-success-700">
+                  <span className="ml-2 inline-flex items-center gap-1 text-success-fg">
                     <Wallet size={12} aria-hidden="true" /> +{formatPrice(m.amountCredited)} Store Balance
                   </span>
                 )}
                 {m.amountDue > 0 && (
-                  <span className="ml-2 inline-flex items-center gap-1 text-warning-700">
+                  <span className="ml-2 inline-flex items-center gap-1 text-warning-fg">
                     <CreditCard size={12} aria-hidden="true" /> {formatPrice(m.amountDue)} {m.status === "APPLIED" ? "due" : "to pay"}
                   </span>
                 )}

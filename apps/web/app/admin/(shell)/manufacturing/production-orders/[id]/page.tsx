@@ -139,7 +139,7 @@ export default function ProductionOrderPage() {
                       </TableCell>
                       <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedQty.toLocaleString()} {m.stockUnit}</TableCell>
                       <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : `${m.inStock.toLocaleString()} ${m.stockUnit}`}</TableCell>
-                      <TableCell align="right" className={m.shortfall ? "whitespace-nowrap tabular-nums text-danger-700" : "tabular-nums text-fg-muted"}>{m.shortfall ? `${m.shortfall.toLocaleString()} ${m.stockUnit}` : "—"}</TableCell>
+                      <TableCell align="right" className={m.shortfall ? "whitespace-nowrap tabular-nums text-danger-fg" : "tabular-nums text-fg-muted"}>{m.shortfall ? `${m.shortfall.toLocaleString()} ${m.stockUnit}` : "—"}</TableCell>
                       {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : <>{m.issuedQty.toLocaleString()} {m.stockUnit}{m.issuedValue !== null && m.issuedQty > 0 ? <span className="block text-xs text-fg-muted">{formatPrice(m.issuedValue)}</span> : null}</>}</TableCell>}
                       {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums text-sm">{m.suppliedBy === "PRODUCER" ? "—" : `${m.consumedQty.toLocaleString()} · ${m.scrappedQty.toLocaleString()} · ${m.returnedQty.toLocaleString()}`}</TableCell>}
                       {issuedAny && <TableCell align="right" className={m.atProducer > 0 ? "whitespace-nowrap font-medium tabular-nums" : "tabular-nums text-fg-muted"}>{m.suppliedBy === "PRODUCER" ? "—" : `${m.atProducer.toLocaleString()} ${m.stockUnit}`}</TableCell>}
@@ -184,7 +184,7 @@ export default function ProductionOrderPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="mo-moves">
             {moves.data.moves.map((mv) => (
               <div key={mv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-ink-700"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-ink-600">{mv.sku}</span> {mv.quantity.toLocaleString()} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-700"> · over plan: {mv.overIssueReason}</span> : null}</span>
+                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-ink-700"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-ink-600">{mv.sku}</span> {mv.quantity.toLocaleString()} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-fg"> · over plan: {mv.overIssueReason}</span> : null}</span>
                 <span className="whitespace-nowrap tabular-nums text-ink-600">{o.wip ? `${formatPrice(mv.value)} · ` : ""}{new Date(mv.createdAt).toLocaleString()}</span>
               </div>
             ))}

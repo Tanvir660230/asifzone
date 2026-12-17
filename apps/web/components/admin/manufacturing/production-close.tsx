@@ -48,7 +48,7 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
           <ul className="space-y-1.5">
             {items.map((i) => (
               <li key={i.label} className="flex items-start gap-2">
-                {i.ok ? <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success-700" /> : <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" />}
+                {i.ok ? <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" /> : <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-fg" />}
                 <span className={i.ok ? "text-ink-700" : "text-fg"}>{i.label}</span>
               </li>
             ))}

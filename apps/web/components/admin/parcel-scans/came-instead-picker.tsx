@@ -59,7 +59,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
   }
 
   return (
-    <div className="mt-2 space-y-2 rounded-xl bg-warning-50/60 p-3" data-testid="came-instead">
+    <div className="mt-2 space-y-2 rounded-xl bg-warning-soft/60 p-3" data-testid="came-instead">
       <p className="text-xs font-medium text-fg">
         What came back instead of {itemName}? <span className="font-normal text-fg-muted">The ordered piece stays with the customer until it comes back.</span>
       </p>
@@ -76,7 +76,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
                 type="button"
                 aria-pressed={c.damaged}
                 onClick={() => onChange(value.map((x, j) => (j === i ? { ...x, damaged: !x.damaged } : x)))}
-                className={cn("min-h-[36px] shrink-0 rounded-full px-3 text-xs font-medium transition-colors", c.damaged ? "bg-danger-100 text-danger-700" : "bg-accent/[0.05] text-fg-muted hover:text-fg")}
+                className={cn("min-h-[36px] shrink-0 rounded-full px-3 text-xs font-medium transition-colors", c.damaged ? "bg-danger-100 text-danger-fg" : "bg-accent/[0.05] text-fg-muted hover:text-fg")}
               >
                 {c.damaged ? "Damaged" : "Sellable"}
               </button>
@@ -113,7 +113,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
           {q.length >= 2 && (
             <ul role="listbox" aria-label="Items" className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-float">
               {results.isLoading && <li className="px-3 py-2 text-sm text-fg-muted">Searching…</li>}
-              {results.isError && <li className="px-3 py-2 text-sm text-danger-700">Search failed — try again</li>}
+              {results.isError && <li className="px-3 py-2 text-sm text-danger-fg">Search failed — try again</li>}
               {results.data?.variants.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">No item matches — if it isn&apos;t ours, describe it below</li>}
               {results.data?.variants.map((v) => (
                 <li key={v.variantId} role="option" aria-selected={false}>

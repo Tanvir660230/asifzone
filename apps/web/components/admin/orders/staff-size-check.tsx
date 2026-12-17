@@ -191,10 +191,10 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
         {answers &&
           checks.map(({ line, result, want, verdict }) => {
             const key = line.variantId;
-            if (!result || result.status === "invalid") return <p key={key} className="text-xs text-danger-600">Check the height and weight.</p>;
+            if (!result || result.status === "invalid") return <p key={key} className="text-xs text-danger-fg">Check the height and weight.</p>;
             if (result.status === "too-large")
               return (
-                <p key={key} className="rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-800">
+                <p key={key} className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning-fg">
                   {line.productName}: past the largest size — ask the owner before sending.
                 </p>
               );
@@ -205,7 +205,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
                 key={key}
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 text-xs",
-                  verdict === "smaller" ? "bg-danger-50 text-danger-700" : verdict === "match" ? "bg-success-50 text-success-700" : "bg-accent/[0.04] text-ink-700",
+                  verdict === "smaller" ? "bg-danger-soft text-danger-fg" : verdict === "match" ? "bg-success-soft text-success-fg" : "bg-accent/[0.04] text-ink-700",
                 )}
                 data-testid="size-check-result"
                 data-verdict={verdict ?? ""}

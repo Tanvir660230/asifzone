@@ -74,7 +74,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
 
   return (
     <div
-      className={cn("mt-2 rounded-xl border p-3 text-sm", history?.refused ? "border-warning-200 bg-warning-50" : "border-line-subtle bg-surface-muted")}
+      className={cn("mt-2 rounded-xl border p-3 text-sm", history?.refused ? "border-warning-line bg-warning-soft" : "border-line-subtle bg-surface-muted")}
       data-testid="phone-history"
     >
       <p className="flex items-start gap-1.5 font-medium text-fg">
@@ -108,12 +108,12 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
                   aria-pressed={selected}
                   className={cn(
                     "flex w-full items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
-                    selected ? "border-success-300 bg-success-50" : "border-line-subtle bg-surface hover:border-line-strong",
+                    selected ? "border-success-300 bg-success-soft" : "border-line-subtle bg-surface hover:border-line-strong",
                   )}
                   data-testid="phone-history-address"
                 >
                   {selected ? (
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-700" aria-hidden="true" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" aria-hidden="true" />
                   ) : (
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
                   )}
@@ -137,7 +137,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
       )}
 
       {chosen !== null && (
-        <p className="mt-2 text-xs font-medium text-success-700" data-testid="phone-history-filled">
+        <p className="mt-2 text-xs font-medium text-success-fg" data-testid="phone-history-filled">
           {autoFilled ? "Filled from the last order" : "Name and address filled in"} — check them with the customer.
         </p>
       )}

@@ -82,7 +82,7 @@ export function MatchDialog({ line: given, accounts, reconciliationId, onClose }
     <Modal open onClose={onClose} title="Match statement line" description={`${line.transactionDate} · ${line.description}`} widthClassName="max-w-2xl">
       <div className="space-y-5" data-testid="match-dialog">
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className={moneyIn ? "font-semibold tabular-nums text-success-700" : "font-semibold tabular-nums text-fg"}>{moneyIn ? "+" : "−"}{formatPrice(Math.abs(line.amount))}</span>
+          <span className={moneyIn ? "font-semibold tabular-nums text-success-fg" : "font-semibold tabular-nums text-fg"}>{moneyIn ? "+" : "−"}{formatPrice(Math.abs(line.amount))}</span>
           <Badge variant={line.status === "MATCHED" || line.status === "RECONCILED" ? "success" : line.status === "ADJUSTMENT_REQUIRED" ? "danger" : "warning"}>{line.status.replace("_", " ").toLowerCase()}</Badge>
           {line.unmatchedAmount > 0 && <span className="text-ink-600">Unmatched {formatPrice(line.unmatchedAmount)}</span>}
           {line.reference && <span className="text-fg-muted">Ref {line.reference}</span>}

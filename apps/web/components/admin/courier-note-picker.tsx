@@ -34,7 +34,7 @@ export function CourierNotePicker({
   }
   if (isError || !data) {
     return (
-      <p className="text-sm text-danger-600">
+      <p className="text-sm text-danger-fg">
         Couldn&rsquo;t load courier notes.{" "}
         <button type="button" className="underline" onClick={() => refetch()}>
           Try again

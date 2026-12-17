@@ -101,7 +101,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
     <Modal open={open} onClose={handleClose} title="Adjust stock">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="space-y-1 text-sm text-danger-600" role="alert">
+          <div className="space-y-1 text-sm text-danger-fg" role="alert">
             <p>{error}</p>
             {viaHub && <Link href="/admin/stock" className="font-medium underline underline-offset-2">Open Stock</Link>}
           </div>

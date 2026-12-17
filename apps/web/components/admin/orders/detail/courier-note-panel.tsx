@@ -40,7 +40,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
     return (
       <div>
         {heading}
-        <p className="text-sm text-danger-600">
+        <p className="text-sm text-danger-fg">
           Couldn&rsquo;t load the courier note.{" "}
           <button type="button" className="underline" onClick={() => refetch()}>
             Try again

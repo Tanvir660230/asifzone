@@ -217,7 +217,7 @@ export function CountProductFocus({
           <span className="tabular-nums">
             <span className="text-lg font-semibold text-fg">{stats.sum}</span>
             {wholePile !== null && (
-              <span className={cn("ml-1.5 font-medium", wholePile === stats.sum ? "text-success-700" : "text-warning-700")}>
+              <span className={cn("ml-1.5 font-medium", wholePile === stats.sum ? "text-success-fg" : "text-warning-fg")}>
                 {wholePile === stats.sum ? "= pile ✓" : `pile ${wholePile} · ${wholePile - stats.sum > 0 ? `${wholePile - stats.sum} to place` : `${stats.sum - wholePile} too many`}`}
               </span>
             )}
@@ -265,8 +265,8 @@ function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: Cou
         <p className="truncate text-base font-semibold text-fg">{label}</p>
         <p className="truncate text-xs tabular-nums text-fg-muted">
           {seesExpected && line.expected !== null ? `${words.expected} ${line.expected}` : f.counted ? "Counted" : "Not counted"}
-          {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
-          {line.repeatShort && <span className="ml-1.5 text-warning-700">· often short</span>}
+          {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-fg" : "text-success-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
+          {line.repeatShort && <span className="ml-1.5 text-warning-fg">· often short</span>}
         </p>
       </div>
       <button type="button" {...minus} aria-label={`${label} minus ${line.step}`} className="flex h-12 w-12 shrink-0 touch-manipulation select-none items-center justify-center rounded-full border border-line-strong bg-surface text-fg active:scale-90 disabled:opacity-30">
@@ -320,7 +320,7 @@ function PileInput({ id, value, onChange, placeholder = "—" }: { id: string; v
 function PileStatus({ sum, pile }: { sum: number; pile: number | null }) {
   if (pile === null) return <p className="text-xs tabular-nums text-fg-muted">{sum} counted</p>;
   return (
-    <p className={cn("text-xs font-medium tabular-nums", pile === sum ? "text-success-700" : "text-warning-700")}>
+    <p className={cn("text-xs font-medium tabular-nums", pile === sum ? "text-success-fg" : "text-warning-fg")}>
       {pile === sum ? `${sum} = pile ✓` : `${sum} of pile ${pile} · ${pile - sum > 0 ? `${pile - sum} to place` : `${sum - pile} too many`}`}
     </p>
   );

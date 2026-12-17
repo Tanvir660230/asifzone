@@ -53,7 +53,7 @@ function PlatformCard({ p }: { p: AdSignalsReport["platforms"][number] }) {
             </div>
             <div>
               <dt className="text-fg-muted">Failed</dt>
-              <dd className={cn("font-medium tabular-nums", p.failed > 0 ? "text-danger-600" : "text-fg")}>{n(p.failed)}</dd>
+              <dd className={cn("font-medium tabular-nums", p.failed > 0 ? "text-danger-fg" : "text-fg")}>{n(p.failed)}</dd>
             </div>
           </dl>
         </>
@@ -111,7 +111,7 @@ export default function AdSignalsView() {
   return (
     <div className="space-y-6">
       {noneConnected && (
-        <div className="flex items-start gap-3 rounded-xl border border-info-100 bg-info-50/60 p-3.5 text-sm text-info-700">
+        <div className="flex items-start gap-3 rounded-xl border border-info-100 bg-info-soft/60 p-3.5 text-sm text-info-fg">
           <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>
             No ad platform is connected for server reports yet. Connect Meta, TikTok or Google Ads delivered orders in{" "}

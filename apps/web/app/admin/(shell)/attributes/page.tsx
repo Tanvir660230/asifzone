@@ -122,7 +122,7 @@ export default function AttributesPage() {
         onClose={() => setEditing(null)}
         title={editing === "new" ? "Add attribute" : `Edit ${editing ? editing.name : ""}`}
       >
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         {editing !== null && (
           <AttributeForm
             initial={editing === "new" ? undefined : editing}

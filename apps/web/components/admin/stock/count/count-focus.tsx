@@ -124,7 +124,7 @@ export function CountFocus({
         <h2 className="mt-4 line-clamp-2 text-balance text-xl font-semibold leading-snug tracking-tight text-fg">{line.productName}</h2>
         <p className="mt-1 text-base font-medium text-fg">{variantWords(line)}</p>
         <p className="text-xs text-fg-muted">{line.sku}{line.categoryName ? ` · ${line.categoryName}` : ""}</p>
-        {line.repeatShort && <p className="mt-2 rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700">Often short — count carefully</p>}
+        {line.repeatShort && <p className="mt-2 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning-fg">Often short — count carefully</p>}
 
         {pad ? (
           <div className="mt-5 w-full max-w-xs">
@@ -149,11 +149,11 @@ export function CountFocus({
               {expected !== null && (
                 <span className="text-fg-muted">
                   {words.expected} {expected}
-                  {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
+                  {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-fg" : "text-success-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
                 </span>
               )}
             </p>
-            {recount && <p className="text-xs text-warning-700">Far from the books — count it once more.</p>}
+            {recount && <p className="text-xs text-warning-fg">Far from the books — count it once more.</p>}
           </>
         )}
       </main>

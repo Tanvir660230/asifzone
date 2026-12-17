@@ -139,7 +139,7 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
 
       <CountState item={item} />
       {showCost && (item.unvaluedQty ?? 0) > 0 && (
-        <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700" data-testid="stock-item-unvalued">
+        <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg" data-testid="stock-item-unvalued">
           {num(item.unvaluedQty!)} of these have no cost yet, so the stock value leaves them out. Receive them against a bill, or set their cost, to value them.
         </p>
       )}
@@ -148,7 +148,7 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
         <div className="space-y-1.5" data-testid="stock-item-shelf-split">
           <div className="ui-stock-split-bar" role="img" aria-label={`${freePct}% free, ${100 - freePct}% reserved on orders`}>
             <span className="h-full bg-success-600" style={{ width: `${freePct}%` }} />
-            <span className="h-full bg-warning-500" style={{ width: `${100 - freePct}%` }} />
+            <span className="h-full bg-warning-solid" style={{ width: `${100 - freePct}%` }} />
           </div>
           <p className="flex justify-between text-xs tabular-nums text-fg-muted">
             <span>Free: {num(freeQty)}{unit}</span>
@@ -222,7 +222,7 @@ function RecentMovements({ variantId }: { variantId: string }) {
                 <span className="ml-1.5 text-fg-subtle">{formatBookDate(m.createdAt.slice(0, 10))}</span>
                 {m.note && <p className="truncate text-fg-muted">{m.note}</p>}
               </div>
-              <span className={cn("shrink-0 font-semibold tabular-nums", m.change > 0 ? "text-success-600" : m.change < 0 ? "text-danger-600" : "text-fg-muted")}>
+              <span className={cn("shrink-0 font-semibold tabular-nums", m.change > 0 ? "text-success-fg" : m.change < 0 ? "text-danger-fg" : "text-fg-muted")}>
                 {m.change > 0 ? `+${num(m.change)}` : num(m.change)}
               </span>
             </li>
@@ -272,9 +272,9 @@ function WasteDialog({ item, unit, onClose }: { item: StockListItem; unit: strin
 
 function Figure({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: string; tone?: "danger" }) {
   return (
-    <div className={cn("px-3 py-2.5", tone === "danger" ? "bg-danger-50" : "bg-surface")}>
+    <div className={cn("px-3 py-2.5", tone === "danger" ? "bg-danger-soft" : "bg-surface")}>
       <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className={cn("mt-0.5 text-base font-semibold tabular-nums", tone === "danger" ? "text-danger-700" : "text-fg")}>{value}</dd>
+      <dd className={cn("mt-0.5 text-base font-semibold tabular-nums", tone === "danger" ? "text-danger-fg" : "text-fg")}>{value}</dd>
       {sub && <dd className="mt-0.5 text-xs tabular-nums text-fg-subtle">{sub}</dd>}
     </div>
   );

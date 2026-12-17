@@ -67,7 +67,7 @@ function ShortcutRow({ items }: { items: Array<{ href: string; icon: typeof Plus
         >
           <item.icon size={17} className="shrink-0 text-fg-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          {item.count ? <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-700">{item.count}</span> : null}
+          {item.count ? <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-fg">{item.count}</span> : null}
         </Link>
       ))}
     </div>
@@ -218,8 +218,8 @@ export default function DashboardPage() {
               className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-3 sm:px-3.5 text-sm font-medium text-fg-muted shadow ring-1 ring-line transition-colors hover:text-fg"
             >
               <span className="relative flex h-2 w-2 shrink-0">
-                {activeVisitors.count > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-500 opacity-60" />}
-                <span className={cn("relative inline-flex h-2 w-2 rounded-full", activeVisitors.count > 0 ? "bg-success-500" : "bg-ink-300")} />
+                {activeVisitors.count > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-solid opacity-60" />}
+                <span className={cn("relative inline-flex h-2 w-2 rounded-full", activeVisitors.count > 0 ? "bg-success-solid" : "bg-ink-300")} />
               </span>
               {activeVisitors.count} on the store now
             </Link>
@@ -390,7 +390,7 @@ export default function DashboardPage() {
               <div className="flex items-center gap-2.5">
                 <CardTitle>Low stock</CardTitle>
                 {lowStock && lowStock.variants.length > 0 && (
-                  <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-700">{lowStock.variants.length}</span>
+                  <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">{lowStock.variants.length}</span>
                 )}
               </div>
               {canInventory && <SectionLink href="/admin/inventory">Inventory</SectionLink>}

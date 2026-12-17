@@ -59,7 +59,7 @@ export function CallScript({ orderId }: { orderId: string }) {
       >
         <span>
           Checklist · {done.size}/{steps.length}
-          {all && <span className="ml-1.5 text-success-700">ready to confirm</span>}
+          {all && <span className="ml-1.5 text-success-fg">ready to confirm</span>}
         </span>
         <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform duration-base", open && "rotate-180")} />
       </button>
@@ -99,7 +99,7 @@ export function CallScript({ orderId }: { orderId: string }) {
                       {s.say}
                     </span>
                     <span className="block text-xs leading-snug text-fg-muted">{s.detail}</span>
-                    {s.warn && !ticked && <span className="block text-xs text-warning-700">{s.warn}</span>}
+                    {s.warn && !ticked && <span className="block text-xs text-warning-fg">{s.warn}</span>}
                   </span>
                 </button>
               </li>

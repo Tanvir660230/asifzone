@@ -97,7 +97,7 @@ function ProposalCard({ proposal, onChange }: { proposal: AiProposalView; onChan
             {!canExecute && <span className="text-xs text-fg-muted">Only an owner can confirm.</span>}
           </>
         ) : proposal.status === "EXECUTED" ? (
-          <span className="flex items-center gap-1 text-sm text-success-700">
+          <span className="flex items-center gap-1 text-sm text-success-fg">
             <CheckCircle2 size={14} aria-hidden="true" /> Done
           </span>
         ) : proposal.status === "CANCELLED" ? (

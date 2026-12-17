@@ -145,7 +145,7 @@ export default function PaymentMethodsPage() {
           frame="logo"
           uploadLabel="Upload combined image"
         />
-        {combinedImageError && <p className="mt-2 text-xs text-danger-600">{combinedImageError}</p>}
+        {combinedImageError && <p className="mt-2 text-xs text-danger-fg">{combinedImageError}</p>}
       </div>
 
       <h2 className="mb-1 text-sm font-medium text-fg">Individual logos</h2>
@@ -203,7 +203,7 @@ export default function PaymentMethodsPage() {
                 </label>
                 <button
                   onClick={() => handleDelete(method)}
-                  className="shrink-0 text-fg-subtle hover:text-danger-600"
+                  className="shrink-0 text-fg-subtle hover:text-danger-fg"
                   aria-label="Delete"
                   title="Delete"
                 >
@@ -216,7 +216,7 @@ export default function PaymentMethodsPage() {
       </div>
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Add payment method">
-        {formError && <p className="mb-3 text-sm text-danger-600">{formError}</p>}
+        {formError && <p className="mb-3 text-sm text-danger-fg">{formError}</p>}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <Label htmlFor="name">Name</Label>

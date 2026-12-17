@@ -149,7 +149,7 @@ export default function CourierCheckPage() {
                 ))}
               </ul>
             ) : (
-              <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success-600" aria-hidden /> No draft payouts waiting.</p>
+              <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success-fg" aria-hidden /> No draft payouts waiting.</p>
             )}
           </Card>
 
@@ -246,7 +246,7 @@ function OrderList({ title, hint, rows, testId, badge, action }: { title: string
     <section className="space-y-2" data-testid={testId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold text-fg">{title}</h2>
-        <span className={cn("text-sm tabular-nums", rows.length ? "text-warning-700" : "text-fg-muted")}>{rows.length ? `${rows.length} order${rows.length === 1 ? "" : "s"}` : "none"}</span>
+        <span className={cn("text-sm tabular-nums", rows.length ? "text-warning-fg" : "text-fg-muted")}>{rows.length ? `${rows.length} order${rows.length === 1 ? "" : "s"}` : "none"}</span>
       </div>
       <p className="text-sm text-fg-muted">{hint}</p>
       {rows.length > 0 && (

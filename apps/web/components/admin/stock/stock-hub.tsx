@@ -342,7 +342,7 @@ export function StockHub() {
                     <span
                       className={cn(
                         "ui-stock-kpi-icon",
-                        health.outCount > 0 ? "bg-danger-100 text-danger-700" : health.attentionCount > 0 ? "bg-warning-100 text-warning-700" : "bg-success-100 text-success-700",
+                        health.outCount > 0 ? "bg-danger-100 text-danger-fg" : health.attentionCount > 0 ? "bg-warning-100 text-warning-fg" : "bg-success-100 text-success-fg",
                       )}
                       aria-hidden="true"
                     >
@@ -364,7 +364,7 @@ export function StockHub() {
                 <div className="ui-stock-kpi">
                   <div className="ui-stock-kpi-head">
                     <span className="ui-stock-kpi-label">Reserved for orders</span>
-                    <span className="ui-stock-kpi-icon bg-info-100 text-info-700" aria-hidden="true"><PackageCheck className="h-4 w-4" /></span>
+                    <span className="ui-stock-kpi-icon bg-info-100 text-info-fg" aria-hidden="true"><PackageCheck className="h-4 w-4" /></span>
                   </div>
                   <p className="ui-stock-kpi-value">{health.reservedUnits.toLocaleString("en-US")}</p>
                   <p className="ui-stock-kpi-sub">
@@ -396,7 +396,7 @@ export function StockHub() {
                   >
                     <div className="ui-stock-kpi-head">
                       <span className="ui-stock-kpi-label">Idle stock (30d)</span>
-                      <span className={cn("ui-stock-kpi-icon", health.idleCount > 0 && "bg-warning-100 text-warning-700")} aria-hidden="true"><PauseCircle className="h-4 w-4" /></span>
+                      <span className={cn("ui-stock-kpi-icon", health.idleCount > 0 && "bg-warning-100 text-warning-fg")} aria-hidden="true"><PauseCircle className="h-4 w-4" /></span>
                     </div>
                     <p className="ui-stock-kpi-value">{showCost && health.idleValue > 0 ? formatPriceWhole(health.idleValue) : health.idleCount.toLocaleString("en-US")}</p>
                     <p className="ui-stock-kpi-sub">
@@ -409,7 +409,7 @@ export function StockHub() {
               {health.expectedCount > 0 && health.idleCount > 0 && !activeIdleParam && !search.trim() && (
                 <div className="ui-stock-idle-banner" data-testid="stock-idle-banner">
                   <span className="flex items-center gap-2 text-fg">
-                    <PauseCircle className="h-4 w-4 shrink-0 text-warning-700" aria-hidden="true" />
+                    <PauseCircle className="h-4 w-4 shrink-0 text-warning-fg" aria-hidden="true" />
                     <span className="tabular-nums">
                       {showCost && health.idleValue > 0
                         ? <><b className="font-semibold">{formatPriceWhole(health.idleValue)}</b> tied up in {health.idleCount} idle {health.idleCount === 1 ? "item" : "items"} (no use in 30 days)</>

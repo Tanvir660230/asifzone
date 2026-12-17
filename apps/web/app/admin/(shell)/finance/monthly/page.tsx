@@ -41,7 +41,7 @@ export default function MonthlyProfitPage() {
       {q.data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Card className="p-4"><p className="text-sm text-fg-muted">Sales since the start</p><p className="text-2xl font-semibold tabular-nums text-fg">{formatPrice(total.sales)}</p></Card>
-          <Card className="p-4"><p className="text-sm text-fg-muted">Profit since the start</p><p className={cn("text-2xl font-semibold tabular-nums", total.profit < 0 ? "text-danger-700" : "text-fg")}>{formatPrice(total.profit)}</p></Card>
+          <Card className="p-4"><p className="text-sm text-fg-muted">Profit since the start</p><p className={cn("text-2xl font-semibold tabular-nums", total.profit < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(total.profit)}</p></Card>
           <Card className="p-4"><p className="text-sm text-fg-muted">Months ready to close</p><p className="text-2xl font-semibold tabular-nums text-fg">{months.filter((m) => m.readyToClose).length} of {months.filter((m) => m.status !== "CLOSED").length} open</p></Card>
         </div>
       )}
@@ -78,7 +78,7 @@ export default function MonthlyProfitPage() {
                       <span className="block pl-6 text-xs text-fg-muted">{m.orders} orders{m.marginPct !== null ? ` · ${m.marginPct}%` : ""}</span>
                     </TableCell>
                     {[m.sales, m.goods, m.packaging, m.delivery, m.paymentFees, m.ads, m.running, m.stockCorrections].map((v, i) => <TableCell key={i} align="right" className="tabular-nums">{formatPrice(v)}</TableCell>)}
-                    <TableCell align="right" className={cn("font-semibold tabular-nums", m.profit < 0 ? "text-danger-700" : "text-fg")}>{formatPrice(m.profit)}</TableCell>
+                    <TableCell align="right" className={cn("font-semibold tabular-nums", m.profit < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(m.profit)}</TableCell>
                     <TableCell><Settle m={m} /></TableCell>
                   </TableRow>
                   {open === m.month && (
@@ -103,13 +103,13 @@ function Settle({ m }: { m: ProfitMonth }) {
     m.unpaidByCourier.parcels ? `${m.unpaidByCourier.parcels} parcels unpaid · ${formatPrice(m.unpaidByCourier.amount)}` : null,
   ].filter(Boolean);
   if (!items.length) return m.readyToClose ? <Badge variant="success">Ready to close</Badge> : <span className="text-xs text-fg-muted">Month not over</span>;
-  return <span className="block min-w-48 text-xs text-warning-700">{items.join(" · ")}</span>;
+  return <span className="block min-w-48 text-xs text-warning-fg">{items.join(" · ")}</span>;
 }
 
 function MonthOrders({ month }: { month: string }) {
   const q = useQuery({ queryKey: ["finance", "profit", "month-orders", month], queryFn: () => booksApi.getProfit({ from: `${month}-01`, to: lastDay(month) }) });
   if (q.isLoading) return <Skeleton className="h-24 w-full" />;
-  if (q.isError || !q.data) return <p className="text-sm text-danger-700">{getErrorMessage(q.error, "The orders couldn't be loaded")}</p>;
+  if (q.isError || !q.data) return <p className="text-sm text-danger-fg">{getErrorMessage(q.error, "The orders couldn't be loaded")}</p>;
   const worst = q.data.orders.slice(0, 15);
   if (!worst.length) return <p className="text-sm text-fg-muted">No delivered orders in this month yet.</p>;
   return (
@@ -120,7 +120,7 @@ function MonthOrders({ month }: { month: string }) {
           <li key={o.orderId} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
             <Link href={`/admin/orders/${o.orderId}`} className="w-40 font-medium text-accent hover:underline">{o.orderNumber}</Link>
             <span className="tabular-nums text-fg-muted">sold {formatPrice(o.sales)} · goods {formatPrice(o.cogs)} · courier {formatPrice(o.courier)} · ads {formatPrice(o.ads)}</span>
-            <span className={cn("ml-auto font-semibold tabular-nums", o.contribution < 0 ? "text-danger-700" : "text-fg")}>{formatPrice(o.contribution)}</span>
+            <span className={cn("ml-auto font-semibold tabular-nums", o.contribution < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(o.contribution)}</span>
           </li>
         ))}
       </ul>

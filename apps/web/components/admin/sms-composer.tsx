@@ -129,8 +129,8 @@ export function SmsComposer({
       </div>
 
       {preview && (
-        <div className="rounded-lg border border-info-200 bg-info-50 p-3 text-sm text-ink-700">
-          <p className="mb-1 text-xs font-medium text-info-600">
+        <div className="rounded-lg border border-info-line bg-info-soft p-3 text-sm text-ink-700">
+          <p className="mb-1 text-xs font-medium text-info-fg">
             Preview{previewLabel ? ` — ${previewLabel}` : ""}
           </p>
           {preview}

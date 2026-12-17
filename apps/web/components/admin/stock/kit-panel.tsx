@@ -67,7 +67,7 @@ export function KitPanel({ productId }: { productId: string }) {
                 <span className="block text-xs text-fg-muted">in stock</span>
               </span>
               <span className="text-sm max-sm:col-span-2">
-                <span className={cn("block font-semibold tabular-nums", c.enoughFor !== null && c.enoughFor <= 10 ? "text-warning-700" : "text-fg")}>{c.enoughFor === null ? "—" : `${num(c.enoughFor)} sales`}</span>
+                <span className={cn("block font-semibold tabular-nums", c.enoughFor !== null && c.enoughFor <= 10 ? "text-warning-fg" : "text-fg")}>{c.enoughFor === null ? "—" : `${num(c.enoughFor)} sales`}</span>
                 <span className="block text-xs text-fg-muted">{c.daysLeft === null ? "not used lately" : `about ${num(c.daysLeft)} days`}</span>
               </span>
               <span className="flex gap-1 max-sm:col-span-2 sm:justify-end">

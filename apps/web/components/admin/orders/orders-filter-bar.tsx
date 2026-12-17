@@ -347,7 +347,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                   const count = queueCount(id);
                   return (
                     <button key={id} type="button" aria-pressed={on} onClick={() => state.selectQueue(id)} className={cn(viewBase, on ? viewOn : viewOff)}>
-                      {!on && QUEUE_NEEDS_PERSON.has(id) && (count ?? 0) > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning-500" aria-hidden="true" />}
+                      {!on && QUEUE_NEEDS_PERSON.has(id) && (count ?? 0) > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />}
                       {ORDER_QUEUE_LABELS[id]}
                       <CountBadge value={count} inverted={on} />
                     </button>
@@ -355,7 +355,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                 })}
                 {returnsPending > 0 && (
                   <Link href="/admin/return-requests" className={cn(viewBase, viewOff)}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-warning-500" aria-hidden="true" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />
                     Returns to review
                     <CountBadge value={returnsPending} />
                   </Link>

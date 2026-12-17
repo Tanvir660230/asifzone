@@ -167,7 +167,7 @@ export function CallPanel({
       {isLoading ? (
         <div className="h-24 rounded-lg ui-skeleton" aria-hidden="true" />
       ) : isError || !state ? (
-        <p className="text-sm text-danger-700">
+        <p className="text-sm text-danger-fg">
           Couldn&apos;t load the calls.{" "}
           <button type="button" className="underline" onClick={() => void refetch()}>
             Try again
@@ -178,7 +178,7 @@ export function CallPanel({
           <CallSummary state={state} pending={pending} onClear={perms.manage && !escalated ? () => clearCallback.mutate() : undefined} clearing={clearCallback.isPending} />
 
           {pending && claimedByOther && (
-            <p role="status" className="flex items-center gap-2 rounded-lg bg-info-50 px-3 py-2 text-sm text-info-800">
+            <p role="status" className="flex items-center gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">
               <UserRound size={14} aria-hidden="true" /> {claimedByOther.name} is on this call
               {state.claimExpiresAt ? ` until ${formatStoreDateTime(state.claimExpiresAt)}` : ""}.
             </p>
@@ -224,7 +224,7 @@ export function CallPanel({
                     <Button
                       key={outcome}
                       variant={tone === "primary" ? "primary" : "outline"}
-                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-700", outcome === "CONFIRMED" && "col-span-2")}
+                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-fg", outcome === "CONFIRMED" && "col-span-2")}
                       disabled={busy || Boolean(claimedByOther)}
                       loading={record.isPending && record.variables?.outcome === outcome}
                       onClick={() => choose(outcome)}
@@ -330,7 +330,7 @@ function CallSummary({ state, pending, onClear, clearing }: { state: OrderConfir
         <span className="text-fg-muted"> · {state.unreached} of {state.limit} unanswered</span>
       </span>
       {pending && state.callbackAt && (
-        <span className={cn("tabular-nums", due ? "font-medium text-warning-800" : "text-fg-muted")} data-testid="call-callback">
+        <span className={cn("tabular-nums", due ? "font-medium text-warning-fg" : "text-fg-muted")} data-testid="call-callback">
           {due ? "Call now — due " : "Next call "}
           {formatStoreDateTime(state.callbackAt)}
           {onClear && (
@@ -405,8 +405,8 @@ function EscalationBox({
   const [reason, setReason] = useState("");
   const why = state.escalationReason ? CONFIRMATION_ESCALATION_LABELS[state.escalationReason] : CONFIRMATION_ESCALATION_LABELS.STALE;
   return (
-    <div className="space-y-2.5 rounded-xl border border-warning-200 bg-warning-50 p-3" data-testid="call-escalated">
-      <p className="flex items-start gap-2 text-sm text-warning-800">
+    <div className="space-y-2.5 rounded-xl border border-warning-line bg-warning-soft p-3" data-testid="call-escalated">
+      <p className="flex items-start gap-2 text-sm text-warning-fg">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
           <span className="font-medium">Escalated — {why.toLowerCase()}.</span> Automatic callbacks have stopped. Nothing is cancelled unless a person
@@ -424,15 +424,15 @@ function EscalationBox({
               Phone fixed
             </Button>
             {perms.cancel && (
-              <Button size="sm" variant="outline" className="text-danger-700" disabled={busy} onClick={onCancel}>
+              <Button size="sm" variant="outline" className="text-danger-fg" disabled={busy} onClick={onCancel}>
                 Cancel order…
               </Button>
             )}
           </div>
-          <p className="text-xs text-warning-800/80">To fix the number, edit the customer&apos;s phone above — the unanswered count starts again.</p>
+          <p className="text-xs text-warning-fg/80">To fix the number, edit the customer&apos;s phone above — the unanswered count starts again.</p>
         </>
       ) : (
-        <p className="text-xs text-warning-800">An owner or manager decides: one more try, a corrected phone, or cancelling with a reason.</p>
+        <p className="text-xs text-warning-fg">An owner or manager decides: one more try, a corrected phone, or cancelling with a reason.</p>
       )}
     </div>
   );
@@ -469,7 +469,7 @@ function AttemptHistory({ state }: { state: OrderConfirmationState }) {
     <ol className="space-y-1.5 border-t border-line-subtle pt-2.5" aria-label="Call history">
       {state.attempts.map((a) => (
         <li key={a.id} className="text-xs leading-5" data-testid="call-attempt">
-          <span className={cn("font-medium", a.outcome === "CONFIRMED" ? "text-success-700" : a.outcome === "DECLINED" || a.outcome === "WRONG_NUMBER" ? "text-danger-700" : "text-fg")}>
+          <span className={cn("font-medium", a.outcome === "CONFIRMED" ? "text-success-fg" : a.outcome === "DECLINED" || a.outcome === "WRONG_NUMBER" ? "text-danger-fg" : "text-fg")}>
             {CONFIRMATION_OUTCOME_LABELS[a.outcome]}
           </span>
           <span className="text-fg-subtle">

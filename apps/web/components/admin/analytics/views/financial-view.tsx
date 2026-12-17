@@ -138,7 +138,7 @@ export default function FinancialAnalyticsPage() {
                       <td className="py-2 pr-4 text-ink-600">{formatBusinessDate(p.date)}</td>
                       <td className="py-2 pr-4 text-ink-800">{formatPrice(p.revenue)}</td>
                       <td className="py-2 pr-4 text-ink-600">{formatPrice(p.cogs)}</td>
-                      <td className={cn("py-2 font-medium", p.profit >= 0 ? "text-success-600" : "text-danger-600")}>{formatPrice(p.profit)}</td>
+                      <td className={cn("py-2 font-medium", p.profit >= 0 ? "text-success-fg" : "text-danger-fg")}>{formatPrice(p.profit)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -174,9 +174,9 @@ export default function FinancialAnalyticsPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           VAT is summed from each order&apos;s own tax record. Orders placed before tax was recorded are counted, not estimated — changing the tax
           rate today never changes a past figure.
         </p>

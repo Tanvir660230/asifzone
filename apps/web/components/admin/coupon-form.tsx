@@ -158,7 +158,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
 
   return (
     <Modal open={open} onClose={onClose} title={title} widthClassName="max-w-3xl">
-      {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+      {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
       <form onSubmit={handleSubmit(submit)} className="space-y-6">
         <section className="space-y-4">
           <h3 className="text-xs font-semibold text-fg-muted">Basics</h3>
@@ -195,7 +195,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
             <Textarea id="description" rows={2} placeholder="e.g. Eid campaign, agreed with supplier X" {...register("description")} />
           </div>
           {previewLine && (
-            <p className="rounded-lg bg-success-50 px-3 py-2 text-xs text-success-700">{previewLine}</p>
+            <p className="rounded-lg bg-success-soft px-3 py-2 text-xs text-success-fg">{previewLine}</p>
           )}
         </section>
 
@@ -237,7 +237,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
               <Input id="expiresAt" type="date" {...register("expiresAt")} />
             </div>
           </div>
-          {errors.expiresAt && <p className="text-xs text-danger-600">{errors.expiresAt.message}</p>}
+          {errors.expiresAt && <p className="text-xs text-danger-fg">{errors.expiresAt.message}</p>}
         </section>
 
         <section className="space-y-4 border-t border-line-subtle pt-4">

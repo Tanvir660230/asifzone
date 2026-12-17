@@ -153,7 +153,7 @@ export default function SearchAnalyticsPage() {
                       <td className="py-2 pr-4 text-fg-muted">{formatDate(row.lastSearchedAt)}</td>
                       <td className="py-2">
                         {row.suggestion ? (
-                          <span className="rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600">{row.suggestion}</span>
+                          <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info-fg">{row.suggestion}</span>
                         ) : (
                           <span className="text-fg-subtle">—</span>
                         )}
@@ -161,7 +161,7 @@ export default function SearchAnalyticsPage() {
                       <td className="py-2 text-right">
                         <Link
                           href={`/admin/catalog/search-synonyms?add=${encodeURIComponent(row.query)}`}
-                          className="whitespace-nowrap text-xs font-medium text-info-600 hover:underline"
+                          className="whitespace-nowrap text-xs font-medium text-info-fg hover:underline"
                         >
                           Add synonym
                         </Link>
@@ -232,9 +232,9 @@ export default function SearchAnalyticsPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           &ldquo;Where Searches Lead&rdquo; and &ldquo;Search Audience&rdquo; only cover searches the browser had time to correlate to a
           session after the results page loaded — a small, growing subset until this rolls out further, not every search recorded above.
         </p>

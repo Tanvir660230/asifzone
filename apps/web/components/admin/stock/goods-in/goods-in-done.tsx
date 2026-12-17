@@ -30,7 +30,7 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
   return (
     <section className="mb-3 space-y-3 rounded-2xl border border-line-subtle bg-surface px-4 py-4" aria-labelledby="goods-in-done-title" data-testid="goods-in-outcome">
       <div className="flex items-start gap-3">
-        <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-success-700" aria-hidden="true" />
+        <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-success-fg" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 id="goods-in-done-title" className="text-base font-semibold text-fg">
             {outcome.pieces} pcs are in stock
@@ -65,7 +65,7 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
           {short.map((l) => (
             <li key={`s-${l.variantId}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2">
               <span className="min-w-0 flex-1 basis-40 text-fg">{l.name}</span>
-              <span className="shrink-0 font-medium text-danger-600">
+              <span className="shrink-0 font-medium text-danger-fg">
                 {l.ordered! - l.good} short · {l.good} of {l.ordered}
               </span>
             </li>
@@ -73,13 +73,13 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
           {extra.map((l) => (
             <li key={`e-${l.variantId}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2">
               <span className="min-w-0 flex-1 basis-40 text-fg">{l.name}</span>
-              <span className="shrink-0 font-medium text-info-800">{l.ordered === null ? `${l.good} not asked` : `${l.good - l.ordered} extra`}</span>
+              <span className="shrink-0 font-medium text-info-fg">{l.ordered === null ? `${l.good} not asked` : `${l.good - l.ordered} extra`}</span>
             </li>
           ))}
           {damaged.map((l) => (
             <li key={`d-${l.variantId}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2">
               <span className="min-w-0 flex-1 basis-40 text-fg">{l.name}</span>
-              <span className="shrink-0 font-medium text-warning-700">{l.damaged} damaged · give back</span>
+              <span className="shrink-0 font-medium text-warning-fg">{l.damaged} damaged · give back</span>
             </li>
           ))}
         </ul>

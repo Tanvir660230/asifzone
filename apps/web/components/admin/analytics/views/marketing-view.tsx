@@ -211,7 +211,7 @@ export default function MarketingIntelligencePage() {
                       <td className="py-2 pr-4 font-medium text-ink-800">{c.name}</td>
                       <td className="py-2 pr-4 text-ink-600">{c.channel}</td>
                       <td className="py-2 pr-4 text-ink-600">{c.sent}</td>
-                      <td className={cn("py-2 pr-4", c.failed > 0 ? "font-medium text-danger-600" : "text-ink-600")}>{c.failed}</td>
+                      <td className={cn("py-2 pr-4", c.failed > 0 ? "font-medium text-danger-fg" : "text-ink-600")}>{c.failed}</td>
                       <td className="py-2 text-ink-800">{c.total > 0 ? `${((c.sent / c.total) * 100).toFixed(0)}%` : "—"}</td>
                     </tr>
                   ))}
@@ -241,9 +241,9 @@ export default function MarketingIntelligencePage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           No referral program exists in this store today — nothing to report there. Flash sale figures count sales of a sale&apos;s products
           placed during that sale&apos;s own active window, not all-time sales of those products.
         </p>

@@ -122,7 +122,7 @@ const SKETCH: Record<HomepageSectionType, ReactNode> = {
         <span key={i} className="flex flex-col gap-1 rounded-[3px] border border-line p-1.5">
           <span className="flex gap-0.5">
             {[0, 1, 2, 3, 4].map((s) => (
-              <span key={s} className="h-1 w-1 rounded-full bg-warning-500" />
+              <span key={s} className="h-1 w-1 rounded-full bg-warning-solid" />
             ))}
           </span>
           {bar("w-full", "bg-ink-200")}

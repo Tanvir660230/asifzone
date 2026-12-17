@@ -287,7 +287,7 @@ export default function OrdersPage() {
       )}
 
       {isError && data && (
-        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2.5 text-sm text-warning-700">
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning-line bg-warning-soft px-3.5 py-2.5 text-sm text-warning-fg">
           <span>Couldn&apos;t refresh — showing orders as of {formatStoreTime(new Date(dataUpdatedAt))}.</span>
           <Button variant="outline" size="sm" loading={isFetching} onClick={() => void refetch()}>
             {!isFetching && <RefreshCw size={13} />} Retry

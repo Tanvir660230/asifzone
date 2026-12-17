@@ -168,7 +168,7 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
   const { saveState, savedAt, hasUnpublishedChanges } = draft;
   if (saveState === "conflict") {
     return (
-      <p className="flex items-center gap-1 whitespace-nowrap text-xs text-danger-600">
+      <p className="flex items-center gap-1 whitespace-nowrap text-xs text-danger-fg">
         <AlertTriangle size={12} aria-hidden="true" /> Changed elsewhere —{" "}
         <button type="button" className="font-medium underline" onClick={() => void draft.reload()}>
           reload
@@ -176,7 +176,7 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
       </p>
     );
   }
-  if (saveState === "error") return <p className="truncate text-xs text-danger-600">{short ? "Couldn’t save — will retry" : "Couldn’t save — retrying on your next change"}</p>;
+  if (saveState === "error") return <p className="truncate text-xs text-danger-fg">{short ? "Couldn’t save — will retry" : "Couldn’t save — retrying on your next change"}</p>;
   if (saveState === "saving") {
     return (
       <p className="flex items-center gap-1 text-xs text-fg-muted" aria-live="polite">
@@ -188,12 +188,12 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
     <p className="flex items-center gap-1.5 whitespace-nowrap text-xs text-fg-muted" aria-live="polite" data-testid="studio-save-status">
       {hasUnpublishedChanges ? (
         <>
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-500" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden="true" />
           <span className="truncate">{short ? "Draft · not live" : `Draft${savedAt ? ` saved ${timeAgo(savedAt)}` : ""} · not live yet`}</span>
         </>
       ) : (
         <>
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-solid" aria-hidden="true" />
           <span className="truncate">{short ? "All published" : "Live — everything is published"}</span>
         </>
       )}
@@ -202,9 +202,9 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
 }
 
 const LEVEL = {
-  error: { icon: CircleAlert, className: "text-danger-600", label: "Fix before publishing" },
-  warning: { icon: AlertTriangle, className: "text-warning-600", label: "Worth a look" },
-  tip: { icon: Lightbulb, className: "text-info-600", label: "Tips" },
+  error: { icon: CircleAlert, className: "text-danger-fg", label: "Fix before publishing" },
+  warning: { icon: AlertTriangle, className: "text-warning-fg", label: "Worth a look" },
+  tip: { icon: Lightbulb, className: "text-info-fg", label: "Tips" },
 } as const;
 
 function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioCheck[]; sections: StudioSection[]; onSelectSection: (id: string) => void }) {
@@ -225,7 +225,7 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
           className="relative flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg"
           data-testid="studio-checks"
         >
-          {worst ? <AlertTriangle size={16} className={worst === "danger" ? "text-danger-600" : "text-warning-600"} /> : <CheckCircle2 size={16} className="text-success-600" />}
+          {worst ? <AlertTriangle size={16} className={worst === "danger" ? "text-danger-fg" : "text-warning-fg"} /> : <CheckCircle2 size={16} className="text-success-fg" />}
           {serious > 0 && <span className="tabular-nums">{serious}</span>}
         </button>
       </Tooltip>
@@ -233,7 +233,7 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {checks.length === 0 ? (
             <p className="flex items-center gap-2 px-3 py-4 text-sm text-fg-muted">
-              <CheckCircle2 size={16} className="text-success-600" /> Everything looks good.
+              <CheckCircle2 size={16} className="text-success-fg" /> Everything looks good.
             </p>
           ) : (
             (["error", "warning", "tip"] as const).map((level) => {
@@ -300,7 +300,7 @@ function HistoryButton({ onRestore }: { onRestore: (revisionId: string, publishe
               <Spinner /> Loading…
             </p>
           )}
-          {isError && <p className="px-3 py-3 text-sm text-danger-600">Couldn&rsquo;t load the history.</p>}
+          {isError && <p className="px-3 py-3 text-sm text-danger-fg">Couldn&rsquo;t load the history.</p>}
           {!isLoading && !isError && revisions.length === 0 && <p className="px-3 py-3 text-sm text-fg-muted">Each time you publish, the page is kept here.</p>}
           <ul>
             {revisions.map((r, i) => (

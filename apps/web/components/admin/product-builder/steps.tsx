@@ -569,9 +569,9 @@ function LengthMeter({ length, max }: { length: number; max: number }) {
   return (
     <span className="flex items-center gap-2" aria-live="polite">
       <span className="h-1 w-16 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
-        <span className={cn("block h-full rounded-full transition-[width] duration-base", over ? "bg-warning-500" : "bg-success-500")} style={{ width: `${Math.min(100, (length / max) * 100)}%` }} />
+        <span className={cn("block h-full rounded-full transition-[width] duration-base", over ? "bg-warning-solid" : "bg-success-solid")} style={{ width: `${Math.min(100, (length / max) * 100)}%` }} />
       </span>
-      <span className={cn("tabular-nums", over && "text-warning-700")}>
+      <span className={cn("tabular-nums", over && "text-warning-fg")}>
         {length}/{max} recommended
       </span>
     </span>
@@ -601,7 +601,7 @@ export function SeoStep({ state, actions }: StepProps & { actions: WizardActions
           <p className="truncate text-xs text-ink-600">
             {host} › product › {slugText || "…"}
           </p>
-          <p className="mt-0.5 truncate text-lg leading-snug text-info-700">{(seoTitleText || "Untitled product").slice(0, 70)}</p>
+          <p className="mt-0.5 truncate text-lg leading-snug text-info-fg">{(seoTitleText || "Untitled product").slice(0, 70)}</p>
           <p className="mt-1 line-clamp-2 text-sm text-ink-600">{metaText || "No description — search engines will pick text from the page."}</p>
         </div>
 
@@ -662,7 +662,7 @@ export function SeoStep({ state, actions }: StepProps & { actions: WizardActions
               ["in the meta description", (metaText || "").toLowerCase().includes(keyword)],
               ["in the URL", (slugText || "").includes(keyword.replace(/\s+/g, "-"))],
             ].map(([label, ok]) => (
-              <li key={label as string} className={cn("flex items-center gap-1.5", ok ? "text-success-700" : "text-fg-muted")}>
+              <li key={label as string} className={cn("flex items-center gap-1.5", ok ? "text-success-fg" : "text-fg-muted")}>
                 {ok ? <Check size={12} aria-hidden="true" /> : <span className="h-3 w-3 rounded-full border border-line-strong" aria-hidden="true" />}
                 Keyword {ok ? "appears" : "not found"} {label as string}
               </li>
@@ -773,7 +773,7 @@ export function ReviewStep({ state, actions }: StepProps & { actions: WizardActi
       <div className="flex items-center gap-4 rounded-xl border border-line-subtle bg-surface-muted/60 p-4">
         <ProgressRing value={completeness.score} tone={blockers.length ? "threshold" : "accent"} size={56} label="Product completeness" />
         <div>
-          <p className={cn("text-sm font-medium", blockers.length ? "text-danger-700" : "text-success-700")} data-testid="review-summary">
+          <p className={cn("text-sm font-medium", blockers.length ? "text-danger-fg" : "text-success-fg")} data-testid="review-summary">
             {blockers.length ? `${blockers.length} ${blockers.length === 1 ? "thing needs" : "things need"} attention before this can go live` : "Everything required is complete"}
             {suggestions.length > 0 && (
               <span className="font-normal text-fg-muted">
@@ -789,11 +789,11 @@ export function ReviewStep({ state, actions }: StepProps & { actions: WizardActi
         {checks.map((c) => (
           <li key={c.key} className="flex items-center gap-3 bg-surface px-4 py-3 text-sm" data-testid={`review-check-${c.key}`} data-status={c.status}>
             {c.status === "ok" ? (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success-50 text-success-600">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-fg">
                 <Check size={14} aria-label="Complete" />
               </span>
             ) : (
-              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", c.required ? "bg-danger-50 text-danger-600" : "bg-warning-50 text-warning-600")}>
+              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", c.required ? "bg-danger-soft text-danger-fg" : "bg-warning-soft text-warning-fg")}>
                 <AlertTriangle size={13} aria-label={c.required ? "Required" : "Suggested"} />
               </span>
             )}
@@ -836,9 +836,9 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
 
   if (live) {
     return (
-      <div className="space-y-4 rounded-2xl border border-success-200 bg-success-50 p-6" role="status" data-testid="publish-live">
-        <p className="flex items-center gap-2 font-display text-xl text-success-700">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-success-500 text-white">
+      <div className="space-y-4 rounded-2xl border border-success-line bg-success-soft p-6" role="status" data-testid="publish-live">
+        <p className="flex items-center gap-2 font-display text-xl text-success-fg">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-success-solid text-white">
             <Check size={18} aria-hidden="true" />
           </span>
           {actions.justPublished ? "Product published" : "This product is live"}
@@ -861,8 +861,8 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
 
   if (blockers.length) {
     return (
-      <div className="space-y-4 rounded-2xl border border-danger-200 bg-danger-50 p-6" data-testid="publish-blocked">
-        <p className="font-display text-xl text-danger-700">
+      <div className="space-y-4 rounded-2xl border border-danger-line bg-danger-soft p-6" data-testid="publish-blocked">
+        <p className="font-display text-xl text-danger-fg">
           {blockers.length} {blockers.length === 1 ? "thing needs" : "things need"} attention
         </p>
         <ol className="space-y-2">

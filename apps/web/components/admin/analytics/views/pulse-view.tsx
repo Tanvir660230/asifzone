@@ -59,7 +59,7 @@ function DeliveryRateTile({ pulse }: { pulse: OpsPulse }) {
         ) : Math.abs(diff) < 3 ? (
           <span className="text-fg-muted">about a usual {weekdayShort(pulse.date)}</span>
         ) : (
-          <span className={cn("font-semibold", diff > 0 ? "text-success-700" : "text-danger-600")}>
+          <span className={cn("font-semibold", diff > 0 ? "text-success-fg" : "text-danger-fg")}>
             {diff > 0 ? "+" : "−"}
             {Math.abs(diff)} pts <span className="font-normal text-fg-muted">vs a usual {weekdayShort(pulse.date)}</span>
           </span>
@@ -87,7 +87,7 @@ function ChangeNote({ value, base, lowerIsBetter, against }: { value: number; ba
   if (Math.abs(pct) < 10 || Math.abs(value - base) < 1) return <span className="text-fg-muted">about {against}</span>;
   const good = lowerIsBetter ? pct < 0 : pct > 0;
   return (
-    <span className={cn("font-semibold", good ? "text-success-700" : "text-danger-600")}>
+    <span className={cn("font-semibold", good ? "text-success-fg" : "text-danger-fg")}>
       {pct > 0 ? "+" : "−"}
       {Math.abs(pct).toFixed(0)}% <span className="font-normal text-fg-muted">vs {against}</span>
     </span>
@@ -249,7 +249,7 @@ function QueueList({ queues }: { queues: OpsPulse["queues"] }) {
         <li key={r.key}>
           <Link href={r.href} className="flex items-center justify-between gap-3 py-2.5 text-sm transition-colors duration-fast hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
             <span className="flex min-w-0 items-center gap-2">
-              {r.urgent && r.value > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />}
+              {r.urgent && r.value > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
               <span>
                 {r.label}
                 {r.note && <span className="block text-xs text-fg-muted">{r.note}</span>}
@@ -380,7 +380,7 @@ function DailyTable({ to }: { to: string }) {
                           <TableCell
                             key={c.key}
                             align="right"
-                            className={cn("whitespace-nowrap", r[c.key] === 0 && "text-fg-muted", c.key === "placed" && r.placed === best && best > 0 && "font-semibold text-success-700")}
+                            className={cn("whitespace-nowrap", r[c.key] === 0 && "text-fg-muted", c.key === "placed" && r.placed === best && best > 0 && "font-semibold text-success-fg")}
                           >
                             {c.event && (r[c.key] as number) > 0 ? (
                               <Link href={opsHref(c.event, r.date)} className="hover:underline" aria-label={`${c.label} on ${r.date}: ${r[c.key]} — open these orders`}>
@@ -473,10 +473,10 @@ export default function PulseView() {
   ].filter((r) => r.value > 0 || r.key !== "other");
   const c = pulse.cohort;
   const cohortRows = [
-    { key: "delivered", label: "Delivered", value: c.delivered, tone: "bg-success-500" },
+    { key: "delivered", label: "Delivered", value: c.delivered, tone: "bg-success-solid" },
     { key: "courier", label: "With the courier", value: c.withCourier, tone: "bg-accent" },
     { key: "confirmed", label: "Confirmed, not sent yet", value: c.confirmed, tone: "bg-accent/50" },
-    { key: "waiting", label: "Waiting to be confirmed", value: c.waiting, tone: "bg-warning-500" },
+    { key: "waiting", label: "Waiting to be confirmed", value: c.waiting, tone: "bg-warning-solid" },
     { key: "hold", label: "On hold", value: c.onHold, tone: "bg-warning-200" },
     { key: "returned", label: "Refused / returned", value: c.returned, tone: "bg-danger-400" },
     { key: "cancelled", label: "Cancelled", value: c.cancelled, tone: "bg-danger-600" },

@@ -269,9 +269,9 @@ export function CountScreen({ id }: { id: string }) {
         )}
       </div>
 
-      {ops.error && <p className="mb-3 rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">{ops.error}</p>}
+      {ops.error && <p className="mb-3 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">{ops.error}</p>}
       {(s.finalizing || ops.waitingForFinal) && s.status === "DRAFT" && (
-        <p role="status" className="mb-3 rounded-xl bg-info-50 px-3 py-2 text-sm text-info-800">
+        <p role="status" className="mb-3 rounded-xl bg-info-soft px-3 py-2 text-sm text-info-fg">
           This count is being made final right now. Taps are kept on this phone until it&apos;s done.
         </p>
       )}
@@ -543,7 +543,7 @@ export function CountScreen({ id }: { id: string }) {
 function SyncPill({ pending, online }: { pending: number; online: boolean }) {
   if (!pending) return <span className="shrink-0 text-xs text-fg-subtle">Saved</span>;
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", online ? "bg-accent/[0.05] text-fg-muted" : "bg-warning-50 text-warning-700")} role="status">
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", online ? "bg-accent/[0.05] text-fg-muted" : "bg-warning-soft text-warning-fg")} role="status">
       {online ? <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden="true" /> : <CloudOff size={12} aria-hidden="true" />}
       {online ? `Saving ${pending}` : `${pending} waiting for network`}
     </span>

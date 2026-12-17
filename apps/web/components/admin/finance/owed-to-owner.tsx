@@ -160,7 +160,7 @@ function RepayDialog({ lines, onClose }: { lines: OwnerAdvanceLine[]; onClose: (
               </div>
             );
           })}
-          {tried && !picked.length && <p className="text-sm text-danger-600" role="alert">Tick at least one line</p>}
+          {tried && !picked.length && <p className="text-sm text-danger-fg" role="alert">Tick at least one line</p>}
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field htmlFor="repay-from" label="Paid from" required error={tried && !from ? "Choose the account" : undefined}>

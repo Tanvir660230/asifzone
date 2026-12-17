@@ -132,7 +132,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
             const v = geo.values[i]!;
             const x = PAD.left + i * geo.slot + (geo.slot - geo.w) / 2;
             const dim = (hover !== null && hover !== i) || (highlight !== undefined && hover === null && b.key !== highlight);
-            const tone = metric === "profit" ? (v < 0 ? "fill-danger-500" : "fill-success-500") : "fill-accent";
+            const tone = metric === "profit" ? (v < 0 ? "fill-danger-solid" : "fill-success-solid") : "fill-accent";
             return <path key={b.key} d={barPath(x, geo.w, geo.y(v), geo.zero)} className={cn(tone, "transition-opacity duration-fast")} opacity={dim ? 0.35 : 1} />;
           })}
 
@@ -153,7 +153,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
             style={{ left: `${Math.min(84, Math.max(16, ((PAD.left + (hover! + 0.5) * geo.slot) / width) * 100))}%` }}
           >
             <p className="text-xs font-medium text-fg-muted">{bucketLabel(hovered, grain, true)}</p>
-            <p className={cn("mt-0.5 text-lg font-semibold tabular-nums tracking-tight", hovered.salesProfit < 0 ? "text-danger-600" : "text-fg")}>
+            <p className={cn("mt-0.5 text-lg font-semibold tabular-nums tracking-tight", hovered.salesProfit < 0 ? "text-danger-fg" : "text-fg")}>
               {hovered.salesProfit < 0 ? `${money(-hovered.salesProfit)} loss` : `${money(hovered.salesProfit)} profit`}
             </p>
             <dl className="mt-2 space-y-1 text-xs">

@@ -77,9 +77,9 @@ export function ProductionOverview() {
                           <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
                           <TableCell className="min-w-48">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? "In-house"}</span></TableCell>
                           <TableCell align="right" className="whitespace-nowrap tabular-nums">{o.accepted.toLocaleString()} / {o.planned.toLocaleString()}</TableCell>
-                          <TableCell className={o.overdue ? "whitespace-nowrap tabular-nums text-danger-700" : "whitespace-nowrap tabular-nums"}>{o.expectedDate ?? "—"}{o.overdue ? " · late" : ""}</TableCell>
+                          <TableCell className={o.overdue ? "whitespace-nowrap tabular-nums text-danger-fg" : "whitespace-nowrap tabular-nums"}>{o.expectedDate ?? "—"}{o.overdue ? " · late" : ""}</TableCell>
                           {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.wip === null ? "—" : formatPrice(o.wip)}</TableCell>}
-                          <TableCell className="whitespace-nowrap"><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>{o.readyToClose && <span className="ml-2 text-xs text-success-700">ready to close</span>}</TableCell>
+                          <TableCell className="whitespace-nowrap"><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>{o.readyToClose && <span className="ml-2 text-xs text-success-fg">ready to close</span>}</TableCell>
                         </TableRow>
                       ))}
                     </tbody>
@@ -156,7 +156,7 @@ export function ProductionOverview() {
                             <TableCell align="right" className="tabular-nums">{o.accepted.toLocaleString()}</TableCell>
                             <TableCell align="right" className="tabular-nums">{pct(o.yieldPct)}</TableCell>
                             {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.plannedPerUnit === null ? "—" : formatPrice(o.plannedPerUnit)}</TableCell>}
-                            {d.canSeeCost && <TableCell align="right" className={over ? "tabular-nums text-danger-700" : "tabular-nums"}>{o.finalPerUnit === null ? "—" : formatPrice(o.finalPerUnit)}</TableCell>}
+                            {d.canSeeCost && <TableCell align="right" className={over ? "tabular-nums text-danger-fg" : "tabular-nums"}>{o.finalPerUnit === null ? "—" : formatPrice(o.finalPerUnit)}</TableCell>}
                             {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.abnormalLoss ? formatPrice(o.abnormalLoss) : "—"}</TableCell>}
                           </TableRow>
                         );

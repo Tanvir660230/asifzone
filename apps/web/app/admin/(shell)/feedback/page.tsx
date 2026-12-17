@@ -58,13 +58,13 @@ const inboxKeys = {
 function DeliveryState({ message }: { message: ConversationMessageRow }) {
   if (message.delivery === "sent")
     return (
-      <span className="flex items-center gap-1 text-success-700">
+      <span className="flex items-center gap-1 text-success-fg">
         <Check size={13} aria-hidden="true" /> Sent
       </span>
     );
   if (message.delivery === "failed")
     return (
-      <span className="flex items-center gap-1 text-danger-600" title={message.deliveryError ?? undefined}>
+      <span className="flex items-center gap-1 text-danger-fg" title={message.deliveryError ?? undefined}>
         <AlertCircle size={13} aria-hidden="true" /> Not delivered{message.deliveryError ? ` — ${message.deliveryError}` : ""}
       </span>
     );
@@ -130,7 +130,7 @@ function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: 
   const w = thread.replyWindow;
   if (!w.open) {
     return (
-      <p className="flex items-start gap-1.5 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800">
+      <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">
         <Clock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         {channel === "WHATSAPP"
           ? `More than 24 hours since their last message — WhatsApp now allows only an approved template.${thread.phone ? " Or reply by SMS." : ""}`
@@ -266,7 +266,7 @@ function Composer({ thread }: { thread: ConversationDetail }) {
             placeholder={`Write to ${thread.contactName.split(" ")[0]}…`}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className={cn("text-xs", tooLong ? "text-danger-600" : "text-fg-subtle")}>
+            <p className={cn("text-xs", tooLong ? "text-danger-fg" : "text-fg-subtle")}>
               {tooLong ? `${formatCount(body.trim().length)}/${max} — too long` : deliveryHint(channel, thread, body.trim().length)}
             </p>
             <Button type="submit" size="sm" disabled={!ready}>
@@ -399,7 +399,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
               onClick={async () => {
                 if (await confirm(`Delete the conversation "${thread.subject}"? This can't be undone.`)) remove.mutate();
               }}
-              className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-50 hover:text-danger-600"
+              className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-fg"
             >
               <Trash2 size={16} aria-hidden="true" />
             </button>

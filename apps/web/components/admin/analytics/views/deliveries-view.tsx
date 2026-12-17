@@ -23,7 +23,7 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
   return (
     <Card className="p-3.5 sm:p-4">
       <p className="flex items-center gap-2 text-sm font-medium text-fg-muted">
-        {tone === "danger" && <span className="h-2 w-2 rounded-full bg-danger-500" aria-hidden />}
+        {tone === "danger" && <span className="h-2 w-2 rounded-full bg-danger-solid" aria-hidden />}
         {label}
       </p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
@@ -40,7 +40,7 @@ function PointsChange({ now, before, goodWhenUp }: { now: number; before: number
   const good = goodWhenUp ? pts > 0 : pts < 0;
   return (
     <span>
-      <span className={cn("font-semibold", good ? "text-success-700" : "text-danger-600")}>
+      <span className={cn("font-semibold", good ? "text-success-fg" : "text-danger-fg")}>
         {pts > 0 ? "+" : "−"}
         {Math.abs(pts)} pts
       </span>{" "}
@@ -63,7 +63,7 @@ function WeeklyBars({ weeks }: { weeks: DeliveryOutcomes["weekly"] }) {
           <div key={w.week} className="flex h-full flex-1 flex-col justify-end" title={`Week of ${formatBusinessDate(w.week)}: ${w.parcels} parcels · ${pct(w.successRate)} delivered · ${w.refused} refused`}>
             <div className="w-full rounded-t-[3px] bg-danger-400" style={{ height: `${(w.refused / max) * 100}%` }} />
             <div className="w-full bg-warning-200" style={{ height: `${(w.partial / max) * 100}%` }} />
-            <div className="w-full rounded-b-[2px] bg-success-500" style={{ height: `${(w.delivered / max) * 100}%` }} />
+            <div className="w-full rounded-b-[2px] bg-success-solid" style={{ height: `${(w.delivered / max) * 100}%` }} />
           </div>
         ))}
       </div>
@@ -76,7 +76,7 @@ function WeeklyBars({ weeks }: { weeks: DeliveryOutcomes["weekly"] }) {
       </div>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-success-500" aria-hidden /> Delivered
+          <span className="h-2.5 w-2.5 rounded-sm bg-success-solid" aria-hidden /> Delivered
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-warning-200" aria-hidden /> Part delivered
@@ -125,7 +125,7 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
                         {r.key}
                       </TableCell>
                       <TableCell align="right">{formatCount(r.parcels)}</TableCell>
-                      <TableCell align="right" className={cn(hot && "font-semibold text-danger-600")}>
+                      <TableCell align="right" className={cn(hot && "font-semibold text-danger-fg")}>
                         {hot && <span className="sr-only">High: </span>}
                         {pct(r.refusalRate)}
                       </TableCell>
@@ -161,7 +161,7 @@ function RefusalBars({ title, rows, overall }: { title: string; rows: OutcomeRow
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate text-fg">{r.key}</span>
                   <span className="shrink-0 tabular-nums text-fg-muted">
-                    <span className={cn("font-semibold", r.refusalRate > overall * 1.5 && r.refused > 0 ? "text-danger-600" : "text-fg")}>{pct(r.refusalRate)}</span> refused ·{" "}
+                    <span className={cn("font-semibold", r.refusalRate > overall * 1.5 && r.refused > 0 ? "text-danger-fg" : "text-fg")}>{pct(r.refusalRate)}</span> refused ·{" "}
                     {formatCount(r.parcels)}
                   </span>
                 </div>
@@ -209,7 +209,7 @@ function RepeatRefusers({ list }: { list: DeliveryOutcomes["repeatRefusers"] }) 
                       </Link>
                       <span className="block text-xs tabular-nums text-fg-muted">{r.phone}</span>
                     </TableCell>
-                    <TableCell align="right" className="font-semibold text-danger-600">
+                    <TableCell align="right" className="font-semibold text-danger-fg">
                       {formatCount(r.refused)}
                     </TableCell>
                     <TableCell align="right">{formatCount(r.delivered)}</TableCell>

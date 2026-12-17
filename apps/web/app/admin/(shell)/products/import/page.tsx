@@ -23,7 +23,7 @@ const SHOW_ISSUES = 100;
 const Tile = ({ label, value, tone = "default" }: { label: string; value: number; tone?: "default" | "bad" | "good" }) => (
   <div className="rounded-lg border border-line-subtle bg-surface px-3 py-2">
     <p className="text-xs text-fg-subtle">{label}</p>
-    <p className={cn("text-xl font-medium", tone === "bad" && value > 0 ? "text-danger-600" : tone === "good" && value > 0 ? "text-emerald-700" : "text-fg")}>{value}</p>
+    <p className={cn("text-xl font-medium", tone === "bad" && value > 0 ? "text-danger-fg" : tone === "good" && value > 0 ? "text-emerald-700" : "text-fg")}>{value}</p>
   </div>
 );
 
@@ -169,7 +169,7 @@ export default function ProductImportPage() {
                 className="block w-full text-sm text-ink-700 file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium hover:file:border-ink-400"
               />
               {fileError && (
-                <p className="mt-2 text-sm text-danger-600" role="alert">
+                <p className="mt-2 text-sm text-danger-fg" role="alert">
                   {fileError}
                 </p>
               )}
@@ -178,7 +178,7 @@ export default function ProductImportPage() {
               {busy === "check" ? "Checking…" : "Check file"}
             </Button>
             {message && (
-              <p className="text-sm text-danger-600" role="alert">
+              <p className="text-sm text-danger-fg" role="alert">
                 {message}
               </p>
             )}
@@ -204,12 +204,12 @@ export default function ProductImportPage() {
 
           {report.errors.length > 0 && (
             <section data-testid="import-errors">
-              <h3 className="mb-2 text-sm font-medium text-danger-600">
+              <h3 className="mb-2 text-sm font-medium text-danger-fg">
                 {report.errors.length} problem{report.errors.length === 1 ? "" : "s"} to fix
               </h3>
-              <div className="overflow-x-auto rounded-lg border border-danger-200">
+              <div className="overflow-x-auto rounded-lg border border-danger-line">
                 <Table>
-                  <thead className="bg-danger-50 text-xs font-medium text-fg-muted">
+                  <thead className="bg-danger-soft text-xs font-medium text-fg-muted">
                     <tr>
                       <th className="px-3 py-2">Line</th>
                       <th className="px-3 py-2">Column</th>
@@ -306,7 +306,7 @@ export default function ProductImportPage() {
             Import finished: {result.created} created, {result.updated} updated, {result.skipped} left as they were.
           </p>
           {result.failed.length > 0 && (
-            <ul className="mt-2 list-disc pl-5 text-danger-700">
+            <ul className="mt-2 list-disc pl-5 text-danger-fg">
               {result.failed.map((f) => (
                 <li key={f.slug}>
                   {f.slug}: {f.message}

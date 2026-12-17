@@ -96,21 +96,21 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
                   <TableCell>Materials (issued, less returns){cmp.materials.plannedIncomplete ? <span className="block text-xs text-fg-muted">plan excludes materials with no known cost</span> : null}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(cmp.materials.planned)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(cmp.materials.actual)}</TableCell>
-                  <TableCell align="right" className={cmp.materials.variance > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{formatPrice(cmp.materials.variance)}</TableCell>
+                  <TableCell align="right" className={cmp.materials.variance > 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{formatPrice(cmp.materials.variance)}</TableCell>
                 </TableRow>
                 {cmp.categories.map((r) => (
                   <TableRow key={r.category.id}>
                     <TableCell>{r.category.name} <span className="text-xs text-fg-muted">· {COST_GROUP_LABEL[r.category.group]}</span></TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(r.planned)}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(r.actual)}</TableCell>
-                    <TableCell align="right" className={r.variance > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{formatPrice(r.variance)}</TableCell>
+                    <TableCell align="right" className={r.variance > 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{formatPrice(r.variance)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
                   <TableCell className="font-semibold">Total</TableCell>
                   <TableCell align="right" className="font-semibold tabular-nums">{formatPrice(cmp.total.planned)}</TableCell>
                   <TableCell align="right" className="font-semibold tabular-nums" data-testid="actual-total">{formatPrice(cmp.total.actual)}</TableCell>
-                  <TableCell align="right" className={cmp.total.variance > 0 ? "font-semibold tabular-nums text-danger-700" : "font-semibold tabular-nums"}>{formatPrice(cmp.total.variance)}</TableCell>
+                  <TableCell align="right" className={cmp.total.variance > 0 ? "font-semibold tabular-nums text-danger-fg" : "font-semibold tabular-nums"}>{formatPrice(cmp.total.variance)}</TableCell>
                 </TableRow>
               </tbody>
             </Table>

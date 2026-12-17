@@ -261,10 +261,10 @@ export default function ProductIntelligencePage() {
                           {p.name}
                         </Link>
                       </td>
-                      <td className={cn("py-2 pr-4", p.returnRatePct > 20 ? "font-medium text-danger-600" : "text-ink-600")}>
+                      <td className={cn("py-2 pr-4", p.returnRatePct > 20 ? "font-medium text-danger-fg" : "text-ink-600")}>
                         {p.returnRatePct.toFixed(1)}%
                       </td>
-                      <td className={cn("py-2 pr-4", p.refundRatePct > 20 ? "font-medium text-danger-600" : "text-ink-600")}>
+                      <td className={cn("py-2 pr-4", p.refundRatePct > 20 ? "font-medium text-danger-fg" : "text-ink-600")}>
                         {p.refundRatePct.toFixed(1)}%
                       </td>
                       <td className="py-2 text-fg-muted">{p.totalOrders}</td>
@@ -464,7 +464,7 @@ export default function ProductIntelligencePage() {
           </CardContent>
         </Card>
         <Card className="flex items-center gap-4 p-5 lg:col-span-2">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning-50 text-warning-600">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-warning-soft text-warning-fg">
             <ShoppingCart size={20} />
           </span>
           <div>
@@ -476,9 +476,9 @@ export default function ProductIntelligencePage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Highest CTR and Most Clicked aren&apos;t shown yet — they need impression tracking (was a product shown vs. clicked) across every
           product card store-wide, which doesn&apos;t exist today. Planned as a focused follow-up.
         </p>

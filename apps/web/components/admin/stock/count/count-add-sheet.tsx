@@ -92,7 +92,7 @@ export function CountAddSheet({
           <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. light ash full sleeve" className="pl-9" aria-label="Search the shop" enterKeyHint="search" />
         </div>
         {!online && (
-          <p role="status" className="flex items-center gap-2 rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">
+          <p role="status" className="flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">
             <CloudOff size={15} aria-hidden="true" /> No network — adding needs it. Your counted taps are safe on this phone.
           </p>
         )}
@@ -226,7 +226,7 @@ function ProductResult({ product: p, disabled, onAdd, onShow }: { product: Count
                   className={cn(
                     "flex min-h-[44px] min-w-[52px] flex-col items-center justify-center rounded-xl border px-2.5 py-1 text-sm font-semibold transition-colors",
                     v.onCount
-                      ? "border-transparent bg-success-50 text-success-700"
+                      ? "border-transparent bg-success-soft text-success-fg"
                       : on
                         ? "border-fg bg-fg text-surface"
                         : cn("bg-surface text-fg hover:border-line-strong", v.active ? "border-line" : "border-dashed border-line-strong"),

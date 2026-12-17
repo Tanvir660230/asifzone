@@ -207,7 +207,7 @@ export default function AttributesCatalogPage() {
       />
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={isNew ? "Add field" : `Edit ${editing ? editing.label : ""}`} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();

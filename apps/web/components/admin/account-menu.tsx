@@ -109,7 +109,7 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
         >
           <ShieldCheck size={15} aria-hidden />
           <span className="flex-1">2-step sign-in</span>
-          <span className={admin?.twoStepEnabled ? "text-xs text-success-700" : "text-xs text-fg-muted"}>{admin?.twoStepEnabled ? "On" : "Off"}</span>
+          <span className={admin?.twoStepEnabled ? "text-xs text-success-fg" : "text-xs text-fg-muted"}>{admin?.twoStepEnabled ? "On" : "Off"}</span>
         </button>
         <div className="my-1 border-t border-line-subtle" />
         <button type="button" className="ui-menu-item" onClick={handleLogout}>

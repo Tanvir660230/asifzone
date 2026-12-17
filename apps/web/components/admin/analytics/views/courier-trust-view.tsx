@@ -22,7 +22,7 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
   return (
     <Card className="p-3.5 sm:p-4">
       <p className="flex items-center gap-2 text-sm font-medium text-fg-muted">
-        {tone && <span className={cn("h-2 w-2 rounded-full", tone === "danger" ? "bg-danger-500" : "bg-warning-500")} aria-hidden />}
+        {tone && <span className={cn("h-2 w-2 rounded-full", tone === "danger" ? "bg-danger-solid" : "bg-warning-solid")} aria-hidden />}
         {label}
       </p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
@@ -40,11 +40,11 @@ function AccuracyBar({ level, parcels, delivered, refused }: { level: CourierTru
         {COURIER_TRUST_LEVEL_LABEL[level]}
       </Badge>
       <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-hover" role="img" aria-label={`${delivered} delivered, ${refused} refused`}>
-        <div className="h-full bg-success-500" style={{ width: `${(delivered / Math.max(1, parcels)) * 100}%` }} />
-        <div className="h-full bg-danger-500" style={{ width: `${(refused / Math.max(1, parcels)) * 100}%` }} />
+        <div className="h-full bg-success-solid" style={{ width: `${(delivered / Math.max(1, parcels)) * 100}%` }} />
+        <div className="h-full bg-danger-solid" style={{ width: `${(refused / Math.max(1, parcels)) * 100}%` }} />
       </div>
       <p className="text-right text-xs tabular-nums text-fg-muted">
-        <span className={cn("font-semibold", refusedPct >= 20 ? "text-danger-700" : "text-fg")}>{refusedPct}% refused</span>
+        <span className={cn("font-semibold", refusedPct >= 20 ? "text-danger-fg" : "text-fg")}>{refusedPct}% refused</span>
         <span className="block">
           {formatCount(refused)} of {formatCount(parcels)}
         </span>
@@ -84,13 +84,13 @@ export default function CourierTrustView() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ShieldAlert size={16} className="text-danger-600" aria-hidden="true" /> Waiting with a weak courier record
+            <ShieldAlert size={16} className="text-danger-fg" aria-hidden="true" /> Waiting with a weak courier record
           </CardTitle>
         </CardHeader>
         <CardContent>
           {waiting.orders.length === 0 ? (
             <p className="flex items-center gap-2 py-4 text-sm text-fg-muted">
-              <ShieldCheck size={16} className="text-success-600" aria-hidden="true" />
+              <ShieldCheck size={16} className="text-success-fg" aria-hidden="true" />
               No order waiting to be sent has a Risky or Watch record.
             </p>
           ) : (

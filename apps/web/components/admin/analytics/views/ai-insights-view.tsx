@@ -14,9 +14,9 @@ function toBarItems<T>(rows: T[] | undefined, opts: { key: (r: T) => string; lab
 }
 
 const SEVERITY_STYLE: Record<string, { icon: typeof AlertTriangle; classes: string }> = {
-  critical: { icon: AlertOctagon, classes: "border-danger-100 bg-danger-50/60 text-danger-700" },
-  warning: { icon: AlertTriangle, classes: "border-warning-100 bg-warning-50/60 text-warning-700" },
-  info: { icon: CheckCircle2, classes: "border-info-100 bg-info-50/60 text-info-700" },
+  critical: { icon: AlertOctagon, classes: "border-danger-100 bg-danger-soft/60 text-danger-fg" },
+  warning: { icon: AlertTriangle, classes: "border-warning-100 bg-warning-soft/60 text-warning-fg" },
+  info: { icon: CheckCircle2, classes: "border-info-100 bg-info-soft/60 text-info-fg" },
 };
 
 export default function AiInsightsPage() {
@@ -73,9 +73,9 @@ export default function AiInsightsPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Sparkles size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Sparkles size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           <Info size={14} className="mr-1 inline" />
           These are deterministic, threshold-based checks against the store&apos;s own metrics — not a trained machine-learning model.
           Predictions are simple trend/velocity projections, useful as a heads-up, not a guarantee.

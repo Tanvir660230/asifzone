@@ -149,7 +149,7 @@ export default function FlashSalesPage() {
       />
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="New flash sale">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <Label htmlFor="name">Name</Label>
@@ -249,7 +249,7 @@ function FlashSaleItemsManager({
               <span className="text-fg-muted">
                 {item.discountType === "PERCENTAGE" ? `${item.discountValue}% off` : `${formatPrice(item.discountValue)} off`}
               </span>
-              <button onClick={() => handleRemove(item.id)} className="text-fg-subtle hover:text-danger-600">
+              <button onClick={() => handleRemove(item.id)} className="text-fg-subtle hover:text-danger-fg">
                 <Trash2 size={14} />
               </button>
             </div>
@@ -260,7 +260,7 @@ function FlashSaleItemsManager({
 
       <form onSubmit={handleSubmit(onAdd)} className="border-t border-line-subtle pt-4">
         <p className="mb-2 text-xs text-fg-muted">Add product</p>
-        {error && <p className="mb-2 text-xs text-danger-600">{error}</p>}
+        {error && <p className="mb-2 text-xs text-danger-fg">{error}</p>}
         <ProductPicker selected={selectedProduct ? [selectedProduct] : []} onChange={pickProduct} />
         {errors.productId && <p className="ui-field-error">Select a product</p>}
 

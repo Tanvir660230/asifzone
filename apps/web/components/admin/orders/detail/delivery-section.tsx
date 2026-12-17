@@ -42,8 +42,8 @@ function PartialDelivery({ order, detail, canManage }: { order: Order; detail: O
     );
   }
   return (
-    <div className="space-y-3 rounded-xl border border-warning-200 bg-warning-50/50 p-3.5" data-testid="partial-delivery">
-      <p className="flex items-start gap-2 text-sm text-warning-800">
+    <div className="space-y-3 rounded-xl border border-warning-line bg-warning-soft/50 p-3.5" data-testid="partial-delivery">
+      <p className="flex items-start gap-2 text-sm text-warning-fg">
         <PackageX size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         The courier reported a partial delivery. Enter how many units of each item the customer sent back; leave 0 for anything they kept. The units go back into stock when you receive the parcel — check for damage then.
       </p>
@@ -152,8 +152,8 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
     );
 
   return (
-    <div className="space-y-3 rounded-xl border border-warning-200 bg-warning-50/50 p-3.5" data-testid="parcel-coming-back">
-      <p className="flex items-start gap-2 text-sm text-warning-800">
+    <div className="space-y-3 rounded-xl border border-warning-line bg-warning-soft/50 p-3.5" data-testid="parcel-coming-back">
+      <p className="flex items-start gap-2 text-sm text-warning-fg">
         <PackageX size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         {customerReturn ? "A recorded return is on its way back." : "Cancelled after it shipped — the parcel is coming back."} {total} unit(s) go back into stock
         when you have it in hand. Check each item: damaged units are written off instead of restocked.
@@ -271,12 +271,12 @@ function LinkParcelForm({ order, commands, linkOnly = false, requireLink = false
 function LostBookingPanel({ order, commands, canLink }: { order: Order; commands: OrderCommands; canLink: boolean }) {
 
   return (
-    <div className="space-y-3 rounded-xl border border-warning-200 bg-warning-50/50 p-3.5" data-testid="courier-lost-booking">
-      <div className="flex items-start gap-2 text-sm text-warning-800">
+    <div className="space-y-3 rounded-xl border border-warning-line bg-warning-soft/50 p-3.5" data-testid="courier-lost-booking">
+      <div className="flex items-start gap-2 text-sm text-warning-fg">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <div className="space-y-1">
           <p className="font-medium">Sent to {COURIER_PROVIDER_LABEL}, but its answer never came back</p>
-          <p className="text-xs text-warning-700">
+          <p className="text-xs text-warning-fg">
             {COURIER_PROVIDER_LABEL} has most likely created this parcel already. Find invoice{" "}
             <span className="whitespace-nowrap font-mono font-medium">{order.orderNumber}</span> in the {COURIER_PROVIDER_LABEL} panel and enter its consignment ID and
             tracking code — the order then moves to Shipped and its label can be printed. Booking again would send a second parcel.
@@ -312,15 +312,15 @@ function ParcelStageLine({ order }: { order: Order }) {
   if (v.stage === "CLOSED") return null;
   const late = v.overdue || v.priority >= 3;
   return (
-    <div data-testid="parcel-stage" className={cn("rounded-xl border p-3.5 text-sm", late ? "border-warning-200 bg-warning-50/50" : "border-line-subtle")}>
+    <div data-testid="parcel-stage" className={cn("rounded-xl border p-3.5 text-sm", late ? "border-warning-line bg-warning-soft/50" : "border-line-subtle")}>
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-medium text-fg">{v.label}</span>
         {v.since && <span className="text-xs text-fg-subtle">{timeAgo(v.since.toISOString())}</span>}
       </p>
       <p className="mt-0.5 text-fg-muted">{v.meaning}</p>
-      {v.nextAction && <p className={cn("mt-1", late ? "font-medium text-warning-800" : "text-fg")}>{v.nextAction}</p>}
+      {v.nextAction && <p className={cn("mt-1", late ? "font-medium text-warning-fg" : "text-fg")}>{v.nextAction}</p>}
       {v.conflicts.map((c) => (
-        <p key={c} className="mt-1 flex items-start gap-1.5 text-warning-800">
+        <p key={c} className="mt-1 flex items-start gap-1.5 text-warning-fg">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> {PARCEL_CONFLICT_LABEL[c]}
         </p>
       ))}
@@ -404,7 +404,7 @@ export function DeliverySection({
               {order.courierBookedAt && <Fact label="Booked">{formatStoreDateTime(order.courierBookedAt)}</Fact>}
               {order.courierTrackingLink && (
                 <Fact label="Tracking page">
-                  <a href={order.courierTrackingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-info-700 hover:underline">
+                  <a href={order.courierTrackingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-info-fg hover:underline">
                     Open <ExternalLink size={12} aria-hidden="true" />
                   </a>
                 </Fact>
@@ -512,7 +512,7 @@ export function DeliverySection({
 function CourierSyncError({ raw }: { raw: string }) {
   const formatted = formatCourierError(raw);
   return (
-    <div className="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-xs text-danger-700">
+    <div className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-xs text-danger-fg">
       <p className="flex items-start gap-1.5 font-medium">
         <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>

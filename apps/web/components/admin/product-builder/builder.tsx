@@ -140,13 +140,13 @@ function SaveIndicator({ controller: b, lastStepLabel }: { controller: ProductBu
   }
   const view: Record<SaveState, { icon: ReactNode; text: string; className: string }> = {
     idle: { icon: <Check size={13} aria-hidden="true" />, text: "Autosave on", className: "text-fg-muted" },
-    pending: { icon: <span className="h-1.5 w-1.5 rounded-full bg-warning-500" aria-hidden="true" />, text: "Unsaved changes", className: "text-fg-muted" },
+    pending: { icon: <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />, text: "Unsaved changes", className: "text-fg-muted" },
     saving: { icon: <Loader2 size={13} className="animate-spin" aria-hidden="true" />, text: "Saving…", className: "text-fg-muted" },
-    saved: { icon: <Check size={13} aria-hidden="true" />, text: "Saved", className: "text-success-700" },
+    saved: { icon: <Check size={13} aria-hidden="true" />, text: "Saved", className: "text-success-fg" },
     error: {
       icon: <CloudOff size={13} aria-hidden="true" />,
       text: `Couldn't save — ${b.saveError ?? "the server didn't accept the change"}. It retries on your next change.`,
-      className: "text-danger-600",
+      className: "text-danger-fg",
     },
   };
   const v = view[b.saveState];
@@ -234,7 +234,7 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
         <div className="flex items-center gap-3">
           {b.isCreateStep && <span className="hidden text-xs text-fg-muted sm:inline">Continuing creates the draft</span>}
           {step.status === "error" && (
-            <span className="flex items-center gap-1 text-xs text-danger-600">
+            <span className="flex items-center gap-1 text-xs text-danger-fg">
               <AlertCircle size={13} aria-hidden="true" /> Check the highlighted fields
             </span>
           )}

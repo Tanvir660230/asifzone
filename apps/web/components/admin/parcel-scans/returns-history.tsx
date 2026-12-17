@@ -52,10 +52,10 @@ const OUTCOME: Record<ReturnsHistoryOutcome, { label: string; variant: NonNullab
 };
 
 const PIECE_LABELS: Array<{ key: keyof ReturnPieces; label: string; className: string }> = [
-  { key: "good", label: "good", className: "bg-success-50 text-success-700" },
-  { key: "damaged", label: "damaged", className: "bg-danger-50 text-danger-700" },
-  { key: "missing", label: "missing", className: "bg-warning-50 text-warning-800" },
-  { key: "wrong", label: "wrong item", className: "bg-warning-50 text-warning-800" },
+  { key: "good", label: "good", className: "bg-success-soft text-success-fg" },
+  { key: "damaged", label: "damaged", className: "bg-danger-soft text-danger-fg" },
+  { key: "missing", label: "missing", className: "bg-warning-soft text-warning-fg" },
+  { key: "wrong", label: "wrong item", className: "bg-warning-soft text-warning-fg" },
 ];
 
 function rangeOf(preset: Preset, today: string): { from: string; to: string } {
@@ -192,7 +192,7 @@ export function ReturnsHistory() {
             </>
           )}
 
-          {data.truncated && <p className="rounded-xl bg-info-50 px-3 py-2 text-sm text-info-800 lg:col-start-1">Showing the newest 500 parcels. Pick a shorter range to see the rest.</p>}
+          {data.truncated && <p className="rounded-xl bg-info-soft px-3 py-2 text-sm text-info-fg lg:col-start-1">Showing the newest 500 parcels. Pick a shorter range to see the rest.</p>}
 
           <div className={searching ? "lg:col-span-2" : "lg:col-start-1"}>
           {shown.length === 0 ? (
@@ -302,9 +302,9 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
   const shown = all ? waiting : waiting.slice(0, 3);
   const now = Date.now();
   return (
-    <section className="rounded-2xl border border-warning-200 bg-surface p-4" aria-labelledby="returns-waiting" data-testid="returns-waiting">
+    <section className="rounded-2xl border border-warning-line bg-surface p-4" aria-labelledby="returns-waiting" data-testid="returns-waiting">
       <h2 id="returns-waiting" className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-        <AlertTriangle size={15} className="text-warning-700" aria-hidden="true" />
+        <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
         Our pieces still out · {waiting.length}
       </h2>
       <p className="mt-0.5 text-xs text-fg-muted">A different item came back, or something was missing. Call the customer; receive it on Returns in when it comes back.</p>
@@ -317,7 +317,7 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
                 <Link href={`/admin/orders/${w.orderId}`} className="min-w-0 truncate font-mono text-sm font-medium text-fg underline-offset-2 hover:underline">
                   {w.orderNumber}
                 </Link>
-                <span className={cn("shrink-0 text-xs tabular-nums", days >= 3 ? "font-medium text-warning-800" : "text-fg-muted")}>{days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`}</span>
+                <span className={cn("shrink-0 text-xs tabular-nums", days >= 3 ? "font-medium text-warning-fg" : "text-fg-muted")}>{days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`}</span>
                 <span className="ml-auto flex shrink-0 items-center">
                   <ContactButtons phone={w.customerPhone} name={w.customerName} orderId={w.orderId} />
                 </span>
@@ -331,11 +331,11 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
                       {(i.size || i.color) && <span className="text-fg-muted"> · {[i.size, i.color].filter(Boolean).join(" · ")}</span>}
                     </p>
                     {i.wrong > 0 && (
-                      <p className="text-xs text-warning-800">
+                      <p className="text-xs text-warning-fg">
                         {i.wrong} with the customer · {i.cameInstead.length ? `came instead: ${i.cameInstead.join(", ")}` : "something else came back"}
                       </p>
                     )}
-                    {i.missing > 0 && <p className="text-xs text-warning-800">{i.missing} missing</p>}
+                    {i.missing > 0 && <p className="text-xs text-warning-fg">{i.missing} missing</p>}
                   </li>
                 ))}
               </ul>
@@ -377,9 +377,9 @@ function Insights({ history }: { history: History }) {
         </section>
       )}
       {customers.length > 0 && (
-        <section className="rounded-2xl border border-warning-200 bg-warning-50/50 p-4" aria-labelledby="returns-repeat-customers">
+        <section className="rounded-2xl border border-warning-line bg-warning-soft/50 p-4" aria-labelledby="returns-repeat-customers">
           <h2 id="returns-repeat-customers" className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-            <AlertTriangle size={15} className="text-warning-700" aria-hidden="true" />
+            <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
             Sent back more than once
           </h2>
           <p className="mt-0.5 text-xs text-fg-muted">In the last 180 days — call before sending them the next one.</p>

@@ -21,7 +21,7 @@ export function SummaryStrip({ figures, loading, className }: { figures: Summary
         {figures.map((f) => (
           <div key={f.label} className="flex min-w-0 flex-col justify-center bg-surface px-4 py-2.5 last:odd:col-span-2 sm:min-w-max sm:flex-1">
             <dt className="flex items-center gap-1.5 text-xs sm:whitespace-nowrap text-fg-muted">
-              {f.tone === "warning" && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-500" aria-hidden />}
+              {f.tone === "warning" && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
               {f.label}
             </dt>
             <dd className={cn("mt-0.5 whitespace-nowrap text-lg font-semibold tabular-nums leading-tight", f.tone === "accent" ? "text-accent" : "text-fg")}>

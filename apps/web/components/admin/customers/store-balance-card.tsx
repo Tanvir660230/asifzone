@@ -35,7 +35,7 @@ export function StoreBalanceCard({ customerId }: { customerId: string }) {
       <CardHeader>
         <CardTitle className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2">
-            <Wallet size={16} className="text-success-600" aria-hidden="true" /> Store balance
+            <Wallet size={16} className="text-success-fg" aria-hidden="true" /> Store balance
           </span>
           <span className="text-lg font-semibold tabular-nums text-fg">{formatPrice(credit.balance)}</span>
         </CardTitle>
@@ -59,7 +59,7 @@ export function StoreBalanceCard({ customerId }: { customerId: string }) {
                 {e.reason && <p className="truncate text-xs text-fg-muted" title={e.reason}>{e.reason}</p>}
                 <p className="text-xs text-fg-subtle">{formatStoreDateTime(e.createdAt)}</p>
               </div>
-              <span className={cn("shrink-0 font-medium tabular-nums", e.amount >= 0 ? "text-success-700" : "text-fg")}>
+              <span className={cn("shrink-0 font-medium tabular-nums", e.amount >= 0 ? "text-success-fg" : "text-fg")}>
                 {e.amount >= 0 ? "+" : "−"}
                 {formatPrice(Math.abs(e.amount))}
               </span>

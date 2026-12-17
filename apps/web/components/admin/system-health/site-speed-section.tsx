@@ -39,9 +39,9 @@ const SHOWN: Array<{ metric: WebVitalMetric; label: string; help: string }> = [
 ];
 
 const RATING: Record<VitalRating, { label: string; className: string }> = {
-  good: { label: "Good", className: "bg-success-50 text-success-700" },
-  "needs-improvement": { label: "Needs work", className: "bg-warning-50 text-warning-700" },
-  poor: { label: "Slow", className: "bg-danger-50 text-danger-600" },
+  good: { label: "Good", className: "bg-success-soft text-success-fg" },
+  "needs-improvement": { label: "Needs work", className: "bg-warning-soft text-warning-fg" },
+  poor: { label: "Slow", className: "bg-danger-soft text-danger-fg" },
 };
 
 function formatVital(metric: WebVitalMetric, value: number): string {

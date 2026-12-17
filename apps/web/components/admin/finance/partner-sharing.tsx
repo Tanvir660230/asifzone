@@ -56,7 +56,7 @@ export function MonthlySharing() {
         : (
           <>
             {!showAll && needs.length === 0 && (
-              <p className="flex items-center gap-2 px-5 py-4 text-sm text-fg-muted sm:px-6"><CheckCircle2 className="h-4 w-4 text-success-600" /> Every finished month is shared.</p>
+              <p className="flex items-center gap-2 px-5 py-4 text-sm text-fg-muted sm:px-6"><CheckCircle2 className="h-4 w-4 text-success-fg" /> Every finished month is shared.</p>
             )}
             <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">
               {shown.map((m) => <MonthRow key={m.period} m={m} />)}
@@ -189,7 +189,7 @@ export function Corrections({ partnerNames }: { partnerNames: Map<string, string
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className={cn("tabular-nums font-medium", a.amount < 0 ? "text-fg" : "text-success-700")}>{a.amount < 0 ? "−" : "+"}{formatPrice(Math.abs(a.amount))}</span>
+                  <span className={cn("tabular-nums font-medium", a.amount < 0 ? "text-fg" : "text-success-fg")}>{a.amount < 0 ? "−" : "+"}{formatPrice(Math.abs(a.amount))}</span>
                   {a.status === "PROPOSED" && <Button size="sm" loading={approve.isPending} onClick={() => approve.mutate(a.id)}>Approve</Button>}
                   {(a.status === "PROPOSED" || a.status === "POLICY_REVIEW") && <Button size="sm" variant="ghost" onClick={() => setRejecting(a)}>Reject</Button>}
                   {a.status === "POSTED" && <Badge variant="success">Done</Badge>}
@@ -243,7 +243,7 @@ export function StatementModal({ partnerId, name, onClose }: { partnerId: string
         : s && (
           <div className="space-y-3 text-sm">
             {s.reconciled
-              ? <p className="flex items-center gap-2 text-success-700"><CheckCircle2 className="h-4 w-4" /> Matches the books to the paisa</p>
+              ? <p className="flex items-center gap-2 text-success-fg"><CheckCircle2 className="h-4 w-4" /> Matches the books to the paisa</p>
               : <Alert variant="danger" title="Doesn't match the books">Off by {signed(s.difference)} — don&apos;t pay until it is looked into.</Alert>}
             <div className="flex justify-between border-b border-line-subtle pb-2 text-fg-muted"><span>Opening</span><span className="tabular-nums">{signed(s.opening)}</span></div>
             {s.lines.length === 0 ? <p className="text-fg-muted">Nothing in this period.</p> : (
@@ -255,7 +255,7 @@ export function StatementModal({ partnerId, name, onClose }: { partnerId: string
                       <span className="text-xs text-fg-muted">{formatBookDate(l.date)}{l.journalNumber ? ` · journal ${l.journalNumber}` : ""} · {l.description}</span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className={cn("block tabular-nums font-medium", l.amount >= 0 ? "text-success-700" : "text-fg")}>{l.amount >= 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
+                      <span className={cn("block tabular-nums font-medium", l.amount >= 0 ? "text-success-fg" : "text-fg")}>{l.amount >= 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
                       <span className="text-xs tabular-nums text-fg-muted">{signed(l.balanceAfter)}</span>
                     </span>
                   </li>

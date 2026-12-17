@@ -77,7 +77,7 @@ export function LineSheet({
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!f.counted && (
-            <Button variant="ghost" className="mr-auto text-danger-700" onClick={onRemove}>
+            <Button variant="ghost" className="mr-auto text-danger-fg" onClick={onRemove}>
               {words.receipt ? "Take off this list" : "Take off this count"}
             </Button>
           )}

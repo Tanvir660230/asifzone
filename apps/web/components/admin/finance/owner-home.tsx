@@ -135,7 +135,7 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
         <div>
           <p className="text-base font-medium text-fg-muted">{label}</p>
-          <p className={cn("mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-figure-lg", loss ? "text-danger-600" : "text-fg")}>
+          <p className={cn("mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-figure-lg", loss ? "text-danger-fg" : "text-fg")}>
             {loss ? `−${formatPrice(-month.profit)}` : formatPrice(month.profit)}
           </p>
           <p className="mt-2 text-base text-fg-muted">
@@ -151,7 +151,7 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
             <p className="text-sm font-medium text-fg">Every {formatPrice(100)} you sold</p>
             <div className="mt-3 flex h-2.5 w-full gap-[3px] overflow-hidden rounded-full" aria-hidden="true">
               {SHARES.map((s) => per100(month[s.key]) > 0 && <span key={s.key} className={cn("rounded-full", s.color)} style={{ width: `${per100(month[s.key])}%` }} />)}
-              {!loss && profitPer100 > 0 && <span className="rounded-full bg-success-500" style={{ width: `${profitPer100}%` }} />}
+              {!loss && profitPer100 > 0 && <span className="rounded-full bg-success-solid" style={{ width: `${profitPer100}%` }} />}
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3">
               {SHARES.map((s) => (
@@ -164,9 +164,9 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
                 </li>
               ))}
               <li className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                <span className={cn("h-2 w-2 shrink-0 rounded-full", loss ? "bg-danger-500" : "bg-success-500")} aria-hidden="true" />
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", loss ? "bg-danger-solid" : "bg-success-solid")} aria-hidden="true" />
                 <span className="flex-1 text-fg">{loss ? "Lost" : "You keep"}</span>
-                <span className={cn("tabular-nums", loss ? "text-danger-600" : "text-success-700")}>{loss ? `−${formatPrice(-profitPer100)}` : formatPrice(profitPer100)}</span>
+                <span className={cn("tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>{loss ? `−${formatPrice(-profitPer100)}` : formatPrice(profitPer100)}</span>
               </li>
             </ul>
           </div>
@@ -176,7 +176,7 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
       </div>
 
       {stockGain && (
-        <Link href={stockGain.href} className="mt-6 flex items-start gap-2 rounded-2xl bg-warning-50/90 px-4 py-3 text-sm text-warning-700 hover:bg-warning-100" data-testid="owner-month-stock-gain">
+        <Link href={stockGain.href} className="mt-6 flex items-start gap-2 rounded-2xl bg-warning-soft/90 px-4 py-3 text-sm text-warning-fg hover:bg-warning-100" data-testid="owner-month-stock-gain">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             This profit includes <span className="font-medium tabular-nums">{formatPrice(stockGain.amount ?? 0)}</span> of stock added without a purchase or a fill. The real profit is lower until that stock is counted again or its purchase is recorded.
@@ -270,7 +270,7 @@ function Todo({ items: all, critical, onPay }: { items: Home["todo"]; critical: 
   if (!items.length && !critical.length) {
     return (
       <p className="liquid flex items-start gap-3 px-5 py-4 text-sm text-fg-muted" data-testid="owner-todo-empty">
-        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-hidden="true" />
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden="true" />
         <span><span className="block font-medium text-fg">Nothing needs you right now</span>Sales, Steadfast payouts and partner shares are kept up to date automatically.</span>
       </p>
     );
@@ -282,7 +282,7 @@ function Todo({ items: all, critical, onPay }: { items: Home["todo"]; critical: 
         {critical.map((a) => (
           <li key={a.key}>
             <Link href={a.href} className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm hover:bg-white/60" data-testid="owner-todo-critical">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-danger-solid" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium text-fg">{a.title}{a.amount ? <> · <span className="tabular-nums">{formatPrice(a.amount)}</span></> : null}</span>
                 <span className="block text-xs text-fg-muted">{a.action}</span>
@@ -295,13 +295,13 @@ function Todo({ items: all, critical, onPay }: { items: Home["todo"]; critical: 
           <li key={`${t.kind}-${i}`}>
             {t.kind === "PAY_PARTNER" ? (
               <div className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-500" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-solid" aria-hidden="true" />
                 <span className="flex-1 text-fg">{todoText(t)}</span>
                 <Button size="sm" className="rounded-full" onClick={() => onPay(t.partnerId ?? "")}>Pay</Button>
               </div>
             ) : (
               <Link href={t.href} className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm hover:bg-white/60">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-500" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-solid" aria-hidden="true" />
                 <span className="flex-1 text-fg">{todoText(t)}</span>
                 <ChevronRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
               </Link>

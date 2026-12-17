@@ -121,7 +121,7 @@ export function WhatsAppQuickConfig() {
 /** Shown under a payment gateway whose credentials aren't set yet. */
 export function IntegrationsHint() {
   return (
-    <p className="mt-1 text-xs text-warning-600">
+    <p className="mt-1 text-xs text-warning-fg">
       Not connected yet —{" "}
       <Link href="/admin/settings?pane=integrations" className="underline underline-offset-2">
         add its keys in Integrations

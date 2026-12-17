@@ -207,7 +207,7 @@ export default function CategoriesPage() {
   const form =
     editing !== null ? (
       <>
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <CategoryForm
           key={editing === "new" ? `new-${newParentId ?? "root"}` : editing.id}
           categories={categories}
@@ -281,7 +281,7 @@ export default function CategoriesPage() {
                       {canPurge && (
                         <button
                           onClick={() => handlePermanentDelete(c)}
-                          className="text-fg-muted hover:text-danger-600"
+                          className="text-fg-muted hover:text-danger-fg"
                           aria-label="Delete permanently"
                           title="Delete permanently"
                         >

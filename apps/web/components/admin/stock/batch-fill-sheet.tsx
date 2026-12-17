@@ -130,9 +130,9 @@ export function BatchFillSheet({ overview, fill, canFill, onSingle, onClose }: {
           {lines.map((l) => (
             <li key={l.variantId} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5" data-testid="batch-fill-line">
               <span className="grid place-items-center">
-                {l.state === "done" ? <CheckCircle2 className="h-5 w-5 text-success-600" aria-label="Recorded" />
+                {l.state === "done" ? <CheckCircle2 className="h-5 w-5 text-success-fg" aria-label="Recorded" />
                   : l.state === "saving" ? <Loader2 className="h-5 w-5 animate-spin text-fg-muted" aria-label="Saving" />
-                    : l.state === "failed" ? <XCircle className="h-5 w-5 text-danger-600" aria-label="Not recorded" />
+                    : l.state === "failed" ? <XCircle className="h-5 w-5 text-danger-fg" aria-label="Not recorded" />
                       : <Checkbox checked={l.on} onChange={(e) => set(l.variantId, { on: e.target.checked })} disabled={running} aria-label={`Include ${l.name}`} data-testid="batch-fill-tick" />}
               </span>
               <label htmlFor={`batch-${l.variantId}`} className={cn("min-w-0 text-sm", l.on ? "text-fg" : "text-fg-subtle")}>
@@ -163,14 +163,14 @@ export function BatchFillSheet({ overview, fill, canFill, onSingle, onClose }: {
               {takes.map((t) => (
                 <li key={t.name} className="flex justify-between gap-4">
                   <span className="text-fg">{t.name}</span>
-                  <span className={cn("tabular-nums", t.stock !== null && t.need > t.stock ? "font-medium text-danger-700" : "text-fg-muted")}>
+                  <span className={cn("tabular-nums", t.stock !== null && t.need > t.stock ? "font-medium text-danger-fg" : "text-fg-muted")}>
                     −{num(t.need)} {t.unit === "pcs" ? "" : spacedUnit(t.unit)}{t.stock !== null && <> · {t.need > t.stock ? `only ${num(t.stock)} in stock` : `${num(t.stock - t.need)} left`}</>}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          {short.length > 0 && <p className="text-sm text-danger-700" role="alert" data-testid="batch-fill-short">Not enough {short.map((s) => s.name).join(", ")}. Untick some bottles or record what you bought first.</p>}
+          {short.length > 0 && <p className="text-sm text-danger-fg" role="alert" data-testid="batch-fill-short">Not enough {short.map((s) => s.name).join(", ")}. Untick some bottles or record what you bought first.</p>}
         </section>
 
         {!running && !allDone && (

@@ -71,7 +71,7 @@ export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProp
                 <button
                   type="button"
                   onClick={() => remove(index)}
-                  className="text-fg-subtle hover:text-danger-600"
+                  className="text-fg-subtle hover:text-danger-fg"
                   aria-label="Remove value"
                   disabled={fields.length === 1}
                 >

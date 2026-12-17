@@ -271,10 +271,10 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
           )}
         </div>
         {!loading && urgent > 0 && (
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-danger-600">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-danger-fg">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger-500 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-danger-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger-solid opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-danger-solid" />
             </span>
             {urgent} urgent
           </span>
@@ -295,7 +295,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
         </div>
       ) : items.length === 0 ? (
         <div className="flex items-center gap-4 px-5 py-6 sm:px-6">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-success-50 text-success-600">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success-fg">
             <CheckCircle2 size={22} />
           </div>
           <div>

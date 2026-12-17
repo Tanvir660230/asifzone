@@ -73,7 +73,7 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
         <div className="text-sm text-fg-muted sm:text-right">
           <p>{run.number}</p>
           <p>Pay date {run.payDate}</p>
-          {run.status !== "POSTED" && <p className="font-semibold text-warning-700">{run.status === "DRAFT" ? "Draft — not final" : "Reversed"}</p>}
+          {run.status !== "POSTED" && <p className="font-semibold text-warning-fg">{run.status === "DRAFT" ? "Draft — not final" : "Reversed"}</p>}
         </div>
       </header>
 

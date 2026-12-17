@@ -439,8 +439,8 @@ export default function NewOrderPage() {
             </div>
 
             {linkedCustomerName ? (
-              <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-success-200 bg-success-50 px-3 py-2 text-sm">
-                <span className="flex items-center gap-1.5 text-success-700">
+              <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-success-line bg-success-soft px-3 py-2 text-sm">
+                <span className="flex items-center gap-1.5 text-success-fg">
                   <CheckCircle2 size={14} /> Linked to existing customer — {linkedCustomerName}
                 </span>
                 <button
@@ -687,7 +687,7 @@ export default function NewOrderPage() {
                     <button
                       type="button"
                       onClick={() => removeItem(item.variantId)}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-danger-50 hover:text-danger-600"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-fg-subtle hover:bg-danger-soft hover:text-danger-fg"
                       aria-label={`Remove ${item.productName}`}
                     >
                       <X size={16} />
@@ -700,7 +700,7 @@ export default function NewOrderPage() {
             {items.length > 0 && <StaffSizeCheck lines={items} onSwap={swapSize} onAssist={setSizeAssist} />}
           </div>
 
-          {submitError && <p className="text-sm text-danger-600">{submitError}</p>}
+          {submitError && <p className="text-sm text-danger-fg">{submitError}</p>}
 
           <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting || (perms.ready && !perms.manage)}>
             {isSubmitting ? "Creating order…" : `Create order — ${staffPricing ? formatPrice(finalTotal) : money(quote?.total)}`}
@@ -744,7 +744,7 @@ export default function NewOrderPage() {
                 </Button>
               </div>
               {couponError && <p className="ui-field-error">{couponError}</p>}
-              {quote?.coupon && <p className="mt-1 text-xs text-success-600">Coupon &ldquo;{quote.coupon.code}&rdquo; applied</p>}
+              {quote?.coupon && <p className="mt-1 text-xs text-success-fg">Coupon &ldquo;{quote.coupon.code}&rdquo; applied</p>}
             </div>
 
             <div className="space-y-1.5 border-t border-line-subtle pt-4 text-sm">
@@ -753,13 +753,13 @@ export default function NewOrderPage() {
                 <span>{items.length === 0 ? formatPrice(0) : money(quote?.subtotal)}</span>
               </div>
               {quote && quote.bundleDiscount > 0 && (
-                <div className="flex justify-between text-success-600">
+                <div className="flex justify-between text-success-fg">
                   <span>Bundle discount</span>
                   <span>−{formatPrice(quote.bundleDiscount)}</span>
                 </div>
               )}
               {quote && quote.couponDiscount > 0 && (
-                <div className="flex justify-between text-success-600">
+                <div className="flex justify-between text-success-fg">
                   <span>Coupon discount</span>
                   <span>−{formatPrice(quote.couponDiscount)}</span>
                 </div>
@@ -781,13 +781,13 @@ export default function NewOrderPage() {
                 </div>
               )}
               {staffPricing && waivedHere > 0 && (
-                <div className="flex justify-between text-success-600">
+                <div className="flex justify-between text-success-fg">
                   <span>Free delivery</span>
                   <span>−{formatPrice(waivedHere)}</span>
                 </div>
               )}
               {staffPricing && agreedDiff !== 0 && (
-                <div className={cn("flex justify-between", agreedDiff < 0 ? "text-success-600" : "text-ink-600")} data-testid="agreed-diff">
+                <div className={cn("flex justify-between", agreedDiff < 0 ? "text-success-fg" : "text-ink-600")} data-testid="agreed-diff">
                   <span>{agreedDiff < 0 ? "Agreed discount" : "Agreed extra"}</span>
                   <span>
                     {agreedDiff < 0 ? "−" : "+"}
@@ -802,7 +802,7 @@ export default function NewOrderPage() {
               {quote?.warnings
                 .filter((w) => w.code !== "ADDRESS_REQUIRED" && w.code !== "NO_SHIPPING_ZONE")
                 .map((w, i) => (
-                  <p key={i} className="text-xs text-danger-600">
+                  <p key={i} className="text-xs text-danger-fg">
                     {w.message}
                   </p>
                 ))}

@@ -96,7 +96,7 @@ export default function ReconciliationRunPage() {
               <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2" data-testid="reconciliation-line">
                 <span className="w-24 text-ink-600">{l.transactionDate}</span>
                 <span className="flex-1 text-fg">{l.description}</span>
-                <span className={l.amount > 0 ? "tabular-nums text-success-700" : "tabular-nums"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
+                <span className={l.amount > 0 ? "tabular-nums text-success-fg" : "tabular-nums"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
                 <Badge variant={l.unmatchedAmount === 0 ? "success" : l.adjustmentRequired ? "danger" : "warning"}>{l.status.replace("_", " ").toLowerCase()}</Badge>
                 {inProgress && can("finance.reconcile") && l.unmatchedAmount > 0 && <Button size="sm" variant="ghost" onClick={() => setMatching(l)}>Resolve</Button>}
               </li>

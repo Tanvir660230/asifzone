@@ -166,7 +166,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
                 <li key={r.line} className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="text-ink-600">{r.transactionDate}</span>
                   <span className="flex-1 truncate text-fg">{r.description}</span>
-                  <span className={r.credit > 0 ? "tabular-nums text-success-700" : "tabular-nums text-fg"}>{r.credit > 0 ? `+${formatPrice(r.credit)}` : `−${formatPrice(r.debit)}`}</span>
+                  <span className={r.credit > 0 ? "tabular-nums text-success-fg" : "tabular-nums text-fg"}>{r.credit > 0 ? `+${formatPrice(r.credit)}` : `−${formatPrice(r.debit)}`}</span>
                   {r.duplicate && <span className="text-xs text-fg-subtle">already there</span>}
                 </li>
               ))}

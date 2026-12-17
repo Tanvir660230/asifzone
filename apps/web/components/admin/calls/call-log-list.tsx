@@ -33,7 +33,7 @@ function CallGlyph({ call }: { call: PhoneCallLogEntry }) {
     <span
       className={cn(
         "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-        missed || failed ? "bg-danger-50 text-danger-600" : call.result === "ANSWERED" ? "bg-success-50 text-success-700" : "bg-accent/[0.05] text-fg-muted",
+        missed || failed ? "bg-danger-soft text-danger-fg" : call.result === "ANSWERED" ? "bg-success-soft text-success-fg" : "bg-accent/[0.05] text-fg-muted",
       )}
       aria-hidden="true"
     >

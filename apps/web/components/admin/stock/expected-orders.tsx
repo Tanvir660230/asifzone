@@ -75,7 +75,7 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
                     aria-valuenow={pct}
                     className="h-1.5 flex-1 overflow-hidden rounded-full bg-accent/[0.08]"
                   >
-                    <div className="h-full rounded-full bg-info-500" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-info-solid" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="shrink-0 text-xs tabular-nums text-fg-muted">{num(arrived)} of {num(ordered)} in</span>
                 </div>

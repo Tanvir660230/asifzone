@@ -28,8 +28,8 @@ const monthKey = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).pa
 export const monthLabel = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 const STEP_ICON: Record<ChecklistStep["status"], { icon: typeof Circle; className: string; label: string }> = {
-  DONE: { icon: CheckCircle2, className: "text-success-600", label: "Done" },
-  TODO: { icon: Circle, className: "text-warning-600", label: "To do" },
+  DONE: { icon: CheckCircle2, className: "text-success-fg", label: "Done" },
+  TODO: { icon: Circle, className: "text-warning-fg", label: "To do" },
   NOT_APPLICABLE: { icon: MinusCircle, className: "text-fg-subtle", label: "Not needed" },
 };
 
@@ -62,7 +62,7 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
 
       {/* how far the month is: one glance instead of counting ticks */}
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-200/70" role="progressbar" aria-label="Month-end steps done" aria-valuemin={0} aria-valuemax={c.steps.length} aria-valuenow={done}>
-        <div className={cn("h-full rounded-full transition-[width] duration-base ease-smooth", done === c.steps.length ? "bg-success-500" : "bg-accent")} style={{ width: `${c.steps.length ? (done / c.steps.length) * 100 : 0}%` }} />
+        <div className={cn("h-full rounded-full transition-[width] duration-base ease-smooth", done === c.steps.length ? "bg-success-solid" : "bg-accent")} style={{ width: `${c.steps.length ? (done / c.steps.length) * 100 : 0}%` }} />
       </div>
 
       {!c.ended && <Alert variant="info" title="This month hasn't ended yet">The checklist shows where things stand; a month can be closed once it has ended.</Alert>}

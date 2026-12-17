@@ -137,7 +137,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
       {error && <p className="ui-field-error">{error}</p>}
       {verdict && (
         <p
-          className={cn("mt-1.5 flex items-start gap-1.5 text-xs", verdict.kind === "ok" ? "text-success-700" : "text-warning-700")}
+          className={cn("mt-1.5 flex items-start gap-1.5 text-xs", verdict.kind === "ok" ? "text-success-fg" : "text-warning-fg")}
           data-testid="image-fit"
           data-fit={verdict.kind}
         >

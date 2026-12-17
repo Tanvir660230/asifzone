@@ -514,7 +514,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
             className={cn("sm:col-span-2", ordering && "hidden")}
             error={tried && !paidFrom ? "Choose who paid" : undefined}
             hint={
-              shortOf ? <span className="text-warning-700">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(totalMinor / 100)}.</span>
+              shortOf ? <span className="text-warning-fg">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(totalMinor / 100)}.</span>
                 : simple && paidFrom ? "Kept with the purchase — nothing is booked until the books start."
                 : paidFrom === OWNER ? "Booked as money the owner put in, then paid to the supplier."
                 : paidFrom === OWNER_REPAY ? "Booked as owed back to the owner, then paid to the supplier. It shows in Money until it is repaid."
@@ -676,7 +676,7 @@ function BoughtLine({ line, qty, good, minor, extrasShare, lastEach, ordering, e
         </Button>
       )}
       {jump !== null && jump > PRICE_JUMP && (
-        <p className="mt-2 text-sm text-warning-700" role="status" data-testid="bought-price-check">
+        <p className="mt-2 text-sm text-warning-fg" role="status" data-testid="bought-price-check">
           {Math.round(jump * 100)}% more than last time. Check the amount is the total paid for all of them.
         </p>
       )}

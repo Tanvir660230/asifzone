@@ -135,7 +135,7 @@ export default function StockCheckPage() {
                     <span className="min-w-0 font-medium text-fg">{c.name}<span className="block text-xs font-normal text-fg-muted">{num(c.delivered)} delivered · {num(c.moving)} on the way, waiting or returned · {num(c.stock)} in stock</span></span>
                     <span className="shrink-0 text-right tabular-nums">
                       <span className="block text-lg font-semibold text-fg">{num(c.throughSite)}</span>
-                      {c.countedVariants > 0 && <span className={cn("block text-xs", c.counted === c.stock ? "text-success-700" : "text-warning-700")}>{c.countedVariants === c.variants ? `counted ${num(c.counted)}` : `${c.countedVariants} of ${c.variants} counted`}</span>}
+                      {c.countedVariants > 0 && <span className={cn("block text-xs", c.counted === c.stock ? "text-success-fg" : "text-warning-fg")}>{c.countedVariants === c.variants ? `counted ${num(c.counted)}` : `${c.countedVariants} of ${c.variants} counted`}</span>}
                     </span>
                   </li>
                 ))}
@@ -182,7 +182,7 @@ export default function StockCheckPage() {
                                 <span className="min-w-0">
                                   {g.product}
                                   <span className="block text-xs font-normal text-fg-muted">{g.variants.length} variant{g.variants.length === 1 ? "" : "s"}{g.returned ? ` · ${g.returned} returned` : ""}</span>
-                                  {g.edits > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs font-normal text-warning-700"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-500" aria-hidden />{g.edits} stock edit{g.edits === 1 ? "" : "s"} without a reason</span>}
+                                  {g.edits > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs font-normal text-warning-fg"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden />{g.edits} stock edit{g.edits === 1 ? "" : "s"} without a reason</span>}
                                 </span>
                               </button>
                             </TableCell>
@@ -286,7 +286,7 @@ function CountValue({ counted, diff }: { counted: number; diff: number }) {
   return (
     <span className="tabular-nums">
       {num(counted)}
-      <span className={cn("block text-xs", diff === 0 ? "text-success-700" : "text-warning-700")}>{diff === 0 ? "matches" : `${diff > 0 ? "+" : ""}${num(diff)} vs site`}</span>
+      <span className={cn("block text-xs", diff === 0 ? "text-success-fg" : "text-warning-fg")}>{diff === 0 ? "matches" : `${diff > 0 ? "+" : ""}${num(diff)} vs site`}</span>
     </span>
   );
 }

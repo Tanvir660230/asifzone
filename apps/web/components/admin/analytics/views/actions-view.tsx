@@ -12,12 +12,12 @@ import { productEditHref } from "@/lib/admin-routes";
 import { cn } from "@/lib/utils";
 
 const KINDS: Record<ProductActionKind, { label: string; icon: LucideIcon; tone: string }> = {
-  sold_out: { label: "Sold out", icon: Ban, tone: "text-danger-600" },
-  restock: { label: "Restock", icon: PackagePlus, tone: "text-warning-600" },
-  refusals: { label: "Refusals", icon: AlertOctagon, tone: "text-danger-600" },
-  fix_page: { label: "Fix the page", icon: ScanEye, tone: "text-warning-600" },
+  sold_out: { label: "Sold out", icon: Ban, tone: "text-danger-fg" },
+  restock: { label: "Restock", icon: PackagePlus, tone: "text-warning-fg" },
+  refusals: { label: "Refusals", icon: AlertOctagon, tone: "text-danger-fg" },
+  fix_page: { label: "Fix the page", icon: ScanEye, tone: "text-warning-fg" },
   clear_stock: { label: "Clear stock", icon: PackageMinus, tone: "text-fg-muted" },
-  promote: { label: "Promote", icon: Megaphone, tone: "text-success-700" },
+  promote: { label: "Promote", icon: Megaphone, tone: "text-success-fg" },
 };
 const ORDER: ProductActionKind[] = ["sold_out", "restock", "refusals", "fix_page", "clear_stock", "promote"];
 const GROUPS: Array<{ priority: 1 | 2 | 3; title: string }> = [

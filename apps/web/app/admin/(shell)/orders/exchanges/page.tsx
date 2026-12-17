@@ -84,7 +84,7 @@ export default function ExchangesPage() {
       ) : (
         <ul className="space-y-2" data-testid="exchange-board">
           {rows.map((r) => (
-            <li key={r.id} className={cn("rounded-2xl bg-surface p-4 ring-1 ring-inset", r.needsCheck || r.swapStatus === "OLD_MISSING" ? "ring-warning-200" : "ring-line-subtle")}>
+            <li key={r.id} className={cn("rounded-2xl bg-surface p-4 ring-1 ring-inset", r.needsCheck || r.swapStatus === "OLD_MISSING" ? "ring-warning-line" : "ring-line-subtle")}>
               <div className="flex flex-wrap items-center gap-2">
                 <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-fg underline-offset-2 hover:underline">
                   {r.order.orderNumber}
@@ -103,7 +103,7 @@ export default function ExchangesPage() {
                 {r.item}: {r.from} → {r.to} · {r.reasonLabel}
                 {r.total !== null && r.protectedCod !== null && <span className="tabular-nums"> · {r.total > 0 ? formatPrice(r.total) : "free"} with the old item, {formatPrice(r.protectedCod)} if kept</span>}
               </p>
-              {r.swapNote && <p className={cn("mt-1 text-xs", r.needsCheck ? "font-medium text-warning-700" : "text-fg-muted")}>{r.swapNote}</p>}
+              {r.swapNote && <p className={cn("mt-1 text-xs", r.needsCheck ? "font-medium text-warning-fg" : "text-fg-muted")}>{r.swapNote}</p>}
               {r.exchangeOrder && (
                 <p className="mt-1 text-xs text-fg-muted">
                   Replacement{" "}

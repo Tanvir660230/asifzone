@@ -188,7 +188,7 @@ export default function PaymentsOverviewPage() {
             overview.recentFailures.map((f, i) => (
               <div key={i} className="flex items-center justify-between gap-4 p-4 text-sm">
                 <div className="flex items-center gap-2.5">
-                  <AlertTriangle size={16} className="shrink-0 text-danger-500" />
+                  <AlertTriangle size={16} className="shrink-0 text-danger-fg" />
                   {f.orderNumber ? (
                     <Link href={`/admin/orders?search=${f.orderNumber}`} className="font-medium text-fg hover:underline">
                       {f.orderNumber}

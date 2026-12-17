@@ -331,7 +331,7 @@ export function IntegrationsPane() {
   if (isError || !data) {
     return (
       <div className="rounded-xl border border-line-subtle bg-surface p-4 text-sm">
-        <p className="text-danger-600">Couldn&apos;t load the integrations.</p>
+        <p className="text-danger-fg">Couldn&apos;t load the integrations.</p>
         <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => refetch()}>
           Try again
         </Button>

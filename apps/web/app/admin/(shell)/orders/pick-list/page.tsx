@@ -328,7 +328,7 @@ function PackingSheetCard({ sheet: s, packed, onToggle }: { sheet: PackingSheet;
       {s.courierNote && <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg-muted print:bg-transparent print:px-0">Courier note: {s.courierNote}</p>}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className={cn("print:hidden", done ? "text-success-700" : "text-fg-subtle")}>
+        <span className={cn("print:hidden", done ? "text-success-fg" : "text-fg-subtle")}>
           {done ? "Every item checked" : `${formatCount(s.items.filter((i) => packed[i.orderItemId]).length)} of ${formatCount(s.items.length)} lines checked · ${formatCount(s.totalUnits)} units`}
         </span>
         <span className="hidden text-fg print:inline">

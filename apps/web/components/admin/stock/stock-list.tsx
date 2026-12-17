@@ -204,7 +204,7 @@ export function StockList({
               className={cn(
                 "inline-flex h-control items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-fast",
                 idle
-                  ? "border-warning-500/35 bg-warning-100 text-warning-700"
+                  ? "border-warning-500/35 bg-warning-100 text-warning-fg"
                   : "border-line-subtle bg-surface text-fg-muted hover:border-line hover:text-fg",
               )}
             >
@@ -285,7 +285,7 @@ export function StockList({
                       </span>
                       <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
                         <span className="truncate"><Highlight text={metaOf(i)} query={q} /></span>
-                        {idleRow && <span className="rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-700">Idle</span>}
+                        {idleRow && <span className="rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-fg">Idle</span>}
                       </span>
                     </span>
 

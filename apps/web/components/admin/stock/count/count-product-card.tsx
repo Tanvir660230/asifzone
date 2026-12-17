@@ -90,28 +90,28 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
             <li
               key={l.variantId}
               data-variant={l.variantId}
-              className={cn("px-3.5 py-2.5 transition-colors duration-slow", highlight === l.variantId && "bg-accent/[0.06]", needsReason.has(l.variantId) && "bg-warning-50")}
+              className={cn("px-3.5 py-2.5 transition-colors duration-slow", highlight === l.variantId && "bg-accent/[0.06]", needsReason.has(l.variantId) && "bg-warning-soft")}
             >
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium text-fg">
                     {variantWords(l)}
-                    {l.repeatShort && <span className="shrink-0 rounded-full bg-warning-50 px-1.5 py-px text-2xs font-medium text-warning-700">Often short</span>}
+                    {l.repeatShort && <span className="shrink-0 rounded-full bg-warning-soft px-1.5 py-px text-2xs font-medium text-warning-fg">Often short</span>}
                   </p>
                   <p className="truncate text-xs tabular-nums text-fg-muted">
                     {seesExpected && l.expected !== null ? (
                       <>
                         {words.expected} {l.expected}
                         {l.onOrders ? ` · ${l.onOrders} in parcels` : ""}
-                        {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
-                        {diff === 0 && <Check size={13} strokeWidth={2.5} className="ml-1 inline align-[-2px] text-success-700" aria-label={words.receipt ? "as asked" : "matches the books"} />}
+                        {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-fg" : "text-success-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
+                        {diff === 0 && <Check size={13} strokeWidth={2.5} className="ml-1 inline align-[-2px] text-success-fg" aria-label={words.receipt ? "as asked" : "matches the books"} />}
                       </>
                     ) : f.counted ? (
                       `Counted${l.countedBy.length > 1 ? ` by ${l.countedBy.join(" & ")}` : ""}`
                     ) : (
                       "Not counted yet"
                     )}
-                    {f.damaged > 0 && <span className="ml-1.5 text-warning-700">· {f.damaged} damaged</span>}
+                    {f.damaged > 0 && <span className="ml-1.5 text-warning-fg">· {f.damaged} damaged</span>}
                     {l.previous !== null && <span className="ml-1.5">· was {l.previous}</span>}
                   </p>
                 </div>
@@ -155,8 +155,8 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                   )}
                 </div>
               </div>
-              {recount && !readOnly && <p className="mt-1.5 text-xs text-warning-700">Far from the books — count it once more to be sure.</p>}
-              {needsReason.has(l.variantId) && <p className="mt-1.5 text-xs font-medium text-warning-700">Short — open ⋯ and say why before finishing.</p>}
+              {recount && !readOnly && <p className="mt-1.5 text-xs text-warning-fg">Far from the books — count it once more to be sure.</p>}
+              {needsReason.has(l.variantId) && <p className="mt-1.5 text-xs font-medium text-warning-fg">Short — open ⋯ and say why before finishing.</p>}
             </li>
           );
         })}

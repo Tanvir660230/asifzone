@@ -128,7 +128,7 @@ export default function FinanceAccountsPage() {
                   <TableCell className="whitespace-nowrap">{financeApi.ACCOUNT_KIND_LABEL[a.kind]}</TableCell>
                   <TableCell className="text-fg-muted">{a.accountReference ?? (a.accountNumberLast4 ? `••••${a.accountNumberLast4}` : "—")}</TableCell>
                   <TableCell align="right" className="tabular-nums text-fg-muted">{formatPrice(a.openingBalance)}</TableCell>
-                  <TableCell align="right" className={a.currentBalance < 0 ? "font-semibold tabular-nums text-danger-700" : "font-semibold tabular-nums"}>{formatPrice(a.currentBalance)}</TableCell>
+                  <TableCell align="right" className={a.currentBalance < 0 ? "font-semibold tabular-nums text-danger-fg" : "font-semibold tabular-nums"}>{formatPrice(a.currentBalance)}</TableCell>
                   <TableCell className="whitespace-nowrap text-fg-muted">{a.lastReconciledThrough ? formatBookDate(a.lastReconciledThrough) : "never"}</TableCell>
                   <TableCell>
                     {/* only the exception is marked: an account that is switched off */}

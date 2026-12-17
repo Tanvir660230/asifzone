@@ -85,7 +85,7 @@ function Recipe({ t, showCost }: { t: StockTrace; showCost: boolean }) {
   if (t.recipeMissing || !t.recipe) {
     return (
       <Section title="Recipe" testId="stock-trace-recipe">
-        <p className="text-sm text-danger-700" role="note">
+        <p className="text-sm text-danger-fg" role="note">
           No approved recipe for this size, so it can&apos;t be filled and only filled bottles can be sold. Add the real recipe (how much oil, which bottle, box…
           per bottle) in <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Recipes</Link>.
         </p>
@@ -171,7 +171,7 @@ function Fills({ t, showCost }: { t: StockTrace; showCost: boolean }) {
               <p className="text-xs text-fg-muted">
                 Took {f.materials.map((m) => `${num(m.used)}${unitWord(m.unit)} ${m.name}${m.wasted ? ` (+${num(m.wasted)} wasted)` : ""}`).join(", ")}
               </p>
-              {f.wasteReason && <p className="text-xs text-warning-700">Wasted: {f.wasteReason}</p>}
+              {f.wasteReason && <p className="text-xs text-warning-fg">Wasted: {f.wasteReason}</p>}
             </li>
           ))}
         </ul>
@@ -209,7 +209,7 @@ function History({ t, showCost }: { t: StockTrace; showCost: boolean }) {
         </p>
       )}
       {t.unresolvedCosts.length > 0 && (
-        <p className="text-sm text-warning-700" role="note">
+        <p className="text-sm text-warning-fg" role="note">
           {t.unresolvedCosts.length} stock entr{t.unresolvedCosts.length === 1 ? "y has" : "ies have"} no cost yet.{" "}
           <Link href="/admin/finance/exceptions" className="font-medium underline underline-offset-4">Resolve on Exceptions</Link>
         </p>

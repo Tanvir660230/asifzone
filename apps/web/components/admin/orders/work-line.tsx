@@ -121,7 +121,7 @@ export function WorkLine({ counts, stages, hints = true, className }: WorkLinePr
             <span
               className={cn(
                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums",
-                idle ? "bg-success-100 text-success-700" : "bg-accent/[0.06] text-fg",
+                idle ? "bg-success-100 text-success-fg" : "bg-accent/[0.06] text-fg",
               )}
               aria-hidden="true"
             >
@@ -145,7 +145,7 @@ export function WorkLine({ counts, stages, hints = true, className }: WorkLinePr
                     <Link
                       key={"queue" in m ? m.queue : m.exception}
                       href={workItemHref(m)}
-                      className={cn("hover:underline", "exception" in m ? "text-warning-700" : "text-fg-muted")}
+                      className={cn("hover:underline", "exception" in m ? "text-warning-fg" : "text-fg-muted")}
                     >
                       <span className="tabular-nums">{formatCount(m.n)}</span> {m.label}
                     </Link>

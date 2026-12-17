@@ -199,7 +199,7 @@ function Figure({ label, value, tone, strong, loading, hint }: { label: string; 
   return (
     <div className={cn("flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:block sm:p-4", strong && "bg-surface-muted")}>
       <dt className="text-sm font-medium text-fg-muted sm:text-sm">{label}</dt>
-      <dd className={cn("text-lg font-semibold tabular-nums tracking-tight sm:mt-1 sm:text-xl", tone === "in" ? "text-success-700" : "text-fg")}>
+      <dd className={cn("text-lg font-semibold tabular-nums tracking-tight sm:mt-1 sm:text-xl", tone === "in" ? "text-success-fg" : "text-fg")}>
         {loading || value === undefined ? <Skeleton className="h-6 w-24 sm:h-7 sm:w-28" /> : `${value < 0 ? "−" : ""}${formatPrice(Math.abs(value))}`}
       </dd>
       {hint && <dd className="mt-0.5 hidden text-xs text-fg-subtle sm:block">{hint}</dd>}
@@ -243,7 +243,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
                   return (
                     <li key={i.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
                       <span className="flex min-w-0 items-start gap-2.5">
-                        <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", i.amount >= 0 ? "bg-success-50 text-success-700" : "bg-surface-muted text-fg-muted")}>
+                        <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", i.amount >= 0 ? "bg-success-soft text-success-fg" : "bg-surface-muted text-fg-muted")}>
                           {i.amount >= 0 ? <ArrowDownLeft className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
                         </span>
                         <span className="min-w-0">
@@ -251,7 +251,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
                           <span className="text-xs text-fg-muted">{KIND_LABEL[i.kind]} · {line.approxDay ? `${monthLabel(i.date.slice(0, 7))}, day not recorded` : formatBookDate(i.date)}</span>
                         </span>
                       </span>
-                      <span className={cn("shrink-0 tabular-nums font-medium", i.amount >= 0 ? "text-success-700" : "text-fg")}>{i.amount >= 0 ? "+" : "−"}{formatPrice(Math.abs(i.amount))}</span>
+                      <span className={cn("shrink-0 tabular-nums font-medium", i.amount >= 0 ? "text-success-fg" : "text-fg")}>{i.amount >= 0 ? "+" : "−"}{formatPrice(Math.abs(i.amount))}</span>
                     </li>
                   );
                 })}

@@ -142,7 +142,7 @@ export default function SalesAccountingPage() {
           <Input aria-label="Order number" placeholder="Order number, e.g. 1042" value={orderTerm} onChange={(e) => setOrderTerm(e.target.value)} className="min-w-0 max-w-sm flex-1" />
           <Button type="submit" variant="outline" size="sm" disabled={!orderTerm.trim()} loading={trail.isFetching}>Show</Button>
         </form>
-        {trail.isError && <p className="text-sm text-danger-600">{getErrorMessage(trail.error)}</p>}
+        {trail.isError && <p className="text-sm text-danger-fg">{getErrorMessage(trail.error)}</p>}
         {trail.data && (
           <div className="space-y-2">
             <Link href={`/admin/orders/${trail.data.orderId}`} className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">

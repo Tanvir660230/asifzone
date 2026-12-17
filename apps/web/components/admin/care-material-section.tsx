@@ -155,22 +155,22 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
                   <Input type="number" step="0.01" min="0" max="100" placeholder="%" aria-label={`Material ${i + 1} percentage`} {...register(`materials.${i}.percentage`, { valueAsNumber: true })} />
                   <span className="text-sm text-fg-subtle">%</span>
                 </div>
-                <button type="button" onClick={() => remove(i)} className="p-2 text-fg-subtle hover:text-danger-600" aria-label={`Remove material ${i + 1}`}>
+                <button type="button" onClick={() => remove(i)} className="p-2 text-fg-subtle hover:text-danger-fg" aria-label={`Remove material ${i + 1}`}>
                   <Trash2 size={16} />
                 </button>
-                {rowErrors?.materialId?.message && <p className="text-xs text-danger-600 sm:col-span-4">{rowErrors.materialId.message}</p>}
+                {rowErrors?.materialId?.message && <p className="text-xs text-danger-fg sm:col-span-4">{rowErrors.materialId.message}</p>}
               </div>
             );
           })}
         </div>
-        {errors?.materials?.message && <p className="text-xs text-danger-600">{errors.materials.message}</p>}
-        {errors?.materials?.root?.message && <p className="text-xs text-danger-600">{errors.materials.root.message}</p>}
+        {errors?.materials?.message && <p className="text-xs text-danger-fg">{errors.materials.message}</p>}
+        {errors?.materials?.root?.message && <p className="text-xs text-danger-fg">{errors.materials.root.message}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => append({ materialId: null, customName: "", percentage: null })}>
             <Plus size={14} /> Add material
           </Button>
           {rows.length > 0 && (
-            <p className={total > 100 ? "text-xs text-danger-600" : "text-xs text-fg-muted"} data-testid="material-total">
+            <p className={total > 100 ? "text-xs text-danger-fg" : "text-xs text-fg-muted"} data-testid="material-total">
               {composition ? `${composition} · ` : ""}Total {Math.round(total * 100) / 100}%{total > 100 ? " — over 100%" : ""}
             </p>
           )}

@@ -98,7 +98,7 @@ export default function SpecGroupsPage() {
                 }}
               >
                 <Input value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} autoFocus aria-label="Spec group name" />
-                <button type="submit" className={cn(ICON_BUTTON_HIT, "text-success-600")} aria-label="Save name">
+                <button type="submit" className={cn(ICON_BUTTON_HIT, "text-success-fg")} aria-label="Save name">
                   <Check size={16} />
                 </button>
                 <button type="button" onClick={() => setRenaming(null)} className={cn(ICON_BUTTON_HIT, "text-fg-muted")} aria-label="Cancel">
@@ -118,7 +118,7 @@ export default function SpecGroupsPage() {
                     <button onClick={() => setRenaming({ id: g.id, name: g.name })} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Rename ${g.name}`}>
                       <Pencil size={16} />
                     </button>
-                    <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-600")} aria-label={`Delete ${g.name}`}>
+                    <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${g.name}`}>
                       <Trash2 size={16} />
                     </button>
                   </div>

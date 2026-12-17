@@ -51,7 +51,7 @@ function ReasonLine({ card }: { card: CallerCard }) {
         (o) => o.id === card.reason.orderId,
       )
     : undefined;
-  const tone = card.reason.kind === "RETURNED" ? "text-warning-700" : "text-fg";
+  const tone = card.reason.kind === "RETURNED" ? "text-warning-fg" : "text-fg";
   return (
     <p
       className={cn("flex items-center gap-1.5 text-sm font-medium", tone)}
@@ -184,7 +184,7 @@ export function CallerCardPanel({
   return (
     <div className="mt-3 space-y-3 text-sm" data-testid="caller-card">
       {card.contact && (
-        <p className="flex items-center gap-1.5 rounded-lg bg-info-50 px-3 py-2 text-info-700">
+        <p className="flex items-center gap-1.5 rounded-lg bg-info-soft px-3 py-2 text-info-fg">
           <UserRound size={14} className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate">
             {CONTACT_LABEL[card.contact.kind]}:{" "}
@@ -221,7 +221,7 @@ export function CallerCardPanel({
           </div>
         )}
         {risky && card.riskSignals.length > 0 && (
-          <p className="text-xs text-danger-600">
+          <p className="text-xs text-danger-fg">
             {card.riskSignals.join(" · ")}
           </p>
         )}
@@ -233,12 +233,12 @@ export function CallerCardPanel({
           <Stat
             label="Returned"
             value={card.stats.returned}
-            tone={card.stats.returned ? "text-warning-700" : undefined}
+            tone={card.stats.returned ? "text-warning-fg" : undefined}
           />
           <Stat
             label="Cancelled"
             value={card.stats.cancelled}
-            tone={card.stats.cancelled ? "text-warning-700" : undefined}
+            tone={card.stats.cancelled ? "text-warning-fg" : undefined}
           />
           <Stat label="Spent" value={formatPriceWhole(card.stats.spent)} />
         </dl>
@@ -389,7 +389,7 @@ export function CallerCardPanel({
         </ul>
 
         {card.note && (
-          <p className="flex gap-1.5 rounded-lg bg-warning-50 px-3 py-2 text-xs text-warning-700">
+          <p className="flex gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-fg">
             <StickyNote
               size={13}
               className="mt-px shrink-0"

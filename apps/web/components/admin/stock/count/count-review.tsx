@@ -128,13 +128,13 @@ export function CountReview({
     >
       <div className="space-y-4">
         {fullMissing && (
-          <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">
+          <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">
             A full count has every item — {uncounted.length} not counted yet. Enter 0 for what isn&apos;t there.
           </p>
         )}
         {partial.length > 0 && (
-          <div className="space-y-2 rounded-xl bg-warning-50 px-3 py-2.5">
-            <p className="text-sm text-warning-700">Some sizes of these products aren&apos;t counted — they keep their old figure unless you set them to 0.</p>
+          <div className="space-y-2 rounded-xl bg-warning-soft px-3 py-2.5">
+            <p className="text-sm text-warning-fg">Some sizes of these products aren&apos;t counted — they keep their old figure unless you set them to 0.</p>
             <ul className="space-y-1.5">
               {partial.map((p) => (
                 <li key={p.productId} className="flex items-center justify-between gap-2 text-sm">
@@ -157,20 +157,20 @@ export function CountReview({
         {session.seesCost && differ.length > 0 && unpriced === differ.length && <p className="text-xs text-fg-muted">These items have no cost yet, so the count isn&apos;t priced.</p>}
         {session.seesCost && differ.length > 0 && unpriced < differ.length && (
           <dl className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-danger-50 px-3 py-2.5">
-              <dt className="text-xs text-danger-700">Short, at cost</dt>
-              <dd className="text-lg font-semibold tabular-nums text-danger-700">{formatPriceWhole(lossValue)}</dd>
+            <div className="rounded-xl bg-danger-soft px-3 py-2.5">
+              <dt className="text-xs text-danger-fg">Short, at cost</dt>
+              <dd className="text-lg font-semibold tabular-nums text-danger-fg">{formatPriceWhole(lossValue)}</dd>
             </div>
-            <div className="rounded-xl bg-success-50 px-3 py-2.5">
-              <dt className="text-xs text-success-700">Found, at cost</dt>
-              <dd className="text-lg font-semibold tabular-nums text-success-700">{formatPriceWhole(gainValue)}</dd>
+            <div className="rounded-xl bg-success-soft px-3 py-2.5">
+              <dt className="text-xs text-success-fg">Found, at cost</dt>
+              <dd className="text-lg font-semibold tabular-nums text-success-fg">{formatPriceWhole(gainValue)}</dd>
             </div>
             {unpriced > 0 && <p className="col-span-2 text-xs text-fg-muted">{unpriced} item{unpriced === 1 ? " has" : "s have"} no cost yet — not in these totals.</p>}
           </dl>
         )}
         {shortNoReason.length > 0 && shortIds.length > 1 && (
-          <div className="space-y-2 rounded-xl bg-warning-50 px-3 py-2.5" data-testid="count-review-same-reason">
-            <p className="text-sm text-warning-700">
+          <div className="space-y-2 rounded-xl bg-warning-soft px-3 py-2.5" data-testid="count-review-same-reason">
+            <p className="text-sm text-warning-fg">
               {shortNoReason.length} short {shortNoReason.length === 1 ? "item needs" : "items need"} a reason. The same for every short item:
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -198,7 +198,7 @@ export function CountReview({
               // a short line picks from the loss reasons; a line over the books from found / miscounted
               const options = short ? SHORT_REASONS : OVER_REASONS;
               return (
-                <li key={l.variantId} className={cn("px-3 py-2.5", needs && "bg-warning-50/60")} data-testid={needs ? "count-review-needs-reason" : undefined}>
+                <li key={l.variantId} className={cn("px-3 py-2.5", needs && "bg-warning-soft/60")} data-testid={needs ? "count-review-needs-reason" : undefined}>
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-fg">{l.productName}</p>
@@ -208,7 +208,7 @@ export function CountReview({
                         {!needs && reasonWord(l.reason) && ` · ${reasonWord(l.reason)}`}
                       </p>
                     </div>
-                    <span className={cn("shrink-0 text-base font-semibold tabular-nums", short ? "text-danger-600" : "text-success-700")}>{(diff ?? 0) > 0 ? `+${diff}` : diff}</span>
+                    <span className={cn("shrink-0 text-base font-semibold tabular-nums", short ? "text-danger-fg" : "text-success-fg")}>{(diff ?? 0) > 0 ? `+${diff}` : diff}</span>
                   </div>
                   {(needs || short) && (
                     <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Reason for ${l.productName} ${variantWords(l)}`}>
@@ -223,7 +223,7 @@ export function CountReview({
                             onClick={() => saveReasons.mutate({ variantIds: [l.variantId], reason: o.value })}
                             className={cn(
                               "h-8 rounded-full px-3 text-xs font-medium transition-colors active:scale-95 disabled:opacity-60",
-                              on ? "bg-fg text-surface" : needs ? "bg-surface text-fg ring-1 ring-warning-200" : "bg-accent/[0.05] text-fg-muted",
+                              on ? "bg-fg text-surface" : needs ? "bg-surface text-fg ring-1 ring-warning-line" : "bg-accent/[0.05] text-fg-muted",
                             )}
                           >
                             {o.label}

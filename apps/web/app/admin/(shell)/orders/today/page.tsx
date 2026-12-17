@@ -71,7 +71,7 @@ export default function TodayOperationsPage() {
               )}
               {!loading && open.length === 0 && (
                 <div className="flex items-center gap-3 p-4 text-sm text-fg-muted">
-                  <Check size={18} className="text-success-600" aria-hidden="true" />
+                  <Check size={18} className="text-success-fg" aria-hidden="true" />
                   Order, courier and stock records agree.
                 </div>
               )}

@@ -108,7 +108,7 @@ function Row({ s }: { s: GoodsInSummary }) {
             {s.createdBy ? ` · ${s.createdBy}` : ""}
           </p>
         </div>
-        {s.status === "DRAFT" && <span className="shrink-0 rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info-800">Open</span>}
+        {s.status === "DRAFT" && <span className="shrink-0 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info-fg">Open</span>}
         <ChevronRight size={18} className="shrink-0 text-fg-subtle" aria-hidden="true" />
       </Link>
     </li>

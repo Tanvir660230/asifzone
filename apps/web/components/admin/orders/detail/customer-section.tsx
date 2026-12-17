@@ -142,9 +142,9 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
         <div className={stacked ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
           {order.courierUpdateNeeded && !order.deletedAt && (
             // Steadfast has no API to edit a booked parcel: staff send this message (panel / support), then mark it done.
-            <div className={cn("rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700", !stacked && "sm:col-span-2")} data-testid="courier-update-needed">
+            <div className={cn("rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger-fg", !stacked && "sm:col-span-2")} data-testid="courier-update-needed">
               <p className="font-semibold">Tell the courier — details changed after booking</p>
-              <p className="mt-1 break-words text-danger-700">
+              <p className="mt-1 break-words text-danger-fg">
                 Consignment {order.courierConsignmentId}: {order.courierUpdateNote}
               </p>
               {perms.manage && (
@@ -176,7 +176,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
               <div className="min-w-0">
                 <p className="truncate font-medium text-fg">
                   {order.customerId ? (
-                    <Link href={`/admin/customers/${order.customerId}`} className="hover:text-info-700 hover:underline">
+                    <Link href={`/admin/customers/${order.customerId}`} className="hover:text-info-fg hover:underline">
                       {order.customerName}
                     </Link>
                   ) : (
@@ -223,7 +223,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
             <address className="text-sm not-italic leading-relaxed text-ink-700">
               {order.shippingAddressLine}
               <br />
-              {[order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ") || <span className="text-warning-700">No district yet — confirm it on the call</span>}
+              {[order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ") || <span className="text-warning-fg">No district yet — confirm it on the call</span>}
               {order.shippingDivision && (
                 <>
                   <br />

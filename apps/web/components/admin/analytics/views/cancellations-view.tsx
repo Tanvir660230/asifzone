@@ -96,7 +96,7 @@ function BreakdownTable({ title, rows, overall, min, nameHeader, note }: { title
                     <TableRow key={r.key}>
                       <TableCell className="min-w-[8rem] max-w-[16rem] break-words font-medium text-fg">{r.label}</TableCell>
                       <TableCell align="right">{formatCount(r.orders)}</TableCell>
-                      <TableCell align="right" className={cn(hot && "font-semibold text-danger-600")}>
+                      <TableCell align="right" className={cn(hot && "font-semibold text-danger-fg")}>
                         {hot && <span className="sr-only">High: </span>}
                         {formatCount(r.cancelled)} <span className="text-xs font-normal text-fg-muted">· {pct(r.rate)}</span>
                       </TableCell>

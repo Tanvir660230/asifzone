@@ -98,7 +98,7 @@ export function AttributeFields({ fields, control, errors, title, description }:
             <div key={field.key} className={cn(WIDE_TYPES.has(field.dataType) && "sm:col-span-2")}>
               <Label htmlFor={`attr-${field.key}`} id={`attr-${field.key}-label`}>
                 {field.label}
-                {field.required && <span className="text-danger-600"> *</span>}
+                {field.required && <span className="text-danger-fg"> *</span>}
               </Label>
               <Controller
                 control={control}

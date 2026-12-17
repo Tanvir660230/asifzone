@@ -98,7 +98,7 @@ export function CallingMode() {
                 Today you made <span className="font-semibold text-fg">{formatCount(day.calls)}</span> {day.calls === 1 ? "call" : "calls"}
               </>
             )}
-            {day.confirmed > 0 && <> · <span className="font-semibold text-success-700">{formatCount(day.confirmed)}</span> confirmed</>}
+            {day.confirmed > 0 && <> · <span className="font-semibold text-success-fg">{formatCount(day.confirmed)}</span> confirmed</>}
             {day.cancelled > 0 && <> · {formatCount(day.cancelled)} cancelled</>}
             {day.leadsOrdered > 0 && <> · <span className="font-semibold text-fg">{formatCount(day.leadsOrdered)}</span> from incomplete</>}
           </p>

@@ -36,8 +36,8 @@ import { PermissionState } from "@/components/admin/permission-state";
 function NeedsCell({ item, unit, archived }: { item: StockListItem | undefined; unit: string; archived: boolean }) {
   if (archived || !item) return <span className="text-fg-subtle">—</span>;
   const buy = item.reorder && item.reorder.suggested > 0 ? item.reorder : null;
-  if (item.status === "OUT") return <span className="text-danger-700" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />Out{buy ? ` · buy ${buy.suggested.toLocaleString()} ${unit}` : ""}</span>;
-  if (buy || item.status === "LOW") return <span className="text-warning-700" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? `Buy ${buy.suggested.toLocaleString()} ${unit} by ${formatBookDate(buy.orderBy)}` : "Running low"}</span>;
+  if (item.status === "OUT") return <span className="text-danger-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />Out{buy ? ` · buy ${buy.suggested.toLocaleString()} ${unit}` : ""}</span>;
+  if (buy || item.status === "LOW") return <span className="text-warning-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? `Buy ${buy.suggested.toLocaleString()} ${unit} by ${formatBookDate(buy.orderBy)}` : "Running low"}</span>;
   return <span className="text-fg-muted" data-testid="material-needs">{item.daysLeft !== null ? `Lasts about ${Math.round(item.daysLeft)} days` : "Not used lately"}</span>;
 }
 
@@ -299,7 +299,7 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
       widthClassName="max-w-2xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <Button variant="ghost" onClick={onArchive} loading={archive.isPending} data-testid="material-archive" className={cn(!material.archived && "text-danger-700")}>{material.archived ? "Restore" : "Archive"}</Button>
+          <Button variant="ghost" onClick={onArchive} loading={archive.isPending} data-testid="material-archive" className={cn(!material.archived && "text-danger-fg")}>{material.archived ? "Restore" : "Archive"}</Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button loading={save.isPending} disabled={!valid || !dirty} onClick={() => save.mutate()} data-testid="save-material-edit">Save</Button>
@@ -339,7 +339,7 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
               <IconButton aria-label={`Remove purchase unit ${i + 1}`} onClick={() => setUnits((us) => us.filter((x) => x.key !== u.key))}><Trash2 className="h-4 w-4" /></IconButton>
             </div>
           ))}
-          {!unitsOk && units.length > 0 && <p className="text-sm text-danger-700">Each unit needs a name (not the stock unit itself) and how many {unit || "stock units"} it holds, up to 4 decimals.</p>}
+          {!unitsOk && units.length > 0 && <p className="text-sm text-danger-fg">Each unit needs a name (not the stock unit itself) and how many {unit || "stock units"} it holds, up to 4 decimals.</p>}
           <Button size="sm" variant="outline" disabled={units.length >= 10} onClick={() => setUnits((us) => [...us, { key: Math.max(0, ...us.map((x) => x.key)) + 1, label: "", factor: "" }])}><Plus className="h-4 w-4" /> Unit</Button>
         </div>
         {material.archived && <Alert variant="info">Archived — restore it to buy, count or use it again.</Alert>}

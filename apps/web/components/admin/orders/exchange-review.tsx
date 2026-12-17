@@ -59,7 +59,7 @@ export function ExchangeReview({
           <p className="text-xs text-fg-muted">Today&apos;s price {formatPrice(p.replacement.value)}</p>
         </div>
       </div>
-      <p className={cn("flex items-center gap-2 text-sm", p.replacement.inStock ? "text-ink-600" : "text-danger-700")}>
+      <p className={cn("flex items-center gap-2 text-sm", p.replacement.inStock ? "text-ink-600" : "text-danger-fg")}>
         {p.replacement.inStock ? <PackageCheck size={16} aria-hidden="true" /> : <PackageX size={16} aria-hidden="true" />}
         {p.replacement.inStock
           ? `The returned item goes back into stock; ${p.quantity} × the replacement is taken from stock.`

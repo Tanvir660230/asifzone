@@ -63,7 +63,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
       testId="order-returns"
       actions={
         perms.returns && requests.some((r) => r.status === "PENDING") ? (
-          <Link href="/admin/return-requests?status=PENDING" className="inline-flex items-center gap-1 text-sm font-medium text-info-700 hover:underline">
+          <Link href="/admin/return-requests?status=PENDING" className="inline-flex items-center gap-1 text-sm font-medium text-info-fg hover:underline">
             Review <ArrowRight size={13} aria-hidden="true" />
           </Link>
         ) : undefined
@@ -106,7 +106,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
             {r.exchangeOrder && (
               <p className="mt-1.5 text-xs">
                 Replacement order{" "}
-                <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="font-medium text-info-700 hover:underline">
+                <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="font-medium text-info-fg hover:underline">
                   {r.exchangeOrder.orderNumber}
                 </Link>{" "}
                 · {orderStatusLabel(r.exchangeOrder.status)}

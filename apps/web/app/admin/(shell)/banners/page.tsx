@@ -196,7 +196,7 @@ function SortableBannerCard({
             <button onClick={() => onEdit(banner)} className="text-fg-subtle hover:text-fg" aria-label="Edit">
               <Pencil size={14} />
             </button>
-            <button onClick={() => onDelete(banner)} className="text-fg-subtle hover:text-danger-600" aria-label="Delete">
+            <button onClick={() => onDelete(banner)} className="text-fg-subtle hover:text-danger-fg" aria-label="Delete">
               <Trash2 size={14} />
             </button>
           </div>

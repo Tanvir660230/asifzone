@@ -32,7 +32,7 @@ export function PrintStockSplit({
   }
   if (check.status === "error" || !check.data) {
     return (
-      <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-800" data-testid="print-stock-split">
+      <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-fg" data-testid="print-stock-split">
         <AlertCircle size={15} className="shrink-0" />
         <span className="min-w-0 flex-1">Couldn&apos;t check the shelf — every order is selected, as before.</span>
         <Button variant="outline" size="sm" onClick={check.retry}>
@@ -51,8 +51,8 @@ export function PrintStockSplit({
   const shortPieces = check.data.shortages.reduce((s, x) => s + x.short, 0);
 
   const tiles = [
-    { key: "ready", ids: groups.ready, icon: PackageCheck, title: "Ready to print", hint: "Every piece is on the shelf", tone: "text-success-700" },
-    { key: "waiting", ids: groups.waiting, icon: Clock, title: "Waiting for stock", hint: "A piece isn't on the shelf yet", tone: "text-warning-700" },
+    { key: "ready", ids: groups.ready, icon: PackageCheck, title: "Ready to print", hint: "Every piece is on the shelf", tone: "text-success-fg" },
+    { key: "waiting", ids: groups.waiting, icon: Clock, title: "Waiting for stock", hint: "A piece isn't on the shelf yet", tone: "text-warning-fg" },
     { key: "check", ids: groups.check, icon: AlertCircle, title: "Check first", hint: "Not confirmed or on hold", tone: "text-fg-muted" },
   ].filter((t) => t.key !== "check" || t.ids.length > 0);
 
@@ -86,7 +86,7 @@ export function PrintStockSplit({
       </div>
 
       {notReady.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800" role="status" data-testid="print-not-ready-warning">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg" role="status" data-testid="print-not-ready-warning">
           <AlertCircle size={15} className="shrink-0" />
           <span className="min-w-0 flex-1 basis-56">
             {notReady.length} selected order{notReady.length === 1 ? " isn't" : "s aren't"} ready — the label can go out before the piece is here.

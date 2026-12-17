@@ -87,7 +87,7 @@ export function ExpenseImportModal({ onClose, onDone }: { onClose: () => void; o
                     <TableCell align="right" className="tabular-nums">{r.amount === null ? "—" : formatPrice(r.amount)}</TableCell>
                     <TableCell>{r.paidFrom ? (r.paidFrom.kind === "OWNER" ? (r.paidFrom.funding === "CAPITAL" ? "Owner (capital)" : "Owner (pay back)") : r.paidFrom.name) : "—"}</TableCell>
                     <TableCell>{r.payee ?? "—"}</TableCell>
-                    <TableCell>{r.status === "OK" ? <Badge variant="success">Ready</Badge> : <span className={r.status === "DUPLICATE" ? "text-warning-700" : "text-danger-700"}>{r.problem}</span>}</TableCell>
+                    <TableCell>{r.status === "OK" ? <Badge variant="success">Ready</Badge> : <span className={r.status === "DUPLICATE" ? "text-warning-fg" : "text-danger-fg"}>{r.problem}</span>}</TableCell>
                   </TableRow>
                 ))}
               </tbody>

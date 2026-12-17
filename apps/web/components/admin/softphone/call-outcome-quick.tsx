@@ -63,7 +63,7 @@ export function CallOutcomeQuick({
   if (!perms.manage || answeredElsewhere) return null;
   if (saved) {
     return (
-      <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-success-700" role="status">
+      <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-success-fg" role="status">
         <Check size={15} aria-hidden="true" /> {saved}
       </p>
     );

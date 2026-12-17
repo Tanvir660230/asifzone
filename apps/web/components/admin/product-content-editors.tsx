@@ -41,7 +41,7 @@ export function FaqEditor({ value, onChange }: { value: FaqRow[]; onChange: (row
               <Input value={row.question} onChange={(e) => update(i, { question: e.target.value })} placeholder="Question" maxLength={200} aria-label={`Question ${i + 1}`} />
               <Textarea value={row.answer} onChange={(e) => update(i, { answer: e.target.value })} placeholder="Answer" rows={2} maxLength={2000} aria-label={`Answer ${i + 1}`} />
             </div>
-            <button type="button" onClick={() => onChange(value.filter((_, ri) => ri !== i))} className="p-1 text-fg-subtle hover:text-danger-600" aria-label={`Delete question ${i + 1}`}>
+            <button type="button" onClick={() => onChange(value.filter((_, ri) => ri !== i))} className="p-1 text-fg-subtle hover:text-danger-fg" aria-label={`Delete question ${i + 1}`}>
               <Trash2 size={16} />
             </button>
           </div>

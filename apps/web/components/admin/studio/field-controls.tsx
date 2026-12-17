@@ -84,7 +84,7 @@ function FieldControl({
       const hint = (
         <span className="flex justify-between gap-3">
           <span>{field.hint}</span>
-          {near && <span className={cn("shrink-0 tabular-nums", text.length > field.max && "text-danger-600")}>{text.length}/{field.max}</span>}
+          {near && <span className={cn("shrink-0 tabular-nums", text.length > field.max && "text-danger-fg")}>{text.length}/{field.max}</span>}
         </span>
       );
       return (
@@ -376,7 +376,7 @@ function ImageField({
           spec ? (
             field.hint
           ) : size ? (
-            <span className={cn(lowRes && "text-warning-700")}>
+            <span className={cn(lowRes && "text-warning-fg")}>
               {size.w}×{size.h}px{lowRes ? " — small for a large screen; it may look soft. Use 1600px or wider." : ""}
             </span>
           ) : (

@@ -70,7 +70,7 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
           ]}
         />
         {places.isLoading && <p className="text-sm text-fg-muted">Loading {NAMES[courier]}&rsquo;s areas…</p>}
-        {places.isError && <p className="text-sm text-danger-700">{errorText(places.error, `Couldn't load ${NAMES[courier]}'s areas`)}</p>}
+        {places.isError && <p className="text-sm text-danger-fg">{errorText(places.error, `Couldn't load ${NAMES[courier]}'s areas`)}</p>}
         {data && !data.configured && (
           <p className="text-sm text-ink-600">
             {NAMES[courier]} isn&apos;t connected yet —{" "}

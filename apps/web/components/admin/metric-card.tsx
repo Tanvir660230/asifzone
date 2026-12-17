@@ -44,7 +44,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
       )}
     >
       <div className="flex items-center gap-1.5">
-        {tone === "attention" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />}
+        {tone === "attention" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
         <p className="truncate text-sm font-medium text-fg-muted">{label}</p>
         {interactive && <ChevronRight size={14} className="ml-auto shrink-0 text-ink-300 transition-colors group-hover:text-fg-muted" aria-hidden />}
       </div>
@@ -55,7 +55,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
       {(hasTrend || detail) && (
         <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           {hasTrend && (
-            <span className={cn("inline-flex items-center gap-0.5 font-semibold", up ? "text-success-700" : "text-danger-600")}>
+            <span className={cn("inline-flex items-center gap-0.5 font-semibold", up ? "text-success-fg" : "text-danger-fg")}>
               {up ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
               {Math.abs(trendPct!).toFixed(0)}%
               <span className="sr-only">{up ? "up" : "down"}</span>

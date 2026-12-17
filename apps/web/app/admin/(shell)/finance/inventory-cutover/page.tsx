@@ -200,7 +200,7 @@ export default function InventoryCutoverPage() {
                       <TableRow key={l.id} data-testid="cutover-line">
                         <TableCell className="whitespace-nowrap font-mono text-xs">{l.sku}</TableCell>
                         <TableCell className="min-w-48 text-sm">{l.name}</TableCell>
-                        <TableCell align="right" className={qty < 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{qty}</TableCell>
+                        <TableCell align="right" className={qty < 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{qty}</TableCell>
                         <TableCell align="right" className="tabular-nums">{l.unitCost === null ? "—" : formatPrice(l.unitCost)}</TableCell>
                         <TableCell align="right" className="tabular-nums">{value === null ? "unvalued" : formatPrice(value)}</TableCell>
                         <TableCell>
@@ -241,7 +241,7 @@ function Figure({ label, value, hint, strong, testId }: { label: string; value: 
 function Prerequisite({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2">
-      {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-label="done" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-label="to do" />}
+      {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" aria-label="done" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-label="to do" />}
       <span className={ok ? "text-ink-700" : "text-fg"}>{children}</span>
     </li>
   );

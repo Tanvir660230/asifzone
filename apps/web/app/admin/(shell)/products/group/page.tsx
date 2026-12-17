@@ -201,7 +201,7 @@ function GroupProducts() {
             {plan.isLoading || (plan.isFetching && !current) ? (
               <Skeleton className="h-40" />
             ) : plan.error ? (
-              <p className="text-sm text-danger-700">{plan.error instanceof ApiError ? plan.error.message : "Couldn't check the grouping."}</p>
+              <p className="text-sm text-danger-fg">{plan.error instanceof ApiError ? plan.error.message : "Couldn't check the grouping."}</p>
             ) : current ? (
               <PlanView plan={current} />
             ) : null}
@@ -209,7 +209,7 @@ function GroupProducts() {
               <Button onClick={() => void run()} disabled={!canGroup} loading={commit.isPending} data-testid="group-commit">
                 Group {sources.length} product{sources.length === 1 ? "" : "s"}
               </Button>
-              {current && current.blockers.length > 0 && <span className="text-sm text-danger-700">Fix the problems above first.</span>}
+              {current && current.blockers.length > 0 && <span className="text-sm text-danger-fg">Fix the problems above first.</span>}
             </div>
           </Step>
         )}
@@ -289,7 +289,7 @@ function PlanView({ plan }: { plan: GroupingPlan }) {
   return (
     <div className="space-y-4">
       {plan.blockers.length > 0 && (
-        <ul className="space-y-1.5 rounded-xl bg-danger-50 p-4 text-sm text-danger-700" role="alert">
+        <ul className="space-y-1.5 rounded-xl bg-danger-soft p-4 text-sm text-danger-fg" role="alert">
           {plan.blockers.map((b) => (
             <li key={b} className="flex gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {b}

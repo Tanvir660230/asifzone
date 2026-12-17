@@ -18,8 +18,8 @@ export interface QueueItemData {
 export const QUEUE_SEVERITY_ORDER: Record<QueueSeverity, number> = { critical: 0, warning: 1, info: 2 };
 
 const SEVERITY_STYLE: Record<QueueSeverity, { chip: string; count: string }> = {
-  critical: { chip: "bg-danger-50 text-danger-600", count: "bg-danger-600 text-white" },
-  warning: { chip: "bg-warning-50 text-warning-600", count: "bg-warning-100 text-warning-700" },
+  critical: { chip: "bg-danger-soft text-danger-fg", count: "bg-danger-600 text-white" },
+  warning: { chip: "bg-warning-soft text-warning-fg", count: "bg-warning-100 text-warning-fg" },
   info: { chip: "bg-surface-hover text-ink-700", count: "bg-surface-hover text-ink-700" },
 };
 

@@ -161,7 +161,7 @@ function Totals({ items }: { items: Array<{ label: string; value: number; hint?:
 
 function Check({ ok, okText, badText }: { ok: boolean; okText: string; badText: string }) {
   return (
-    <p className={ok ? "flex items-center gap-2 text-sm text-success-700" : "flex items-center gap-2 text-sm text-danger-700"} data-testid="statement-check">
+    <p className={ok ? "flex items-center gap-2 text-sm text-success-fg" : "flex items-center gap-2 text-sm text-danger-fg"} data-testid="statement-check">
       {ok ? <CheckCircle2 aria-hidden className="h-4 w-4" /> : <CircleAlert aria-hidden className="h-4 w-4" />}{ok ? okText : badText}
     </p>
   );

@@ -60,10 +60,10 @@ export function StaffLineForm({
       <Field htmlFor="sip-password" label="Extension password" hint={hasPassword ? "Saved. Type a new one only to change it." : undefined}>
         <PasswordInput id="sip-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
-      {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {extension && (
-          <Button type="button" variant="ghost" className="mr-auto text-danger-700" disabled={saving} onClick={() => void save({ extension: null, password: null })}>
+          <Button type="button" variant="ghost" className="mr-auto text-danger-fg" disabled={saving} onClick={() => void save({ extension: null, password: null })}>
             Remove own line
           </Button>
         )}

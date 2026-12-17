@@ -157,7 +157,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
           data-active={index === activeIndex || undefined}
           aria-selected={selectable ? isSelected : undefined}
           onClick={onRowOpen ? () => onRowOpen(row) : undefined}
-          className={cn(density === "dense" ? "h-row-dense" : "h-row", index === activeIndex && "bg-surface-muted outline outline-1 -outline-offset-1 outline-ink-300", isSelected && "bg-info-50/60")}
+          className={cn(density === "dense" ? "h-row-dense" : "h-row", index === activeIndex && "bg-surface-muted outline outline-1 -outline-offset-1 outline-ink-300", isSelected && "bg-info-soft/60")}
         >
           {selectable && (
             <TableCell className="w-10 py-0" onClick={(e) => e.stopPropagation()}>

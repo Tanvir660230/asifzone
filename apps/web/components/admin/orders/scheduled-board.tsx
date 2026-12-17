@@ -57,7 +57,7 @@ export function ScheduledBoard({ canManage }: { canManage: boolean }) {
       {groups.map(({ bucket, orders }) => (
         <section key={bucket} aria-labelledby={`sched-${bucket}`}>
           <header className="mb-2.5 flex items-baseline gap-2">
-            <h2 id={`sched-${bucket}`} className={cn("text-base font-semibold tracking-tight", bucket === "overdue" ? "text-danger-600" : bucket === "today" ? "text-warning-700" : "text-fg")}>
+            <h2 id={`sched-${bucket}`} className={cn("text-base font-semibold tracking-tight", bucket === "overdue" ? "text-danger-fg" : bucket === "today" ? "text-warning-fg" : "text-fg")}>
               {SCHEDULE_BUCKET_LABELS[bucket]}
             </h2>
             <span className="text-sm tabular-nums text-fg-muted">{orders.length}</span>
@@ -89,14 +89,14 @@ function ScheduledCard({ order: o, today, canManage }: { order: ScheduledOrder; 
   const reason = o.reason ? ORDER_HOLD_REASON_LABELS[o.reason] : null;
 
   return (
-    <li className={cn("overflow-hidden rounded-2xl border bg-surface", urgent ? "border-warning-200" : "border-line-subtle")}>
+    <li className={cn("overflow-hidden rounded-2xl border bg-surface", urgent ? "border-warning-line" : "border-line-subtle")}>
       <Link href={`/admin/orders/${o.id}`} className="block px-4 pb-3 pt-3.5 transition-colors hover:bg-accent/[0.02]">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-semibold leading-tight text-fg">{o.customerName}</p>
             <p className="mt-0.5 flex min-w-0 gap-1 text-xs text-fg-muted">
               <span className="truncate">{o.orderNumber}</span>
-              <span className={cn("shrink-0", o.status === "CONFIRMED" ? "text-success-700" : "text-fg-muted")}>· {o.status === "CONFIRMED" ? "Confirmed" : "Not confirmed"}</span>
+              <span className={cn("shrink-0", o.status === "CONFIRMED" ? "text-success-fg" : "text-fg-muted")}>· {o.status === "CONFIRMED" ? "Confirmed" : "Not confirmed"}</span>
             </p>
           </div>
           <span className="shrink-0 text-base font-semibold tabular-nums text-fg">{formatPriceWhole(o.total)}</span>
@@ -109,11 +109,11 @@ function ScheduledCard({ order: o, today, canManage }: { order: ScheduledOrder; 
             <dt className="text-xs text-fg-muted">Arrives</dt>
             <dd className="text-sm font-semibold text-fg">{o.deliverOn ? dayWords(o.deliverOn) : "—"}</dd>
           </div>
-          <div className={cn("rounded-xl px-3 py-2", urgent ? "bg-warning-50" : "bg-accent/[0.035]")}>
-            <dt className={cn("flex items-center gap-1 text-xs", urgent ? "text-warning-700" : "text-fg-muted")}>
+          <div className={cn("rounded-xl px-3 py-2", urgent ? "bg-warning-soft" : "bg-accent/[0.035]")}>
+            <dt className={cn("flex items-center gap-1 text-xs", urgent ? "text-warning-fg" : "text-fg-muted")}>
               <Truck size={12} aria-hidden="true" /> Send
             </dt>
-            <dd className={cn("text-sm font-semibold", urgent ? "text-warning-700" : "text-fg")}>
+            <dd className={cn("text-sm font-semibold", urgent ? "text-warning-fg" : "text-fg")}>
               {o.sendDay === today ? "Today" : o.bucket === "overdue" ? `${dayWords(o.sendDay)} — late` : dayWords(o.sendDay)}
             </dd>
           </div>
@@ -124,8 +124,8 @@ function ScheduledCard({ order: o, today, canManage }: { order: ScheduledOrder; 
             <MapPin size={12} aria-hidden="true" /> {o.area}, {o.district}
           </span>
           {reason && <span>{reason}</span>}
-          {o.holdCount > 1 && <span className="text-warning-700">Moved {o.holdCount - 1}×</span>}
-          {o.stockReleased && <span className="text-warning-700">Stock back on sale</span>}
+          {o.holdCount > 1 && <span className="text-warning-fg">Moved {o.holdCount - 1}×</span>}
+          {o.stockReleased && <span className="text-warning-fg">Stock back on sale</span>}
         </p>
         {o.note && <p className="mt-1.5 line-clamp-2 text-xs italic text-fg-muted">“{o.note}”</p>}
       </Link>

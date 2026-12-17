@@ -238,7 +238,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
               <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg">
                 {lead.name || "No name given"}
                 {nextUp && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-fg">Next up</span>}
-                {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Gave address</span>}
+                {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-fg">Gave address</span>}
               </p>
               <p className="mt-0.5 text-sm tabular-nums text-fg-muted">
                 {lead.phone} · left {timeAgo(lead.lastActivityAt)}
@@ -259,7 +259,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
           <div className="shrink-0 text-right">
             <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(lead.value)}</p>
             {lead.status === "OPEN" ? (
-              <p className={cn("text-xs", due ? "font-medium text-warning-700" : "text-fg-muted")}>
+              <p className={cn("text-xs", due ? "font-medium text-warning-fg" : "text-fg-muted")}>
                 {due ? "Call now" : `Call from ${formatStoreDateTime(lead.nextCallAt)}`}
                 {lead.attempts > 0 && ` · ${lead.attempts} unanswered`}
               </p>
@@ -283,7 +283,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
                 <span className="text-fg-muted">
                   {[item.size, item.color].filter(Boolean).length ? ` · ${[item.size, item.color].filter(Boolean).join(" / ")}` : ""} × {item.quantity}
                 </span>
-                {!item.available && <span className="ml-1 text-xs text-danger-600">sold out</span>}
+                {!item.available && <span className="ml-1 text-xs text-danger-fg">sold out</span>}
               </span>
             </li>
           ))}

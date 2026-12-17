@@ -133,7 +133,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
                 ))}
                 <td className="text-center">
                   {fit.bands.length > 1 && (
-                    <button type="button" aria-label={`Remove band ${i + 1}`} className="p-1 text-fg-subtle hover:text-danger-600" onClick={() => set({ bands: fit.bands.filter((_, j) => j !== i) })}>
+                    <button type="button" aria-label={`Remove band ${i + 1}`} className="p-1 text-fg-subtle hover:text-danger-fg" onClick={() => set({ bands: fit.bands.filter((_, j) => j !== i) })}>
                       <Trash2 size={14} />
                     </button>
                   )}
@@ -203,7 +203,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
                 <option value="looser">Looser: next size too</option>
                 <option value="snug">Snug: smaller fits too</option>
               </select>
-              <button type="button" aria-label="Remove" className="p-1 text-fg-subtle hover:text-danger-600" onClick={() => set({ hints: fit.hints.filter((_, j) => j !== i) })}>
+              <button type="button" aria-label="Remove" className="p-1 text-fg-subtle hover:text-danger-fg" onClick={() => set({ hints: fit.hints.filter((_, j) => j !== i) })}>
                 <Trash2 size={14} />
               </button>
             </div>
@@ -232,7 +232,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
         </div>
       </div>
 
-      {problem && <p className="text-sm text-danger-600">{problem}</p>}
+      {problem && <p className="text-sm text-danger-fg">{problem}</p>}
     </div>
   );
 }

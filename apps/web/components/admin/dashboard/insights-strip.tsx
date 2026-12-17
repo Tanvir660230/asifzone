@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 const SEVERITY_RANK: Record<AutomatedInsight["severity"], number> = { critical: 0, warning: 1, info: 2 };
 
 const SEVERITY_STYLE: Record<AutomatedInsight["severity"], { icon: typeof Info; tone: string }> = {
-  critical: { icon: OctagonAlert, tone: "bg-danger-50 text-danger-600" },
-  warning: { icon: AlertTriangle, tone: "bg-warning-50 text-warning-600" },
-  info: { icon: Info, tone: "bg-info-50 text-info-600" },
+  critical: { icon: OctagonAlert, tone: "bg-danger-soft text-danger-fg" },
+  warning: { icon: AlertTriangle, tone: "bg-warning-soft text-warning-fg" },
+  info: { icon: Info, tone: "bg-info-soft text-info-fg" },
 };
 
 const SHOWN = 3;

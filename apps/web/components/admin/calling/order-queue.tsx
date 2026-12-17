@@ -176,7 +176,7 @@ function OrderCallCard({
                   <OrderSourceLine source={order.source} />
                 </div>
               )}
-              {order.notes && <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800">“{order.notes}”</p>}
+              {order.notes && <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">“{order.notes}”</p>}
             </div>
           </section>
 
@@ -197,7 +197,7 @@ function OrderCallCard({
             {stillPending ? (
               <AutoDialCountdown enabled={autoDial} dialKey={order.id} phone={order.customerPhone} name={order.customerName} orderId={order.id} />
             ) : recordedHere ? null : (
-              <p role="status" className="rounded-xl bg-info-50 px-3.5 py-2.5 text-sm text-info-800">
+              <p role="status" className="rounded-xl bg-info-soft px-3.5 py-2.5 text-sm text-info-fg">
                 Someone already handled this order — it&apos;s {order.status.toLowerCase()} now.
               </p>
             )}

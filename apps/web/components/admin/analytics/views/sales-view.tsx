@@ -153,7 +153,7 @@ export default function SalesIntelligencePage() {
           </CardHeader>
           <CardContent>
             <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-warning-50 text-warning-600">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-warning-soft text-warning-fg">
                 <Truck size={18} />
               </div>
               <div>
@@ -172,9 +172,9 @@ export default function SalesIntelligencePage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           <ShoppingBag size={14} className="mr-1 inline" />
           Order fulfillment speed (placed → shipped → delivered) lives under Operational Analytics, alongside admin activity — it&apos;s a
           process metric, not a sales one.

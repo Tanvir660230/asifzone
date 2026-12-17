@@ -322,7 +322,7 @@ export default function CustomersPage() {
             <button
               hidden={!smsAvailable}
               onClick={() => setDrawer({ id: customer.id, focusSms: true })}
-              className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-info-600")}
+              className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-info-fg")}
               aria-label="Send SMS"
               title="Send SMS"
             >
@@ -332,7 +332,7 @@ export default function CustomersPage() {
               href={waLink(customer.phone)}
               target="_blank"
               rel="noreferrer"
-              className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-success-600")}
+              className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-success-fg")}
               aria-label="WhatsApp"
               title="WhatsApp"
             >
@@ -606,7 +606,7 @@ export default function CustomersPage() {
                         description="Try adjusting or clearing your search and filters."
                         testId="customers-empty-filtered"
                         action={
-                          <button onClick={clearAllFilters} className="text-sm text-info-600 hover:underline">
+                          <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
                             Clear all filters
                           </button>
                         }
@@ -639,7 +639,7 @@ export default function CustomersPage() {
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-ink-700">
                           {initials(customer.name)}
                         </span>
-                        <span className="max-w-[180px] truncate whitespace-nowrap font-medium text-fg hover:text-info-600 hover:underline" title={customer.name}>{customer.name}</span>
+                        <span className="max-w-[180px] truncate whitespace-nowrap font-medium text-fg hover:text-info-fg hover:underline" title={customer.name}>{customer.name}</span>
                       </button>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">{customer.phone ?? "—"}</td>
@@ -677,7 +677,7 @@ export default function CustomersPage() {
               description="Try adjusting or clearing your search and filters."
               testId="customers-empty-filtered"
               action={
-                <button onClick={clearAllFilters} className="text-sm text-info-600 hover:underline">
+                <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
                   Clear all filters
                 </button>
               }

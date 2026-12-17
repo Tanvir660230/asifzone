@@ -237,7 +237,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         {grip}
         <button type="button" onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-1 pl-1 text-left" aria-label={`Open the call with ${title}`}>
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-            <span className="absolute inset-0 rounded-full bg-success-500 motion-safe:animate-ping opacity-60" />
+            <span className="absolute inset-0 rounded-full bg-success-solid motion-safe:animate-ping opacity-60" />
             <span className="relative h-2.5 w-2.5 rounded-full bg-success-600" />
           </span>
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</span>
@@ -304,7 +304,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           <span
             className={cn(
               "absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-surface",
-              failed ? "bg-danger-600 text-white" : unreached || call.phase === "late" ? "bg-warning-500 text-white" : live ? "bg-success-600 text-white" : "bg-ink-400 text-white",
+              failed ? "bg-danger-600 text-white" : unreached || call.phase === "late" ? "bg-warning-solid text-white" : live ? "bg-success-600 text-white" : "bg-ink-400 text-white",
             )}
           >
             {call.phase === "late" ? <Moon size={11} /> : call.phase === "incoming" ? <PhoneIncoming size={11} /> : failed || (!live && unreached) ? <PhoneOff size={11} /> : <Phone size={11} />}
@@ -312,7 +312,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-semibold leading-tight text-fg">{title}</p>
-          <p aria-live="polite" className={cn("mt-0.5 truncate text-xs tabular-nums", failed ? "text-danger-600" : unreached ? "text-warning-700" : "text-fg-muted")}>
+          <p aria-live="polite" className={cn("mt-0.5 truncate text-xs tabular-nums", failed ? "text-danger-fg" : unreached ? "text-warning-fg" : "text-fg-muted")}>
             {call.name && call.phase !== "active" ? `${call.number} · ` : ""}
             {call.phase === "active" ? (call.name ? call.number : "On call") : statusText(call, call.phase === "ended" ? frozen : elapsed)}
           </p>
@@ -352,7 +352,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
       )}
 
       {call.phase === "active" && (call.quality?.weakNetwork || call.quality?.micSilent) && (
-        <ul className="mt-3 space-y-1 text-xs text-warning-700" role="status">
+        <ul className="mt-3 space-y-1 text-xs text-warning-fg" role="status">
           {call.quality.weakNetwork && (
             <li className="flex items-center gap-1.5">
               <WifiOff size={13} aria-hidden="true" /> Weak internet — the customer may not hear you clearly.

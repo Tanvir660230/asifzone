@@ -153,7 +153,7 @@ export default function SocialLinksPage() {
                     />
                     <span className="max-sm:sr-only">Active</span>
                   </label>
-                  <button onClick={() => handleDelete(link)} className="shrink-0 text-fg-subtle hover:text-danger-600" aria-label="Delete">
+                  <button onClick={() => handleDelete(link)} className="shrink-0 text-fg-subtle hover:text-danger-fg" aria-label="Delete">
                     <Trash2 size={14} />
                   </button>
                 </li>
@@ -164,7 +164,7 @@ export default function SocialLinksPage() {
       </div>
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Add social link">
-        {formError && <p className="mb-3 text-sm text-danger-600">{formError}</p>}
+        {formError && <p className="mb-3 text-sm text-danger-fg">{formError}</p>}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <Label htmlFor="platform">Platform</Label>

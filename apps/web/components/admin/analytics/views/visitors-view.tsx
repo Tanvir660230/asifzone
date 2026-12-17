@@ -354,9 +354,9 @@ export default function VisitorAnalyticsPage() {
         )}
       </Card>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Network/ISP isn&apos;t shown — the offline geo-IP lookup this store uses doesn&apos;t carry that data. A dedicated per-visitor
           drill-down (searching a single visitor&apos;s full history) isn&apos;t built yet either; the Recent Sessions table above covers
           the most recent activity in the meantime.

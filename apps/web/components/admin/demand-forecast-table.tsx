@@ -28,7 +28,7 @@ export function DemandForecastTable({ variants }: { variants: DemandForecastVari
               <td className="py-2 pr-3 text-right text-ink-600">{v.stock}</td>
               <td className="py-2 pr-3 text-right text-fg-muted">{v.dailyVelocity.toFixed(1)}/day</td>
               <td className="py-2 text-right">
-                <span className={`inline-flex items-center gap-1 ${v.daysUntilStockout <= 7 ? "text-danger-600" : "text-warning-600"}`}>
+                <span className={`inline-flex items-center gap-1 ${v.daysUntilStockout <= 7 ? "text-danger-fg" : "text-warning-fg"}`}>
                   {v.daysUntilStockout <= 7 && <AlertTriangle size={12} />}
                   {Math.round(v.daysUntilStockout)}d
                 </span>

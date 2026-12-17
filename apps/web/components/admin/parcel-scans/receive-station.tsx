@@ -377,10 +377,10 @@ export function ReceiveStation() {
           className={cn(
             "mt-3 flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium",
             !feedback && "bg-surface-muted text-fg-muted",
-            feedback?.tone === "ok" && "bg-success-50 text-success-800",
-            feedback?.tone === "warn" && "bg-warning-50 text-warning-800",
-            feedback?.tone === "error" && "bg-danger-50 text-danger-700",
-            feedback?.tone === "busy" && "bg-info-50 text-info-800",
+            feedback?.tone === "ok" && "bg-success-soft text-success-fg",
+            feedback?.tone === "warn" && "bg-warning-soft text-warning-fg",
+            feedback?.tone === "error" && "bg-danger-soft text-danger-fg",
+            feedback?.tone === "busy" && "bg-info-soft text-info-fg",
           )}
         >
           {feedback?.tone === "ok" && <CheckCircle2 size={16} aria-hidden="true" />}
@@ -389,12 +389,12 @@ export function ReceiveStation() {
           <span>{feedback?.text ?? "Scan any code on the returned parcel. Nothing changes until you confirm what came back."}</span>
         </div>
         {!online && (
-          <p className="mt-2 flex items-center gap-2 text-xs text-info-800">
+          <p className="mt-2 flex items-center gap-2 text-xs text-info-fg">
             <CloudOff size={13} aria-hidden="true" /> Offline — a receipt is saved only when the server confirms it.
           </p>
         )}
         {held && parcel && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2.5 text-sm text-warning-800" data-testid="held-scan">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-warning-line bg-warning-soft px-3.5 py-2.5 text-sm text-warning-fg" data-testid="held-scan">
             <span className="min-w-0 flex-1">
               You scanned <span className="font-mono">{held}</span> while {parcel.orderNumber} has unsaved entries.
             </span>
@@ -412,7 +412,7 @@ export function ReceiveStation() {
         <section className="rounded-2xl border border-line-subtle bg-surface px-3.5 py-2.5" aria-label="Received in this session" data-testid="session-receipts">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-medium text-fg">
-              <History size={14} className="text-success-600" aria-hidden="true" />
+              <History size={14} className="text-success-fg" aria-hidden="true" />
               This session: {formatCount(sessionReceipts.length)} parcel{sessionReceipts.length === 1 ? "" : "s"} received
             </span>
             <button
@@ -513,8 +513,8 @@ export function ReceiveStation() {
               parcel.receive.mode === "NOTHING"
                 ? "bg-surface-muted text-fg-muted"
                 : parcel.receive.mode === "INSPECT"
-                  ? "bg-info-50 text-info-800"
-                  : "bg-warning-50 text-warning-800",
+                  ? "bg-info-soft text-info-fg"
+                  : "bg-warning-soft text-warning-fg",
             )}
             data-testid="receive-mode"
             data-mode={parcel.receive.mode}
@@ -599,7 +599,7 @@ export function ReceiveStation() {
                         </p>
                       </div>
                       {parcel.receive.mode !== "NOTHING" && (
-                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-700" : used === cap && cap > 0 ? "bg-success-100 text-success-800" : "bg-surface-hover text-ink-700")} data-testid="line-accounted">
+                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-fg" : used === cap && cap > 0 ? "bg-success-100 text-success-fg" : "bg-surface-hover text-ink-700")} data-testid="line-accounted">
                           {used} / {cap}
                         </span>
                       )}
@@ -639,7 +639,7 @@ export function ReceiveStation() {
                               aria-label={`Note for ${l.name}`}
                             />
                           )}
-                          {over && <p className="mt-1 text-xs text-danger-700">Only {cap} can come back — you entered {used}.</p>}
+                          {over && <p className="mt-1 text-xs text-danger-fg">Only {cap} can come back — you entered {used}.</p>}
                         </>
                       );
                     })()}
@@ -654,7 +654,7 @@ export function ReceiveStation() {
           {parcel.receive.mode !== "NOTHING" && (
             <>
               <Textarea placeholder="Note for the timeline (optional)" value={form.note} maxLength={500} rows={2} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} aria-label="Receipt note" />
-              {plan.problem && <p className="text-sm text-warning-800" data-testid="receive-problem">{plan.problem}</p>}
+              {plan.problem && <p className="text-sm text-warning-fg" data-testid="receive-problem">{plan.problem}</p>}
               <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-line bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-wrap sm:border-0 sm:bg-transparent sm:p-0">
                 <Button className="min-h-[48px] flex-1 gap-1.5 sm:hidden" disabled={!plan.ok || saving || !online} loading={saving} onClick={() => void confirm({ scanNext: true })} data-testid="confirm-and-scan-next">
                   <Camera size={16} aria-hidden="true" />

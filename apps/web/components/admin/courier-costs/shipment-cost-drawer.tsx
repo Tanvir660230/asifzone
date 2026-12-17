@@ -431,7 +431,7 @@ export function ShipmentCostDrawer({
                 Customer paid the rider
               </SectionTitle>
               {shipment.courierCollected !== null && shipment.courierCollected > 0 && canVerify && f.contributionStatus !== "VERIFIED" && (
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info-50 px-3 py-2 text-xs text-info-800">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info-soft px-3 py-2 text-xs text-info-fg">
                   <span>Steadfast&apos;s payout {shipment.courierPayoutRef} shows {formatPrice(shipment.courierCollected)} collected on this parcel.</span>
                   <Button
                     type="button"
@@ -520,7 +520,7 @@ export function ShipmentCostDrawer({
             <p className="flex items-start gap-1.5 text-xs text-fg-muted"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />{preview.blocker}</p>
           )}
           {shipment.reconciledAt && (
-            <p className="flex items-center gap-1.5 text-xs text-success-700"><CheckCircle2 size={13} aria-hidden="true" />Reconciled{shipment.reconciledBy ? ` by ${shipment.reconciledBy.name}` : ""}, {formatStoreDateTime(shipment.reconciledAt)}</p>
+            <p className="flex items-center gap-1.5 text-xs text-success-fg"><CheckCircle2 size={13} aria-hidden="true" />Reconciled{shipment.reconciledBy ? ` by ${shipment.reconciledBy.name}` : ""}, {formatStoreDateTime(shipment.reconciledAt)}</p>
           )}
           <div className={cn("flex flex-wrap items-center gap-2", "justify-end")}>
             {canVerify && shipment.reconciledAt && !dirty && reopenReason === null && (

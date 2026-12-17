@@ -299,7 +299,7 @@ export function VariantEditor({
       )}
 
       {duplicateSkuRows.size > 0 && (
-        <p className="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-xs text-danger-700" role="alert" data-testid="duplicate-sku-warning">
+        <p className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-xs text-danger-fg" role="alert" data-testid="duplicate-sku-warning">
           {duplicateSkuRows.size} variants share a SKU — each variant needs its own before this can be saved.
         </p>
       )}
@@ -633,7 +633,7 @@ function SortableVariantRow({ id, hasError, children }: SortableVariantRowProps)
       style={style}
       className={cn(
         "relative rounded-xl border bg-surface p-4 pl-10 transition-shadow duration-base ease-smooth",
-        hasError ? "border-danger-200 ring-1 ring-danger-100" : "border-line-subtle",
+        hasError ? "border-danger-line ring-1 ring-danger-100" : "border-line-subtle",
         isDragging && "z-10 shadow-floatLg ring-2 ring-accent/15",
       )}
     >

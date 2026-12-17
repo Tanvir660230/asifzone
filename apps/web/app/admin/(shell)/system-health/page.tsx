@@ -45,15 +45,15 @@ function CheckRow({ check }: { check: Check }) {
   const head = (
     <div className="flex items-start gap-3 px-5 py-4">
       {ok ? (
-        <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-success-600" aria-hidden="true" />
+        <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-success-fg" aria-hidden="true" />
       ) : (
-        <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning-600" aria-hidden="true" />
+        <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden="true" />
       )}
       <div className="min-w-0 flex-1">
         <p className="text-base font-medium text-fg">{check.title}</p>
         <p className="mt-0.5 text-sm text-fg-muted">{ok ? check.what : (check.summary ?? check.what)}</p>
       </div>
-      <span className={cn("shrink-0 text-sm tabular-nums", ok ? "text-fg-subtle" : "font-semibold text-warning-700")}>{ok ? "OK" : formatCount(check.count)}</span>
+      <span className={cn("shrink-0 text-sm tabular-nums", ok ? "text-fg-subtle" : "font-semibold text-warning-fg")}>{ok ? "OK" : formatCount(check.count)}</span>
       {!ok && <ChevronRight size={16} className="mt-0.5 shrink-0 text-fg-subtle transition-transform duration-fast group-open:rotate-90" aria-hidden="true" />}
     </div>
   );
@@ -148,7 +148,7 @@ export default function SystemHealthPage() {
           <ItemTable
             head={["Result", "Check (last 48 h)"]}
             rows={ch.webhook.last48h.checks.map((c) => [
-              <span key="c" className={cn(c.ok ? "text-fg" : "font-medium text-warning-700")}>{c.ok ? "OK" : "Not yet"}</span>,
+              <span key="c" className={cn(c.ok ? "text-fg" : "font-medium text-warning-fg")}>{c.ok ? "OK" : "Not yet"}</span>,
               <span key="d" className="text-fg-muted">{c.detail}</span>,
             ])}
           />
@@ -333,8 +333,8 @@ export default function SystemHealthPage() {
       {isLoading && !data && <div className="h-96 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
       {data && (
         <div className="space-y-4">
-          <div className={cn("flex items-center gap-3 rounded-2xl px-5 py-4", attention ? "bg-warning-50" : "bg-success-50")}>
-            {attention ? <AlertTriangle size={22} className="text-warning-600" aria-hidden="true" /> : <CheckCircle2 size={22} className="text-success-600" aria-hidden="true" />}
+          <div className={cn("flex items-center gap-3 rounded-2xl px-5 py-4", attention ? "bg-warning-soft" : "bg-success-soft")}>
+            {attention ? <AlertTriangle size={22} className="text-warning-fg" aria-hidden="true" /> : <CheckCircle2 size={22} className="text-success-fg" aria-hidden="true" />}
             <div>
               <p className="text-base font-semibold text-fg">{attention ? `${attention} check${attention === 1 ? "" : "s"} need${attention === 1 ? "s" : ""} a look` : "Everything is running normally"}</p>
               <p className="text-sm text-fg-muted">Checked {timeAgo(data.generatedAt)}</p>

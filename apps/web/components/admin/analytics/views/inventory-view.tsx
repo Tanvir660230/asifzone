@@ -99,7 +99,7 @@ export default function InventoryIntelligencePage() {
                       <td className="py-2 pr-4 text-ink-600">
                         {formatVariantLabel(v.size, v.color)}
                       </td>
-                      <td className={cn("py-2 font-medium", v.stock === 0 ? "text-danger-600" : "text-warning-600")}>{v.stock}</td>
+                      <td className={cn("py-2 font-medium", v.stock === 0 ? "text-danger-fg" : "text-warning-fg")}>{v.stock}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -188,7 +188,7 @@ export default function InventoryIntelligencePage() {
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{d.sku}</td>
                       <td className="py-2 pr-4 text-ink-800">{d.productName}</td>
                       <td className="py-2 pr-4 text-ink-600">{d.currentStock}</td>
-                      <td className="py-2 font-medium text-warning-600">{d.ledgerSum}</td>
+                      <td className="py-2 font-medium text-warning-fg">{d.ledgerSum}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -225,9 +225,9 @@ export default function InventoryIntelligencePage() {
         </CardContent>
       </Card>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Reorder points and supplier tracking aren&apos;t shown — there&apos;s no supplier model and no per-variant reorder threshold in
           the schema today (only a per-product low-stock threshold, already used for the Low Stock list above).
         </p>

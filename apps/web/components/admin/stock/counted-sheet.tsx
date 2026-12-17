@@ -107,15 +107,15 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
     return (
       <Modal open onClose={onClose} title="Count" description={`Recorded for ${formatBookDate(result.date)}.`} widthClassName="max-w-2xl" footer={<Button onClick={onClose} data-testid="counted-close">Done</Button>}>
         <div className="space-y-3" data-testid="counted-result">
-          <p className="flex items-center gap-2 text-base text-fg"><CheckCircle2 className="h-5 w-5 text-success-600" aria-hidden="true" /> {num(result.lines.length)} counted, {num(result.lines.filter((l) => l.difference && !l.pendingApprovalId).length)} booked as a difference</p>
-          {result.lines.some((l) => l.pendingApprovalId) && <p className="text-sm text-warning-700" data-testid="counted-waiting">Losses over the limit wait for the owner&apos;s approval. The stock changes once approved.</p>}
+          <p className="flex items-center gap-2 text-base text-fg"><CheckCircle2 className="h-5 w-5 text-success-fg" aria-hidden="true" /> {num(result.lines.length)} counted, {num(result.lines.filter((l) => l.difference && !l.pendingApprovalId).length)} booked as a difference</p>
+          {result.lines.some((l) => l.pendingApprovalId) && <p className="text-sm text-warning-fg" data-testid="counted-waiting">Losses over the limit wait for the owner&apos;s approval. The stock changes once approved.</p>}
           <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
             {result.lines.map((l) => {
               const i = byId.get(l.variantId);
               return (
                 <li key={l.variantId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-3 py-2.5" data-testid="counted-result-line">
                   <span className="min-w-0 text-fg">{i ? i.productName : "Item"}<span className="block text-xs text-fg-muted">{i && variantWords(i) !== i.sku ? `${spacedUnit(variantWords(i))} · ` : ""}expected {num(l.expected)}, counted {num(l.counted)}</span></span>
-                  <span className={cn("self-center text-right tabular-nums", l.difference < 0 ? "text-danger-700" : l.difference > 0 ? "text-success-700" : "text-fg-muted")}>
+                  <span className={cn("self-center text-right tabular-nums", l.difference < 0 ? "text-danger-fg" : l.difference > 0 ? "text-success-fg" : "text-fg-muted")}>
                     {l.difference === 0 ? "Matches" : `${l.difference > 0 ? "+" : "−"}${num(Math.abs(l.difference))} ${l.pendingApprovalId ? "waits for approval" : "booked"}`}
                   </span>
                 </li>
@@ -138,7 +138,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
         <>
           <p className="mr-auto self-center text-sm text-fg-muted max-sm:order-last" aria-live="polite">
             {num(entered.length)} counted{differ ? ` · ${num(differ)} differ` : ""}
-            {tried && problems.length > 0 && <span className="text-danger-700"> · {num(problems.length)} to fix</span>}
+            {tried && problems.length > 0 && <span className="text-danger-fg"> · {num(problems.length)} to fix</span>}
           </p>
           <Button variant="outline" onClick={guard.requestClose}>Cancel</Button>
           <Button type="submit" form="stock-counted-form" loading={save.isPending} data-testid="counted-save">Record count</Button>
@@ -156,7 +156,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
         {problem && <ProblemAlert problem={problem} />}
         {tried && !entered.length && <p className="ui-field-error" role="alert">Count at least one item</p>}
         {partial.length > 0 && (
-          <p className={tried ? "ui-field-error" : "text-sm text-warning-700"} role={tried ? "alert" : undefined} data-testid="counted-partial-grid">
+          <p className={tried ? "ui-field-error" : "text-sm text-warning-fg"} role={tried ? "alert" : undefined} data-testid="counted-partial-grid">
             Count every size of {partial.map((p) => p.name).join(", ")} — enter 0 for a size you have none of.
           </p>
         )}
@@ -168,7 +168,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
           </span>
         </label>
         {fullCount && notCounted.length > 0 && (
-          <p className={tried ? "ui-field-error" : "text-sm text-warning-700"} role={tried ? "alert" : undefined} data-testid="counted-full-missing">
+          <p className={tried ? "ui-field-error" : "text-sm text-warning-fg"} role={tried ? "alert" : undefined} data-testid="counted-full-missing">
             {num(notCounted.length)} still to count for a full count — enter 0 for an item you have none of.
           </p>
         )}
@@ -209,7 +209,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
                         aria-describedby={err ? `${inputId}-err` : undefined}
                         onChange={(e) => { setCounted((c) => ({ ...c, [i.variantId]: e.target.value })); setProblem(null); }}
                       />
-                      <span className={cn("text-right text-sm tabular-nums max-sm:col-start-1 max-sm:row-start-2 max-sm:text-left", !has || d === 0 ? "text-fg-subtle" : d < 0 ? "font-medium text-danger-700" : "font-medium text-success-700")} aria-live="polite">
+                      <span className={cn("text-right text-sm tabular-nums max-sm:col-start-1 max-sm:row-start-2 max-sm:text-left", !has || d === 0 ? "text-fg-subtle" : d < 0 ? "font-medium text-danger-fg" : "font-medium text-success-fg")} aria-live="polite">
                         {!has ? "" : d === 0 ? "Matches" : `${d > 0 ? "+" : "−"}${num(Math.abs(d))}`}
                       </span>
                       {has && d !== 0 ? (

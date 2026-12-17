@@ -55,7 +55,7 @@ export function DispatchParcel({
 export function LastParcel({ parcel, loading, onOpen }: { parcel: ScanManifestParcel; loading: boolean; onOpen: () => void }) {
   return (
     <section className="flex items-center gap-3 rounded-2xl border border-line-subtle bg-surface px-4 py-3" aria-label="Last parcel added" data-testid="last-parcel">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success-50 text-success-700">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-fg">
         <PackageCheck size={18} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
@@ -111,7 +111,7 @@ export function DispatchProgress({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-            {allDone && <PackageCheck size={16} className="shrink-0 text-success-600" aria-hidden="true" />}
+            {allDone && <PackageCheck size={16} className="shrink-0 text-success-fg" aria-hidden="true" />}
             <span>
               {allDone ? "All booked parcels for today accounted for" : `${formatCount(accounted)} of ${formatCount(summary.bookedToday)} parcels accounted for`}
             </span>
@@ -138,7 +138,7 @@ export function DispatchProgress({
       </div>
 
       <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Today's dispatch completion">
-        <div className={cn("h-full rounded-full transition-all duration-300", allDone ? "bg-success-500" : "bg-accent")} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full transition-all duration-300", allDone ? "bg-success-solid" : "bg-accent")} style={{ width: `${pct}%` }} />
       </div>
 
       {open && unscanned.length > 0 && (

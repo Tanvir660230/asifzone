@@ -84,7 +84,7 @@ export default function ProfitPage() {
                         <TableCell align="right" className="tabular-nums">{p.units}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(p.sales)}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(p.costs)}</TableCell>
-                        <TableCell align="right" className={cn("tabular-nums font-medium", p.contribution < 0 ? "text-danger-600" : "text-fg")}>{formatPrice(p.contribution)}{p.marginPct !== null && <span className="block text-xs font-normal text-fg-muted">{p.marginPct}%</span>}</TableCell>
+                        <TableCell align="right" className={cn("tabular-nums font-medium", p.contribution < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(p.contribution)}{p.marginPct !== null && <span className="block text-xs font-normal text-fg-muted">{p.marginPct}%</span>}</TableCell>
                       </TableRow>
                     ))}
                   </tbody>
@@ -103,7 +103,7 @@ export default function ProfitPage() {
                       <TableCell align="right" className="tabular-nums">{formatPrice(o.cogs + o.packaging)}</TableCell>
                       <TableCell align="right" className="tabular-nums">{formatPrice(o.courier + o.gateway)}</TableCell>
                       <TableCell align="right" className="tabular-nums">{formatPrice(o.ads)}</TableCell>
-                      <TableCell align="right" className={cn("tabular-nums font-medium", o.contribution < 0 ? "text-danger-600" : "text-fg")}>{formatPrice(o.contribution)}</TableCell>
+                      <TableCell align="right" className={cn("tabular-nums font-medium", o.contribution < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(o.contribution)}</TableCell>
                     </TableRow>
                   ))}
                 </tbody>
@@ -149,7 +149,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
       <Card className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-            <TrendingUp size={15} className="text-success-600" aria-hidden="true" />
+            <TrendingUp size={15} className="text-success-fg" aria-hidden="true" />
             Top earners
           </h3>
           <span className="text-xs text-fg-subtle">Net earned</span>
@@ -165,7 +165,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
                   <p className="text-xs text-fg-muted">{p.units} sold · {formatPrice(p.sales)} sales</p>
                 </div>
                 <div className="shrink-0 text-right tabular-nums">
-                  <p className="font-semibold text-success-700">{formatPrice(p.contribution)}</p>
+                  <p className="font-semibold text-success-fg">{formatPrice(p.contribution)}</p>
                   {p.marginPct !== null && <p className="text-xs text-fg-subtle">{p.marginPct}% margin</p>}
                 </div>
               </li>
@@ -178,9 +178,9 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
             {losingOrders.length > 0 || losingProducts.length > 0 ? (
-              <AlertTriangle size={15} className="text-danger-600" aria-hidden="true" />
+              <AlertTriangle size={15} className="text-danger-fg" aria-hidden="true" />
             ) : (
-              <CheckCircle2 size={15} className="text-success-600" aria-hidden="true" />
+              <CheckCircle2 size={15} className="text-success-fg" aria-hidden="true" />
             )}
             Needs attention
           </h3>
@@ -193,7 +193,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
         ) : (
           <div className="mt-2.5 space-y-2.5">
             {losingOrders.length > 0 && (
-              <p className="rounded-lg bg-danger-50 px-3 py-2 text-xs font-medium text-danger-700">
+              <p className="rounded-lg bg-danger-soft px-3 py-2 text-xs font-medium text-danger-fg">
                 {losingOrders.length} order{losingOrders.length === 1 ? "" : "s"} lost a combined {formatPrice(Math.abs(losingTotal))} (goods, courier &amp; ads exceeded sales).
               </p>
             )}
@@ -204,7 +204,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
                     <p className="truncate font-medium text-fg">{p.name}</p>
                     <p className="text-xs text-fg-muted">{p.units} sold · costs {formatPrice(p.costs)}</p>
                   </div>
-                  <span className="shrink-0 font-semibold tabular-nums text-danger-600">{formatPrice(p.contribution)}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-danger-fg">{formatPrice(p.contribution)}</span>
                 </li>
               ))}
               {losingProducts.length === 0 &&
@@ -216,7 +216,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
                       </Link>
                       <p className="text-xs text-fg-muted">{formatBookDate(o.date)} · sales {formatPrice(o.sales)}</p>
                     </div>
-                    <span className="shrink-0 font-semibold tabular-nums text-danger-600">{formatPrice(o.contribution)}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-danger-fg">{formatPrice(o.contribution)}</span>
                   </li>
                 ))}
             </ul>
@@ -269,12 +269,12 @@ function Line({ label, value: raw, strong, href, of }: { label: string; value: n
       {of !== undefined && (
         <dd className="flex w-12 shrink-0 items-center justify-end gap-2 text-xs tabular-nums text-fg-subtle sm:w-40" aria-label={pct === null ? undefined : `${pct.toFixed(1)}% of sales`}>
           <span className={cn("hidden h-1 flex-1 overflow-hidden rounded-full bg-surface-hover", pct !== null && "sm:block")} aria-hidden>
-            {pct !== null && pct > 0 && <span className={cn("block h-full min-w-1 rounded-full", strong ? (value < 0 ? "bg-danger-500" : "bg-success-500") : "bg-ink-300")} style={{ width: `${Math.min(100, pct)}%` }} />}
+            {pct !== null && pct > 0 && <span className={cn("block h-full min-w-1 rounded-full", strong ? (value < 0 ? "bg-danger-solid" : "bg-success-solid") : "bg-ink-300")} style={{ width: `${Math.min(100, pct)}%` }} />}
           </span>
           <span className="w-10 text-right">{pct === null || pct === 0 ? "" : pct < 0.1 ? "<0.1%" : `${pct < 1 ? pct.toFixed(1) : Math.round(pct)}%`}</span>
         </dd>
       )}
-      <dd className={cn("w-28 shrink-0 text-right tabular-nums sm:w-32", strong ? "font-semibold" : "", value < 0 && strong ? "text-danger-600" : "text-fg")}>{value < 0 ? `−${formatPrice(-value)}` : formatPrice(value)}</dd>
+      <dd className={cn("w-28 shrink-0 text-right tabular-nums sm:w-32", strong ? "font-semibold" : "", value < 0 && strong ? "text-danger-fg" : "text-fg")}>{value < 0 ? `−${formatPrice(-value)}` : formatPrice(value)}</dd>
     </div>
   );
 }

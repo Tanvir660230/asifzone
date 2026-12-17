@@ -111,13 +111,13 @@ function Summary({ onView }: { onView: (v: View) => void }) {
         <Card className="overflow-hidden p-0">
           <div className="border-b border-line-subtle px-5 py-4"><h2 className="text-base font-semibold tracking-tight text-fg">Missing or unsure</h2><p className="text-xs text-fg-muted">The books never guess these — each one says what is needed.</p></div>
           {d.missing.length === 0 ? (
-            <div className="flex items-center gap-2 px-5 py-6 text-sm text-fg-muted"><CircleCheck className="h-4 w-4 text-success-600" aria-hidden /> Nothing missing — every figure is confirmed.</div>
+            <div className="flex items-center gap-2 px-5 py-6 text-sm text-fg-muted"><CircleCheck className="h-4 w-4 text-success-fg" aria-hidden /> Nothing missing — every figure is confirmed.</div>
           ) : (
             <ul className="divide-y divide-line-subtle">
               {d.missing.map((m) => (
                 <li key={m.key} data-testid="missing-item">
                   <Link href={m.href} className="group flex items-center gap-3 px-5 py-3.5 transition-colors duration-fast ease-smooth hover:bg-accent/[0.03]">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-fg">{m.title} <span className="tabular-nums font-normal text-fg-muted">· {m.count}</span></span>
                       <span className="block text-xs text-fg-muted">{m.detail}</span>
@@ -292,7 +292,7 @@ function SplitModal({ expense, onClose, onDone }: { expense: AwaitingExpense; on
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant="outline" onClick={() => setLines((ls) => [...ls, { accountId: "", amount: "", note: "" }])}><Plus className="h-4 w-4" /> Part</Button>
-          <p className={`text-sm tabular-nums ${over ? "text-danger-600" : "text-fg-muted"}`}>{formatPrice(total)} of {formatPrice(expense.amount)}{over ? " — more than the expense" : ` · ${formatPrice(Math.max(0, expense.amount - total))} stays waiting`}</p>
+          <p className={`text-sm tabular-nums ${over ? "text-danger-fg" : "text-fg-muted"}`}>{formatPrice(total)} of {formatPrice(expense.amount)}{over ? " — more than the expense" : ` · ${formatPrice(Math.max(0, expense.amount - total))} stays waiting`}</p>
         </div>
       </div>
     </Modal>

@@ -26,8 +26,8 @@ function CheckRow({ check, onFix }: { check: CompletenessCheck; onFix: (key: Com
         size={15}
         className={cn(
           "mt-0.5 shrink-0",
-          check.status === "ok" && "text-success-600",
-          check.status === "missing" && (check.required ? "text-danger-600" : "text-warning-600"),
+          check.status === "ok" && "text-success-fg",
+          check.status === "missing" && (check.required ? "text-danger-fg" : "text-warning-fg"),
           check.status === "na" && "text-ink-300",
         )}
         aria-hidden
@@ -36,7 +36,7 @@ function CheckRow({ check, onFix }: { check: CompletenessCheck; onFix: (key: Com
         <span className={cn(check.status === "ok" ? "text-ink-600" : "text-fg")}>
           {check.label}
           {check.status === "missing" && check.required && (
-            <span className="ml-1.5 text-caption font-semibold text-danger-600">required</span>
+            <span className="ml-1.5 text-caption font-semibold text-danger-fg">required</span>
           )}
         </span>
         {check.status === "missing" && (
@@ -140,7 +140,7 @@ export function ProductStatusPanel({ status, result, busy, onAction, onFix }: Pr
       </div>
 
       {blocked && status !== "PUBLISHED" && (
-        <p className="mt-3 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-xs text-danger-700" role="status">
+        <p className="mt-3 rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-xs text-danger-fg" role="status">
           Before this can go {status === "READY" ? "live" : "ready or live"}: {result.blockers.map((b) => b.detail ?? b.label).join(" · ")}
         </p>
       )}

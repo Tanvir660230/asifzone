@@ -64,9 +64,9 @@ export function Stepper({ steps, onSelect }: StepperProps) {
                   className={cn(
                     "flex h-6 w-6 items-center justify-center rounded-full text-xs tabular-nums ring-1 ring-inset transition-colors duration-base",
                     isCurrent && "bg-accent-fg/15 text-accent-fg ring-accent-fg/25",
-                    step.status === "complete" && "bg-success-50 text-success-700 ring-success-200",
-                    step.status === "attention" && "bg-warning-50 text-warning-700 ring-warning-200",
-                    step.status === "error" && "bg-danger-50 text-danger-600 ring-danger-200",
+                    step.status === "complete" && "bg-success-soft text-success-fg ring-success-line",
+                    step.status === "attention" && "bg-warning-soft text-warning-fg ring-warning-line",
+                    step.status === "error" && "bg-danger-soft text-danger-fg ring-danger-line",
                     step.status === "upcoming" && "bg-surface text-fg-subtle ring-line",
                   )}
                   aria-hidden="true"

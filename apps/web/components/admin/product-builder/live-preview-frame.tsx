@@ -129,7 +129,7 @@ function SerpMode({ product }: { product: Product }) {
       <div className="max-w-[600px]" data-testid="serp-card">
         <p className="text-sm text-fg">{url?.host ?? seo.canonical}</p>
         <p className="truncate text-xs text-ink-600">{url?.href ?? seo.canonical}</p>
-        <p className="mt-1 line-clamp-1 text-xl text-info-700">{seo.title}</p>
+        <p className="mt-1 line-clamp-1 text-xl text-info-fg">{seo.title}</p>
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-ink-600">{seo.description ?? "No description — search engines will pick text from the page."}</p>
       </div>
     </div>

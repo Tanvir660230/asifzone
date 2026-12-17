@@ -15,7 +15,7 @@ export function PlaceReadout({ read, onPick }: { read: AddressAutofill | null; o
   if (conflict) {
     const written = conflict.area ? `${conflict.area}, ${conflict.district}` : conflict.district;
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-warning-700 sm:col-span-2" role="status" data-testid="place-conflict">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-fg sm:col-span-2" role="status" data-testid="place-conflict">
         <span className="flex min-w-0 items-center gap-1.5">
           <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
           The address says {written}.
@@ -58,7 +58,7 @@ export function PlaceReadout({ read, onPick }: { read: AddressAutofill | null; o
   if (auto.district || auto.area) {
     const filled = auto.area ? `${place.area}, ${place.district}` : place.district;
     return (
-      <p className="flex items-center gap-1.5 text-xs text-success-700 sm:col-span-2" role="status" data-testid="place-from-address">
+      <p className="flex items-center gap-1.5 text-xs text-success-fg sm:col-span-2" role="status" data-testid="place-from-address">
         <CheckCircle2 size={13} className="shrink-0" aria-hidden="true" />
         {filled} — taken from the address{auto.area ? "" : ". Pick the thana if you know it."}
       </p>

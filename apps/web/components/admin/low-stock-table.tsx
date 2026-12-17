@@ -17,15 +17,15 @@ function severity(stock: number): { label: string; tone: "danger" | "warning" } 
 }
 
 const TONE_CLASS = {
-  danger: { badge: "bg-danger-50 text-danger-600", bar: "bg-danger-500" },
-  warning: { badge: "bg-warning-50 text-warning-600", bar: "bg-warning-500" },
+  danger: { badge: "bg-danger-soft text-danger-fg", bar: "bg-danger-solid" },
+  warning: { badge: "bg-warning-soft text-warning-fg", bar: "bg-warning-solid" },
 } as const;
 
 export function LowStockTable({ variants }: { variants: LowStockVariant[] }) {
   if (variants.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
-        <CheckCircle2 size={22} className="text-success-500" />
+        <CheckCircle2 size={22} className="text-success-fg" />
         <p className="text-sm text-fg-muted">Nothing running low right now.</p>
       </div>
     );

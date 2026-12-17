@@ -83,7 +83,7 @@ function Forecast() {
                   <TableCell className="whitespace-nowrap tabular-nums">{w.week} · {w.from}</TableCell>
                   <TableCell align="right" className="tabular-nums">{w.inflow ? formatPrice(w.inflow) : "—"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{w.outflow ? formatPrice(w.outflow) : "—"}</TableCell>
-                  <TableCell align="right" className={w.closing < 0 ? "font-medium tabular-nums text-danger-700" : "font-medium tabular-nums"}>{formatPrice(w.closing)}</TableCell>
+                  <TableCell align="right" className={w.closing < 0 ? "font-medium tabular-nums text-danger-fg" : "font-medium tabular-nums"}>{formatPrice(w.closing)}</TableCell>
                 </TableRow>
               ))}
             </tbody>
@@ -96,7 +96,7 @@ function Forecast() {
           {f.lines.map((l, i) => (
             <div key={`${l.ref}-${l.date}-${i}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="forecast-line">
               <span className="min-w-0"><span className="tabular-nums text-ink-600">{l.date}</span> · {l.label} <Badge variant="neutral">{SOURCE_LABEL[l.source]}</Badge></span>
-              <span className={l.amount < 0 ? "tabular-nums text-fg" : "tabular-nums text-success-700"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
+              <span className={l.amount < 0 ? "tabular-nums text-fg" : "tabular-nums text-success-fg"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
             </div>
           ))}
         </Card>
@@ -154,7 +154,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
                         <TableCell className="min-w-52"><span className="font-mono text-xs text-fg-muted">{r.account.code}</span> {r.account.name}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(r.budgetYtd)}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(r.actualYtd)}</TableCell>
-                        <TableCell align="right" className={r.favourable === false ? "whitespace-nowrap tabular-nums text-danger-700" : r.favourable ? "whitespace-nowrap tabular-nums text-success-700" : "tabular-nums"}>
+                        <TableCell align="right" className={r.favourable === false ? "whitespace-nowrap tabular-nums text-danger-fg" : r.favourable ? "whitespace-nowrap tabular-nums text-success-fg" : "tabular-nums"}>
                           {r.variance >= 0 ? "+" : "−"}{formatPrice(Math.abs(r.variance))}{r.variancePct !== null ? <span className="block text-xs">{r.variancePct}%</span> : null}
                         </TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(r.budgetYear)}</TableCell>
@@ -256,7 +256,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className={tone === "danger" ? "text-lg font-semibold tabular-nums text-danger-700" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
+      <dd className={tone === "danger" ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );

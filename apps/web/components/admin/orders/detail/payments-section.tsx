@@ -201,7 +201,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
             <li key={p.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">
                 <p className="font-medium text-fg">
-                  <span className="text-success-700">+{formatPrice(p.amount)}</span> · {PROVIDER_LABEL[p.provider] ?? p.provider}
+                  <span className="text-success-fg">+{formatPrice(p.amount)}</span> · {PROVIDER_LABEL[p.provider] ?? p.provider}
                   {p.purpose === "RETURN_CHARGE" && (
                     <Badge variant="neutral" className="ml-2 align-middle">
                       Return charge
@@ -212,7 +212,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
                 {p.note && <p className="text-xs text-fg-muted">{p.note}</p>}
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                   {canMarkReturnCharge(p) && (
-                    <button type="button" className="text-xs font-medium text-info-700 underline-offset-2 hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => markReturnCharge(p)}>
+                    <button type="button" className="text-xs font-medium text-info-fg underline-offset-2 hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => markReturnCharge(p)}>
                       This was the return charge
                     </button>
                   )}
@@ -224,7 +224,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
                   {canVoid(p) && voiding?.id !== p.id && (
                     <button
                       type="button"
-                      className="text-xs font-medium text-fg-muted underline-offset-2 hover:text-danger-700 hover:underline"
+                      className="text-xs font-medium text-fg-muted underline-offset-2 hover:text-danger-fg hover:underline"
                       onClick={() => setVoiding({ id: p.id, reason: "", payoutWarning: null })}
                       data-testid="void-payment"
                     >
@@ -291,7 +291,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
             <li key={c.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">
                 <p className="font-medium text-fg">
-                  <span className="text-info-700">→ {formatPrice(c.amount)}</span> to store balance
+                  <span className="text-info-fg">→ {formatPrice(c.amount)}</span> to store balance
                 </p>
                 <p className="text-xs text-fg-muted">{c.reason}</p>
               </div>
@@ -306,8 +306,8 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
             <li key={r.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">
                 <p className="font-medium text-fg">
-                  <span className="text-danger-700">−{formatPrice(r.amount)}</span> refund{r.method ? ` · ${r.method}` : ""}
-                  {r.status === "REQUESTED" && <span className="ml-2 text-xs font-semibold text-warning-700">Owed — not paid out</span>}
+                  <span className="text-danger-fg">−{formatPrice(r.amount)}</span> refund{r.method ? ` · ${r.method}` : ""}
+                  {r.status === "REQUESTED" && <span className="ml-2 text-xs font-semibold text-warning-fg">Owed — not paid out</span>}
                 </p>
                 {r.reason && <p className="text-xs text-fg-muted">{r.reason}</p>}
               </div>

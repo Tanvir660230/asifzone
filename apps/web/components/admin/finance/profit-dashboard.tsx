@@ -164,7 +164,7 @@ function Hero({ totals, prior, compareWith, label }: { totals: ProfitTotals; pri
           {health.text}
         </Badge>
       </div>
-      <p className={cn("mt-1.5 text-figure-md font-semibold leading-tight tracking-tight tabular-nums sm:text-figure-lg", loss ? "text-danger-600" : "text-fg")}>
+      <p className={cn("mt-1.5 text-figure-md font-semibold leading-tight tracking-tight tabular-nums sm:text-figure-lg", loss ? "text-danger-fg" : "text-fg")}>
         {loss ? `${money(-totals.profit)} loss` : `${money(totals.profit)} profit`}
       </p>
       <p className="mt-1 text-base text-fg-muted">
@@ -179,7 +179,7 @@ function Hero({ totals, prior, compareWith, label }: { totals: ProfitTotals; pri
       {Math.round(totals.stockCorrections) !== 0 && (
         <p className="mt-2 text-sm text-fg-muted" data-testid="profit-corrections">
           Includes stock corrections of <span className="font-medium tabular-nums text-fg">{money(-totals.stockCorrections)}</span> (damaged or lost stock, count fixes, cost corrections) — from selling alone,{" "}
-          <span className={cn("font-medium tabular-nums", totals.salesProfit < 0 ? "text-danger-600" : "text-fg")}>{totals.salesProfit < 0 ? `${money(-totals.salesProfit)} loss` : `${money(totals.salesProfit)} profit`}</span>.
+          <span className={cn("font-medium tabular-nums", totals.salesProfit < 0 ? "text-danger-fg" : "text-fg")}>{totals.salesProfit < 0 ? `${money(-totals.salesProfit)} loss` : `${money(totals.salesProfit)} profit`}</span>.
         </p>
       )}
       {diff !== null && diff !== 0 && <Delta className="mt-3" diff={diff} good="up" text={`${diff > 0 ? "more" : "less"} than ${compareWith}`} />}
@@ -193,7 +193,7 @@ function Delta({ diff, good, text, className }: { diff: number; good: "up" | "do
   const Icon = diff > 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <p className={cn("flex items-center gap-1 text-sm", className)}>
-      <span className={cn("inline-flex items-center gap-0.5 font-semibold tabular-nums", better ? "text-success-700" : "text-danger-600")}>
+      <span className={cn("inline-flex items-center gap-0.5 font-semibold tabular-nums", better ? "text-success-fg" : "text-danger-fg")}>
         <Icon className="h-4 w-4" aria-hidden />
         {money(Math.abs(diff))}
       </span>
@@ -215,7 +215,7 @@ function Kpi({ label, value, prior, good, note, href }: { label: string; value: 
         <>
           {note}
           {prior !== null && diff !== 0 && (
-            <span className={cn("ml-2 inline-flex items-center gap-0.5 font-semibold tabular-nums", better ? "text-success-700" : "text-danger-600")}>
+            <span className={cn("ml-2 inline-flex items-center gap-0.5 font-semibold tabular-nums", better ? "text-success-fg" : "text-danger-fg")}>
               {diff > 0 ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /> : <ArrowDownRight className="h-3.5 w-3.5" aria-hidden />}
               {money(Math.abs(diff))}
               <span className="font-normal text-fg-muted">&nbsp;vs before</span>
@@ -259,9 +259,9 @@ function ChartCard({ data, period, onChange, highlight }: { data: booksApi.Profi
 const PARTS: Array<{ key: "goods" | "packaging" | "delivery" | "paymentFees" | "ads" | "running"; label: string; hint: string; color: string; href: string }> = [
   { key: "goods", label: "Goods", hint: "what the items sold cost you", color: "bg-ink-800", href: "/admin/finance/inventory-cutover" },
   { key: "packaging", label: "Packaging", hint: "bags, boxes, labels", color: "bg-ink-500", href: "/admin/finance/packaging" },
-  { key: "delivery", label: "Delivery", hint: "courier charges", color: "bg-info-500", href: "/admin/finance/courier" },
+  { key: "delivery", label: "Delivery", hint: "courier charges", color: "bg-info-solid", href: "/admin/finance/courier" },
   { key: "paymentFees", label: "Payment fees", hint: "bKash, Nagad and card fees", color: "bg-ink-300", href: "/admin/finance/settlements" },
-  { key: "ads", label: "Ads", hint: "Facebook, Instagram & TikTok", color: "bg-warning-500", href: "/admin/finance/ads" },
+  { key: "ads", label: "Ads", hint: "Facebook, Instagram & TikTok", color: "bg-warning-solid", href: "/admin/finance/ads" },
   { key: "running", label: "Running costs", hint: "rent, salaries, hosting, other", color: "bg-accent", href: "/admin/finance/expenses" },
 ];
 
@@ -278,7 +278,7 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold tracking-tight text-fg">Where every {formatPrice(100)} of sales went</h2>
         {base > 0 && (
-          <span className={cn("text-xs font-semibold tabular-nums", loss ? "text-danger-600" : "text-success-700")}>
+          <span className={cn("text-xs font-semibold tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>
             {loss ? `−${Math.round((-totals.profit / base) * 100)}% net` : `${Math.round(per100(totals.profit))}% kept`}
           </span>
         )}
@@ -300,13 +300,13 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
             {!loss && totals.profit > 0 && (
               <span
                 title={`You keep: ${Math.round(per100(totals.profit))}% of sales (${money(totals.profit)})`}
-                className="h-full bg-success-500 transition-all duration-300"
+                className="h-full bg-success-solid transition-all duration-300"
                 style={{ width: `${barPct(totals.profit)}%` }}
               />
             )}
           </div>
           {loss && (
-            <p className="mt-2.5 rounded-lg bg-danger-50 px-3 py-2 text-xs font-medium text-danger-700">
+            <p className="mt-2.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-medium text-danger-fg">
               Costs exceeded sales by {money(-totals.profit)} in this period. Tap any cost line below to inspect it.
             </p>
           )}
@@ -330,10 +330,10 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
               </li>
             )}
             <li className="flex items-center gap-3 py-2.5 text-sm font-medium">
-              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", loss ? "bg-danger-500" : "bg-success-500")} aria-hidden="true" />
+              <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", loss ? "bg-danger-solid" : "bg-success-solid")} aria-hidden="true" />
               <span className="flex-1 text-fg">{loss ? "Lost" : "You keep"}</span>
-              <span className={cn("w-12 text-right tabular-nums", loss ? "text-danger-600" : "text-success-700")}>{loss ? `−${Math.round((-totals.profit / base) * 100)}%` : `${Math.round(per100(totals.profit))}%`}</span>
-              <span className={cn("w-24 text-right tabular-nums", loss ? "text-danger-600" : "text-success-700")}>{money(totals.profit)}</span>
+              <span className={cn("w-12 text-right tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>{loss ? `−${Math.round((-totals.profit / base) * 100)}%` : `${Math.round(per100(totals.profit))}%`}</span>
+              <span className={cn("w-24 text-right tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>{money(totals.profit)}</span>
             </li>
           </ul>
         </>
@@ -367,7 +367,7 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
         </dl>
       )}
       {q.isLoading && <Skeleton className="mt-4 h-32 w-full" />}
-      {q.isError && <p className="mt-4 text-sm text-danger-600">Campaigns couldn&apos;t load. <button type="button" className="text-accent hover:underline" onClick={() => q.refetch()}>Retry</button></p>}
+      {q.isError && <p className="mt-4 text-sm text-danger-fg">Campaigns couldn&apos;t load. <button type="button" className="text-accent hover:underline" onClick={() => q.refetch()}>Retry</button></p>}
       {q.data && list.length === 0 && (
         <p className="mt-4 text-sm text-fg-muted">No campaign spend recorded for these days. <Link href="/admin/finance/ads" className="text-accent hover:underline">Add a campaign or connect Meta</Link> to see each one here.</p>
       )}

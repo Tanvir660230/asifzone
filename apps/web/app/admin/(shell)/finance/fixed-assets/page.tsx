@@ -237,7 +237,7 @@ function DisposeModal({ asset, onClose, onDone }: { asset: FixedAsset; onClose: 
             </Select>
           </Field>
         )}
-        <p className={result >= 0 ? "text-sm text-ink-700" : "text-sm text-danger-700"}>{result >= 0 ? `Gain of ${formatPrice(result)}` : `Loss of ${formatPrice(-result)}`} against the book value.</p>
+        <p className={result >= 0 ? "text-sm text-ink-700" : "text-sm text-danger-fg"}>{result >= 0 ? `Gain of ${formatPrice(result)}` : `Loss of ${formatPrice(-result)}`} against the book value.</p>
         <Field htmlFor="dp-reason" label="Reason" required><Textarea id="dp-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
       </div>
     </Modal>

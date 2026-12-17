@@ -125,7 +125,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
                         <PhoneOff size={11} /> {c.phone ? "Not opted in to SMS" : "No phone number"}
                       </p>
                     ) : c.reminderSentAt ? (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-success-600">
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-success-fg">
                         <BellRing size={11} /> Reminded {timeAgo(c.reminderSentAt)}
                       </p>
                     ) : null}

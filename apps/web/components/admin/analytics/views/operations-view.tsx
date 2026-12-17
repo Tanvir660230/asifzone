@@ -108,9 +108,9 @@ export default function OperationalAnalyticsPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           API error rate and request-performance monitoring aren&apos;t shown — no request or error log exists in the database today;
           that needs new server instrumentation (e.g. an APM tool), not a query against existing data.
         </p>

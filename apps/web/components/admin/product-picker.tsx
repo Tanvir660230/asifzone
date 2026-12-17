@@ -80,7 +80,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
                 type="button"
                 onClick={() => remove(p.id)}
                 aria-label={`Remove ${p.name}`}
-                className="text-fg-subtle hover:text-danger-600"
+                className="text-fg-subtle hover:text-danger-fg"
               >
                 <X size={12} />
               </button>

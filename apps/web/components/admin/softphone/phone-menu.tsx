@@ -28,7 +28,7 @@ function statusOf(line: LineStatus): { label: string; tone: "ok" | "off" | "wait
   }
 }
 
-const DOT = { ok: "bg-success-600", off: "bg-ink-300", wait: "bg-warning-500", bad: "bg-danger-600" } as const;
+const DOT = { ok: "bg-success-600", off: "bg-ink-300", wait: "bg-warning-solid", bad: "bg-danger-600" } as const;
 
 const SUPPORT_HINT: Record<Exclude<CallPushSupport, "ready">, string> = {
   "needs-home-screen": "On iPhone and iPad: open this site in Safari, tap Share › Add to Home Screen, open the admin from the Home Screen, then turn this on there.",

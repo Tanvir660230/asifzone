@@ -151,7 +151,7 @@ function ProductCell({ summary, compact = false }: { summary: OrderListItemSumma
         )}
       </span>
       <span className="min-w-0">
-        <span className={cn("block max-w-[170px] truncate text-ink-800 group-hover/product:text-info-700 group-hover/product:underline", variant && "font-medium")}>{lead}</span>
+        <span className={cn("block max-w-[170px] truncate text-ink-800 group-hover/product:text-info-fg group-hover/product:underline", variant && "font-medium")}>{lead}</span>
         {subtitle && <span className="block max-w-[170px] truncate text-xs text-fg-muted">{subtitle}</span>}
       </span>
     </>
@@ -336,7 +336,7 @@ function AttentionMarker({ order, hideSyncError = false }: { order: AdminOrderLi
     <span
       className={cn(
         "inline-flex min-w-0 max-w-[210px] items-center gap-1 rounded-md px-1.5 py-px text-xs font-medium",
-        urgent ? "bg-danger-100 text-danger-700" : "bg-warning-100 text-warning-700",
+        urgent ? "bg-danger-100 text-danger-fg" : "bg-warning-100 text-warning-fg",
       )}
       title={text}
       data-testid="order-attention"
@@ -486,7 +486,7 @@ export function OrdersList(props: OrdersListProps) {
   return (
     <>
       {syncProblem && (
-        <p role="status" data-testid="courier-sync-banner" className="mt-3 flex items-start gap-2 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2 text-sm text-warning-700">
+        <p role="status" data-testid="courier-sync-banner" className="mt-3 flex items-start gap-2 rounded-xl border border-warning-line bg-warning-soft px-3.5 py-2 text-sm text-warning-fg">
           <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0">
             Courier status isn’t updating for {formatCount(syncProblem.count)} orders — usually the courier key needs checking.{" "}
@@ -513,11 +513,11 @@ export function OrdersList(props: OrdersListProps) {
               type="button"
               aria-expanded={syncDetail}
               onClick={() => setSyncDetail((v) => !v)}
-              className="ui-hit whitespace-nowrap text-xs font-medium text-warning-700 underline-offset-2 hover:underline"
+              className="ui-hit whitespace-nowrap text-xs font-medium text-warning-fg underline-offset-2 hover:underline"
             >
               {syncDetail ? "Hide courier's message" : "Courier's message"}
             </button>
-            {syncDetail && <span className="mt-1 block break-all text-xs text-warning-700">Courier said: {syncProblem.message}</span>}
+            {syncDetail && <span className="mt-1 block break-all text-xs text-warning-fg">Courier said: {syncProblem.message}</span>}
           </span>
         </p>
       )}

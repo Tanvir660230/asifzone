@@ -8,15 +8,15 @@ import { cn } from "@/lib/utils";
 // in lib/format.ts (the badge shown elsewhere in the app), just expressed as icon/ring/bar classes
 // for this donut+list instead of a solid pill.
 const STATUS_META: Record<string, { icon: typeof Clock; text: string; chip: string; ring: string; bar: string }> = {
-  PENDING: { icon: Clock, text: "text-warning-600", chip: "bg-warning-50", ring: "stroke-warning-500", bar: "bg-warning-500" },
-  CONFIRMED: { icon: CheckCircle2, text: "text-info-600", chip: "bg-info-50", ring: "stroke-info-500", bar: "bg-info-500" },
-  PROCESSING: { icon: Package, text: "text-info-600", chip: "bg-info-50", ring: "stroke-info-500", bar: "bg-info-500" },
-  PACKED: { icon: Package, text: "text-info-600", chip: "bg-info-50", ring: "stroke-info-500", bar: "bg-info-500" },
-  SHIPPED: { icon: Truck, text: "text-info-600", chip: "bg-info-50", ring: "stroke-info-500", bar: "bg-info-500" },
-  DELIVERED: { icon: Home, text: "text-success-600", chip: "bg-success-50", ring: "stroke-success-500", bar: "bg-success-500" },
-  PARTIALLY_DELIVERED: { icon: Truck, text: "text-warning-600", chip: "bg-warning-50", ring: "stroke-warning-500", bar: "bg-warning-500" },
-  CANCELLED: { icon: XCircle, text: "text-danger-600", chip: "bg-danger-50", ring: "stroke-danger-500", bar: "bg-danger-500" },
-  RETURNED: { icon: RotateCcw, text: "text-warning-600", chip: "bg-warning-50", ring: "stroke-warning-500", bar: "bg-warning-500" },
+  PENDING: { icon: Clock, text: "text-warning-fg", chip: "bg-warning-soft", ring: "stroke-warning-solid", bar: "bg-warning-solid" },
+  CONFIRMED: { icon: CheckCircle2, text: "text-info-fg", chip: "bg-info-soft", ring: "stroke-info-solid", bar: "bg-info-solid" },
+  PROCESSING: { icon: Package, text: "text-info-fg", chip: "bg-info-soft", ring: "stroke-info-solid", bar: "bg-info-solid" },
+  PACKED: { icon: Package, text: "text-info-fg", chip: "bg-info-soft", ring: "stroke-info-solid", bar: "bg-info-solid" },
+  SHIPPED: { icon: Truck, text: "text-info-fg", chip: "bg-info-soft", ring: "stroke-info-solid", bar: "bg-info-solid" },
+  DELIVERED: { icon: Home, text: "text-success-fg", chip: "bg-success-soft", ring: "stroke-success-solid", bar: "bg-success-solid" },
+  PARTIALLY_DELIVERED: { icon: Truck, text: "text-warning-fg", chip: "bg-warning-soft", ring: "stroke-warning-solid", bar: "bg-warning-solid" },
+  CANCELLED: { icon: XCircle, text: "text-danger-fg", chip: "bg-danger-soft", ring: "stroke-danger-solid", bar: "bg-danger-solid" },
+  RETURNED: { icon: RotateCcw, text: "text-warning-fg", chip: "bg-warning-soft", ring: "stroke-warning-solid", bar: "bg-warning-solid" },
   REFUNDED: { icon: Undo2, text: "text-fg-muted", chip: "bg-surface-hover", ring: "stroke-fg-subtle", bar: "bg-ink-400" },
 };
 

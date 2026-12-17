@@ -92,8 +92,8 @@ export default function SupplierAccountPage() {
             )}
             {a.openBills.map((b) => (
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className="font-mono text-fg">{b.number}</span> <span className="text-ink-600">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-700" : undefined}>{b.dueDate}{b.overdue ? " (overdue)" : ""}</span></span>
-                  {b.awaitingApproval > 0 && <span className="block text-xs text-warning-700">{formatPrice(b.awaitingApproval)} in a payment awaiting approval</span>}</span>
+                <span className="min-w-0"><span className="font-mono text-fg">{b.number}</span> <span className="text-ink-600">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-fg" : undefined}>{b.dueDate}{b.overdue ? " (overdue)" : ""}</span></span>
+                  {b.awaitingApproval > 0 && <span className="block text-xs text-warning-fg">{formatPrice(b.awaitingApproval)} in a payment awaiting approval</span>}</span>
                 <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(b.outstanding)}</span><span className="block text-xs text-fg-muted">of {formatPrice(b.total)}{b.settled ? ` · ${formatPrice(b.settled)} settled` : ""}</span></span>
               </div>
             ))}
@@ -237,7 +237,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wa
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-700" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
+      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
     </Card>
   );
 }

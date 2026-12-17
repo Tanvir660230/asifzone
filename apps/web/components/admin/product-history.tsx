@@ -65,7 +65,7 @@ export function ProductHistory({ productId }: { productId: string }) {
   const { data, isLoading, isError } = useQuery({ queryKey: ["product-history", productId, page], queryFn: () => productsApi.getProductHistory(productId, page) });
 
   if (isLoading) return <p className="text-sm text-fg-subtle">Loading history…</p>;
-  if (isError || !data) return <p className="text-sm text-danger-600">Couldn&rsquo;t load the history.</p>;
+  if (isError || !data) return <p className="text-sm text-danger-fg">Couldn&rsquo;t load the history.</p>;
   if (data.items.length === 0) return <p className="text-sm text-fg-muted">No changes recorded yet.</p>;
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));

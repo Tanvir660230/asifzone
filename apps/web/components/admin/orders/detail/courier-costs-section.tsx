@@ -39,8 +39,8 @@ function LegRow({ leg, onOpen }: { leg: Shipment; onOpen: () => void }) {
             {f.contributionApplies && (
               <>
                 {" "}· paid rider <Amount value={leg.contributionStatus === "VERIFIED" ? f.verifiedContribution : leg.contributionReported} provisional={leg.contributionStatus !== "VERIFIED"} className="font-medium text-fg" />
-                {f.uncovered !== null && f.uncovered > 0 && <> · uncovered <Amount value={f.uncovered} provisional={f.provisional} className="font-medium text-warning-700" /></>}
-                {f.excess !== null && f.excess > 0 && <> · excess <Amount value={f.excess} provisional={f.provisional} className="font-medium text-warning-700" /></>}
+                {f.uncovered !== null && f.uncovered > 0 && <> · uncovered <Amount value={f.uncovered} provisional={f.provisional} className="font-medium text-warning-fg" /></>}
+                {f.excess !== null && f.excess > 0 && <> · excess <Amount value={f.excess} provisional={f.provisional} className="font-medium text-warning-fg" /></>}
               </>
             )}
           </p>
@@ -137,7 +137,7 @@ export function CourierCostsSection({ order }: { order: { id: string } }) {
     >
       {q.isLoading && <div className="space-y-2"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>}
       {q.isError && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-danger-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-danger-fg">
           <span>Courier costs couldn&apos;t be loaded: {getErrorMessage(q.error, "")}</span>
           <Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>
         </div>

@@ -37,7 +37,7 @@ function MiniStat({ label, value, tone = "default" }: { label: string; value: st
   return (
     <div className="min-w-0">
       <p className="text-xs font-semibold text-fg-subtle">{label}</p>
-      <p className={cn("mt-1 truncate text-lg font-semibold tabular-nums tracking-tight", tone === "warning" ? "text-warning-600" : "text-fg")}>
+      <p className={cn("mt-1 truncate text-lg font-semibold tabular-nums tracking-tight", tone === "warning" ? "text-warning-fg" : "text-fg")}>
         {value}
       </p>
     </div>
@@ -114,7 +114,7 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
               <ul className="space-y-1.5">
                 {data.recentFailures.slice(0, 3).map((f, i) => (
                   <li key={`${f.orderNumber}-${f.failedAt}-${i}`} className="flex items-center gap-2 text-sm">
-                    <XCircle size={14} className="shrink-0 text-danger-500" />
+                    <XCircle size={14} className="shrink-0 text-danger-fg" />
                     <span className="truncate text-ink-700">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
                     <span className="text-fg-subtle">· {providerLabel(f.provider)}</span>
                     <span className="ml-auto shrink-0 text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
@@ -135,10 +135,10 @@ const FAILED = new Set(["cancelled", "cancelled_approval_pending"]);
 const HOLD = new Set(["hold"]);
 
 const SEGMENTS = [
-  { key: "delivered", label: "Delivered", bar: "bg-success-500", dot: "bg-success-500" },
-  { key: "transit", label: "In transit", bar: "bg-info-500", dot: "bg-info-500" },
-  { key: "hold", label: "On hold", bar: "bg-warning-500", dot: "bg-warning-500" },
-  { key: "failed", label: "Cancelled", bar: "bg-danger-500", dot: "bg-danger-500" },
+  { key: "delivered", label: "Delivered", bar: "bg-success-solid", dot: "bg-success-solid" },
+  { key: "transit", label: "In transit", bar: "bg-info-solid", dot: "bg-info-solid" },
+  { key: "hold", label: "On hold", bar: "bg-warning-solid", dot: "bg-warning-solid" },
+  { key: "failed", label: "Cancelled", bar: "bg-danger-solid", dot: "bg-danger-solid" },
 ] as const;
 
 /** Courier side of fulfilment over 30 days: how many booked parcels actually arrive, plus the Steadfast wallet. */

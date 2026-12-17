@@ -197,7 +197,7 @@ function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { acco
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, { key: ++seq, accountId: "", debit: "", credit: "", memo: "" }])}><Plus className="h-4 w-4" /> Line</Button>
-          <p className={dr === cr ? "text-sm tabular-nums text-ink-700" : "text-sm tabular-nums text-danger-700"}>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</p>
+          <p className={dr === cr ? "text-sm tabular-nums text-ink-700" : "text-sm tabular-nums text-danger-fg"}>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</p>
         </div>
       </div>
     </Modal>

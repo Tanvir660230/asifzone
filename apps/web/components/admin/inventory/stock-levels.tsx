@@ -173,14 +173,14 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                         <span className="block max-w-[200px] truncate text-xs text-fg-subtle">
                           {[label, r.sku].filter(Boolean).join(" · ")}
                           {!r.active && " · inactive"}
-                          {r.shownSoldOut && <span className="text-danger-600"> · shown as sold out</span>}
+                          {r.shownSoldOut && <span className="text-danger-fg"> · shown as sold out</span>}
                         </span>
                       </span>
                     </span>
                   </TableCell>
                   <TableCell
                     align="right"
-                    className={cn("font-semibold", r.state === "OUT_OF_STOCK" ? "text-danger-600" : r.state === "LOW_STOCK" ? "text-warning-700" : "text-fg")}
+                    className={cn("font-semibold", r.state === "OUT_OF_STOCK" ? "text-danger-fg" : r.state === "LOW_STOCK" ? "text-warning-fg" : "text-fg")}
                   >
                     {r.trackInventory ? formatCount(r.available) : "—"}
                   </TableCell>
@@ -204,7 +204,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                     >
                       <span className="block text-fg">
                         {cost ? formatPrice(cost.value) : "—"}
-                        {cost?.status === "INCOMPLETE" && <span className="ml-1 text-warning-700" aria-label="incomplete cost">*</span>}
+                        {cost?.status === "INCOMPLETE" && <span className="ml-1 text-warning-fg" aria-label="incomplete cost">*</span>}
                       </span>
                       {cost?.avgUnitCost != null && <span className="block text-xs text-fg-subtle">{formatPrice(cost.avgUnitCost)} each</span>}
                     </TableCell>

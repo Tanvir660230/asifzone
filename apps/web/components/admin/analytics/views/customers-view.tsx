@@ -329,9 +329,9 @@ export default function CustomerIntelligencePage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Age and gender aren&apos;t shown — nothing collects them today, and adding that would need new profile fields plus a UX to
           collect them, not just a report. Favorite courier isn&apos;t shown either — Steadfast is this store&apos;s only integrated
           courier, so that breakdown would just be a constant, not a real signal. A single customer&apos;s own order history and

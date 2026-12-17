@@ -113,7 +113,7 @@ export default function LoansPage() {
                     <Mini label="Next instalment" value={l.nextInstalment ? formatPrice(l.nextInstalment.payment) : "—"} hint={l.nextInstalment?.dueDate} />
                   </dl>
                   {l.overdue.instalments > 0 && (
-                    <p className="text-sm text-danger-700" data-testid="loan-overdue">
+                    <p className="text-sm text-danger-fg" data-testid="loan-overdue">
                       {formatPrice(l.overdue.amount)} overdue against the plan — {l.overdue.instalments} instalment{l.overdue.instalments === 1 ? "" : "s"} since {l.overdue.since}
                     </p>
                   )}

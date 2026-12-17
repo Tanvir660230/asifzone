@@ -341,7 +341,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
               <img src={item.previewUrl} alt="" className={cn("h-full w-full object-cover", item.status !== "failed" && "opacity-50")} />
               {item.status === "failed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-surface/90 p-2 text-center backdrop-blur-sm" role="alert">
-                  <p className="text-xs font-medium text-danger-700">Couldn&rsquo;t upload {item.file.name}</p>
+                  <p className="text-xs font-medium text-danger-fg">Couldn&rsquo;t upload {item.file.name}</p>
                   <p className="line-clamp-2 text-xs text-fg-muted">{item.error}</p>
                   <div className="flex items-center gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => retryItem(item.key)}>
@@ -400,17 +400,17 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
           </span>
         )}
         {failedCount > 0 && (
-          <span className="flex items-center gap-2 text-xs text-danger-700" data-testid="upload-failed-summary">
+          <span className="flex items-center gap-2 text-xs text-danger-fg" data-testid="upload-failed-summary">
             {failedCount} failed
             {failedCount > 1 && (
-              <button type="button" onClick={retryAllFailed} className="underline hover:text-danger-900">
+              <button type="button" onClick={retryAllFailed} className="underline hover:text-danger-fg">
                 Retry all
               </button>
             )}
           </span>
         )}
       </div>
-      {error && <p className="mt-2 text-xs text-danger-600">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger-fg">{error}</p>}
     </div>
   );
 }
@@ -470,13 +470,13 @@ function PhotoFit({ spec, width, height }: { spec: ImageSpec; width: number; hei
   if (verdict.kind === "ok") {
     return (
       <p className="flex items-center gap-1 text-xs tabular-nums text-fg-subtle" data-testid="photo-fit" data-fit="ok">
-        <CircleCheck size={11} className="shrink-0 text-success-600" aria-hidden="true" />
+        <CircleCheck size={11} className="shrink-0 text-success-fg" aria-hidden="true" />
         {width} × {height} px
       </p>
     );
   }
   return (
-    <p className="flex items-start gap-1 text-xs leading-snug text-warning-700" data-testid="photo-fit" data-fit={verdict.kind} title={verdict.message}>
+    <p className="flex items-start gap-1 text-xs leading-snug text-warning-fg" data-testid="photo-fit" data-fit={verdict.kind} title={verdict.message}>
       <TriangleAlert size={11} className="mt-px shrink-0" aria-hidden="true" />
       {verdict.short}
     </p>

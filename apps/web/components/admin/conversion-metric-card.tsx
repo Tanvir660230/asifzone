@@ -19,7 +19,7 @@ interface ConversionMetricCardProps {
 /** The bar carries the tone (and an amber dot for "warning"); the rest is the console's number card. */
 const TONE = {
   default: { bar: "bg-accent" },
-  warning: { bar: "bg-warning-500" },
+  warning: { bar: "bg-warning-solid" },
   accent: { bar: "bg-accent" },
 };
 
@@ -32,14 +32,14 @@ export function ConversionMetricCard({ label, value, caption, tone = "default", 
     // The console's number card (components/admin/metric-card.tsx) with a fill bar for a rate; no corner icon.
     <Card className="flex h-full flex-col rounded-xl p-4">
       <div className="flex items-center gap-1.5">
-        {tone === "warning" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />}
+        {tone === "warning" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-fg-muted">{label}</p>
       </div>
 
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         <p className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</p>
         {hasTrend && (
-          <span className={cn("flex shrink-0 items-center gap-0.5 text-xs font-semibold", isUp ? "text-success-700" : "text-danger-600")}>
+          <span className={cn("flex shrink-0 items-center gap-0.5 text-xs font-semibold", isUp ? "text-success-fg" : "text-danger-fg")}>
             {isUp ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
             {Math.abs(trendPct!).toFixed(0)}%
           </span>

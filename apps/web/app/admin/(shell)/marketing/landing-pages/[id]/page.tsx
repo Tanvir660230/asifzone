@@ -292,7 +292,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
       </header>
 
       {problem && (
-        <p role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700">
+        <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger-fg">
           {problem}
         </p>
       )}
@@ -350,7 +350,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
               {product.isLoading || extrasLoading ? (
                 <Skeleton className="h-32" />
               ) : product.error || extrasFailed ? (
-                <p className="text-sm text-danger-700">Couldn&apos;t load the products&apos; variants — reload the page.</p>
+                <p className="text-sm text-danger-fg">Couldn&apos;t load the products&apos; variants — reload the page.</p>
               ) : offeredProduct ? (
                 <VariantChooser
                   variants={offeredProduct.variants}
@@ -455,7 +455,7 @@ function describeIssue(path: (string | number)[], message: string, content: Land
 function SaveStatus({ state }: { state: SaveState }) {
   const text = { saved: "All changes saved", dirty: "Editing…", saving: "Saving…", invalid: "Not saved — fix the problem below", error: "Not saved" }[state];
   return (
-    <span className={cn("text-xs", state === "invalid" || state === "error" ? "text-danger-700" : "text-fg-muted")} role="status" aria-live="polite">
+    <span className={cn("text-xs", state === "invalid" || state === "error" ? "text-danger-fg" : "text-fg-muted")} role="status" aria-live="polite">
       {text}
     </span>
   );
@@ -500,7 +500,7 @@ function SortableSection({ section, open, onToggleOpen, onChange, onRemove }: { 
           <p className="mb-3 text-xs text-fg-muted">{meta.hint}</p>
           <SectionFields section={section} onChange={onChange} />
           {onRemove && (
-            <Button type="button" variant="ghost" size="sm" className="mt-4 text-danger-700" onClick={onRemove}>
+            <Button type="button" variant="ghost" size="sm" className="mt-4 text-danger-fg" onClick={onRemove}>
               <Trash2 className="h-4 w-4" aria-hidden /> Remove section
             </Button>
           )}
@@ -579,7 +579,7 @@ function DuplicateDialog({ page, onClose }: { page: LandingPageDetail; onClose: 
           <Input id="dup-slug" value={slug} onChange={(e) => setSlug(slugify(e.target.value))} className="font-mono" />
           <p className="mt-1 text-xs text-fg-muted">/lp/{slug}</p>
         </div>
-        {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
       </div>
     </Modal>
   );

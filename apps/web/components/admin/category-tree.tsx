@@ -343,7 +343,7 @@ function CategoryNode({
             <button
               type="button"
               onClick={() => onDelete(category)}
-              className={cn(ICON_BUTTON_HIT, "rounded-full text-fg-subtle hover:text-danger-600")}
+              className={cn(ICON_BUTTON_HIT, "rounded-full text-fg-subtle hover:text-danger-fg")}
               aria-label={`Delete ${category.name}`}
             >
               <Trash2 size={15} />

@@ -59,7 +59,7 @@ export function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelVie
     );
   }
   return (
-    <fieldset className="space-y-3 rounded-xl border border-danger-200 bg-danger-50/40 p-3.5 [&>legend+*]:!mt-0" data-testid="not-delivered">
+    <fieldset className="space-y-3 rounded-xl border border-danger-line bg-danger-soft/40 p-3.5 [&>legend+*]:!mt-0" data-testid="not-delivered">
       <legend className="sr-only">Not delivered</legend>
       <div>
         <p className="text-sm font-semibold text-fg" data-testid="receive-mode" data-mode="NOT_DELIVERED">
@@ -141,7 +141,7 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
         {diff !== null && (
           <div>
             <dt className="text-xs text-fg-muted">Difference</dt>
-            <dd className={cn("font-semibold tabular-nums", diff === 0 ? "text-success-700" : "text-warning-800")} data-testid="money-diff">
+            <dd className={cn("font-semibold tabular-nums", diff === 0 ? "text-success-fg" : "text-warning-fg")} data-testid="money-diff">
               {diff > 0 ? "+" : ""}
               {formatPrice(diff)}
             </dd>
@@ -185,7 +185,7 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
             </label>
           </div>
           {diff !== null && diff !== 0 && (
-            <p className="mt-2 flex items-start gap-1.5 text-xs text-warning-800">
+            <p className="mt-2 flex items-start gap-1.5 text-xs text-warning-fg">
               <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
               Differs from the expected COD. What the customer kept is paid first; the rest is recorded as a return charge (courier cost recovered) — never as a sale.
             </p>
@@ -217,9 +217,9 @@ export function UnknownCode({ code, onOpened, onSay }: { code: string; onOpened:
     }
   }
   return (
-    <section className="rounded-2xl border border-danger-200 bg-surface p-4 sm:p-5" data-testid="unknown-code">
+    <section className="rounded-2xl border border-danger-line bg-surface p-4 sm:p-5" data-testid="unknown-code">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-fg">
-        <XCircle size={16} className="text-danger-600" aria-hidden="true" /> Unknown code — nothing was changed
+        <XCircle size={16} className="text-danger-fg" aria-hidden="true" /> Unknown code — nothing was changed
       </h2>
       <p className="mt-1 break-all font-mono text-xs text-fg-muted">{code}</p>
       <p className="mt-2 text-sm text-fg-muted">If this parcel is ours, find its order (the number on our label, or the customer&apos;s phone) and link the code — next time it opens straight away.</p>

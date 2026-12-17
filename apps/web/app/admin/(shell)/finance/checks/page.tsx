@@ -82,8 +82,8 @@ export default function FinanceChecksPage() {
       {all.length > 0 && !runs.isLoading && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="check-summary">
           {[
-            { label: "Match", value: String(tally.matched), tone: "text-success-700" },
-            { label: "Need attention", value: String(tally.problems), tone: tally.problems ? "text-danger-600" : "text-fg" },
+            { label: "Match", value: String(tally.matched), tone: "text-success-fg" },
+            { label: "Need attention", value: String(tally.problems), tone: tally.problems ? "text-danger-fg" : "text-fg" },
             { label: "Not run yet", value: String(tally.notRun), tone: "text-fg" },
             { label: "Last run", value: lastRun ? formatStoreDateTime(lastRun) : "never", tone: "text-fg" },
           ].map((f) => (

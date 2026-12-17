@@ -36,7 +36,7 @@ export function VariantPicker({ value, onChange, label = "Variant", kind }: { va
       {debounced.length >= 2 && (
         <ul id={listId} role="listbox" aria-label={`${label} results`} className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-float">
           {results.isLoading && <li className="px-3 py-2 text-sm text-fg-muted">Searching…</li>}
-          {results.isError && <li className="px-3 py-2 text-sm text-danger-700">Search failed — try again</li>}
+          {results.isError && <li className="px-3 py-2 text-sm text-danger-fg">Search failed — try again</li>}
           {results.data?.variants.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">No stock-tracked variant matches</li>}
           {results.data?.variants.map((v) => (
             <li key={v.id} role="option" aria-selected={false}>

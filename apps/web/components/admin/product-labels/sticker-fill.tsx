@@ -59,7 +59,7 @@ export function StickerFill({ onFill }: { onFill: (lines: StickerFillLine[], wha
           <Boxes size={14} /> Everything on the shelf {shelfLines.length ? `· ${formatCount(pieces(shelfLines))} pcs` : ""}
         </Button>
       </div>
-      {(fresh.isError || shelf.isError) && <p className="text-xs text-danger-700">Stock didn&apos;t load. Reopen the page to try again.</p>}
+      {(fresh.isError || shelf.isError) && <p className="text-xs text-danger-fg">Stock didn&apos;t load. Reopen the page to try again.</p>}
       {fresh.isSuccess && !freshLines.length && <p className="text-xs text-fg-muted">No new stock waiting for stickers in the last 14 days.</p>}
     </Card>
   );

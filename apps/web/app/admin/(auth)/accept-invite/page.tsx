@@ -79,7 +79,7 @@ function AcceptInviteForm() {
           {errors.password && <p className="ui-field-error">{errors.password.message}</p>}
         </div>
 
-        {serverError && <p className="text-sm text-danger-600">{serverError}</p>}
+        {serverError && <p className="text-sm text-danger-fg">{serverError}</p>}
 
         <Button type="submit" variant="brass" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Setting up…" : "Set password & sign in"}
