@@ -46,7 +46,7 @@ async function slots(page: Page): Promise<string[]> {
   const out: string[] = [];
   for (let i = 0; i < total; i++) {
     out.push(...(await page.locator("[data-testid=print-preview] img[data-order-id]").evaluateAll((els) => els.map((el) => el.getAttribute("data-order-id")!))));
-    if (i < total - 1) await page.getByRole("button", { name: /next/i }).click();
+    if (i < total - 1) await page.getByRole("button", { name: /^next/i }).click();
   }
   return out;
 }
@@ -98,7 +98,7 @@ test("labels print in packing order with separators, one group alone, and only n
   await resetLabelSettings(page);
 });
 
-test("in-stock orders print first: the page opens on them, the rest wait apart with what is missing", async ({ page }) => {
+test("stock check: every confirmed order prints, a piece the stock doesn't show is flagged, unconfirmed stays out", async ({ page }) => {
   await login(page);
   await resetLabelSettings(page);
   const missing = { orderItemId: "x", variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", want: 1, have: 0 };
@@ -122,9 +122,10 @@ test("in-stock orders print first: the page opens on them, the rest wait apart w
   await page.getByLabel("Label template").selectOption("sticker-76x76");
   await page.getByTestId("packing-order").uncheck();
 
-  // Opens on the two ready orders only.
-  await expect(page.getByTestId("print-group-ready")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => slots(page), { timeout: 60_000 }).toEqual(["pack-a", "pack-c"]);
+  // Opens on every confirmed order — the one whose piece the stock doesn't show is in, flagged (stock is often received
+  // late); the unconfirmed one stays out.
+  await expect.poll(() => slots(page), { timeout: 60_000 }).toEqual(["pack-a", "pack-b", "pack-c"]);
+  await expect(page.getByTestId("print-no-stock-note")).toContainText("1 order needs a piece the stock doesn't show");
   await expect(page.getByTestId("print-not-ready-warning")).toHaveCount(0);
 
   // What's missing, piece by piece and order by order.
@@ -133,11 +134,16 @@ test("in-stock orders print first: the page opens on them, the rest wait apart w
   await expect(page.getByTestId("print-missing")).toContainText("2 short");
   await expect(page.getByTestId("print-missing")).toContainText("Needs Black · L ×1");
 
-  // The waiting group on purpose: warned, and one tap leaves it out again.
-  await page.getByTestId("print-group-waiting").click();
-  await expect(page.getByText(/· 1 label total/)).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("checkbox", { name: /ORD-PACK-B/ })).toBeChecked();
-  await expect(page.getByTestId("print-not-ready-warning")).toContainText("1 selected order isn't ready");
+  // The piece really isn't here: one tap leaves it out.
+  await page.getByTestId("print-no-stock-note").getByRole("button", { name: "Not here — leave it out" }).click();
+  await expect(page.getByText(/· 2 labels total/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("checkbox", { name: /ORD-PACK-B/ })).not.toBeChecked();
+  await expect(page.getByTestId("print-no-stock-note")).toHaveCount(0);
+
+  // The ready group alone, then the unconfirmed one on purpose: warned, and one tap leaves it out again.
+  await page.getByTestId("print-group-check").click();
+  await expect(page.getByRole("checkbox", { name: /ORD-PACK-D/ })).toBeChecked();
+  await expect(page.getByTestId("print-not-ready-warning")).toContainText("1 selected order isn't confirmed or is on hold");
   await page.getByTestId("print-not-ready-warning").getByRole("button", { name: "Leave it out" }).click();
   await expect(page.getByText(/Select at least one order/)).toBeVisible();
 });
@@ -176,11 +182,12 @@ test("tonight's packing: print what is in stock, find labels printed earlier, se
   await expect(page.getByRole("region", { name: "Pack" })).toContainText("printed earlier");
   await expect(page.getByRole("region", { name: "Pack" })).toContainText("ORD-PACK-D");
   await expect(page.getByRole("region", { name: "Hand over" })).toContainText("4 given to the courier tonight");
-  await expect(page.getByRole("region", { name: "Waiting for stock" })).toContainText("Haven Sleeveless — Black · L");
+  await expect(page.getByRole("region", { name: "Not in stock yet" })).toContainText("Haven Sleeveless — Black · L");
+  await expect(page.getByTestId("tonight-no-stock")).toContainText("1 needs a piece the stock doesn't show");
 
-  // Print hands exactly the in-stock orders to the print page.
+  // Print hands every confirmed order to the print page — the one the stock doesn't show too (received late).
   await page.getByTestId("tonight-print").click();
   await expect(page).toHaveURL(/\/admin\/orders\/print-labels/);
-  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("print-label-order-ids") ?? "[]"))).toEqual(["pack-a", "pack-c"]);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("print-label-order-ids") ?? "[]"))).toEqual(["pack-a", "pack-c", "pack-b"]);
   await resetLabelSettings(page);
 });
