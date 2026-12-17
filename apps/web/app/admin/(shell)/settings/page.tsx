@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 
 
@@ -9,8 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 
 
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 
 
@@ -46,7 +45,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 
 import {
-  ArrowUpRight,
   Check,
   CreditCard,
   Headphones,
@@ -54,9 +52,7 @@ import {
   Palette,
   Plug,
   RotateCcw,
-  Search,
   Truck,
-  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -95,7 +91,6 @@ import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 
 
 
-import { Input } from "@/components/ui/input";
 
 
 
@@ -304,43 +299,9 @@ const TABS: readonly SettingsTabDef[] = [
   },
 ];
 
-interface QuickFindItem {
-  id: string;
-  title: string;
-  hint: string;
-  keywords: string;
-  pane?: SettingsTab;
-  href?: string;
-}
 
-const QUICK_FIND_ITEMS: readonly QuickFindItem[] = [
-  { id: "store", title: "Store information & logos", hint: "Store & branding", keywords: "store name currency tagline logo dark favicon", pane: "branding" },
-  { id: "seo", title: "Search engines (SEO)", hint: "Store & branding", keywords: "google search console seo title description social sharing og image", pane: "branding" },
-  { id: "newsletter", title: "Newsletter sign-up", hint: "Store & branding", keywords: "newsletter footer email subscribe heading", pane: "branding" },
-  { id: "contact", title: "Contact email & phone", hint: "Contact & support", keywords: "email phone contact footer", pane: "contact" },
-  { id: "contactOptions", title: "Floating contact button", hint: "Contact & support", keywords: "whatsapp direct call live chat tawk floating widget", pane: "contact" },
-  { id: "identity", title: "Business identity & address", hint: "Contact & support", keywords: "legal name jurisdiction street address city postal country support hours", pane: "contact" },
-  { id: "policy", title: "Store return & dispatch policy", hint: "Orders & delivery", keywords: "return exchange window days conditions handling dispatch time", pane: "operations" },
-  { id: "confirmation", title: "Confirmation call rules", hint: "Orders & delivery", keywords: "confirmation call unanswered escalate retry hours minutes", pane: "operations" },
-  { id: "dispatch", title: "Dispatch & courier follow-up", hint: "Orders & delivery", keywords: "dispatch steadfast stuck in transit overdue return sms", pane: "operations" },
-  { id: "courierFees", title: "Courier return fees & zones", hint: "Orders & delivery", keywords: "courier return fee dhaka outside cancellation loss delivery", pane: "operations" },
-  { id: "payments", title: "Payment methods at checkout", hint: "Checkout, tax & rewards", keywords: "cash on delivery cod online payment sslcommerz eps bkash nagad card", pane: "shipping" },
-  { id: "tax", title: "Tax & VAT rules", hint: "Checkout, tax & rewards", keywords: "tax vat rate shipping taxable default", pane: "shipping" },
-  { id: "rewards", title: "Customer reward points", hint: "Checkout, tax & rewards", keywords: "reward loyalty points currency", pane: "shipping" },
-  { id: "integrations", title: "API keys & integrations", hint: "Integrations", keywords: "steadfast meta facebook tiktok pixel sms email sslcommerz eps webhook api key", pane: "integrations" },
-  { id: "ext-delivery-zones", title: "Delivery zones & shipping fees", hint: "Settings page", keywords: "delivery zones shipping charge free delivery area dhaka", href: "/admin/settings/delivery-zones" },
-  { id: "ext-payment-logos", title: "Payment method badges", hint: "Settings page", keywords: "payment logos badges checkout footer", href: "/admin/payment-methods" },
-  { id: "ext-sms", title: "SMS notification templates", hint: "Settings page", keywords: "sms templates order shipped confirmed message", href: "/admin/sms-notifications" },
-  { id: "ext-social", title: "Social media links", hint: "Online store", keywords: "facebook instagram youtube tiktok social links", href: "/admin/social-links" },
-  { id: "ext-rates", title: "Courier & gateway rate cards", hint: "Books setup", keywords: "steadfast rate card cod charge eps fee", href: "/admin/finance/rates" },
-];
 
-const RELATED_PAGES: ReadonlyArray<{ label: string; hint: string; href: string }> = [
-  { label: "Delivery zones", hint: "Area shipping fees & free limits", href: "/admin/settings/delivery-zones" },
-  { label: "SMS templates", hint: "Order & delivery messages", href: "/admin/sms-notifications" },
-  { label: "Payment badges", hint: "Footer & checkout logos", href: "/admin/payment-methods" },
-  { label: "Courier & gateway rates", hint: "Steadfast & EPS fee schedule", href: "/admin/finance/rates" },
-];
+
 
 function SettingsLoadingSkeleton() {
   return (
@@ -376,14 +337,10 @@ function SettingsLoadingSkeleton() {
 }
 
 export default function SettingsPage() {
-  const router = useRouter();
-  const pathname = usePathname();
+  // Which pane is open comes from the link in the settings list (components/admin/settings/settings-frame.tsx).
   const searchParams = useSearchParams();
   const tab: SettingsTab = TABS.find((t) => t.value === searchParams.get("pane"))?.value ?? "branding";
-  const setTab = (next: SettingsTab) =>
-    router.replace(next === "branding" ? pathname : `${pathname}?pane=${next}`, { scroll: false });
 
-  const [query, setQuery] = useState("");
   const [savingSection, setSavingSection] = useState<SettingsSection | null>(null);
   const loaded = useRef(false);
   const queryClient = useQueryClient();
@@ -486,7 +443,6 @@ export default function SettingsPage() {
   const isSectionDirty = (section: SettingsSection) =>
     SECTIONS[section].some((f) => Boolean((dirtyFields as Record<string, unknown>)[f]));
 
-  const isTabDirty = (t: SettingsTabDef) => t.sections.some(isSectionDirty);
 
   async function saveSection(section: SettingsSection) {
     const fields = SECTIONS[section];
@@ -535,32 +491,6 @@ export default function SettingsPage() {
         </div>
       </div>
     );
-  }
-
-  const searchResults = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    const tokens = q.split(/\s+/).filter(Boolean);
-    return QUICK_FIND_ITEMS.filter((item) => {
-      const haystack = `${item.title} ${item.hint} ${item.keywords}`.toLowerCase();
-      return tokens.every((tok) => haystack.includes(tok));
-    }).slice(0, 6);
-  }, [query]);
-
-  function jumpToItem(item: QuickFindItem) {
-    setQuery("");
-    if (item.href) {
-      router.push(item.href);
-      return;
-    }
-    if (item.pane) {
-      setTab(item.pane);
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          document.getElementById(`settings-section-${item.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 40);
-      });
-    }
   }
 
   const taxEnabled = watch("taxEnabled");
@@ -628,176 +558,29 @@ export default function SettingsPage() {
     currencyCode,
   };
 
-  const searchBox = (
-    <div className="relative">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
-      <Input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Find a setting…"
-        aria-label="Find a setting"
-        className="pl-9 pr-8"
-      />
-      {query && (
-        <button
-          type="button"
-          onClick={() => setQuery("")}
-          aria-label="Clear search"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-fg-subtle hover:text-fg"
-        >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      )}
-      {query.trim().length > 0 && (
-        <div className="ui-floating absolute inset-x-0 top-full z-20 mt-1.5 p-1.5">
-          {searchResults.length > 0 ? (
-            <ul className="space-y-0.5">
-              {searchResults.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => jumpToItem(item)}
-                    className="ui-menu-item justify-between"
-                  >
-                    <span className="min-w-0 truncate font-medium">{item.title}</span>
-                    <span className="shrink-0 text-xs opacity-70">{item.hint}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="px-2.5 py-2 text-xs text-fg-muted">No matching settings found.</p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <div>
-      <PageHeader
-        title="Settings"
-        description={activeTabMeta.description}
-      />
-      <ModuleTabs />
+      <PageHeader title={activeTabMeta.label} description={activeTabMeta.description} />
+      {tab !== "integrations" ? (
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
+          {/* ── 1. Store & branding ──────────────────────────────────────────────────── */}
+          {tab === "branding" && <BrandingPane ctx={paneCtx} />}
 
-      {/* Mobile & tablet: quick search + swipeable single-row category pills */}
-      <div className="mb-4 space-y-3 lg:hidden">
-        {searchBox}
-        <nav aria-label="Settings categories" className="ui-settings-pill-bar">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = t.value === tab;
-            const dirty = isTabDirty(t);
-            return (
-              <button
-                key={t.value}
-                type="button"
-                data-active={active ? "true" : undefined}
-                aria-current={active ? "page" : undefined}
-                onClick={() => setTab(t.value)}
-                className="ui-settings-pill"
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t.shortLabel}</span>
-                {dirty && <span className="ui-settings-dirty-dot" title="Unsaved changes" />}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+          {/* ── 2. Contact & support ─────────────────────────────────────────────────── */}
+          {tab === "contact" && <ContactPane ctx={paneCtx} />}
 
-      <div className="ui-settings-shell">
-        {/* Desktop: sticky category navigation rail + quick search + related shortcuts */}
-        <aside className="ui-settings-nav" aria-label="Settings navigation">
-          {searchBox}
+          {/* ── 3. Orders & delivery ─────────────────────────────────────────────────── */}
+          {tab === "operations" && <OperationsPane ctx={paneCtx} />}
 
-          <nav aria-label="Settings categories" className="ui-settings-nav-list">
-            {TABS.map((t) => {
-              const Icon = t.icon;
-              const active = t.value === tab;
-              const dirty = isTabDirty(t);
-              return (
-                <button
-                  key={t.value}
-                  type="button"
-                  data-active={active ? "true" : undefined}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setTab(t.value)}
-                  className="ui-settings-nav-item"
-                >
-                  <span className="ui-settings-nav-icon">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2 text-sm font-medium">
-                      <span className="truncate">{t.label}</span>
-                      {dirty && <span className="ui-settings-dirty-dot" title="Unsaved changes" />}
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs text-fg-subtle">{t.description}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="border-t border-line-subtle pt-3">
-            <p className="mb-2 px-3 text-xs font-medium text-fg-subtle">Related setup</p>
-            <div className="space-y-1">
-              {RELATED_PAGES.map((item) => (
-                <Link key={item.href} href={item.href} className="ui-setting-link-row">
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-medium text-fg">{item.label}</span>
-                    <span className="block truncate text-xs text-fg-subtle">{item.hint}</span>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-fg-subtle" aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </aside>
-
-        {/* Main settings content column */}
-        <div className="min-w-0">
-          {tab !== "integrations" ? (
-            <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
-              {/* ── 1. Store & branding ──────────────────────────────────────────────────── */}
-              {tab === "branding" && <BrandingPane ctx={paneCtx} />}
-
-              {/* ── 2. Contact & support ─────────────────────────────────────────────────── */}
-              {tab === "contact" && <ContactPane ctx={paneCtx} />}
-
-              {/* ── 3. Orders & delivery ─────────────────────────────────────────────────── */}
-              {tab === "operations" && <OperationsPane ctx={paneCtx} />}
-
-              {/* ── 4. Checkout, tax & rewards (pane=shipping kept for deep links & E2E) ── */}
-              {tab === "shipping" && <PaymentsPane ctx={paneCtx} />}
-            </form>
-          ) : (
-            /* Its own forms per integration — outside the settings form (forms can't nest). */
-            <div id="settings-section-integrations">
-              <IntegrationsPane />
-            </div>
-          )}
-
-          {/* Mobile & tablet related setup shortcuts (desktop shows these in the sticky rail) */}
-          <section className="mt-6 border-t border-line-subtle pt-5 lg:hidden">
-            <p className="mb-2.5 text-xs font-medium text-fg-subtle">Related setup</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {RELATED_PAGES.map((item) => (
-                <Link key={item.href} href={item.href} className="ui-setting-link-row">
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-fg">{item.label}</span>
-                    <span className="block truncate text-xs text-fg-subtle">{item.hint}</span>
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </section>
+          {/* ── 4. Checkout, tax & rewards (pane=shipping kept for deep links & E2E) ── */}
+          {tab === "shipping" && <PaymentsPane ctx={paneCtx} />}
+        </form>
+      ) : (
+        /* Its own forms per integration — outside the settings form (forms can't nest). */
+        <div id="settings-section-integrations">
+          <IntegrationsPane />
         </div>
-      </div>
+      )}
     </div>
   );
 }

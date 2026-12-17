@@ -108,7 +108,10 @@ describe("navigation manifest — coverage of the app", () => {
 
   it("every form-width route is a real page", () => {
     expect(FORM_WIDTH_ROUTES.filter((r) => !routes.includes(r))).toEqual([]);
-    expect(pageWidthFor("/admin/settings")).toBe("form");
+    expect(pageWidthFor("/admin/settings")).toBe("settings");
+    expect(pageWidthFor("/admin/team")).toBe("settings");
+    expect(pageWidthFor("/admin/finance/opening")).toBe("settings");
+    expect(pageWidthFor("/admin/products/import")).toBe("form");
     expect(pageWidthFor("/admin/orders")).toBe("full");
     // One record (an order, a customer, New order) stops at 1440px on a big monitor; named order pages stay full.
     expect(pageWidthFor("/admin/orders/cmxr368un0c54jgk3qg1iu0qe")).toBe("detail");

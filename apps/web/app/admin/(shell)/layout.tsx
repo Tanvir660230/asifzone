@@ -9,6 +9,8 @@ import { MobileNavBar, useMobileBack } from "@/components/admin/mobile-nav-bar";
 import { MoreSheet } from "@/components/admin/more-sheet";
 import { PhoneTables } from "@/components/admin/phone-tables";
 import { SectionBar } from "@/components/admin/section-bar";
+import { SettingsFrame } from "@/components/admin/settings/settings-frame";
+import { isSettingsPath } from "@/lib/admin/settings-map";
 import { Breadcrumbs } from "@/components/admin/breadcrumbs";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PeriodChip } from "@/components/admin/period-chip";
@@ -32,7 +34,7 @@ import { documentTitleFor, goTargets, pageWidthFor, sectionBarFor } from "@/lib/
 import { cn } from "@/lib/utils";
 
 /** Full class names, so Tailwind sees them (pageWidthFor). */
-const PAGE_WIDTH_CLASS = { form: "max-w-[880px]", detail: "max-w-[1440px]", full: "max-w-[2400px]" } as const;
+const PAGE_WIDTH_CLASS = { form: "max-w-[880px]", settings: "max-w-[1200px]", detail: "max-w-[1440px]", full: "max-w-[2400px]" } as const;
 
 export default function ShellLayout({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -51,7 +53,9 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   const sidebar = useSidebarCollapse();
   useKeyboardFlag();
   // The module's pages under the toolbar whenever the sidebar isn't listing them: under a collapsed rail, and below lg.
-  const sectionBar = access.ready ? sectionBarFor(pathname, access) : null;
+  // Settings draws its own grouped list beside the page (SettingsFrame), so it has no tab row on top.
+  const inSettings = isSettingsPath(pathname);
+  const sectionBar = access.ready && !inSettings ? sectionBarFor(pathname, access) : null;
   // One navigation rule at every width (owner, 2026-11-12): the sidebar lists modules, this bar lists the module's pages.
   const sectionBarMode = "always" as const;
   // The Create menu: the navigation manifest's create commands this admin may run, each with its module's icon.
@@ -229,7 +233,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                 so the title, the first field and the first column sit in the same place on every page (owner, 2026-12-04:
                 alignment). The 2400px ceiling only matters on ultra-wide monitors, where a row would be too long to follow. */}
             <div className={cn("w-full", PAGE_WIDTH_CLASS[pageWidthFor(pathname)])}>
-              {children}
+              {inSettings ? <SettingsFrame>{children}</SettingsFrame> : children}
             </div>
           </main>
         </div>
