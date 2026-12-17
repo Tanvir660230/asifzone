@@ -282,7 +282,7 @@ function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onCha
   const address = [order.shippingAddressLine, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ");
   const atDoor = order.paymentMethod === "COD" && order.payment ? Number(order.payment.codToCollect) : null;
   return (
-    <div className="rounded-xl border border-line-subtle bg-surface-muted p-3" data-testid="call-readback">
+    <div className="ui-inset bg-surface-muted p-3" data-testid="call-readback">
       <p className="text-xs font-semibold text-fg-muted">Read back to the customer</p>
       <ul className="mt-1.5 space-y-1 text-sm">
         {order.items.map((item) => {
@@ -356,7 +356,7 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
   ];
   const ready = (!needsTime || draft.callbackAt) && (!needsNote || draft.note.trim().length >= 3);
   return (
-    <div className="space-y-2.5 rounded-xl border border-line-subtle bg-surface-muted p-3">
+    <div className="ui-inset space-y-2.5 bg-surface-muted p-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-fg">{CONFIRMATION_OUTCOME_LABELS[draft.outcome]}</p>
         <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => setDraft(null)}>

@@ -139,7 +139,7 @@ export default function AttributesCatalogPage() {
         id: "type",
         header: "Type",
         cell: (a) => (
-          <span className="text-ink-600">
+          <span className="text-fg-muted">
             {ATTRIBUTE_DATA_TYPE_LABELS[a.dataType]}
             {a.unit && <span className="text-fg-subtle"> · {a.unit}</span>}
           </span>
@@ -278,7 +278,7 @@ export default function AttributesCatalogPage() {
             </div>
           </div>
           {!isNew && (
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isArchived} onChange={(e) => setDraft({ ...draft, isArchived: e.target.checked })} />
               Archived — hidden from products and can&rsquo;t be added to templates (saved values are kept)
             </label>

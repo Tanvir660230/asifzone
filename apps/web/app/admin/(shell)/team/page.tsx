@@ -246,7 +246,7 @@ function InviteLinkPanel({ result, onDone }: { result: { email: string; emailSen
   return (
     <div className="space-y-4" data-testid="invite-link-panel">
       {result.emailSent ? (
-        <p className="text-sm text-ink-600">
+        <p className="text-sm text-fg-muted">
           We emailed an invite to <strong className="font-medium text-fg">{result.email}</strong>. You can also send them this link yourself.
         </p>
       ) : (

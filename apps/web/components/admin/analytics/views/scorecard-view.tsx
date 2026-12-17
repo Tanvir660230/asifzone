@@ -16,7 +16,7 @@ const DOT: Record<targetsApi.ScorecardStatus, string> = {
   good: "bg-success-solid",
   watch: "bg-warning-solid",
   bad: "bg-danger-solid",
-  neutral: "bg-ink-300",
+  neutral: "bg-line-strong",
 };
 const WORD: Record<targetsApi.ScorecardStatus, string> = { good: "Good", watch: "Watch", bad: "Needs attention", neutral: "" };
 
@@ -124,7 +124,7 @@ function ScorecardBody({ data }: { data: targetsApi.Scorecard }) {
       {data.money && (
         <section aria-label="Money now">
           <h3 className="mb-2 text-sm font-semibold text-fg">Money now</h3>
-          <div tabIndex={0} className="overflow-x-auto rounded-xl border border-line-subtle bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
+          <div tabIndex={0} className="ui-card overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
             <dl className="flex min-w-max divide-x divide-line-subtle">
               {[
                 ["Cash, bank and wallets", data.money.cash],

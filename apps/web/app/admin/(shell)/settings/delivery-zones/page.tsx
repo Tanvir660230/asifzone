@@ -246,7 +246,7 @@ export default function DeliveryZonesPage() {
       {isLoading && !data && <div className="h-64 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
       {data && zones.length === 0 && <EmptyState icon={MapPin} title="No delivery zones" />}
       {zones.length > 0 && (
-        <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+        <ul className="ui-card divide-y divide-line-subtle overflow-hidden">
           {zones.map((zone) => (
             <li key={zone.id}>
               <button type="button" onClick={() => setEditing(draftOf(zone))} className="flex w-full items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5 text-left transition-colors duration-fast hover:bg-accent/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40">

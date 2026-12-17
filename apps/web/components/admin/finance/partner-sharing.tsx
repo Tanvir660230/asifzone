@@ -112,7 +112,7 @@ function MonthRow({ m }: { m: SharePeriod }) {
           )}
           {others.length > 0 && <p className="text-xs text-fg-muted">Also open (doesn&apos;t stop sharing): {others.map((s) => s.label.toLowerCase()).join(", ")}.</p>}
           {m.status === "PREPARED" && !m.blocked && (m.readiness.shares?.length ?? 0) > 0 && (
-            <ul className="divide-y divide-line-subtle rounded-lg border border-line-subtle">
+            <ul className="ui-inset divide-y divide-line-subtle">
               {m.readiness.shares!.map((s) => <li key={s.partnerId} className="flex justify-between gap-3 px-3 py-2"><span>{s.name} · {s.pct}%</span><span className="tabular-nums font-medium">{formatPrice(s.share)}</span></li>)}
             </ul>
           )}

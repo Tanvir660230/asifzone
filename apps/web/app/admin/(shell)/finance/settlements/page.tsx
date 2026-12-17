@@ -105,7 +105,7 @@ export default function SettlementsPage() {
             <option value="">Choose a clearing account…</option>
             {clearing.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </Select>
-          {position.data && <span className="text-sm text-ink-700" data-testid="clearing-balance">Open: <span className="font-semibold tabular-nums">{formatPrice(position.data.balance)}</span></span>}
+          {position.data && <span className="text-sm text-fg" data-testid="clearing-balance">Open: <span className="font-semibold tabular-nums">{formatPrice(position.data.balance)}</span></span>}
         </div>
         {position.data && (
           <>
@@ -308,7 +308,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
                 <Input id="st-adjr" value={head.adjustmentReason} onChange={set("adjustmentReason")} maxLength={300} />
               </Field>
             </div>
-            <p className="text-sm text-ink-700" data-testid="settlement-net">
+            <p className="text-sm text-fg" data-testid="settlement-net">
               Gross {formatPrice(gross)} − fees {formatPrice(fees)} {adjustment ? `− adjustment ${formatPrice(adjustment)} ` : ""}= paid out <span className="font-semibold">{formatPrice(gross - fees - adjustment)}</span>
             </p>
           </div>

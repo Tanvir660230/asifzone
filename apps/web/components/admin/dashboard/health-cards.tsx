@@ -90,7 +90,7 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
               {data.attemptsTodayByProvider.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {data.attemptsTodayByProvider.map((p) => (
-                    <span key={p.provider} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-600">
+                    <span key={p.provider} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted">
                       {providerLabel(p.provider)} · {p.count}
                     </span>
                   ))}
@@ -115,7 +115,7 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
                 {data.recentFailures.slice(0, 3).map((f, i) => (
                   <li key={`${f.orderNumber}-${f.failedAt}-${i}`} className="flex items-center gap-2 text-sm">
                     <XCircle size={14} className="shrink-0 text-danger-fg" />
-                    <span className="truncate text-ink-700">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
+                    <span className="truncate text-fg">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
                     <span className="text-fg-subtle">· {providerLabel(f.provider)}</span>
                     <span className="ml-auto shrink-0 text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
                   </li>
@@ -208,7 +208,7 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
                 {SEGMENTS.map((seg) => (
                   <span key={seg.key} className="flex items-center gap-1.5 text-xs text-fg-muted">
                     <span className={cn("h-2 w-2 rounded-full", seg.dot)} />
-                    {seg.label} <span className="font-semibold tabular-nums text-ink-700">{buckets[seg.key]}</span>
+                    {seg.label} <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
                   </span>
                 ))}
               </div>

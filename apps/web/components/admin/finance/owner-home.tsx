@@ -67,7 +67,7 @@ export function OwnerHome() {
       )}
 
       {notStarted && (
-        <div className="rounded-2xl border border-line-subtle bg-surface p-6 text-center shadow-sm" data-testid="owner-home-not-started">
+        <div className="ui-card p-6 text-center" data-testid="owner-home-not-started">
           <CalendarCheck className="mx-auto h-8 w-8 text-fg-muted" aria-hidden="true" />
           <h2 className="mt-3 text-lg font-semibold text-fg">Your books haven&apos;t started yet</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-fg-muted">Choose the day your books start and what you had that day. From then on every sale, cost and payment is added up here by itself.</p>
@@ -120,7 +120,7 @@ const SHARES: Array<{ key: keyof Pick<OwnerMonth, "goods" | "delivery" | "ads" |
   { key: "goods", label: "Goods", color: "bg-ink-700", href: "/admin/finance/profit" },
   { key: "delivery", label: "Delivery", color: "bg-ink-500", href: "/admin/finance/courier" },
   { key: "ads", label: "Ads", color: "bg-ink-400", href: "/admin/finance/ads" },
-  { key: "other", label: "Other costs", color: "bg-ink-300", href: "/admin/finance/expenses" },
+  { key: "other", label: "Other costs", color: "bg-line-strong", href: "/admin/finance/expenses" },
 ];
 
 function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; last: OwnerMonth; current: boolean; stockGain?: FinanceAlert }) {

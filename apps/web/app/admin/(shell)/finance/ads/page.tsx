@@ -467,7 +467,7 @@ function CsvModal({ adAccounts, defaultRate, onClose, onDone }: { adAccounts: fi
                 <ul className="list-disc pl-5">{p.errors.slice(0, 8).map((e) => <li key={e.line}>Line {e.line}: {e.error}</li>)}</ul>
               </Alert>
             )}
-            <div className="max-h-64 overflow-auto rounded-lg border border-line">
+            <div className="ui-inset max-h-64 overflow-auto">
               <Table>
                 <TableHead><tr><TableHeaderCell>Day</TableHeaderCell><TableHeaderCell>Campaign</TableHeaderCell><TableHeaderCell align="right">Spend</TableHeaderCell><TableHeaderCell align="right">Taka</TableHeaderCell><TableHeaderCell /></tr></TableHead>
                 <tbody>

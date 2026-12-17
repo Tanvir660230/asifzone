@@ -439,7 +439,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                     onClick={() => add(c)}
                     className={cn(
                       "flex min-h-11 w-full items-center gap-2 text-left text-sm transition-colors duration-fast",
-                      q ? "justify-between px-3 py-2 hover:bg-accent/[0.03]" : "max-w-full rounded-full border border-line px-3.5 py-1.5 hover:border-ink-400 hover:bg-surface",
+                      q ? "justify-between px-3 py-2 hover:bg-accent/[0.03]" : "max-w-full rounded-full border border-line px-3.5 py-1.5 hover:border-line-strong hover:bg-surface",
                     )}
                   >
                     <span className="min-w-0 truncate"><span className="text-fg">{c.label}</span>{q && <span className="block truncate text-xs text-fg-muted">{c.detail}</span>}</span>
@@ -624,7 +624,7 @@ function BoughtLine({ line, qty, good, minor, extrasShare, lastEach, ordering, e
     onChange({ price: raw, amount: ok ? String(Math.round(p * billQty * 100) / 100) : line.amount });
   };
   return (
-    <div className="rounded-xl border border-line-subtle p-3 sm:p-4" data-testid="bought-line">
+    <div className="ui-inset p-3 sm:p-4" data-testid="bought-line">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-base font-medium text-fg">{choice.label}{!choice.grid && variantWords(v0) !== v0.sku && !choice.label.toLowerCase().includes(variantWords(v0).toLowerCase()) && <span className="font-normal text-fg-muted"> · {variantWords(v0)}</span>}</p>
         <IconButton aria-label={`Remove ${choice.label}`} size="sm" className="-mr-1 -mt-1" onClick={onRemove}><X size={16} /></IconButton>

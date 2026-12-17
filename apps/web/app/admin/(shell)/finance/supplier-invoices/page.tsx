@@ -128,7 +128,7 @@ export default function SupplierInvoicesPage() {
                     <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                       {i.lines.map((l) => (
                         <li key={l.id}>
-                          {INVOICE_LINE_LABEL[l.lineType]}: <span className="text-ink-700">{l.description}</span>
+                          {INVOICE_LINE_LABEL[l.lineType]}: <span className="text-fg">{l.description}</span>
                           {l.goodsReceipt && !l.description.includes(l.goodsReceipt.number) && <> · {l.goodsReceipt.number}</>}
                           {l.purchaseReturn && !l.description.includes(l.purchaseReturn.number) && <> · {l.purchaseReturn.number}</>}
                           {l.productionOrder && <> · <Link href={`/admin/manufacturing/production-orders/${l.productionOrder.id}`} className="underline-offset-4 hover:underline">open order</Link></>}

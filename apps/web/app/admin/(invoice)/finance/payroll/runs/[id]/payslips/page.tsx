@@ -81,12 +81,12 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
         <div>
           <dt className="text-xs font-medium text-fg-subtle">Employee</dt>
           <dd className="font-medium text-fg">{slip.employee.name}</dd>
-          <dd className="text-ink-600">{slip.employee.number}{slip.employee.designation ? ` · ${slip.employee.designation}` : ""}</dd>
+          <dd className="text-fg-muted">{slip.employee.number}{slip.employee.designation ? ` · ${slip.employee.designation}` : ""}</dd>
         </div>
         <div>
           <dt className="text-xs font-medium text-fg-subtle">Days paid</dt>
           <dd className="text-fg">{slip.daysPayable} of {slip.daysInPeriod}</dd>
-          {slip.employee.payoutDetails && <dd className="text-ink-600">Paid to {slip.employee.payoutDetails}</dd>}
+          {slip.employee.payoutDetails && <dd className="text-fg-muted">Paid to {slip.employee.payoutDetails}</dd>}
         </div>
       </dl>
 
@@ -99,7 +99,7 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
         <span className="font-semibold text-fg">Net pay</span>
         <span className="text-lg font-semibold tabular-nums text-fg" data-testid="payslip-net">{formatPrice(slip.net)}</span>
       </div>
-      <p className="mt-2 text-sm text-ink-600">{paid}</p>
+      <p className="mt-2 text-sm text-fg-muted">{paid}</p>
 
       {employer.length > 0 && (
         <div className="mt-6 text-xs text-fg-muted">
@@ -116,7 +116,7 @@ function Section({ title, lines, total, totalLabel }: { title: string; lines: Pa
     <section className="text-sm">
       <h2 className="mb-2 text-xs font-medium text-fg-subtle">{title}</h2>
       {lines.length ? lines.map((l) => (
-        <p key={l.componentId} className="flex justify-between gap-2 py-0.5"><span className="text-ink-700">{l.name}</span><span className="tabular-nums text-fg">{formatPrice(l.amount)}</span></p>
+        <p key={l.componentId} className="flex justify-between gap-2 py-0.5"><span className="text-fg">{l.name}</span><span className="tabular-nums text-fg">{formatPrice(l.amount)}</span></p>
       )) : <p className="text-fg-muted">None</p>}
       <p className="mt-1 flex justify-between gap-2 border-t border-line-subtle pt-1 font-medium"><span>{totalLabel}</span><span className="tabular-nums">{formatPrice(total)}</span></p>
     </section>

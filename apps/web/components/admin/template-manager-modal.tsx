@@ -73,7 +73,7 @@ export function TemplateManagerModal({ open, onClose }: TemplateManagerModalProp
           const draft = editing[t.id] ?? { name: t.name, body: t.body };
           const dirty = draft.name !== t.name || draft.body !== t.body;
           return (
-            <div key={t.id} className="space-y-2 rounded-lg border border-line-subtle p-3">
+            <div key={t.id} className="ui-inset space-y-2 p-3">
               <Input
                 value={draft.name}
                 onChange={(e) => setEditing((prev) => ({ ...prev, [t.id]: { ...draft, name: e.target.value } }))}

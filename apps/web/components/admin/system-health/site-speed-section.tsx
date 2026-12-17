@@ -90,7 +90,7 @@ export function SiteSpeedSection() {
         </div>
         <SegmentedControl aria-label="Device" options={DEVICE_OPTIONS} value={device} onChange={setDevice} />
       </div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+      <div className="ui-card overflow-hidden">
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} className="py-10" />
         ) : isLoading || !data ? (

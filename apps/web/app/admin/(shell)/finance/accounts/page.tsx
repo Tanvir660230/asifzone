@@ -79,7 +79,7 @@ export default function FinanceAccountsPage() {
           <ul className="divide-y divide-line-subtle text-sm">
             {pending.data!.movements.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 py-2">
-                <span className="flex-1 text-ink-800">
+                <span className="flex-1 text-fg">
                   {m.movementDate} · {m.kind.toLowerCase().replace("_", " ")} · {m.fromAccount?.name ?? m.counterAccount?.name} → {m.toAccount?.name ?? m.counterAccount?.name} · {m.description}
                 </span>
                 <span className="font-medium tabular-nums">{formatPrice(m.amount)}</span>

@@ -120,7 +120,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
                 key={r}
                 type="button"
                 onClick={() => setNote(r)}
-                className="min-h-[32px] rounded-full border border-line px-3 text-xs text-fg-muted transition-colors hover:border-ink-400 hover:text-fg"
+                className="min-h-[32px] rounded-full border border-line px-3 text-xs text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
               >
                 {r}
               </button>

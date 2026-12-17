@@ -469,7 +469,7 @@ export default function PulseView() {
     { key: "web", label: "Website", value: pulse.day.placed_web, tone: "bg-accent" },
     { key: "landing", label: "Landing pages", value: pulse.day.placed_landing, tone: "bg-accent/60" },
     { key: "phone", label: "Phone orders", value: pulse.day.placed_phone, tone: "bg-ink-500" },
-    { key: "other", label: "Other", value: pulse.day.placed - pulse.day.placed_web - pulse.day.placed_landing - pulse.day.placed_phone, tone: "bg-ink-300" },
+    { key: "other", label: "Other", value: pulse.day.placed - pulse.day.placed_web - pulse.day.placed_landing - pulse.day.placed_phone, tone: "bg-line-strong" },
   ].filter((r) => r.value > 0 || r.key !== "other");
   const c = pulse.cohort;
   const cohortRows = [

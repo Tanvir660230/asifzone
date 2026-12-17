@@ -47,7 +47,7 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
   return (
     <section aria-labelledby="expected-title" className="space-y-3" data-testid="expected-orders">
       <h2 id="expected-title" className="text-base font-semibold text-fg">Expected deliveries <span className="font-normal tabular-nums text-fg-muted">{orders.length}</span></h2>
-      <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle">
+      <ul className="ui-inset divide-y divide-line-subtle">
         {orders.map((o) => {
           const late = o.expectedDate !== null && o.expectedDate < today;
           const ordered = o.lines.reduce((s, l) => s + l.ordered, 0);
@@ -157,7 +157,7 @@ function DeliverySheet({ order, canPay, onClose }: { order: ExpectedOrder; canPa
         <section aria-labelledby="delivery-items" className="space-y-3">
           <h3 id="delivery-items" className="text-sm font-medium text-fg">What arrived</h3>
           {rows.map((r) => (
-            <div key={r.l.variantId} className="rounded-xl border border-line-subtle p-3" data-testid="delivery-line">
+            <div key={r.l.variantId} className="ui-inset p-3" data-testid="delivery-line">
               <p className="text-base font-medium text-fg">{r.l.name}</p>
               <p className="text-xs text-fg-muted tabular-nums">{num(r.l.remaining)} {r.l.unit}{inBought(r.l, r.l.remaining)} still to come</p>
               <div className="mt-2 grid grid-cols-2 gap-3 sm:max-w-sm">

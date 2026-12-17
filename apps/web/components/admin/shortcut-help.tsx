@@ -38,9 +38,9 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
               <dl className="space-y-1.5 text-sm">
                 {items.map((s) => (
                   <div key={s.keys} className={cn("flex items-center justify-between gap-4", !singleKeys && isCharacterKeyShortcut(s.keys) && "opacity-45")}>
-                    <dt className="text-ink-700">{s.description}</dt>
+                    <dt className="text-fg">{s.description}</dt>
                     <dd>
-                      <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-ink-600">{s.display}</kbd>
+                      <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-fg-muted">{s.display}</kbd>
                     </dd>
                   </div>
                 ))}
@@ -49,7 +49,7 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
                     <div key={t.key} className={cn("flex items-center justify-between gap-4 pl-3", !singleKeys && "opacity-45")}>
                       <dt className="text-fg-muted">{t.node.breadcrumb ?? t.node.label}</dt>
                       <dd>
-                        <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-ink-600">g {t.key}</kbd>
+                        <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-fg-muted">g {t.key}</kbd>
                       </dd>
                     </div>
                   ))}

@@ -109,7 +109,7 @@ export function SmsComposer({
             type="button"
             onClick={() => insertToken(v.token)}
             title={`Insert ${v.label}`}
-            className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-muted transition-colors hover:border-ink-400 hover:text-fg"
+            className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
           >
             {v.token}
           </button>
@@ -129,7 +129,7 @@ export function SmsComposer({
       </div>
 
       {preview && (
-        <div className="rounded-lg border border-info-line bg-info-soft p-3 text-sm text-ink-700">
+        <div className="rounded-lg border border-info-line bg-info-soft p-3 text-sm text-fg">
           <p className="mb-1 text-xs font-medium text-info-fg">
             Preview{previewLabel ? ` — ${previewLabel}` : ""}
           </p>

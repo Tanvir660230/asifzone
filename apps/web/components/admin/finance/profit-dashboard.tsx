@@ -260,7 +260,7 @@ const PARTS: Array<{ key: "goods" | "packaging" | "delivery" | "paymentFees" | "
   { key: "goods", label: "Goods", hint: "what the items sold cost you", color: "bg-ink-800", href: "/admin/finance/inventory-cutover" },
   { key: "packaging", label: "Packaging", hint: "bags, boxes, labels", color: "bg-ink-500", href: "/admin/finance/packaging" },
   { key: "delivery", label: "Delivery", hint: "courier charges", color: "bg-info-solid", href: "/admin/finance/courier" },
-  { key: "paymentFees", label: "Payment fees", hint: "bKash, Nagad and card fees", color: "bg-ink-300", href: "/admin/finance/settlements" },
+  { key: "paymentFees", label: "Payment fees", hint: "bKash, Nagad and card fees", color: "bg-line-strong", href: "/admin/finance/settlements" },
   { key: "ads", label: "Ads", hint: "Facebook, Instagram & TikTok", color: "bg-warning-solid", href: "/admin/finance/ads" },
   { key: "running", label: "Running costs", hint: "rent, salaries, hosting, other", color: "bg-accent", href: "/admin/finance/expenses" },
 ];
@@ -323,7 +323,7 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
             ))}
             {Math.round(totals.stockCorrections) !== 0 && (
               <li className="flex items-center gap-3 py-2.5 text-sm">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-ink-400" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong" aria-hidden="true" />
                 <span className="min-w-0 flex-1"><span className="block text-fg">Stock corrections</span><span className="hidden text-xs text-fg-muted sm:block">damaged or lost stock, count fixes and cost corrections — not sales</span></span>
                 <span className="w-12" />
                 <span className="w-24 text-right tabular-nums text-fg">{money(totals.stockCorrections)}</span>

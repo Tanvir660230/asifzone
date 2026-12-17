@@ -51,7 +51,7 @@ export function VariantGalleryPicker({ images, value, onChange, label }: Variant
           ? "Using the product's images. Click images to give this variant its own gallery, in the order shown."
           : `${value.length} image${value.length === 1 ? "" : "s"} · the first is this variant's main image.`}{" "}
         {value.length > 0 && (
-          <button type="button" className="underline hover:text-ink-700" onClick={() => onChange([])}>
+          <button type="button" className="underline hover:text-fg" onClick={() => onChange([])}>
             Clear
           </button>
         )}

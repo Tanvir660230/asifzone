@@ -66,7 +66,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-line bg-white p-4">
+    <div className="ui-card space-y-4 p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-fg">Find my size</p>
@@ -93,7 +93,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-line-subtle">
+      <div className="ui-inset overflow-x-auto">
         <Table data-no-stack="" className="border-collapse">
           <thead>
             <tr className="text-xs text-fg-muted">
@@ -176,7 +176,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
       </Button>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex items-center gap-2 text-sm text-ink-800">
+        <label className="flex items-center gap-2 text-sm text-fg">
           <Checkbox checked={fit.runsSmall} onChange={(e) => set({ runsSmall: e.target.checked })} />
           Runs one size small (the size worn elsewhere counts one up)
         </label>
@@ -215,7 +215,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
       </div>
 
       <div className="rounded-lg bg-surface-muted p-3">
-        <p className="mb-2 text-xs font-medium text-ink-700">Try it</p>
+        <p className="mb-2 text-xs font-medium text-fg">Try it</p>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <select aria-label="Test height" className="h-9 rounded-md border border-line bg-white px-2" value={test.heightIn} onChange={(e) => setTest({ ...test, heightIn: Number(e.target.value) })}>
             {HEIGHTS.map((h) => <option key={h} value={h}>{formatHeight(h)}</option>)}

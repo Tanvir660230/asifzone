@@ -37,7 +37,7 @@ export function AccountingSection({ order }: { order: Order }) {
       title="Accounting"
       icon={BookOpen}
       testId="order-accounting"
-      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-ink-600 hover:text-fg">Sales accounting</Link>}
+      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-fg-muted hover:text-fg">Sales accounting</Link>}
     >
       {q.isLoading && <Skeleton className="h-16 w-full" />}
       {q.isError && <p className="text-sm text-danger-fg">The books couldn&apos;t be read: {getErrorMessage(q.error, "")}</p>}
@@ -50,7 +50,7 @@ export function AccountingSection({ order }: { order: Order }) {
             </Link>
           ))}
           {q.data.events.length === 0 ? (
-            <p className="text-sm text-ink-600">Not in the books yet. A sale is recorded when the order is confirmed and paid or delivered, and only from the books&apos; start date.</p>
+            <p className="text-sm text-fg-muted">Not in the books yet. A sale is recorded when the order is confirmed and paid or delivered, and only from the books&apos; start date.</p>
           ) : (
             <ul className="divide-y divide-line-subtle">
               {q.data.events.map((e) => <EventRow key={e.id} event={e} />)}
@@ -76,7 +76,7 @@ function EventRow({ event }: { event: AccountingEvent }) {
           disabled={!journal}
           onClick={() => setOpen((o) => !o)}
           aria-expanded={journal ? open : undefined}
-          className={cn("flex min-w-0 items-center gap-1.5 text-left text-sm", journal ? "text-fg hover:text-ink-700" : "cursor-default text-fg")}
+          className={cn("flex min-w-0 items-center gap-1.5 text-left text-sm", journal ? "text-fg hover:text-fg" : "cursor-default text-fg")}
         >
           {journal && (open ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-fg-subtle" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />)}
           <span className="truncate">{financeEventLabel(event.eventType)}</span>
@@ -103,7 +103,7 @@ function JournalLines({ id }: { id: string }) {
     <ul className="mt-2 space-y-0.5 rounded-lg bg-surface-muted px-3 py-2 text-xs">
       {journal.data.lines.map((l) => (
         <li key={l.id} className="flex justify-between gap-3">
-          <span className="min-w-0 truncate text-ink-700">{name.get(l.accountId) ?? "Restricted account"}</span>
+          <span className="min-w-0 truncate text-fg">{name.get(l.accountId) ?? "Restricted account"}</span>
           <span className="shrink-0 tabular-nums text-fg">{l.debit === null ? "—" : l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
         </li>
       ))}

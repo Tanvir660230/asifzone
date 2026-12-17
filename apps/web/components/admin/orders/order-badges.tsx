@@ -81,7 +81,7 @@ export function PaymentBadges({
       <span
         className={cn(
           "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
-          method === "COD" ? "bg-surface-hover text-ink-700" : "bg-info-100 text-info-fg",
+          method === "COD" ? "bg-surface-hover text-fg" : "bg-info-100 text-info-fg",
         )}
         title={method === "COD" ? "Cash on delivery" : `Paid online (${method})`}
       >
@@ -103,7 +103,7 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
     <span className="flex flex-col gap-0.5">
       <span className="flex items-center gap-1.5">
         <span
-          className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", order.courierExternal ? "bg-surface-hover text-ink-700" : courierStatusBadgeClass(order.courierStatus ?? ""))}
+          className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", order.courierExternal ? "bg-surface-hover text-fg" : courierStatusBadgeClass(order.courierStatus ?? ""))}
           title={
             order.courierExternal
               ? "Booked on another courier account — its status isn't checked here; set the order's status by hand"

@@ -148,7 +148,7 @@ export function CourierCostsSection({ order }: { order: { id: string } }) {
       {data && data.shipments.length > 0 && (
         <div className="space-y-4">
           {data.exchanges.map((ex) => (
-            <div key={ex.returnRequestId} className="space-y-3 rounded-xl border border-line-subtle p-3.5" data-testid="exchange-costs">
+            <div key={ex.returnRequestId} className="ui-inset space-y-3 p-3.5" data-testid="exchange-costs">
               <div className="flex flex-wrap items-center gap-2">
                 <Repeat size={14} className="text-fg-subtle" aria-hidden="true" />
                 <span className="text-sm font-medium text-fg">Exchange{ex.exchangeOrder ? ` · ${ex.exchangeOrder.orderNumber}` : ""}</span>
@@ -165,13 +165,13 @@ export function CourierCostsSection({ order }: { order: { id: string } }) {
                   ].filter(Boolean).join(" ")}
                 </p>
               )}
-              <ul className="divide-y divide-line-subtle overflow-hidden rounded-lg border border-line-subtle">
+              <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
                 {data.shipments.filter((s) => ex.shipmentIds.includes(s.id)).map((leg) => <LegRow key={leg.id} leg={leg} onOpen={() => setOpenId(leg.id)} />)}
               </ul>
             </div>
           ))}
           {loose.length > 0 && (
-            <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
+            <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
               {loose.map((leg) => <LegRow key={leg.id} leg={leg} onOpen={() => setOpenId(leg.id)} />)}
             </ul>
           )}

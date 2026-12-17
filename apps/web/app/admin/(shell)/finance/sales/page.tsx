@@ -152,7 +152,7 @@ export default function SalesAccountingPage() {
             <ul className="divide-y divide-line-subtle text-sm" data-testid="order-trail">
               {trail.data.events.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                  <span className="w-24 whitespace-nowrap tabular-nums text-ink-600">{formatBookDate(e.financialDate)}</span>
+                  <span className="w-24 whitespace-nowrap tabular-nums text-fg-muted">{formatBookDate(e.financialDate)}</span>
                   <span className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
                     <span className="block text-fg">{financeEventLabel(e.eventType)}</span>
                     <span className="block break-all font-mono text-xs text-fg-muted">{e.eventKey}</span>

@@ -210,7 +210,7 @@ export function OrderSourceLine({ source }: { source: OrderSource | null | undef
       ].filter(Boolean) as Array<[string, string, string?]>)
     : [];
   return (
-    <section className="rounded-xl border border-line-subtle bg-surface p-3" aria-label="Order source" data-testid="order-source-line">
+    <section className="ui-card p-3" aria-label="Order source" data-testid="order-source-line">
       <div className="flex items-center gap-3">
         <SourceLogo channel={source?.channel ?? "other"} size={36} />
         <div className="min-w-0">
@@ -226,7 +226,7 @@ export function OrderSourceLine({ source }: { source: OrderSource | null | undef
           {rows.map(([k, v, raw]) => (
             <div key={k} className="contents">
               <dt className="text-fg-subtle">{k}</dt>
-              <dd className="truncate font-medium text-ink-800" title={raw ?? v}>
+              <dd className="truncate font-medium text-fg" title={raw ?? v}>
                 {v}
               </dd>
             </div>

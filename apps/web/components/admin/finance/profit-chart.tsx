@@ -123,7 +123,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
         >
           {geo.ticks.map((t) => (
             <g key={t}>
-              <line x1={PAD.left} x2={width - PAD.right} y1={geo.y(t)} y2={geo.y(t)} className={t === 0 ? "stroke-ink-300" : "stroke-ink-100"} strokeWidth={1} />
+              <line x1={PAD.left} x2={width - PAD.right} y1={geo.y(t)} y2={geo.y(t)} className={t === 0 ? "stroke-line-strong" : "stroke-ink-100"} strokeWidth={1} />
               <text x={PAD.left - 8} y={geo.y(t)} dy={4} textAnchor="end" fontSize={10.5} className="fill-fg-subtle tabular-nums">{compact(t, metric)}</text>
             </g>
           ))}

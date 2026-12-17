@@ -157,7 +157,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
 
       <div className="mt-3 space-y-2">
         {courierCollected !== null && (
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-fg-muted">
             Steadfast: the rider collected <span className="font-semibold text-fg">{formatPrice(courierCollected)}</span>
             {order.courierCollectedAt ? ` (${formatStoreDateTime(order.courierCollectedAt)})` : ""}.{collectedHint && ` ${collectedHint}`}
           </p>
@@ -178,12 +178,12 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
           </Alert>
         )}
         {order.courierCodNow != null && !order.doorShortfallAt && order.status === "SHIPPED" && Number(order.courierCodNow) !== Number(order.courierCodBooked ?? order.courierCodNow) && (
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-fg-muted">
             Steadfast now says the cash on delivery is <span className="font-semibold text-fg">{formatPrice(Number(order.courierCodNow))}</span> (booked {formatPrice(Number(order.courierCodBooked))}).
           </p>
         )}
         {ledger.codToCollect > 0 && (
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-fg-muted">
             The courier collects <span className="font-semibold text-fg">{formatPrice(ledger.codToCollect)}</span> on delivery.
           </p>
         )}
@@ -196,7 +196,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
       </div>
 
       {(succeeded.length > 0 || voided.length > 0 || ledger.refunds.length > 0 || (ledger.credits ?? []).length > 0) && (
-        <ul className="mt-4 divide-y divide-line-subtle rounded-xl border border-line-subtle" aria-label="Payments and refunds">
+        <ul className="ui-inset mt-4 divide-y divide-line-subtle" aria-label="Payments and refunds">
           {succeeded.map((p) => (
             <li key={p.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">
@@ -217,7 +217,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
                     </button>
                   )}
                   {p.purpose === "RETURN_CHARGE" && perms.refunds && !order.deletedAt && (
-                    <button type="button" className="text-xs font-medium text-fg-muted underline-offset-2 hover:text-ink-800 hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => unmarkReturnCharge(p)}>
+                    <button type="button" className="text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => unmarkReturnCharge(p)}>
                       Count as order money
                     </button>
                   )}
@@ -337,8 +337,8 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
       )}
 
       {failed.length > 0 && (
-        <details className="mt-3 rounded-xl border border-line-subtle px-3 py-2 text-sm">
-          <summary className="cursor-pointer select-none font-medium text-ink-700">
+        <details className="ui-inset mt-3 px-3 py-2 text-sm">
+          <summary className="cursor-pointer select-none font-medium text-fg">
             {failed.length} failed payment attempt{failed.length > 1 ? "s" : ""}
           </summary>
           <ul className="mt-2 space-y-1 text-xs text-fg-muted">
@@ -353,7 +353,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
       )}
 
       {form === "returnCharge" ? (
-        <div className="mt-4 space-y-3 rounded-xl border border-line-subtle p-3.5" role="group" aria-label="Record a return charge">
+        <div className="ui-inset mt-4 space-y-3 p-3.5" role="group" aria-label="Record a return charge">
           <div>
             <p className="text-sm font-medium text-fg">Record a return charge</p>
             <p className="mt-0.5 text-xs text-fg-muted">
@@ -390,7 +390,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
           </div>
         </div>
       ) : form ? (
-        <div className="mt-4 space-y-3 rounded-xl border border-line-subtle p-3.5" role="group" aria-label={form === "refund" ? "Record a refund" : form === "credit" ? "Move to store balance" : "Record a payment"}>
+        <div className="ui-inset mt-4 space-y-3 p-3.5" role="group" aria-label={form === "refund" ? "Record a refund" : form === "credit" ? "Move to store balance" : "Record a payment"}>
           <p className="text-sm font-medium text-fg">
             {form === "refund"
               ? "Record a refund"

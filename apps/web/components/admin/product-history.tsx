@@ -73,7 +73,7 @@ export function ProductHistory({ productId }: { productId: string }) {
     <div data-testid="product-history">
       <ol className="space-y-3">
         {data.items.map((item) => (
-          <li key={item.id} className="rounded-lg border border-line-subtle bg-surface p-3">
+          <li key={item.id} className="ui-card p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-sm font-medium text-fg">
                 {ACTION_LABELS[item.action] ?? item.action}
@@ -84,11 +84,11 @@ export function ProductHistory({ productId }: { productId: string }) {
               </span>
             </div>
             {item.metadata?.changes && item.metadata.changes.length > 0 && (
-              <ul className="mt-1.5 space-y-0.5 text-xs text-ink-600">
+              <ul className="mt-1.5 space-y-0.5 text-xs text-fg-muted">
                 {item.metadata.changes.map((c, i) => (
                   <li key={i}>
                     <span className="text-fg-muted">{fieldLabel(c.field)}:</span> {c.field.startsWith("section ") ? describeSection(c.from) : show(c.from)} <span className="text-ink-300">→</span>{" "}
-                    <span className="font-medium text-ink-800">{c.field.startsWith("section ") ? describeSection(c.to) : show(c.to)}</span>
+                    <span className="font-medium text-fg">{c.field.startsWith("section ") ? describeSection(c.to) : show(c.to)}</span>
                   </li>
                 ))}
               </ul>

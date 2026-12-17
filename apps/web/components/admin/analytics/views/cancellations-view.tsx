@@ -48,7 +48,7 @@ function Reasons({ data }: { data: Cancellations }) {
                   </span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-accent/[0.05]" aria-hidden>
-                  <div className={cn("h-full rounded-full", r.reason === "unspecified" ? "bg-ink-300" : "bg-ink-800")} style={{ width: `${(r.count / max) * 100}%` }} />
+                  <div className={cn("h-full rounded-full", r.reason === "unspecified" ? "bg-line-strong" : "bg-ink-800")} style={{ width: `${(r.count / max) * 100}%` }} />
                 </div>
               </li>
             ))}

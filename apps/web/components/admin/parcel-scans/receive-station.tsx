@@ -312,7 +312,7 @@ export function ReceiveStation() {
       />
 
       {/* Primary scan card first so mobile operators reach the camera button immediately without scrolling. */}
-      <div className="space-y-3 rounded-2xl border border-line-subtle bg-surface p-4 shadow sm:p-5">
+      <div className="ui-card space-y-3 p-4 sm:p-5">
         {/* Phones: primary thumb-friendly camera button first for fast daily Returns In scanning. */}
         <Button
           type="button"
@@ -409,7 +409,7 @@ export function ReceiveStation() {
       </div>
 
       {sessionReceipts.length > 0 && (
-        <section className="rounded-2xl border border-line-subtle bg-surface px-3.5 py-2.5" aria-label="Received in this session" data-testid="session-receipts">
+        <section className="ui-card px-3.5 py-2.5" aria-label="Received in this session" data-testid="session-receipts">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-medium text-fg">
               <History size={14} className="text-success-fg" aria-hidden="true" />
@@ -464,7 +464,7 @@ export function ReceiveStation() {
       {view.kind === "loading" && <div className="h-48 rounded-2xl ui-skeleton" aria-hidden="true" />}
 
       {view.kind === "candidates" && (
-        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5" aria-label="Parcels this code may belong to" data-testid="candidates">
+        <section className="ui-card p-4 sm:p-5" aria-label="Parcels this code may belong to" data-testid="candidates">
           <h2 className="text-sm font-semibold text-fg">
             {view.result.product ? `${view.result.product.name} (${view.result.product.sku})` : SCAN_MATCH_LABELS[view.result.matchedBy ?? "PHONE"]} — which parcel is in your hand?
           </h2>
@@ -500,7 +500,7 @@ export function ReceiveStation() {
       )}
 
       {parcel && plan && (
-        <section className="scroll-mt-32 space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5" aria-label={`Parcel ${parcel.orderNumber}`} data-testid="parcel-card">
+        <section className="ui-card scroll-mt-32 space-y-4 p-4 sm:p-5" aria-label={`Parcel ${parcel.orderNumber}`} data-testid="parcel-card">
           <ParcelHeader parcel={parcel} />
           {view.kind === "parcel" && view.matchedBy && <p className="text-xs text-fg-subtle">Opened by: {SCAN_MATCH_LABELS[view.matchedBy]}</p>}
 
@@ -529,7 +529,7 @@ export function ReceiveStation() {
             </Alert>
           )}
           {parcel.receive.mode !== "NOTHING" && keptLikely(parcel) === null && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-subtle bg-surface-muted/60 px-3.5 py-2.5" data-testid="fast-path-bar">
+            <div className="ui-inset flex flex-wrap items-center justify-between gap-2 bg-surface-muted/60 px-3.5 py-2.5" data-testid="fast-path-bar">
               <p className="text-xs text-fg-muted">
                 {parcel.receive.mode === "DECIDE_OUTCOME"
                   ? "Whole parcel came back intact?"
@@ -599,7 +599,7 @@ export function ReceiveStation() {
                         </p>
                       </div>
                       {parcel.receive.mode !== "NOTHING" && (
-                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-fg" : used === cap && cap > 0 ? "bg-success-100 text-success-fg" : "bg-surface-hover text-ink-700")} data-testid="line-accounted">
+                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-fg" : used === cap && cap > 0 ? "bg-success-100 text-success-fg" : "bg-surface-hover text-fg")} data-testid="line-accounted">
                           {used} / {cap}
                         </span>
                       )}
@@ -676,7 +676,7 @@ export function ReceiveStation() {
             </>
           )}
 
-          <details className="rounded-xl border border-line-subtle px-3.5 py-2.5">
+          <details className="ui-inset px-3.5 py-2.5">
             <summary className="cursor-pointer text-sm font-medium text-fg">History of this parcel</summary>
             <div className="mt-2">
               <ParcelHistory parcel={parcel} onCorrect={(id) => setCorrecting(id)} />

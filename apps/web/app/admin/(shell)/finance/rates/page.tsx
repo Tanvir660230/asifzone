@@ -169,7 +169,7 @@ function RateCardModal({ card, onClose, onDone }: { card: CourierRateCard | null
         </div>
         <div className="space-y-3">
           {zones.map((z, i) => (
-            <div key={i} className="grid gap-2 rounded-lg border border-line-subtle p-3 sm:grid-cols-[1fr_1fr_6rem_auto]">
+            <div key={i} className="ui-inset grid gap-2 p-3 sm:grid-cols-[1fr_1fr_6rem_auto]">
               <Field htmlFor={`rz-name-${i}`} label="Zone"><Input id={`rz-name-${i}`} value={z.name} onChange={(e) => set(i, { name: e.target.value })} /></Field>
               <Field htmlFor={`rz-d-${i}`} label="Districts"><Input id={`rz-d-${i}`} value={z.districts} onChange={(e) => set(i, { districts: e.target.value })} placeholder="Dhaka" /></Field>
               <Field htmlFor={`rz-c-${i}`} label="Charge"><Input id={`rz-c-${i}`} inputMode="decimal" value={z.charge} onChange={(e) => set(i, { charge: e.target.value })} /></Field>

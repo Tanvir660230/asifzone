@@ -81,8 +81,8 @@ export default function BomsPage() {
                 <ul className="divide-y divide-line text-sm">
                   {b.lines.map((l) => (
                     <li key={l.id} className="flex flex-wrap justify-between gap-2 py-1.5">
-                      <span className="min-w-0"><span className="font-mono text-xs text-ink-600">{l.material.sku}</span> {l.material.name}{l.finishedVariant ? <span className="text-xs text-fg-muted"> · only {l.finishedVariant.label}</span> : null}{l.suppliedBy === "PRODUCER" ? <span className="text-xs text-fg-muted"> · supplied by the producer</span> : null}</span>
-                      <span className="whitespace-nowrap tabular-nums text-ink-700">{Number(l.qtyPerUnit).toLocaleString(undefined, { maximumFractionDigits: 6 })} {l.material.stockUnit}{Number(l.wastagePct) ? ` + ${Number(l.wastagePct)}%` : ""}</span>
+                      <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{l.material.sku}</span> {l.material.name}{l.finishedVariant ? <span className="text-xs text-fg-muted"> · only {l.finishedVariant.label}</span> : null}{l.suppliedBy === "PRODUCER" ? <span className="text-xs text-fg-muted"> · supplied by the producer</span> : null}</span>
+                      <span className="whitespace-nowrap tabular-nums text-fg">{Number(l.qtyPerUnit).toLocaleString(undefined, { maximumFractionDigits: 6 })} {l.material.stockUnit}{Number(l.wastagePct) ? ` + ${Number(l.wastagePct)}%` : ""}</span>
                     </li>
                   ))}
                 </ul>
@@ -136,7 +136,7 @@ function BomModal({ bom, onClose, onDone }: { bom: Bom | null; onClose: () => vo
       <div className="space-y-4">
         {bom ? <p className="text-sm font-medium text-fg">{bom.product.name}</p> : <Field htmlFor="bom-product" label="Finished product" required><ProductPicker value={product} onChange={setProduct} /></Field>}
         <Field htmlFor="bom-name" label="Name"><Input id="bom-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="e.g. 6 ml bottle with box" /></Field>
-        <label className="flex min-h-11 items-center gap-2 text-sm text-ink-700">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
           <Checkbox checked={anyItem} onChange={(e) => setAnyItem(e.target.checked)} data-testid="bom-any-item" />
           Also pick finished products (a part made from another product)
         </label>
@@ -195,7 +195,7 @@ function RealWastage({ bom, canChange, onDone }: { bom: Bom; canChange: boolean;
         {used.map((l) => {
           const name = bom.lines.find((x) => x.material.variantId === l.materialVariantId)?.material.name ?? "Material";
           const off = Math.abs(l.actualPct! - recipePct(l.materialVariantId)) >= 0.5;
-          return <li key={l.materialVariantId} className="flex flex-wrap justify-between gap-2"><span className="min-w-0 text-ink-700">{name}</span><span className={off ? "tabular-nums text-warning-fg" : "tabular-nums text-ink-600"}>recipe {recipePct(l.materialVariantId)}% · real {l.actualPct}% ({l.orders} {l.orders === 1 ? "fill" : "fills"})</span></li>;
+          return <li key={l.materialVariantId} className="flex flex-wrap justify-between gap-2"><span className="min-w-0 text-fg">{name}</span><span className={off ? "tabular-nums text-warning-fg" : "tabular-nums text-fg-muted"}>recipe {recipePct(l.materialVariantId)}% · real {l.actualPct}% ({l.orders} {l.orders === 1 ? "fill" : "fills"})</span></li>;
         })}
       </ul>
       {differ.length > 0 && canChange && <Button size="sm" variant="outline" className="mt-2" loading={make.isPending} onClick={() => make.mutate()} data-testid="bom-use-real-wastage">New version with the real wastage</Button>}

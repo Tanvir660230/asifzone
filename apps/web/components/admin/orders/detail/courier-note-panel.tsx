@@ -54,7 +54,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
     return (
       <div data-testid="order-courier-note">
         {heading}
-        <p className="whitespace-pre-line rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink-800" lang="bn">
+        <p className="whitespace-pre-line rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg" lang="bn">
           {data.sent ?? <span className="text-fg-subtle">No note was sent.</span>}
         </p>
       </div>
@@ -96,20 +96,20 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
         </div>
       ) : (
         <div className="space-y-1.5">
-          <p className="whitespace-pre-line rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink-800" lang="bn">
+          <p className="whitespace-pre-line rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg" lang="bn">
             {data.effective ?? <span className="text-fg-subtle">No note — nothing applies to these items.</span>}
           </p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
             <span>{customised ? "Written by staff for this order." : "Automatic, from the store's courier notes and the customer's note."}</span>
             {canEdit && (
-              <button type="button" className="font-medium text-ink-800 underline" onClick={() => setDraft(data.effective ?? "")}>
+              <button type="button" className="font-medium text-fg underline" onClick={() => setDraft(data.effective ?? "")}>
                 Edit
               </button>
             )}
             {canEdit && customised && (
               <button
                 type="button"
-                className="font-medium text-ink-800 underline"
+                className="font-medium text-fg underline"
                 disabled={detail.details.isPending}
                 onClick={() => detail.details.mutate({ courierNote: null })}
               >

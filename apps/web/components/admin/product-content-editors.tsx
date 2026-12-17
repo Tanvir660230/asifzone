@@ -27,7 +27,7 @@ export function FaqEditor({ value, onChange }: { value: FaqRow[]; onChange: (row
     <div className="space-y-3" data-testid="faq-editor">
       {value.length === 0 && <p className="text-sm text-fg-subtle">No questions yet. Answering the things customers ask most (sizing, fabric, delivery) reduces support messages.</p>}
       {value.map((row, i) => (
-        <div key={i} className="rounded-lg border border-line-subtle p-3">
+        <div key={i} className="ui-inset p-3">
           <div className="flex items-start gap-2">
             <div className="flex flex-col">
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move question ${i + 1} up`}>

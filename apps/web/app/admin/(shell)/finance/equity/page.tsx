@@ -192,7 +192,7 @@ function OwnerSection({ owner, canAct, onEdit }: { owner: Partner; canAct: boole
 
 /** Figures as one grouped panel: side by side from `sm`, a label/value list on a phone so no amount is cut short. */
 function Figures({ children, cols = 3 }: { children: ReactNode; cols?: 2 | 3 }) {
-  return <dl className={cn("grid overflow-hidden rounded-xl border border-line-subtle max-sm:divide-y max-sm:divide-line-subtle sm:divide-x sm:divide-line-subtle", cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>{children}</dl>;
+  return <dl className={cn("ui-inset grid overflow-hidden max-sm:divide-y max-sm:divide-line-subtle sm:divide-x sm:divide-line-subtle", cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>{children}</dl>;
 }
 
 function Figure({ label, value, tone, strong, loading, hint }: { label: string; value: number | undefined; tone?: "in"; strong?: boolean; loading?: boolean; hint?: string }) {

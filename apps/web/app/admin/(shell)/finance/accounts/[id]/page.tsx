@@ -108,7 +108,7 @@ export default function FinanceAccountPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1 rounded-full border border-line-subtle p-1" role="tablist">
           {(["ledger", "movements", "statement"] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("rounded-full px-3 py-1 text-sm", tab === t ? "bg-accent text-accent-fg" : "text-ink-600 hover:text-fg")}>
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("rounded-full px-3 py-1 text-sm", tab === t ? "bg-accent text-accent-fg" : "text-fg-muted hover:text-fg")}>
               {t === "ledger" ? "Ledger" : t === "movements" ? "Movements" : "Statement lines"}
             </button>
           ))}
@@ -165,7 +165,7 @@ export default function FinanceAccountPage() {
                 {movements.data?.movements.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell>{m.movementDate}</TableCell>
-                    <TableCell className="text-ink-600">
+                    <TableCell className="text-fg-muted">
                       {m.kind.toLowerCase().replace("_", " ")} · {m.fromAccount?.name ?? m.counterAccount?.name ?? "—"} → {m.toAccount?.name ?? m.counterAccount?.name ?? "—"}
                     </TableCell>
                     <TableCell>{m.description}{m.reference && <span className="ml-2 text-xs text-fg-muted">{m.reference}</span>}</TableCell>

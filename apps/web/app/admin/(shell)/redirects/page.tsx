@@ -61,7 +61,7 @@ function RedirectForm({
             <option value={302}>302 (Temporary)</option>
           </Select>
         </div>
-        <label className="flex items-center gap-2 pt-6 text-sm text-ink-700">
+        <label className="flex items-center gap-2 pt-6 text-sm text-fg">
           <Checkbox {...register("isActive")} />
           Active
         </label>

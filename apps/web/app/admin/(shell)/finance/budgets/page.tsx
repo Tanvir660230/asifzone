@@ -95,13 +95,13 @@ function Forecast() {
         <Card className="divide-y divide-line p-0 text-sm">
           {f.lines.map((l, i) => (
             <div key={`${l.ref}-${l.date}-${i}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="forecast-line">
-              <span className="min-w-0"><span className="tabular-nums text-ink-600">{l.date}</span> · {l.label} <Badge variant="neutral">{SOURCE_LABEL[l.source]}</Badge></span>
+              <span className="min-w-0"><span className="tabular-nums text-fg-muted">{l.date}</span> · {l.label} <Badge variant="neutral">{SOURCE_LABEL[l.source]}</Badge></span>
               <span className={l.amount < 0 ? "tabular-nums text-fg" : "tabular-nums text-success-fg"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
             </div>
           ))}
         </Card>
       ) : (
-        <p className="text-sm text-ink-600">Nothing known is due in this window.</p>
+        <p className="text-sm text-fg-muted">Nothing known is due in this window.</p>
       )}
       <p className="text-xs text-fg-muted">Includes money in transit, supplier bills by due date, recurring costs, planned loan instalments and open purchase orders. Expected sales are not forecast.</p>
     </div>
@@ -166,7 +166,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
               </HScrollShadow>
             </Card>
           ) : (
-            <p className="text-sm text-ink-600">Nothing planned or booked in this budget&apos;s months yet — plan an account to begin.</p>
+            <p className="text-sm text-fg-muted">Nothing planned or booked in this budget&apos;s months yet — plan an account to begin.</p>
           )}
           <p className="text-xs text-fg-muted">Actuals are the income statement&apos;s own figures. Green is better than plan: more income or less cost.</p>
         </>
@@ -255,7 +255,7 @@ function PlanModal({ budget, row, onClose, onDone }: { budget: financeApi.Budget
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "danger" }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className={tone === "danger" ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>

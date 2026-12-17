@@ -54,9 +54,9 @@ function copy(text: string, what: string) {
 /** The two values the owner pastes into their Meta app › Webhooks, and the events to subscribe to. */
 function MetaWebhookHelp({ url, token, unsaved, onGenerate }: { url: string; token: string | null; unsaved: boolean; onGenerate: () => void }) {
   return (
-    <div className="space-y-3 rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
+    <div className="space-y-3 rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-ink-800">For your Meta app › Webhooks</p>
+        <p className="font-medium text-fg">For your Meta app › Webhooks</p>
         <Button type="button" size="sm" variant="ghost" onClick={onGenerate}>
           <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
           Generate verify token
@@ -65,7 +65,7 @@ function MetaWebhookHelp({ url, token, unsaved, onGenerate }: { url: string; tok
       <div>
         <p className="text-fg-muted">Callback URL</p>
         <div className="mt-0.5 flex items-start justify-between gap-2">
-          <p className="min-w-0 break-all font-mono text-xs text-ink-700">{url}</p>
+          <p className="min-w-0 break-all font-mono text-xs text-fg">{url}</p>
           <Button type="button" size="sm" variant="link" className="shrink-0 text-xs" onClick={() => copy(url, "Callback URL")}>
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             Copy
@@ -76,7 +76,7 @@ function MetaWebhookHelp({ url, token, unsaved, onGenerate }: { url: string; tok
         <p className="text-fg-muted">Verify token</p>
         {token ? (
           <div className="mt-0.5 flex items-start justify-between gap-2">
-            <p className="min-w-0 break-all font-mono text-xs text-ink-700">{token}</p>
+            <p className="min-w-0 break-all font-mono text-xs text-fg">{token}</p>
             <Button type="button" size="sm" variant="link" className="shrink-0 text-xs" onClick={() => copy(token, "Verify token")}>
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               {unsaved ? "Copy — save first" : "Copy"}
@@ -169,7 +169,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
   const webhookToken = draft.STEADFAST_WEBHOOK_TOKEN?.trim() || savedToken;
 
   return (
-    <li className="rounded-xl border border-line-subtle bg-surface">
+    <li className="ui-card">
       {dialog}
       <div className="flex flex-wrap items-start justify-between gap-3 p-4">
         <div className="min-w-0 flex-1">
@@ -228,15 +228,15 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
           </div>
 
           {definition.id === "steadfast" && (
-            <div className="rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
+            <div className="rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium text-ink-800">Notify URL for the Steadfast panel</p>
+                <p className="font-medium text-fg">Notify URL for the Steadfast panel</p>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setDraft((d) => ({ ...d, STEADFAST_WEBHOOK_TOKEN: randomToken() }))}>
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   Generate token
                 </Button>
               </div>
-              <p className="mt-1 break-all font-mono text-xs text-ink-700">
+              <p className="mt-1 break-all font-mono text-xs text-fg">
                 {steadfastWebhookUrl}
                 {webhookToken || "<your token>"}
               </p>
@@ -275,7 +275,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
               return appId && configId ? (
                 <ConnectWhatsApp appId={appId} configId={configId} onConnected={onSaved} />
               ) : (
-                <p className="rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
+                <p className="rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
                   To connect your number in one step, save the App ID (Meta app card) and the Embedded Signup configuration ID here — a
                   Connect WhatsApp button then appears.
                 </p>
@@ -283,7 +283,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
             })()}
 
           {definition.id === "webpush" && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
               <p>Creates a new key pair for this store.</p>
               <Button type="button" size="sm" variant="ghost" loading={generateKeys.isPending} onClick={regenerateKeys}>
                 <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
@@ -330,7 +330,7 @@ export function IntegrationsPane() {
   }
   if (isError || !data) {
     return (
-      <div className="rounded-xl border border-line-subtle bg-surface p-4 text-sm">
+      <div className="ui-card p-4 text-sm">
         <p className="text-danger-fg">Couldn&apos;t load the integrations.</p>
         <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => refetch()}>
           Try again

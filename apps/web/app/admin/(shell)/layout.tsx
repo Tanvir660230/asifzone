@@ -156,7 +156,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                       onClick={() => setCreateOpen(true)}
                       aria-label="Create"
                       aria-haspopup="menu"
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-ink-700 active:bg-accent/[0.06]"
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-fg active:bg-accent/[0.06]"
                     >
                       <Plus size={23} strokeWidth={2} />
                     </button>
@@ -171,7 +171,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
             />
             <header className="hidden h-header grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 md:grid">
               <div className="flex min-w-0 items-center gap-2">
-                <button onClick={() => setMobileNavOpen(true)} className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-600 hover:bg-accent/[0.05] lg:hidden" aria-label="Open menu">
+                <button onClick={() => setMobileNavOpen(true)} className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05] lg:hidden" aria-label="Open menu">
                   <Menu size={20} />
                 </button>
                 <Breadcrumbs titleOnLanding className="hidden min-w-0 md:flex" />
@@ -199,7 +199,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                       aria-haspopup="menu"
                       aria-expanded={createOpen}
                       title="Create"
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-fg transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
                     >
                       <Plus size={19} />
                     </button>
@@ -214,7 +214,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                   rel="noreferrer"
                   aria-label="View store (opens in a new tab)"
                   title="View store"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-fg transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
                 >
                   <ExternalLink size={17} />
                 </Link>

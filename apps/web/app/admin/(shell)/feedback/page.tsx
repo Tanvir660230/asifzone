@@ -415,7 +415,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
             <Link
               key={o.id}
               href={`/admin/orders/${o.id}`}
-              className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-xl border border-line bg-surface px-2.5 py-0.5 text-sm text-fg transition-colors duration-fast hover:border-line-strong"
+              className="ui-card inline-flex max-w-full flex-wrap items-center gap-x-1.5 px-2.5 py-0.5 text-sm text-fg transition-colors duration-fast hover:border-line-strong"
             >
               <span className="whitespace-nowrap font-medium tabular-nums">{o.orderNumber}</span>
               <span className="whitespace-nowrap text-fg-muted">
@@ -485,7 +485,7 @@ export default function InboxPage() {
 
   return (
     <ListPage title="Inbox" description={description} descriptionOnPhone>
-      <div className="grid overflow-hidden rounded-2xl border border-line bg-surface shadow-xs lg:h-[calc(100dvh-15rem)] lg:min-h-[520px] lg:grid-cols-[380px_1fr]">
+      <div className="ui-card grid overflow-hidden lg:h-[calc(100dvh-15rem)] lg:min-h-[520px] lg:grid-cols-[380px_1fr]">
         <section aria-label="Conversations" className={cn("flex min-h-0 flex-col border-line-subtle lg:border-r", openId && "hidden lg:flex")}>
           <div className="space-y-2 border-b border-line-subtle p-3">
             <SegmentedControl

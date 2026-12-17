@@ -188,7 +188,7 @@ function OrderList({ orders, label, showPrinted, open }: { orders: TonightOrder[
         <ChevronDown size={15} className="transition-transform group-open:rotate-180" aria-hidden="true" />
         {label} ({orders.length})
       </summary>
-      <ul className="divide-y divide-line-subtle rounded-lg border border-line-subtle">
+      <ul className="ui-inset divide-y divide-line-subtle">
         {orders.slice(0, shown).map((o) => (
           <li key={o.id} className="px-3 py-2 text-sm">
             <div className="flex items-baseline gap-2">

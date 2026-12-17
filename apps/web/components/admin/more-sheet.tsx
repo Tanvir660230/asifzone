@@ -165,7 +165,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
 
                   <InsetGroup>
                     <a href="/" target="_blank" rel="noreferrer" className={rowClass}>
-                      <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-accent/[0.07] text-ink-700">
+                      <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-accent/[0.07] text-fg">
                         <ExternalLink size={16} strokeWidth={2} aria-hidden />
                       </span>
                       <span className="flex-1">View store</span>

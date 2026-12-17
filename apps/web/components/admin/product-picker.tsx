@@ -74,7 +74,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
       {onPick ? null : selected.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-2">
           {selected.map((p) => (
-            <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-hover py-1 pl-3 pr-2 text-xs text-ink-700">
+            <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-hover py-1 pl-3 pr-2 text-xs text-fg">
               {p.name}
               <button
                 type="button"

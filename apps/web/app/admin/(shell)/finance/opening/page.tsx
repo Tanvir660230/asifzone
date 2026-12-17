@@ -284,7 +284,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
               const meta = otherOf(r.category);
               const choices = (chart.data?.accounts ?? []).filter((c: ChartAccount) => c.isPostable && c.isActive && c.type === meta.type);
               return (
-                <div key={r.key} className="grid gap-2 rounded-lg border border-line-subtle p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1fr)_8rem_auto] sm:items-end" data-testid="opening-other-row">
+                <div key={r.key} className="ui-inset grid gap-2 p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1fr)_8rem_auto] sm:items-end" data-testid="opening-other-row">
                   <Field htmlFor={`oc-${r.key}`} label="What" hint={meta.hint}>
                     <Select id={`oc-${r.key}`} value={r.category} disabled={!canEdit} onChange={(e) => { const category = e.target.value as OpeningBalanceCategory; setOthers((rows) => rows.map((x, i) => (i === idx ? { ...x, category, accountId: category === "PAYABLE" && payablesAccountId ? payablesAccountId : "", supplierId: "" } : x))); }}>
                       {OTHER.map((o) => <option key={o.category} value={o.category}>{o.label}</option>)}

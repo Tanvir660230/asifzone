@@ -108,7 +108,7 @@ export default function InventoryCutoverPage() {
           <Card className="space-y-4 p-5" data-testid="cutover-status">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-sm text-ink-600">Status</p>
+                <p className="text-sm text-fg-muted">Status</p>
                 <p className="text-lg font-semibold text-fg">
                   {pre?.costingActive && batch?.status !== "POSTED" ? "Costing already active" : batch ? { DRAFT: "Draft — costs being reviewed", APPROVED: "Approved — ready to post", POSTED: "Posted — costing is active" }[batch.status] : "Not started"}
                 </p>
@@ -123,7 +123,7 @@ export default function InventoryCutoverPage() {
                 <Figure label="True-up if posted now" value={formatPrice(data.preview.adjustment)} strong testId="cutover-adjustment" />
               </dl>
             ) : (
-              <p className="text-sm text-ink-600">Prepare the cutover to list every stock-tracked variant with a proposed cost.</p>
+              <p className="text-sm text-fg-muted">Prepare the cutover to list every stock-tracked variant with a proposed cost.</p>
             )}
             {batch && batch.status !== "POSTED" && (
               <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
@@ -131,7 +131,7 @@ export default function InventoryCutoverPage() {
                 {canAdjust && batch.status === "DRAFT" && <Button size="sm" variant="outline" onClick={() => setDialog("opening")}>Opening-balance error…</Button>}
                 {canAdjust && batch.status === "APPROVED" && <Button size="sm" variant="destructive" onClick={() => setDialog("post")} data-testid="cutover-post">Post cutover</Button>}
                 {canAdjust && batch.status === "APPROVED" && <Button size="sm" variant="outline" onClick={() => setDialog("reopen")}>Back to draft</Button>}
-                {batch.openingErrorAmount !== 0 && <span className="text-sm text-ink-600">Opening-balance error: {formatPrice(batch.openingErrorAmount)} → opening balance equity</span>}
+                {batch.openingErrorAmount !== 0 && <span className="text-sm text-fg-muted">Opening-balance error: {formatPrice(batch.openingErrorAmount)} → opening balance equity</span>}
               </div>
             )}
           </Card>
@@ -139,7 +139,7 @@ export default function InventoryCutoverPage() {
           {batch?.status === "POSTED" ? (
             <Card className="space-y-2 p-5">
               <p className="font-medium text-fg">What happens now</p>
-              <p className="text-sm text-ink-700">Every stock movement is valued at the moving average cost, and sales take their cost from it. Run the finance checks to confirm the inventory account matches the valuation.</p>
+              <p className="text-sm text-fg">Every stock movement is valued at the moving average cost, and sales take their cost from it. Run the finance checks to confirm the inventory account matches the valuation.</p>
               <Link href="/admin/finance/checks" className="inline-block text-sm font-medium text-fg underline-offset-4 hover:underline">Open finance checks</Link>
             </Card>
           ) : (
@@ -231,7 +231,7 @@ export default function InventoryCutoverPage() {
 function Figure({ label, value, hint, strong, testId }: { label: string; value: string; hint?: string; strong?: boolean; testId?: string }) {
   return (
     <div>
-      <dt className="text-ink-600">{label}</dt>
+      <dt className="text-fg-muted">{label}</dt>
       <dd className={strong ? "text-base font-semibold tabular-nums text-fg" : "tabular-nums text-fg"} data-testid={testId}>{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>
@@ -242,7 +242,7 @@ function Prerequisite({ ok, children }: { ok: boolean; children: React.ReactNode
   return (
     <li className="flex items-start gap-2">
       {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" aria-label="done" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-label="to do" />}
-      <span className={ok ? "text-ink-700" : "text-fg"}>{children}</span>
+      <span className={ok ? "text-fg" : "text-fg"}>{children}</span>
     </li>
   );
 }
@@ -323,7 +323,7 @@ function ApproveModal({ missing, missingUnits, onClose, onDone }: { missing: num
       widthClassName="max-w-md"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={approve.isPending} disabled={missing > 0 && !ack} onClick={() => approve.mutate()} data-testid="confirm-approve">Approve</Button></>}
     >
-      <div className="space-y-3 text-sm text-ink-700">
+      <div className="space-y-3 text-sm text-fg">
         <p>Approving freezes every line. To change a cost afterwards, send the cutover back to draft.</p>
         {missing > 0 && (
           <label className="flex items-start gap-2">
@@ -397,7 +397,7 @@ function PostModal({ adjustment, onClose, onDone }: { adjustment: number; onClos
       widthClassName="max-w-md"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="destructive" loading={post.isPending} disabled={typed !== "POST"} onClick={() => post.mutate()} data-testid="confirm-post">Post and activate costing</Button></>}
     >
-      <div className="space-y-3 text-sm text-ink-700">
+      <div className="space-y-3 text-sm text-fg">
         <p>This values the stock on hand right now at the approved costs, posts a true-up of about <strong>{formatPrice(adjustment)}</strong> to the inventory account, and switches inventory costing on for good. It can&apos;t be undone.</p>
         <Field htmlFor="post-confirm" label='Type "POST" to confirm'>
           <Input id="post-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" data-testid="post-confirm-input" />

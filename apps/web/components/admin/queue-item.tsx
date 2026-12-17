@@ -20,7 +20,7 @@ export const QUEUE_SEVERITY_ORDER: Record<QueueSeverity, number> = { critical: 0
 const SEVERITY_STYLE: Record<QueueSeverity, { chip: string; count: string }> = {
   critical: { chip: "bg-danger-soft text-danger-fg", count: "bg-danger-600 text-white" },
   warning: { chip: "bg-warning-soft text-warning-fg", count: "bg-warning-100 text-warning-fg" },
-  info: { chip: "bg-surface-hover text-ink-700", count: "bg-surface-hover text-ink-700" },
+  info: { chip: "bg-surface-hover text-fg", count: "bg-surface-hover text-fg" },
 };
 
 /**

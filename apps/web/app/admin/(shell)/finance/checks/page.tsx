@@ -111,14 +111,14 @@ export default function FinanceChecksPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-fg">{c.label}</p>
-                  <p className="text-sm text-ink-600">{c.description}</p>
+                  <p className="text-sm text-fg-muted">{c.description}</p>
                 </div>
                 <span className="shrink-0">
                   {r ? <Badge variant={STATUS_BADGE[r.status]}>{STATUS_LABEL[r.status]}</Badge> : <Badge variant="neutral">not run</Badge>}
                 </span>
               </div>
               {r && r.expected !== null && (
-                <p className="text-sm tabular-nums text-ink-700">
+                <p className="text-sm tabular-nums text-fg">
                   Expected {formatPrice(r.expected)} · books {formatPrice(r.actual ?? 0)}{r.difference ? ` · difference ${formatPrice(r.difference)}` : ""}
                   <span className="ml-2 text-xs text-fg-muted">{formatStoreDateTime(r.createdAt)}</span>
                 </p>
@@ -136,7 +136,7 @@ export default function FinanceChecksPage() {
                 </ul>
               )}
               {r && r.status !== "MATCHED" && Object.keys(details).length > 0 && (
-                <details className="text-xs text-ink-600">
+                <details className="text-xs text-fg-muted">
                   <summary className="cursor-pointer">Details</summary>
                   <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-surface-muted p-2">{JSON.stringify(details, null, 2)}</pre>
                 </details>

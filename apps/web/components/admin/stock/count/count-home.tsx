@@ -82,7 +82,7 @@ function SessionRow({ s }: { s: CountSessionSummary }) {
   const pct = s.lines ? Math.round((s.countedLines / s.lines) * 100) : 0;
   return (
     <li>
-      <Link href={`/admin/stock/count/${s.id}`} className="flex items-center gap-3 rounded-2xl border border-line-subtle bg-surface px-4 py-3 transition-colors hover:border-line-strong">
+      <Link href={`/admin/stock/count/${s.id}`} className="ui-card flex items-center gap-3 px-4 py-3 transition-colors hover:border-line-strong">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-fg">{s.name}</p>
           <p className="truncate text-xs text-fg-muted">
@@ -183,7 +183,7 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
         {kind === "CUSTOM" && (
           <div className="space-y-2">
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find products" aria-label="Find products" />
-            <div className="max-h-[38vh] overflow-y-auto rounded-xl border border-line-subtle">
+            <div className="ui-inset max-h-[38vh] overflow-y-auto">
               {overview.isLoading ? (
                 <Skeleton className="m-3 h-20 rounded-lg" />
               ) : products.length === 0 ? (

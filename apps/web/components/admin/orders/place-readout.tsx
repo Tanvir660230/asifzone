@@ -35,7 +35,7 @@ export function PlaceReadout({ read, onPick }: { read: AddressAutofill | null; o
     const sameName = new Set(choices.map((c) => c.area.replace(/\s+(East|West|North|South)$/, ""))).size === 1;
     return (
       <div className="sm:col-span-2" role="status" data-testid="place-choices">
-        <p className="flex items-center gap-1.5 text-sm text-ink-700">
+        <p className="flex items-center gap-1.5 text-sm text-fg">
           <MapPin size={14} className="shrink-0 text-fg-subtle" aria-hidden="true" />
           {sameName ? `Which ${choices[0]!.area.replace(/\s+(East|West|North|South)$/, "")}?` : "Which thana?"}
         </p>
@@ -45,7 +45,7 @@ export function PlaceReadout({ read, onPick }: { read: AddressAutofill | null; o
               key={`${c.area}|${c.district}`}
               type="button"
               onClick={() => onPick(c)}
-              className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-ink-700 ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:bg-accent/[0.03] hover:text-fg hover:ring-line-strong"
+              className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-fg ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:bg-accent/[0.03] hover:text-fg hover:ring-line-strong"
             >
               {c.area}, {c.district}
             </button>

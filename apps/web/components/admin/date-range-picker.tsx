@@ -99,7 +99,7 @@ function MonthCalendar({
 
   return (
     <div className="w-[228px]">
-      <p className="mb-2 text-center text-xs font-semibold text-ink-700">
+      <p className="mb-2 text-center text-xs font-semibold text-fg">
         {new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
       </p>
       <div className="grid grid-cols-7 text-center text-xs text-fg-subtle">
@@ -124,7 +124,7 @@ function MonthCalendar({
                   ? "bg-accent font-semibold text-accent-fg"
                   : inRange
                     ? "bg-surface-hover text-fg"
-                    : "text-ink-600 hover:bg-surface-hover",
+                    : "text-fg-muted hover:bg-surface-hover",
               )}
             >
               {date.getDate()}
@@ -209,7 +209,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                 key={preset.label}
                 type="button"
                 onClick={() => applyPreset(preset.range())}
-                className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-ink-600 transition-colors duration-150 ease-smooth hover:bg-surface-hover hover:text-fg"
+                className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:bg-surface-hover hover:text-fg"
               >
                 {preset.label}
               </button>
@@ -219,7 +219,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
               onClick={() => setShowCustom(true)}
               className={cn(
                 "block w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors duration-150 ease-smooth",
-                showCustom ? "bg-accent text-accent-fg" : "text-ink-600 hover:bg-surface-hover hover:text-fg",
+                showCustom ? "bg-accent text-accent-fg" : "text-fg-muted hover:bg-surface-hover hover:text-fg",
               )}
             >
               Custom range

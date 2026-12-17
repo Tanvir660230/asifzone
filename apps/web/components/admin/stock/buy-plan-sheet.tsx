@@ -89,7 +89,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
             <label htmlFor="buy-pieces" className="mb-1.5 block text-sm font-medium text-fg">Bringing (pieces)</label>
             <div className="flex items-center gap-1.5">
               <button type="button" aria-label="Fewer pieces" onClick={() => setPiecesText(String(Math.max(0, (pieces ?? total) - 1)))} className="grid h-10 w-10 place-items-center rounded-xl bg-accent/[0.05]"><Minus className="h-4 w-4" /></button>
-              <input id="buy-pieces" inputMode="numeric" placeholder={String(total || "")} value={piecesText} onChange={(e) => setPiecesText(e.target.value.replace(/\D/g, ""))} className="h-10 w-20 rounded-xl border border-line bg-surface text-center text-base font-semibold tabular-nums text-fg" />
+              <input id="buy-pieces" inputMode="numeric" placeholder={String(total || "")} value={piecesText} onChange={(e) => setPiecesText(e.target.value.replace(/\D/g, ""))} className="ui-card h-10 w-20 text-center text-base font-semibold tabular-nums text-fg" />
               <button type="button" aria-label="More pieces" onClick={() => setPiecesText(String((pieces ?? total) + 1))} className="grid h-10 w-10 place-items-center rounded-xl bg-accent/[0.05]"><Plus className="h-4 w-4" /></button>
             </div>
           </div>
@@ -138,7 +138,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
                     </div>
                     {g.id === null && canEditSettings && <SetSupplier lines={g.lines} onDone={() => qc.invalidateQueries({ queryKey: ["stock-hub"] })} />}
                   </div>
-                  <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line-subtle">
+                  <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
                     {g.lines.map((l) => (
                       <li key={l.variantId} className={cn("grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5", l.owed > 0 && "bg-danger-soft/40")} data-testid="buy-plan-line">
                         <ItemThumb imageUrl={l.imageUrl} name={l.productName} unit={l.unit} />

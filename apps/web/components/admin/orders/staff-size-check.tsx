@@ -132,7 +132,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
   if (sized.length === 0) return null;
 
   return (
-    <section className="mt-4 rounded-lg border border-line-subtle bg-surface p-4" aria-labelledby={`${ids.weight}-title`} data-testid="staff-size-check">
+    <section className="ui-card mt-4 p-4" aria-labelledby={`${ids.weight}-title`} data-testid="staff-size-check">
       <div className="mb-3">
         <div className="flex items-center gap-2">
           <Ruler size={15} className="text-fg-subtle" aria-hidden="true" />
@@ -173,7 +173,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-700">
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-fg">
         {asksBelly && (
           <label className="flex min-h-9 items-center gap-2">
             <Checkbox checked={fullerBelly} onChange={(e) => setFullerBelly(e.target.checked)} data-testid="size-check-belly" />
@@ -205,7 +205,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
                 key={key}
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 text-xs",
-                  verdict === "smaller" ? "bg-danger-soft text-danger-fg" : verdict === "match" ? "bg-success-soft text-success-fg" : "bg-accent/[0.04] text-ink-700",
+                  verdict === "smaller" ? "bg-danger-soft text-danger-fg" : verdict === "match" ? "bg-success-soft text-success-fg" : "bg-accent/[0.04] text-fg",
                 )}
                 data-testid="size-check-result"
                 data-verdict={verdict ?? ""}

@@ -100,7 +100,7 @@ function Row({ s }: { s: GoodsInSummary }) {
         : "cancelled";
   return (
     <li>
-      <Link href={`/admin/stock/goods-in/${s.id}`} className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-line-subtle bg-surface px-4 py-3 transition-colors hover:border-line-strong">
+      <Link href={`/admin/stock/goods-in/${s.id}`} className="ui-card flex min-h-[64px] items-center gap-3 px-4 py-3 transition-colors hover:border-line-strong">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-fg">{s.name}</p>
           <p className="truncate text-xs text-fg-muted">
@@ -201,7 +201,7 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
             What came <span className="font-normal text-fg-muted">(optional — or scan as you count)</span>
           </p>
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find products" aria-label="Find products" />
-          <div className="max-h-[32vh] overflow-y-auto rounded-xl border border-line-subtle">
+          <div className="ui-inset max-h-[32vh] overflow-y-auto">
             {overview.isError ? (
               <p className="px-3 py-6 text-center text-sm text-fg-muted">Couldn&apos;t load the products — you can still start and scan.</p>
             ) : overview.isLoading ? (

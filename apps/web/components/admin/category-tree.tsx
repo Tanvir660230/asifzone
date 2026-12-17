@@ -251,7 +251,7 @@ function CategoryNode({
           onClick={() => hasChildren && onToggleExpanded(category.id)}
           className={cn(
             "flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-subtle [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 transition-transform duration-200 ease-smooth",
-            hasChildren ? "hover:bg-surface-hover hover:text-ink-700" : "invisible",
+            hasChildren ? "hover:bg-surface-hover hover:text-fg" : "invisible",
             isOpen && "rotate-90",
           )}
           aria-label={isOpen ? `Collapse ${category.name}` : `Expand ${category.name}`}
@@ -278,7 +278,7 @@ function CategoryNode({
             <span
               className={cn(
                 "truncate",
-                isMain ? "font-display text-base text-fg" : "text-sm font-medium text-ink-800",
+                isMain ? "font-display text-base text-fg" : "text-sm font-medium text-fg",
               )}
             >
               {category.name}
@@ -314,7 +314,7 @@ function CategoryNode({
             onClick={() => onAddChild(category.id)}
             className={cn(
               ICON_BUTTON_HIT,
-              "rounded-full text-fg-subtle opacity-100 hover:text-ink-700 sm:opacity-0 sm:group-hover:opacity-100",
+              "rounded-full text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover:opacity-100",
             )}
             aria-label={`Add sub-category under ${category.name}`}
             title="Add sub-category"

@@ -28,7 +28,7 @@ export function PeriodChip({ className }: { className?: string }) {
       title={final ? "Closed with every month-end step done — its figures are final" : closed ? "Closed, but month-end steps are still open" : "The month has ended; close it from Month-end"}
       className={cn(
         "hidden items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-fast ease-smooth lg:inline-flex",
-        final ? "border-success-line bg-success-soft text-success-fg hover:bg-success-100" : "border-line text-ink-700 hover:bg-accent/[0.04]",
+        final ? "border-success-line bg-success-soft text-success-fg hover:bg-success-100" : "border-line text-fg hover:bg-accent/[0.04]",
         className,
       )}
       data-testid="period-chip"

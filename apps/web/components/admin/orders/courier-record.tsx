@@ -89,7 +89,7 @@ export function CourierTrustBadge({
         t.level === "WATCH" && "bg-warning-100 text-warning-fg",
         t.level === "RISKY" && "bg-danger-100 text-danger-fg",
         t.level === "NEW" && "bg-info-100 text-info-fg",
-        t.level === "UNCHECKED" && "bg-surface-hover text-ink-700",
+        t.level === "UNCHECKED" && "bg-surface-hover text-fg",
       )}
       title={trustSummary(t, score.checkedAt)}
       data-testid="courier-trust-badge"
@@ -161,7 +161,7 @@ function CheckHistory({ checks }: { checks: CourierCheckPoint[] }) {
   if (checks.length < 2) return null;
   return (
     <details className="group border-t border-line-subtle pt-3" data-testid="courier-history">
-      <summary className="cursor-pointer list-none text-xs font-semibold text-ink-700 marker:hidden">
+      <summary className="cursor-pointer list-none text-xs font-semibold text-fg marker:hidden">
         <span className="underline-offset-2 group-hover:underline">Check history ({checks.length})</span>
       </summary>
       {/* One grid for every row, so the columns line up; each row is a list item laid out by the grid. */}
@@ -171,7 +171,7 @@ function CheckHistory({ checks }: { checks: CourierCheckPoint[] }) {
             <span className="truncate border-t border-line-subtle py-1.5 text-fg-muted">
               {new Date(c.checkedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
             </span>
-            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-ink-700">
+            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-fg">
               {c.successRate === null ? "—" : `${Math.round(c.successRate)}%`}
             </span>
             <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-fg-subtle">{formatCount(c.totalParcels)} parcels</span>
@@ -321,7 +321,7 @@ export function CourierRecord({
           {t.courier ? (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="font-semibold text-ink-700">Steadfast · all shops</span>
+                <span className="font-semibold text-fg">Steadfast · all shops</span>
                 <span className="tabular-nums text-fg-muted">
                   {t.courier.exact ? "" : "about "}
                   {formatCount(t.courier.delivered)} of {formatCount(t.courier.parcels)} delivered
@@ -341,9 +341,9 @@ export function CourierRecord({
           {/* This store */}
           {(t.store.delivered > 0 || t.store.refused > 0 || storeReasons.length > 0) && (
             <div className="space-y-1 border-t border-line-subtle pt-3 text-sm">
-              <p className="text-xs font-semibold text-ink-700">With this store</p>
+              <p className="text-xs font-semibold text-fg">With this store</p>
               {(t.store.delivered > 0 || t.store.refused > 0) && (
-                <p className="text-ink-700">
+                <p className="text-fg">
                   <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
                   {t.store.refused > 0 && (
                     <span className="text-danger-fg">
@@ -396,7 +396,7 @@ export function CourierRecord({
           {showHistory && <CheckHistory checks={checks} />}
 
           {advanceOrder && (t.level === "RISKY" || t.store.refused > 0) && (
-            <AdvanceAsk order={advanceOrder} className="rounded-lg bg-accent/[0.03] px-3 py-2.5 text-ink-700" />
+            <AdvanceAsk order={advanceOrder} className="rounded-lg bg-accent/[0.03] px-3 py-2.5 text-fg" />
           )}
         </div>
       )}

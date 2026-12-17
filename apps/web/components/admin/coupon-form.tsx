@@ -219,7 +219,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
               <Input id="perCustomerLimit" type="number" {...register("perCustomerLimit", { valueAsNumber: true })} />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("firstOrderOnly")} />
             Only valid on a customer&rsquo;s first order
           </label>
@@ -260,11 +260,11 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
           </Select>
           {scope === "SPECIFIC_PRODUCTS" && <ProductPicker selected={products} onChange={setProducts} />}
           {scope === "SPECIFIC_CATEGORIES" && (
-            <div className="max-h-48 overflow-y-auto rounded-lg border border-line-subtle p-3">
+            <div className="ui-inset max-h-48 overflow-y-auto p-3">
               {categoriesData?.categories.length ? (
                 <div className="grid grid-cols-2 gap-2">
                   {categoriesData.categories.map((c) => (
-                    <label key={c.id} className="flex items-center gap-2 text-sm text-ink-700">
+                    <label key={c.id} className="flex items-center gap-2 text-sm text-fg">
                       <Checkbox
                         checked={categoryIds.includes(c.id)}
                         onChange={(e) =>

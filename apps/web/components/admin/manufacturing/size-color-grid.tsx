@@ -17,7 +17,7 @@ export function SizeColorGrid({ product, quantities, onChange, readOnly = false 
   const colTotal = (size: string) => colors.reduce((n, c) => n + (quantities[cell(size, c)?.id ?? ""] ?? 0), 0);
   const total = Object.values(quantities).reduce((n, q) => n + q, 0);
   return (
-    <div className="overflow-hidden rounded-xl border border-line">
+    <div className="ui-inset overflow-hidden">
       <HScrollShadow>
         <Table>
           <TableHead>

@@ -50,7 +50,7 @@ export function TagInput({ id, value, onChange, max = 40 }: TagInputProps) {
     <div>
       <div className="ui-control flex h-auto min-h-10 flex-wrap items-center gap-1.5 py-1.5">
         {value.map((tag) => (
-          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-surface-muted py-0.5 pl-2.5 pr-1 text-xs text-ink-700 ring-1 ring-inset ring-line-subtle">
+          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-surface-muted py-0.5 pl-2.5 pr-1 text-xs text-fg ring-1 ring-inset ring-line-subtle">
             {tag}
             <button
               type="button"

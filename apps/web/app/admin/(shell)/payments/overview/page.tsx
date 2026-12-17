@@ -85,7 +85,7 @@ export default function PaymentsOverviewPage() {
                       <span className="font-medium text-fg">{r.customerName || "Unknown customer"}</span>
                       <span className="text-fg-subtle">{r.customerPhone}</span>
                       <span className="text-fg-subtle">{r.provider}</span>
-                      <span className="text-ink-600">{formatPrice(r.amount)}</span>
+                      <span className="text-fg-muted">{formatPrice(r.amount)}</span>
                       {r.orderNumber ? (
                         <Link
                           href={`/admin/orders?search=${r.orderNumber}`}

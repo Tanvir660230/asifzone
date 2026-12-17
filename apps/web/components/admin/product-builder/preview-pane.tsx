@@ -72,7 +72,7 @@ export function PreviewPane({ product, height }: { product: Product; height: num
   const scale = boxWidth > 0 ? Math.min(1, boxWidth / deviceWidth) : 1;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line-subtle bg-surface-muted/70 p-3 sm:p-4" data-testid="preview-pane">
+    <div className="ui-inset flex flex-col gap-3 bg-surface-muted/70 p-3 sm:p-4" data-testid="preview-pane">
       <p className="px-1 text-caption font-semibold text-fg-subtle">Live preview</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl
@@ -91,7 +91,7 @@ export function PreviewPane({ product, height }: { product: Product; height: num
       </div>
 
       <div ref={boxRef} className="w-full">
-        <div className="mx-auto overflow-hidden rounded-xl border border-line-subtle bg-white shadow-glass" style={{ width: deviceWidth * scale, height }}>
+        <div className="ui-card mx-auto overflow-hidden shadow-glass" style={{ width: deviceWidth * scale, height }}>
           <iframe
             ref={frameRef}
             src={PREVIEW_FRAME_PATH}

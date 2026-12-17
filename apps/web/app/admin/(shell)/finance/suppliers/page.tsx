@@ -143,7 +143,7 @@ export default function SuppliersPage() {
               <Textarea id="st-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
             </Field>
           ) : (
-            <p className="text-sm text-ink-700">New purchases and payments to this supplier will be allowed again.</p>
+            <p className="text-sm text-fg">New purchases and payments to this supplier will be allowed again.</p>
           )}
         </Modal>
       )}

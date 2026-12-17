@@ -219,7 +219,7 @@ export default function DashboardPage() {
             >
               <span className="relative flex h-2 w-2 shrink-0">
                 {activeVisitors.count > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-solid opacity-60" />}
-                <span className={cn("relative inline-flex h-2 w-2 rounded-full", activeVisitors.count > 0 ? "bg-success-solid" : "bg-ink-300")} />
+                <span className={cn("relative inline-flex h-2 w-2 rounded-full", activeVisitors.count > 0 ? "bg-success-solid" : "bg-line-strong")} />
               </span>
               {activeVisitors.count} on the store now
             </Link>

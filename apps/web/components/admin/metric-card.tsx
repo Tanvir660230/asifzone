@@ -88,7 +88,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
 /** Same footprint as a MetricCard, so the grid doesn't jump when data arrives. */
 export function MetricCardSkeleton({ className }: { className?: string }) {
   return (
-    <div data-stat-tile="" className={cn("rounded-xl border border-line bg-surface p-4", className)} aria-hidden>
+    <div data-stat-tile="" className={cn("ui-card p-4", className)} aria-hidden>
       <div className="h-3.5 w-24 rounded ui-skeleton" />
       <div className="mt-3 h-7 w-28 rounded ui-skeleton" />
       <div className="mt-3 h-3 w-20 rounded ui-skeleton" />
@@ -99,7 +99,7 @@ export function MetricCardSkeleton({ className }: { className?: string }) {
 /** A row of small live figures inside one card, divided by hairlines — for numbers that don't each deserve a card. */
 export function MetricStrip({ items, className }: { items: { label: string; value: string; href?: string; onClick?: () => void }[]; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-1 divide-y divide-line-subtle rounded-xl border border-line bg-surface shadow sm:grid-cols-3 sm:divide-x sm:divide-y-0", className)}>
+    <div className={cn("ui-card grid grid-cols-1 divide-y divide-line-subtle sm:grid-cols-3 sm:divide-x sm:divide-y-0", className)}>
       {items.map((item) => {
         const inner = (
           <>

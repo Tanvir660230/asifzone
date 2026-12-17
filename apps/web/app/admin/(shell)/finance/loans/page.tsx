@@ -88,7 +88,7 @@ export default function LoansPage() {
           </dl>
           {(d.nextAccrual || latest) && (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <p className="text-sm text-ink-600">Interest accrues monthly on each day&apos;s balance (actual/365) and is booked as a cost before it is paid.</p>
+              <p className="text-sm text-fg-muted">Interest accrues monthly on each day&apos;s balance (actual/365) and is booked as a cost before it is paid.</p>
               <div className="flex flex-wrap gap-2">
                 {latest && can("finance.reverse") && <Button size="sm" variant="ghost" onClick={() => setReversing(true)}>Reverse {latest.periodKey}</Button>}
                 {d.nextAccrual && can("finance.post") && <Button size="sm" loading={accrue.isPending} onClick={() => accrue.mutate(d.nextAccrual!)} data-testid="run-accrual">Accrue {d.nextAccrual}</Button>}
@@ -125,7 +125,7 @@ export default function LoansPage() {
                     <ul className="space-y-1 border-t border-line pt-2 text-sm">
                       {l.repayments.map((r) => (
                         <li key={r.id} className="flex flex-wrap justify-between gap-2">
-                          <span className="tabular-nums text-ink-700">{r.paymentDate}{r.reference ? ` · ${r.reference}` : ""}</span>
+                          <span className="tabular-nums text-fg">{r.paymentDate}{r.reference ? ` · ${r.reference}` : ""}</span>
                           <span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(r.interestPart + r.principalPart)} <span className="text-xs text-fg-muted">({formatPrice(r.interestPart)} interest)</span></span>
                         </li>
                       ))}
@@ -214,7 +214,7 @@ function RepayModal({ loan, onClose, onDone }: { loan: Loan; onClose: () => void
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="confirm-repay">Pay {value > 0 ? formatPrice(value) : ""}</Button></>}>
       <div className="space-y-3">
         <Field htmlFor="rp-amt" label="Amount" error={value > max ? `At most ${formatPrice(max)} is owed` : undefined}><Input id="rp-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        {value > 0 && value <= max && <p className="text-sm text-ink-700">{formatPrice(interest)} interest · {formatPrice(Math.round((value - interest) * 100) / 100)} principal</p>}
+        {value > 0 && value <= max && <p className="text-sm text-fg">{formatPrice(interest)} interest · {formatPrice(Math.round((value - interest) * 100) / 100)} principal</p>}
         <Field htmlFor="rp-date" label="Paid on"><Input id="rp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field htmlFor="rp-acc" label="Paid from">
           <Select id="rp-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
@@ -254,7 +254,7 @@ function PlanModal({ loan, onClose }: { loan: Loan; onClose: () => void }) {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>

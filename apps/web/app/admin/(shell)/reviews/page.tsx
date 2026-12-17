@@ -82,7 +82,7 @@ export default function AdminReviewsPage() {
       id: "customer",
       header: "Customer",
       cell: (r) => (
-        <div className="text-ink-600">
+        <div className="text-fg-muted">
           {r.customerName}
           {r.isVerifiedPurchase && <div className="text-xs text-brass-600">Verified purchase</div>}
         </div>
@@ -95,7 +95,7 @@ export default function AdminReviewsPage() {
       className: "min-w-[18rem]",
       cell: (r) => (
         <div className="max-w-md text-fg-muted">
-          {r.title && <p className="font-medium text-ink-700">{r.title}</p>}
+          {r.title && <p className="font-medium text-fg">{r.title}</p>}
           <p className="line-clamp-2">{r.body}</p>
           {/* Customer photos: checked here before approval, since approving publishes them too. */}
           <ReviewPhotoStrip images={r.images ?? []} author={r.customerName} />

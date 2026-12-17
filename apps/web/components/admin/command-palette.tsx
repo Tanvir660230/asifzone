@@ -278,7 +278,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     onClick={() => go(row)}
                     className={cn(
                       "mx-2 flex w-[calc(100%-1rem)] items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors duration-100",
-                      i === active ? "bg-accent text-accent-fg" : "text-ink-800",
+                      i === active ? "bg-accent text-accent-fg" : "text-fg",
                     )}
                   >
                     <Icon size={16} className={cn("shrink-0", i === active ? "text-cream-200" : "text-fg-subtle")} />

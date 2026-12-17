@@ -79,7 +79,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
         {notFound ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <SearchX size={28} className="text-ink-300" aria-hidden="true" />
-            <p className="text-sm text-ink-600">This order no longer exists — it may have been permanently deleted.</p>
+            <p className="text-sm text-fg-muted">This order no longer exists — it may have been permanently deleted.</p>
             <Button variant="outline" size="sm" onClick={onClose}>
               Back to orders
             </Button>

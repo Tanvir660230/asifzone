@@ -120,7 +120,7 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
   const suggested = m.paidOut ?? m.courierReported;
   const set = (patch: Partial<FormState["money"]>) => setForm((f) => ({ ...f, money: { ...f.money, ...patch } }));
   return (
-    <section className="rounded-xl border border-line-subtle p-3.5" aria-label="Money from the courier" data-testid="money-panel">
+    <section className="ui-inset p-3.5" aria-label="Money from the courier" data-testid="money-panel">
       <h3 className="text-sm font-semibold text-fg">Money from the courier</h3>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
         <div>

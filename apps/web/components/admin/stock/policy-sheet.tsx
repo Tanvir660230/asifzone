@@ -93,7 +93,7 @@ export function PolicySheet({ product, filled = true, onClose }: { product: Prod
         <fieldset className="space-y-2">
           <legend className="ui-label">Sells</legend>
           {POLICIES.map((p) => (
-            <label key={p} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line-subtle p-3 has-[:checked]:border-ink-400 has-[:checked]:bg-surface-muted">
+            <label key={p} className="ui-inset flex cursor-pointer items-start gap-3 p-3 has-[:checked]:border-line-strong has-[:checked]:bg-surface-muted">
               <input type="radio" name="stock-policy" value={p} checked={policy === p} onChange={() => setPolicy(p)} className="mt-1" data-testid={`policy-${p.toLowerCase()}`} />
               <span>
                 <span className="block text-sm font-medium text-fg">{words[p].label}</span>

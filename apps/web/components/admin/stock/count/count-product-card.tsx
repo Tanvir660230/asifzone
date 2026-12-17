@@ -50,7 +50,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
   const total = countedLines.reduce((s, l) => s + fig(l).good, 0);
   const left = lines.length - countedLines.length;
   return (
-    <section className="overflow-hidden rounded-2xl border border-line-subtle bg-surface" aria-label={productName}>
+    <section className="ui-card overflow-hidden" aria-label={productName}>
       <header className="flex items-center gap-3 px-3.5 pb-2 pt-3">
         <ItemThumb imageUrl={first.imageUrl} name={productName} unit={first.unit} size="md" className="shrink-0" />
         <div className="min-w-0 flex-1">

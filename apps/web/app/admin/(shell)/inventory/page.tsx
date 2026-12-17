@@ -28,12 +28,12 @@ import type { StockMovement } from "@clothing-brand/shared";
 const REASONS = ["ORDER", "CANCELLATION", "RETURN", "RESTOCK", "ADJUSTMENT", "IMPORT", "DAMAGED", "LOST"] as const;
 
 const REASON_BADGE: Partial<Record<StockMovement["reason"], string>> = {
-  ORDER: "bg-surface-hover text-ink-700",
+  ORDER: "bg-surface-hover text-fg",
   RESTOCK: "bg-success-100 text-success-fg",
   ADJUSTMENT: "bg-warning-100 text-warning-fg",
   RETURN: "bg-info-100 text-info-fg",
   CANCELLATION: "bg-info-100 text-info-fg",
-  IMPORT: "bg-surface-hover text-ink-700",
+  IMPORT: "bg-surface-hover text-fg",
   DAMAGED: "bg-danger-100 text-danger-fg",
   LOST: "bg-danger-100 text-danger-fg",
 };
@@ -125,7 +125,7 @@ export default function InventoryPage() {
       {tab === "movements" && (
       <>
       {(variantId || productId) && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-muted">
+        <div className="ui-card mb-4 flex items-center gap-2 px-3 py-2 text-sm text-fg-muted">
           <span>Filtered to a specific {variantId ? "variant" : "product"}.</span>
           <button onClick={() => router.replace("/admin/inventory?tab=movements")} className="text-accent underline">
             Clear filter
@@ -199,7 +199,7 @@ export default function InventoryPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-ink-700"}>{m.reason}</Badge>
+                    <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}>{m.reason}</Badge>
                   </td>
                   <td className={`px-4 py-3 text-right font-medium ${m.change > 0 ? "text-success-fg" : "text-danger-fg"}`}>
                     {m.change > 0 ? `+${m.change}` : m.change}
@@ -222,7 +222,7 @@ export default function InventoryPage() {
         </Table>
       </TableContainer>
 
-      <div className="overflow-hidden rounded-lg border border-line-subtle bg-surface sm:hidden">
+      <div className="ui-card overflow-hidden sm:hidden">
         {isLoading &&
           Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className={cn("animate-pulse border-t border-line-subtle p-3.5", i === 0 && "border-t-0")}>
@@ -254,7 +254,7 @@ export default function InventoryPage() {
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5 text-xs text-fg-muted">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-ink-700"}>{m.reason}</Badge>
+                <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}>{m.reason}</Badge>
                 <span>{formatStoreDateTime(m.createdAt)}</span>
               </div>
               <span className="flex items-center gap-2">

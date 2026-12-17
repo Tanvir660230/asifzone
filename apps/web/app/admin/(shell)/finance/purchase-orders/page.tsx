@@ -165,7 +165,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
       widthClassName="max-w-4xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <span className="text-sm tabular-nums text-ink-700">Total before tax {formatPrice(total)}</span>
+          <span className="text-sm tabular-nums text-fg">Total before tax {formatPrice(total)}</span>
           <span className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={create.isPending} disabled={!valid} onClick={() => create.mutate()} data-testid="save-po">Save draft</Button></span>
         </div>
       }
@@ -219,7 +219,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
                     {taxCodes.data?.taxCodes.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.rate}%)</option>)}
                   </Select>
                 </Field>
-                <div className="self-end pb-2 text-right text-sm tabular-nums text-ink-700">{formatPrice((Number(l.qty) || 0) * (Number(l.price) || 0))}</div>
+                <div className="self-end pb-2 text-right text-sm tabular-nums text-fg">{formatPrice((Number(l.qty) || 0) * (Number(l.price) || 0))}</div>
               </div>
             </Card>
           ))}

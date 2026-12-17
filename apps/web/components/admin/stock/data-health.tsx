@@ -91,7 +91,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
         {data.historyGaps.length > 0 && (
           <section>
             <h3 className="mb-1.5 text-sm font-semibold text-fg">Stock ≠ history · {num(data.historyGaps.length)}</h3>
-            <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
+            <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
               {data.historyGaps.slice(0, 60).map((g) => (
                 <li key={g.variantId} className="flex items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1">

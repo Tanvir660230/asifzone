@@ -73,7 +73,7 @@ export function ExpenseImportModal({ onClose, onDone }: { onClose: () => void; o
             </label>
           )}
           {preview.totals.problems > 0 && <Alert variant="warning">Rows with a problem are left out. Fix them in the file (or add the missing category) and check it again.</Alert>}
-          <HScrollShadow className="max-h-[50vh] overflow-auto rounded-xl border border-line-subtle">
+          <HScrollShadow className="ui-inset max-h-[50vh] overflow-auto">
             <Table>
               <TableHead>
                 <tr><TableHeaderCell>Line</TableHeaderCell><TableHeaderCell>Date</TableHeaderCell><TableHeaderCell>Category</TableHeaderCell><TableHeaderCell align="right">Amount</TableHeaderCell><TableHeaderCell>Paid from</TableHeaderCell><TableHeaderCell>Payee</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell></tr>

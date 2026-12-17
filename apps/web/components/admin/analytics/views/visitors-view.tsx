@@ -316,11 +316,11 @@ export default function VisitorAnalyticsPage() {
                     <tr key={s.sessionId} className="border-b border-ink-50 last:border-0">
                       <td className="py-2 pr-4 text-fg-muted">{timeAgo(s.startedAt)}</td>
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{s.visitorId ? s.visitorId.slice(0, 8) : "—"}</td>
-                      <td className="max-w-[180px] truncate py-2 pr-4 text-ink-800">{s.entryPath}</td>
-                      <td className="max-w-[180px] truncate py-2 pr-4 text-ink-800">{s.exitPath}</td>
-                      <td className="py-2 pr-4 text-ink-800">{s.pageCount}</td>
-                      <td className="py-2 pr-4 text-ink-800">{formatDuration(s.totalDurationMs)}</td>
-                      <td className="py-2 text-ink-800">{s.device}</td>
+                      <td className="max-w-[180px] truncate py-2 pr-4 text-fg">{s.entryPath}</td>
+                      <td className="max-w-[180px] truncate py-2 pr-4 text-fg">{s.exitPath}</td>
+                      <td className="py-2 pr-4 text-fg">{s.pageCount}</td>
+                      <td className="py-2 pr-4 text-fg">{formatDuration(s.totalDurationMs)}</td>
+                      <td className="py-2 text-fg">{s.device}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -338,7 +338,7 @@ export default function VisitorAnalyticsPage() {
         <CardContent>{heatmap && <TrafficHeatmap cells={heatmap.cells} />}</CardContent>
       </Card>
 
-      <Card className="flex items-start gap-3 p-4 text-sm text-ink-600">
+      <Card className="flex items-start gap-3 p-4 text-sm text-fg-muted">
         <Flame size={18} className="mt-0.5 shrink-0 text-brass-500" />
         {clarityEnabled ? (
           <span>Click/scroll heatmaps and session recordings are active via Microsoft Clarity.</span>

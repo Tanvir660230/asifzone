@@ -150,7 +150,7 @@ function Totals({ items }: { items: Array<{ label: string; value: number; hint?:
     <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="statement-totals">
       {items.map((t) => (
         <Card key={t.label} className="p-4">
-          <dt className="text-sm text-ink-600">{t.label}</dt>
+          <dt className="text-sm text-fg-muted">{t.label}</dt>
           <dd className={t.strong ? "text-lg font-semibold tabular-nums text-fg" : "text-lg tabular-nums text-fg"}>{formatPrice(t.value)}</dd>
           {t.hint && <dd className="text-xs text-fg-muted">{t.hint}</dd>}
         </Card>
@@ -198,17 +198,17 @@ function StatementTable({ title, compareLabel, sections, prior, subtotals, lead,
 function SectionRows({ section, priorTotal, priorOf, subtotal }: { section: StatementSection; priorTotal?: number; priorOf?: (l: StatementSection["lines"][number]) => number; subtotal?: [string, number, number?] }) {
   return (
     <>
-      <TableRow><TableCell className="bg-surface-muted text-xs font-medium text-ink-600">{section.label}</TableCell><TableCell className="bg-surface-muted" />{priorOf && <TableCell className="bg-surface-muted" />}</TableRow>
+      <TableRow><TableCell className="bg-surface-muted text-xs font-medium text-fg-muted">{section.label}</TableCell><TableCell className="bg-surface-muted" />{priorOf && <TableCell className="bg-surface-muted" />}</TableRow>
       {section.lines.length === 0 && <TableRow><TableCell className="text-sm text-fg-muted">Nothing in this period</TableCell><TableCell align="right" className="tabular-nums text-fg-muted">—</TableCell>{priorOf && <TableCell />}</TableRow>}
       {section.lines.map((l) => (
         <TableRow key={`${l.code}-${l.name}`} data-testid="statement-line">
           <TableCell className="min-w-56"><span className="font-mono text-xs text-fg-muted">{l.code}</span> {l.name}</TableCell>
           <TableCell align="right" className="tabular-nums">{formatPrice(l.amount)}</TableCell>
-          {priorOf && <TableCell align="right" className="tabular-nums text-ink-600">{formatPrice(priorOf(l))}</TableCell>}
+          {priorOf && <TableCell align="right" className="tabular-nums text-fg-muted">{formatPrice(priorOf(l))}</TableCell>}
         </TableRow>
       ))}
-      <TableRow><TableCell className="font-medium">Total {section.label.toLowerCase()}</TableCell><TableCell align="right" className="font-medium tabular-nums">{formatPrice(section.total)}</TableCell>{priorOf && <TableCell align="right" className="font-medium tabular-nums text-ink-600">{formatPrice(priorTotal ?? 0)}</TableCell>}</TableRow>
-      {subtotal && <TableRow><TableCell className="font-semibold text-fg">{subtotal[0]}</TableCell><TableCell align="right" className="font-semibold tabular-nums text-fg">{formatPrice(subtotal[1])}</TableCell>{priorOf && <TableCell align="right" className="font-semibold tabular-nums text-ink-600">{formatPrice(subtotal[2] ?? 0)}</TableCell>}</TableRow>}
+      <TableRow><TableCell className="font-medium">Total {section.label.toLowerCase()}</TableCell><TableCell align="right" className="font-medium tabular-nums">{formatPrice(section.total)}</TableCell>{priorOf && <TableCell align="right" className="font-medium tabular-nums text-fg-muted">{formatPrice(priorTotal ?? 0)}</TableCell>}</TableRow>
+      {subtotal && <TableRow><TableCell className="font-semibold text-fg">{subtotal[0]}</TableCell><TableCell align="right" className="font-semibold tabular-nums text-fg">{formatPrice(subtotal[1])}</TableCell>{priorOf && <TableCell align="right" className="font-semibold tabular-nums text-fg-muted">{formatPrice(subtotal[2] ?? 0)}</TableCell>}</TableRow>}
     </>
   );
 }

@@ -32,7 +32,7 @@ export function JourneyFunnel({ steps, bottleneckKey }: JourneyFunnelProps) {
           <div key={step.key}>
             <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-ink-800">{step.label}</span>
+                <span className="text-sm font-medium text-fg">{step.label}</span>
                 {isBottleneck && (
                   <span className="flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">
                     <AlertTriangle size={11} /> Biggest drop-off

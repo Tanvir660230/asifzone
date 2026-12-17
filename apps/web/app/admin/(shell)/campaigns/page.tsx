@@ -162,7 +162,7 @@ export default function CampaignsPage() {
     { id: "name", header: "Name", card: "title", cell: (c) => <span className="font-medium text-fg">{c.name}</span> },
     { id: "channel", header: "Channel", cell: (c) => <span className="text-fg-muted">{c.channel}</span> },
     { id: "audience", header: "Audience", cell: (c) => <span className="text-fg-muted">{c.segment?.name.split(" — ")[1] ?? "—"}</span> },
-    { id: "recipients", header: "Recipients", align: "right", className: "w-28", cell: (c) => <span className="tabular-nums text-ink-600">{c.recipientCount}</span> },
+    { id: "recipients", header: "Recipients", align: "right", className: "w-28", cell: (c) => <span className="tabular-nums text-fg-muted">{c.recipientCount}</span> },
     { id: "status", header: "Status", cell: (c) => <Badge variant={STATUS_VARIANT[c.status]}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge> },
     { id: "scheduled", header: "Scheduled", cell: (c) => <span className="text-fg-muted">{c.scheduledAt ? formatStoreDateTime(c.scheduledAt) : "—"}</span> },
   ];

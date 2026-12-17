@@ -114,8 +114,8 @@ export default function ProductTypesPage() {
           </div>
         ),
       },
-      { id: "template", header: "Template", cell: (t) => <span className="text-ink-600">{t.template.name}</span> },
-      { id: "products", header: "Products", align: "right", className: "w-28", cell: (t) => <span className="tabular-nums text-ink-600">{t.productCount}</span> },
+      { id: "template", header: "Template", cell: (t) => <span className="text-fg-muted">{t.template.name}</span> },
+      { id: "products", header: "Products", align: "right", className: "w-28", cell: (t) => <span className="tabular-nums text-fg-muted">{t.productCount}</span> },
       {
         id: "status",
         header: "Status",
@@ -211,7 +211,7 @@ export default function ProductTypesPage() {
               <Input id="type-sort" type="number" value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: Number(e.target.value) || 0 })} />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
             Active — offered when creating products (archived types keep their existing products)
           </label>

@@ -42,7 +42,7 @@ export function ProductionStepper({ status }: { status: ProductionOrderStatus })
                 !done && !here && "text-fg-subtle",
               )}
             >
-              {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", here ? "bg-info-solid" : "bg-ink-300")} />}
+              {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", here ? "bg-info-solid" : "bg-line-strong")} />}
               {/* phones name only the current step; the others stay as marks so all five fit at 375px */}
               <span className={here ? undefined : "sr-only sm:not-sr-only"}>{label}</span>
               {done && <span className="sr-only"> (done)</span>}

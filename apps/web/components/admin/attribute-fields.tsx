@@ -37,7 +37,7 @@ function AttributeInput({ field, value, onChange }: { field: ResolvedAttributeFi
       );
     case "BOOLEAN":
       return (
-        <label className="flex items-center gap-2 pt-2 text-sm text-ink-700">
+        <label className="flex items-center gap-2 pt-2 text-sm text-fg">
           <Checkbox id={id} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
           Yes
         </label>
@@ -58,7 +58,7 @@ function AttributeInput({ field, value, onChange }: { field: ResolvedAttributeFi
       return (
         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1" role="group" aria-labelledby={`${id}-label`}>
           {field.options.map((opt) => (
-            <label key={opt} className="flex items-center gap-2 text-sm text-ink-700">
+            <label key={opt} className="flex items-center gap-2 text-sm text-fg">
               <Checkbox
                 checked={selected.includes(opt)}
                 onChange={(e) => onChange(e.target.checked ? [...selected, opt] : selected.filter((s) => s !== opt))}

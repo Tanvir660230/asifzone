@@ -72,7 +72,7 @@ export default function PayrollPage() {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
@@ -124,7 +124,7 @@ function Runs({ initialRun, onSetup }: { initialRun: string | null; onSetup: (v:
               <tbody>
                 {d.runs.map((r) => (
                   <TableRow key={r.id} className="cursor-pointer" onClick={() => setOpenRun(r.id)} data-testid="pay-run-row">
-                    <TableCell><button type="button" className="font-mono text-xs text-ink-700 underline-offset-2 hover:underline" onClick={() => setOpenRun(r.id)}>{r.number}</button></TableCell>
+                    <TableCell><button type="button" className="font-mono text-xs text-fg underline-offset-2 hover:underline" onClick={() => setOpenRun(r.id)}>{r.number}</button></TableCell>
                     <TableCell className="whitespace-nowrap">{monthLabel(r.periodKey)}</TableCell>
                     <TableCell><Badge variant={RUN_STATUS[r.status].variant}>{RUN_STATUS[r.status].label}</Badge></TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(r.gross)}</TableCell>
@@ -144,7 +144,7 @@ function Runs({ initialRun, onSetup }: { initialRun: string | null; onSetup: (v:
         <Card className="space-y-3 p-4">
           <div>
             <h2 className="text-base font-semibold text-fg">Withheld and owed</h2>
-            <p className="text-sm text-ink-600">Deductions and employer contributions held until you pay them over.</p>
+            <p className="text-sm text-fg-muted">Deductions and employer contributions held until you pay them over.</p>
           </div>
           <ul className="divide-y divide-line text-sm">
             {d.withheld.map((w) => (
@@ -161,7 +161,7 @@ function Runs({ initialRun, onSetup }: { initialRun: string | null; onSetup: (v:
             <ul className="space-y-1 border-t border-line pt-2 text-sm">
               {d.remittances.slice(0, 8).map((r) => (
                 <li key={r.id} className="flex flex-wrap justify-between gap-2">
-                  <span className="text-ink-700"><span className="tabular-nums">{r.date}</span> · {r.account.name}{r.periodKey ? ` · ${r.periodKey}` : ""}</span>
+                  <span className="text-fg"><span className="tabular-nums">{r.date}</span> · {r.account.name}{r.periodKey ? ` · ${r.periodKey}` : ""}</span>
                   <span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted"}>{formatPrice(r.amount)}{r.status !== "POSTED" && ` (${r.status.toLowerCase().replace("_", " ")})`}</span>
                 </li>
               ))}
@@ -237,7 +237,7 @@ function RunDrawer({ id, employees, onClose }: { id: string; employees: Employee
         {q.isError && <LoadError what="The pay run" error={q.error} retry={() => q.refetch()} />}
         {r && (
           <>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-ink-600">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
               <Badge variant={RUN_STATUS[r.status].variant}>{RUN_STATUS[r.status].label}</Badge>
               <span>Pay date {r.payDate}</span>
               {r.reversalReason && <span>· reversed: {r.reversalReason}</span>}
@@ -254,11 +254,11 @@ function RunDrawer({ id, employees, onClose }: { id: string; employees: Employee
               {r.status === "POSTED" && !anyPaid && can("finance.reverse") && <Button size="sm" variant="ghost" onClick={() => setReversing(true)}>Reverse</Button>}
               {r.payslips.length > 0 && <Link href={`/admin/finance/payroll/runs/${r.id}/payslips`} className={buttonVariants({ variant: "ghost", size: "sm" })} data-testid="print-run"><Printer className="h-4 w-4" /> Payslips</Link>}
             </div>
-            {r.status === "DRAFT" && <p className="text-sm text-ink-600">Posting books the month&apos;s salary cost and what is owed in one journal dated the last day of {monthLabel(r.periodKey)}. Payslips can&apos;t change after that — reverse the run instead.</p>}
+            {r.status === "DRAFT" && <p className="text-sm text-fg-muted">Posting books the month&apos;s salary cost and what is owed in one journal dated the last day of {monthLabel(r.periodKey)}. Payslips can&apos;t change after that — reverse the run instead.</p>}
 
             <ul className="space-y-2">
               {r.payslips.map((p) => (
-                <li key={p.id} className="rounded-xl border border-line p-3" data-testid="payslip">
+                <li key={p.id} className="ui-inset p-3" data-testid="payslip">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium text-fg"><span className="font-mono text-xs text-fg-muted">{p.employee.number}</span> {p.employee.name}</p>
@@ -272,8 +272,8 @@ function RunDrawer({ id, employees, onClose }: { id: string; employees: Employee
                   <ul className="mt-2 space-y-0.5 text-sm">
                     {p.lines.filter((l) => l.kind !== "EMPLOYER_CONTRIBUTION").map((l) => (
                       <li key={l.componentId} className="flex justify-between gap-2">
-                        <span className="text-ink-600">{l.name}</span>
-                        <span className="tabular-nums text-ink-800">{l.kind === "DEDUCTION" ? "−" : ""}{formatPrice(l.amount)}</span>
+                        <span className="text-fg-muted">{l.name}</span>
+                        <span className="tabular-nums text-fg">{l.kind === "DEDUCTION" ? "−" : ""}{formatPrice(l.amount)}</span>
                       </li>
                     ))}
                     <li className="flex justify-between gap-2 border-t border-line pt-1 font-medium"><span>Net pay</span><span className="tabular-nums">{formatPrice(p.net)}</span></li>
@@ -516,7 +516,7 @@ function EmployeeModal({ employee, components, onClose }: { employee: Employee |
           {usable.map((c) => {
             const it = items[c.id] ?? { on: false, value: "" };
             return (
-              <div key={c.id} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center">
+              <div key={c.id} className="ui-inset flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
                 <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                   <Checkbox checked={it.on} onChange={(e) => setItems({ ...items, [c.id]: { ...it, on: e.target.checked } })} />
                   <span className="min-w-0"><span className="font-medium text-fg">{c.name}</span> <span className="text-fg-muted">· {KIND_LABEL[c.kind].toLowerCase()}{c.calculation === "PERCENT_OF_BASIC" ? ` · ${c.ratePct}% of basic` : ""}</span></span>
@@ -528,7 +528,7 @@ function EmployeeModal({ employee, components, onClose }: { employee: Employee |
               </div>
             );
           })}
-          {!usable.length && <p className="text-sm text-ink-600">No pay components yet.</p>}
+          {!usable.length && <p className="text-sm text-fg-muted">No pay components yet.</p>}
         </fieldset>
       </div>
     </Modal>
@@ -546,7 +546,7 @@ function Components() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-ink-600">Your pay is made of these. Tax, provident fund and bonus rules aren&apos;t assumed — add each as a component with the amount or percentage you decide.</p>
+        <p className="max-w-2xl text-sm text-fg-muted">Your pay is made of these. Tax, provident fund and bonus rules aren&apos;t assumed — add each as a component with the amount or percentage you decide.</p>
         <Button size="sm" onClick={() => setEditing("new")} data-testid="new-component"><Plus className="h-4 w-4" /> Add component</Button>
       </div>
       {list.length ? (
@@ -555,7 +555,7 @@ function Components() {
             <div key={c.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between" data-testid="component-row">
               <div className="min-w-0">
                 <p className="font-medium text-fg">{c.name} {c.isBasic && <Badge variant="info">Basic</Badge>} {!c.isActive && <Badge variant="neutral">Inactive</Badge>}</p>
-                <p className="text-sm text-ink-600">
+                <p className="text-sm text-fg-muted">
                   {KIND_LABEL[c.kind]} · {c.calculation === "FIXED" ? "fixed amount" : `${c.ratePct}% of basic`}
                   {c.expenseAccount && ` · cost ${c.expenseAccount.code}`}{c.liabilityAccount && (c.liabilityAccount.type === "ASSET" ? ` · recovers ${c.liabilityAccount.code}` : ` · owed on ${c.liabilityAccount.code}`)}
                 </p>

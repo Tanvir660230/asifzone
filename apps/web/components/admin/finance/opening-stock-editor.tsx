@@ -59,7 +59,7 @@ export function OpeningStockEditor({ items, onChange, readOnly }: { items: Openi
   return (
     <div className="space-y-3">
       <SearchInput wrapperClassName="max-w-sm" value={search} onChange={(v) => { setSearch(v); setPage(0); }} placeholder="Find a SKU or product…" />
-      <div className="overflow-hidden rounded-lg border border-line-subtle">
+      <div className="ui-inset overflow-hidden">
         <HScrollShadow>
           <Table>
             <TableHead>

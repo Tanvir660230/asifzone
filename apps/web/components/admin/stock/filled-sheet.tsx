@@ -149,7 +149,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
                   onClick={() => pick(p.productId)}
                   className={cn(
                     "min-h-10 rounded-full border px-3.5 text-sm transition-colors duration-fast",
-                    p.productId === productId ? "border-accent bg-accent text-accent-fg" : "border-line text-fg hover:border-ink-400",
+                    p.productId === productId ? "border-accent bg-accent text-accent-fg" : "border-line text-fg hover:border-line-strong",
                   )}
                 >
                   {p.name}
@@ -186,7 +186,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
             ) : !recipe ? (
               <p className="text-sm text-danger-fg">{product?.name} has no approved recipe, so it can&apos;t be filled. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Add it in Recipes</Link>.</p>
             ) : (
-              <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm" data-testid="filled-uses-list">
+              <ul className="ui-inset divide-y divide-line-subtle text-sm" data-testid="filled-uses-list">
                 {uses.map((u) => (
                   <li key={u.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-3 py-2.5">
                     <span className="min-w-0 text-fg">{u.name}<span className="block text-xs text-fg-muted">{num(u.each)}{u.unit === "pcs" ? "" : ` ${u.unit}`} a bottle</span></span>
@@ -222,7 +222,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
                 {wasteOpen ? "Nothing was wasted" : "Something spilt or broke?"}
               </button>
               {wasteOpen && (
-                <div id="filled-waste-panel" className="space-y-3 rounded-xl border border-line-subtle p-3">
+                <div id="filled-waste-panel" className="ui-inset space-y-3 p-3">
                   <p className="text-xs text-fg-muted">Only what was lost on top of the bottles filled. It leaves stock too and is added to these bottles&apos; cost.</p>
                   <ul className="space-y-2">
                     {uses.map((u) => (

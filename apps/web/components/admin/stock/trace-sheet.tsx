@@ -72,7 +72,7 @@ function Figures({ t }: { t: StockTrace }) {
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="stock-trace-figures">
       {cells.map(([label, value, strong]) => (
-        <div key={label} className="rounded-xl border border-line-subtle px-3 py-2.5">
+        <div key={label} className="ui-inset px-3 py-2.5">
           <dt className="text-xs text-fg-muted">{label}</dt>
           <dd className={cn("text-lg tabular-nums", strong ? "font-semibold text-fg" : "text-fg")}>{value === null ? "—" : num(value)}</dd>
         </div>
@@ -94,7 +94,7 @@ function Recipe({ t, showCost }: { t: StockTrace; showCost: boolean }) {
   }
   return (
     <Section title={`Recipe (version ${t.recipe.version}) — per bottle`} testId="stock-trace-recipe">
-      <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
+      <ul className="ui-inset divide-y divide-line-subtle text-sm">
         {t.recipe.lines.map((l) => {
           const last = l.recentPurchases[0];
           return (
@@ -131,7 +131,7 @@ function WaitingOrders({ t }: { t: StockTrace }) {
       ) : (
         <>
           <p className="text-xs text-fg-muted">Filled bottles go to the oldest orders first.</p>
-          <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
+          <ul className="ui-inset divide-y divide-line-subtle text-sm">
             {t.waitingOrders.map((o, idx) => (
               <li key={`${o.orderId}-${idx}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2.5" data-testid="stock-trace-order">
                 <span className="min-w-0">
@@ -156,7 +156,7 @@ function Fills({ t, showCost }: { t: StockTrace; showCost: boolean }) {
       {t.fills.length === 0 ? (
         <p className="text-sm text-fg-muted">Not filled here yet. Each fill you record with Filled shows what it took and what each bottle cost.</p>
       ) : (
-        <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
+        <ul className="ui-inset divide-y divide-line-subtle text-sm">
           {t.fills.map((f) => (
             <li key={f.productionOrderId} className="space-y-1 px-3 py-2.5" data-testid="stock-trace-fill">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

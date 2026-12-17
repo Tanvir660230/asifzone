@@ -174,7 +174,7 @@ function MonthBars({ months, totals, loading, selected, onPick }: { months: stri
             className={cn("group flex min-w-0 flex-col items-center rounded-xl px-1 pb-2 pt-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-surface shadow-sm" : "hover:bg-accent/[0.03]")}
           >
             <span className="flex h-20 w-full items-end justify-center" aria-hidden="true">
-              {loading ? <Skeleton className="h-10 w-7 rounded-md" /> : <span className={cn("w-7 rounded-md transition-colors sm:w-9", on ? "bg-accent" : "bg-ink-300 group-hover:bg-ink-400")} style={{ height: `${Math.max(3, (Math.max(0, v) / max) * 100)}%` }} />}
+              {loading ? <Skeleton className="h-10 w-7 rounded-md" /> : <span className={cn("w-7 rounded-md transition-colors sm:w-9", on ? "bg-accent" : "bg-line-strong group-hover:bg-ink-400")} style={{ height: `${Math.max(3, (Math.max(0, v) / max) * 100)}%` }} />}
             </span>
             <span className={cn("mt-2 text-sm", on ? "font-semibold text-fg" : "text-fg-muted")}>{monthName(m, { month: "short" }).slice(0, 3)}</span>
             <span className="w-full truncate text-center text-xs tabular-nums text-fg-muted">{loading ? " " : short(v)}</span>

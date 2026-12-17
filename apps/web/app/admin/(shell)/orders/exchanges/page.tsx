@@ -57,7 +57,7 @@ export default function ExchangesPage() {
             type="button"
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
-            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-ink-400")}
+            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
           >
             {f === "open" ? "Needs attention" : "All exchanges"}
           </button>

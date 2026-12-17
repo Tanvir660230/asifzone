@@ -267,7 +267,7 @@ function Figures({ history, day }: { history: History; day: ReturnsHistoryDay | 
   const rate = !day && history.totals.booked > 0 ? Math.round((history.totals.parcels / history.totals.booked) * 100) : null;
   const notDelivered = day ? null : history.totals.notDelivered;
   return (
-    <section aria-label="Figures" className="rounded-2xl border border-line-subtle bg-surface p-4">
+    <section aria-label="Figures" className="ui-card p-4">
       <p className="text-xs font-medium text-fg-muted">
         {day ? dayLabel(day.day, { weekday: "long", day: "numeric", month: "long" }) : `${dayLabel(history.from, { day: "numeric", month: "short" })} – ${dayLabel(history.to, { day: "numeric", month: "short" })}`}
       </p>
@@ -359,7 +359,7 @@ function Insights({ history }: { history: History }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
       {items.length > 0 && (
-        <section className="rounded-2xl border border-line-subtle bg-surface p-4" aria-labelledby="returns-top-items">
+        <section className="ui-card p-4" aria-labelledby="returns-top-items">
           <h2 id="returns-top-items" className="text-sm font-semibold text-fg">
             Comes back most
           </h2>
@@ -449,7 +449,7 @@ function ParcelRow({ parcel: p }: { parcel: ReturnsHistoryParcel }) {
   const [open, setOpen] = useState(false);
   const outcome = OUTCOME[p.outcome];
   return (
-    <li className="overflow-hidden rounded-2xl border border-line-subtle bg-surface" data-testid="returns-history-parcel">
+    <li className="ui-card overflow-hidden" data-testid="returns-history-parcel">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="block w-full px-3.5 py-3 text-left transition-colors hover:bg-accent/[0.02]">
         <div className="flex items-center gap-2">
           <span className="min-w-0 truncate font-mono text-sm font-medium text-fg">{p.orderNumber}</span>

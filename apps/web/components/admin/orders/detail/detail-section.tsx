@@ -23,7 +23,7 @@ export function DetailSection({
   const headingId = useId();
   const hasBody = Children.toArray(children).length > 0;
   return (
-    <section aria-labelledby={headingId} data-testid={testId} data-card="default" className={cn("rounded-xl border border-line-subtle bg-surface shadow-sm", className)}>
+    <section aria-labelledby={headingId} data-testid={testId} data-card="default" className={cn("ui-card", className)}>
       <div className={cn("flex min-h-[52px] flex-wrap items-center gap-2 px-4 py-2.5 sm:px-5", hasBody && "border-b border-line-subtle")}>
         <Icon size={15} className="shrink-0 text-fg-subtle" aria-hidden="true" />
         <h3 id={headingId} data-card-title="" className="flex-1 text-sm font-semibold tracking-tight text-fg">
@@ -41,7 +41,7 @@ export function Fact({ label, children, className }: { label: string; children: 
   return (
     <div className={cn("min-w-0", className)}>
       <dt className="text-xs font-semibold text-fg-subtle">{label}</dt>
-      <dd className="mt-0.5 text-sm text-ink-800">{children}</dd>
+      <dd className="mt-0.5 text-sm text-fg">{children}</dd>
     </div>
   );
 }

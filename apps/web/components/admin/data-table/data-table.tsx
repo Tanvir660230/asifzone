@@ -213,8 +213,8 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       )}
 
       {selectable && selectedRows.length > 0 && (
-        <div role="region" aria-label="Selection" className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
-          <span className="font-medium text-ink-800">{selectedRows.length} selected</span>
+        <div role="region" aria-label="Selection" className="ui-card flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+          <span className="font-medium text-fg">{selectedRows.length} selected</span>
           <button type="button" className="text-xs text-fg-muted underline-offset-2 hover:underline" onClick={() => onSelectionChange?.(new Set())}>
             Clear
           </button>
@@ -244,7 +244,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                   return (
                     <TableHeaderCell key={col.id} align={col.align} className={col.className} aria-sort={col.sortable ? (sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none") : undefined}>
                       {col.sortable && onSortChange ? (
-                        <button type="button" onClick={() => cycleSort(col.id)} className={cn("inline-flex items-center gap-1", sorted ? "text-fg" : "hover:text-ink-800")}>
+                        <button type="button" onClick={() => cycleSort(col.id)} className={cn("inline-flex items-center gap-1", sorted ? "text-fg" : "hover:text-fg")}>
                           {col.header}
                           <Icon size={12} aria-hidden />
                         </button>
@@ -276,7 +276,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
             list.map((row) => {
               const id = getRowId(row);
               return (
-                <li key={id} className="rounded-xl border border-line bg-surface p-3">
+                <li key={id} className="ui-card p-3">
                   <div className="flex items-start gap-3">
                     {selectable && <Checkbox checked={selected.has(id)} onChange={() => toggleRow(row)} aria-label="Select" className="mt-0.5" />}
                     {/* a card is a button only when it opens something — a plain card may hold its own buttons */}
@@ -286,7 +286,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                         {metaColumns.map((col) => (
                           <div key={col.id} className="min-w-0">
                             <dt className="text-fg-subtle">{col.label ?? (typeof col.header === "string" ? col.header : col.id)}</dt>
-                            <dd className="truncate text-ink-700">{col.cell(row)}</dd>
+                            <dd className="truncate text-fg">{col.cell(row)}</dd>
                           </div>
                         ))}
                       </dl>

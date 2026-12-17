@@ -70,7 +70,7 @@ export function CalibrationSheet({ open, onClose, offsetXmm, offsetYmm, onPrintC
         </div>
       }
     >
-      <ol className="space-y-5 text-sm text-ink-700">
+      <ol className="space-y-5 text-sm text-fg">
         <li>
           <p className="font-medium text-fg">1. Print the calibration sticker</p>
           <p className="mt-0.5 text-xs text-fg-muted">Each edge has small lines numbered 0 to 5, counted in millimetres from that edge.</p>
@@ -96,7 +96,7 @@ export function CalibrationSheet({ open, onClose, offsetXmm, offsetYmm, onPrintC
               {EDGES.map(({ edge, letter, label }) => (
                 <div key={edge} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                   <span className="text-sm">
-                    <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded bg-surface-hover text-xs font-semibold text-ink-700">{letter}</span>
+                    <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded bg-surface-hover text-xs font-semibold text-fg">{letter}</span>
                     {label}
                   </span>
                   <SegmentedControl<number>

@@ -336,7 +336,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
 
         {!staticMode &&
           queue.map((item) => (
-            <div key={item.key} style={{ aspectRatio: thumbAspect }} className="relative overflow-hidden rounded-xl border border-line-subtle" data-testid="upload-item" data-status={item.status}>
+            <div key={item.key} style={{ aspectRatio: thumbAspect }} className="ui-inset relative overflow-hidden" data-testid="upload-item" data-status={item.status}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.previewUrl} alt="" className={cn("h-full w-full object-cover", item.status !== "failed" && "opacity-50")} />
               {item.status === "failed" ? (
@@ -367,9 +367,9 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface-muted/60 px-4 py-10 text-center transition-colors duration-base hover:border-ink-400 hover:bg-surface-muted sm:col-span-3 lg:col-span-4"
+            className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface-muted/60 px-4 py-10 text-center transition-colors duration-base hover:border-line-strong hover:bg-surface-muted sm:col-span-3 lg:col-span-4"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-600 shadow-sm ring-1 ring-line-subtle">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-fg-muted shadow-sm ring-1 ring-line-subtle">
               <Upload size={18} aria-hidden="true" />
             </span>
             <span className="text-sm font-medium text-fg">Drop photos here, or browse</span>

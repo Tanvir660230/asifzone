@@ -256,15 +256,15 @@ export default function ProductIntelligencePage() {
                 <tbody>
                   {risk.products.map((p) => (
                     <tr key={p.id} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">
+                      <td className="py-2 pr-4 font-medium text-fg">
                         <Link href={productEditHref(p.id)} className="hover:text-brass-600">
                           {p.name}
                         </Link>
                       </td>
-                      <td className={cn("py-2 pr-4", p.returnRatePct > 20 ? "font-medium text-danger-fg" : "text-ink-600")}>
+                      <td className={cn("py-2 pr-4", p.returnRatePct > 20 ? "font-medium text-danger-fg" : "text-fg-muted")}>
                         {p.returnRatePct.toFixed(1)}%
                       </td>
-                      <td className={cn("py-2 pr-4", p.refundRatePct > 20 ? "font-medium text-danger-fg" : "text-ink-600")}>
+                      <td className={cn("py-2 pr-4", p.refundRatePct > 20 ? "font-medium text-danger-fg" : "text-fg-muted")}>
                         {p.refundRatePct.toFixed(1)}%
                       </td>
                       <td className="py-2 text-fg-muted">{p.totalOrders}</td>
@@ -294,10 +294,10 @@ export default function ProductIntelligencePage() {
               <ul className="divide-y divide-ink-50">
                 {fbt.pairs.map((pair, i) => (
                   <li key={i} className="flex items-center justify-between py-2.5 text-sm">
-                    <span className="text-ink-800">
+                    <span className="text-fg">
                       {pair.productA} <span className="text-fg-subtle">+</span> {pair.productB}
                     </span>
-                    <span className="font-semibold tabular-nums text-ink-600">{pair.coCount} orders</span>
+                    <span className="font-semibold tabular-nums text-fg-muted">{pair.coCount} orders</span>
                   </li>
                 ))}
               </ul>
@@ -330,12 +330,12 @@ export default function ProductIntelligencePage() {
                   {variants.variants.map((v) => (
                     <tr key={v.sku} className="border-b border-ink-50 last:border-0">
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{v.sku}</td>
-                      <td className="py-2 pr-4 text-ink-800">{v.productName}</td>
-                      <td className="py-2 pr-4 text-ink-600">
+                      <td className="py-2 pr-4 text-fg">{v.productName}</td>
+                      <td className="py-2 pr-4 text-fg-muted">
                         {formatVariantLabel(v.size, v.color)}
                       </td>
-                      <td className="py-2 pr-4 text-ink-600">{v.unitsSold}</td>
-                      <td className="py-2 text-ink-800">{formatPrice(v.revenue)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{v.unitsSold}</td>
+                      <td className="py-2 text-fg">{formatPrice(v.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>

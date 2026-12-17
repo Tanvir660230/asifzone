@@ -32,7 +32,7 @@ function TermChips({ terms }: { terms: readonly string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {terms.map((t) => (
-        <span key={t} className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-ink-700 ring-1 ring-inset ring-line-subtle">
+        <span key={t} className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-fg ring-1 ring-inset ring-line-subtle">
           {t}
         </span>
       ))}
@@ -133,7 +133,7 @@ export default function SearchSynonymsPage() {
       footnote={!canManage && "Only the store owner can change search synonyms."}
     >
       {/* Test a search */}
-      <div className="mb-6 rounded-lg border border-line-subtle bg-surface p-4">
+      <div className="ui-card mb-6 p-4">
         <Label htmlFor="syn-test">Test a search</Label>
         <Input
           id="syn-test"
@@ -168,7 +168,7 @@ export default function SearchSynonymsPage() {
                       ) : (
                         <span className="h-8 w-8 rounded bg-surface-hover" />
                       )}
-                      <Link href={`/admin/products/${p.id}/edit`} className="truncate text-ink-800 hover:underline">
+                      <Link href={`/admin/products/${p.id}/edit`} className="truncate text-fg hover:underline">
                         {p.name}
                       </Link>
                     </li>
@@ -198,8 +198,8 @@ export default function SearchSynonymsPage() {
       />
 
       {data && data.builtIn.length > 0 && (
-        <details className="mt-6 rounded-lg border border-line-subtle bg-surface p-4">
-          <summary className="cursor-pointer text-sm font-medium text-ink-700">Built-in synonyms ({data.builtIn.length} groups) — always on</summary>
+        <details className="ui-card mt-6 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-fg">Built-in synonyms ({data.builtIn.length} groups) — always on</summary>
           <p className="mt-2 text-xs text-fg-muted">
             Search already knows these. A group you add above that uses one of these words covers all of that word&rsquo;s spellings too.
           </p>
@@ -229,7 +229,7 @@ export default function SearchSynonymsPage() {
             <p className="mt-1 text-xs text-fg-muted">Press Enter or comma after each word. e.g. ator, attar, আতর, perfume</p>
           </div>
           {editing !== "new" && (
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
               Active — turn off to stop using this group without deleting it
             </label>

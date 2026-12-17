@@ -92,7 +92,7 @@ export default function SupplierReturnsPage() {
                       <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                         {r.lines.map((l) => (
                           <li key={l.id}>
-                            {l.sku} <span className="text-ink-700">{l.name}</span>
+                            {l.sku} <span className="text-fg">{l.name}</span>
                             {l.goodsReceipt ? <> · from {l.goodsReceipt.number}</> : null}
                             <span className="tabular-nums"> · {l.quantity}{l.value !== null ? ` · ${formatPrice(l.value)}` : ""}</span>
                           </li>

@@ -126,7 +126,7 @@ export function BatchFillSheet({ overview, fill, canFill, onSingle, onClose }: {
       <div className="space-y-5" data-testid="batch-fill">
         {problem && <ProblemAlert problem={problem} />}
         {!canFill && <p className="text-sm text-fg-muted">Recording a fill is for the owner; you can see what it would use.</p>}
-        <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle">
+        <ul className="ui-inset divide-y divide-line-subtle">
           {lines.map((l) => (
             <li key={l.variantId} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5" data-testid="batch-fill-line">
               <span className="grid place-items-center">

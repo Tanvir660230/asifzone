@@ -85,7 +85,7 @@ export default function ProductionOrderPage() {
       }
     >
       <ProductionStepper status={o.status} />
-      {o.cancelledReason && <p className="text-sm text-ink-600">Cancelled: {o.cancelledReason}</p>}
+      {o.cancelledReason && <p className="text-sm text-fg-muted">Cancelled: {o.cancelledReason}</p>}
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Units planned" value={o.plannedUnits.toLocaleString()} />
@@ -95,7 +95,7 @@ export default function ProductionOrderPage() {
         {o.wip && o.status !== "CLOSED" && (issuedAny || o.wip.costs > 0) && <Stat label="In work in progress" value={formatPrice(o.wip.total)} hint={`Materials ${formatPrice(o.wip.materials)} · costs ${formatPrice(o.wip.costs)}${o.wip.transferred ? ` · to stock −${formatPrice(o.wip.transferred)}` : ""}`} />}
         {o.finalCost && o.status === "CLOSED" && <Stat label="Final cost per unit" value={o.finalCost.perAcceptedUnit === null ? "—" : formatPrice(o.finalCost.perAcceptedUnit)} hint={`${o.progress.accepted.toLocaleString()} accepted · total ${formatPrice(o.finalCost.goods)}`} />}
       </dl>
-      {o.terms && <Card className="p-4 text-sm"><p className="text-ink-600">Agreed rate & terms</p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
+      {o.terms && <Card className="p-4 text-sm"><p className="text-fg-muted">Agreed rate & terms</p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
 
       <RecordSection title="Sizes and colours">
         <SizeColorGrid product={product} quantities={quantities} readOnly />
@@ -133,7 +133,7 @@ export default function ProductionOrderPage() {
                   {o.materials.map((m) => (
                     <TableRow key={m.id} data-testid="mo-material">
                       <TableCell className="min-w-56">
-                        <span className="font-mono text-xs text-ink-600">{m.sku}</span>
+                        <span className="font-mono text-xs text-fg-muted">{m.sku}</span>
                         <span className="block text-sm">{m.name}</span>
                         <span className="block text-xs text-fg-muted">{m.suppliedBy === "PRODUCER" ? "Supplied by the producer" : m.fromBom ? `From BOM${m.qtyPerUnit ? ` · ${Number(m.qtyPerUnit)} ${m.stockUnit} per unit${Number(m.wastagePct) ? ` + ${Number(m.wastagePct)}%` : ""}` : ""}` : "Added by hand"}</span>
                       </TableCell>
@@ -151,7 +151,7 @@ export default function ProductionOrderPage() {
             </HScrollShadow>
           </Card>
         ) : (
-          <p className="text-sm text-ink-600">No materials planned — choose a bill of materials or add materials by hand.</p>
+          <p className="text-sm text-fg-muted">No materials planned — choose a bill of materials or add materials by hand.</p>
         )}
       </RecordSection>
 
@@ -184,8 +184,8 @@ export default function ProductionOrderPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="mo-moves">
             {moves.data.moves.map((mv) => (
               <div key={mv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-ink-700"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-ink-600">{mv.sku}</span> {mv.quantity.toLocaleString()} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-fg"> · over plan: {mv.overIssueReason}</span> : null}</span>
-                <span className="whitespace-nowrap tabular-nums text-ink-600">{o.wip ? `${formatPrice(mv.value)} · ` : ""}{new Date(mv.createdAt).toLocaleString()}</span>
+                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-fg"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-fg-muted">{mv.sku}</span> {mv.quantity.toLocaleString()} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-fg"> · over plan: {mv.overIssueReason}</span> : null}</span>
+                <span className="whitespace-nowrap tabular-nums text-fg-muted">{o.wip ? `${formatPrice(mv.value)} · ` : ""}{new Date(mv.createdAt).toLocaleString()}</span>
               </div>
             ))}
           </Card>
@@ -209,7 +209,7 @@ function plannedValue(value: number, missing: number): string {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>

@@ -288,11 +288,11 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             {customer.favoriteProducts.map((p) => (
               <div key={p.productId ?? p.name} className="flex items-center justify-between">
                 {p.productId ? (
-                  <Link href={`/admin/products/${p.productId}/edit`} className="text-ink-700 hover:text-accent hover:underline">
+                  <Link href={`/admin/products/${p.productId}/edit`} className="text-fg hover:text-accent hover:underline">
                     {p.name}
                   </Link>
                 ) : (
-                  <span className="text-ink-700">{p.name}</span>
+                  <span className="text-fg">{p.name}</span>
                 )}
                 <span className="text-fg-subtle">×{p.quantity}</span>
               </div>
@@ -354,7 +354,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           </CardHeader>
           <CardContent className="space-y-2">
             {customer.smsHistory.map((entry) => (
-              <div key={entry.id} className="rounded-lg border border-line-subtle p-3 text-sm">
+              <div key={entry.id} className="ui-inset p-3 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-medium text-fg">{entry.campaignName}</span>
                   <Badge
@@ -369,7 +369,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                     {entry.status.charAt(0) + entry.status.slice(1).toLowerCase()}
                   </Badge>
                 </div>
-                <p className="mt-1 text-ink-600">{entry.body}</p>
+                <p className="mt-1 text-fg-muted">{entry.body}</p>
                 <p className="mt-1 text-xs text-fg-subtle">
                   {entry.sentAt ? new Date(entry.sentAt).toLocaleString() : new Date(entry.createdAt).toLocaleString()}
                   {entry.error && <span className="text-danger-fg"> · {entry.error}</span>}
@@ -414,7 +414,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           <CardHeader>
             <CardTitle>Addresses ({customer.addresses.length})</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm text-ink-700">
+          <CardContent className="space-y-3 text-sm text-fg">
             {customer.addresses.length === 0 && <p className="text-fg-subtle">No saved addresses.</p>}
             {customer.addresses.map((address) => (
               <div key={address.id} className="rounded border border-line-subtle p-3">
@@ -497,7 +497,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             <Link
               key={order.id}
               href={`/admin/orders/${order.id}`}
-              className="flex items-center justify-between gap-3 rounded-lg border border-line-subtle p-3 transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="ui-inset flex items-center justify-between gap-3 p-3 transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span className="min-w-0">
                 <span className="block truncate whitespace-nowrap font-medium tabular-nums text-fg">{order.orderNumber}</span>

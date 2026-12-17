@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 const SHOW_ISSUES = 100;
 
 const Tile = ({ label, value, tone = "default" }: { label: string; value: number; tone?: "default" | "bad" | "good" }) => (
-  <div className="rounded-lg border border-line-subtle bg-surface px-3 py-2">
+  <div className="ui-card px-3 py-2">
     <p className="text-xs text-fg-subtle">{label}</p>
     <p className={cn("text-xl font-medium", tone === "bad" && value > 0 ? "text-danger-fg" : tone === "good" && value > 0 ? "text-emerald-700" : "text-fg")}>{value}</p>
   </div>
@@ -128,8 +128,8 @@ export default function ProductImportPage() {
             </a>
           </div>
         </div>
-        <details className="mt-4 text-sm text-ink-600">
-          <summary className="cursor-pointer text-ink-800">How the file works</summary>
+        <details className="mt-4 text-sm text-fg-muted">
+          <summary className="cursor-pointer text-fg">How the file works</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>
               Each row is one variant. Give the product&rsquo;s own columns (name, prices, category…) on its first row; the <code>slug</code> goes on every row and ties
@@ -166,7 +166,7 @@ export default function ProductImportPage() {
                 accept=".csv,text/csv"
                 aria-label="CSV file"
                 onChange={(e) => onFile(e.target.files?.[0])}
-                className="block w-full text-sm text-ink-700 file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium hover:file:border-ink-400"
+                className="block w-full text-sm text-fg file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium hover:file:border-line-strong"
               />
               {fileError && (
                 <p className="mt-2 text-sm text-danger-fg" role="alert">
@@ -197,7 +197,7 @@ export default function ProductImportPage() {
           </div>
 
           {report.ignoredColumns.length > 0 && (
-            <p className="text-sm text-ink-600">
+            <p className="text-sm text-fg-muted">
               Ignored columns (not part of the import): <span className="font-medium">{report.ignoredColumns.join(", ")}</span>
             </p>
           )}
@@ -222,7 +222,7 @@ export default function ProductImportPage() {
                       <tr key={i} className="border-t border-danger-100 align-top">
                         <td className="px-3 py-2 tabular-nums">{e.row ?? "—"}</td>
                         <td className="px-3 py-2 font-mono text-xs">{e.column ?? "—"}</td>
-                        <td className="px-3 py-2 text-xs text-ink-600">{e.product ?? "—"}</td>
+                        <td className="px-3 py-2 text-xs text-fg-muted">{e.product ?? "—"}</td>
                         <td className="px-3 py-2">{e.message}</td>
                       </tr>
                     ))}
@@ -238,7 +238,7 @@ export default function ProductImportPage() {
               <summary className="cursor-pointer text-brass-700">
                 {report.warnings.length} note{report.warnings.length === 1 ? "" : "s"} (won&rsquo;t block the import)
               </summary>
-              <ul className="mt-2 space-y-1 text-ink-700">
+              <ul className="mt-2 space-y-1 text-fg">
                 {report.warnings.slice(0, SHOW_ISSUES).map((w, i) => (
                   <li key={i}>
                     {w.row ? `Line ${w.row}: ` : ""}
@@ -252,14 +252,14 @@ export default function ProductImportPage() {
           {report.items.length > 0 && (
             <section>
               <h3 className="mb-2 text-sm font-medium text-fg">What will happen{report.items.length < willWrite + report.summary.unchanged ? " (first products shown)" : ""}</h3>
-              <ul className="divide-y divide-line-subtle rounded-lg border border-line-subtle">
+              <ul className="ui-inset divide-y divide-line-subtle">
                 {report.items.map((item) => (
                   <li key={item.slug} className="px-3 py-2 text-sm">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-xs font-medium",
-                          item.action === "create" ? "bg-emerald-100 text-emerald-800" : item.changes.length ? "bg-brass-100 text-brass-800" : "bg-surface-hover text-ink-600",
+                          item.action === "create" ? "bg-emerald-100 text-emerald-800" : item.changes.length ? "bg-brass-100 text-brass-800" : "bg-surface-hover text-fg-muted",
                         )}
                       >
                         {item.action === "create" ? "New" : item.changes.length ? "Update" : "No change"}
@@ -270,7 +270,7 @@ export default function ProductImportPage() {
                       </span>
                     </div>
                     {item.changes.length > 0 && (
-                      <ul className="mt-1 space-y-0.5 pl-1 text-xs text-ink-600">
+                      <ul className="mt-1 space-y-0.5 pl-1 text-xs text-fg-muted">
                         {item.changes.slice(0, 12).map((c, i) => (
                           <li key={i}>{c}</li>
                         ))}
@@ -286,7 +286,7 @@ export default function ProductImportPage() {
           {mayImport && !result && (
             <div className="flex flex-wrap items-center gap-4 border-t border-line-subtle pt-4">
               {hasErrors && !fileLevel && willWrite > 0 && (
-                <label className="flex items-center gap-2 text-sm text-ink-700">
+                <label className="flex items-center gap-2 text-sm text-fg">
                   <Checkbox checked={skipInvalid} onChange={(e) => setSkipInvalid(e.target.checked)} aria-label="Skip products with errors" />
                   Import the {willWrite} valid product{willWrite === 1 ? "" : "s"} and skip the {report.summary.invalid} with errors
                 </label>
@@ -314,7 +314,7 @@ export default function ProductImportPage() {
               ))}
             </ul>
           )}
-          <p className="mt-2 text-ink-700">
+          <p className="mt-2 text-fg">
             New products are drafts. <Link href="/admin/products" className="underline">Review them in the product list</Link>, add images and publish when they&rsquo;re complete.
           </p>
         </div>

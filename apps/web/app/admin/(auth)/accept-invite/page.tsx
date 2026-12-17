@@ -55,7 +55,7 @@ function AcceptInviteForm() {
         <h1 className="mb-1 font-display text-2xl text-fg">Invalid invite link</h1>
         <p className="text-sm text-fg-muted">
           This link is missing its token. Ask whoever invited you to send a new one from{" "}
-          <Link href="/admin/team" className="text-ink-700 underline hover:text-fg">
+          <Link href="/admin/team" className="text-fg underline hover:text-fg">
             Team
           </Link>
           .

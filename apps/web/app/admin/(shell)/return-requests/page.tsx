@@ -208,12 +208,12 @@ export default function AdminReturnRequestsPage() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-ink-600">
+                  <td className="px-4 py-3 text-fg-muted">
                     {r.customer?.name}
                     <span className="block text-xs text-fg-subtle">{r.customer?.email}</span>
                   </td>
-                  <td className="px-4 py-3 text-ink-600">{typeCell(r)}</td>
-                  <td className="max-w-xs px-4 py-3 text-ink-600">
+                  <td className="px-4 py-3 text-fg-muted">{typeCell(r)}</td>
+                  <td className="max-w-xs px-4 py-3 text-fg-muted">
                     {r.reason}
                     {r.note && <span className="block text-xs text-fg-subtle">{r.note}</span>}
                     {r.adminNote && <span className="block text-xs text-fg-muted">Staff: {r.adminNote}</span>}
@@ -233,17 +233,17 @@ export default function AdminReturnRequestsPage() {
 
       <div className="space-y-3 md:hidden">
         {isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-36 rounded-xl ui-skeleton" aria-hidden="true" />)}
-        {!isLoading && items.length === 0 && <div className="rounded-xl border border-line-subtle bg-surface">{empty}</div>}
+        {!isLoading && items.length === 0 && <div className="ui-card">{empty}</div>}
         {items.map((r) => (
-          <article key={r.id} className="space-y-2 rounded-xl border border-line-subtle bg-surface p-3.5 text-sm shadow-sm" aria-label={`Request on ${r.order?.orderNumber ?? "order"}`}>
+          <article key={r.id} className="ui-card space-y-2 p-3.5 text-sm" aria-label={`Request on ${r.order?.orderNumber ?? "order"}`}>
             <div className="flex items-center justify-between gap-2">
               {orderLink(r)}
               <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
                 {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
               </Badge>
             </div>
-            <p className="text-ink-600">{typeCell(r)}</p>
-            <p className="text-ink-700">{r.reason}</p>
+            <p className="text-fg-muted">{typeCell(r)}</p>
+            <p className="text-fg">{r.reason}</p>
             {r.note && <p className="text-xs text-fg-muted">{r.note}</p>}
             {r.adminNote && <p className="text-xs text-fg-muted">Staff: {r.adminNote}</p>}
             <p className="text-xs text-fg-subtle">
@@ -280,7 +280,7 @@ export default function AdminReturnRequestsPage() {
       >
         {review && (
           <div className="space-y-4">
-            <p className="text-sm text-ink-700">
+            <p className="text-sm text-fg">
               <span className="font-medium">Reason:</span> {review.request.reason}
               {review.request.note && <span className="block text-fg-muted">{review.request.note}</span>}
             </p>
@@ -288,15 +288,15 @@ export default function AdminReturnRequestsPage() {
               <ExchangeReview request={review.request} compensation={compensation} onCompensation={setCompensation} onReady={setExchangeReady} />
             ) : review.decision === "APPROVED" ? (
               <div className="space-y-3">
-              <div className="rounded-xl border border-line-subtle bg-surface-muted p-3.5">
+              <div className="ui-inset bg-surface-muted p-3.5">
                 <p className="mb-2 text-xs font-semibold text-fg-muted">What happens</p>
-                <ul className="list-disc space-y-1 pl-4 text-sm text-ink-700">
+                <ul className="list-disc space-y-1 pl-4 text-sm text-fg">
                   {approvalEffects(review.request).map((t) => (
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
               </div>
-              <label className="flex min-h-11 items-start gap-2.5 rounded-xl border border-line-subtle p-3 text-sm text-ink-700">
+              <label className="ui-inset flex min-h-11 items-start gap-2.5 p-3 text-sm text-fg">
                 <input type="checkbox" className="mt-1" checked={compensation === "STORE_CREDIT"} onChange={(e) => setCompensation(e.target.checked ? "STORE_CREDIT" : undefined)} />
                 <span>
                   Give what was paid back as Store Balance now
@@ -305,7 +305,7 @@ export default function AdminReturnRequestsPage() {
               </label>
               </div>
             ) : (
-              <p className="text-sm text-ink-600">The order is left unchanged. The customer can see the decision on their order.</p>
+              <p className="text-sm text-fg-muted">The order is left unchanged. The customer can see the decision on their order.</p>
             )}
             <Field
               htmlFor="review-note"

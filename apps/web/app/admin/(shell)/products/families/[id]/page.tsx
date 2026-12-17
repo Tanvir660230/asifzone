@@ -157,7 +157,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
             {members.length === 0 ? (
               <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-fg-muted">Add at least two products below.</p>
             ) : (
-              <ol className="divide-y divide-line rounded-xl border border-line" data-testid="family-members">
+              <ol className="ui-inset divide-y divide-line" data-testid="family-members">
                 {members.map((m, i) => {
                   const status = STATUS[m.status] ?? { label: "Not on the store", variant: "warning" as const };
                   return (

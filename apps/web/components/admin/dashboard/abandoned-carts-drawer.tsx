@@ -90,9 +90,9 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
             <p className="text-sm text-fg-muted">No abandoned carts right now.</p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-line-subtle">
+          <div className="ui-inset overflow-hidden">
             {canMessage && (
-              <label className="flex cursor-pointer items-center gap-3 border-b border-line-subtle bg-surface-muted px-4 py-2.5 text-xs font-medium text-ink-600">
+              <label className="flex cursor-pointer items-center gap-3 border-b border-line-subtle bg-surface-muted px-4 py-2.5 text-xs font-medium text-fg-muted">
                 <Checkbox
                   checked={allReachableSelected}
                   disabled={reachable.length === 0}
@@ -138,7 +138,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
         )}
 
         {canMessage && carts.length > 0 && (
-          <div className="space-y-3 rounded-xl border border-line-subtle p-4">
+          <div className="ui-inset space-y-3 p-4">
             <p className="text-sm font-medium text-fg">Reminder message</p>
             <SmsComposer
               value={body}

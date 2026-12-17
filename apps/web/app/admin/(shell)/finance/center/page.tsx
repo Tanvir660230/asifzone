@@ -281,7 +281,7 @@ function SplitModal({ expense, onClose, onDone }: { expense: AwaitingExpense; on
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-split">Save split</Button></>}>
       <div className="space-y-3">
         {lines.map((l, i) => (
-          <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_8rem_auto]">
+          <div key={i} className="ui-inset grid gap-2 p-3 sm:grid-cols-[1fr_8rem_auto]">
             <Field htmlFor={`sl-acc-${i}`} label="Belongs to">
               <Select id={`sl-acc-${i}`} value={l.accountId} onChange={(e) => set(i, { accountId: e.target.value })}><option value="">Choose…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select>
             </Field>

@@ -60,7 +60,7 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
                   href={`/admin/orders/${order.id}`}
                   className="group flex items-center gap-3 px-5 py-3 transition-colors duration-150 ease-smooth hover:bg-surface-muted/70 focus-visible:bg-surface-muted focus-visible:outline-none sm:px-6"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-ink-600">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-fg-muted">
                     {initials(order.customerName) || "?"}
                   </span>
                   <span className="min-w-0 flex-1">

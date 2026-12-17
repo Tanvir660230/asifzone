@@ -51,7 +51,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
           <AlertTriangle size={13} className="text-warning-fg" aria-hidden="true" />
           Couldn&apos;t get the Steadfast record right now.
         </span>
-        <button type="button" className="font-medium text-ink-700 underline-offset-2 hover:underline" onClick={() => void q.refetch()}>
+        <button type="button" className="font-medium text-fg underline-offset-2 hover:underline" onClick={() => void q.refetch()}>
           Try again
         </button>
       </div>
@@ -90,7 +90,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-ink-700">
+          <p className="mt-1 text-xs text-fg">
             {t.courier ? (
               <>
                 Steadfast, all shops: {t.courier.exact ? "" : "about "}
@@ -107,7 +107,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
             )}
           </p>
           {(t.store.delivered > 0 || t.store.refused > 0) && (
-            <p className="mt-0.5 text-xs text-ink-700">
+            <p className="mt-0.5 text-xs text-fg">
               This store: <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
               {t.store.refused > 0 && (
                 <span className="text-danger-fg">

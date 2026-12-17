@@ -100,7 +100,7 @@ export default function MaterialsPage() {
             {TYPES.map((t) => <option key={t} value={t}>{mfg.MATERIAL_TYPE_LABEL[t]}</option>)}
           </Select>
         </div>
-        <label className="flex min-h-11 items-center gap-2 text-sm text-ink-700">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
           <Checkbox checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} data-testid="show-archived" />
           Show archived
         </label>
@@ -133,7 +133,7 @@ export default function MaterialsPage() {
                         </span>
                       ) : <span className="sr-only">{m.name}</span>}
                       {/* stock UI redesign: the SKU under the name, so the row's actions fit beside the side menu */}
-                      <span className="block text-sm text-ink-600">{[v.spec, v.color].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-sm text-fg-muted">{[v.spec, v.color].filter(Boolean).join(" · ")}</span>
                       <span className="block break-all font-mono text-xs text-fg-muted">{v.sku}</span>
                     </TableCell>
                     <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.stock.toLocaleString()} {m.stockUnit}</TableCell>
@@ -330,11 +330,11 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
         </div>
         <div className="space-y-2">
           <p className="text-sm font-medium text-fg">You buy it as</p>
-          <p className="text-xs text-ink-600">Received goods lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
+          <p className="text-xs text-fg-muted">Received goods lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
           {units.map((u, i) => (
             <div key={u.key} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-end gap-2" data-testid="purchase-unit-row">
               <Field htmlFor={`pu-label-${u.key}`} label={i === 0 ? "Unit" : undefined}><Input id={`pu-label-${u.key}`} aria-label={`Purchase unit ${i + 1}`} value={u.label} maxLength={24} placeholder="litre" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, label: e.target.value } : x)))} /></Field>
-              <span className="pb-2.5 text-sm text-ink-600">=</span>
+              <span className="pb-2.5 text-sm text-fg-muted">=</span>
               <Field htmlFor={`pu-factor-${u.key}`} label={i === 0 ? `In ${unit || "stock units"}` : undefined}><Input id={`pu-factor-${u.key}`} aria-label={`${u.label || "Unit"} in ${unit || "stock units"}`} inputMode="decimal" value={u.factor} placeholder="1000" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, factor: e.target.value } : x)))} /></Field>
               <IconButton aria-label={`Remove purchase unit ${i + 1}`} onClick={() => setUnits((us) => us.filter((x) => x.key !== u.key))}><Trash2 className="h-4 w-4" /></IconButton>
             </div>

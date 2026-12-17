@@ -45,7 +45,7 @@ export function NotesSection({ order, detail, perms }: { order: Order; detail: O
           </div>
         </div>
       ) : (
-        <p className="whitespace-pre-line text-sm text-ink-700">{order.adminNotes || <span className="text-fg-subtle">No internal notes.</span>}</p>
+        <p className="whitespace-pre-line text-sm text-fg">{order.adminNotes || <span className="text-fg-subtle">No internal notes.</span>}</p>
       )}
     </DetailSection>
   );
@@ -71,7 +71,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
     >
       <ul className="space-y-3">
         {requests.map((r) => (
-          <li key={r.id} className="rounded-xl border border-line-subtle p-3 text-sm">
+          <li key={r.id} className="ui-inset p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium text-fg">{r.type === "EXCHANGE" ? "Exchange" : "Return"}</span>
               <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
@@ -79,7 +79,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
               </Badge>
               <span className="ml-auto text-xs text-fg-subtle">{formatStoreDate(r.createdAt)}</span>
             </div>
-            <p className="mt-1 text-ink-700">{r.reason}</p>
+            <p className="mt-1 text-fg">{r.reason}</p>
             {r.note && <p className="text-xs text-fg-muted">{r.note}</p>}
             {r.type === "EXCHANGE" && r.originalSizeSnapshot && (
               <p className="mt-1 text-xs text-fg-muted">
@@ -87,7 +87,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
               </p>
             )}
             {r.lines && r.lines.length > 0 && (
-              <ul className="mt-1.5 space-y-0.5 text-xs text-ink-600" aria-label="Returned units">
+              <ul className="mt-1.5 space-y-0.5 text-xs text-fg-muted" aria-label="Returned units">
                 {r.lines.map((l) => (
                   <li key={l.orderItemId}>
                     {l.productName} {[l.size, l.color].filter(Boolean).join(" / ")} ×{l.quantity}
@@ -97,12 +97,12 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
               </ul>
             )}
             {r.compensation && r.compensation !== "NONE" && Number(r.compensationAmount ?? 0) > 0 && (
-              <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-ink-800">
+              <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-fg">
                 <Wallet size={12} aria-hidden="true" />
                 {r.compensation === "STORE_CREDIT" ? "Store credit" : "Refund owed"} {formatPrice(Number(r.compensationAmount))}
               </p>
             )}
-            {r.adminNote && <p className="mt-1.5 rounded-lg bg-surface-muted px-2.5 py-1.5 text-xs text-ink-700">Staff note: {r.adminNote}</p>}
+            {r.adminNote && <p className="mt-1.5 rounded-lg bg-surface-muted px-2.5 py-1.5 text-xs text-fg">Staff note: {r.adminNote}</p>}
             {r.exchangeOrder && (
               <p className="mt-1.5 text-xs">
                 Replacement order{" "}

@@ -100,7 +100,7 @@ export default function PayablesPage() {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warning" }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
     </Card>
   );

@@ -432,7 +432,7 @@ export default function NewOrderPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px] lg:gap-8">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 lg:order-1">
           {/* Customer */}
-          <div className="rounded-lg border border-line-subtle bg-surface p-5">
+          <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <User size={16} className="text-fg-subtle" />
               <h2 className="font-display text-lg text-fg">Customer</h2>
@@ -446,7 +446,7 @@ export default function NewOrderPage() {
                 <button
                   type="button"
                   onClick={unlinkCustomer}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-ink-700"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-fg"
                   aria-label="Unlink customer"
                 >
                   <X size={14} />
@@ -541,7 +541,7 @@ export default function NewOrderPage() {
           </div>
 
           {/* Shipping */}
-          <div className="rounded-lg border border-line-subtle bg-surface p-5">
+          <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <MapPin size={16} className="text-fg-subtle" />
               <h2 className="font-display text-lg text-fg">Delivery address</h2>
@@ -592,7 +592,7 @@ export default function NewOrderPage() {
           </div>
 
           {/* Items */}
-          <div className="rounded-lg border border-line-subtle bg-surface p-5">
+          <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <Package size={16} className="text-fg-subtle" />
               <h2 className="font-display text-lg text-fg">Items</h2>
@@ -634,7 +634,7 @@ export default function NewOrderPage() {
                                 onClick={() => addVariant(p, v)}
                                 className={cn(
                                   "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors",
-                                  !sellable ? "cursor-not-allowed text-ink-300" : "text-ink-600 hover:bg-surface-hover",
+                                  !sellable ? "cursor-not-allowed text-ink-300" : "text-fg-muted hover:bg-surface-hover",
                                 )}
                               >
                                 <span>
@@ -664,7 +664,7 @@ export default function NewOrderPage() {
                 {items.map((item) => (
                   <div
                     key={item.variantId}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-line-subtle px-3 py-2"
+                    className="ui-inset flex items-center justify-between gap-3 px-3 py-2"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-fg">{item.productName}</p>
@@ -709,13 +709,13 @@ export default function NewOrderPage() {
 
         {/* Summary */}
         <aside className="h-fit lg:sticky lg:top-24 lg:order-2">
-          <div className="space-y-4 rounded-lg border border-line-subtle bg-surface p-5">
+          <div className="ui-card space-y-4 p-5">
             <h2 className="font-display text-lg text-fg">Order summary</h2>
 
             <div className="space-y-2 text-sm">
               {items.length === 0 && <p className="text-fg-subtle">No items yet</p>}
               {items.map((item) => (
-                <div key={item.variantId} className="flex justify-between text-ink-600">
+                <div key={item.variantId} className="flex justify-between text-fg-muted">
                   <span className="truncate pr-2">
                     {item.productName} × {item.quantity}
                   </span>
@@ -748,7 +748,7 @@ export default function NewOrderPage() {
             </div>
 
             <div className="space-y-1.5 border-t border-line-subtle pt-4 text-sm">
-              <div className="flex justify-between text-ink-600">
+              <div className="flex justify-between text-fg-muted">
                 <span>Subtotal</span>
                 <span>{items.length === 0 ? formatPrice(0) : money(quote?.subtotal)}</span>
               </div>
@@ -764,7 +764,7 @@ export default function NewOrderPage() {
                   <span>−{formatPrice(quote.couponDiscount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-ink-600">
+              <div className="flex justify-between text-fg-muted">
                 <span>Shipping{quote?.shipping.resolved ? ` (${quote.shipping.zoneName})` : ""}</span>
                 <span>
                   {!quote?.shipping.resolved
@@ -775,7 +775,7 @@ export default function NewOrderPage() {
                 </span>
               </div>
               {quote && quote.tax.addedToTotal > 0 && (
-                <div className="flex justify-between text-ink-600">
+                <div className="flex justify-between text-fg-muted">
                   <span>VAT ({quote.tax.ratePct}%)</span>
                   <span>{formatPrice(quote.tax.addedToTotal)}</span>
                 </div>
@@ -787,7 +787,7 @@ export default function NewOrderPage() {
                 </div>
               )}
               {staffPricing && agreedDiff !== 0 && (
-                <div className={cn("flex justify-between", agreedDiff < 0 ? "text-success-fg" : "text-ink-600")} data-testid="agreed-diff">
+                <div className={cn("flex justify-between", agreedDiff < 0 ? "text-success-fg" : "text-fg-muted")} data-testid="agreed-diff">
                   <span>{agreedDiff < 0 ? "Agreed discount" : "Agreed extra"}</span>
                   <span>
                     {agreedDiff < 0 ? "−" : "+"}
@@ -811,7 +811,7 @@ export default function NewOrderPage() {
             {perms.adjustPrice && items.length > 0 && (
               <div className="space-y-3 border-t border-line-subtle pt-4" data-testid="staff-pricing">
                 <p className="text-sm font-medium text-fg">Price agreed on the call</p>
-                <label className="flex items-center gap-2 text-sm text-ink-700">
+                <label className="flex items-center gap-2 text-sm text-fg">
                   <Checkbox checked={freeDelivery} onChange={(e) => setFreeDelivery(e.target.checked)} data-testid="free-delivery" />
                   Free delivery
                 </label>
@@ -836,11 +836,11 @@ export default function NewOrderPage() {
               </div>
             )}
 
-            <label className="flex items-center gap-2 border-t border-line-subtle pt-4 text-sm text-ink-700">
+            <label className="flex items-center gap-2 border-t border-line-subtle pt-4 text-sm text-fg">
               <Checkbox checked={confirmNow} onChange={(e) => setConfirmNow(e.target.checked)} />
               Customer confirmed on the call — create it Confirmed
             </label>
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
               Already paid (cash in hand / bKash / Nagad)
             </label>

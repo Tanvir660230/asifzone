@@ -108,7 +108,7 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
           <StepCard controller={b} />
 
           {b.mode === "edit" && showHistory && (
-            <section className="rounded-2xl border border-line-subtle bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="builder-history">
+            <section className="ui-card p-5 sm:p-6" aria-labelledby="builder-history">
               <h2 id="builder-history" className="font-display text-lg tracking-tight text-fg">
                 History
               </h2>
@@ -200,7 +200,7 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
   const titleId = `builder-step-${step.id}`;
 
   return (
-    <section className="rounded-2xl border border-line-subtle bg-surface shadow-sm" aria-labelledby={titleId} key={step.id}>
+    <section className="ui-card" aria-labelledby={titleId} key={step.id}>
       <header className="border-b border-line-subtle px-5 py-5 sm:px-7">
         <p className="text-caption font-semibold text-fg-subtle">
           Step {b.currentIndex + 1} of {total}

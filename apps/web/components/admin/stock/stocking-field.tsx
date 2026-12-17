@@ -75,7 +75,7 @@ export function StockingField({ productId }: { productId: string }) {
               )}
             >
               <span className="text-sm font-medium text-fg">{m.label}{current && <span className="sr-only"> (current)</span>}</span>
-              <span className="text-xs text-ink-600">{blocked ?? m.detail}</span>
+              <span className="text-xs text-fg-muted">{blocked ?? m.detail}</span>
             </button>
           );
         })}
@@ -83,7 +83,7 @@ export function StockingField({ productId }: { productId: string }) {
       {s.mode === "FILLED_TO_ORDER" && !s.hasApprovedRecipe && (
         <Alert variant="warning" title="No approved recipe">It sells only bottles already filled until a recipe is approved. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Add one in Recipes</Link>.</Alert>
       )}
-      {s.mode === "FILLED_TO_ORDER" && <p className="text-xs text-ink-600">The selling rule (only what can be filled, always on sale, a few extra) is on the <Link href="/admin/stock" className="font-medium text-accent hover:underline">Stock page</Link> — open the item, then Selling rule.</p>}
+      {s.mode === "FILLED_TO_ORDER" && <p className="text-xs text-fg-muted">The selling rule (only what can be filled, always on sale, a few extra) is on the <Link href="/admin/stock" className="font-medium text-accent hover:underline">Stock page</Link> — open the item, then Selling rule.</p>}
       {target && (
         <Modal
           open
@@ -92,7 +92,7 @@ export function StockingField({ productId }: { productId: string }) {
           footer={<><Button variant="outline" onClick={() => setTarget(null)}>Cancel</Button><Button loading={save.isPending} onClick={() => { setTried(true); if (reasonOk && unitOk) save.mutate(); }} data-testid="stocking-save">Change</Button></>}
         >
           <div className="space-y-4">
-            <p className="text-sm text-ink-700">{MODES.find((m) => m.value === target)!.detail} Stock and history stay as they are.</p>
+            <p className="text-sm text-fg">{MODES.find((m) => m.value === target)!.detail} Stock and history stay as they are.</p>
             {target === "MATERIAL" && (
               <>
                 <Alert variant="warning">A material can&apos;t be switched back to a product for sale. It leaves the product list and moves to Materials.</Alert>

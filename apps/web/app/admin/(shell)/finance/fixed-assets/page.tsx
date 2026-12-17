@@ -83,7 +83,7 @@ export default function FixedAssetsPage() {
           <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="text-sm">
               <p className="font-medium text-fg">Monthly depreciation</p>
-              <p className="text-ink-600">{latest ? `Posted through ${latest.periodKey}.` : "Not run yet."} {d.nextRun ? `${d.nextRun} is ready to run.` : "Nothing to run until next month starts."}</p>
+              <p className="text-fg-muted">{latest ? `Posted through ${latest.periodKey}.` : "Not run yet."} {d.nextRun ? `${d.nextRun} is ready to run.` : "Nothing to run until next month starts."}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {latest && can("finance.reverse") && <Button size="sm" variant="ghost" onClick={() => setReversing(true)}>Reverse {latest.periodKey}</Button>}
@@ -93,7 +93,7 @@ export default function FixedAssetsPage() {
 
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-fg">Register</h2>
-            <label className="flex items-center gap-2 text-sm text-ink-700"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> Show disposed</label>
+            <label className="flex items-center gap-2 text-sm text-fg"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> Show disposed</label>
           </div>
           {d.assets.length ? (
             <Card className="overflow-hidden p-0">
@@ -114,7 +114,7 @@ export default function FixedAssetsPage() {
                           {a.status === "DISPOSED" ? (
                             <><Badge variant="neutral">disposed</Badge> <span className="text-xs text-fg-muted">{a.disposedAt} · {a.disposalGainLoss !== null && a.disposalGainLoss >= 0 ? "gain" : "loss"} {formatPrice(Math.abs(a.disposalGainLoss ?? 0))}</span></>
                           ) : a.nextCharge ? (
-                            <span className="text-ink-700">{formatPrice(a.nextCharge.amount)} a month · until {a.fullyDepreciatedBy}<span className="block text-xs text-fg-muted">{a.method === "STRAIGHT_LINE" ? "straight line" : `declining ${a.decliningRatePct}% a year`}</span></span>
+                            <span className="text-fg">{formatPrice(a.nextCharge.amount)} a month · until {a.fullyDepreciatedBy}<span className="block text-xs text-fg-muted">{a.method === "STRAIGHT_LINE" ? "straight line" : `declining ${a.decliningRatePct}% a year`}</span></span>
                           ) : (
                             <span className="text-fg-muted">fully depreciated</span>
                           )}
@@ -237,7 +237,7 @@ function DisposeModal({ asset, onClose, onDone }: { asset: FixedAsset; onClose: 
             </Select>
           </Field>
         )}
-        <p className={result >= 0 ? "text-sm text-ink-700" : "text-sm text-danger-fg"}>{result >= 0 ? `Gain of ${formatPrice(result)}` : `Loss of ${formatPrice(-result)}`} against the book value.</p>
+        <p className={result >= 0 ? "text-sm text-fg" : "text-sm text-danger-fg"}>{result >= 0 ? `Gain of ${formatPrice(result)}` : `Loss of ${formatPrice(-result)}`} against the book value.</p>
         <Field htmlFor="dp-reason" label="Reason" required><Textarea id="dp-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
       </div>
     </Modal>
@@ -247,7 +247,7 @@ function DisposeModal({ asset, onClose, onDone }: { asset: FixedAsset; onClose: 
 function Stat({ label, value, hint, strong }: { label: string; value: string; hint?: string; strong?: boolean }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className={strong ? "text-lg font-semibold tabular-nums text-fg" : "text-lg tabular-nums text-fg"}>{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>

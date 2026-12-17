@@ -117,9 +117,9 @@ export default function UserBehaviorPage() {
                 <tbody>
                   {reviews.byStatus.map((s) => (
                     <tr key={s.status} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 text-ink-800">{s.status}</td>
-                      <td className="py-2 pr-4 text-ink-600">{s.count}</td>
-                      <td className="py-2 text-ink-600">{s.verified}</td>
+                      <td className="py-2 pr-4 text-fg">{s.status}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{s.count}</td>
+                      <td className="py-2 text-fg-muted">{s.verified}</td>
                     </tr>
                   ))}
                 </tbody>

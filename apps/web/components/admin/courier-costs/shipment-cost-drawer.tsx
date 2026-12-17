@@ -174,7 +174,7 @@ function HistoryList({ events }: { events: ShipmentEvent[] }) {
       {events.map((e) => {
         const changes = Object.entries(e.changes ?? {}).filter(([k]) => k in FIELD_LABEL);
         return (
-          <li key={e.id} className="rounded-lg border border-line-subtle p-3 text-sm">
+          <li key={e.id} className="ui-inset p-3 text-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <span className="font-medium text-fg">{ACTION_LABEL[e.action] ?? e.action}</span>
               <span className="text-xs text-fg-subtle">{e.admin?.name ?? "System"} · {formatStoreDateTime(e.createdAt)}</span>
@@ -328,7 +328,7 @@ export function ShipmentCostDrawer({
       >
         <div className="flex-1 space-y-6 px-5 py-5">
           {/* At a glance — recalculated as you type, with the same rules the server saves with. */}
-          <section aria-label="Position" className="space-y-3 rounded-xl border border-line-subtle bg-surface-muted p-4">
+          <section aria-label="Position" className="ui-inset space-y-3 bg-surface-muted p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FinancialStatusBadge status={dirty ? p.financialStatus : shipment.financialStatus} />
               {p.provisional && <span className="text-xs text-fg-muted">Figures in grey aren&apos;t verified yet</span>}

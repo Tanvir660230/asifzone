@@ -158,7 +158,7 @@ export default function AiAssistantPage() {
         </CardHeader>
         <CardContent>
           {!configured ? (
-            <div className="flex items-center gap-3 rounded-lg border border-line-subtle bg-surface p-4 text-sm text-ink-600">
+            <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
               <Bot size={18} className="shrink-0 text-brass-500" />
               <span>
                 AI content generation is wired up but not turned on — set{" "}
@@ -167,7 +167,7 @@ export default function AiAssistantPage() {
               </span>
             </div>
           ) : !canUseAi ? (
-            <div className="flex items-center gap-3 rounded-lg border border-line-subtle bg-surface p-4 text-sm text-ink-600">
+            <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
               <Bot size={18} className="shrink-0 text-brass-500" />
               <span>AI generation uses billed API usage, so it&rsquo;s restricted to store owners.</span>
             </div>

@@ -138,7 +138,7 @@ function GroupProducts() {
         <Step n={2} title="Products to fold into it" hint="Each one's variants move into the product above. Choose them yourself — nothing is grouped by name.">
           <ProductPicker selected={sources} onChange={(list) => setSources(list.filter((p) => p.id !== parent?.id))} />
           {sources.length > 0 && (
-            <ul className="mt-4 divide-y divide-line-subtle rounded-xl border border-line bg-surface">
+            <ul className="ui-card mt-4 divide-y divide-line-subtle">
               {sources.map((s, i) => {
                 const p = sourceProducts[i]?.data?.product;
                 const colors = p ? [...new Set(p.variants.map((v) => v.color))] : [];
@@ -216,7 +216,7 @@ function GroupProducts() {
       </ol>
 
       {parent && (groupings.data?.groupings.length ?? 0) > 0 && (
-        <section className="rounded-2xl border border-line bg-surface p-5">
+        <section className="ui-card p-5">
           <h2 className="text-sm font-semibold text-fg">Groupings into {parent.name}</h2>
           <ul className="mt-3 divide-y divide-line-subtle">
             {groupings.data!.groupings.map((g) => (
@@ -263,7 +263,7 @@ function GroupProducts() {
 
 function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) {
   return (
-    <li className="rounded-2xl border border-line bg-surface p-5">
+    <li className="ui-card p-5">
       <div className="flex gap-3">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-fg">{n}</span>
         <div className="min-w-0 flex-1">

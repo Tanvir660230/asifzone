@@ -92,11 +92,11 @@ export default function InventoryIntelligencePage() {
                   {lowStock.variants.slice(0, 10).map((v) => (
                     <tr key={v.id} className="border-b border-ink-50 last:border-0">
                       <td className="py-2 pr-4">
-                        <Link href={productEditHref(v.product.id)} className="text-ink-800 hover:text-brass-600">
+                        <Link href={productEditHref(v.product.id)} className="text-fg hover:text-brass-600">
                           {v.product.name}
                         </Link>
                       </td>
-                      <td className="py-2 pr-4 text-ink-600">
+                      <td className="py-2 pr-4 text-fg-muted">
                         {formatVariantLabel(v.size, v.color)}
                       </td>
                       <td className={cn("py-2 font-medium", v.stock === 0 ? "text-danger-fg" : "text-warning-fg")}>{v.stock}</td>
@@ -137,13 +137,13 @@ export default function InventoryIntelligencePage() {
                   {deadStock.variants.map((v) => (
                     <tr key={v.variantId} className="border-b border-ink-50 last:border-0">
                       <td className="py-2 pr-4">
-                        <Link href={productEditHref(v.productId)} className="text-ink-800 hover:text-brass-600">
+                        <Link href={productEditHref(v.productId)} className="text-fg hover:text-brass-600">
                           {v.name}
                         </Link>
                       </td>
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{v.sku}</td>
-                      <td className="py-2 pr-4 text-ink-600">{v.stock}</td>
-                      <td className="py-2 text-ink-800"><CostAmount value={v.tiedUpValue} basis={v.costBasis} /></td>
+                      <td className="py-2 pr-4 text-fg-muted">{v.stock}</td>
+                      <td className="py-2 text-fg"><CostAmount value={v.tiedUpValue} basis={v.costBasis} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -186,8 +186,8 @@ export default function InventoryIntelligencePage() {
                   {discrepancies.discrepancies.map((d) => (
                     <tr key={d.variantId} className="border-b border-ink-50 last:border-0">
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{d.sku}</td>
-                      <td className="py-2 pr-4 text-ink-800">{d.productName}</td>
-                      <td className="py-2 pr-4 text-ink-600">{d.currentStock}</td>
+                      <td className="py-2 pr-4 text-fg">{d.productName}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{d.currentStock}</td>
                       <td className="py-2 font-medium text-warning-fg">{d.ledgerSum}</td>
                     </tr>
                   ))}

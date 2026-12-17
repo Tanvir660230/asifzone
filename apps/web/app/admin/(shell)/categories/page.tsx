@@ -245,7 +245,7 @@ export default function CategoriesPage() {
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 animate-pulse rounded-xl border border-line-subtle bg-surface" />
+            <div key={i} className="ui-card h-16 animate-pulse" />
           ))}
         </div>
       ) : tab === "trash" ? (

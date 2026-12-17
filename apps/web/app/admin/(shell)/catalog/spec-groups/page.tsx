@@ -84,7 +84,7 @@ export default function SpecGroupsPage() {
         </form>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-line-subtle bg-surface">
+      <div className="ui-card overflow-hidden">
         {isLoading && <p className="p-4 text-sm text-fg-subtle">Loading…</p>}
         {!isLoading && groups.length === 0 && <EmptyState icon={LayoutList} title="No spec groups yet" description="Add one, then assign template attributes to it." />}
         {groups.map((g) => (

@@ -562,6 +562,16 @@ html:has([data-call-bar]) {
     box-shadow: var(--panel-shadow);
   }
 
+  /* The admin's two box looks (central UI programme, wave 3). `ui-card` is a white card on the canvas — the same look as
+     <Card>, for a plain element that can't be one (a <section>, a <form>, a list). `ui-inset` is a box inside a card:
+     a hairline and a smaller corner, so it nests concentrically. Padding and layout stay with the element. */
+  .ui-card {
+    @apply rounded-xl border border-line-subtle bg-surface shadow;
+  }
+  .ui-inset {
+    @apply rounded-lg border border-line-subtle;
+  }
+
   /* Dimmed, lightly blurred backdrop behind modal layers (dialogs, drawers, mobile nav). */
   .ui-overlay {
     @apply bg-ink-950/30 backdrop-blur-[6px];

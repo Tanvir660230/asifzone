@@ -42,7 +42,7 @@ export function ExchangeReview({
   const amount = p.amountDue > 0 ? p.amountDue : p.amountOwedBack;
   return (
     <div className="space-y-3" data-testid="exchange-review">
-      <div className="grid grid-cols-1 gap-2 rounded-xl border border-line-subtle p-3 text-sm sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+      <div className="ui-inset grid grid-cols-1 gap-2 p-3 text-sm sm:grid-cols-[1fr_auto_1fr] sm:items-center">
         <div>
           <p className="text-xs text-fg-muted">Customer returns</p>
           <p className="font-medium text-fg">
@@ -59,7 +59,7 @@ export function ExchangeReview({
           <p className="text-xs text-fg-muted">Today&apos;s price {formatPrice(p.replacement.value)}</p>
         </div>
       </div>
-      <p className={cn("flex items-center gap-2 text-sm", p.replacement.inStock ? "text-ink-600" : "text-danger-fg")}>
+      <p className={cn("flex items-center gap-2 text-sm", p.replacement.inStock ? "text-fg-muted" : "text-danger-fg")}>
         {p.replacement.inStock ? <PackageCheck size={16} aria-hidden="true" /> : <PackageX size={16} aria-hidden="true" />}
         {p.replacement.inStock
           ? `The returned item goes back into stock; ${p.quantity} × the replacement is taken from stock.`

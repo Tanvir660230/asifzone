@@ -152,7 +152,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         {supplierId && open.isLoading && <Skeleton className="h-24 w-full" />}
         {open.isError && <Alert variant="danger" title="The supplier's open items couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => open.refetch()}>Retry</Button>}>{getErrorMessage(open.error, "")}</Alert>}
         {open.data && rows.filter((r) => r.hint).length === 0 && (
-          <p className="text-sm text-ink-600">{credit ? "Nothing returned to this supplier waits for a credit." : "Nothing received, ordered or produced by this supplier waits for a bill."} You can still add expense lines.</p>
+          <p className="text-sm text-fg-muted">{credit ? "Nothing returned to this supplier waits for a credit." : "Nothing received, ordered or produced by this supplier waits for a bill."} You can still add expense lines.</p>
         )}
 
         {rows.length > 0 && (
@@ -160,7 +160,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
             {rows.map((r) => {
               const err = r.include ? rowError(r) : null;
               return (
-                <li key={r.key} className="space-y-2 rounded-xl border border-line p-3" data-testid="invoice-row">
+                <li key={r.key} className="ui-inset space-y-2 p-3" data-testid="invoice-row">
                   <div className="flex items-start justify-between gap-3">
                     {r.hint ? (
                       <label className="flex min-w-0 items-start gap-2 text-sm">
@@ -203,7 +203,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         )}
         {supplierId && open.data && <Button size="sm" variant="outline" onClick={addExpense}><Plus className="h-4 w-4" /> Expense line</Button>}
         <Field htmlFor="inv-notes" label="Notes"><Textarea id="inv-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        {chosen.length > 0 && <p className="text-sm text-ink-700">Net {formatPrice(Math.round(net * 100) / 100)} — tax is added per line when saved.</p>}
+        {chosen.length > 0 && <p className="text-sm text-fg">Net {formatPrice(Math.round(net * 100) / 100)} — tax is added per line when saved.</p>}
       </div>
     </Modal>
   );

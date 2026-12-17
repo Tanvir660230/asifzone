@@ -158,7 +158,7 @@ export default function IncompleteOrdersPage() {
 function SummaryStrip({ summary }: { summary: CheckoutLeadSummary }) {
   const rate = summary.captured ? Math.round((summary.ordered / summary.captured) * 100) : 0;
   return (
-    <details className="group mb-4 rounded-xl border border-line-subtle bg-surface">
+    <details className="ui-card group mb-4">
       <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-3 px-3.5 py-2 text-sm [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 text-fg-muted">
           <span className="font-medium text-fg">Last 30 days:</span> <span className="tabular-nums">{formatCount(summary.captured)}</span> left ·{" "}
@@ -274,7 +274,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
 
         <ul className="mt-3 flex flex-wrap gap-2">
           {lead.items.map((item) => (
-            <li key={item.variantId} className={cn("flex items-center gap-2 rounded-xl border border-line-subtle py-1.5 pl-1.5 pr-3", !item.available && "opacity-60")}>
+            <li key={item.variantId} className={cn("ui-inset flex items-center gap-2 py-1.5 pl-1.5 pr-3", !item.available && "opacity-60")}>
               <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
                 {item.imageUrl && <Image src={resolveImageUrl(item.imageUrl)} alt="" fill sizes="36px" className="object-cover" />}
               </span>

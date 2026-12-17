@@ -122,7 +122,7 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
             <p className="text-sm text-fg">{num(entered.length - short.length - over.length)} match · <span className={short.length ? "text-danger-fg" : undefined}>{num(short.length)} short</span> · {num(over.length)} over</p>
             {showCost && short.length > 0 && <p className="text-sm text-fg-muted">Loss at average cost: <span className="font-semibold tabular-nums text-fg">{formatPrice(lossValue)}</span></p>}
             {incompleteGrid && <p className="text-sm text-danger-fg" role="alert">Count every size of a product, or skip all of them — go back to fill the empty ones.</p>}
-            <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
+            <ul className="ui-inset divide-y divide-line-subtle text-sm">
               {entered.map((i) => (
                 <li key={i.variantId} className="flex justify-between gap-3 px-3 py-2">
                   <span className="min-w-0 truncate text-fg">{name(i)}</span>
@@ -201,7 +201,7 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
                     const on = (reason[step.variantId] ?? (diff(step) > 0 ? "FOUND" : undefined)) === r.value;
                     return (
                       <button key={r.value} type="button" aria-pressed={on} onClick={() => setReason((x) => ({ ...x, [step.variantId]: r.value }))} data-testid={`guided-reason-${r.value}`}
-                        className={cn("min-h-10 rounded-full border px-3.5 text-sm transition-colors duration-fast", on ? "border-fg bg-fg text-surface" : "border-line text-fg hover:border-ink-400")}>
+                        className={cn("min-h-10 rounded-full border px-3.5 text-sm transition-colors duration-fast", on ? "border-fg bg-fg text-surface" : "border-line text-fg hover:border-line-strong")}>
                         {r.label}
                       </button>
                     );

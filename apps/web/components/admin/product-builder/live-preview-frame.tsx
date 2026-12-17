@@ -61,7 +61,7 @@ function ProductPageMode({ product, policy }: { product: Product; policy: StoreP
         <div className="mx-auto max-w-7xl space-y-3 px-4 pb-12 sm:px-6 lg:px-8" data-testid="preview-blocks">
           {blocks.map((b) => (
             <div key={b.key} className="rounded-xl border border-dashed border-line px-4 py-6 text-center">
-              <p className="font-display text-lg text-ink-700">{b.title}</p>
+              <p className="font-display text-lg text-fg">{b.title}</p>
               <p className="mt-1 text-xs text-fg-subtle">Filled in from live store data on the real page</p>
             </div>
           ))}
@@ -106,7 +106,7 @@ function SocialMode({ product }: { product: Product }) {
   const image = seo.og.images[0];
   return (
     <div className="flex min-h-screen items-start justify-center bg-surface-muted px-4 py-10">
-      <div className="w-full max-w-[520px] overflow-hidden rounded-lg border border-line bg-white shadow-sm" data-testid="social-card">
+      <div className="ui-card w-full max-w-[520px] overflow-hidden" data-testid="social-card">
         <div className="aspect-[1.91/1] w-full bg-surface-hover">
           {/* eslint-disable-next-line @next/next/no-img-element -- mirrors what a social crawler fetches, not an optimized storefront image */}
           {image && <img src={image} alt="" className="h-full w-full object-cover" />}
@@ -128,9 +128,9 @@ function SerpMode({ product }: { product: Product }) {
     <div className="min-h-screen bg-white px-4 py-8 font-sans sm:px-10">
       <div className="max-w-[600px]" data-testid="serp-card">
         <p className="text-sm text-fg">{url?.host ?? seo.canonical}</p>
-        <p className="truncate text-xs text-ink-600">{url?.href ?? seo.canonical}</p>
+        <p className="truncate text-xs text-fg-muted">{url?.href ?? seo.canonical}</p>
         <p className="mt-1 line-clamp-1 text-xl text-info-fg">{seo.title}</p>
-        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-ink-600">{seo.description ?? "No description — search engines will pick text from the page."}</p>
+        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-fg-muted">{seo.description ?? "No description — search engines will pick text from the page."}</p>
       </div>
     </div>
   );

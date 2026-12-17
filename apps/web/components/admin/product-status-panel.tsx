@@ -33,7 +33,7 @@ function CheckRow({ check, onFix }: { check: CompletenessCheck; onFix: (key: Com
         aria-hidden
       />
       <div className="min-w-0 flex-1">
-        <span className={cn(check.status === "ok" ? "text-ink-600" : "text-fg")}>
+        <span className={cn(check.status === "ok" ? "text-fg-muted" : "text-fg")}>
           {check.label}
           {check.status === "missing" && check.required && (
             <span className="ml-1.5 text-caption font-semibold text-danger-fg">required</span>
@@ -66,7 +66,7 @@ export function ProductStatusPanel({ status, result, busy, onAction, onFix }: Pr
       : "Everything is complete";
 
   return (
-    <section className="rounded-2xl border border-line-subtle bg-surface p-4 shadow-sm sm:p-5" data-testid="product-status-panel" aria-label="Status and publishing">
+    <section className="ui-card p-4 sm:p-5" data-testid="product-status-panel" aria-label="Status and publishing">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
           <ProgressRing value={result.score} tone={blocked ? "threshold" : "accent"} label="Product completeness" size={48}>

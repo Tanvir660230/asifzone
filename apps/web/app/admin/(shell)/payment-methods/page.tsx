@@ -131,7 +131,7 @@ export default function PaymentMethodsPage() {
         separately below for individual control (reordering, toggling one on/off).
       </p>
 
-      <div className="mb-6 rounded-lg border border-line-subtle bg-surface p-5">
+      <div className="ui-card mb-6 p-5">
         <h2 className="mb-1 text-sm font-medium text-fg">Combined image</h2>
         <p className="mb-4 text-xs text-fg-muted">
           One image with all your payment logos already arranged — quicker than uploading each logo one by one. When
@@ -154,7 +154,7 @@ export default function PaymentMethodsPage() {
         the same aspect ratio, since they&rsquo;re all displayed at a fixed height.
       </p>
 
-      <div className="overflow-hidden rounded-lg border border-line-subtle bg-surface">
+      <div className="ui-card overflow-hidden">
         {isLoading && <p className="p-6 text-sm text-fg-subtle">Loading…</p>}
         {!isLoading && methods.length === 0 && (
           <p className="p-6 text-sm text-fg-subtle">No payment methods yet — add one to show its logo on the site.</p>
@@ -194,7 +194,7 @@ export default function PaymentMethodsPage() {
                     <ArrowDown size={14} />
                   </button>
                 </div>
-                <label className="flex shrink-0 items-center gap-2 text-xs text-ink-600">
+                <label className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
                   <Checkbox
                     checked={method.isActive}
                     onChange={(e) => updateMutation.mutate({ id: method.id, isActive: e.target.checked })}
@@ -234,7 +234,7 @@ export default function PaymentMethodsPage() {
             uploadLabel="Upload logo"
           />
 
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isActive")} defaultChecked />
             Show on storefront
           </label>

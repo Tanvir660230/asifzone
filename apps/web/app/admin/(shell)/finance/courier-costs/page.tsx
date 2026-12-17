@@ -175,7 +175,7 @@ export default function CourierCostsPage() {
                   onClick={() => set({ attention: on ? undefined : a.key })}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40",
-                    on ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-ink-400",
+                    on ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-line-strong",
                   )}
                 >
                   {a.label}
@@ -190,7 +190,7 @@ export default function CourierCostsPage() {
             {d.items.length === 0 && <li className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-muted">No legs match these filters.</li>}
             {d.items.map((s) => (
               <li key={s.id}>
-                <button type="button" onClick={() => setOpen({ shipmentId: s.id, orderId: s.order.id })} className="w-full space-y-1.5 rounded-xl border border-line-subtle bg-surface p-3 text-left">
+                <button type="button" onClick={() => setOpen({ shipmentId: s.id, orderId: s.order.id })} className="ui-card w-full space-y-1.5 p-3 text-left">
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-sm font-medium text-fg">{s.order.orderNumber}</span>
                     <FinancialStatusBadge status={s.financialStatus} />

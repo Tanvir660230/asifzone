@@ -153,7 +153,7 @@ export default function FinanceReportsPage() {
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="report-totals">
             {shaped.totals.map((t) => (
               <Card key={t.label} className="p-4">
-                <dt className="text-sm text-ink-600">{t.label}</dt>
+                <dt className="text-sm text-fg-muted">{t.label}</dt>
                 <dd className="text-lg font-semibold tabular-nums text-fg">{show(t.value, t.format ?? "money")}</dd>
               </Card>
             ))}

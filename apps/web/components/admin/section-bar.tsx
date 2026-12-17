@@ -66,7 +66,7 @@ export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "
                 <span className="pointer-events-none absolute inset-x-0 inset-y-2 rounded-lg transition-colors duration-fast ease-smooth group-hover:bg-accent/[0.045] group-focus-visible:ring-2 group-focus-visible:ring-accent/60" aria-hidden />
                 <span className="relative">{node.label}</span>
                 {badge > 0 && (
-                  <span className="relative rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold leading-[18px] tabular-nums text-ink-600" aria-label={`${badge} waiting`}>
+                  <span className="relative rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold leading-[18px] tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
                     {badge > 99 ? "99+" : badge}
                   </span>
                 )}

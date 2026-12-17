@@ -419,7 +419,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   if (loadState === "loading") return <div className="mt-4 h-48 rounded-xl ui-skeleton" aria-hidden="true" />;
   if (loadState === "error")
     return (
-      <div className="mt-4 rounded-xl border border-line-subtle bg-surface p-6 text-sm">
+      <div className="ui-card mt-4 p-6 text-sm">
         <p className="text-fg">Couldn&apos;t open the scanning station.</p>
         <Button className="mt-3" variant="outline" size="sm" onClick={() => void loadBatch()}>
           Try again
@@ -453,7 +453,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       )}
 
       {/* Primary scan card first so mobile operators reach the camera button immediately without scrolling. */}
-      <div className="space-y-3 rounded-2xl border border-line-subtle bg-surface p-4 shadow sm:p-5">
+      <div className="ui-card space-y-3 p-4 sm:p-5">
         {/* Phones: a thumb-sized camera button first; a USB or Bluetooth scanner still types into the box below. */}
         <Button
           type="button"
@@ -575,7 +575,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         <LastParcel parcel={parcelById.get(peekId)!} loading={peekOpen && !peek} onOpen={() => setPeekOpen(true)} />
       ) : null}
 
-      <section aria-label="Scans in this batch" className="rounded-2xl border border-line-subtle bg-surface">
+      <section aria-label="Scans in this batch" className="ui-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-4 py-3">
           <h2 className="text-sm font-semibold text-fg">
             This batch <span className="font-normal text-fg-muted">· {accepted} to confirm{unanswered ? ` · ${unanswered} waiting` : ""}</span>

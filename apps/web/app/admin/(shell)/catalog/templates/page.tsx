@@ -189,8 +189,8 @@ export default function TemplatesPage() {
 
   function DimensionEditor({ title, dim, onChange }: { title: string; dim: DimensionDraft; onChange: (d: DimensionDraft) => void }) {
     return (
-      <div className="rounded-lg border border-line-subtle p-3">
-        <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+      <div className="ui-inset p-3">
+        <label className="flex items-center gap-2 text-sm font-medium text-fg">
           <Checkbox checked={dim.enabled} onChange={(e) => onChange({ ...dim, enabled: e.target.checked })} />
           {title}
         </label>
@@ -227,9 +227,9 @@ export default function TemplatesPage() {
           </div>
         ),
       },
-      { id: "variants", header: "Variants", cell: (t) => <span className="text-ink-600">{t.variantDimensions.map((d) => d.label).join(" × ") || "—"}</span> },
-      { id: "attributes", header: "Fields", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-ink-600">{t.attributes.length}</span> },
-      { id: "types", header: "Types", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-ink-600">{t.typeCount}</span> },
+      { id: "variants", header: "Variants", cell: (t) => <span className="text-fg-muted">{t.variantDimensions.map((d) => d.label).join(" × ") || "—"}</span> },
+      { id: "attributes", header: "Fields", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-fg-muted">{t.attributes.length}</span> },
+      { id: "types", header: "Types", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-fg-muted">{t.typeCount}</span> },
     ];
   const rowActions = (row: catalogApi.TemplateRow) => [
     { label: "Edit", icon: Pencil, onSelect: () => openEditor(row) },
@@ -343,7 +343,7 @@ export default function TemplatesPage() {
           >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {COMPLETENESS_CHECKS.filter((c) => (OPTIONAL_COMPLETENESS_KEYS as readonly string[]).includes(c.key)).map((c) => (
-                <label key={c.key} className="flex items-start gap-2 text-sm text-ink-700">
+                <label key={c.key} className="flex items-start gap-2 text-sm text-fg">
                   <Checkbox
                     checked={draft.requiredChecks.includes(c.key)}
                     onChange={(e) =>
@@ -378,7 +378,7 @@ export default function TemplatesPage() {
               {draft.attributes.map((a, i) => {
                 const def = defById.get(a.definitionId);
                 return (
-                  <div key={a.definitionId} className="rounded-lg border border-line-subtle p-3">
+                  <div key={a.definitionId} className="ui-inset p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <span className="text-sm font-medium text-fg">{def?.label ?? "Unknown attribute"}</span>
@@ -414,7 +414,7 @@ export default function TemplatesPage() {
                         <Input value={a.placeholder} onChange={(e) => patchAttr(i, { placeholder: e.target.value })} aria-label={`${def?.label} placeholder`} />
                       </div>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-700">
+                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg">
                       <label className="flex items-center gap-2">
                         <Checkbox checked={a.required} onChange={(e) => patchAttr(i, { required: e.target.checked })} />
                         Required
@@ -452,7 +452,7 @@ export default function TemplatesPage() {
           </FormSection>
 
           {editing !== "new" && (
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isArchived} onChange={(e) => setDraft({ ...draft, isArchived: e.target.checked })} />
               Archived — can&rsquo;t be chosen for new product types
             </label>

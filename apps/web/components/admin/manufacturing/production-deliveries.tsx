@@ -54,7 +54,7 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="mo-progress">
         {([["Planned", p.planned], ["Delivered", p.delivered], ["Accepted", p.accepted], ["Rejected", p.rejected], ["Still due", p.outstanding]] as const).map(([label, n]) => (
           <Card key={label} className="p-3">
-            <dt className="text-xs text-ink-600">{label}</dt>
+            <dt className="text-xs text-fg-muted">{label}</dt>
             <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{n.toLocaleString()}</dd>
           </Card>
         ))}
@@ -94,8 +94,8 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
           {order.receipts.map((r) => (
             <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className="font-mono text-xs text-fg">{r.number}<span className="ml-2 font-sans text-ink-600">{r.receiptDate}{r.deliveryRef ? ` · ref ${r.deliveryRef}` : ""}</span></p>
-                <p className="text-xs text-ink-600">{r.delivered} delivered · {r.accepted} accepted{r.rejected ? ` · ${r.rejected} rejected` : ""}{r.rework ? ` · ${r.rework} rework` : ""}{r.inspectionNotes ? ` · ${r.inspectionNotes}` : ""}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</p>
+                <p className="font-mono text-xs text-fg">{r.number}<span className="ml-2 font-sans text-fg-muted">{r.receiptDate}{r.deliveryRef ? ` · ref ${r.deliveryRef}` : ""}</span></p>
+                <p className="text-xs text-fg-muted">{r.delivered} delivered · {r.accepted} accepted{r.rejected ? ` · ${r.rejected} rejected` : ""}{r.rework ? ` · ${r.rework} rework` : ""}{r.inspectionNotes ? ` · ${r.inspectionNotes}` : ""}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {r.value !== null && <span className="tabular-nums">{formatPrice(r.value)}{r.provisionalUnitCost !== null ? <span className="ml-1 text-xs text-fg-muted">({formatUnitCost(r.provisionalUnitCost, "unit")}, provisional)</span> : null}</span>}
@@ -108,7 +108,7 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
           ))}
         </Card>
       ) : (
-        <p className="text-sm text-ink-600">Nothing delivered yet.</p>
+        <p className="text-sm text-fg-muted">Nothing delivered yet.</p>
       )}
       {recording && <DeliveryModal order={order} canPost={can("manufacturing.move_stock")} canApprove={can("manufacturing.approve")} onClose={() => setRecording(false)} onDone={() => { onChanged(); setRecording(false); }} />}
       {reversing && <ReasonModal title={`Reverse ${reversing.number}`} hint="The accepted units leave stock again at this delivery's cost. Units already sold can't be reversed." loading={reverse.isPending} onClose={() => setReversing(null)} onConfirm={(reason) => reverse.mutate({ id: reversing.id, reason })} />}
@@ -148,7 +148,7 @@ function DeliveryModal({ order, canPost, canApprove, onClose, onDone }: { order:
     <Modal open onClose={onClose} title={`Record delivery — ${order.number}`} description="Inspect each size and colour: only accepted units go into stock. Delivered = accepted + rejected + sent back for rework." widthClassName="max-w-4xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="outline" loading={save.isPending} disabled={!ready} onClick={() => save.mutate(false)}>Save draft</Button>{canPost && <Button loading={save.isPending} disabled={!ready || (over.length > 0 && (!canApprove || overReason.trim().length < 3))} onClick={() => save.mutate(true)} data-testid="post-receipt">Post to stock</Button>}</>}>
       <div className="space-y-4">
-        <div className="overflow-hidden rounded-xl border border-line">
+        <div className="ui-inset overflow-hidden">
           <HScrollShadow>
             <Table>
               <TableHead>

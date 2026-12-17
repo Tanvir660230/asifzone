@@ -108,7 +108,7 @@ export default function SocialLinksPage() {
         Shown as icons in the storefront footer, in the order below. Only active links appear on the site.
       </p>
 
-      <div className="overflow-hidden rounded-lg border border-line-subtle bg-surface">
+      <div className="ui-card overflow-hidden">
         {isLoading && <p className="p-6 text-sm text-fg-subtle">Loading…</p>}
         {!isLoading && links.length === 0 && (
           <p className="p-6 text-sm text-fg-subtle">No social links yet — add one to show its icon in the footer.</p>
@@ -119,7 +119,7 @@ export default function SocialLinksPage() {
               const meta = SOCIAL_PLATFORM_META[link.platform];
               return (
                 <li key={link.id} className="flex items-center gap-2.5 px-4 py-3 sm:gap-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-ink-700">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-fg">
                     <SocialIcon platform={link.platform} size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -146,7 +146,7 @@ export default function SocialLinksPage() {
                       <ArrowDown size={14} />
                     </button>
                   </div>
-                  <label className="flex shrink-0 items-center gap-2 text-xs text-ink-600">
+                  <label className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
                     <Checkbox
                       checked={link.isActive}
                       onChange={(e) => updateMutation.mutate({ id: link.id, isActive: e.target.checked })}
@@ -192,7 +192,7 @@ export default function SocialLinksPage() {
             />
             {errors.url && <p className="ui-field-error">{errors.url.message}</p>}
           </div>
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isActive")} defaultChecked />
             Show on storefront
           </label>

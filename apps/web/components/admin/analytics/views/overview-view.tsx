@@ -277,7 +277,7 @@ export default function ExecutiveOverviewPage() {
           ) : topInsights.length === 0 ? (
             <Card className="flex items-center gap-3 p-4">
               <CheckCircle2 size={18} className="shrink-0 text-success-fg" />
-              <p className="text-sm text-ink-600">No active alerts — nothing needs attention right now.</p>
+              <p className="text-sm text-fg-muted">No active alerts — nothing needs attention right now.</p>
             </Card>
           ) : (
             topInsights.map((insight) => {
@@ -448,7 +448,7 @@ export default function ExecutiveOverviewPage() {
             )}
             {overview && (
               <div className="mt-4 flex items-center justify-between rounded-xl bg-surface-muted/60 px-3.5 py-3 text-sm">
-                <span className="flex items-center gap-1.5 text-ink-600">
+                <span className="flex items-center gap-1.5 text-fg-muted">
                   <Clock size={14} className="text-warning-fg" /> Pending payments
                 </span>
                 <span className="font-semibold tabular-nums text-fg">
@@ -507,7 +507,7 @@ export default function ExecutiveOverviewPage() {
           <CardContent>
             {overview && (
               <div className="mb-4 flex items-center justify-between rounded-xl bg-surface-muted/60 px-3.5 py-3 text-sm">
-                <span className="text-ink-600">Inventory value on hand</span>
+                <span className="text-fg-muted">Inventory value on hand</span>
                 <span className="font-semibold tabular-nums text-fg">{formatPrice(overview.inventoryValue)}</span>
               </div>
             )}

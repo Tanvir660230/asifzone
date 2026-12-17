@@ -84,7 +84,7 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
               <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", meta.chip)}>
                 <Icon size={14} className={meta.text} />
               </div>
-              <span className="w-28 shrink-0 truncate text-sm text-ink-700" title={label}>
+              <span className="w-28 shrink-0 truncate text-sm text-fg" title={label}>
                 {label}
               </span>
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-hover">

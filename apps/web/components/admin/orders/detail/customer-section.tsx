@@ -170,7 +170,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
           )}
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-hover text-sm font-semibold text-ink-700" aria-hidden="true">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-hover text-sm font-semibold text-fg" aria-hidden="true">
                 {initials(order.customerName)}
               </span>
               <div className="min-w-0">
@@ -220,7 +220,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
             {order.source && <OrderSourceLine source={order.source} />}
           </div>
           <div className="space-y-3">
-            <address className="text-sm not-italic leading-relaxed text-ink-700">
+            <address className="text-sm not-italic leading-relaxed text-fg">
               {order.shippingAddressLine}
               <br />
               {[order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ") || <span className="text-warning-fg">No district yet — confirm it on the call</span>}
@@ -259,7 +259,7 @@ function SizeAssistLine({ assist }: { assist: NonNullable<Order["sizeAssist"]> }
   const height = `${Math.floor(assist.heightIn / 12)}'${assist.heightIn % 12}"`;
   const extra = [assist.chestIn ? `chest ${assist.chestIn}″` : null, assist.usualSize ? `wears ${assist.usualSize} elsewhere` : null, assist.overLayer ? "over a panjabi" : null, assist.fullerBelly ? "fuller stomach" : null].filter(Boolean).join(" · ");
   return (
-    <p className="rounded-lg bg-accent/[0.04] px-3 py-2 text-xs text-ink-700" data-testid="order-size-assist">
+    <p className="rounded-lg bg-accent/[0.04] px-3 py-2 text-xs text-fg" data-testid="order-size-assist">
       <span className="font-medium text-fg">{assist.by === "staff" ? "Size check (staff):" : "Size finder:"}</span> {height}, {assist.weightKg} kg{extra ? ` · ${extra}` : ""} → suggested {assist.recommended}
       {assist.accepted ? ", ordered it" : `, ordered ${assist.chosen} instead`}
     </p>

@@ -109,7 +109,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
         <div className="space-y-3" data-testid="counted-result">
           <p className="flex items-center gap-2 text-base text-fg"><CheckCircle2 className="h-5 w-5 text-success-fg" aria-hidden="true" /> {num(result.lines.length)} counted, {num(result.lines.filter((l) => l.difference && !l.pendingApprovalId).length)} booked as a difference</p>
           {result.lines.some((l) => l.pendingApprovalId) && <p className="text-sm text-warning-fg" data-testid="counted-waiting">Losses over the limit wait for the owner&apos;s approval. The stock changes once approved.</p>}
-          <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
+          <ul className="ui-inset divide-y divide-line-subtle text-sm">
             {result.lines.map((l) => {
               const i = byId.get(l.variantId);
               return (
@@ -160,7 +160,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
             Count every size of {partial.map((p) => p.name).join(", ")} — enter 0 for a size you have none of.
           </p>
         )}
-        <label className="flex items-start gap-2.5 rounded-xl border border-line-subtle px-3 py-2.5 text-sm text-fg">
+        <label className="ui-inset flex items-start gap-2.5 px-3 py-2.5 text-sm text-fg">
           <Checkbox checked={fullCount} onChange={(e) => setFullCount(e.target.checked)} className="mt-0.5" data-testid="counted-full" />
           <span>
             <span className="font-medium">This is everything I have</span>
@@ -181,7 +181,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
         {sections.map((s) => (
           <section key={s.key} aria-labelledby={`count-${s.key}`} className="space-y-2">
             <h3 id={`count-${s.key}`} className="text-sm font-medium text-fg">{GROUP_TITLE[s.key]}</h3>
-            <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle">
+            <ul className="ui-inset divide-y divide-line-subtle">
               {s.products.map((p) => p.items.map((raw, k) => {
                 const i = raw as StockItem & { group: StockGroupKey };
                 const value = counted[i.variantId] ?? "";

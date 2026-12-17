@@ -446,8 +446,8 @@ export default function PrintLabelsPage() {
         />
 
         {/* Read once, then out of the way: on a phone the tips used to push the order list a screen down. */}
-        <details className="group my-6 rounded-lg border border-line bg-white text-xs leading-relaxed text-ink-600">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-ink-700 [&::-webkit-details-marker]:hidden">
+        <details className="ui-card group my-6 text-xs leading-relaxed text-fg-muted">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-fg [&::-webkit-details-marker]:hidden">
             <Info size={15} className="shrink-0 text-fg-subtle" />
             <span className="flex-1">Printing tips — print at actual size{template.kind === "sticker" ? `, paper ${geometry.pageWmm} × ${geometry.pageHmm} mm` : ""}</span>
           </summary>
@@ -482,7 +482,7 @@ export default function PrintLabelsPage() {
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
-          <div className="rounded-xl border border-line bg-white p-4 lg:sticky lg:top-32 lg:self-start">
+          <div className="ui-card p-4 lg:sticky lg:top-32 lg:self-start">
             <PrintLabelOptions
               orders={orders}
               options={options}
@@ -506,7 +506,7 @@ export default function PrintLabelsPage() {
             />
           </div>
 
-          <div className="rounded-xl border border-line bg-white p-4">
+          <div className="ui-card p-4">
             {pages.length > 0 ? (
               <PrintLabelPreview
                 pages={pages}

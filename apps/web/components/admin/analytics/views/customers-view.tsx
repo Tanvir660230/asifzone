@@ -137,18 +137,18 @@ export default function CustomerIntelligencePage() {
                 <tbody>
                   {rfm.customers.map((c) => (
                     <tr key={c.id} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">
+                      <td className="py-2 pr-4 font-medium text-fg">
                         <Link href={`/admin/customers/${c.id}`} className="hover:text-brass-600">
                           {c.name}
                         </Link>
                       </td>
-                      <td className="py-2 pr-4 text-ink-600">{c.recencyDays === null ? "—" : `${c.recencyDays}d ago`}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.frequency}</td>
-                      <td className="py-2 pr-4 text-ink-800">{formatPrice(c.monetary)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.recencyDays === null ? "—" : `${c.recencyDays}d ago`}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.frequency}</td>
+                      <td className="py-2 pr-4 text-fg">{formatPrice(c.monetary)}</td>
                       <td className="py-2">
                         <div className="flex flex-wrap gap-1">
                           {c.tags.map((t) => (
-                            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-600">
+                            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted">
                               {t}
                             </span>
                           ))}

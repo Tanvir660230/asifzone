@@ -71,7 +71,7 @@ export function CallOutcomeQuick({
 
   const choices = picking ? callBackChoices(new Date(), getStoreConfig().timezone) : [];
   return (
-    <section className="mt-3 rounded-xl border border-line-subtle p-3" aria-label={`What happened with ${order.orderNumber}`} data-testid="call-outcome">
+    <section className="ui-inset mt-3 p-3" aria-label={`What happened with ${order.orderNumber}`} data-testid="call-outcome">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-fg-muted">
           What happened with <span className="tabular-nums text-fg">{order.orderNumber}</span>?

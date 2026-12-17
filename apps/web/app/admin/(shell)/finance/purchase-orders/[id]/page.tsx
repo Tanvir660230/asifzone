@@ -78,7 +78,7 @@ export default function PurchaseOrderPage() {
       {receivable && overview.data && !overview.data.costingActive && (
         <Alert variant="info" title="Receipts post after the valuation cutover">You can prepare a receipt now; posting it waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>
       )}
-      {o.closedReason && <p className="text-sm text-ink-600">{o.status === "CANCELLED" ? "Cancelled" : "Closed"}: {o.closedReason}</p>}
+      {o.closedReason && <p className="text-sm text-fg-muted">{o.status === "CANCELLED" ? "Cancelled" : "Closed"}: {o.closedReason}</p>}
 
       <Card className="overflow-hidden p-0">
         <HScrollShadow>
@@ -100,7 +100,7 @@ export default function PurchaseOrderPage() {
                 <TableRow key={l.id}>
                   <TableCell className="tabular-nums">{l.lineNo}</TableCell>
                   <TableCell className="min-w-56">
-                    {l.sku && <span className="font-mono text-xs text-ink-600">{l.sku}</span>}
+                    {l.sku && <span className="font-mono text-xs text-fg-muted">{l.sku}</span>}
                     <span className="block text-sm">{l.description}</span>
                     {l.expenseAccount && <span className="text-xs text-fg-muted">{l.expenseAccount.code} {l.expenseAccount.name}</span>}
                   </TableCell>
@@ -124,13 +124,13 @@ export default function PurchaseOrderPage() {
             {o.receipts.map((r) => (
               <div key={r.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <Link href={`/admin/finance/goods-receipts?purchaseOrderId=${o.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.number}</Link>
-                <span className="tabular-nums text-ink-600">{formatBookDate(r.receiptDate)}</span>
+                <span className="tabular-nums text-fg-muted">{formatBookDate(r.receiptDate)}</span>
                 <Badge variant={GRN_STATUS_BADGE[r.status]}>{upperFirst(GRN_STATUS_LABEL[r.status])}</Badge>
               </div>
             ))}
           </Card>
         ) : (
-          <p className="text-sm text-ink-600">Nothing received yet.</p>
+          <p className="text-sm text-fg-muted">Nothing received yet.</p>
         )}
       </RecordSection>
 
@@ -180,7 +180,7 @@ function ReceiveModal({ order, costingActive, onClose, onDone }: { order: Purcha
           {stockLines.map((l) => (
             <div key={l.id} className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-end gap-3 border-b border-line pb-2 last:border-0">
               <div className="min-w-0 text-sm">
-                <span className="font-mono text-xs text-ink-600">{l.sku}</span>
+                <span className="font-mono text-xs text-fg-muted">{l.sku}</span>
                 <span className="block truncate">{l.description}</span>
                 <span className="text-xs text-fg-muted">{l.qtyReceived} of {l.qtyOrdered} received</span>
               </div>

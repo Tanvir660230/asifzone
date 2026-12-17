@@ -79,7 +79,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
             {errors?.carePresetId && <p className="ui-field-error">{errors.carePresetId.message}</p>}
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox
               checked={customMode}
               onChange={(e) => {
@@ -106,10 +106,10 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
             </div>
           )}
 
-          <div className="rounded-lg border border-line-subtle bg-white p-3" data-testid="care-preview">
+          <div className="ui-card p-3" data-testid="care-preview">
             <p className="mb-1 text-xs text-fg-subtle">What customers will see{effectiveSource ? ` — from ${effectiveSource}` : ""}</p>
             {effectiveSteps.length > 0 ? (
-              <ol className="list-decimal space-y-0.5 pl-5 text-sm text-ink-700">
+              <ol className="list-decimal space-y-0.5 pl-5 text-sm text-fg">
                 {effectiveSteps.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
@@ -128,7 +128,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
             const isCustom = !rows[i]?.materialId;
             const rowErrors = errors?.materials?.[i];
             return (
-              <div key={f.id} className="grid grid-cols-1 items-start gap-2 rounded-lg border border-line-subtle p-3 sm:grid-cols-[1fr_1fr_7rem_auto]">
+              <div key={f.id} className="ui-inset grid grid-cols-1 items-start gap-2 p-3 sm:grid-cols-[1fr_1fr_7rem_auto]">
                 <Controller
                   control={control}
                   name={`materials.${i}.materialId`}

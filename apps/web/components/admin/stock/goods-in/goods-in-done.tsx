@@ -28,7 +28,7 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
   };
 
   return (
-    <section className="mb-3 space-y-3 rounded-2xl border border-line-subtle bg-surface px-4 py-4" aria-labelledby="goods-in-done-title" data-testid="goods-in-outcome">
+    <section className="ui-card mb-3 space-y-3 px-4 py-4" aria-labelledby="goods-in-done-title" data-testid="goods-in-outcome">
       <div className="flex items-start gap-3">
         <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-success-fg" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -61,7 +61,7 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
       </dl>
 
       {(short.length > 0 || extra.length > 0 || damaged.length > 0) && (
-        <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle text-sm">
+        <ul className="ui-inset divide-y divide-line-subtle overflow-hidden text-sm">
           {short.map((l) => (
             <li key={`s-${l.variantId}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2">
               <span className="min-w-0 flex-1 basis-40 text-fg">{l.name}</span>

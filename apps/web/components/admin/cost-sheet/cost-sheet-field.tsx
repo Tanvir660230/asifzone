@@ -118,7 +118,7 @@ export function CostSheetField({ productId }: { productId: string }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="overflow-hidden rounded-2xl border border-line-subtle">
+        <div className="ui-inset overflow-hidden">
           <ul>
             {preview.map((l) => {
               const o = ownLines.get(editKey(l.kind));
@@ -153,7 +153,7 @@ export function CostSheetField({ productId }: { productId: string }) {
         </div>
 
         <div className="space-y-4">
-          <div className="space-y-3 rounded-2xl border border-line-subtle p-4">
+          <div className="ui-inset space-y-3 p-4">
             <div>
               <p className="text-sm text-fg-muted">Profit per sale</p>
               <p className={cn("text-3xl font-bold tabular-nums tracking-tight", e.profit < 0 ? "text-danger-fg" : "text-success-fg")} data-testid="cost-profit">{formatPrice(e.profit)}</p>
@@ -167,7 +167,7 @@ export function CostSheetField({ productId }: { productId: string }) {
             <p className="text-sm text-fg-muted">For {target}% profit: <span className="font-medium tabular-nums text-fg" data-testid="cost-suggested">{e.suggested === null ? "set the unknown costs first" : formatPrice(e.suggested)}</span></p>
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-line-subtle p-4">
+          <div className="ui-inset space-y-3 p-4">
             <p className="text-base font-semibold text-fg">Assumptions</p>
             {ASSUMPTIONS.map((a) => {
               const inherited = sheet.assumptions[a.key];
@@ -219,7 +219,7 @@ function PlannedVsActual({ size, preview, price, days }: { size: api.ProductCost
     { label: "Profit per sale", plan: allCosts === null ? null : price - allCosts, actual: a?.profit ?? null, costly: false },
   ];
   return (
-    <div className="rounded-2xl border border-line-subtle" data-testid="planned-vs-actual">
+    <div className="ui-inset" data-testid="planned-vs-actual">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2 pt-4">
         <p className="text-base font-semibold text-fg">Planned vs actual</p>
         <p className="text-sm text-fg-muted">{a ? `${a.units.toLocaleString("en-US")} sold in the last ${days} days` : `Nothing of ${size.label} sold and booked in the last ${days} days`}</p>

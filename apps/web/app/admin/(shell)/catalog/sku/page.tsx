@@ -104,7 +104,7 @@ export default function SkuSettingsPage() {
           {canManage && (
             <div className="flex flex-wrap gap-1.5" aria-label="Insert a token">
               {SKU_TOKEN_HELP.map((t) => (
-                <button key={t.token} type="button" title={t.meaning} onClick={() => setPattern((p) => `${p}${p && !p.endsWith("-") ? "-" : ""}${t.token}`)} className="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-ink-600 hover:border-ink-400 hover:text-fg">
+                <button key={t.token} type="button" title={t.meaning} onClick={() => setPattern((p) => `${p}${p && !p.endsWith("-") ? "-" : ""}${t.token}`)} className="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-fg-muted hover:border-line-strong hover:text-fg">
                   {t.token}
                 </button>
               ))}
@@ -114,12 +114,12 @@ export default function SkuSettingsPage() {
           <ul className="space-y-0.5 text-xs text-fg-muted">
             {SKU_TOKEN_HELP.map((t) => (
               <li key={t.token}>
-                <span className="font-mono text-ink-700">{t.token}</span> — {t.meaning}
+                <span className="font-mono text-fg">{t.token}</span> — {t.meaning}
               </li>
             ))}
           </ul>
 
-          <div className="rounded-lg border border-line-subtle bg-white p-3" data-testid="sku-example">
+          <div className="ui-card p-3" data-testid="sku-example">
             <p className="mb-1 text-xs font-medium text-fg-muted">Examples</p>
             {example ? (
               <p className="font-mono text-sm text-fg">

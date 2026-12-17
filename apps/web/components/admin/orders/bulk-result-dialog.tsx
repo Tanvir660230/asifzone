@@ -45,7 +45,7 @@ export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: Bul
             <h3 className={`mb-1.5 flex items-center gap-1.5 text-xs font-semibold ${tone}`}>
               <Icon size={13} aria-hidden="true" /> {label} ({rows.length})
             </h3>
-            <ul className="max-h-48 divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line-subtle text-sm">
+            <ul className="ui-inset max-h-48 divide-y divide-line-subtle overflow-y-auto text-sm">
               {rows.map((row) => (
                 <li key={row.orderId} className="flex items-start justify-between gap-3 px-3 py-2">
                   <button

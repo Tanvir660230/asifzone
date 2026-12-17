@@ -203,7 +203,7 @@ function SortableBannerCard({
         </div>
         {banner.title && <p className="text-sm font-medium text-fg">{banner.title}</p>}
         {banner.subtitle && <p className="text-xs text-fg-muted">{banner.subtitle}</p>}
-        <label className="mt-3 flex items-center gap-2 text-xs text-ink-600">
+        <label className="mt-3 flex items-center gap-2 text-xs text-fg-muted">
           <Checkbox checked={banner.isActive} onChange={(e) => onToggle(e.target.checked)} />
           Active
         </label>

@@ -28,11 +28,11 @@ export function Breadcrumbs({ className, titleOnLanding = false }: { className?:
           <li key={`${crumb.label}-${i}`} className={cn("flex min-w-0 items-center gap-1", i === shown.length - 1 ? "shrink" : "max-w-[10rem] shrink-[6]")}>
             {i > 0 && <ChevronRight size={13} className="shrink-0 text-ink-300" aria-hidden />}
             {crumb.href ? (
-              <Link href={crumb.href} className="truncate hover:text-ink-800">
+              <Link href={crumb.href} className="truncate hover:text-fg">
                 {crumb.label}
               </Link>
             ) : (
-              <span aria-current="page" className="truncate font-medium text-ink-700">
+              <span aria-current="page" className="truncate font-medium text-fg">
                 {crumb.label}
               </span>
             )}

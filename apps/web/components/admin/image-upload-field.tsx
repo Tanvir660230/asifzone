@@ -89,7 +89,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <Label htmlFor={inputId}>{label}</Label>
         {spec && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-ink-600" data-testid="image-spec-size">
+          <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-fg-muted" data-testid="image-spec-size">
             <Ruler size={12} aria-hidden="true" />
             {spec.width} × {spec.height} px · {ratioLabel(spec.ratio)}
           </span>
@@ -97,7 +97,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
       </div>
       {value ? (
         <div
-          className={cn("relative mt-1 flex items-center justify-center overflow-hidden rounded-lg border border-line-subtle", specFrame ? specFrame.className : FRAME_CLASS[frame])}
+          className={cn("ui-inset relative mt-1 flex items-center justify-center overflow-hidden", specFrame ? specFrame.className : FRAME_CLASS[frame])}
           style={specFrame?.style}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

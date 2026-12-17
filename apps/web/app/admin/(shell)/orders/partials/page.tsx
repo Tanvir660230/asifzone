@@ -140,7 +140,7 @@ function SettleCard({ order, canManage, onDone, onSkip }: { order: Order; canMan
 
       <ul className="mt-3 space-y-2">
         {order.items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-2 rounded-xl border border-line-subtle p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <li key={item.id} className="ui-inset flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-fg sm:truncate">{item.productNameSnapshot}</p>
               <p className="text-xs text-fg-muted">

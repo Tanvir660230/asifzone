@@ -50,7 +50,7 @@ function ChartTable({ columns, rows }: { columns: string[]; rows: string[][] }) 
           {rows.map((row, r) => (
             <tr key={r}>
               {row.map((cell, c) => (
-                <td key={c} className={cn("border-b border-ink-50 px-2 py-1.5 text-ink-600 first:pl-0", c === 0 && "font-medium text-fg")}>
+                <td key={c} className={cn("border-b border-ink-50 px-2 py-1.5 text-fg-muted first:pl-0", c === 0 && "font-medium text-fg")}>
                   {cell}
                 </td>
               ))}
@@ -150,7 +150,7 @@ export default function SizeGuidesPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {guides.map((g) => (
-          <div key={g.id} className={cn("rounded-lg border border-line-subtle bg-surface p-4", g.isArchived && "opacity-60")}>
+          <div key={g.id} className={cn("ui-card p-4", g.isArchived && "opacity-60")}>
             <div className="mb-3 flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-medium text-fg">
@@ -226,7 +226,7 @@ export default function SizeGuidesPage() {
                 </Button>
               </div>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-line bg-white p-2">
+            <div className="ui-card overflow-x-auto p-2">
               <Table data-no-stack="" className="border-collapse">
                 <thead>
                   <tr>
@@ -276,7 +276,7 @@ export default function SizeGuidesPage() {
 
           <div>
             <Label>Preview (as customers see it)</Label>
-            <div className="rounded-lg border border-line-subtle bg-white p-4">
+            <div className="ui-card p-4">
               <p className="mb-3 text-xs text-fg-muted">All measurements are in {draft.unit || "inches"}.</p>
               <ChartTable columns={draft.columns} rows={draft.rows} />
               {draft.notes && <p className="mt-3 whitespace-pre-line text-xs text-fg-muted">{draft.notes}</p>}

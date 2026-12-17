@@ -22,10 +22,10 @@ export function DemandForecastTable({ variants }: { variants: DemandForecastVari
           {variants.map((v) => (
             <tr key={v.variantId} className="border-t border-line-subtle">
               <td className="py-2 pr-3">
-                <p className="text-ink-800">{v.productName}</p>
+                <p className="text-fg">{v.productName}</p>
                 <p className="text-xs text-fg-subtle">{v.sku}</p>
               </td>
-              <td className="py-2 pr-3 text-right text-ink-600">{v.stock}</td>
+              <td className="py-2 pr-3 text-right text-fg-muted">{v.stock}</td>
               <td className="py-2 pr-3 text-right text-fg-muted">{v.dailyVelocity.toFixed(1)}/day</td>
               <td className="py-2 text-right">
                 <span className={`inline-flex items-center gap-1 ${v.daysUntilStockout <= 7 ? "text-danger-fg" : "text-warning-fg"}`}>

@@ -116,7 +116,7 @@ export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: s
                         <span className="block truncate text-xs text-fg-muted">{figureOf(i, true)}</span>
                       </span>
                     </button>
-                    <button type="button" tabIndex={-1} onClick={() => { setOpen(false); onAction(i, qa.action); }} className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-medium text-fg transition-colors duration-fast hover:border-ink-400 hover:bg-surface" data-testid={`stock-search-${qa.action}`}>
+                    <button type="button" tabIndex={-1} onClick={() => { setOpen(false); onAction(i, qa.action); }} className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-medium text-fg transition-colors duration-fast hover:border-line-strong hover:bg-surface" data-testid={`stock-search-${qa.action}`}>
                       {qa.label}
                     </button>
                   </li>

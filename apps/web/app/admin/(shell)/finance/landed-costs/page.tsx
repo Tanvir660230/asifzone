@@ -122,7 +122,7 @@ function LandedModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
           {receipts.data && (receipts.data.receipts.length === 0 ? (
             <p className="text-sm text-fg-muted">No received deliveries yet — receive the goods first (Purchasing › Goods receipts).</p>
           ) : (
-            <ul className="max-h-64 divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line-subtle">
+            <ul className="ui-inset max-h-64 divide-y divide-line-subtle overflow-y-auto">
               {receipts.data.receipts.map((r) => (
                 <li key={r.id} className="flex items-start gap-3 px-3 py-2.5">
                   <Checkbox id={`grn-${r.id}`} checked={picked.includes(r.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r.id] : p.filter((x) => x !== r.id)))} />

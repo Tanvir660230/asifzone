@@ -146,7 +146,7 @@ export function DetailHeader({
                       setStatusOpen(false);
                       commands.requestStatusChange([order], s);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink-700 hover:bg-accent/[0.04]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg hover:bg-accent/[0.04]"
                   >
                     <OrderStatusIcon status={s} size={14} className="text-fg-subtle" />
                     {orderStatusLabel(s)}

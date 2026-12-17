@@ -128,13 +128,13 @@ export function FilterBar({
               type="button"
               onClick={() => onChange(removeChipPatch(defs, values, chip))}
               aria-label={`Remove filter ${chip.label}`}
-              className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-200"
+              className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-fg transition-colors duration-fast ease-smooth hover:bg-line"
             >
               {chip.label}
               <X size={12} className="text-fg-subtle" aria-hidden="true" />
             </button>
           ))}
-          <button type="button" onClick={onClearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-ink-800 hover:underline">
+          <button type="button" onClick={onClearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline">
             Clear filters
           </button>
         </div>
@@ -157,7 +157,7 @@ function FilterControl({ def, values, onChange }: { def: FilterDefinition; value
     const selected = (value as string[]) ?? [];
     return (
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-ink-700">{def.label}</legend>
+        <legend className="mb-1 text-sm font-medium text-fg">{def.label}</legend>
         <div className="flex flex-wrap gap-1.5">
           {def.options.map((o) => (
             <button

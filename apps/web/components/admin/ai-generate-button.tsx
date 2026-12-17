@@ -28,7 +28,7 @@ export function AiGenerateButton({ onGenerate, disabled, label = "Generate with 
       onClick={handleClick}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-ink-600 transition-colors duration-fast hover:bg-accent/[0.05] hover:text-fg disabled:opacity-50"
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-fg-muted transition-colors duration-fast hover:bg-accent/[0.05] hover:text-fg disabled:opacity-50"
     >
       {loading ? <Spinner size={12} /> : <Sparkles size={12} aria-hidden="true" />} {loading ? "Generating…" : label}
     </button>

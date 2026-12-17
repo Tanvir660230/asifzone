@@ -270,7 +270,7 @@ export default function ProductsPage() {
                 ))}
               </div>
             )}
-            {data && items.length === 0 && <div className="rounded-2xl border border-line bg-surface">{empty}</div>}
+            {data && items.length === 0 && <div className="ui-card">{empty}</div>}
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
               {items.map((p) => {
                 const on = selected.has(p.id);

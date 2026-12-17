@@ -137,7 +137,7 @@ export function ParcelLinesList({ parcel, checked }: { parcel: ParcelView; check
                 </p>
               </div>
               {checked ? (
-                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", done >= l.ordered ? "bg-success-100 text-success-fg" : "bg-surface-hover text-ink-700")} data-testid="content-check-count">
+                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", done >= l.ordered ? "bg-success-100 text-success-fg" : "bg-surface-hover text-fg")} data-testid="content-check-count">
                   {done} / {l.ordered}
                 </span>
               ) : (

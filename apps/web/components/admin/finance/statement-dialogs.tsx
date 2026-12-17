@@ -147,7 +147,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
         </fieldset>
         {preview && (
           <div className="space-y-2" data-testid="import-preview">
-            <p className="text-sm text-ink-700">
+            <p className="text-sm text-fg">
               {preview.rowCount} row(s) · <span className="font-medium text-fg">{preview.newRows} new</span> · {preview.duplicateRows} already imported · {preview.errors.length} not readable
             </p>
             {preview.errors.length > 0 && (
@@ -161,10 +161,10 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
                 </ul>
               </Alert>
             )}
-            <ul className="max-h-56 divide-y divide-line-subtle overflow-auto rounded-xl border border-line-subtle text-sm">
+            <ul className="ui-inset max-h-56 divide-y divide-line-subtle overflow-auto text-sm">
               {preview.rows.map((r) => (
                 <li key={r.line} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <span className="text-ink-600">{r.transactionDate}</span>
+                  <span className="text-fg-muted">{r.transactionDate}</span>
                   <span className="flex-1 truncate text-fg">{r.description}</span>
                   <span className={r.credit > 0 ? "tabular-nums text-success-fg" : "tabular-nums text-fg"}>{r.credit > 0 ? `+${formatPrice(r.credit)}` : `−${formatPrice(r.debit)}`}</span>
                   {r.duplicate && <span className="text-xs text-fg-subtle">already there</span>}

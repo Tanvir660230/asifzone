@@ -45,7 +45,7 @@ export function LowStockTable({ variants }: { variants: LowStockVariant[] }) {
             key={v.id}
             className="group -mx-1 flex items-center gap-4 rounded-xl px-1 py-3.5 transition-colors duration-150 ease-smooth first:pt-0 last:pb-0 hover:bg-surface-muted/60"
           >
-            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-line-subtle bg-surface-muted">
+            <div className="ui-inset relative h-12 w-12 shrink-0 overflow-hidden bg-surface-muted">
               {imageUrl ? (
                 <Thumbnail src={imageUrl} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -64,7 +64,7 @@ export function LowStockTable({ variants }: { variants: LowStockVariant[] }) {
             </div>
 
             <div className="min-w-0 flex-1">
-              <Link href={editHref} className="block truncate text-sm font-medium text-fg hover:text-ink-600">
+              <Link href={editHref} className="block truncate text-sm font-medium text-fg hover:text-fg-muted">
                 {v.product.name}
               </Link>
               <p className="mt-0.5 truncate text-xs text-fg-subtle">

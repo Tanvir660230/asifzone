@@ -64,7 +64,7 @@ export function LotsSection({ item, canAdjust }: { item: StockListItem; canAdjus
       </div>
       {lots.length === 0 && !adding && <p className="text-xs text-fg-muted">No expiry dates. Add one for anything that goes off (food, oil).</p>}
       {lots.length > 0 && (
-        <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
+        <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
           {lots.map((l) => (
             <li key={l.id} className={cn("flex items-center gap-3 px-3 py-2 text-sm", l.left > 0 && l.daysLeft <= 30 && "bg-warning-soft/60")}>
               <span className="min-w-0 flex-1">

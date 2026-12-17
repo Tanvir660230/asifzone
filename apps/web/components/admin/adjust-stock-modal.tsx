@@ -108,7 +108,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
         )}
 
         {prefill ? (
-          <div className="rounded-lg border border-line-subtle bg-surface-muted px-3 py-2 text-sm text-ink-700">{prefill.label}</div>
+          <div className="ui-inset bg-surface-muted px-3 py-2 text-sm text-fg">{prefill.label}</div>
         ) : (
           <>
             <div>
@@ -124,7 +124,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
                 }}
               />
               {search.trim().length > 1 && !selectedProductId && (
-                <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-line-subtle">
+                <div className="ui-inset mt-1 max-h-40 overflow-y-auto">
                   {searchQuery.isLoading ? (
                     <p className="px-3 py-2 text-xs text-fg-subtle">Searching…</p>
                   ) : searchQuery.data && searchQuery.data.items.length === 0 ? (

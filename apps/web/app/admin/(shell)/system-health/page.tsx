@@ -340,7 +340,7 @@ export default function SystemHealthPage() {
               <p className="text-sm text-fg-muted">Checked {timeAgo(data.generatedAt)}</p>
             </div>
           </div>
-          <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+          <ul className="ui-card divide-y divide-line-subtle overflow-hidden">
             {checks.map((c) => (
               <CheckRow key={c.key} check={c} />
             ))}

@@ -50,7 +50,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
       }
     >
       <div className="space-y-4">
-        <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+        <label className="flex items-center gap-2 text-sm font-medium text-fg">
           <Checkbox checked={enabled} onChange={(e) => update({ ...sg, enabled: e.target.checked })} />
           Show Size Guide on Storefront
         </label>
@@ -62,7 +62,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
         )}
 
         {enabled && (
-          <div className="mt-4 space-y-4 rounded-xl border border-line-subtle bg-surface/50 p-4">
+          <div className="ui-inset mt-4 space-y-4 bg-surface/50 p-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label>Guide Title</Label>
@@ -104,7 +104,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-line bg-white p-2">
+              <div className="ui-card overflow-x-auto p-2">
                 <Table data-no-stack="" className="border-collapse">
                   <thead>
                     <tr>

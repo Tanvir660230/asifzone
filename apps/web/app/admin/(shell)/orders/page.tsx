@@ -258,7 +258,7 @@ export default function OrdersPage() {
 
       {/* Call now (phase 3): one operator per order — "Take next call" claims the next one for 15 minutes and opens it. */}
       {state.queue === "callNow" && perms.manage && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface px-4 py-3">
+        <div className="ui-card mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0 flex-1 basis-64 space-y-2">
             <CallsLiveStrip />
             <p className="text-sm text-fg-muted">Calling mode shows one customer at a time and moves on by itself. Due callbacks come first, then older and bigger orders; a taken order is yours for 15 minutes.</p>
@@ -299,7 +299,7 @@ export default function OrdersPage() {
         {data ? `${formatCount(data.total)} ${data.total === 1 ? "order" : "orders"}` : ""}
       </p>
       {movedFrom && (
-        <p role="status" data-testid="orders-page-moved" className="mt-4 rounded-xl border border-line-subtle bg-surface px-3.5 py-2.5 text-sm text-fg-muted">
+        <p role="status" data-testid="orders-page-moved" className="ui-card mt-4 px-3.5 py-2.5 text-sm text-fg-muted">
           Page {movedFrom.from} has no orders left in this view — showing page {movedFrom.to}, the last one.
         </p>
       )}

@@ -201,7 +201,7 @@ const rowClass = (active: boolean, collapse: boolean) =>
     // Collapsed: a tile per module — icon with a short label under it (a navigation rail), so the rail still reads
     // without hovering, not a squeezed text row.
     collapse ? "h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-1" : "h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm",
-    active ? "bg-surface-hover font-semibold text-fg" : "font-medium text-ink-700 hover:bg-accent/[0.045] hover:text-fg",
+    active ? "bg-surface-hover font-semibold text-fg" : "font-medium text-fg hover:bg-accent/[0.045] hover:text-fg",
   );
 
 /** One module: its link (the module's index route). The module's pages are the shell's section bar, under the toolbar,
@@ -264,7 +264,7 @@ function ModuleRow({
         className={rowClass(active, collapse)}
       >
         {Icon && (
-          <span className={cn("relative shrink-0", active ? "text-accent" : "text-fg-muted group-hover:text-ink-700")}>
+          <span className={cn("relative shrink-0", active ? "text-accent" : "text-fg-muted group-hover:text-fg")}>
             <Icon size={collapse ? 20 : 17} strokeWidth={collapse ? 1.8 : 1.9} />
             {collapse && badge > 0 && (
               <span className="absolute -top-1.5 left-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-2xs font-semibold tabular-nums leading-none text-accent-fg ring-2 ring-cream-200" aria-hidden>
@@ -274,13 +274,13 @@ function ModuleRow({
           </span>
         )}
         {collapse && (
-          <span className={cn("max-w-full truncate text-2xs leading-none tracking-[-0.005em]", active ? "text-fg" : "text-ink-600 group-hover:text-fg")} aria-hidden>
+          <span className={cn("max-w-full truncate text-2xs leading-none tracking-[-0.005em]", active ? "text-fg" : "text-fg-muted group-hover:text-fg")} aria-hidden>
             {node.shortLabel ?? node.label}
           </span>
         )}
         {!collapse && <span className="truncate">{node.label}</span>}
         {!collapse && badge > 0 && (
-          <span className="ml-auto shrink-0 rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold leading-[18px] tabular-nums text-ink-600" aria-label={`${badge} waiting`}>
+          <span className="ml-auto shrink-0 rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold leading-[18px] tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
             {formatBadge(badge)}
           </span>
         )}

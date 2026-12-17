@@ -104,7 +104,7 @@ export default function ExpensesPage() {
                 <ul className="space-y-1.5 text-sm">
                   {c.schedule.map((p) => (
                     <li key={p.periodKey} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="tabular-nums text-ink-700">{p.dueDate}</span>
+                      <span className="tabular-nums text-fg">{p.dueDate}</span>
                       <span className="flex items-center gap-2">
                         <Badge variant={PERIOD_BADGE[p.status].variant}>{PERIOD_BADGE[p.status].label}</Badge>
                         {(p.status === "DUE" || p.status === "OVERDUE") && can("finance.transact") && <Button size="sm" variant="outline" onClick={() => setRecording({ commitment: c, period: p })}>Pay</Button>}
@@ -117,7 +117,7 @@ export default function ExpensesPage() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-ink-600">No recurring costs yet — add rent, salaries or subscriptions to see what is due each month.</p>
+          <p className="text-sm text-fg-muted">No recurring costs yet — add rent, salaries or subscriptions to see what is due each month.</p>
         ))}
       </section>
 
@@ -296,7 +296,7 @@ function CommitmentModal({ onClose, onDone }: { onClose: () => void; onDone: () 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="liquid p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="text-xl font-semibold tabular-nums tracking-tight text-fg">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>

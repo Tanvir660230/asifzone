@@ -46,7 +46,7 @@ export function KitPanel({ productId }: { productId: string }) {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line-subtle">
+      <div className="ui-inset overflow-hidden">
         <ul>
           {size.components.map((c) => (
             <li key={c.variantId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-line-subtle px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto]" data-testid="kit-component">

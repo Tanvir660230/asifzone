@@ -33,7 +33,7 @@ export function CohortRetentionGrid({ cohorts }: { cohorts: CohortRetention[] })
         <tbody>
           {cohorts.map((cohort) => (
             <tr key={cohort.cohortMonth} className="border-t border-line-subtle">
-              <td className="py-2 pr-4 text-ink-800">{formatCohortMonth(cohort.cohortMonth)}</td>
+              <td className="py-2 pr-4 text-fg">{formatCohortMonth(cohort.cohortMonth)}</td>
               <td className="py-2 pr-4 text-right text-fg-muted">{cohort.cohortSize}</td>
               {Array.from({ length: MAX_OFFSET + 1 }, (_, offset) => {
                 const point = cohort.retention.find((r) => r.monthOffset === offset);

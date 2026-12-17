@@ -34,7 +34,7 @@ export interface StatusChangeRequest {
 }
 
 const TONE_ICON = { info: Info, warning: TriangleAlert, blocked: Ban } as const;
-const TONE_CLASS = { info: "text-ink-600", warning: "text-warning-fg", blocked: "text-danger-fg" } as const;
+const TONE_CLASS = { info: "text-fg-muted", warning: "text-warning-fg", blocked: "text-danger-fg" } as const;
 
 export function ConsequenceList({ items }: { items: Array<OrderTransitionConsequence & { suffix?: string }> }) {
   if (items.length === 0) return <p className="text-sm text-fg-muted">No stock, payment or customer effects — the order just moves.</p>;
@@ -135,7 +135,7 @@ export function StatusChangeDialog({
             <OrderStatusBadge status={to} />
           </div>
         ) : (
-          <p className="text-sm text-ink-700">
+          <p className="text-sm text-fg">
             <span className="font-medium">{plan.moving.length}</span> will move to {orderStatusLabel(to)}
             {plan.unchanged.length > 0 && <>, {plan.unchanged.length} already there</>}
             {plan.refused.length > 0 && (
@@ -148,7 +148,7 @@ export function StatusChangeDialog({
         )}
 
         {plan.moving.length > 0 && (
-          <div className="rounded-xl border border-line-subtle bg-surface-muted p-3.5">
+          <div className="ui-inset bg-surface-muted p-3.5">
             <p className="mb-2 text-xs font-semibold text-fg-muted">What happens</p>
             <ConsequenceList items={plan.consequences} />
           </div>
@@ -157,10 +157,10 @@ export function StatusChangeDialog({
         {plan.refused.length > 0 && (
           <div>
             <p className="mb-1.5 text-xs font-semibold text-danger-fg">Not allowed — skipped by the server</p>
-            <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-ink-600">
+            <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-fg-muted">
               {plan.refused.map((o) => (
                 <li key={o.id}>
-                  <span className="font-medium text-ink-800">{o.orderNumber}</span> — {describeRefusedTransition(o.status, to)}
+                  <span className="font-medium text-fg">{o.orderNumber}</span> — {describeRefusedTransition(o.status, to)}
                 </li>
               ))}
             </ul>
@@ -196,7 +196,7 @@ export function StatusChangeDialog({
                       }}
                       className={cn(
                         "min-h-[32px] rounded-full border px-3 text-sm transition-colors",
-                        on ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-700 hover:border-ink-400",
+                        on ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-fg hover:border-line-strong",
                       )}
                     >
                       {CANCEL_REASON_LABELS[r]}

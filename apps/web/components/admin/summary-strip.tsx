@@ -16,7 +16,7 @@ export interface SummaryFigure {
 export function SummaryStrip({ figures, loading, className }: { figures: SummaryFigure[]; loading?: boolean; className?: string }) {
   return (
     // Can scroll sideways on a tablet, so it takes keyboard focus (WCAG 2.1.1 scrollable region).
-    <div data-summary-strip="" role="region" aria-label="Summary" tabIndex={0} className={cn("mb-4 overflow-x-auto rounded-xl border border-line-subtle bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50", className)}>
+    <div data-summary-strip="" role="region" aria-label="Summary" tabIndex={0} className={cn("ui-card mb-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50", className)}>
       <dl className="grid min-h-kpi-strip grid-cols-2 gap-px bg-line-subtle sm:flex sm:min-w-max">
         {figures.map((f) => (
           <div key={f.label} className="flex min-w-0 flex-col justify-center bg-surface px-4 py-2.5 last:odd:col-span-2 sm:min-w-max sm:flex-1">

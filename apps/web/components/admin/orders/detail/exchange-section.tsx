@@ -123,13 +123,13 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
                   <div className="flex flex-wrap items-center gap-2">
                     <AlertTriangle size={14} className={p.resolvedAt ? "text-fg-subtle" : "text-warning-fg"} aria-hidden="true" />
                     <span className="font-medium text-fg">{p.kindLabel}</span>
-                    {p.itemLabel && <span className="text-ink-600">· {p.itemLabel}</span>}
+                    {p.itemLabel && <span className="text-fg-muted">· {p.itemLabel}</span>}
                     <Badge variant={p.resolvedAt ? "neutral" : "warning"} dot>
                       {p.resolvedAt ? "Checked" : "Open"}
                     </Badge>
                     <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(p.createdAt)}</span>
                   </div>
-                  <p className="mt-1 text-ink-700">&ldquo;{p.note}&rdquo;</p>
+                  <p className="mt-1 text-fg">&ldquo;{p.note}&rdquo;</p>
                   <p className="text-xs text-fg-muted">
                     {CHANNEL_LABEL[p.channel as IssueChannelValue] ?? p.channel}
                     {p.reportedByName ? ` · ${p.reportedByName}` : ""}
@@ -147,7 +147,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
           {rows.length > 0 && (
             <ol className="space-y-2" aria-label="Exchanges" data-testid="exchange-list">
               {rows.map((r) => (
-                <li key={r.id} className="rounded-xl border border-line-subtle p-3 text-sm">
+                <li key={r.id} className="ui-inset p-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-fg">
                       {[r.original.size, r.original.color].filter(Boolean).join(" / ")} → {[r.requested.size, r.requested.color].filter(Boolean).join(" / ")}
@@ -159,7 +159,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
                     )}
                     <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(r.createdAt)}</span>
                   </div>
-                  <p className="mt-1 text-ink-700">
+                  <p className="mt-1 text-fg">
                     {r.reasonLabel}
                     {r.swap && r.total !== null && r.protectedCod !== null && (
                       <span className="tabular-nums">
@@ -297,7 +297,7 @@ function ReportProblemDialog({ order, open, onClose }: { order: Order; open: boo
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
                 data-testid={`issue-kind-${k}`}
-                className={cn("min-h-11 rounded-xl border px-3 text-sm", kind === k ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-ink-400")}
+                className={cn("min-h-11 rounded-xl border px-3 text-sm", kind === k ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
               >
                 {ORDER_ISSUE_LABEL[k]}
               </button>
@@ -387,7 +387,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
     >
       <div className="space-y-4">
         {answered && (
-          <p className="rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-ink-700">
+          <p className="rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-fg">
             For the reported problem: <span className="font-medium">{answered.kindLabel}</span> — &ldquo;{answered.note}&rdquo;
           </p>
         )}
@@ -429,7 +429,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
                 aria-pressed={reason === r}
                 onClick={() => setReason(r)}
                 data-testid={`exchange-reason-${r}`}
-                className={cn("min-h-11 rounded-xl border px-3 py-2 text-left text-sm", reason === r ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-ink-400")}
+                className={cn("min-h-11 rounded-xl border px-3 py-2 text-left text-sm", reason === r ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
               >
                 <span className="block font-medium">{EXCHANGE_REASON_LABEL[r]}</span>
                 <span className={cn("block text-xs", reason === r ? "text-cream-100" : "text-fg-muted")}>{EXCHANGE_OUR_FAULT.includes(r) ? "Our fault — free" : "Customer pays delivery"}</span>
@@ -453,7 +453,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
           </Field>
         )}
         {p && (
-          <div className="rounded-xl border border-line-subtle bg-surface-muted p-3 text-sm" data-testid="exchange-summary">
+          <div className="ui-inset bg-surface-muted p-3 text-sm" data-testid="exchange-summary">
             {!p.replacement.inStock ? (
               <p className="text-danger-fg">That size is out of stock.</p>
             ) : (

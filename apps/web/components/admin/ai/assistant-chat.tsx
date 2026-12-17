@@ -22,7 +22,7 @@ const SUGGESTIONS = ["How were sales in the last 30 days?", "Which orders need a
 function ResultCard({ card }: { card: AiResultCard }) {
   const columns = card.rows[0] ? Object.keys(card.rows[0]) : [];
   return (
-    <div className="overflow-hidden rounded-xl border border-line-subtle bg-surface">
+    <div className="ui-card overflow-hidden">
       <div className="flex items-center justify-between gap-2 border-b border-line-subtle px-3 py-2">
         <p className="text-sm font-medium text-fg">{card.title}</p>
         {card.href && (
@@ -157,7 +157,7 @@ export function AssistantChat({ configured }: { configured: boolean }) {
     setTurns((cur) => cur.map((t) => (t.from === "assistant" ? { ...t, proposals: t.proposals.map((x) => (x.id === p.id ? p : x)) } : t)));
 
   return (
-    <section aria-label="Ask the assistant" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+    <section aria-label="Ask the assistant" className="ui-card overflow-hidden">
       <div className="flex items-center gap-2 border-b border-line-subtle px-5 py-3">
         <Bot size={18} className="text-accent" aria-hidden="true" />
         <h2 className="text-base font-semibold text-fg">Ask the assistant</h2>

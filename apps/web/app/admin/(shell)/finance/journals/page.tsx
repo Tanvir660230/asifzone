@@ -109,7 +109,7 @@ export default function JournalsPage() {
                       return (
                         <li key={l.id} className="flex flex-wrap justify-between gap-2">
                           <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{a?.code ?? ""}</span> {a?.name ?? "Restricted account"}{l.memo ? <span className="text-fg-muted"> · {l.memo}</span> : null}</span>
-                          <span className="tabular-nums text-ink-700">{l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
+                          <span className="tabular-nums text-fg">{l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
                         </li>
                       );
                     })}
@@ -183,7 +183,7 @@ function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { acco
         </div>
         <ul className="space-y-2">
           {rows.map((r, i) => (
-            <li key={r.key} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_110px_110px_auto]">
+            <li key={r.key} className="ui-inset grid grid-cols-2 gap-2 p-3 sm:grid-cols-[1fr_110px_110px_auto]">
               <Select aria-label={`Line ${i + 1} account`} value={r.accountId} onChange={(e) => set(r.key, { accountId: e.target.value })} className="col-span-2 sm:col-span-1">
                 <option value="">Account…</option>
                 {postable.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
@@ -197,7 +197,7 @@ function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { acco
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, { key: ++seq, accountId: "", debit: "", credit: "", memo: "" }])}><Plus className="h-4 w-4" /> Line</Button>
-          <p className={dr === cr ? "text-sm tabular-nums text-ink-700" : "text-sm tabular-nums text-danger-fg"}>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</p>
+          <p className={dr === cr ? "text-sm tabular-nums text-fg" : "text-sm tabular-nums text-danger-fg"}>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</p>
         </div>
       </div>
     </Modal>

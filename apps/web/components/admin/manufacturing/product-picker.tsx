@@ -19,7 +19,7 @@ export function ProductPicker({ value, onChange }: { value: ProducibleProduct | 
 
   if (value) {
     return (
-      <div className="flex min-h-10 items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+      <div className="ui-card flex min-h-10 items-center justify-between gap-2 px-3 py-2 text-sm">
         <span className="min-w-0">
           <span className="block truncate font-medium text-fg">{value.name}</span>
           <span className="text-xs text-fg-muted">{value.variants.length} variant(s)</span>

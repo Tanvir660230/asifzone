@@ -59,7 +59,7 @@ export default function LedgerPage() {
     <ListPage title="Ledger" description="Every account and its balance from posted journals. Open an account to see each posting." className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search code or name" wrapperClassName="w-full sm:w-72" />
-        <label className="flex items-center gap-2 text-sm text-ink-700">
+        <label className="flex items-center gap-2 text-sm text-fg">
           <Checkbox checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
           Hide accounts with no balance
         </label>
@@ -87,7 +87,7 @@ export default function LedgerPage() {
                           <span className="flex items-center gap-1 tabular-nums text-fg">{a.restricted ? <><Lock aria-hidden className="h-3.5 w-3.5 text-fg-muted" /><span className="text-fg-muted">owner only</span></> : formatPrice(a.balance ?? 0)}</span>
                         </button>
                       ) : (
-                        <div className="bg-surface-muted px-4 py-2 text-xs font-medium text-ink-600"><span className="font-mono">{a.code}</span> {a.name}</div>
+                        <div className="bg-surface-muted px-4 py-2 text-xs font-medium text-fg-muted"><span className="font-mono">{a.code}</span> {a.name}</div>
                       )}
                     </li>
                   ))}
@@ -111,7 +111,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
   return (
     <Drawer open onClose={onClose} title={`${account.code} ${account.name}`} widthClassName="max-w-3xl">
       <div className="space-y-4 p-4 sm:p-6">
-        <p className="text-sm text-ink-600">{TYPE_LABEL[account.type]} · normal balance {account.normalBalance.toLowerCase()}</p>
+        <p className="text-sm text-fg-muted">{TYPE_LABEL[account.type]} · normal balance {account.normalBalance.toLowerCase()}</p>
         <div className="grid grid-cols-2 gap-3">
           <Field htmlFor="lg-from" label="From"><Input id="lg-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field htmlFor="lg-to" label="To" error={from && to && from > to ? "Before From" : undefined}><Input id="lg-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
@@ -120,7 +120,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
         {q.isError && <Alert variant="danger" title="The ledger couldn't be loaded">{getErrorMessage(q.error, "")}</Alert>}
         {q.data && (
           <>
-            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-ink-600">Opening {formatPrice(q.data.openingBalance)}</span><span className="font-semibold text-fg">Closing {formatPrice(q.data.closingBalance)}</span></div>
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-fg-muted">Opening {formatPrice(q.data.openingBalance)}</span><span className="font-semibold text-fg">Closing {formatPrice(q.data.closingBalance)}</span></div>
             {q.data.truncated && <Alert variant="info" title="Showing the first 5,000 postings">Narrow the dates to see the rest.</Alert>}
             {q.data.lines.length ? (
               <Card className="overflow-hidden p-0">
@@ -142,7 +142,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-ink-600">No postings in this period.</p>
+              <p className="text-sm text-fg-muted">No postings in this period.</p>
             )}
           </>
         )}

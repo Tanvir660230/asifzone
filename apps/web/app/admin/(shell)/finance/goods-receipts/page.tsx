@@ -115,7 +115,7 @@ export default function GoodsReceiptsPage() {
                       <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                         {r.lines.map((l) => (
                           <li key={l.id}>
-                            {l.sku} <span className="text-ink-700">{l.name}</span>
+                            {l.sku} <span className="text-fg">{l.name}</span>
                             <span className="tabular-nums"> · {l.qtyAccepted} accepted{l.qtyRejected ? ` · ${l.qtyRejected} rejected` : ""} × {formatPrice(l.unitCost)}</span>
                           </li>
                         ))}
@@ -187,7 +187,7 @@ function DirectReceiptModal({ costingActive, onClose, onDone }: { costingActive:
           </Select>
         </Field>
         {lines.map((l, i) => (
-          <div key={l.key} className="space-y-2 rounded-xl border border-line p-3">
+          <div key={l.key} className="ui-inset space-y-2 p-3">
             <div className="flex items-center justify-between"><span className="text-sm font-medium">Line {i + 1}</span>{lines.length > 1 && <IconButton aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></IconButton>}</div>
             <VariantPicker value={l.variant} onChange={(variant) => set(l.key, { variant })} label={`Line ${i + 1} variant`} />
             <div className="grid grid-cols-2 gap-3">

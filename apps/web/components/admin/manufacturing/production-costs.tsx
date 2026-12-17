@@ -76,7 +76,7 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
           ))}
         </Card>
       ) : (
-        <p className="text-sm text-ink-600">No production costs yet — add contract, labour, freight and other costs as their bills arrive.</p>
+        <p className="text-sm text-fg-muted">No production costs yet — add contract, labour, freight and other costs as their bills arrive.</p>
       )}
 
       {cmp && (
@@ -151,7 +151,7 @@ function CostModal({ order, entry, onClose, onDone }: { order: ProductionOrder; 
   });
   return (
     <Modal open onClose={onClose} title={entry ? "Edit cost" : "Add production cost"} description="Saved for approval by someone else; once approved it counts in this order's cost." widthClassName="max-w-2xl"
-      footer={<div className="flex w-full flex-wrap items-center justify-between gap-3"><span className="text-sm tabular-nums text-ink-700">{Number.isFinite(preview) && preview > 0 ? formatPrice(Math.round(preview * 100) / 100) : ""}</span><span className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="save-cost">Save</Button></span></div>}>
+      footer={<div className="flex w-full flex-wrap items-center justify-between gap-3"><span className="text-sm tabular-nums text-fg">{Number.isFinite(preview) && preview > 0 ? formatPrice(Math.round(preview * 100) / 100) : ""}</span><span className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="save-cost">Save</Button></span></div>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field htmlFor="cost-cat" label="Category" required>

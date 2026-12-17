@@ -428,7 +428,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
               ]}
             />
           </div>
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface-muted shadow-sm">
+          <div className="ui-inset overflow-hidden bg-surface-muted shadow-sm">
             <div className={cn("mx-auto h-[calc(100vh-10rem)] bg-surface transition-[width] duration-slow ease-smooth", device === "phone" ? "w-[390px] max-w-full" : "w-full")}>
               <iframe key={previewKey} title="Landing page preview" src={`/lp-preview/${meta.id}?v=${previewKey}`} className="h-full w-full" />
             </div>
@@ -463,7 +463,7 @@ function SaveStatus({ state }: { state: SaveState }) {
 
 function Panel({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <section className="ui-card p-4 sm:p-5">
       <h2 className="text-sm font-semibold text-fg">{title}</h2>
       {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
       <div className="mt-4">{children}</div>
@@ -484,7 +484,7 @@ function SortableSection({ section, open, onToggleOpen, onChange, onRemove }: { 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
   const meta = LANDING_SECTION_LABELS[section.type];
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("rounded-xl border border-line bg-surface", isDragging && "relative z-10 shadow-float", !section.enabled && "bg-surface-muted")}>
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("ui-card", isDragging && "relative z-10 shadow-float", !section.enabled && "bg-surface-muted")}>
       <div className="flex items-center gap-1 py-1.5 pl-1 pr-2">
         <button type="button" className="flex h-10 w-8 cursor-grab touch-none items-center justify-center text-fg-muted active:cursor-grabbing" aria-label={`Move ${meta.label}`} {...attributes} {...listeners}>
           <GripVertical className="h-4 w-4" aria-hidden />
@@ -528,7 +528,7 @@ function AddSection({ types, onAdd }: { types: LandingSectionType[]; onAdd: (t: 
                   onAdd(t);
                   setOpen(false);
                 }}
-                className="w-full rounded-lg border border-line bg-surface p-2.5 text-left transition-colors duration-base hover:border-line-strong"
+                className="ui-card w-full p-2.5 text-left transition-colors duration-base hover:border-line-strong"
               >
                 <span className="block text-sm font-medium text-fg">{LANDING_SECTION_LABELS[t].label}</span>
                 <span className="block text-xs leading-snug text-fg-muted">{LANDING_SECTION_LABELS[t].hint}</span>

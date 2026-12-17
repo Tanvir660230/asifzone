@@ -131,7 +131,7 @@ export default function StoragePage() {
       />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-ink-800">Unused files</h2>
+        <h2 className="text-sm font-semibold text-fg">Unused files</h2>
         <Button variant="destructive" size="sm" disabled={selected.size === 0 || trashMutation.isPending} onClick={handleTrash}>
           <Trash2 size={14} />
           {trashMutation.isPending ? "Moving…" : `Move ${selected.size || ""} to trash`}
@@ -176,7 +176,7 @@ export default function StoragePage() {
                       <img src={resolveImageUrl(`/uploads/${file.path}`)} alt="" loading="lazy" className="h-full w-full object-cover" />
                     </a>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2 text-ink-700">{folderOf(file.path)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-fg">{folderOf(file.path)}</td>
                   <td className="max-w-[18rem] truncate px-4 py-2 text-fg-muted" title={file.path}>
                     {file.path}
                   </td>
@@ -188,14 +188,14 @@ export default function StoragePage() {
         </Table>
       </TableContainer>
 
-      <h2 className="mb-3 text-sm font-semibold text-ink-800">Trash</h2>
+      <h2 className="mb-3 text-sm font-semibold text-fg">Trash</h2>
       <p className="-mt-2 mb-3 text-sm text-fg-muted">Restore a batch to put its files back exactly where they were. Each batch is deleted for good after 30 days.</p>
-      <div className="overflow-hidden rounded-lg border border-line-subtle bg-surface">
+      <div className="ui-card overflow-hidden">
         {trashQuery.data?.length === 0 && <EmptyState icon={Trash2} title="Trash is empty" />}
         {trashQuery.data?.map((batch) => (
           <div key={batch.batch} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle px-4 py-3 first:border-t-0">
             <div className="text-sm">
-              <div className="font-medium text-ink-800">
+              <div className="font-medium text-fg">
                 {batch.files.length} file(s) · {formatBytes(batch.bytes)}
               </div>
               <div className="text-fg-muted">

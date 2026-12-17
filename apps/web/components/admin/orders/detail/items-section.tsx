@@ -15,7 +15,7 @@ import { Thumbnail } from "@/components/admin/thumbnail";
 
 function Row({ label, value, tone, strong }: { label: string; value: string; tone?: "success"; strong?: boolean }) {
   return (
-    <div className={cn("flex justify-between gap-4", strong ? "border-t border-line-subtle pt-2 text-base font-semibold text-fg" : "text-ink-600", tone === "success" && "text-success-fg")}>
+    <div className={cn("flex justify-between gap-4", strong ? "border-t border-line-subtle pt-2 text-base font-semibold text-fg" : "text-fg-muted", tone === "success" && "text-success-fg")}>
       <dt>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
@@ -52,7 +52,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
       <ul className="divide-y divide-line-subtle">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-start gap-3 py-3 first:pt-0">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-subtle bg-surface-muted">
+            <span className="ui-inset flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden bg-surface-muted">
               {item.live?.imageUrl ? (
                 <Thumbnail src={item.live.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
               ) : (
@@ -83,7 +83,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
       </ul>
 
       {order.notes && (
-        <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink-700">
+        <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg">
           <span className="font-medium text-fg">Customer note: </span>
           {order.notes}
         </p>

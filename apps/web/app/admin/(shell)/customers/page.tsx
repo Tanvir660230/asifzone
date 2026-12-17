@@ -141,7 +141,7 @@ function SortableHeader({
       onClick={() => onSort(column)}
       className={cn(
         "flex items-center gap-1 whitespace-nowrap font-medium transition-colors",
-        active ? "text-fg" : "text-fg-muted hover:text-ink-700",
+        active ? "text-fg" : "text-fg-muted hover:text-fg",
       )}
     >
       {children}
@@ -460,7 +460,7 @@ export default function CustomersPage() {
         </div>
 
         {showMoreFilters && (
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-line-subtle bg-surface p-4 shadow-sm sm:grid-cols-3">
+          <div className="ui-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-fg-muted">District</label>
               <Select
@@ -525,7 +525,7 @@ export default function CustomersPage() {
 
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm shadow-float animate-fade-in">
-            <span className="flex items-center gap-1.5 font-medium text-ink-800">
+            <span className="flex items-center gap-1.5 font-medium text-fg">
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">
                 {selected.size}
               </span>
@@ -538,7 +538,7 @@ export default function CustomersPage() {
             )}
             <button
               onClick={() => setSelected(new Set())}
-              className={cn(ICON_BUTTON_HIT, "ml-auto text-fg-subtle hover:text-ink-700")}
+              className={cn(ICON_BUTTON_HIT, "ml-auto text-fg-subtle hover:text-fg")}
               aria-label="Clear selection"
             >
               <XCircle size={16} />
@@ -636,7 +636,7 @@ export default function CustomersPage() {
                         onClick={() => setDrawer({ id: customer.id })}
                         className="flex items-center gap-3 text-left"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-ink-700">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-fg">
                           {initials(customer.name)}
                         </span>
                         <span className="max-w-[180px] truncate whitespace-nowrap font-medium text-fg hover:text-info-fg hover:underline" title={customer.name}>{customer.name}</span>
@@ -644,7 +644,7 @@ export default function CustomersPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">{customer.phone ?? "—"}</td>
                     <td className="hidden max-w-[220px] truncate px-4 py-3.5 text-fg-muted 2xl:table-cell" title={customer.email ?? undefined}>{customer.email ?? "—"}</td>
-                    <td className="px-4 py-3.5 text-right tabular-nums text-ink-700">{customer.totalOrders}</td>
+                    <td className="px-4 py-3.5 text-right tabular-nums text-fg">{customer.totalOrders}</td>
                     <td className="px-4 py-3.5 text-right font-medium tabular-nums text-fg"><SpentValue customer={customer} /></td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">
                       {customer.lastOrderAt ? formatStoreDate(customer.lastOrderAt) : "—"}
@@ -667,7 +667,7 @@ export default function CustomersPage() {
       {/* Below sm: one continuous bordered list instead of the table above — same card-list pattern
           (and same reasoning: the sticky filter zone scrolls over it, so no floating-card shadow
           gets awkwardly clipped mid-scroll) as the Orders admin page. */}
-      <div className="mt-4 overflow-hidden rounded-xl border border-line-subtle bg-surface shadow-sm sm:hidden">
+      <div className="ui-card mt-4 overflow-hidden sm:hidden">
         {isLoading && Array.from({ length: 4 }).map((_, i) => <CustomerCardSkeleton key={i} first={i === 0} />)}
         {!isLoading && items.length === 0 && (
           hasActiveFilters ? (
@@ -702,7 +702,7 @@ export default function CustomersPage() {
                 aria-label={`Select ${customer.name}`}
               />
               <button onClick={() => setDrawer({ id: customer.id })} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-ink-700">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-fg">
                   {initials(customer.name)}
                 </span>
                 <span className="min-w-0 flex-1">

@@ -94,12 +94,12 @@ export function ViewBar({ listKey, systemViews, activeViewId, search }: { listKe
               role="tab"
               aria-selected={active}
               onClick={() => applyView(view)}
-              className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", active ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-ink-700")}
+              className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", active ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-fg")}
             >
               {view.label}
             </button>
             {view.mine && (
-              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-ink-300 hover:text-ink-600">
+              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-ink-300 hover:text-fg-muted">
                 <X size={12} />
               </button>
             )}

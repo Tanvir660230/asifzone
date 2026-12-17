@@ -191,7 +191,7 @@ export function CountReview({
         {differ.length === 0 ? (
           <p className="text-sm text-fg-muted">Everything counted matches the books.</p>
         ) : (
-          <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
+          <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
             {differ.map(({ l, f, diff }) => {
               const short = (diff ?? 0) < 0;
               const needs = needIds.has(l.variantId);

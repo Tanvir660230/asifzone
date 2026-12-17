@@ -141,11 +141,11 @@ export default function SmsNotificationsPage() {
         description="Texts to your own phone: each new order as it comes in, and a short summary of yesterday every morning."
       >
         <div className="space-y-3">
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("adminOrderAlertEnabled")} />
             Text me when a new order comes in
           </label>
-          <label className="flex items-start gap-2 text-sm text-ink-700">
+          <label className="flex items-start gap-2 text-sm text-fg">
             <Checkbox className="mt-0.5" {...register("adminDailyBriefEnabled")} />
             <span>
               Text me yesterday&rsquo;s summary every morning
@@ -154,7 +154,7 @@ export default function SmsNotificationsPage() {
               </span>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm text-ink-700">
+          <label className="flex items-start gap-2 text-sm text-fg">
             <Checkbox className="mt-0.5" {...register("adminWeeklyReportEnabled")} data-testid="weekly-report-toggle" />
             <span>
               Text me a weekly report every Saturday
@@ -163,7 +163,7 @@ export default function SmsNotificationsPage() {
               </span>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm text-ink-700">
+          <label className="flex items-start gap-2 text-sm text-fg">
             <Checkbox className="mt-0.5" {...register("adminMonthlyReportEnabled")} data-testid="monthly-report-toggle" />
             <span>
               Text me a monthly report on the 1st
@@ -190,7 +190,7 @@ export default function SmsNotificationsPage() {
       >
         <div className="space-y-5">
           {CUSTOMER_TOUCHPOINTS.map((t) => (
-            <div key={t.enabledField} className="rounded-lg border border-line-subtle p-4">
+            <div key={t.enabledField} className="ui-inset p-4">
               <div className="flex items-center justify-between gap-3">
                 <label className="flex items-center gap-2 text-sm font-medium text-fg">
                   <Checkbox {...register(t.enabledField)} />
@@ -203,7 +203,7 @@ export default function SmsNotificationsPage() {
                       shouldDirty: true,
                     })
                   }
-                  className="text-xs text-fg-subtle underline hover:text-ink-700"
+                  className="text-xs text-fg-subtle underline hover:text-fg"
                 >
                   Reset to default
                 </button>

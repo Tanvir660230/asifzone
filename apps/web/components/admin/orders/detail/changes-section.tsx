@@ -77,7 +77,7 @@ export function ChangesSection({
           <CreditCard size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden="true" />
           <div>
             <p className="font-medium text-fg">Change #{waiting.sequence} is waiting for {formatPrice(waiting.amountDue)}</p>
-            <p className="text-ink-600">
+            <p className="text-fg-muted">
               Total {formatPrice(waiting.previousTotal)} → {formatPrice(waiting.newTotal)}. It applies automatically once the customer pays — send a payment link for exactly this
               amount from Payments.
               {waiting.expiresAt && ` Payable until ${formatStoreDateTime(waiting.expiresAt)}.`}
@@ -90,7 +90,7 @@ export function ChangesSection({
       {mods.length > 0 && (
         <ol className="space-y-2" aria-label="Change history">
           {mods.map((m) => (
-            <li key={m.id} className="rounded-xl border border-line-subtle p-3 text-sm">
+            <li key={m.id} className="ui-inset p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-fg">Change #{m.sequence}</span>
                 <Badge variant={STATUS[m.status].variant} dot>
@@ -98,7 +98,7 @@ export function ChangesSection({
                 </Badge>
                 <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(m.appliedAt ?? m.createdAt)}</span>
               </div>
-              <p className="mt-1 tabular-nums text-ink-700">
+              <p className="mt-1 tabular-nums text-fg">
                 {formatPrice(m.previousTotal)} → {formatPrice(m.newTotal)}
                 {m.amountCredited > 0 && (
                   <span className="ml-2 inline-flex items-center gap-1 text-success-fg">

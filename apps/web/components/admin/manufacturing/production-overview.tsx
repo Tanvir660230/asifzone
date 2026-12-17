@@ -125,7 +125,7 @@ export function ProductionOverview() {
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-ink-600">No production yet.</p>
+              <p className="text-sm text-fg-muted">No production yet.</p>
             )}
           </section>
 
@@ -166,7 +166,7 @@ export function ProductionOverview() {
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-ink-600">No order has been closed yet — closing fixes an order&apos;s final cost.</p>
+              <p className="text-sm text-fg-muted">No order has been closed yet — closing fixes an order&apos;s final cost.</p>
             )}
           </section>
         </>
@@ -178,7 +178,7 @@ export function ProductionOverview() {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
+      <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
       {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>

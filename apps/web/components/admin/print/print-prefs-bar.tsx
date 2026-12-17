@@ -32,7 +32,7 @@ export interface PrintPrefsBarProps {
  */
 export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMakeShopDefault, className }: PrintPrefsBarProps) {
   return (
-    <section aria-label="Print settings in use" data-testid="print-prefs-bar" className={cn("rounded-xl border border-line bg-white p-3", className)}>
+    <section aria-label="Print settings in use" data-testid="print-prefs-bar" className={cn("ui-card p-3", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="text-xs text-fg-muted" data-testid="print-prefs-source" aria-live="polite">
@@ -68,7 +68,7 @@ export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMak
               type="button"
               onClick={r.apply}
               data-testid="print-prefs-recent"
-              className="ui-tap-min rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-ink-700 transition hover:border-line-strong hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="ui-tap-min rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-fg transition hover:border-line-strong hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {r.summary}
             </button>

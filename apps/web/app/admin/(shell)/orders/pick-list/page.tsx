@@ -312,7 +312,7 @@ function PackingSheetCard({ sheet: s, packed, onToggle }: { sheet: PackingSheet;
                     aria-label={`${on ? "Unmark" : "Mark"} ${i.productName} ${i.size} as packed`}
                     className={cn(
                       "inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors duration-fast print:hidden",
-                      on ? "border-success-600 bg-success-600 text-white" : "border-line text-transparent hover:border-ink-400",
+                      on ? "border-success-600 bg-success-600 text-white" : "border-line text-transparent hover:border-line-strong",
                     )}
                   >
                     <Check size={15} />

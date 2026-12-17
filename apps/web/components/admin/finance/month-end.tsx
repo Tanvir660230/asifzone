@@ -56,12 +56,12 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
           {!c.period ? <Badge variant="outline">Nothing posted</Badge> : closed ? <Badge variant="success" dot>Closed</Badge> : c.period.status === "SOFT_CLOSED" ? <Badge variant="warning" dot>Soft-closed</Badge> : <Badge variant="neutral" dot>Open</Badge>}
           {/* blueprint I-4: Final only once closed with every step done — a closed month with open steps is still Draft */}
           {c.label && c.period && <Badge variant={c.label === "FINAL" ? "success" : "outline"} title={c.label === "FINAL" ? "Closed with every step done — the figures are final" : "Figures can still change until the month is closed with every step done"} data-testid="month-final-label">{c.label === "FINAL" ? "Final" : "Draft"}</Badge>}
-          <span className="text-sm tabular-nums text-ink-600" data-testid="steps-done">{done} of {c.steps.length} done</span>
+          <span className="text-sm tabular-nums text-fg-muted" data-testid="steps-done">{done} of {c.steps.length} done</span>
         </div>
       </div>
 
       {/* how far the month is: one glance instead of counting ticks */}
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-200/70" role="progressbar" aria-label="Month-end steps done" aria-valuemin={0} aria-valuemax={c.steps.length} aria-valuenow={done}>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-line/70" role="progressbar" aria-label="Month-end steps done" aria-valuemin={0} aria-valuemax={c.steps.length} aria-valuenow={done}>
         <div className={cn("h-full rounded-full transition-[width] duration-base ease-smooth", done === c.steps.length ? "bg-success-solid" : "bg-accent")} style={{ width: `${c.steps.length ? (done / c.steps.length) * 100 : 0}%` }} />
       </div>
 
@@ -76,7 +76,7 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
               <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", icon.className)} aria-label={icon.label} />
               <div className="min-w-0 flex-1">
                 <p className={cn("font-medium", s.status === "NOT_APPLICABLE" ? "text-fg-muted" : "text-fg")}>{s.label}</p>
-                <p className="break-words text-sm text-ink-600">{s.detail}</p>
+                <p className="break-words text-sm text-fg-muted">{s.detail}</p>
               </div>
               {s.status === "TODO" && <Link href={s.href} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0")}>Open</Link>}
             </div>
@@ -85,8 +85,8 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
       </Card>
 
       {c.period && canClose && (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-ink-700">
+        <div className="ui-inset flex flex-col gap-3 bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-fg">
             {closed
               ? "This month is closed: nothing more can be posted into it. Reopen it only to correct a mistake."
               : c.ready
@@ -98,7 +98,7 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
             : <Button size="sm" variant={c.ready ? "primary" : "outline"} disabled={!c.ended} onClick={() => setClosing("close")} data-testid="close-month">Close {monthLabel(c.month)}</Button>}
         </div>
       )}
-      {!c.period && <p className="text-sm text-ink-600">Nothing has been posted into this month, so there is nothing to close.</p>}
+      {!c.period && <p className="text-sm text-fg-muted">Nothing has been posted into this month, so there is nothing to close.</p>}
       {closing && c.period && <PeriodModal checklist={c} transition={closing} onClose={() => setClosing(null)} />}
     </div>
   );

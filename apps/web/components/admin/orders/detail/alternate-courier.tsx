@@ -54,8 +54,8 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
   const ready = courier === "pathao" ? Boolean(cityId && zoneId) : Boolean(areaId);
 
   return (
-    <details className="rounded-xl border border-line-subtle p-3.5" data-testid="alternate-courier" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="cursor-pointer text-sm font-medium text-ink-700">Book with Pathao or RedX instead</summary>
+    <details className="ui-inset p-3.5" data-testid="alternate-courier" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer text-sm font-medium text-fg">Book with Pathao or RedX instead</summary>
       <div className="mt-3 space-y-3">
         <SegmentedControl
           aria-label="Courier"
@@ -72,7 +72,7 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
         {places.isLoading && <p className="text-sm text-fg-muted">Loading {NAMES[courier]}&rsquo;s areas…</p>}
         {places.isError && <p className="text-sm text-danger-fg">{errorText(places.error, `Couldn't load ${NAMES[courier]}'s areas`)}</p>}
         {data && !data.configured && (
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-fg-muted">
             {NAMES[courier]} isn&apos;t connected yet —{" "}
             <Link href="/admin/settings?pane=integrations" className="font-medium text-fg underline underline-offset-2 hover:text-accent">
               add its keys in Settings › Integrations

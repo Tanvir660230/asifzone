@@ -36,7 +36,7 @@ export function TopProductsChart({ products }: { products: TopProduct[] }) {
               {i + 1}
             </span>
 
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line-subtle bg-surface-muted">
+            <div className="ui-inset relative h-11 w-11 shrink-0 overflow-hidden bg-surface-muted">
               {p.imageUrl ? (
                 <Thumbnail src={p.imageUrl} alt="" className="h-full w-full object-cover" />
               ) : (

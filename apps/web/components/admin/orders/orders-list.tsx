@@ -119,7 +119,7 @@ function SortableHeader({
         onClick={() => props.onSort(column)}
         className={cn(
           "inline-flex items-center gap-1 whitespace-nowrap font-semibold transition-colors",
-          active ? "text-fg" : "text-fg-muted hover:text-ink-800",
+          active ? "text-fg" : "text-fg-muted hover:text-fg",
         )}
       >
         {label}
@@ -151,7 +151,7 @@ function ProductCell({ summary, compact = false }: { summary: OrderListItemSumma
         )}
       </span>
       <span className="min-w-0">
-        <span className={cn("block max-w-[170px] truncate text-ink-800 group-hover/product:text-info-fg group-hover/product:underline", variant && "font-medium")}>{lead}</span>
+        <span className={cn("block max-w-[170px] truncate text-fg group-hover/product:text-info-fg group-hover/product:underline", variant && "font-medium")}>{lead}</span>
         {subtitle && <span className="block max-w-[170px] truncate text-xs text-fg-muted">{subtitle}</span>}
       </span>
     </>
@@ -186,7 +186,7 @@ function CardItems({ summary }: { summary: OrderListItemSummary }) {
           <Package size={13} className="text-ink-300" aria-hidden="true" />
         )}
       </span>
-      <span className="min-w-0 truncate text-sm text-ink-700">
+      <span className="min-w-0 truncate text-sm text-fg">
         {variant && <span className="font-semibold text-fg">{variant} · </span>}
         {name}
         {extra > 0 && <span className="text-fg-subtle"> · +{extra} more</span>}
@@ -369,7 +369,7 @@ function CustomerCell({ order, commands, perms, risk }: { order: AdminOrderListI
   return (
     <span className="flex items-center">
       <span className="min-w-0">
-        <span className="block max-w-[180px] truncate text-ink-800" title={order.customerName}>
+        <span className="block max-w-[180px] truncate text-fg" title={order.customerName}>
           {order.customerName}
         </span>
         {/* Never wrapped, and tap-to-call: a COD order is confirmed by phoning this number. */}
@@ -696,9 +696,9 @@ export function OrdersList(props: OrdersListProps) {
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-3">
           {isLoading &&
             Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-36 rounded-xl border border-line-subtle bg-surface ui-skeleton" aria-hidden="true" />
+              <div key={i} className="ui-card h-36 ui-skeleton" aria-hidden="true" />
             ))}
-          {!isLoading && items.length === 0 && <div className="col-span-full rounded-xl border border-line-subtle bg-surface">{empty}</div>}
+          {!isLoading && items.length === 0 && <div className="ui-card col-span-full">{empty}</div>}
           {items.map((order) => {
             const canBook = (perms.courier || perms.courierNotConnected) && !courierBookingBlocker(order);
             // A pending order's first job is the confirmation call, so Confirm leads the card while it is a legal move.

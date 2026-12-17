@@ -172,10 +172,10 @@ export default function CourierNotesPage() {
               {rules.map((rule) => (
                 <TableRow key={rule.id} interactive className={cn(!rule.isActive && "opacity-60")}>
                   <TableCell className="whitespace-nowrap font-medium text-fg">{rule.name}</TableCell>
-                  <TableCell className="min-w-[12rem] max-w-xs text-ink-700" lang="bn">
+                  <TableCell className="min-w-[12rem] max-w-xs text-fg" lang="bn">
                     {rule.text}
                   </TableCell>
-                  <TableCell className="min-w-[10rem] text-ink-600">
+                  <TableCell className="min-w-[10rem] text-fg-muted">
                     <span className="block">{appliesTo(rule)}</span>
                     {rule.trigger === "DISCOUNT" && <span className="text-xs text-fg-subtle">Off the compare-at price, incl. flash sale and coupon</span>}
                   </TableCell>
@@ -230,9 +230,9 @@ export default function CourierNotesPage() {
             </p>
           </div>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-medium text-ink-800">When it applies</legend>
+            <legend className="mb-1.5 text-sm font-medium text-fg">When it applies</legend>
             <div className="space-y-2">
-              <label className="flex items-start gap-2 text-sm text-ink-700">
+              <label className="flex items-start gap-2 text-sm text-fg">
                 <input
                   type="radio"
                   name="cn-trigger"
@@ -245,7 +245,7 @@ export default function CourierNotesPage() {
                   <span className="block text-xs text-fg-muted">On the product, or on a category for all its products.</span>
                 </span>
               </label>
-              <label className="flex items-start gap-2 text-sm text-ink-700">
+              <label className="flex items-start gap-2 text-sm text-fg">
                 <input
                   type="radio"
                   name="cn-trigger"
@@ -272,7 +272,7 @@ export default function CourierNotesPage() {
                     value={draft.minDiscountPercent}
                     onChange={(e) => setDraft({ ...draft, minDiscountPercent: e.target.value })}
                   />
-                  <span className="text-sm text-ink-600">%</span>
+                  <span className="text-sm text-fg-muted">%</span>
                 </div>
                 <p className="mt-1 text-xs text-fg-muted">Measured from the compare-at (&ldquo;was&rdquo;) price to what the customer paid, after flash sale, bundle and coupon.</p>
               </div>
@@ -284,7 +284,7 @@ export default function CourierNotesPage() {
               <Input id="cn-order" type="number" inputMode="numeric" min={0} max={1000} value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })} />
               <p className="mt-1 text-xs text-fg-muted">Lower comes first.</p>
             </div>
-            <label className="flex items-center gap-2 self-center text-sm text-ink-700">
+            <label className="flex items-center gap-2 self-center text-sm text-fg">
               <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
               Active
             </label>

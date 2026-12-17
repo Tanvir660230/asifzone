@@ -101,7 +101,7 @@ export default function CareGuidesPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {guides.map((g) => (
-          <div key={g.id} className={cn("rounded-lg border border-line-subtle bg-surface p-4", g.isArchived && "opacity-60")}>
+          <div key={g.id} className={cn("ui-card p-4", g.isArchived && "opacity-60")}>
             <div className="mb-2 flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-medium text-fg">
@@ -132,7 +132,7 @@ export default function CareGuidesPage() {
                 </div>
               )}
             </div>
-            <ol className="list-decimal space-y-0.5 pl-5 text-sm text-ink-600">
+            <ol className="list-decimal space-y-0.5 pl-5 text-sm text-fg-muted">
               {g.steps.slice(0, 5).map((s, i) => (
                 <li key={i}>{s}</li>
               ))}

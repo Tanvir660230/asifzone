@@ -25,7 +25,7 @@ export function PrintStockSplit({
 }) {
   if (check.status === "pending") {
     return (
-      <section className="flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm text-fg-muted" aria-live="polite" data-testid="print-stock-split">
+      <section className="ui-card flex items-center gap-2 px-4 py-3 text-sm text-fg-muted" aria-live="polite" data-testid="print-stock-split">
         <Loader2 size={15} className="animate-spin" /> Checking the shelf for these orders…
       </section>
     );
@@ -57,7 +57,7 @@ export function PrintStockSplit({
   ].filter((t) => t.key !== "check" || t.ids.length > 0);
 
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-white p-3 sm:p-4" data-testid="print-stock-split" aria-label="Stock check">
+    <section className="ui-card space-y-3 p-3 sm:p-4" data-testid="print-stock-split" aria-label="Stock check">
       <div className={`grid gap-2 ${tiles.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`} role="group" aria-label="Pick a group to print">
         {tiles.map((t) => {
           const active = isOnly(t.ids);
@@ -102,8 +102,8 @@ export function PrintStockSplit({
       )}
 
       {(groups.waiting.length > 0 || groups.check.length > 0) && (
-        <details className="group rounded-lg border border-line" data-testid="print-missing">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-ink-700 [&::-webkit-details-marker]:hidden">
+        <details className="ui-inset group" data-testid="print-missing">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-fg [&::-webkit-details-marker]:hidden">
             <ChevronDown size={15} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-180" />
             <span className="flex-1">
               {shortPieces > 0 ? `What's missing — ${shortPieces} piece${shortPieces === 1 ? "" : "s"}` : "Orders not in this print"}
@@ -120,7 +120,7 @@ export function PrintStockSplit({
                         <span className="text-fg">{s.product}</span>
                         {pieceName(s) && <span className="text-fg-muted"> — {pieceName(s)}</span>}
                       </span>
-                      <span className="shrink-0 tabular-nums text-ink-700">{s.short} short</span>
+                      <span className="shrink-0 tabular-nums text-fg">{s.short} short</span>
                       <span className="w-16 shrink-0 text-right text-xs tabular-nums text-fg-subtle">
                         {s.orders} order{s.orders === 1 ? "" : "s"}
                       </span>

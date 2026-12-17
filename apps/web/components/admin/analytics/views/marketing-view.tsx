@@ -104,10 +104,10 @@ export default function MarketingIntelligencePage() {
                 <tbody>
                   {coupons.coupons.map((c) => (
                     <tr key={c.code} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-mono text-xs font-medium text-ink-800">{c.code}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.orders}</td>
-                      <td className="py-2 pr-4 text-ink-600">{formatPrice(c.discountGiven)}</td>
-                      <td className="py-2 text-ink-800">{formatPrice(c.revenue)}</td>
+                      <td className="py-2 pr-4 font-mono text-xs font-medium text-fg">{c.code}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.orders}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{formatPrice(c.discountGiven)}</td>
+                      <td className="py-2 text-fg">{formatPrice(c.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -135,10 +135,10 @@ export default function MarketingIntelligencePage() {
                 <tbody>
                   {bundles.bundles.map((b) => (
                     <tr key={b.name} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">{b.name}</td>
-                      <td className="py-2 pr-4 text-ink-600">{b.orders}</td>
-                      <td className="py-2 pr-4 text-ink-600">{formatPrice(b.discountGiven)}</td>
-                      <td className="py-2 text-ink-800">{formatPrice(b.revenue)}</td>
+                      <td className="py-2 pr-4 font-medium text-fg">{b.name}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{b.orders}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{formatPrice(b.discountGiven)}</td>
+                      <td className="py-2 text-fg">{formatPrice(b.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -169,13 +169,13 @@ export default function MarketingIntelligencePage() {
                 <tbody>
                   {flashSales.sales.map((s) => (
                     <tr key={s.id} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">{s.name}</td>
+                      <td className="py-2 pr-4 font-medium text-fg">{s.name}</td>
                       <td className="py-2 pr-4 text-xs text-fg-muted">
                         {formatStoreDate(s.startsAt, { month: "short", day: "numeric" })} –{" "}
                         {formatStoreDate(s.endsAt, { month: "short", day: "numeric" })}
                       </td>
-                      <td className="py-2 pr-4 text-ink-600">{s.unitsSold}</td>
-                      <td className="py-2 text-ink-800">{formatPrice(s.revenue)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{s.unitsSold}</td>
+                      <td className="py-2 text-fg">{formatPrice(s.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -208,11 +208,11 @@ export default function MarketingIntelligencePage() {
                 <tbody>
                   {delivery.campaigns.map((c) => (
                     <tr key={c.id} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">{c.name}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.channel}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.sent}</td>
-                      <td className={cn("py-2 pr-4", c.failed > 0 ? "font-medium text-danger-fg" : "text-ink-600")}>{c.failed}</td>
-                      <td className="py-2 text-ink-800">{c.total > 0 ? `${((c.sent / c.total) * 100).toFixed(0)}%` : "—"}</td>
+                      <td className="py-2 pr-4 font-medium text-fg">{c.name}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.channel}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.sent}</td>
+                      <td className={cn("py-2 pr-4", c.failed > 0 ? "font-medium text-danger-fg" : "text-fg-muted")}>{c.failed}</td>
+                      <td className="py-2 text-fg">{c.total > 0 ? `${((c.sent / c.total) * 100).toFixed(0)}%` : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

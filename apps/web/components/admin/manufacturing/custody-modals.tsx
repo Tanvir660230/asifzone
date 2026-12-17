@@ -37,11 +37,11 @@ export function IssueModal({ order, canApprove, onClose, onDone }: { order: Prod
     <Modal open onClose={onClose} title={`Issue materials — ${order.number}`} description="The material leaves stock at its average cost and is held as work in progress for this order." widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={issue.isPending} disabled={invalid || !chosen.length || short.length > 0 || (over.length > 0 && (!canApprove || reason.trim().length < 3))} onClick={() => issue.mutate()} data-testid="confirm-issue">Issue</Button></>}>
       <div className="space-y-3">
-        {lines.length === 0 && <p className="text-sm text-ink-600">Every material on this order is supplied by the producer.</p>}
+        {lines.length === 0 && <p className="text-sm text-fg-muted">Every material on this order is supplied by the producer.</p>}
         {lines.map((m) => (
           <div key={m.id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-3 border-b border-line pb-2 last:border-0">
             <div className="min-w-0 text-sm">
-              <span className="font-mono text-xs text-ink-600">{m.sku}</span>
+              <span className="font-mono text-xs text-fg-muted">{m.sku}</span>
               <span className="block truncate">{m.name}</span>
               <span className="text-xs text-fg-muted">planned {m.plannedQty.toLocaleString()} · issued {(m.issuedQty - m.returnedQty).toLocaleString()} · in stock {m.inStock.toLocaleString()} {m.stockUnit}</span>
             </div>
@@ -78,10 +78,10 @@ export function ReturnModal({ order, onClose, onDone }: { order: ProductionOrder
     <Modal open onClose={onClose} title={`Return unused material — ${order.number}`} description="Only what is still with the producer can come back." widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={ret.isPending} disabled={!chosen.length || tooMany.length > 0} onClick={() => ret.mutate()} data-testid="confirm-return">Return</Button></>}>
       <div className="space-y-3">
-        {lines.length === 0 && <p className="text-sm text-ink-600">Nothing is with the producer.</p>}
+        {lines.length === 0 && <p className="text-sm text-fg-muted">Nothing is with the producer.</p>}
         {lines.map((m) => (
           <div key={m.id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-3 border-b border-line pb-2 last:border-0">
-            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-ink-600">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{m.atProducer.toLocaleString()} {m.stockUnit} with the producer</span></div>
+            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-fg-muted">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{m.atProducer.toLocaleString()} {m.stockUnit} with the producer</span></div>
             <Field htmlFor={`ret-${m.id}`} label={m.stockUnit}><Input id={`ret-${m.id}`} inputMode="numeric" value={qty[m.id] ?? ""} placeholder="0" onChange={(e) => setQty((q) => ({ ...q, [m.id]: e.target.value }))} /></Field>
           </div>
         ))}
@@ -109,7 +109,7 @@ export function UsageModal({ order, onClose, onDone }: { order: ProductionOrder;
       <div className="space-y-3">
         {lines.map((m) => (
           <div key={m.id} className="grid grid-cols-[minmax(0,1fr)_6rem_6rem] items-end gap-3 border-b border-line pb-2 last:border-0">
-            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-ink-600">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{(m.issuedQty - m.returnedQty).toLocaleString()} {m.stockUnit} issued, net of returns</span></div>
+            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-fg-muted">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{(m.issuedQty - m.returnedQty).toLocaleString()} {m.stockUnit} issued, net of returns</span></div>
             <Field htmlFor={`use-${m.id}`} label="Used"><Input id={`use-${m.id}`} inputMode="numeric" value={values[m.id]?.used ?? ""} onChange={(e) => setValues((v) => ({ ...v, [m.id]: { ...v[m.id]!, used: e.target.value } }))} /></Field>
             <Field htmlFor={`scr-${m.id}`} label="Scrapped"><Input id={`scr-${m.id}`} inputMode="numeric" value={values[m.id]?.scrap ?? ""} onChange={(e) => setValues((v) => ({ ...v, [m.id]: { ...v[m.id]!, scrap: e.target.value } }))} /></Field>
           </div>

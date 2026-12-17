@@ -144,7 +144,7 @@ function RepayDialog({ lines, onClose }: { lines: OwnerAdvanceLine[]; onClose: (
             const on = chosen[l.id] !== undefined;
             const error = tried ? errorOf(l) : null;
             return (
-              <div key={l.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-line-subtle p-3" data-testid="repay-line">
+              <div key={l.id} className="ui-inset flex flex-wrap items-start gap-3 p-3" data-testid="repay-line">
                 <label className="flex min-w-0 flex-1 items-start gap-2.5 text-sm">
                   <Checkbox className="mt-0.5" checked={on} onChange={(e) => setChosen((c) => { const n = { ...c }; if (e.target.checked) n[l.id] = String(l.outstanding); else delete n[l.id]; return n; })} />
                   <span className="min-w-0">

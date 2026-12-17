@@ -213,7 +213,7 @@ export function PackScanBar() {
   }
 
   return (
-    <section aria-label="Pack scan" className="mt-4 rounded-xl border border-line-subtle bg-surface px-4 py-3" data-testid="pack-scan">
+    <section aria-label="Pack scan" className="ui-card mt-4 px-4 py-3" data-testid="pack-scan">
       <form
         className="flex flex-wrap items-center gap-3"
         onSubmit={(e) => {
@@ -300,7 +300,7 @@ function ParcelCheck({
   const tally = tallyPack(parcel.items, parcel.scanned);
   const missing = parcel.items.filter((i) => (tally.counts[i.variantId] ?? 0) < i.quantity);
   return (
-    <div className="mt-3 rounded-lg border border-line-subtle bg-surface-muted p-3" data-testid="pack-check">
+    <div className="ui-inset mt-3 bg-surface-muted p-3" data-testid="pack-check">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-sm font-semibold text-fg">
           {parcel.orderNumber}

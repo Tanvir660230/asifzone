@@ -85,7 +85,7 @@ export function NotificationBell() {
         onClick={() => setOpen((o) => !o)}
         aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
         aria-expanded={open}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
+        className="relative flex h-10 w-10 items-center justify-center rounded-full text-fg transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
       >
         <Bell size={18} strokeWidth={1.9} />
         {unreadCount > 0 && (
@@ -169,7 +169,7 @@ export function NotificationBell() {
                     <p className="text-sm text-fg">
                       {n.title}
                       {count > 1 && (
-                        <span className="ml-1.5 rounded-full bg-accent/[0.06] px-1.5 py-0.5 text-2xs font-semibold tabular-nums text-ink-600" aria-label={`${count} times`}>
+                        <span className="ml-1.5 rounded-full bg-accent/[0.06] px-1.5 py-0.5 text-2xs font-semibold tabular-nums text-fg-muted" aria-label={`${count} times`}>
                           ×{count}
                         </span>
                       )}

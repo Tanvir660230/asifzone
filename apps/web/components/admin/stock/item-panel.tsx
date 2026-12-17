@@ -120,7 +120,7 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
       )}
       {wasting && <WasteDialog item={item} unit={unit.trim() || "pcs"} onClose={() => setWasting(false)} />}
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line-subtle bg-line-subtle" data-testid="stock-item-figures">
+      <dl className="ui-inset grid grid-cols-2 gap-px overflow-hidden bg-line-subtle" data-testid="stock-item-figures">
         <Figure label={attar ? "Filled" : "On the shelf"} value={`${num(item.figures.onShelf)}${unit}`} />
         <Figure label="For orders" value={num(item.figures.forOrders)} sub="not yet with the courier" />
         <Figure label="Free to sell" value={`${num(freeQty)}${unit}`} />
@@ -214,7 +214,7 @@ function RecentMovements({ variantId }: { variantId: string }) {
       ) : rows.length === 0 ? (
         <p className="text-xs text-fg-subtle">No recorded movements yet.</p>
       ) : (
-        <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle bg-surface text-xs">
+        <ul className="ui-card divide-y divide-line-subtle text-xs">
           {rows.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="min-w-0">

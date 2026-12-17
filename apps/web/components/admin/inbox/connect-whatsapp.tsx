@@ -133,9 +133,9 @@ export function ConnectWhatsApp({ appId, configId, onConnected }: { appId: strin
 
   const busy = waiting || connect.isPending;
   return (
-    <div className="space-y-3 rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
+    <div className="space-y-3 rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-ink-800">Connect your WhatsApp number</p>
+        <p className="font-medium text-fg">Connect your WhatsApp number</p>
         <SegmentedControl
           aria-label="Which number"
           value={mode}
