@@ -211,7 +211,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             size="sm"
             disabled={fieldsMutation.isPending}
             onClick={toggleCodRisk}
-            className={customer.codRisk ? "border-warning-400 text-warning-fg" : undefined}
+            className={customer.codRisk ? "border-warning-line text-warning-fg" : undefined}
           >
             <ShieldAlert size={14} /> {customer.codRisk ? "Unflag COD risk" : "Flag COD risk"}
           </Button>

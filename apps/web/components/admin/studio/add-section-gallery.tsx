@@ -64,7 +64,7 @@ const SKETCH: Record<HomepageSectionType, ReactNode> = {
   ),
   FLASH_SALE: (
     <span className="flex h-full flex-col justify-center gap-1.5 p-3">
-      <span className="flex justify-between">{bar("w-1/3")}{bar("w-1/5", "bg-danger-300")}</span>
+      <span className="flex justify-between">{bar("w-1/3")}{bar("w-1/5", "bg-danger-line")}</span>
       <span className="grid grid-cols-4 gap-1">{[0, 1, 2, 3].map((i) => <span key={i}>{block("aspect-[3/4]")}</span>)}</span>
     </span>
   ),

@@ -66,7 +66,7 @@ export default function MyCashPage() {
       {d && (
         <>
           {d.incoming.length > 0 && (
-            <Card className="space-y-3 border-warning-300 bg-warning-soft/40 p-4 sm:p-5" data-testid="incoming-handovers">
+            <Card className="space-y-3 border-warning-line bg-warning-soft/40 p-4 sm:p-5" data-testid="incoming-handovers">
               <h2 className="ui-heading">Waiting for you to confirm</h2>
               <p className="text-sm text-fg-muted">Confirm only once the cash is in your hand — until then it still counts as the sender’s.</p>
               <ul className="divide-y divide-line-subtle">

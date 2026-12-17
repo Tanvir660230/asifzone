@@ -88,6 +88,9 @@ Presentation that differs between brands is a CSS variable in `componentTokens` 
 | `surface-muted` | wells, table headers | `fg-subtle` | tertiary / placeholders |
 | `surface-inverse` | dark chrome | `accent` / `accent-fg` | primary actions, active, focus |
 | `line-subtle` / `line` / `line-strong` | borders | | |
+| `surface-hover` | row and menu hover | | |
+
+- **Status roles** (central UI programme, 2026-12-17): each status (`danger`, `warning`, `success`, `info`) has four roles — `-fg` (text, step 700), `-soft` (tinted fill, 50), `-line` (border, 200) and `-solid` (bar, dot, icon fill, 500). Write `text-warning-fg bg-warning-soft border-warning-line`, never a number. Steps that don't exist (`warning-300`, `info-800`…) draw nothing; `tests/architecture/colour-steps.test.ts` fails on them.
 
 - **Type:** `font-sans` (Inter), `font-display` for titles (Playfair by default; a theme may swap it via `--font-display-family`). Named sizes: `text-display-sm|md|lg|xl`, `text-caption`.
 - **Radii** (CSS variables `--radius-*`, re-themable): `sm 4` · `DEFAULT 8` · `md 10` · `lg 14` · `xl 20` · `2xl 24` · `3xl 32`.
@@ -161,6 +164,25 @@ same thing.
 tables 13 px, page title 22.5 px on one row with its actions. Density tokens (`surfaces.admin.density`): toolbar 52,
 section bar 40, row 40, control 34, page gutter 24. A list page shows about fifteen rows on a laptop. Phones and tablets
 keep the larger reading sizes.
+
+**Central recipes (2026-12-17).** Admin pages don't hand-write card or heading classes; they use the recipes in
+globals.css, so a change to one reaches every page:
+
+| Recipe | Is | Use for |
+|---|---|---|
+| `.ui-card` | rounded-xl, `line-subtle` border, surface, shadow | a standalone block of figures or a form section |
+| `.ui-inset` | rounded-lg, `line-subtle` border | a box inside a card (a sub-list, a small summary) |
+| `.ui-heading` | 18 px semibold, `fg` | a section title on a page |
+| `.ui-subheading` | 15 px semibold, `fg` | a card title |
+| `.ui-group-label` | 13 px semibold, `fg-muted` | a label over a group of rows |
+
+The admin's reading sizes come from variables on `[data-surface="admin"]` (`--text-xs` 13 px, `--text-sm` 15 px, with
+their line heights); `text-xs` / `text-sm` read them, and tables reset them to Tailwind's own. Phone spacing is written
+on the element (`max-sm:space-y-4`, `max-sm:px-4`), never by a CSS rule that rewrites another class. Numbers and dates
+format with `DISPLAY_LOCALE` from `@clothing-brand/shared`. A page made of many separate figures shows
+`QueryErrorNotice` (or `ListPage loadErrors`) so a part that failed to load says so and can be retried.
+`tests/architecture/admin-style-drift.test.ts` keeps a baseline of the old forms (palette greys, status steps, hand-built
+cards, locale-less formatting); a count may only go down.
 
 **Navigation — one rule at every width.** The sidebar lists modules only. The bar under the toolbar (`SectionBar`) lists
 the current module's pages. A group's own pages (Catalog setup, Bills to pay, Stock › More) are one row of tabs above the

@@ -432,7 +432,7 @@ function ItemsField({
           const itemErrors = Object.keys(context.errors).some((k) => k.startsWith(`${path}.${i}.`));
           const expanded = open === i;
           return (
-            <li key={i} className={cn("rounded-lg border bg-surface", itemErrors ? "border-danger-300" : "border-line")}>
+            <li key={i} className={cn("rounded-lg border bg-surface", itemErrors ? "border-danger-line" : "border-line")}>
               <div className="flex items-center gap-1 pl-3 pr-1">
                 <button
                   type="button"
