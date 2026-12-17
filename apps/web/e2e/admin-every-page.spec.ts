@@ -47,7 +47,7 @@ test.describe("admin — every page opens", () => {
         await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
         const broken = await page.getByTestId("admin-page-error").isVisible().catch(() => false);
         // A page draws its title once its first data arrives; give slow pages that long.
-        const heading = await page.locator("h1").first().waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
+        const heading = await page.locator("h1:visible").first().waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
         const notFound = await page.getByTestId("admin-not-found").isVisible().catch(() => false);
         const problems = [
           broken && "page error boundary",

@@ -1435,8 +1435,11 @@ export const DETAIL_WIDTH_ROUTES: readonly string[] = ["/admin/orders/[id]", "/a
 
 const STATIC_ROUTES = new Set(NAV_NODES.flatMap((n) => (n.route && !n.route.includes("[") ? [n.route] : [])));
 
-export function pageWidthFor(pathname: string): "form" | "detail" | "full" {
+export function pageWidthFor(pathname: string): "form" | "settings" | "detail" | "full" {
   const path = pathname.replace(/\/+$/, "") || "/";
+  // Every settings page: the list of all settings beside a form-width page (components/admin/settings/settings-frame.tsx).
+  const node = resolveNavNode(path);
+  if (node && ancestryOf(node)[0]?.id === "settings") return "settings";
   if (FORM_WIDTH_ROUTES.includes(path)) return "form";
   // A named page (Incomplete, Calls…) is never "an order" even though /admin/orders/[id] would match its address.
   if (!STATIC_ROUTES.has(path) || DETAIL_WIDTH_ROUTES.includes(path)) {

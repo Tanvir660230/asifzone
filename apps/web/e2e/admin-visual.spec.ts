@@ -20,7 +20,7 @@ const PAGES: ReadonlyArray<{ name: string; path: string; heading: string | RegEx
   { name: "inbox", path: "/admin/feedback", heading: "Inbox" },
   { name: "payments", path: "/admin/payments/overview", heading: /Gateway monitor/ },
   { name: "analytics", path: "/admin/analytics/overview", heading: /Overview|Analytics/ },
-  { name: "settings", path: "/admin/settings", heading: "Settings" },
+  { name: "settings", path: "/admin/settings?pane=branding", heading: "Store & branding" },
   { name: "audit-log", path: "/admin/audit-log", heading: /Audit/ },
 ];
 
