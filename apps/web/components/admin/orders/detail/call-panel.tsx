@@ -42,7 +42,7 @@ import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
 type OutcomeButton = { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" };
-/** In order of use (Asif Zone, 60 days to 2026-12-17: Confirmed 2,160 · No answer 1,033 · Phone off 256 · Busy 141 ·
+/** In order of use (the first shop, 60 days to 2026-12-17: Confirmed 2,160 · No answer 1,033 · Phone off 256 · Busy 141 ·
  * Declined 25) — these five cover 99% of calls and are always shown. */
 const OUTCOME_BUTTONS: OutcomeButton[] = [
   { outcome: "CONFIRMED", icon: Check, tone: "primary" },
