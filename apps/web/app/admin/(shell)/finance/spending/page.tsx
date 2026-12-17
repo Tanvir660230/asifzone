@@ -94,7 +94,6 @@ export default function SpendingPage() {
       title="Spending"
       description="Everything the store spent, by day. Goods count on the day you bought them."
       className="max-w-3xl"
-      tabs={false}
       action={
         canRecord ? (
           <Button className="rounded-full" onClick={() => setAdding(true)} data-testid="spending-add-cost">

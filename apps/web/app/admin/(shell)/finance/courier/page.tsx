@@ -101,7 +101,9 @@ export default function CourierCheckPage() {
       {rec.isError && <Alert variant="danger" title="The courier check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rec.refetch()}>Retry</Button>}>{getErrorMessage(rec.error, "")}</Alert>}
       {d && (
         <>
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Balances">
+          {/* With Steadfast's balance unread, the tile and the note stack on a phone: the admin's two-tiles-a-row rule would
+              squeeze the note into half the width. */}
+          <section className={d.courier.balance === null ? "flex flex-col gap-3 sm:grid sm:grid-cols-3" : "grid grid-cols-1 gap-3 sm:grid-cols-3"} aria-label="Balances">
             <StatTile label="Steadfast should pay you" value={formatPriceWhole(Math.round(d.books.expectedFromCourier))} icon={<Truck />} tone="accent" />
             {d.courier.balance === null ? (
               <Card className="flex items-start gap-3 p-3.5 sm:col-span-2 sm:p-5" data-testid="courier-balance-unknown">
