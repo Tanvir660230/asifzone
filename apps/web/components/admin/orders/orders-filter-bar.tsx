@@ -162,7 +162,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
             aria-haspopup="dialog"
           >
             <SlidersHorizontal size={14} /> Filters
-            {more.count > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold leading-[18px] text-accent-fg">{more.count}</span>}
+            {more.count > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{more.count}</span>}
             {!active && <span className="text-xs font-semibold text-accent sm:hidden">Trash</span>}
           </Button>
           <div className="ml-auto hidden items-center gap-2 sm:flex">
@@ -347,7 +347,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                   const count = queueCount(id);
                   return (
                     <button key={id} type="button" aria-pressed={on} onClick={() => state.selectQueue(id)} className={cn(viewBase, on ? viewOn : viewOff)}>
-                      {!on && QUEUE_NEEDS_PERSON.has(id) && (count ?? 0) > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning-500" aria-hidden="true" />}
+                      {!on && QUEUE_NEEDS_PERSON.has(id) && (count ?? 0) > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />}
                       {ORDER_QUEUE_LABELS[id]}
                       <CountBadge value={count} inverted={on} />
                     </button>
@@ -355,7 +355,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                 })}
                 {returnsPending > 0 && (
                   <Link href="/admin/return-requests" className={cn(viewBase, viewOff)}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-warning-500" aria-hidden="true" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />
                     Returns to review
                     <CountBadge value={returnsPending} />
                   </Link>
@@ -416,7 +416,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                           type="button"
                           onClick={() => saved.remove(v.id)}
                           aria-label={`Delete view ${v.label}`}
-                          className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-ink-900/[0.06] hover:text-fg"
+                          className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
                         >
                           <X size={12} aria-hidden="true" />
                         </button>
@@ -440,13 +440,13 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={`Remove filter ${chip.label}`}
-                className="flex min-h-[28px] items-center gap-1 rounded-full bg-ink-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-200"
+                className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-fg transition-colors duration-fast ease-smooth hover:bg-line"
               >
                 {chip.label}
                 <X size={12} className="text-fg-subtle" aria-hidden="true" />
               </button>
             ))}
-            <button type="button" onClick={state.clearAll} className="px-1 text-xs font-medium text-ink-500 underline-offset-2 hover:text-ink-800 hover:underline">
+            <button type="button" onClick={state.clearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline">
               Clear all
             </button>
           </div>

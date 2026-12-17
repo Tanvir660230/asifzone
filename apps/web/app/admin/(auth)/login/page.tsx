@@ -95,7 +95,7 @@ function LoginForm() {
           {errors.password && <p className="ui-field-error">{errors.password.message}</p>}
         </div>
 
-        {serverError && <p className="text-sm text-danger-600">{serverError}</p>}
+        {serverError && <p className="text-sm text-danger-fg">{serverError}</p>}
 
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Signing in…" : "Sign in"}
@@ -146,7 +146,7 @@ function TwoStepForm({ challenge, onDone, onRestart }: { challenge: string; onDo
             className="text-center text-lg tracking-[0.3em] tabular-nums"
           />
         </div>
-        {error && <p className="text-sm text-danger-600" role="alert">{error}</p>}
+        {error && <p className="text-sm text-danger-fg" role="alert">{error}</p>}
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting || code.replace(/\s/g, "").length < 6}>
           {submitting ? "Checking…" : "Continue"}
         </Button>

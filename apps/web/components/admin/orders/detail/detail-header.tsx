@@ -84,7 +84,7 @@ export function DetailHeader({
             <Heading className="text-2xl font-semibold tracking-tight text-fg sm:leading-10">{order.orderNumber}</Heading>
             <OrderStatusBadge status={order.status} />
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
             <span>Placed {formatStoreDateTime(order.createdAt)}</span>
             <PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" />
             {order.inHistory && (
@@ -95,7 +95,7 @@ export function DetailHeader({
             {order.exchangeOf && (
               <span>
                 Replacement for{" "}
-                <Link href={`/admin/orders/${order.exchangeOf.order.id}`} className="font-medium text-info-700 hover:underline">
+                <Link href={`/admin/orders/${order.exchangeOf.order.id}`} className="font-medium text-info-fg hover:underline">
                   {order.exchangeOf.order.orderNumber}
                 </Link>
               </span>
@@ -103,7 +103,7 @@ export function DetailHeader({
           </div>
         </div>
         {variant === "drawer" && (
-          <span className="hidden items-center gap-1.5 text-xs text-ink-400 sm:flex" aria-hidden="true">
+          <span className="hidden items-center gap-1.5 text-xs text-fg-subtle sm:flex" aria-hidden="true">
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">↑</kbd>
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">↓</kbd> next / previous ·
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">Esc</kbd> close
@@ -133,7 +133,7 @@ export function DetailHeader({
               Change status <ChevronDown size={13} aria-hidden="true" />
             </Button>
             <Popover open={statusOpen} onClose={() => setStatusOpen(false)} anchorRef={statusRef} align="start" className="w-64 p-1.5">
-              <p className="px-2.5 pb-1.5 pt-1 text-xs font-semibold text-ink-400">
+              <p className="px-2.5 pb-1.5 pt-1 text-xs font-semibold text-fg-subtle">
                 From {orderStatusLabel(order.status)} to
               </p>
               <div role="menu" aria-label={`Move ${order.orderNumber} to`}>
@@ -146,14 +146,14 @@ export function DetailHeader({
                       setStatusOpen(false);
                       commands.requestStatusChange([order], s);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink-700 hover:bg-ink-900/[0.04]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg hover:bg-accent/[0.04]"
                   >
-                    <OrderStatusIcon status={s} size={14} className="text-ink-400" />
+                    <OrderStatusIcon status={s} size={14} className="text-fg-subtle" />
                     {orderStatusLabel(s)}
                   </button>
                 ))}
               </div>
-              <p className="border-t border-line-subtle px-2.5 pb-1 pt-2 text-xs text-ink-400">Only moves the order workflow allows are listed.</p>
+              <p className="border-t border-line-subtle px-2.5 pb-1 pt-2 text-xs text-fg-subtle">Only moves the order workflow allows are listed.</p>
             </Popover>
           </>
         )}

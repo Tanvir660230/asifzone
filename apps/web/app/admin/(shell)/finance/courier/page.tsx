@@ -95,7 +95,7 @@ export default function CourierCheckPage() {
   if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={Truck} page="This page" /></div>;
   const d = rec.data;
   return (
-    <ListPage title="Steadfast check" description="What Steadfast should hold for you, next to what it says it holds — and every parcel that needs a look." className="space-y-6">
+    <ListPage title="Steadfast check" description="What Steadfast should hold for you, next to what it says it holds — and every parcel that needs a look." className="space-y-6 max-sm:space-y-4">
       {can("finance.configure") && <UnpaidReminder />}
       {rec.isLoading && <Skeleton className="h-40 w-full" />}
       {rec.isError && <Alert variant="danger" title="The courier check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rec.refetch()}>Retry</Button>}>{getErrorMessage(rec.error, "")}</Alert>}
@@ -107,7 +107,7 @@ export default function CourierCheckPage() {
             <StatTile label="Steadfast should pay you" value={formatPriceWhole(Math.round(d.books.expectedFromCourier))} icon={<Truck />} tone="accent" />
             {d.courier.balance === null ? (
               <Card className="flex items-start gap-3 p-3.5 sm:col-span-2 sm:p-5" data-testid="courier-balance-unknown">
-                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden />
+                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
                 <div className="min-w-0 text-sm">
                   <p className="font-medium text-fg">Steadfast&apos;s own balance couldn&apos;t be read right now</p>
                   <p className="mt-0.5 text-fg-muted">Open the Steadfast panel and compare its balance with {formatPrice(Math.round(d.books.expectedFromCourier))}. This page tries again each time it opens.</p>
@@ -127,7 +127,7 @@ export default function CourierCheckPage() {
 
           <Card className="space-y-3 p-4 sm:p-5">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight text-fg">Bring in Steadfast’s payouts</h2>
+              <h2 className="ui-heading">Bring in Steadfast’s payouts</h2>
               <p className="text-sm text-fg-muted">Each new payout becomes a draft, matched to its orders by consignment. Check the money reached the account, then post it.</p>
             </div>
             {can("finance.transact") && (
@@ -151,7 +151,7 @@ export default function CourierCheckPage() {
                 ))}
               </ul>
             ) : (
-              <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success-600" aria-hidden /> No draft payouts waiting.</p>
+              <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success-fg" aria-hidden /> No draft payouts waiting.</p>
             )}
           </Card>
 
@@ -160,7 +160,7 @@ export default function CourierCheckPage() {
           <OrderList title="Order status and Steadfast disagree" hint="Delivered here but not at Steadfast, or the other way round. Fix the order, or mark it delivered outside the courier." rows={d.statusMismatch} testId="mismatch" />
           <section className="space-y-2" data-testid="claims">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-semibold text-fg">Claims for lost parcels</h2>
+              <h2 className="ui-heading">Claims for lost parcels</h2>
               {claims.data && <span className="text-sm tabular-nums text-fg-muted">{formatPrice(claims.data.totals.outstanding)} still to come</span>}
             </div>
             <p className="text-sm text-fg-muted">What Steadfast owes you for parcels it lost. Cancel the order and record the items as lost in Inventory; the claim is the money side.</p>
@@ -247,8 +247,8 @@ function OrderList({ title, hint, rows, testId, badge, action }: { title: string
   return (
     <section className="space-y-2" data-testid={testId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold text-fg">{title}</h2>
-        <span className={cn("text-sm tabular-nums", rows.length ? "text-warning-700" : "text-fg-muted")}>{rows.length ? `${rows.length} order${rows.length === 1 ? "" : "s"}` : "none"}</span>
+        <h2 className="ui-heading">{title}</h2>
+        <span className={cn("text-sm tabular-nums", rows.length ? "text-warning-fg" : "text-fg-muted")}>{rows.length ? `${rows.length} order${rows.length === 1 ? "" : "s"}` : "none"}</span>
       </div>
       <p className="text-sm text-fg-muted">{hint}</p>
       {rows.length > 0 && (

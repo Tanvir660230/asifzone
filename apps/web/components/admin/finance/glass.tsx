@@ -28,12 +28,12 @@ export function AmountInput({ id, value, onChange, label = "Amount", autoFocus, 
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           style={{ width: `${Math.max(value.length, 1) + 0.6}ch` }}
-          className="min-w-0 max-w-full bg-transparent text-left text-figure-lg font-semibold leading-none tracking-tight tabular-nums text-fg outline-none placeholder:text-ink-300"
+          className="min-w-0 max-w-full bg-transparent text-left text-figure-lg font-semibold leading-none tracking-tight tabular-nums text-fg outline-none placeholder:text-line-strong"
           data-testid={`${id}-input`}
           data-display=""
         />
       </label>
-      {error && <p id={`${id}-error`} className="mt-1 text-sm text-danger-600">{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1 text-sm text-danger-fg">{error}</p>}
     </div>
   );
 }

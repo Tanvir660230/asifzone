@@ -288,6 +288,13 @@ export const bulkOrderStatusSchema = bulkOrderIdsSchema
   .extend({ status: orderStatusEnum, note: nullableString(500) })
   .superRefine(requireCancellationReason);
 export const bulkCourierBookSchema = bulkOrderIdsSchema;
+/** Book one order with Pathao or RedX: the place staff picked from that courier's own lists. */
+export const bookAlternateCourierSchema = z.object({
+  cityId: z.number().int().positive().optional(),
+  zoneId: z.number().int().positive().optional(),
+  areaId: z.number().int().positive().optional(),
+  areaName: z.string().trim().max(120).optional(),
+});
 /** Link a parcel that already exists on Steadfast (its answer to our booking was lost, or it was made in the panel). */
 export const linkCourierConsignmentSchema = z.object({
   consignmentId: z.string().trim().regex(/^\d{4,20}$/, "Consignment ID is the number Steadfast shows, digits only"),

@@ -94,7 +94,7 @@ function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInvi
           <RoleSummary role={watch("role") ?? "STAFF"} />
         </div>
       </div>
-      <p className="text-xs text-ink-500">
+      <p className="text-xs text-fg-muted">
         They&rsquo;ll get an email with a link to set their own password — you won&rsquo;t need to share a password with them.
       </p>
       <div className="flex justify-end gap-2 pt-2">
@@ -186,7 +186,7 @@ function SetPasswordForm({
         <PasswordInput id="new-password" autoComplete="new-password" {...register("password")} />
         {errors.password && <p className="ui-field-error">{errors.password.message}</p>}
       </div>
-      <p className="text-xs text-ink-500">They&rsquo;ll be signed out everywhere and need to log in again with this password.</p>
+      <p className="text-xs text-fg-muted">They&rsquo;ll be signed out everywhere and need to log in again with this password.</p>
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
@@ -246,11 +246,11 @@ function InviteLinkPanel({ result, onDone }: { result: { email: string; emailSen
   return (
     <div className="space-y-4" data-testid="invite-link-panel">
       {result.emailSent ? (
-        <p className="text-sm text-ink-600">
-          We emailed an invite to <strong className="font-medium text-ink-900">{result.email}</strong>. You can also send them this link yourself.
+        <p className="text-sm text-fg-muted">
+          We emailed an invite to <strong className="font-medium text-fg">{result.email}</strong>. You can also send them this link yourself.
         </p>
       ) : (
-        <div className="rounded-lg border border-warning-200 bg-warning-50 px-3 py-2.5 text-sm text-warning-700" role="status">
+        <div className="rounded-lg border border-warning-line bg-warning-soft px-3 py-2.5 text-sm text-warning-fg" role="status">
           The invite is ready, but the email to <strong className="font-medium">{result.email}</strong> couldn&rsquo;t be sent (the store&rsquo;s email
           sending isn&rsquo;t fully set up). Send them this link on WhatsApp or another chat — it works for 7 days.
         </div>
@@ -293,18 +293,18 @@ export default function AdminTeamPage() {
   const fullAccess = new Set((adminsData?.roles ?? []).filter((r) => r.kind === "ALL").map((r) => r.role));
   const ownersWithoutTwoStep = (adminsData?.admins ?? []).filter((a) => fullAccess.has(a.role) && a.isActive && a.twoStepEnabled === false);
 
-  const inviteMutation = useMutation({
+  const inviteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: authApi.createAdminInvite,
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["admin-invites"] });
       if (result.emailSent) toast.success("Invite sent");
     },
   });
-  const activeMutation = useMutation({
+  const activeMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => authApi.setAdminActive(id, isActive),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-team"] }),
   });
-  const revokeInviteMutation = useMutation({
+  const revokeInviteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: authApi.revokeAdminInvite,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-invites"] });
@@ -395,7 +395,7 @@ export default function AdminTeamPage() {
     >
       {ownersWithoutTwoStep.length > 0 && (
         <Card className="mb-4 flex items-start gap-3 p-4" data-testid="team-two-step-nudge">
-          <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-warning-600" aria-hidden />
+          <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-warning-fg" aria-hidden />
           <p className="text-sm text-fg">
             {ownersWithoutTwoStep.map((a) => a.name).join(", ")} {ownersWithoutTwoStep.length === 1 ? "is an owner" : "are owners"} without 2-step sign-in.
             <span className="text-fg-muted"> Owners can see everything — turn it on from the account menu (top right) › 2-step sign-in.</span>
@@ -460,7 +460,7 @@ export default function AdminTeamPage() {
 
       {(invitesLoading || (invitesData && invitesData.invites.length > 0)) && (
         <>
-          <h2 className="mb-3 mt-8 text-lg font-semibold tracking-tight text-fg">Pending invites</h2>
+          <h2 className="ui-heading mb-3 mt-8">Pending invites</h2>
           <TableContainer>
             <Table className="min-w-[560px]">
               <TableHead>
@@ -495,7 +495,7 @@ export default function AdminTeamPage() {
       )}
 
       <Modal open={inviting} onClose={() => setInviting(false)} title="Invite admin">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <InviteForm onSubmit={handleInvite} onCancel={() => setInviting(false)} />
       </Modal>
 

@@ -37,7 +37,7 @@ export default function PageSectionsPage() {
 
   return (
     <ListPage title="Page sections">
-      <p data-page-intro="" className="mb-4 max-w-3xl text-sm text-ink-500">
+      <p data-page-intro="" className="mb-4 max-w-3xl text-sm text-fg-muted">
         These are the store-wide defaults for every product page: which sections show, in what order, under what title, and the wording of the
         shared ones (Shipping &amp; returns, Warranty). A template can override them for a whole kind of product, and a single product can override
         them again — anything left on <em>Inherit</em> follows the level above. Text that is specific to one product (highlights, what&rsquo;s included, the
@@ -46,7 +46,7 @@ export default function PageSectionsPage() {
 
       <div>
         {isLoading ? (
-          <p className="text-ink-400">Loading…</p>
+          <p className="text-fg-subtle">Loading…</p>
         ) : (
           <fieldset disabled={!canManage} className="disabled:opacity-80">
             <SectionSettingsEditor
@@ -66,9 +66,9 @@ export default function PageSectionsPage() {
               {save.isPending ? "Saving…" : "Save page sections"}
             </Button>
           ) : (
-            <p className="text-xs text-ink-400">Only the store owner can change the page sections.</p>
+            <p className="text-xs text-fg-subtle">Only the store owner can change the page sections.</p>
           )}
-          {dirty && <span className="text-xs text-ink-400">Unsaved changes</span>}
+          {dirty && <span className="text-xs text-fg-subtle">Unsaved changes</span>}
         </div>
       </div>
     </ListPage>

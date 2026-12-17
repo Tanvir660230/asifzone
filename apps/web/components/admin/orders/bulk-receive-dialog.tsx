@@ -105,7 +105,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
         </Alert>
       )}
       {!rows && !error && (
-        <div className="flex items-center gap-2 py-6 text-sm text-fg-muted">
+        <div className="flex items-center gap-2 py-6 text-sm text-fg-muted max-sm:py-5">
           <Spinner size={14} /> Checking each parcel…
         </div>
       )}
@@ -116,7 +116,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
               {toReceive.length ? `${toReceive.length} parcel${toReceive.length === 1 ? "" : "s"}, ${units} unit${units === 1 ? "" : "s"} will be received.` : "None of these can be received in bulk."}
             </p>
           )}
-          <ul className="mt-2 max-h-80 divide-y divide-line-subtle overflow-y-auto rounded-xl border border-line-subtle" aria-label="Parcels">
+          <ul className="ui-inset mt-2 max-h-80 divide-y divide-line-subtle overflow-y-auto" aria-label="Parcels">
             {rows.map((r) => (
               <li key={r.orderId} className="flex items-start justify-between gap-3 px-3 py-2 text-sm" data-testid="bulk-receive-row">
                 <div className="min-w-0">

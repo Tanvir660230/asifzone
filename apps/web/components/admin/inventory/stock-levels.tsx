@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { History, Package, SlidersHorizontal } from "lucide-react";
 import { formatVariantLabel, type StockLevelRow } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
@@ -97,7 +97,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                   setState(t.id);
                   setPage(1);
                 }}
-                className={cn(TAB_BASE, on ? "bg-ink-900/[0.08] text-fg" : "text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg")}
+                className={cn(TAB_BASE, on ? "bg-accent/[0.08] text-fg" : "text-fg-muted hover:bg-accent/[0.04] hover:text-fg")}
               >
                 {t.label}
                 {data && <span className="tabular-nums text-fg-subtle">{formatCount(data.counts[t.countKey])}</span>}
@@ -108,7 +108,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
         {showCost && (
           <Link
             href="/admin/finance/reports?report=inventory-valuation"
-            className="ml-auto flex items-baseline gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg"
+            className="ml-auto flex items-baseline gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm text-fg-muted hover:bg-accent/[0.04] hover:text-fg"
             title="Inventory valuation report"
           >
             Stock value
@@ -159,11 +159,11 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                 <TableRow key={r.variantId} className={cn(!r.active && "opacity-60")}>
                   <TableCell>
                     <span className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-ink-50">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-surface-muted">
                         {r.imageUrl ? (
                           <Thumbnail src={r.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : (
-                          <Package size={14} className="text-ink-300" aria-hidden />
+                          <Package size={14} className="text-line-strong" aria-hidden />
                         )}
                       </span>
                       <span className="min-w-0">
@@ -173,14 +173,14 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                         <span className="block max-w-[200px] truncate text-xs text-fg-subtle">
                           {[label, r.sku].filter(Boolean).join(" · ")}
                           {!r.active && " · inactive"}
-                          {r.shownSoldOut && <span className="text-danger-600"> · shown as sold out</span>}
+                          {r.shownSoldOut && <span className="text-danger-fg"> · shown as sold out</span>}
                         </span>
                       </span>
                     </span>
                   </TableCell>
                   <TableCell
                     align="right"
-                    className={cn("font-semibold", r.state === "OUT_OF_STOCK" ? "text-danger-600" : r.state === "LOW_STOCK" ? "text-warning-700" : "text-fg")}
+                    className={cn("font-semibold", r.state === "OUT_OF_STOCK" ? "text-danger-fg" : r.state === "LOW_STOCK" ? "text-warning-fg" : "text-fg")}
                   >
                     {r.trackInventory ? formatCount(r.available) : "—"}
                   </TableCell>
@@ -204,7 +204,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                     >
                       <span className="block text-fg">
                         {cost ? formatPrice(cost.value) : "—"}
-                        {cost?.status === "INCOMPLETE" && <span className="ml-1 text-warning-700" aria-label="incomplete cost">*</span>}
+                        {cost?.status === "INCOMPLETE" && <span className="ml-1 text-warning-fg" aria-label="incomplete cost">*</span>}
                       </span>
                       {cost?.avgUnitCost != null && <span className="block text-xs text-fg-subtle">{formatPrice(cost.avgUnitCost)} each</span>}
                     </TableCell>
@@ -223,7 +223,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                       )}
                       <Link
                         href={`/admin/inventory?tab=movements&variantId=${r.variantId}`}
-                        className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm text-fg-muted hover:bg-ink-900/[0.05] hover:text-fg"
+                        className={buttonVariants({ variant: "ghost", size: "sm" })}
                         title="Stock movements of this variant"
                         aria-label="History"
                       >

@@ -107,7 +107,7 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
       footer={
         confirming && p ? (
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" role="alert">
-            <p className="text-sm text-ink-700">
+            <p className="text-sm text-fg">
               Record {p.lines.reduce((n, l) => n + l.quantity, 0)} returned unit(s)? {consequence}
             </p>
             <div className="flex shrink-0 justify-end gap-2">
@@ -132,7 +132,7 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
       }
     >
       <div className="space-y-4" data-testid="item-return-dialog">
-        <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle">
+        <ul className="ui-inset divide-y divide-line-subtle">
           {lines.map((item) => {
             const q = qty[item.id] ?? { returning: 0 };
             const returnable = returnableOf(item);
@@ -141,11 +141,11 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
             return (
               <li key={item.id} className="space-y-2 p-3" data-testid="return-line">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-medium text-ink-900">
-                    {item.productNameSnapshot} <span className="font-normal text-ink-500">{label}</span>
+                  <p className="font-medium text-fg">
+                    {item.productNameSnapshot} <span className="font-normal text-fg-muted">{label}</span>
                   </p>
-                  <p className="text-xs text-ink-500">
-                    Ordered {item.quantity} · already returned {item.quantity - returnable} · <span className="font-medium text-ink-700">returnable {returnable}</span>
+                  <p className="text-xs text-fg-muted">
+                    Ordered {item.quantity} · already returned {item.quantity - returnable} · <span className="font-medium text-fg">returnable {returnable}</span>
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
@@ -154,9 +154,9 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
                   </span>
                 </div>
                 {q.returning > 0 && (
-                  <p className="text-xs text-ink-600">
+                  <p className="text-xs text-fg-muted">
                     Customer keeps {returnable - q.returning} · back in stock when the parcel is received
-                    {valued && <span className="ml-2 font-medium text-ink-900">Paid value {formatPrice(valued.value)}</span>}
+                    {valued && <span className="ml-2 font-medium text-fg">Paid value {formatPrice(valued.value)}</span>}
                   </p>
                 )}
               </li>
@@ -172,9 +172,9 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
 
         {p && (
           <fieldset className="space-y-2" data-testid="return-compensation">
-            <legend className="mb-1 text-xs font-semibold text-ink-500">What the customer gets back</legend>
-            <p className="text-sm text-ink-600">
-              Returned value <span className="font-semibold tabular-nums text-ink-900">{formatPrice(p.value)}</span>
+            <legend className="mb-1 text-xs font-semibold text-fg-muted">What the customer gets back</legend>
+            <p className="text-sm text-fg-muted">
+              Returned value <span className="font-semibold tabular-nums text-fg">{formatPrice(p.value)}</span>
               {p.returnsEverything && " · every item is back, so the order will be marked Returned"}
             </p>
             {(
@@ -184,18 +184,18 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
                 { value: "NONE", label: "Nothing now", amount: 0, hint: "Only the return is recorded." },
               ] as const
             ).map((o) => (
-              <label key={o.value} className={cn("flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm", compensation === o.value ? "border-ink-900" : "border-line-subtle")}>
+              <label key={o.value} className={cn("flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm", compensation === o.value ? "border-accent" : "border-line-subtle")}>
                 <input type="radio" name="return-compensation" className="mt-1" checked={compensation === o.value} onChange={() => setCompensation(o.value)} />
                 <span className="min-w-0 flex-1">
-                  <span className="font-medium text-ink-900">{o.label}</span>
-                  {o.value !== "NONE" && <span className="ml-2 tabular-nums text-ink-700">{formatPrice(o.amount)}</span>}
-                  <span className="block text-xs text-ink-500">{o.hint}</span>
+                  <span className="font-medium text-fg">{o.label}</span>
+                  {o.value !== "NONE" && <span className="ml-2 tabular-nums text-fg">{formatPrice(o.amount)}</span>}
+                  <span className="block text-xs text-fg-muted">{o.hint}</span>
                 </span>
               </label>
             ))}
             {compAmount > 0 && <MoneyOutcome kind={compensation === "STORE_CREDIT" ? "credit" : "refund"} amount={compAmount} audience="staff" />}
             {compensation !== "NONE" && compAmount === 0 && (
-              <p className="text-xs text-warning-700">Nothing was received for this order that could be given back, so no money moves.</p>
+              <p className="text-xs text-warning-fg">Nothing was received for this order that could be given back, so no money moves.</p>
             )}
           </fieldset>
         )}

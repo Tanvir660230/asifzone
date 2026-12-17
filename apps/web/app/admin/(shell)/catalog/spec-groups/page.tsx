@@ -64,7 +64,7 @@ export default function SpecGroupsPage() {
 
   return (
     <ListPage title="Spec groups">
-      <p data-page-intro="" className="mb-4 text-sm text-ink-500">
+      <p data-page-intro="" className="mb-4 text-sm text-fg-muted">
         A spec group is a titled block on the product page (&ldquo;Watch Details&rdquo;, &ldquo;Warranty &amp; Support&rdquo;). In a template you
         choose which attributes appear in which group.
       </p>
@@ -84,11 +84,11 @@ export default function SpecGroupsPage() {
         </form>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-ink-100 bg-cream-50">
-        {isLoading && <p className="p-4 text-sm text-ink-400">Loading…</p>}
+      <div className="ui-card overflow-hidden">
+        {isLoading && <p className="p-4 text-sm text-fg-subtle">Loading…</p>}
         {!isLoading && groups.length === 0 && <EmptyState icon={LayoutList} title="No spec groups yet" description="Add one, then assign template attributes to it." />}
         {groups.map((g) => (
-          <div key={g.id} className={cn("flex items-center justify-between gap-3 border-t border-ink-100 px-4 py-3 first:border-t-0")}>
+          <div key={g.id} className={cn("flex items-center justify-between gap-3 border-t border-line-subtle px-4 py-3 first:border-t-0")}>
             {renaming?.id === g.id ? (
               <form
                 className="flex flex-1 items-center gap-2"
@@ -98,27 +98,27 @@ export default function SpecGroupsPage() {
                 }}
               >
                 <Input value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} autoFocus aria-label="Spec group name" />
-                <button type="submit" className={cn(ICON_BUTTON_HIT, "text-success-600")} aria-label="Save name">
+                <button type="submit" className={cn(ICON_BUTTON_HIT, "text-success-fg")} aria-label="Save name">
                   <Check size={16} />
                 </button>
-                <button type="button" onClick={() => setRenaming(null)} className={cn(ICON_BUTTON_HIT, "text-ink-500")} aria-label="Cancel">
+                <button type="button" onClick={() => setRenaming(null)} className={cn(ICON_BUTTON_HIT, "text-fg-muted")} aria-label="Cancel">
                   <X size={16} />
                 </button>
               </form>
             ) : (
               <>
                 <div>
-                  <span className="font-medium text-ink-900">{g.name}</span>
-                  <span className="ml-2 text-xs text-ink-400">
+                  <span className="font-medium text-fg">{g.name}</span>
+                  <span className="ml-2 text-xs text-fg-subtle">
                     {g.usageCount} attribute{g.usageCount === 1 ? "" : "s"}
                   </span>
                 </div>
                 {canManage && (
                   <div className="flex gap-4">
-                    <button onClick={() => setRenaming({ id: g.id, name: g.name })} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")} aria-label={`Rename ${g.name}`}>
+                    <button onClick={() => setRenaming({ id: g.id, name: g.name })} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Rename ${g.name}`}>
                       <Pencil size={16} />
                     </button>
-                    <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-danger-600")} aria-label={`Delete ${g.name}`}>
+                    <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${g.name}`}>
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -128,7 +128,7 @@ export default function SpecGroupsPage() {
           </div>
         ))}
       </div>
-      {!canManage && <p className="mt-3 text-xs text-ink-400">Only the store owner can change catalog setup.</p>}
+      {!canManage && <p className="mt-3 text-xs text-fg-subtle">Only the store owner can change catalog setup.</p>}
       {confirmDialog}
     </ListPage>
   );

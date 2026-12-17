@@ -30,7 +30,7 @@ export function DataHealthBadge({ canFix }: { canFix: boolean }) {
         data-testid="stock-health"
         className={cn(
           "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-colors",
-          problems ? "bg-warning-100 text-warning-700 hover:bg-warning-200" : "bg-success-100 text-success-700 hover:bg-success-200",
+          problems ? "bg-warning-100 text-warning-fg hover:bg-warning-200" : "bg-success-100 text-success-fg hover:bg-success-200",
         )}
       >
         {problems ? <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -77,21 +77,21 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
     >
       <div className="space-y-4">
         {ok ? (
-          <p className="flex items-center gap-2 rounded-xl bg-success-50 px-3 py-2.5 text-sm text-success-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Every size&apos;s stock matches its history.</p>
+          <p className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-sm text-success-fg"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Every size&apos;s stock matches its history.</p>
         ) : (
           <p className="text-sm text-fg-muted">
             A size&apos;s stock should equal the sum of everything that came in and went out. Where it doesn&apos;t, its sales speed and history are off.
           </p>
         )}
         {confirming && (
-          <p className="rounded-xl bg-ink-900/[0.04] px-3 py-2 text-sm text-fg">
+          <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
             Each fixed size gets one &ldquo;opening stock&rdquo; line on the day it was made, for the units missing from its history. Stock, costs and the books don&apos;t change.
           </p>
         )}
         {data.historyGaps.length > 0 && (
           <section>
-            <h3 className="mb-1.5 text-sm font-semibold text-fg">Stock ≠ history · {num(data.historyGaps.length)}</h3>
-            <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
+            <h3 className="ui-subheading mb-1.5">Stock ≠ history · {num(data.historyGaps.length)}</h3>
+            <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
               {data.historyGaps.slice(0, 60).map((g) => (
                 <li key={g.variantId} className="flex items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
                       {g.why ? ` · ${g.why}` : ""}
                     </p>
                   </div>
-                  <span className={cn("shrink-0 text-sm font-semibold tabular-nums", g.missing > 0 ? "text-warning-700" : "text-danger-600")}>
+                  <span className={cn("shrink-0 text-sm font-semibold tabular-nums", g.missing > 0 ? "text-warning-fg" : "text-danger-fg")}>
                     {g.missing > 0 ? `${num(g.missing)} missing` : `${num(-g.missing)} extra`}
                   </span>
                 </li>
@@ -113,7 +113,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
         )}
         {data.costGaps.length > 0 && (
           <section>
-            <h3 className="mb-1.5 text-sm font-semibold text-fg">Stock ≠ costing · {num(data.costGaps.length)}</h3>
+            <h3 className="ui-subheading mb-1.5">Stock ≠ costing · {num(data.costGaps.length)}</h3>
             <ul className="space-y-1 text-sm">
               {data.costGaps.slice(0, 20).map((g) => (
                 <li key={g.variantId} className="flex justify-between gap-3"><span className="truncate">{g.name}</span><span className="shrink-0 tabular-nums text-fg-muted">stock {num(g.stock)} · costed {num(g.position)}</span></li>
@@ -122,7 +122,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
           </section>
         )}
         {data.unvalued.pieces > 0 && (
-          <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">
+          <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">
             {num(data.unvalued.pieces)} pieces on {num(data.unvalued.items)} size{data.unvalued.items === 1 ? "" : "s"} have no cost yet, so the stock value leaves them out.
           </p>
         )}

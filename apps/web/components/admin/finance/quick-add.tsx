@@ -134,7 +134,7 @@ function OwnerMoneyForm({ into, onDone }: { into: boolean; onDone: () => void })
     onError: (e) => toast.error(getErrorMessage(e, "That couldn't be recorded")),
   });
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+    <form className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
       <AmountInput id="qo-amount" value={amount} onChange={setAmount} autoFocus />
       <AccountChips
         label={into ? "Put into" : "Taken from"}
@@ -173,7 +173,7 @@ function PayPartnerForm({ partners, initialId, onDone }: { partners: NonNullable
     onError: (e) => toast.error(getErrorMessage(e, "The payment couldn't be recorded")),
   });
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+    <form className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
       {partners.length > 1 && (
         <ChoiceChips
           label="Partner"
@@ -207,7 +207,7 @@ function TransferSheet({ onClose }: { onClose: () => void }) {
   if (!q.data) {
     return (
       <Modal open onClose={onClose} title="Move money" widthClassName="max-w-lg">
-        {q.isError ? <p className="text-sm text-danger-600">{getErrorMessage(q.error, "Your money accounts couldn't be loaded")}</p> : <Skeleton className="h-40 w-full rounded-2xl" />}
+        {q.isError ? <p className="text-sm text-danger-fg">{getErrorMessage(q.error, "Your money accounts couldn't be loaded")}</p> : <Skeleton className="h-40 w-full rounded-2xl" />}
       </Modal>
     );
   }
@@ -242,7 +242,7 @@ function PickSupplier({ onClose }: { onClose: () => void }) {
       />
     );
   }
-  if (ageing.isError) return <p className="text-sm text-danger-600">{getErrorMessage(ageing.error, "Suppliers couldn't be loaded")}</p>;
+  if (ageing.isError) return <p className="text-sm text-danger-fg">{getErrorMessage(ageing.error, "Suppliers couldn't be loaded")}</p>;
   if (!ageing.data) return <Skeleton className="h-40 w-full rounded-2xl" />;
   if (!owed.length) return <p className="liquid px-5 py-4 text-sm text-fg-muted" data-testid="quick-add-no-suppliers">You don&apos;t owe any supplier right now.</p>;
   return (
@@ -252,7 +252,7 @@ function PickSupplier({ onClose }: { onClose: () => void }) {
           <button type="button" disabled={opening !== null} onClick={() => void open(s.supplier.id)} className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left text-sm hover:bg-white/60 disabled:opacity-60">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-fg">{s.supplier.displayName}</span>
-              <span className={s.overdue >= 1 ? "block text-xs text-danger-600" : "block text-xs text-fg-muted"}>{s.overdue >= 1 ? `${formatPrice(s.overdue)} overdue` : "Not due yet"}</span>
+              <span className={s.overdue >= 1 ? "block text-xs text-danger-fg" : "block text-xs text-fg-muted"}>{s.overdue >= 1 ? `${formatPrice(s.overdue)} overdue` : "Not due yet"}</span>
             </span>
             <span className="tabular-nums text-fg">{opening === s.supplier.id ? "Opening…" : formatPrice(s.balance)}</span>
           </button>

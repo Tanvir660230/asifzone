@@ -65,8 +65,8 @@ function ReverseModal({ movement, onClose }: { movement: StockMovement; onClose:
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => { setTried(true); if (ok) save.mutate(); }} data-testid="reverse-save">Undo the entry</Button></>}
     >
       <div className="space-y-4">
-        <p className="text-sm text-ink-700">
-          {movement.variant?.product.name} <span className="text-ink-500">({movement.variant?.sku})</span>: <span className="font-medium tabular-nums">{sign}{movement.change}</span> {movement.reason.toLowerCase()} on {formatStoreDateTime(movement.createdAt)}.
+        <p className="text-sm text-fg">
+          {movement.variant?.product.name} <span className="text-fg-muted">({movement.variant?.sku})</span>: <span className="font-medium tabular-nums">{sign}{movement.change}</span> {movement.reason.toLowerCase()} on {formatStoreDateTime(movement.createdAt)}.
           {" "}It is taken {movement.change > 0 ? "back out" : "back in"} — the same {Math.abs(movement.change)} units — and the books move back by exactly what this entry booked. The entry stays in the history, marked undone.
         </p>
         <Field htmlFor="reverse-reason" label="Why was it wrong?" required error={tried && reason.trim().length < 3 ? "Say why, in a few words" : undefined}>

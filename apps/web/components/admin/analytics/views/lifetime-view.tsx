@@ -22,15 +22,15 @@ export default function LifetimeDataPage() {
   const { data: cohorts } = useQuery({ queryKey: ["bi-lifetime-cohorts"], queryFn: analyticsApi.getCohortRetention });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-fg">Lifetime data</h2>
-        <p className="mt-1 text-sm text-ink-500">The store&apos;s all-time numbers, year over year, and how well it holds onto customers.</p>
+        <h2 className="ui-heading">Lifetime data</h2>
+        <p className="mt-1 text-sm text-fg-muted">The store&apos;s all-time numbers, year over year, and how well it holds onto customers.</p>
       </div>
 
       {/* Lifetime headline figures — reused from the Executive Overview */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">All-time</h2>
+        <h2 className="ui-group-label mb-3">All-time</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -70,9 +70,9 @@ export default function LifetimeDataPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Per-customer RFM and purchase-frequency detail already live under{" "}
           <Link href="/admin/analytics/customers" className="font-medium underline">
             Customer Intelligence

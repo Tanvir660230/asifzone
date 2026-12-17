@@ -34,22 +34,22 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
           if (!items.length) return null;
           return (
             <section key={group}>
-              <h3 className="mb-2 text-xs font-semibold text-ink-400">{group}</h3>
+              <h3 className="ui-group-label mb-2">{group}</h3>
               <dl className="space-y-1.5 text-sm">
                 {items.map((s) => (
                   <div key={s.keys} className={cn("flex items-center justify-between gap-4", !singleKeys && isCharacterKeyShortcut(s.keys) && "opacity-45")}>
-                    <dt className="text-ink-700">{s.description}</dt>
+                    <dt className="text-fg">{s.description}</dt>
                     <dd>
-                      <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-ink-600">{s.display}</kbd>
+                      <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-fg-muted">{s.display}</kbd>
                     </dd>
                   </div>
                 ))}
                 {group === "Go to" &&
                   go.map((t) => (
                     <div key={t.key} className={cn("flex items-center justify-between gap-4 pl-3", !singleKeys && "opacity-45")}>
-                      <dt className="text-ink-500">{t.node.breadcrumb ?? t.node.label}</dt>
+                      <dt className="text-fg-muted">{t.node.breadcrumb ?? t.node.label}</dt>
                       <dd>
-                        <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-ink-600">g {t.key}</kbd>
+                        <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-sans text-xs font-medium text-fg-muted">g {t.key}</kbd>
                       </dd>
                     </div>
                   ))}

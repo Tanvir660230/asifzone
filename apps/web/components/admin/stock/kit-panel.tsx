@@ -46,7 +46,7 @@ export function KitPanel({ productId }: { productId: string }) {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-line-subtle">
+      <div className="ui-inset overflow-hidden">
         <ul>
           {size.components.map((c) => (
             <li key={c.variantId} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-line-subtle px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto]" data-testid="kit-component">
@@ -67,7 +67,7 @@ export function KitPanel({ productId }: { productId: string }) {
                 <span className="block text-xs text-fg-muted">in stock</span>
               </span>
               <span className="text-sm max-sm:col-span-2">
-                <span className={cn("block font-semibold tabular-nums", c.enoughFor !== null && c.enoughFor <= 10 ? "text-warning-700" : "text-fg")}>{c.enoughFor === null ? "—" : `${num(c.enoughFor)} sales`}</span>
+                <span className={cn("block font-semibold tabular-nums", c.enoughFor !== null && c.enoughFor <= 10 ? "text-warning-fg" : "text-fg")}>{c.enoughFor === null ? "—" : `${num(c.enoughFor)} sales`}</span>
                 <span className="block text-xs text-fg-muted">{c.daysLeft === null ? "not used lately" : `about ${num(c.daysLeft)} days`}</span>
               </span>
               <span className="flex gap-1 max-sm:col-span-2 sm:justify-end">

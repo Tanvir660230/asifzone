@@ -71,7 +71,7 @@ export default function JournalsPage() {
       title="Journals"
       description="Every entry in the books. Automatic entries come from sales, purchases, production and money movements; enter anything else here."
       action={can("finance.transact") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-journal"><Plus className="h-4 w-4" /> Manual journal</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap items-end gap-3">
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-[calc(50%-6px)] sm:w-44">
@@ -94,27 +94,27 @@ export default function JournalsPage() {
           const expanded = openId === j.id;
           return (
             <div key={j.id} data-testid="journal-card">
-              <button type="button" onClick={() => setOpenId(expanded ? null : j.id)} className="flex w-full flex-wrap items-start justify-between gap-3 px-4 py-2 text-left hover:bg-ink-900/[0.025]" aria-expanded={expanded}>
+              <button type="button" onClick={() => setOpenId(expanded ? null : j.id)} className="flex w-full flex-wrap items-start justify-between gap-3 px-4 py-2 text-left hover:bg-accent/[0.025]" aria-expanded={expanded}>
                 <span className="min-w-0">
-                  <span className="text-sm text-ink-900">{j.number ? `#${j.number} ` : ""}{j.description}</span>
-                  <span className="block text-xs text-ink-500">{formatBookDate(j.entryDate)} · {KIND_LABEL[j.kind] ?? j.kind}{j.reference ? ` · ${j.reference}` : ""}</span>
+                  <span className="text-sm text-fg">{j.number ? `#${j.number} ` : ""}{j.description}</span>
+                  <span className="block text-xs text-fg-muted">{formatBookDate(j.entryDate)} · {KIND_LABEL[j.kind] ?? j.kind}{j.reference ? ` · ${j.reference}` : ""}</span>
                 </span>
-                <span className="flex items-center gap-2"><span className="text-sm tabular-nums text-ink-900">{formatPrice(j.totalDebit)}</span><Badge variant={j.status === "POSTED" ? "success" : "neutral"} className="capitalize">{j.status === "POSTED" ? "posted" : "draft"}</Badge></span>
+                <span className="flex items-center gap-2"><span className="text-sm tabular-nums text-fg">{formatPrice(j.totalDebit)}</span><Badge variant={j.status === "POSTED" ? "success" : "neutral"} className="capitalize">{j.status === "POSTED" ? "posted" : "draft"}</Badge></span>
               </button>
               {expanded && (
-                <div className="space-y-3 border-t border-line-subtle bg-ink-900/[0.015] px-4 py-3">
+                <div className="space-y-3 border-t border-line-subtle bg-accent/[0.015] px-4 py-3">
                   <ul className="space-y-1 text-sm">
                     {j.lines.map((l) => {
                       const a = accountById.get(l.accountId);
                       return (
                         <li key={l.id} className="flex flex-wrap justify-between gap-2">
-                          <span className="min-w-0"><span className="font-mono text-xs text-ink-500">{a?.code ?? ""}</span> {a?.name ?? "Restricted account"}{l.memo ? <span className="text-ink-500"> · {l.memo}</span> : null}</span>
-                          <span className="tabular-nums text-ink-700">{l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
+                          <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{a?.code ?? ""}</span> {a?.name ?? "Restricted account"}{l.memo ? <span className="text-fg-muted"> · {l.memo}</span> : null}</span>
+                          <span className="tabular-nums text-fg">{l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
                         </li>
                       );
                     })}
                   </ul>
-                  {j.reason && <p className="text-xs text-ink-500">Reason: {j.reason}</p>}
+                  {j.reason && <p className="text-xs text-fg-muted">Reason: {j.reason}</p>}
                   <div className="flex flex-wrap gap-2">
                     {j.status === "DRAFT" && can("finance.post") && <Button size="sm" loading={post.isPending} onClick={() => post.mutate(j.id)}>Post</Button>}
                     {j.status === "DRAFT" && can("finance.transact") && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate(j.id)}>Delete draft</Button>}
@@ -183,7 +183,7 @@ function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { acco
         </div>
         <ul className="space-y-2">
           {rows.map((r, i) => (
-            <li key={r.key} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_110px_110px_auto]">
+            <li key={r.key} className="ui-inset grid grid-cols-2 gap-2 p-3 sm:grid-cols-[1fr_110px_110px_auto]">
               <Select aria-label={`Line ${i + 1} account`} value={r.accountId} onChange={(e) => set(r.key, { accountId: e.target.value })} className="col-span-2 sm:col-span-1">
                 <option value="">Account…</option>
                 {postable.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
@@ -197,7 +197,7 @@ function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { acco
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, { key: ++seq, accountId: "", debit: "", credit: "", memo: "" }])}><Plus className="h-4 w-4" /> Line</Button>
-          <p className={dr === cr ? "text-sm tabular-nums text-ink-700" : "text-sm tabular-nums text-danger-700"}>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</p>
+          <p className={dr === cr ? "text-sm tabular-nums text-fg" : "text-sm tabular-nums text-danger-fg"}>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</p>
         </div>
       </div>
     </Modal>

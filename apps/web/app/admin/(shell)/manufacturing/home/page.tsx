@@ -38,10 +38,10 @@ export default function ProductionHomePage() {
   }
 
   const actions = [
-    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Oil, bottles, boxes — in litres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-700", show: can("purchasing.receive") },
-    { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-700", show: can("manufacturing.view") },
-    { href: "/admin/manufacturing/boms", label: "Recipes", detail: "What goes into one bottle or piece", icon: ListTree, tint: "bg-warning-100 text-warning-700", show: true },
-    { href: "/admin/finance/product-costs", label: "Price & profit", detail: "What each sale costs and earns", icon: ChartNoAxesCombined, tint: "bg-ink-100 text-ink-700", show: can("costing.view") },
+    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Oil, bottles, boxes — in litres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
+    { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-fg", show: can("manufacturing.view") },
+    { href: "/admin/manufacturing/boms", label: "Recipes", detail: "What goes into one bottle or piece", icon: ListTree, tint: "bg-warning-100 text-warning-fg", show: true },
+    { href: "/admin/finance/product-costs", label: "Price & profit", detail: "What each sale costs and earns", icon: ChartNoAxesCombined, tint: "bg-surface-hover text-fg", show: can("costing.view") },
   ].filter((a) => a.show);
   const d = q.data;
   const needs = d ? [
@@ -64,7 +64,7 @@ export default function ProductionHomePage() {
           ))}
         </div>
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {/* stock UI redesign: the section's pages are in its menu, so the shortcuts are one quiet row of buttons, not cards */}
 
@@ -74,14 +74,14 @@ export default function ProductionHomePage() {
       {d && (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <Card className="overflow-hidden p-0" data-testid="production-needs">
-            <h2 className="px-4 pb-2 pt-4 text-lg font-semibold text-fg">Needs you</h2>
+            <h2 className="ui-heading px-4 pb-2 pt-4">Needs you</h2>
             {needs.length === 0 ? (
-              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted">Nothing waiting — no bottles owed, every filled-to-order product has a recipe and no material is low.</p>
+              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">Nothing waiting — no bottles owed, every filled-to-order product has a recipe and no material is low.</p>
             ) : (
               <ul>
                 {needs.map((n) => (
                   <li key={n.key} className="flex items-center gap-3 border-t border-line-subtle px-4 py-3">
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", n.tone === "danger" ? "bg-danger-500" : "bg-warning-500")} aria-hidden="true" />
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full", n.tone === "danger" ? "bg-danger-solid" : "bg-warning-solid")} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-medium text-fg">{n.title}</span>
                       <span className="block text-sm text-fg-muted">{n.detail}</span>
@@ -95,11 +95,11 @@ export default function ProductionHomePage() {
 
           <Card className="overflow-hidden p-0" data-testid="production-can-make">
             <div className="px-4 pb-2 pt-4">
-              <h2 className="text-lg font-semibold text-fg">Can still make</h2>
+              <h2 className="ui-heading">Can still make</h2>
               <p className="text-sm text-fg-muted">From the materials in stock now — each size on its own</p>
             </div>
             {d.canMake.length === 0 ? (
-              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted">No approved recipe yet. <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline">Add one in Recipes</Link>.</p>
+              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">No approved recipe yet. <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline">Add one in Recipes</Link>.</p>
             ) : (
               <HScrollShadow>
                 <Table>
@@ -114,7 +114,7 @@ export default function ProductionHomePage() {
                     {d.canMake.map((r) => (
                       <TableRow key={r.variantId} data-testid="can-make-row">
                         <TableCell><span className="font-medium text-fg">{r.productName}</span> <span className="text-fg-muted">{r.label}</span></TableCell>
-                        <TableCell align="right" className={cn("tabular-nums font-semibold", r.canMake <= 10 ? "text-warning-700" : "text-fg")}>{num(r.canMake)}</TableCell>
+                        <TableCell align="right" className={cn("tabular-nums font-semibold", r.canMake <= 10 ? "text-warning-fg" : "text-fg")}>{num(r.canMake)}</TableCell>
                         <TableCell className="text-sm text-fg-muted">{r.limiting ? `${r.limiting.name} · ${num(Math.max(0, r.limiting.stock))} ${r.limiting.unit}` : "—"}</TableCell>
                       </TableRow>
                     ))}
@@ -125,9 +125,9 @@ export default function ProductionHomePage() {
           </Card>
 
           <Card className="overflow-hidden p-0 lg:col-span-2" data-testid="production-recent-fills">
-            <h2 className="px-4 pb-2 pt-4 text-lg font-semibold text-fg">Recent fills</h2>
+            <h2 className="ui-heading px-4 pb-2 pt-4">Recent fills</h2>
             {d.recentFills.length === 0 ? (
-              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted">No bottles recorded as filled yet. <Link href="/admin/stock?fill=1" className="font-medium text-accent hover:underline">Record a fill</Link>.</p>
+              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">No bottles recorded as filled yet. <Link href="/admin/stock?fill=1" className="font-medium text-accent hover:underline">Record a fill</Link>.</p>
             ) : (
               <ul>
                 {d.recentFills.map((f) => (

@@ -29,10 +29,10 @@ export function DispatchParcel({
   const total = parcel.lines.reduce((s, l) => s + l.ordered, 0);
   const done = parcel.lines.reduce((s, l) => s + Math.min(l.ordered, checked.get(l.orderItemId) ?? 0), 0);
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5" aria-label={`Parcel ${parcel.orderNumber}`} data-testid="dispatch-parcel">
+    <section className="ui-card p-4 sm:p-5" aria-label={`Parcel ${parcel.orderNumber}`} data-testid="dispatch-parcel">
       <ParcelHeader parcel={parcel} compact />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-fg">
+        <h3 className="ui-subheading">
           {total} item{total === 1 ? "" : "s"}
           {checking && <span className="font-normal text-fg-muted"> · {done} of {total} checked</span>}
         </h3>
@@ -54,8 +54,8 @@ export function DispatchParcel({
 /** The parcel just added, from the manifest — no request. Its items load only when the operator opens them. */
 export function LastParcel({ parcel, loading, onOpen }: { parcel: ScanManifestParcel; loading: boolean; onOpen: () => void }) {
   return (
-    <section className="flex items-center gap-3 rounded-2xl border border-line-subtle bg-surface px-4 py-3" aria-label="Last parcel added" data-testid="last-parcel">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success-50 text-success-700">
+    <section className="ui-card flex items-center gap-3 px-4 py-3" aria-label="Last parcel added" data-testid="last-parcel">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-fg">
         <PackageCheck size={18} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
@@ -107,11 +107,11 @@ export function DispatchProgress({
   const allDone = remainingCount === 0;
 
   return (
-    <section className="rounded-2xl border border-line-subtle bg-surface p-3.5 sm:p-4" aria-label="Today's dispatch progress" data-testid="dispatch-progress">
+    <section className="ui-card p-3.5 sm:p-4" aria-label="Today's dispatch progress" data-testid="dispatch-progress">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-            {allDone && <PackageCheck size={16} className="shrink-0 text-success-600" aria-hidden="true" />}
+            {allDone && <PackageCheck size={16} className="shrink-0 text-success-fg" aria-hidden="true" />}
             <span>
               {allDone ? "All booked parcels for today accounted for" : `${formatCount(accounted)} of ${formatCount(summary.bookedToday)} parcels accounted for`}
             </span>
@@ -138,7 +138,7 @@ export function DispatchProgress({
       </div>
 
       <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Today's dispatch completion">
-        <div className={cn("h-full rounded-full transition-all duration-300", allDone ? "bg-success-500" : "bg-accent")} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full transition-all duration-300", allDone ? "bg-success-solid" : "bg-accent")} style={{ width: `${pct}%` }} />
       </div>
 
       {open && unscanned.length > 0 && (
@@ -158,13 +158,13 @@ export function DispatchProgress({
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setSearch("")}
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]"
               >
                 <X size={14} />
               </button>
             )}
           </label>
-          <ul className="max-h-64 divide-y divide-line-subtle overflow-y-auto rounded-xl border border-line-subtle" data-testid="remaining-parcels-list">
+          <ul className="ui-inset max-h-64 divide-y divide-line-subtle overflow-y-auto" data-testid="remaining-parcels-list">
             {filtered.length === 0 ? (
               <li className="px-3 py-4 text-center text-xs text-fg-muted">No remaining parcel matches &ldquo;{search.trim()}&rdquo;.</li>
             ) : (

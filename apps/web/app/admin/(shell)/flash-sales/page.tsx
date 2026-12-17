@@ -51,7 +51,7 @@ export default function FlashSalesPage() {
   const [managingId, setManagingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: flashSalesApi.createFlashSale,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["flash-sales"] }),
   });
@@ -63,7 +63,7 @@ export default function FlashSalesPage() {
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Failed to update flash sale"),
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: flashSalesApi.deleteFlashSale,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["flash-sales"] });
@@ -98,7 +98,7 @@ export default function FlashSalesPage() {
   const managing = data?.flashSales.find((fs) => fs.id === managingId) ?? null;
 
   const columns: DataTableColumn<FlashSale>[] = [
-    { id: "name", header: "Name", card: "title", cell: (fs) => <span className="font-medium text-ink-900">{fs.name}</span> },
+    { id: "name", header: "Name", card: "title", cell: (fs) => <span className="font-medium text-fg">{fs.name}</span> },
     {
       id: "status",
       header: "Status",
@@ -107,8 +107,8 @@ export default function FlashSalesPage() {
         return <Badge variant={status.variant}>{status.label}</Badge>;
       },
     },
-    { id: "starts", header: "Starts", cell: (fs) => <span className="text-ink-500">{formatStoreDateTime(fs.startsAt)}</span> },
-    { id: "ends", header: "Ends", cell: (fs) => <span className="text-ink-500">{formatStoreDateTime(fs.endsAt)}</span> },
+    { id: "starts", header: "Starts", cell: (fs) => <span className="text-fg-muted">{formatStoreDateTime(fs.startsAt)}</span> },
+    { id: "ends", header: "Ends", cell: (fs) => <span className="text-fg-muted">{formatStoreDateTime(fs.endsAt)}</span> },
     { id: "products", header: "Products", align: "right", className: "w-24", cell: (fs) => <span className="tabular-nums">{fs.items.length}</span> },
   ];
   const rowActions = (fs: FlashSale): DataTableRowAction<FlashSale>[] => [
@@ -149,7 +149,7 @@ export default function FlashSalesPage() {
       />
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="New flash sale">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <Label htmlFor="name">Name</Label>
@@ -243,24 +243,24 @@ function FlashSaleItemsManager({
     <div>
       <div className="mb-4 space-y-2">
         {flashSale.items.map((item) => (
-          <div key={item.id} className="flex items-center justify-between border border-ink-100 px-3 py-2 text-sm">
+          <div key={item.id} className="flex items-center justify-between border border-line-subtle px-3 py-2 text-sm">
             <span>{item.product?.name}</span>
             <div className="flex items-center gap-3">
-              <span className="text-ink-500">
+              <span className="text-fg-muted">
                 {item.discountType === "PERCENTAGE" ? `${item.discountValue}% off` : `${formatPrice(item.discountValue)} off`}
               </span>
-              <button onClick={() => handleRemove(item.id)} className="text-ink-400 hover:text-danger-600">
+              <button onClick={() => handleRemove(item.id)} className="text-fg-subtle hover:text-danger-fg">
                 <Trash2 size={14} />
               </button>
             </div>
           </div>
         ))}
-        {flashSale.items.length === 0 && <p className="text-sm text-ink-400">No products added yet.</p>}
+        {flashSale.items.length === 0 && <p className="text-sm text-fg-subtle">No products added yet.</p>}
       </div>
 
-      <form onSubmit={handleSubmit(onAdd)} className="border-t border-ink-100 pt-4">
-        <p className="mb-2 text-xs text-ink-500">Add product</p>
-        {error && <p className="mb-2 text-xs text-danger-600">{error}</p>}
+      <form onSubmit={handleSubmit(onAdd)} className="border-t border-line-subtle pt-4">
+        <p className="mb-2 text-xs text-fg-muted">Add product</p>
+        {error && <p className="mb-2 text-xs text-danger-fg">{error}</p>}
         <ProductPicker selected={selectedProduct ? [selectedProduct] : []} onChange={pickProduct} />
         {errors.productId && <p className="ui-field-error">Select a product</p>}
 

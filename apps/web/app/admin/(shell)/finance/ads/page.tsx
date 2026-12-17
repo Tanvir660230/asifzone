@@ -71,7 +71,7 @@ function UnlinkedTags({ tags, campaigns, canLink, onLinked }: { tags: UnlinkedAd
   return (
     <Card className="p-0" data-testid="unlinked-ad-tags">
       <div className="space-y-1 px-5 pt-4 sm:px-6">
-        <h2 className="text-base font-semibold text-fg">Ad visits not linked to a campaign</h2>
+        <h2 className="ui-subheading">Ad visits not linked to a campaign</h2>
         <p className="text-sm text-fg-muted">Meta sends each campaign&rsquo;s id with the visit. Pick the campaign each id belongs to and its orders start counting (find the id in Ads Manager › Campaign ID).</p>
       </div>
       <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">
@@ -156,7 +156,7 @@ export default function AdSpendPage() {
           <Button size="sm" onClick={() => setEditing("new")} disabled={!adAccounts.length} data-testid="new-campaign"><Plus className="h-4 w-4" /> Campaign</Button>
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {accounts.data && adAccounts.length === 0 && (
         <Alert variant="info" title="Add your ad account first">
@@ -467,7 +467,7 @@ function CsvModal({ adAccounts, defaultRate, onClose, onDone }: { adAccounts: fi
                 <ul className="list-disc pl-5">{p.errors.slice(0, 8).map((e) => <li key={e.line}>Line {e.line}: {e.error}</li>)}</ul>
               </Alert>
             )}
-            <div className="max-h-64 overflow-auto rounded-lg border border-line">
+            <div className="ui-inset max-h-64 overflow-auto">
               <Table>
                 <TableHead><tr><TableHeaderCell>Day</TableHeaderCell><TableHeaderCell>Campaign</TableHeaderCell><TableHeaderCell align="right">Spend</TableHeaderCell><TableHeaderCell align="right">Taka</TableHeaderCell><TableHeaderCell /></tr></TableHead>
                 <tbody>

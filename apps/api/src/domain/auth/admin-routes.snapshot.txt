@@ -37,6 +37,7 @@ DELETE /api/reviews/admin/:id → content.manage
 DELETE /api/settings/shipping-zones/:id → settings.manage
 DELETE /api/sms-templates/:id → campaigns.manage
 DELETE /api/social-links/:id → storefront.configure
+DELETE /api/tasks/:id → (self)
 DELETE /api/v1/admin/conversations/:id → content.manage
 DELETE /api/v1/admin/conversations/:id/draft → customers.message
 DELETE /api/v1/admin/saved-answers/:id → customers.message
@@ -210,6 +211,7 @@ GET /api/orders/ → orders.read
 GET /api/orders/:id → orders.read
 GET /api/orders/:id/confirmation → orders.read
 GET /api/orders/:id/courier-note → orders.read
+GET /api/orders/:id/courier/:courier/places → courier.manage
 GET /api/orders/:id/exchanges → orders.read
 GET /api/orders/:id/fill-status → orders.read
 GET /api/orders/:id/issues → orders.read
@@ -280,6 +282,9 @@ GET /api/storage/trash → settings.manage
 GET /api/storage/unused → settings.manage
 GET /api/targets/:month → analytics.read
 GET /api/targets/:month/scorecard → analytics.read
+GET /api/tasks/ → (self)
+GET /api/tasks/due-count → (self)
+GET /api/tasks/people → (self)
 GET /api/v1/admin/attention → (self)
 GET /api/v1/admin/conversations/ → content.manage
 GET /api/v1/admin/conversations/:id → content.manage
@@ -498,6 +503,7 @@ PATCH /api/shipments/:id/costs → courier_costs.record
 PATCH /api/sms-settings/ → settings.manage
 PATCH /api/sms-templates/:id → campaigns.manage
 PATCH /api/social-links/:id → storefront.configure
+PATCH /api/tasks/:id → (self)
 PATCH /api/v1/admin/conversations/:id → content.manage
 PATCH /api/v1/admin/saved-answers/:id → customers.message
 PATCH /api/v1/finance/accounts/:id → finance.configure
@@ -595,6 +601,7 @@ POST /api/notifications/read-all → (self)
 POST /api/orders/:id/confirmation-attempts → orders.manage
 POST /api/orders/:id/confirmation/release → orders.manage
 POST /api/orders/:id/courier-update-done → orders.manage
+POST /api/orders/:id/courier/:courier/book → courier.manage
 POST /api/orders/:id/courier/book → courier.manage
 POST /api/orders/:id/courier/link → courier.manage
 POST /api/orders/:id/courier/refresh → courier.manage
@@ -697,6 +704,9 @@ POST /api/sms-templates/ → campaigns.manage
 POST /api/social-links/ → storefront.configure
 POST /api/storage/trash/:batch/restore → settings.manage
 POST /api/storage/unused/trash → settings.manage
+POST /api/tasks/ → (self)
+POST /api/tasks/:id/done → (self)
+POST /api/tasks/:id/reopen → (self)
 POST /api/uploads/editor-image → content.manage
 POST /api/v1/admin/conversations/:id/replies → customers.message
 POST /api/v1/admin/print-preferences/:surface/used → (self)

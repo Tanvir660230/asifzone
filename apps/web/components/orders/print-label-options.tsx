@@ -189,7 +189,7 @@ export function PrintLabelOptions({
               <Checkbox checked={options.selectedOrderIds.has(order.id)} onChange={() => onToggleOrder(order.id)} />
               <span className="min-w-0 flex-1 truncate">{order.orderNumber}</span>
               {packing?.stock?.[order.id] && packing.stock[order.id]!.state !== "READY" && (
-                <span className="shrink-0 rounded bg-warning-50 px-1.5 text-[11px] text-warning-800">{READINESS_WORD[packing.stock[order.id]!.state]}</span>
+                <span className="shrink-0 rounded bg-warning-50 px-1.5 text-[11px] text-warning-fg">{READINESS_WORD[packing.stock[order.id]!.state]}</span>
               )}
               {packing?.printedIds.has(order.id) && <span className="shrink-0 rounded bg-ink-100 px-1.5 text-[11px] text-ink-500">Printed</span>}
               <span className="shrink-0 text-xs text-ink-400">{order.customerName}</span>

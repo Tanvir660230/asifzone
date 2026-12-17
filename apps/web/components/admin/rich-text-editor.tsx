@@ -57,8 +57,8 @@ function ToolbarButton({
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "flex h-8 w-8 items-center justify-center rounded text-ink-600 transition-colors hover:bg-ink-100 disabled:pointer-events-none disabled:opacity-30",
-        active && "bg-ink-900 text-cream-50 hover:bg-ink-900",
+        "flex h-8 w-8 items-center justify-center rounded text-fg-muted transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-30",
+        active && "bg-accent text-accent-fg hover:bg-accent",
       )}
     >
       {children}
@@ -130,8 +130,8 @@ export function RichTextEditor({ value, onChange, uploadImage, placeholder }: Ri
   if (!editor) return null;
 
   return (
-    <div className="overflow-hidden rounded-md border border-ink-200 bg-cream-50">
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-ink-100 bg-ink-50 p-1.5">
+    <div className="overflow-hidden rounded-md border border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-line-subtle bg-surface-muted p-1.5">
         <ToolbarButton
           label="Heading 2"
           active={editor.isActive("heading", { level: 2 })}
@@ -146,7 +146,7 @@ export function RichTextEditor({ value, onChange, uploadImage, placeholder }: Ri
         >
           <Heading3 size={16} />
         </ToolbarButton>
-        <div className="mx-1 h-5 w-px bg-ink-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton
           label="Bold"
           active={editor.isActive("bold")}
@@ -168,7 +168,7 @@ export function RichTextEditor({ value, onChange, uploadImage, placeholder }: Ri
         >
           <Code size={16} />
         </ToolbarButton>
-        <div className="mx-1 h-5 w-px bg-ink-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton
           label="Bullet list"
           active={editor.isActive("bulletList")}
@@ -190,7 +190,7 @@ export function RichTextEditor({ value, onChange, uploadImage, placeholder }: Ri
         >
           <Quote size={16} />
         </ToolbarButton>
-        <div className="mx-1 h-5 w-px bg-ink-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton label="Link" active={editor.isActive("link")} onClick={setLink}>
           <LinkIcon size={16} />
         </ToolbarButton>
@@ -206,7 +206,7 @@ export function RichTextEditor({ value, onChange, uploadImage, placeholder }: Ri
         <ToolbarButton label="Embed YouTube video" onClick={addYoutube}>
           <YoutubeIcon size={16} />
         </ToolbarButton>
-        <div className="mx-1 h-5 w-px bg-ink-200" />
+        <div className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton label="Undo" onClick={() => editor.chain().focus().undo().run()}>
           <Undo size={16} />
         </ToolbarButton>

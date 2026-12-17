@@ -22,7 +22,7 @@ const SUGGESTIONS = ["How were sales in the last 30 days?", "Which orders need a
 function ResultCard({ card }: { card: AiResultCard }) {
   const columns = card.rows[0] ? Object.keys(card.rows[0]) : [];
   return (
-    <div className="overflow-hidden rounded-xl border border-line-subtle bg-surface">
+    <div className="ui-card overflow-hidden">
       <div className="flex items-center justify-between gap-2 border-b border-line-subtle px-3 py-2">
         <p className="text-sm font-medium text-fg">{card.title}</p>
         {card.href && (
@@ -97,7 +97,7 @@ function ProposalCard({ proposal, onChange }: { proposal: AiProposalView; onChan
             {!canExecute && <span className="text-xs text-fg-muted">Only an owner can confirm.</span>}
           </>
         ) : proposal.status === "EXECUTED" ? (
-          <span className="flex items-center gap-1 text-sm text-success-700">
+          <span className="flex items-center gap-1 text-sm text-success-fg">
             <CheckCircle2 size={14} aria-hidden="true" /> Done
           </span>
         ) : proposal.status === "CANCELLED" ? (
@@ -157,10 +157,10 @@ export function AssistantChat({ configured }: { configured: boolean }) {
     setTurns((cur) => cur.map((t) => (t.from === "assistant" ? { ...t, proposals: t.proposals.map((x) => (x.id === p.id ? p : x)) } : t)));
 
   return (
-    <section aria-label="Ask the assistant" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+    <section aria-label="Ask the assistant" className="ui-card overflow-hidden">
       <div className="flex items-center gap-2 border-b border-line-subtle px-5 py-3">
         <Bot size={18} className="text-accent" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-fg">Ask the assistant</h2>
+        <h2 className="ui-subheading">Ask the assistant</h2>
         <span className="ml-auto text-xs text-fg-muted">Reads your store&apos;s data · changes need your confirmation</span>
       </div>
       <div className="max-h-[520px] min-h-[160px] space-y-4 overflow-y-auto px-5 py-4" aria-live="polite">
@@ -185,7 +185,7 @@ export function AssistantChat({ configured }: { configured: boolean }) {
             </div>
           ) : (
             <div key={i} className="max-w-[92%] space-y-2">
-              <p className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-ink-900/[0.04] px-3.5 py-2 text-sm text-fg">{t.content}</p>
+              <p className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-accent/[0.04] px-3.5 py-2 text-sm text-fg">{t.content}</p>
               {t.cards.map((c, j) => (
                 <ResultCard key={j} card={c} />
               ))}

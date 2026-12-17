@@ -124,7 +124,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
             <Textarea id="edit-address" rows={2} value={draft.shippingAddressLine} onChange={(e) => setDraft({ ...draft, shippingAddressLine: e.target.value })} />
           </Field>
           <PlaceReadout read={placeRead} onPick={pickPlace} />
-          <p className="text-xs text-ink-400">
+          <p className="text-xs text-fg-subtle">
             {order.courierConsignmentId
               ? "The courier already has the old details — after you save, tell Steadfast (this order will remind you)."
               : "Changes are recorded on the order timeline."}
@@ -142,9 +142,9 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
         <div className={stacked ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
           {order.courierUpdateNeeded && !order.deletedAt && (
             // Steadfast has no API to edit a booked parcel: staff send this message (panel / support), then mark it done.
-            <div className={cn("rounded-xl border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700", !stacked && "sm:col-span-2")} data-testid="courier-update-needed">
+            <div className={cn("rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger-fg", !stacked && "sm:col-span-2")} data-testid="courier-update-needed">
               <p className="font-semibold">Tell the courier — details changed after booking</p>
-              <p className="mt-1 break-words text-danger-700">
+              <p className="mt-1 break-words text-danger-fg">
                 Consignment {order.courierConsignmentId}: {order.courierUpdateNote}
               </p>
               {perms.manage && (
@@ -170,32 +170,32 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
           )}
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-100 text-sm font-semibold text-ink-700" aria-hidden="true">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-hover text-sm font-semibold text-fg" aria-hidden="true">
                 {initials(order.customerName)}
               </span>
               <div className="min-w-0">
-                <p className="truncate font-medium text-ink-900">
+                <p className="truncate font-medium text-fg">
                   {order.customerId ? (
-                    <Link href={`/admin/customers/${order.customerId}`} className="hover:text-info-700 hover:underline">
+                    <Link href={`/admin/customers/${order.customerId}`} className="hover:text-info-fg hover:underline">
                       {order.customerName}
                     </Link>
                   ) : (
                     order.customerName
                   )}
                 </p>
-                <p className="flex flex-wrap items-center gap-1.5 text-sm text-ink-500">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm text-fg-muted">
                   {order.customerPhone}
                   <CourierTrustBadge score={order.deliveryScore} />
                 </p>
                 {order.altPhone && (
-                  <p className="text-sm text-ink-500" data-testid="order-alt-phone">
+                  <p className="text-sm text-fg-muted" data-testid="order-alt-phone">
                     Also{" "}
                     <CallLink phone={order.altPhone} name={order.customerName} orderId={order.id} className="tabular-nums text-fg underline-offset-2 hover:underline">
                       {order.altPhone}
                     </CallLink>
                   </p>
                 )}
-                {order.customerEmail && <p className="truncate text-sm text-ink-500">{order.customerEmail}</p>}
+                {order.customerEmail && <p className="truncate text-sm text-fg-muted">{order.customerEmail}</p>}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -220,10 +220,10 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
             {order.source && <OrderSourceLine source={order.source} />}
           </div>
           <div className="space-y-3">
-            <address className="text-sm not-italic leading-relaxed text-ink-700">
+            <address className="text-sm not-italic text-fg">
               {order.shippingAddressLine}
               <br />
-              {[order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ") || <span className="text-warning-700">No district yet — confirm it on the call</span>}
+              {[order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ") || <span className="text-warning-fg">No district yet — confirm it on the call</span>}
               {order.shippingDivision && (
                 <>
                   <br />
@@ -259,8 +259,8 @@ function SizeAssistLine({ assist }: { assist: NonNullable<Order["sizeAssist"]> }
   const height = `${Math.floor(assist.heightIn / 12)}'${assist.heightIn % 12}"`;
   const extra = [assist.chestIn ? `chest ${assist.chestIn}″` : null, assist.usualSize ? `wears ${assist.usualSize} elsewhere` : null, assist.overLayer ? "over a panjabi" : null, assist.fullerBelly ? "fuller stomach" : null].filter(Boolean).join(" · ");
   return (
-    <p className="rounded-lg bg-ink-900/[0.04] px-3 py-2 text-xs text-ink-700" data-testid="order-size-assist">
-      <span className="font-medium text-ink-900">{assist.by === "staff" ? "Size check (staff):" : "Size finder:"}</span> {height}, {assist.weightKg} kg{extra ? ` · ${extra}` : ""} → suggested {assist.recommended}
+    <p className="rounded-lg bg-accent/[0.04] px-3 py-2 text-xs text-fg" data-testid="order-size-assist">
+      <span className="font-medium text-fg">{assist.by === "staff" ? "Size check (staff):" : "Size finder:"}</span> {height}, {assist.weightKg} kg{extra ? ` · ${extra}` : ""} → suggested {assist.recommended}
       {assist.accepted ? ", ordered it" : `, ordered ${assist.chosen} instead`}
     </p>
   );

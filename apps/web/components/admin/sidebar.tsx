@@ -46,7 +46,7 @@ export function StoreIdentity({ collapse }: { collapse: boolean }) {
   const settings = data?.settings;
   const name = settings?.storeName ?? "Store";
   const monogram = (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-[10px] bg-ink-900 font-semibold text-cream-50", collapse ? "h-9 w-9 text-base" : "h-9 w-9 text-sm")}>
+    <span className={cn("flex shrink-0 items-center justify-center rounded-[10px] bg-accent font-semibold text-accent-fg", collapse ? "h-9 w-9 text-base" : "h-9 w-9 text-sm")}>
       {name.trim().charAt(0).toUpperCase()}
     </span>
   );
@@ -106,7 +106,7 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
         <div className={cn("flex h-header shrink-0 items-center", collapse ? "justify-center px-2" : "justify-between px-4")}>
           <StoreIdentity collapse={collapse} />
           {mobileDrawer && (
-            <button onClick={onCloseMobile} className="rounded-md p-1 text-fg-muted hover:bg-ink-900/[0.06]" aria-label="Close menu">
+            <button onClick={onCloseMobile} className="rounded-md p-1 text-fg-muted hover:bg-accent/[0.06]" aria-label="Close menu">
               <X size={18} />
             </button>
           )}
@@ -118,7 +118,7 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
           {!access.ready && (
             <div className="space-y-1.5 px-1" aria-hidden>
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className={cn("animate-pulse bg-ink-900/[0.05]", collapse ? "mx-auto h-12 w-full rounded-xl" : "h-8 w-full rounded-lg")} />
+                <div key={i} className={cn("animate-pulse bg-accent/[0.05]", collapse ? "mx-auto h-12 w-full rounded-xl" : "h-8 w-full rounded-lg")} />
               ))}
             </div>
           )}
@@ -126,13 +126,13 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
             mainGroups.map((group) => (
               <div key={group.domain}>
                 {group.label && !collapse && <p className="mb-1 px-2.5 text-xs font-semibold text-fg-subtle">{group.label}</p>}
-                {group.label && collapse && <div className="mx-4 mb-2 border-t border-ink-900/[0.08]" aria-hidden />}
+                {group.label && collapse && <div className="mx-4 mb-2 border-t border-accent/[0.08]" aria-hidden />}
                 <div className={collapse ? "space-y-0.5" : "space-y-px"}>{group.modules.map((m) => moduleRow(m, collapse, mobileDrawer))}</div>
               </div>
             ))}
         </nav>
 
-        <div className={cn("mb-3 border-t border-ink-900/[0.08] pt-3", collapse ? "mx-2 space-y-0.5" : "mx-3 space-y-px")}>
+        <div className={cn("mb-3 border-t border-accent/[0.08] pt-3", collapse ? "mx-2 space-y-0.5" : "mx-3 space-y-px")}>
           {access.ready && footerModules.map((m) => moduleRow(m, collapse, mobileDrawer))}
           {!mobileDrawer && (
             <button
@@ -141,7 +141,7 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
               aria-keyshortcuts={"Control+\\ Meta+\\"}
               title={collapse ? "Expand sidebar (Ctrl/⌘ \\)" : "Collapse sidebar (Ctrl/⌘ \\)"}
               className={cn(
-                "group/toggle flex items-center gap-2.5 whitespace-nowrap text-sm text-fg-muted transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.05] hover:text-fg",
+                "group/toggle flex items-center gap-2.5 whitespace-nowrap text-sm text-fg-muted transition-colors duration-fast ease-smooth hover:bg-accent/[0.05] hover:text-fg",
                 collapse ? "mx-auto h-9 w-full justify-center rounded-xl px-0" : "h-8 w-full rounded-lg px-2.5",
               )}
             >
@@ -164,7 +164,7 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
       {/* Desktop: static, collapsible sidebar */}
       <aside
         className={cn(
-          "hidden h-dvh shrink-0 flex-col border-r border-ink-900/[0.06] bg-surface text-fg transition-[width] duration-slow ease-smooth lg:flex",
+          "hidden h-dvh shrink-0 flex-col border-r border-accent/[0.06] bg-surface text-fg transition-[width] duration-slow ease-smooth lg:flex",
           collapsed ? "w-sidebar-collapsed" : "w-sidebar",
         )}
       >
@@ -185,7 +185,7 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
             aria-modal="true"
             aria-label="Navigation"
             tabIndex={-1}
-            className="relative flex h-full w-72 max-w-[85vw] animate-modal-in flex-col bg-cream-100 text-fg shadow-floatLg"
+            className="relative flex h-full w-72 max-w-[85vw] animate-modal-in flex-col bg-canvas text-fg shadow-floatLg"
           >
             {renderNav({ collapse: false, mobileDrawer: true })}
           </aside>
@@ -201,7 +201,7 @@ const rowClass = (active: boolean, collapse: boolean) =>
     // Collapsed: a tile per module — icon with a short label under it (a navigation rail), so the rail still reads
     // without hovering, not a squeezed text row.
     collapse ? "h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-1" : "h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm",
-    active ? "bg-ink-100 font-semibold text-fg" : "font-medium text-ink-700 hover:bg-ink-900/[0.045] hover:text-fg",
+    active ? "bg-surface-hover font-semibold text-fg" : "font-medium text-fg hover:bg-accent/[0.045] hover:text-fg",
   );
 
 /** One module: its link (the module's index route). The module's pages are the shell's section bar, under the toolbar,
@@ -264,7 +264,7 @@ function ModuleRow({
         className={rowClass(active, collapse)}
       >
         {Icon && (
-          <span className={cn("relative shrink-0", active ? "text-accent" : "text-ink-500 group-hover:text-ink-700")}>
+          <span className={cn("relative shrink-0", active ? "text-accent" : "text-fg-muted group-hover:text-fg")}>
             <Icon size={collapse ? 20 : 17} strokeWidth={collapse ? 1.8 : 1.9} />
             {collapse && badge > 0 && (
               <span className="absolute -top-1.5 left-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-2xs font-semibold tabular-nums leading-none text-accent-fg ring-2 ring-cream-200" aria-hidden>
@@ -274,13 +274,13 @@ function ModuleRow({
           </span>
         )}
         {collapse && (
-          <span className={cn("max-w-full truncate text-2xs leading-none tracking-[-0.005em]", active ? "text-fg" : "text-ink-600 group-hover:text-fg")} aria-hidden>
+          <span className={cn("max-w-full truncate text-2xs leading-none tracking-[-0.005em]", active ? "text-fg" : "text-fg-muted group-hover:text-fg")} aria-hidden>
             {node.shortLabel ?? node.label}
           </span>
         )}
         {!collapse && <span className="truncate">{node.label}</span>}
         {!collapse && badge > 0 && (
-          <span className="ml-auto shrink-0 rounded-full bg-ink-900/[0.07] px-1.5 text-xs font-semibold leading-[18px] tabular-nums text-ink-600" aria-label={`${badge} waiting`}>
+          <span className="ml-auto shrink-0 rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
             {formatBadge(badge)}
           </span>
         )}
@@ -298,12 +298,12 @@ function ModuleRow({
                 aria-current={childActive ? "page" : undefined}
                 className={cn(
                   "flex h-7 items-center gap-2 rounded-md px-2.5 text-sm transition-colors duration-fast ease-smooth",
-                  childActive ? "bg-ink-900/[0.06] font-medium text-fg" : "text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg",
+                  childActive ? "bg-accent/[0.06] font-medium text-fg" : "text-fg-muted hover:bg-accent/[0.04] hover:text-fg",
                 )}
               >
                 <span className="truncate">{child.node.label}</span>
                 {childBadge(child) > 0 && (
-                  <span className="ml-auto shrink-0 text-xs font-semibold tabular-nums text-ink-500" aria-label={`${childBadge(child)} waiting`}>
+                  <span className="ml-auto shrink-0 text-xs font-semibold tabular-nums text-fg-muted" aria-label={`${childBadge(child)} waiting`}>
                     {formatBadge(childBadge(child))}
                   </span>
                 )}
@@ -349,7 +349,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
     <nav
       aria-label="Primary"
       data-hide-on-keyboard=""
-      className="glass flex shrink-0 border-t border-ink-900/[0.1] px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] print:hidden lg:hidden"
+      className="glass flex shrink-0 border-t border-accent/[0.1] px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] print:hidden lg:hidden"
     >
       {primary.map(({ node, href }) => {
         const Icon = node.icon ? NAV_ICONS[node.icon] : undefined;
@@ -362,7 +362,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative flex h-[49px] flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-2xs font-medium tracking-[0.01em] transition-colors duration-fast active:opacity-60",
-              active ? "text-accent" : "text-ink-500",
+              active ? "text-accent" : "text-fg-muted",
             )}
           >
             {Icon && (
@@ -370,7 +370,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
                 <Icon size={24} strokeWidth={active ? 2.1 : 1.7} aria-hidden />
                 {badge > 0 && (
                   <span
-                    className="absolute -top-1 left-[15px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-500 px-[5px] text-xs font-semibold tabular-nums leading-none text-white"
+                    className="absolute -top-1 left-[15px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-solid px-[5px] text-xs font-semibold tabular-nums text-white"
                     aria-label={`${badge} waiting`}
                   >
                     {formatBadge(badge)}
@@ -387,7 +387,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
         onClick={onOpenMore}
         aria-label="More navigation"
         aria-haspopup="dialog"
-        className="flex h-[49px] flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-2xs font-medium tracking-[0.01em] text-ink-500 active:opacity-60"
+        className="flex h-[49px] flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-2xs font-medium tracking-[0.01em] text-fg-muted active:opacity-60"
       >
         <MoreHorizontal size={24} strokeWidth={1.7} aria-hidden />
         More

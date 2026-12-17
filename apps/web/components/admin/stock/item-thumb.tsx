@@ -26,14 +26,14 @@ export function ItemThumb({ imageUrl, name, unit = "pcs", attar = false, size = 
   const [broken, setBroken] = useState(false);
   if (imageUrl && !broken) {
     return (
-      <span className={cn("block shrink-0 overflow-hidden bg-surface-muted ring-1 ring-inset ring-ink-900/[0.06]", SIZE[size], className)}>
+      <span className={cn("block shrink-0 overflow-hidden bg-surface-muted ring-1 ring-inset ring-accent/[0.06]", SIZE[size], className)}>
         <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" onFallbackFailed={() => setBroken(true)} />
       </span>
     );
   }
   const Icon = kindIcon(name, unit, attar);
   return (
-    <span className={cn("grid shrink-0 place-items-center bg-ink-900/[0.045] text-fg-muted", SIZE[size], className)} aria-hidden="true">
+    <span className={cn("grid shrink-0 place-items-center bg-accent/[0.045] text-fg-muted", SIZE[size], className)} aria-hidden="true">
       <Icon className={ICON[size]} strokeWidth={1.75} />
     </span>
   );
@@ -45,7 +45,7 @@ export function ThumbStack({ items, max = 4 }: { items: Array<{ variantId: strin
   return (
     <span className="flex items-center">
       {shown.map((i, k) => <ItemThumb key={i.variantId} imageUrl={i.imageUrl} name={i.name} unit={i.unit} size="sm" className={cn("ring-2 ring-surface", k > 0 && "-ml-2")} />)}
-      {items.length > max && <span className="-ml-2 grid h-9 min-w-9 place-items-center rounded-lg bg-ink-900/[0.06] px-1.5 text-xs font-medium text-fg-muted ring-2 ring-surface">+{items.length - max}</span>}
+      {items.length > max && <span className="-ml-2 grid h-9 min-w-9 place-items-center rounded-lg bg-accent/[0.06] px-1.5 text-xs font-medium text-fg-muted ring-2 ring-surface">+{items.length - max}</span>}
     </span>
   );
 }

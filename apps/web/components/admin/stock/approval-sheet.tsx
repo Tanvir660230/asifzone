@@ -61,7 +61,7 @@ export function ApprovalSheet({ id, canDecide, onClose }: { id: string; canDecid
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <dt className="text-fg-muted">Books said</dt><dd className="text-right tabular-nums text-fg">{num(a.expected)}</dd>
             <dt className="text-fg-muted">Counted</dt><dd className="text-right tabular-nums text-fg">{num(a.counted)}</dd>
-            <dt className="text-fg-muted">Short</dt><dd className="text-right font-semibold tabular-nums text-danger-700">{num(-a.difference)}</dd>
+            <dt className="text-fg-muted">Short</dt><dd className="text-right font-semibold tabular-nums text-danger-fg">{num(-a.difference)}</dd>
             <dt className="text-fg-muted">Reason</dt><dd className="text-right text-fg">{REASON[a.reason] ?? a.reason}</dd>
             {a.value !== null && <><dt className="text-fg-muted">Value</dt><dd className="text-right tabular-nums text-fg">{formatPrice(a.value)}</dd></>}
             <dt className="text-fg-muted">Counted by</dt><dd className="text-right text-fg">{a.requestedBy ?? "—"}, {formatBookDate(a.countedOn)}</dd>

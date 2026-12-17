@@ -129,7 +129,7 @@ export function GoodsInReview({
           {damaged > 0 && <Tile label="Damaged" value={damaged} tone="warning" />}
         </dl>
         {askedNotCounted > 0 && (
-          <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">
+          <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">
             {askedNotCounted} size{askedNotCounted === 1 ? " that was" : "s that were"} asked for {askedNotCounted === 1 ? "isn't" : "aren't"} counted — {askedNotCounted === 1 ? "it counts" : "they count"} as none came.
           </p>
         )}
@@ -144,7 +144,7 @@ export function GoodsInReview({
               const one = prices.size === 1;
               const missing = ls.some((r) => missingPrice.has(r.l.variantId) || (confirming && needsPrice(r)));
               return (
-                <li key={ls[0]!.l.productId} className={cn("rounded-2xl border px-3.5 py-3", missing ? "border-warning-200 bg-warning-50/50" : "border-line-subtle")}>
+                <li key={ls[0]!.l.productId} className={cn("rounded-2xl border px-3.5 py-3", missing ? "border-warning-line bg-warning-soft/50" : "border-line-subtle")}>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <p className="min-w-0 flex-1 basis-40 truncate text-sm font-semibold text-fg">{ls[0]!.l.productName}</p>
                     {one && (
@@ -170,8 +170,8 @@ export function GoodsInReview({
                           <li key={r.l.variantId} className="grid grid-cols-[1fr_3.5rem_3rem_auto] items-center gap-x-2 border-t border-line-subtle py-1">
                             <span className="min-w-0">
                               <span className="text-fg">{variantWords(r.l)}</span>
-                              {r.damaged > 0 && <span className="ml-1.5 text-xs text-warning-700">+{r.damaged} damaged</span>}
-                              {diff !== null && diff !== 0 && <span className={cn("ml-1.5 text-xs font-medium", diff < 0 ? "text-danger-600" : "text-info-800")}>{diff > 0 ? `+${diff}` : diff}</span>}
+                              {r.damaged > 0 && <span className="ml-1.5 text-xs text-warning-fg">+{r.damaged} damaged</span>}
+                              {diff !== null && diff !== 0 && <span className={cn("ml-1.5 text-xs font-medium", diff < 0 ? "text-danger-fg" : "text-info-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
                               {r.asked === null && r.good > 0 && <span className="ml-1.5 text-xs text-fg-muted">not asked</span>}
                             </span>
                             <AskedBox line={r.l} value={typedAsked.get(r.l.variantId) ?? (r.asked === null ? "" : String(r.asked))} onChange={(t) => setTypedAsked((m) => new Map(m).set(r.l.variantId, t))} onCommit={(t) => save.mutate([{ variantId: r.l.variantId, ordered: t.trim() === "" ? null : Number(t) }])} />
@@ -199,7 +199,7 @@ export function GoodsInReview({
         )}
 
         {info.canBill ? (
-          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-ink-900/[0.03] px-3 py-2.5">
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-accent/[0.03] px-3 py-2.5">
             <Checkbox checked={bill} onChange={(e) => setBill(e.target.checked)} className="mt-0.5" />
             <span className="text-sm">
               <span className="block font-medium text-fg">Make {info.supplierName}&apos;s bill now</span>
@@ -211,7 +211,7 @@ export function GoodsInReview({
         )}
         {!info.canFinish && <p className="text-sm text-fg-muted">Someone who receives goods presses Done — your count is saved.</p>}
         {confirming && (
-          <p className="rounded-xl bg-ink-900/[0.04] px-3 py-2 text-sm text-fg">
+          <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
             {pieces} pcs go into stock now{info.canBill && bill ? ` and the bill of ${formatPriceWhole(value)} is made` : ""}. Orders waiting for these sizes can be printed after.
           </p>
         )}
@@ -222,7 +222,7 @@ export function GoodsInReview({
 
 function Tile({ label, value, tone }: { label: string; value: number; tone?: "danger" | "warning" | "info" }) {
   return (
-    <div className={cn("rounded-xl px-3 py-2.5", tone === "danger" ? "bg-danger-50 text-danger-700" : tone === "warning" ? "bg-warning-50 text-warning-700" : tone === "info" ? "bg-info-50 text-info-800" : "bg-ink-900/[0.04] text-fg")}>
+    <div className={cn("rounded-xl px-3 py-2.5", tone === "danger" ? "bg-danger-soft text-danger-fg" : tone === "warning" ? "bg-warning-soft text-warning-fg" : tone === "info" ? "bg-info-soft text-info-fg" : "bg-accent/[0.04] text-fg")}>
       <dt className="text-xs opacity-80">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums">{value}</dd>
     </div>

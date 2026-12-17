@@ -76,7 +76,7 @@ export default function GoodsReceiptsPage() {
       title="Goods receipts"
       description="Deliveries from suppliers. Posting a receipt adds the accepted units to stock at their cost and records what you owe until the invoice arrives."
       action={can("purchasing.receive") && can("purchasing.approve") && <Button size="sm" variant="outline" onClick={() => setDirect(true)} data-testid="new-direct-receipt"><Plus className="h-4 w-4" /> Receipt without an order</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {overview.data && !costingActive && <Alert variant="info" title="Receipts post after the valuation cutover">Drafts can be prepared; posting waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>}
       <div className="flex flex-wrap items-center gap-3">
@@ -111,11 +111,11 @@ export default function GoodsReceiptsPage() {
                 <TableRow key={r.id} className="align-top" data-testid="grn-card">
                   <TableCell data-cell="title">
                     <div className="min-w-0 font-normal">
-                      <p className="font-medium text-ink-900">{r.number}{r.supplierRef ? <span className="font-normal text-fg-muted"> · ref {r.supplierRef}</span> : null}</p>
+                      <p className="font-medium text-fg">{r.number}{r.supplierRef ? <span className="font-normal text-fg-muted"> · ref {r.supplierRef}</span> : null}</p>
                       <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                         {r.lines.map((l) => (
                           <li key={l.id}>
-                            {l.sku} <span className="text-ink-700">{l.name}</span>
+                            {l.sku} <span className="text-fg">{l.name}</span>
                             <span className="tabular-nums"> · {l.qtyAccepted} accepted{l.qtyRejected ? ` · ${l.qtyRejected} rejected` : ""} × {formatPrice(l.unitCost)}</span>
                           </li>
                         ))}
@@ -187,7 +187,7 @@ function DirectReceiptModal({ costingActive, onClose, onDone }: { costingActive:
           </Select>
         </Field>
         {lines.map((l, i) => (
-          <div key={l.key} className="space-y-2 rounded-xl border border-line p-3">
+          <div key={l.key} className="ui-inset space-y-2 p-3">
             <div className="flex items-center justify-between"><span className="text-sm font-medium">Line {i + 1}</span>{lines.length > 1 && <IconButton aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></IconButton>}</div>
             <VariantPicker value={l.variant} onChange={(variant) => set(l.key, { variant })} label={`Line ${i + 1} variant`} />
             <div className="grid grid-cols-2 gap-3">

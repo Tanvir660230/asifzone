@@ -32,10 +32,10 @@ export interface PrintPrefsBarProps {
  */
 export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMakeShopDefault, className }: PrintPrefsBarProps) {
   return (
-    <section aria-label="Print settings in use" data-testid="print-prefs-bar" className={cn("rounded-xl border border-ink-200 bg-white p-3", className)}>
+    <section aria-label="Print settings in use" data-testid="print-prefs-bar" className={cn("ui-card p-3", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <p className="text-xs text-ink-500" data-testid="print-prefs-source" aria-live="polite">
+          <p className="text-xs text-fg-muted" data-testid="print-prefs-source" aria-live="polite">
             {source ? SOURCE_TEXT[source] : "Loading your settings…"}
           </p>
           <p className="truncate text-sm font-medium text-fg" data-testid="print-prefs-summary">
@@ -58,8 +58,8 @@ export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMak
         )}
       </div>
       {recent.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-ink-100 pt-2.5">
-          <span className="flex items-center gap-1 text-xs text-ink-500">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line-subtle pt-2.5">
+          <span className="flex items-center gap-1 text-xs text-fg-muted">
             <History size={13} aria-hidden /> Recent
           </span>
           {recent.map((r, i) => (
@@ -68,7 +68,7 @@ export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMak
               type="button"
               onClick={r.apply}
               data-testid="print-prefs-recent"
-              className="ui-tap-min rounded-full border border-ink-200 bg-ink-50 px-3 py-1 text-xs font-medium text-ink-700 transition hover:border-ink-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="ui-tap-min rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-fg transition hover:border-line-strong hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {r.summary}
             </button>

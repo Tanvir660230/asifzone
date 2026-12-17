@@ -194,7 +194,7 @@ export default function ProductLabelsPage() {
     <div>
       {/* The sticker printer's page is one label; the screen layout is hidden while printing. */}
       <style>{`@media print { @page { size: ${dims.page}; margin: 0; } }`}</style>
-      <div className="space-y-6 print:hidden">
+      <div className="space-y-6 print:hidden max-sm:space-y-4">
         <div>
           <Link href="/admin/orders/today" data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
             <ArrowLeft size={14} /> Today
@@ -242,7 +242,7 @@ export default function ProductLabelsPage() {
             }}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] max-sm:gap-4">
             <div className="space-y-4">
               <StickerFill
                 onFill={(lines, what) => {
@@ -257,7 +257,7 @@ export default function ProductLabelsPage() {
                   {results.isError && <ErrorState variant="plain" description="Search didn't load." onRetry={() => void results.refetch()} />}
                   {results.data?.variants.length === 0 && <p className="p-4 text-sm text-fg-muted">No product matches “{q}”.</p>}
                   {found.length > 1 && (
-                    <div className="flex items-center justify-between gap-3 bg-ink-900/[0.02] px-4 py-2 text-sm">
+                    <div className="flex items-center justify-between gap-3 bg-accent/[0.02] px-4 py-2 text-sm">
                       <span className="text-fg-muted">
                         {formatCount(found.length)} sizes and colours{found.length === SEARCH_LIMIT ? ` (first ${SEARCH_LIMIT})` : ""}
                       </span>
@@ -267,7 +267,7 @@ export default function ProductLabelsPage() {
                     </div>
                   )}
                   {found.map((v) => (
-                    <button key={v.variantId} type="button" onClick={() => add(v)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-ink-900/[0.03]">
+                    <button key={v.variantId} type="button" onClick={() => add(v)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-accent/[0.03]">
                       <span className="min-w-0">
                         <span className="block truncate font-medium text-fg">{v.productName}</span>
                         <span className="block text-fg-muted">
@@ -292,7 +292,7 @@ export default function ProductLabelsPage() {
                         <p className="text-fg-muted">
                           {[r.variant.size, r.variant.color].filter(Boolean).join(" · ")} <span className="font-mono text-xs text-fg-subtle">{r.variant.code}</span>
                         </p>
-                        {dot && images.get(r.id)?.ok === false && <p className="text-danger-600">{(images.get(r.id) as { error: string }).error}</p>}
+                        {dot && images.get(r.id)?.ok === false && <p className="text-danger-fg">{(images.get(r.id) as { error: string }).error}</p>}
                       </div>
                       <div className="flex items-center gap-1">
                         <IconButton variant="outline" size="sm" aria-label={`One label fewer for ${r.variant.productName} ${r.variant.size}`} onClick={() => setQty(r.id, r.quantity - 1)}>
@@ -332,7 +332,7 @@ export default function ProductLabelsPage() {
                         type="button"
                         aria-pressed={size === k}
                         onClick={() => setSize(k)}
-                        className={cn("rounded-full border px-3 py-1.5 text-sm transition-colors duration-fast", size === k ? "border-ink-900 bg-ink-900 text-white" : "border-line text-fg-muted hover:text-fg")}
+                        className={cn("rounded-full border px-3 py-1.5 text-sm transition-colors duration-fast", size === k ? "border-accent bg-accent text-white" : "border-line text-fg-muted hover:text-fg")}
                       >
                         {STICKER_SIZES[k].label}
                       </button>

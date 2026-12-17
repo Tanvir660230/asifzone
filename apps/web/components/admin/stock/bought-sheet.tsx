@@ -347,7 +347,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     </>
   );
   const content = (
-      <form id="stock-bought-form" className="space-y-6" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
+      <form id="stock-bought-form" className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
         {problem && <div ref={errorRef}><ProblemAlert problem={problem} /></div>}
         {canOrder && !simple && !reviewing && (
           <div className="space-y-1.5">
@@ -409,7 +409,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
           </section>
         )}
 
-        <div className={cn("space-y-6", reviewing && "hidden")}>
+        <div className={cn("space-y-6 max-sm:space-y-4", reviewing && "hidden")}>
         <section aria-labelledby="bought-items" className="space-y-3">
           <h3 id="bought-items" className="text-sm font-medium text-fg">Items</h3>
           {lines.map((l, i) => (
@@ -439,7 +439,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                     onClick={() => add(c)}
                     className={cn(
                       "flex min-h-11 w-full items-center gap-2 text-left text-sm transition-colors duration-fast",
-                      q ? "justify-between px-3 py-2 hover:bg-ink-900/[0.03]" : "max-w-full rounded-full border border-line px-3.5 py-1.5 hover:border-ink-400 hover:bg-surface",
+                      q ? "justify-between px-3 py-2 hover:bg-accent/[0.03]" : "max-w-full rounded-full border border-line px-3.5 py-1.5 hover:border-line-strong hover:bg-surface",
                     )}
                   >
                     <span className="min-w-0 truncate"><span className="text-fg">{c.label}</span>{q && <span className="block truncate text-xs text-fg-muted">{c.detail}</span>}</span>
@@ -514,7 +514,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
             className={cn("sm:col-span-2", ordering && "hidden")}
             error={tried && !paidFrom ? "Choose who paid" : undefined}
             hint={
-              shortOf ? <span className="text-warning-700">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(totalMinor / 100)}.</span>
+              shortOf ? <span className="text-warning-fg">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(totalMinor / 100)}.</span>
                 : simple && paidFrom ? "Kept with the purchase — nothing is booked until the books start."
                 : paidFrom === OWNER ? "Booked as money the owner put in, then paid to the supplier."
                 : paidFrom === OWNER_REPAY ? "Booked as owed back to the owner, then paid to the supplier. It shows in Money until it is repaid."
@@ -624,7 +624,7 @@ function BoughtLine({ line, qty, good, minor, extrasShare, lastEach, ordering, e
     onChange({ price: raw, amount: ok ? String(Math.round(p * billQty * 100) / 100) : line.amount });
   };
   return (
-    <div className="rounded-xl border border-line-subtle p-3 sm:p-4" data-testid="bought-line">
+    <div className="ui-inset p-3 sm:p-4" data-testid="bought-line">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-base font-medium text-fg">{choice.label}{!choice.grid && variantWords(v0) !== v0.sku && !choice.label.toLowerCase().includes(variantWords(v0).toLowerCase()) && <span className="font-normal text-fg-muted"> · {variantWords(v0)}</span>}</p>
         <IconButton aria-label={`Remove ${choice.label}`} size="sm" className="-mr-1 -mt-1" onClick={onRemove}><X size={16} /></IconButton>
@@ -676,7 +676,7 @@ function BoughtLine({ line, qty, good, minor, extrasShare, lastEach, ordering, e
         </Button>
       )}
       {jump !== null && jump > PRICE_JUMP && (
-        <p className="mt-2 text-sm text-warning-700" role="status" data-testid="bought-price-check">
+        <p className="mt-2 text-sm text-warning-fg" role="status" data-testid="bought-price-check">
           {Math.round(jump * 100)}% more than last time. Check the amount is the total paid for all of them.
         </p>
       )}

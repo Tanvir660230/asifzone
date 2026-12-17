@@ -383,7 +383,7 @@ export default function PrintLabelsPage() {
 
   if (ids === null || (ids.length > 0 && isLoading)) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-ink-400">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-fg-subtle">
         <Loader2 size={28} className="animate-spin" />
         <p className="text-sm">Loading labels…</p>
       </div>
@@ -393,13 +393,13 @@ export default function PrintLabelsPage() {
   if (ids.length === 0 || !data?.orders.length) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-8 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-100 text-ink-400">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-hover text-fg-subtle">
           <Printer size={22} />
         </div>
         <h1 className="text-lg font-semibold text-fg">No orders selected for printing</h1>
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1 text-sm font-medium text-brass-600 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-fg-muted hover:underline"
         >
           <ArrowLeft size={14} /> Back to Orders
         </Link>
@@ -408,31 +408,31 @@ export default function PrintLabelsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-ink-50/60">
+    <div className="min-h-screen bg-surface-muted/60">
       {reprintDialog}
       {/* Fully opaque, not `.glass` — same reasoning as notification-bell.tsx: this floats over the
           scrolling label list, and translucency there let row text visibly bleed/cut through the
           bar's bottom edge as it scrolled underneath. */}
-      <div className="sticky top-14 z-10 border-b border-ink-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-10">
+      <div className="sticky top-14 z-10 border-b border-line bg-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-10 max-sm:px-4">
           <Link
             href={backHref}
             aria-label="Back to Orders"
             data-testid="print-labels-back"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-500 transition hover:bg-ink-100 hover:text-ink-900"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-fg-muted transition hover:bg-surface-hover hover:text-fg"
           >
             <ArrowLeft size={18} />
           </Link>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-fg">Print shipping labels</h1>
-            <p className="text-xs text-ink-500">
+            <p className="text-xs text-fg-muted">
               {orders.length} order{orders.length === 1 ? "" : "s"} loaded
             </p>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl p-6 sm:p-10">
+      <div className="mx-auto max-w-7xl p-6 sm:p-10 max-sm:px-4 max-sm:py-5">
         <PrintStockSplit
           orders={orders}
           check={{
@@ -446,21 +446,21 @@ export default function PrintLabelsPage() {
         />
 
         {/* Read once, then out of the way: on a phone the tips used to push the order list a screen down. */}
-        <details className="group my-6 rounded-lg border border-ink-200 bg-white text-xs leading-relaxed text-ink-600">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-ink-700 [&::-webkit-details-marker]:hidden">
-            <Info size={15} className="shrink-0 text-ink-400" />
+        <details className="ui-card group my-6 text-xs text-fg-muted">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-fg [&::-webkit-details-marker]:hidden">
+            <Info size={15} className="shrink-0 text-fg-subtle" />
             <span className="flex-1">Printing tips — print at actual size{template.kind === "sticker" ? `, paper ${geometry.pageWmm} × ${geometry.pageHmm} mm` : ""}</span>
           </summary>
-          <div className="border-t border-ink-100 px-4 py-3">
+          <div className="border-t border-line-subtle px-4 py-3">
             <p>
               This generates a real, exact-size PDF — in the print dialog it opens, confirm{" "}
-              <strong className="text-ink-900">Actual size / 100%</strong> is selected (not &ldquo;Fit to page&rdquo;), so every
+              <strong className="text-fg">Actual size / 100%</strong> is selected (not &ldquo;Fit to page&rdquo;), so every
               label prints at its true physical dimensions.
             </p>
             {template.kind === "sticker" && (
               <p className="mt-1.5">
                 Printing on a thermal sticker printer: set the printer&apos;s own paper size to{" "}
-                <strong className="text-ink-900">
+                <strong className="text-fg">
                   {geometry.pageWmm} × {geometry.pageHmm} mm
                 </strong>{" "}
                 in Windows (Printer Properties → Advanced → Paper Size) to match this template — a
@@ -481,8 +481,8 @@ export default function PrintLabelsPage() {
           onMakeShopDefault={onMakeShopDefault}
         />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
-          <div className="rounded-xl border border-ink-200 bg-white p-4 lg:sticky lg:top-32 lg:self-start">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr] max-sm:gap-4">
+          <div className="ui-card p-4 lg:sticky lg:top-32 lg:self-start">
             <PrintLabelOptions
               orders={orders}
               options={options}
@@ -506,7 +506,7 @@ export default function PrintLabelsPage() {
             />
           </div>
 
-          <div className="rounded-xl border border-ink-200 bg-white p-4">
+          <div className="ui-card p-4">
             {pages.length > 0 ? (
               <PrintLabelPreview
                 pages={pages}
@@ -515,7 +515,7 @@ export default function PrintLabelsPage() {
                 onPageChange={setCurrentPageIndex}
               />
             ) : (
-              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-sm text-ink-400">
+              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-sm text-fg-subtle">
                 <Loader2 size={22} className={captureState.phase === "capturing" ? "animate-spin" : "opacity-0"} />
                 <p>{captureState.phase === "capturing" ? "Rendering preview…" : "Select at least one order to preview."}</p>
               </div>

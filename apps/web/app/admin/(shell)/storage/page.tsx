@@ -106,7 +106,7 @@ export default function StoragePage() {
   if (adminReady && !canManage) {
     return (
       <ListPage title="Storage">
-        <p className="text-sm text-ink-500">Only store owners can clean up uploaded files.</p>
+        <p className="text-sm text-fg-muted">Only store owners can clean up uploaded files.</p>
       </ListPage>
     );
   }
@@ -114,7 +114,7 @@ export default function StoragePage() {
   return (
     <ListPage title="Storage">
       {dialog}
-      <p data-page-intro="" className="-mt-3 mb-4 max-w-3xl text-sm text-ink-500">
+      <p data-page-intro="" className="-mt-3 mb-4 max-w-3xl text-sm text-fg-muted">
         Images uploaded to the site that nothing uses any more — an old banner, a replaced category image, a photo removed
         from a description, or an upload that was never saved. A file counts as in use if it appears anywhere in the store&apos;s
         data, including past orders and email campaigns. Uploads from the last {report?.graceDays ?? 7} days are never listed.
@@ -131,7 +131,7 @@ export default function StoragePage() {
       />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-ink-800">Unused files</h2>
+        <h2 className="ui-subheading">Unused files</h2>
         <Button variant="destructive" size="sm" disabled={selected.size === 0 || trashMutation.isPending} onClick={handleTrash}>
           <Trash2 size={14} />
           {trashMutation.isPending ? "Moving…" : `Move ${selected.size || ""} to trash`}
@@ -171,34 +171,34 @@ export default function StoragePage() {
                     <Checkbox aria-label={`Select ${file.path}`} checked={selected.has(file.path)} onChange={() => toggle(file.path)} />
                   </td>
                   <td className="px-4 py-2">
-                    <a href={resolveImageUrl(`/uploads/${file.path}`)} target="_blank" rel="noreferrer" className="block h-12 w-12 overflow-hidden rounded bg-ink-50">
+                    <a href={resolveImageUrl(`/uploads/${file.path}`)} target="_blank" rel="noreferrer" className="block h-12 w-12 overflow-hidden rounded bg-surface-muted">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={resolveImageUrl(`/uploads/${file.path}`)} alt="" loading="lazy" className="h-full w-full object-cover" />
                     </a>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2 text-ink-700">{folderOf(file.path)}</td>
-                  <td className="max-w-[18rem] truncate px-4 py-2 text-ink-500" title={file.path}>
+                  <td className="whitespace-nowrap px-4 py-2 text-fg">{folderOf(file.path)}</td>
+                  <td className="max-w-[18rem] truncate px-4 py-2 text-fg-muted" title={file.path}>
                     {file.path}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2 text-ink-500">{formatBytes(file.size)}</td>
-                  <td className="whitespace-nowrap px-4 py-2 text-ink-500">{formatDate(file.modifiedAt)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-fg-muted">{formatBytes(file.size)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-fg-muted">{formatDate(file.modifiedAt)}</td>
                 </tr>
               ))}
             </tbody>
         </Table>
       </TableContainer>
 
-      <h2 className="mb-3 text-sm font-semibold text-ink-800">Trash</h2>
-      <p className="-mt-2 mb-3 text-sm text-ink-500">Restore a batch to put its files back exactly where they were. Each batch is deleted for good after 30 days.</p>
-      <div className="overflow-hidden rounded-lg border border-ink-100 bg-cream-50">
+      <h2 className="ui-subheading mb-3">Trash</h2>
+      <p className="-mt-2 mb-3 text-sm text-fg-muted">Restore a batch to put its files back exactly where they were. Each batch is deleted for good after 30 days.</p>
+      <div className="ui-card overflow-hidden">
         {trashQuery.data?.length === 0 && <EmptyState icon={Trash2} title="Trash is empty" />}
         {trashQuery.data?.map((batch) => (
-          <div key={batch.batch} className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 px-4 py-3 first:border-t-0">
+          <div key={batch.batch} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle px-4 py-3 first:border-t-0">
             <div className="text-sm">
-              <div className="font-medium text-ink-800">
+              <div className="font-medium text-fg">
                 {batch.files.length} file(s) · {formatBytes(batch.bytes)}
               </div>
-              <div className="text-ink-500">
+              <div className="text-fg-muted">
                 Moved {formatDate(batch.movedAt)} · deleted for good in {daysLeft(batch.expiresAt)} day(s)
               </div>
             </div>

@@ -50,7 +50,7 @@ export default function SettlePartialsPage() {
       {list.isError ? (
         <ErrorState description="The part deliveries didn't load." onRetry={() => void list.refetch()} />
       ) : list.isLoading ? (
-        <div className="h-80 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />
+        <div className="h-80 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />
       ) : !current ? (
         <EmptyState
           icon={CheckCircle2}
@@ -70,7 +70,7 @@ export default function SettlePartialsPage() {
           {detail.isError ? (
             <ErrorState description="This order didn't load." onRetry={() => void detail.refetch()} />
           ) : !detail.data ? (
-            <div className="h-72 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />
+            <div className="h-72 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />
           ) : (
             <SettleCard key={detail.data.order.id} order={detail.data.order} canManage={canManage} onDone={settled} onSkip={() => setSkipped((s) => [...s, detail.data!.order.id])} />
           )}
@@ -113,7 +113,7 @@ function SettleCard({ order, canManage, onDone, onSkip }: { order: Order; canMan
         </Link>
         <span className="text-sm text-fg-muted">{order.customerName}</span>
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-ink-900/[0.03] p-3 text-sm">
+      <dl className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-accent/[0.03] p-3 text-sm">
         <div>
           <dt className="text-fg-muted">Order total</dt>
           <dd className="font-medium tabular-nums text-fg">{formatPrice(Number(order.total))}</dd>
@@ -140,7 +140,7 @@ function SettleCard({ order, canManage, onDone, onSkip }: { order: Order; canMan
 
       <ul className="mt-3 space-y-2">
         {order.items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-2 rounded-xl border border-line-subtle p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <li key={item.id} className="ui-inset flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-fg sm:truncate">{item.productNameSnapshot}</p>
               <p className="text-xs text-fg-muted">

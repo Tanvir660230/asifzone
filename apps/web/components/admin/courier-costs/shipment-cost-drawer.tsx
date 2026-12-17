@@ -174,7 +174,7 @@ function HistoryList({ events }: { events: ShipmentEvent[] }) {
       {events.map((e) => {
         const changes = Object.entries(e.changes ?? {}).filter(([k]) => k in FIELD_LABEL);
         return (
-          <li key={e.id} className="rounded-lg border border-line-subtle p-3 text-sm">
+          <li key={e.id} className="ui-inset p-3 text-sm">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <span className="font-medium text-fg">{ACTION_LABEL[e.action] ?? e.action}</span>
               <span className="text-xs text-fg-subtle">{e.admin?.name ?? "System"} · {formatStoreDateTime(e.createdAt)}</span>
@@ -326,9 +326,9 @@ export function ShipmentCostDrawer({
         }}
         noValidate
       >
-        <div className="flex-1 space-y-6 px-5 py-5">
+        <div className="flex-1 space-y-6 px-5 py-5 max-sm:space-y-4">
           {/* At a glance — recalculated as you type, with the same rules the server saves with. */}
-          <section aria-label="Position" className="space-y-3 rounded-xl border border-line-subtle bg-surface-muted p-4">
+          <section aria-label="Position" className="ui-inset space-y-3 bg-surface-muted p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FinancialStatusBadge status={dirty ? p.financialStatus : shipment.financialStatus} />
               {p.provisional && <span className="text-xs text-fg-muted">Figures in grey aren&apos;t verified yet</span>}
@@ -431,7 +431,7 @@ export function ShipmentCostDrawer({
                 Customer paid the rider
               </SectionTitle>
               {shipment.courierCollected !== null && shipment.courierCollected > 0 && canVerify && f.contributionStatus !== "VERIFIED" && (
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info-50 px-3 py-2 text-xs text-info-800">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-info-soft px-3 py-2 text-xs text-info-fg">
                   <span>Steadfast&apos;s payout {shipment.courierPayoutRef} shows {formatPrice(shipment.courierCollected)} collected on this parcel.</span>
                   <Button
                     type="button"
@@ -520,7 +520,7 @@ export function ShipmentCostDrawer({
             <p className="flex items-start gap-1.5 text-xs text-fg-muted"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />{preview.blocker}</p>
           )}
           {shipment.reconciledAt && (
-            <p className="flex items-center gap-1.5 text-xs text-success-700"><CheckCircle2 size={13} aria-hidden="true" />Reconciled{shipment.reconciledBy ? ` by ${shipment.reconciledBy.name}` : ""}, {formatStoreDateTime(shipment.reconciledAt)}</p>
+            <p className="flex items-center gap-1.5 text-xs text-success-fg"><CheckCircle2 size={13} aria-hidden="true" />Reconciled{shipment.reconciledBy ? ` by ${shipment.reconciledBy.name}` : ""}, {formatStoreDateTime(shipment.reconciledAt)}</p>
           )}
           <div className={cn("flex flex-wrap items-center gap-2", "justify-end")}>
             {canVerify && shipment.reconciledAt && !dirty && reopenReason === null && (

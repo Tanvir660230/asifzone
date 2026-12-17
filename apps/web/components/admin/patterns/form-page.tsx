@@ -49,7 +49,7 @@ export function FormPage({ title, description, action, tabs = true, onSubmit, di
       <PageHeader title={title} description={description} action={action} />
       {tabs && <ModuleTabs />}
       <form onSubmit={onSubmit} className="max-w-form">
-        <div className="space-y-6">{children}</div>
+        <div className="space-y-6 max-sm:space-y-4">{children}</div>
         <div
           data-form-save-bar=""
           className={cn(

@@ -59,7 +59,7 @@ export default function RatesPage() {
       title="Courier & gateway rates"
       description="What Steadfast charges by area and what EPS keeps. Each order's delivery cost shows the day it's delivered; the payout then replaces it with the exact charge."
       action={can("finance.reconcile") && cards.length > 0 && <Button size="sm" variant="outline" loading={recalc.isPending} onClick={() => recalc.mutate()} data-testid="recalc-orders"><RefreshCw className="h-4 w-4" /> Re-check all orders</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {rates.isLoading && <Skeleton className="h-40 w-full" />}
       {rates.isError && <Alert variant="danger" title="Rates couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rates.refetch()}>Retry</Button>}>{getErrorMessage(rates.error, "")}</Alert>}
@@ -69,7 +69,7 @@ export default function RatesPage() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-fg">Steadfast</h2>
+                <h2 className="ui-heading">Steadfast</h2>
                 <p className="text-sm text-fg-muted">A new card from a date changes the estimate of parcels from that date on. Older parcels keep their card.</p>
               </div>
               {can("finance.configure") && <Button size="sm" onClick={() => setEditing("new")} data-testid="new-rate-card"><Plus className="h-4 w-4" /> New rate card</Button>}
@@ -111,7 +111,7 @@ export default function RatesPage() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-fg">Online payments</h2>
+                <h2 className="ui-heading">Online payments</h2>
                 <p className="text-sm text-fg-muted">What the gateway keeps from each payment, until its settlement shows the exact fee.</p>
               </div>
               {can("finance.configure") && <Button size="sm" variant="outline" onClick={() => setNewFee(true)} data-testid="new-fee-rate"><Plus className="h-4 w-4" /> Fee rate</Button>}
@@ -169,7 +169,7 @@ function RateCardModal({ card, onClose, onDone }: { card: CourierRateCard | null
         </div>
         <div className="space-y-3">
           {zones.map((z, i) => (
-            <div key={i} className="grid gap-2 rounded-lg border border-line-subtle p-3 sm:grid-cols-[1fr_1fr_6rem_auto]">
+            <div key={i} className="ui-inset grid gap-2 p-3 sm:grid-cols-[1fr_1fr_6rem_auto]">
               <Field htmlFor={`rz-name-${i}`} label="Zone"><Input id={`rz-name-${i}`} value={z.name} onChange={(e) => set(i, { name: e.target.value })} /></Field>
               <Field htmlFor={`rz-d-${i}`} label="Districts"><Input id={`rz-d-${i}`} value={z.districts} onChange={(e) => set(i, { districts: e.target.value })} placeholder="Dhaka" /></Field>
               <Field htmlFor={`rz-c-${i}`} label="Charge"><Input id={`rz-c-${i}`} inputMode="decimal" value={z.charge} onChange={(e) => set(i, { charge: e.target.value })} /></Field>

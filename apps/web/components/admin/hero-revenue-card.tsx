@@ -33,11 +33,11 @@ export function HeroRevenueCard({
   const isUp = hasTrend && trendPct! >= 0;
 
   return (
-    <Card className={cn("flex flex-col justify-between p-6 sm:p-7", className)}>
+    <Card className={cn("flex flex-col justify-between p-6 sm:p-7 max-sm:px-4 max-sm:py-5", className)}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-fg-muted">{label}</p>
         {hasTrend && (
-          <span className={cn("flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold", isUp ? "text-success-700" : "text-danger-600")}>
+          <span className={cn("flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold", isUp ? "text-success-fg" : "text-danger-fg")}>
             {isUp ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
             {Math.abs(trendPct!).toFixed(0)}% <span className="font-medium text-fg-muted">{trendLabel}</span>
           </span>

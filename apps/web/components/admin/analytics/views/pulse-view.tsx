@@ -49,17 +49,17 @@ function DeliveryRateTile({ pulse }: { pulse: OpsPulse }) {
   const diff = rate !== null && usual !== null ? Math.round((rate - usual) * 100) : null;
   return (
     <Card className="flex h-full flex-col gap-1.5 p-3.5 sm:p-4">
-      <p className="text-sm font-medium leading-snug text-fg-muted" title="Delivered in full ÷ parcels delivered, part delivered or refused that day">
+      <p className="text-sm font-medium text-fg-muted" title="Delivered in full ÷ parcels delivered, part delivered or refused that day">
         Delivery success
       </p>
       <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{pct(rate)}</p>
-      <p className="text-xs leading-snug">
+      <p className="text-xs">
         {diff === null ? (
           <span className="text-fg-muted">{rate === null ? "no parcels finished" : "no usual to compare"}</span>
         ) : Math.abs(diff) < 3 ? (
           <span className="text-fg-muted">about a usual {weekdayShort(pulse.date)}</span>
         ) : (
-          <span className={cn("font-semibold", diff > 0 ? "text-success-700" : "text-danger-600")}>
+          <span className={cn("font-semibold", diff > 0 ? "text-success-fg" : "text-danger-fg")}>
             {diff > 0 ? "+" : "−"}
             {Math.abs(diff)} pts <span className="font-normal text-fg-muted">vs a usual {weekdayShort(pulse.date)}</span>
           </span>
@@ -87,7 +87,7 @@ function ChangeNote({ value, base, lowerIsBetter, against }: { value: number; ba
   if (Math.abs(pct) < 10 || Math.abs(value - base) < 1) return <span className="text-fg-muted">about {against}</span>;
   const good = lowerIsBetter ? pct < 0 : pct > 0;
   return (
-    <span className={cn("font-semibold", good ? "text-success-700" : "text-danger-600")}>
+    <span className={cn("font-semibold", good ? "text-success-fg" : "text-danger-fg")}>
       {pct > 0 ? "+" : "−"}
       {Math.abs(pct).toFixed(0)}% <span className="font-normal text-fg-muted">vs {against}</span>
     </span>
@@ -120,16 +120,16 @@ function PulseTile({ pulse, tile }: { pulse: OpsPulse; tile: (typeof TILES)[numb
   const body = (
     <Card className={cn("flex h-full flex-col gap-1.5 p-3.5 sm:p-4", ordersHref && "transition-colors duration-fast hover:border-line-strong")}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium leading-snug text-fg-muted" title={hint}>
+        <p className="text-sm font-medium text-fg-muted" title={hint}>
           {label}
         </p>
-        {ordersHref && <ArrowUpRight size={14} className="shrink-0 text-ink-400" aria-hidden />}
+        {ordersHref && <ArrowUpRight size={14} className="shrink-0 text-fg-subtle" aria-hidden />}
       </div>
       <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{formatCount(value)}</p>
       {key === "booked" && pulse.day.booked_cod_value > 0 && (
         <p className="text-xs tabular-nums text-fg-muted">{formatPrice(pulse.day.booked_cod_value)} to collect</p>
       )}
-      <p className="text-xs leading-snug">
+      <p className="text-xs">
         <ChangeNote value={value} base={pulse.typical[key]} lowerIsBetter={lowerIsBetter} against={`a usual ${weekdayShort(pulse.date)}`} />
       </p>
       <Comparisons date={pulse.date} yesterday={formatCount(pulse.yesterday[key])} lastWeek={formatCount(pulse.lastWeek[key])} usual={fmtAvg(pulse.typical[key])} />
@@ -168,7 +168,7 @@ function HourlyChart({ pulse }: { pulse: OpsPulse }) {
         {pulse.hourly.map((h) => (
           <div key={h.hour} className="group relative flex h-full flex-1 flex-col justify-end" title={`${hourLabel(h.hour)}: ${h.day} orders · usual ${fmtAvg(h.typical)}`}>
             <div className="w-full rounded-t-[3px] bg-accent/80 transition-colors duration-fast group-hover:bg-accent" style={{ height: `${(h.day / max) * 100}%` }} />
-            {h.typical > 0 && <div className="absolute inset-x-0 h-[2px] rounded-full bg-ink-900/45" style={{ bottom: `${(h.typical / max) * 100}%` }} />}
+            {h.typical > 0 && <div className="absolute inset-x-0 h-[2px] rounded-full bg-accent/45" style={{ bottom: `${(h.typical / max) * 100}%` }} />}
           </div>
         ))}
       </div>
@@ -184,7 +184,7 @@ function HourlyChart({ pulse }: { pulse: OpsPulse }) {
           <span className="h-2.5 w-2.5 rounded-sm bg-accent/80" aria-hidden /> This day
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-[2px] w-3 rounded-full bg-ink-900/45" aria-hidden /> Usual {weekday(pulse.date)}
+          <span className="h-[2px] w-3 rounded-full bg-accent/45" aria-hidden /> Usual {weekday(pulse.date)}
         </span>
       </p>
     </ChartFrame>
@@ -193,7 +193,7 @@ function HourlyChart({ pulse }: { pulse: OpsPulse }) {
 
 /** A labelled share bar: one row per part of a whole. */
 function ShareRows({ rows, total, emptyLabel }: { rows: Array<{ key: string; label: string; value: number; tone: string; href?: string }>; total: number; emptyLabel: string }) {
-  if (total === 0) return <p className="py-6 text-center text-sm text-fg-muted">{emptyLabel}</p>;
+  if (total === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">{emptyLabel}</p>;
   return (
     <ul className="space-y-3">
       {rows.map((r) => {
@@ -215,7 +215,7 @@ function ShareRows({ rows, total, emptyLabel }: { rows: Array<{ key: string; lab
             ) : (
               label
             )}
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]">
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
               <div className={cn("h-full rounded-full", r.tone)} style={{ width: `${pct}%` }} />
             </div>
           </li>
@@ -249,7 +249,7 @@ function QueueList({ queues }: { queues: OpsPulse["queues"] }) {
         <li key={r.key}>
           <Link href={r.href} className="flex items-center justify-between gap-3 py-2.5 text-sm transition-colors duration-fast hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
             <span className="flex min-w-0 items-center gap-2">
-              {r.urgent && r.value > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />}
+              {r.urgent && r.value > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
               <span>
                 {r.label}
                 {r.note && <span className="block text-xs text-fg-muted">{r.note}</span>}
@@ -265,7 +265,7 @@ function QueueList({ queues }: { queues: OpsPulse["queues"] }) {
 
 /** Order status changes each staff member made that day — the work done, busiest first. */
 function StaffList({ pulse }: { pulse: OpsPulse }) {
-  if (pulse.staff.length === 0) return <p className="py-6 text-center text-sm text-fg-muted">No one changed an order on this day.</p>;
+  if (pulse.staff.length === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No one changed an order on this day.</p>;
   const top = pulse.staff[0]!.total;
   return (
     <ul className="space-y-3">
@@ -282,7 +282,7 @@ function StaffList({ pulse }: { pulse: OpsPulse }) {
               <span className="min-w-0 truncate font-medium text-fg">{s.name}</span>
               <span className="shrink-0 tabular-nums font-semibold text-fg">{formatCount(s.total)}</span>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]">
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
               <div className="h-full rounded-full bg-ink-500" style={{ width: `${(s.total / top) * 100}%` }} />
             </div>
             <p className="mt-1 text-xs text-fg-muted">{parts.join(" · ")}</p>
@@ -380,7 +380,7 @@ function DailyTable({ to }: { to: string }) {
                           <TableCell
                             key={c.key}
                             align="right"
-                            className={cn("whitespace-nowrap", r[c.key] === 0 && "text-fg-muted", c.key === "placed" && r.placed === best && best > 0 && "font-semibold text-success-700")}
+                            className={cn("whitespace-nowrap", r[c.key] === 0 && "text-fg-muted", c.key === "placed" && r.placed === best && best > 0 && "font-semibold text-success-fg")}
                           >
                             {c.event && (r[c.key] as number) > 0 ? (
                               <Link href={opsHref(c.event, r.date)} className="hover:underline" aria-label={`${c.label} on ${r.date}: ${r[c.key]} — open these orders`}>
@@ -409,7 +409,7 @@ function DailyTable({ to }: { to: string }) {
             </Table>
           </TableContainer>
         )}
-        <p className="mt-3 text-xs leading-relaxed text-fg-muted">
+        <p className="mt-3 text-xs text-fg-muted">
           Each order counts once per step, on the day it first got there. Net sales and cash in come from the sales figures (delivered COD
           and paid online orders, less refunds).
         </p>
@@ -431,14 +431,14 @@ function Section({ title, children, className }: { title: string; children: Reac
 
 function PulseSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading">
-      <div className="h-8 w-64 animate-pulse rounded-md bg-ink-900/[0.06]" />
+    <div className="space-y-6 max-sm:space-y-4" aria-busy="true" aria-label="Loading">
+      <div className="h-8 w-64 animate-pulse rounded-md bg-accent/[0.06]" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="h-40 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+          <div key={i} className="h-40 animate-pulse rounded-xl bg-accent/[0.04]" />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+      <div className="h-64 animate-pulse rounded-xl bg-accent/[0.04]" />
     </div>
   );
 }
@@ -469,24 +469,24 @@ export default function PulseView() {
     { key: "web", label: "Website", value: pulse.day.placed_web, tone: "bg-accent" },
     { key: "landing", label: "Landing pages", value: pulse.day.placed_landing, tone: "bg-accent/60" },
     { key: "phone", label: "Phone orders", value: pulse.day.placed_phone, tone: "bg-ink-500" },
-    { key: "other", label: "Other", value: pulse.day.placed - pulse.day.placed_web - pulse.day.placed_landing - pulse.day.placed_phone, tone: "bg-ink-300" },
+    { key: "other", label: "Other", value: pulse.day.placed - pulse.day.placed_web - pulse.day.placed_landing - pulse.day.placed_phone, tone: "bg-line-strong" },
   ].filter((r) => r.value > 0 || r.key !== "other");
   const c = pulse.cohort;
   const cohortRows = [
-    { key: "delivered", label: "Delivered", value: c.delivered, tone: "bg-success-500" },
+    { key: "delivered", label: "Delivered", value: c.delivered, tone: "bg-success-solid" },
     { key: "courier", label: "With the courier", value: c.withCourier, tone: "bg-accent" },
     { key: "confirmed", label: "Confirmed, not sent yet", value: c.confirmed, tone: "bg-accent/50" },
-    { key: "waiting", label: "Waiting to be confirmed", value: c.waiting, tone: "bg-warning-500" },
+    { key: "waiting", label: "Waiting to be confirmed", value: c.waiting, tone: "bg-warning-solid" },
     { key: "hold", label: "On hold", value: c.onHold, tone: "bg-warning-200" },
     { key: "returned", label: "Refused / returned", value: c.returned, tone: "bg-danger-400" },
     { key: "cancelled", label: "Cancelled", value: c.cancelled, tone: "bg-danger-600" },
   ].filter((r) => r.value > 0);
 
   return (
-    <div className={cn("space-y-6 transition-opacity duration-fast", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData || undefined}>
+    <div className={cn("space-y-6 transition-opacity duration-fast max-sm:space-y-4", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData || undefined}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight text-fg">
+          <h2 className="ui-heading">
             {isToday ? "Today" : formatBusinessDate(pulse.date, { weekday: "long" })}
             <span className="font-normal text-fg-muted"> · {formatBusinessDate(pulse.date, { weekday: isToday ? "long" : undefined, month: "long", day: "numeric", year: "numeric" })}</span>
           </h2>
@@ -529,7 +529,7 @@ export default function PulseView() {
         <DeliveryRateTile pulse={pulse} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Section title="Orders by hour" className="lg:col-span-2">
           <HourlyChart pulse={pulse} />
         </Section>
@@ -538,7 +538,7 @@ export default function PulseView() {
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Section title={isToday ? "Where today's orders stand" : "Where that day's orders stand now"}>
           <ShareRows rows={cohortRows} total={c.placed} emptyLabel="No orders were placed on this day." />
         </Section>

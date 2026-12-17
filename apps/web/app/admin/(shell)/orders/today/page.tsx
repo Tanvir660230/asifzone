@@ -44,7 +44,7 @@ export default function TodayOperationsPage() {
           </Link>
         </div>
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {failed ? (
         <ErrorState
@@ -57,7 +57,7 @@ export default function TodayOperationsPage() {
 
           <section aria-labelledby="exceptions-title" className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 id="exceptions-title" className="font-display text-lg tracking-tight text-fg">
+              <h2 id="exceptions-title" className="ui-heading">
                 Things that don&apos;t add up
               </h2>
               {boardData && open.length > 0 && <p className="text-sm text-fg-subtle">{open.length} to look at</p>}
@@ -71,7 +71,7 @@ export default function TodayOperationsPage() {
               )}
               {!loading && open.length === 0 && (
                 <div className="flex items-center gap-3 p-4 text-sm text-fg-muted">
-                  <Check size={18} className="text-success-600" aria-hidden="true" />
+                  <Check size={18} className="text-success-fg" aria-hidden="true" />
                   Order, courier and stock records agree.
                 </div>
               )}
@@ -94,7 +94,7 @@ function ExceptionRow({ id, count, oldestAt }: { id: OrderExceptionId; count: nu
   const info = ORDER_EXCEPTION_INFO[id];
   const oldest = age(oldestAt);
   return (
-    <Link href={`/admin/orders?f.exception=${id}`} className="group flex items-start gap-4 p-4 hover:bg-ink-900/[0.03] focus-visible:bg-ink-900/[0.03] focus-visible:outline-none sm:px-6">
+    <Link href={`/admin/orders?f.exception=${id}`} className="group flex items-start gap-4 p-4 hover:bg-accent/[0.03] focus-visible:bg-accent/[0.03] focus-visible:outline-none sm:px-6">
       <span className="mt-0.5 min-w-[2.5rem] text-right font-display text-xl tabular-nums tracking-tight text-fg">{formatCount(count)}</span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2">

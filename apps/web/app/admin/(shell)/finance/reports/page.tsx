@@ -24,6 +24,7 @@ import type { ReportId } from "@/lib/api/purchasing";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 type Format = "money" | "int" | "pct" | "text";
 interface Column { key: string; label: string; format: Format }
@@ -94,8 +95,8 @@ const REPORTS: Record<ReportId, { label: string; capability: Capability; period:
 const show = (v: unknown, f: Format) => {
   if (v === null || v === undefined || v === "") return "—";
   if (f === "money") return formatPrice(num(v));
-  if (f === "pct") return `${num(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
-  if (f === "int") return num(v).toLocaleString();
+  if (f === "pct") return `${num(v).toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 2 })}%`;
+  if (f === "int") return num(v).toLocaleString(DISPLAY_LOCALE);
   return String(v);
 };
 
@@ -125,7 +126,7 @@ export default function FinanceReportsPage() {
   }
   const shaped = q.data && def ? def.shape(q.data) : null;
   return (
-    <ListPage title="Purchasing reports" description="Purchasing, payables and inventory — every total agrees with the books." className="space-y-6">
+    <ListPage title="Purchasing reports" description="Purchasing, payables and inventory — every total agrees with the books." className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <Field htmlFor="report" label="Report" className="w-full sm:w-64">
           <Select id="report" value={id ?? ""} onChange={(e) => setChosen(e.target.value as ReportId)} data-testid="report-select">
@@ -153,12 +154,12 @@ export default function FinanceReportsPage() {
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="report-totals">
             {shaped.totals.map((t) => (
               <Card key={t.label} className="p-4">
-                <dt className="text-sm text-ink-600">{t.label}</dt>
-                <dd className="text-lg font-semibold tabular-nums text-ink-900">{show(t.value, t.format ?? "money")}</dd>
+                <dt className="text-sm text-fg-muted">{t.label}</dt>
+                <dd className="text-lg font-semibold tabular-nums text-fg">{show(t.value, t.format ?? "money")}</dd>
               </Card>
             ))}
           </dl>
-          <p className="text-xs text-ink-500">{shaped.tie}</p>
+          <p className="text-xs text-fg-muted">{shaped.tie}</p>
           {shaped.rows.length ? (
             <Card className="overflow-hidden p-0">
               <HScrollShadow>

@@ -42,7 +42,7 @@ export default function PayablesPage() {
   }
   const d = q.data;
   return (
-    <ListPage title="Supplier dues" description="What you owe each supplier, by how far past due — open bills, less credits and advances. Open a supplier to pay." className="space-y-6">
+    <ListPage title="Supplier dues" description="What you owe each supplier, by how far past due — open bills, less credits and advances. Open a supplier to pay." className="space-y-6 max-sm:space-y-4">
       {q.isLoading && <Skeleton className="h-48 w-full" />}
       {q.isError && <Alert variant="danger" title="Payables couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {d && (
@@ -69,8 +69,8 @@ export default function PayablesPage() {
                   <tbody>
                     {d.suppliers.map((s) => (
                       <TableRow key={s.supplier.id} data-testid="ageing-row">
-                        <TableCell className="min-w-44"><Link href={`/admin/finance/payables/${s.supplier.id}`} className="underline-offset-4 hover:underline">{s.supplier.displayName}</Link><span className="block text-xs text-ink-500">{s.supplier.code} · {s.invoices} bill{s.invoices === 1 ? "" : "s"}</span></TableCell>
-                        {BUCKETS.map((b) => <TableCell key={b.key} align="right" className={b.key !== "current" && s[b.key] > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{s[b.key] ? formatPrice(s[b.key]) : "—"}</TableCell>)}
+                        <TableCell className="min-w-44"><Link href={`/admin/finance/payables/${s.supplier.id}`} className="underline-offset-4 hover:underline">{s.supplier.displayName}</Link><span className="block text-xs text-fg-muted">{s.supplier.code} · {s.invoices} bill{s.invoices === 1 ? "" : "s"}</span></TableCell>
+                        {BUCKETS.map((b) => <TableCell key={b.key} align="right" className={b.key !== "current" && s[b.key] > 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{s[b.key] ? formatPrice(s[b.key]) : "—"}</TableCell>)}
                         <TableCell align="right" className="tabular-nums">{s.credits ? `−${formatPrice(s.credits)}` : "—"}</TableCell>
                         <TableCell align="right" className="tabular-nums">{s.advances ? `−${formatPrice(s.advances)}` : "—"}</TableCell>
                         <TableCell align="right" className="font-semibold tabular-nums">{formatPrice(s.balance)}</TableCell>
@@ -90,7 +90,7 @@ export default function PayablesPage() {
           ) : (
             <EmptyState icon={Wallet} title="Nothing owed" description="Posted supplier bills show here until they are paid." />
           )}
-          <p className="text-xs text-ink-500">As of {d.asOf}. Days past due count from each bill&apos;s due date.</p>
+          <p className="text-xs text-fg-muted">As of {d.asOf}. Days past due count from each bill&apos;s due date.</p>
         </>
       )}
     </ListPage>
@@ -100,8 +100,8 @@ export default function PayablesPage() {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warning" }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-700" : "text-lg font-semibold tabular-nums text-ink-900"}>{value}</dd>
+      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
     </Card>
   );
 }

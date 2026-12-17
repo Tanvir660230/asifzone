@@ -90,7 +90,7 @@ export default function PickListPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <div className="print:hidden">
         <Link href={backHref} data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
           <ArrowLeft size={14} /> Orders
@@ -177,7 +177,7 @@ function PickListSection({ data, className }: { data: PickListResponse; classNam
   return (
     <section aria-labelledby="pick-title" className={cn("break-after-page", className)}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="pick-title" className="font-display text-lg tracking-tight text-fg">
+        <h2 id="pick-title" className="ui-heading">
           Pick {formatCount(data.totals.units)} units · {formatCount(data.totals.products)} products · {formatCount(data.totals.orders)} orders
         </h2>
         <p className="text-xs text-fg-subtle">Made {formatStoreDateTime(data.generatedAt)}</p>
@@ -238,7 +238,7 @@ function PackingSheets({
 }) {
   return (
     <section aria-labelledby="sheets-title" className={cn("space-y-4", className)}>
-      <h2 id="sheets-title" className="font-display text-lg tracking-tight text-fg print:hidden">
+      <h2 id="sheets-title" className="ui-heading print:hidden">
         Packing sheets
       </h2>
       {data.sheets.map((s) => (
@@ -312,7 +312,7 @@ function PackingSheetCard({ sheet: s, packed, onToggle }: { sheet: PackingSheet;
                     aria-label={`${on ? "Unmark" : "Mark"} ${i.productName} ${i.size} as packed`}
                     className={cn(
                       "inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors duration-fast print:hidden",
-                      on ? "border-success-600 bg-success-600 text-white" : "border-line text-transparent hover:border-ink-400",
+                      on ? "border-success-600 bg-success-600 text-white" : "border-line text-transparent hover:border-line-strong",
                     )}
                   >
                     <Check size={15} />
@@ -328,7 +328,7 @@ function PackingSheetCard({ sheet: s, packed, onToggle }: { sheet: PackingSheet;
       {s.courierNote && <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg-muted print:bg-transparent print:px-0">Courier note: {s.courierNote}</p>}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className={cn("print:hidden", done ? "text-success-700" : "text-fg-subtle")}>
+        <span className={cn("print:hidden", done ? "text-success-fg" : "text-fg-subtle")}>
           {done ? "Every item checked" : `${formatCount(s.items.filter((i) => packed[i.orderItemId]).length)} of ${formatCount(s.items.length)} lines checked · ${formatCount(s.totalUnits)} units`}
         </span>
         <span className="hidden text-fg print:inline">

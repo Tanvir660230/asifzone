@@ -29,20 +29,20 @@ export default function UserBehaviorPage() {
   const { data: feedback } = useQuery({ queryKey: ["bi-behavior-feedback", apiDays], queryFn: () => analyticsApi.getFeedbackVolume(apiDays) });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">User behaviour</h2>
-          <p className="mt-1 text-sm text-ink-500">Wishlisting, reviewing, and reaching out — the signals customers leave beyond a purchase.</p>
+          <h2 className="ui-heading">User behaviour</h2>
+          <p className="mt-1 text-sm text-fg-muted">Wishlisting, reviewing, and reaching out — the signals customers leave beyond a purchase.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -52,7 +52,7 @@ export default function UserBehaviorPage() {
       </div>
 
       {/* Wishlist */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Most wishlisted (lifetime)</CardTitle>
@@ -78,13 +78,13 @@ export default function UserBehaviorPage() {
                 <StatTile label="Conversion" value={`${wishlistConv.conversionRatePct.toFixed(1)}%`} icon={<Heart size={18} />} tone="accent" />
               </div>
             )}
-            <p className="mt-3 text-xs text-ink-400">Matched by product (not exact variant) — the customer may buy a different size or color than the one they wishlisted.</p>
+            <p className="mt-3 text-xs text-fg-subtle">Matched by product (not exact variant) — the customer may buy a different size or color than the one they wishlisted.</p>
           </CardContent>
         </Card>
       </section>
 
       {/* Reviews */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>
@@ -104,7 +104,7 @@ export default function UserBehaviorPage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!reviews || reviews.byStatus.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No reviews submitted yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No reviews submitted yet for this range.</p>
             ) : (
               <Table className="min-w-[320px]">
                 <thead>
@@ -116,10 +116,10 @@ export default function UserBehaviorPage() {
                 </thead>
                 <tbody>
                   {reviews.byStatus.map((s) => (
-                    <tr key={s.status} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 text-ink-800">{s.status}</td>
-                      <td className="py-2 pr-4 text-ink-600">{s.count}</td>
-                      <td className="py-2 text-ink-600">{s.verified}</td>
+                    <tr key={s.status} className="border-b border-surface-muted last:border-0">
+                      <td className="py-2 pr-4 text-fg">{s.status}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{s.count}</td>
+                      <td className="py-2 text-fg-muted">{s.verified}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -131,7 +131,7 @@ export default function UserBehaviorPage() {
 
       {/* Feedback */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Contact-form feedback</h2>
+        <h2 className="ui-group-label mb-3">Contact-form feedback</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
           {!feedback ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -145,9 +145,9 @@ export default function UserBehaviorPage() {
         </div>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Session recordings and heatmaps aren&apos;t shown — no pointer/scroll trace is captured, only the aggregate scroll-depth and
           click-count already surfaced under Visitor Analytics&apos; engagement summary. General on-site engagement (time on page, scroll
           depth) also lives there rather than being duplicated here.

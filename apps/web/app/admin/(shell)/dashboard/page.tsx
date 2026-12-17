@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, PhoneMissed, Plus, ScanLine, Tag, UserRoundX, PackageOpen } from "lucide-react";
+import { ArrowUpRight, CheckSquare, PhoneMissed, Plus, ScanLine, Tag, UserRoundX, PackageOpen } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -39,7 +39,7 @@ function firstName(fullName: string): string {
 function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
-      <h2 className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
+      <h2 className="ui-heading">{title}</h2>
       {action}
     </div>
   );
@@ -63,11 +63,11 @@ function ShortcutRow({ items }: { items: Array<{ href: string; icon: typeof Plus
         <Link
           key={item.href}
           href={item.href}
-          className="ui-hit flex min-h-12 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-fg shadow ring-1 ring-line transition-colors hover:bg-ink-900/[0.03]"
+          className="ui-hit flex min-h-12 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-fg shadow ring-1 ring-line transition-colors hover:bg-accent/[0.03]"
         >
           <item.icon size={17} className="shrink-0 text-fg-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          {item.count ? <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-700">{item.count}</span> : null}
+          {item.count ? <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-fg">{item.count}</span> : null}
         </Link>
       ))}
     </div>
@@ -201,7 +201,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="space-y-10 lg:space-y-7">
+    <div className="space-y-10 lg:space-y-7 max-sm:space-y-6">
       {/* Greeting — a plain large title on the canvas, the page's one primary action beside it */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
@@ -218,8 +218,8 @@ export default function DashboardPage() {
               className="inline-flex h-10 items-center gap-2 rounded-full bg-surface px-3 sm:px-3.5 text-sm font-medium text-fg-muted shadow ring-1 ring-line transition-colors hover:text-fg"
             >
               <span className="relative flex h-2 w-2 shrink-0">
-                {activeVisitors.count > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-500 opacity-60" />}
-                <span className={cn("relative inline-flex h-2 w-2 rounded-full", activeVisitors.count > 0 ? "bg-success-500" : "bg-ink-300")} />
+                {activeVisitors.count > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-solid opacity-60" />}
+                <span className={cn("relative inline-flex h-2 w-2 rounded-full", activeVisitors.count > 0 ? "bg-success-solid" : "bg-line-strong")} />
               </span>
               {activeVisitors.count} on the store now
             </Link>
@@ -243,6 +243,21 @@ export default function DashboardPage() {
           value={focus}
           onChange={setFocus}
         />
+      )}
+
+      {/* My work: only when something with your name on it is due — a quiet Home stays quiet. */}
+      {(attention.tasksDue ?? 0) > 0 && (
+        <Link
+          href="/admin/tasks"
+          data-testid="home-my-work"
+          className="-mt-4 flex items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm shadow-sm ring-1 ring-line transition-colors hover:ring-line-strong lg:-mt-2"
+        >
+          <CheckSquare size={18} className="shrink-0 text-accent" aria-hidden="true" />
+          <span className="min-w-0 flex-1 font-medium text-fg">
+            {attention.tasksDue === 1 ? "1 follow-up is due today or late" : `${attention.tasksDue} follow-ups are due today or late`}
+          </span>
+          <span className="shrink-0 text-fg-muted">My work &rarr;</span>
+        </Link>
       )}
 
       {/* 0 — Calls or packing: that person's work comes first */}
@@ -349,7 +364,7 @@ export default function DashboardPage() {
 
       {/* 3 — What just happened */}
       {everything && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-5 max-sm:gap-4">
           <div className="min-w-0 xl:col-span-3">
             <RevenueChartCard series={chartRevenue?.series} range={chartRange} onRangeChange={setChartRange} loading={chartRevenueFetching} />
           </div>
@@ -359,7 +374,7 @@ export default function DashboardPage() {
 
       {/* 4 — Is money and delivery healthy */}
       {showMoney && (canPayments || canAnalytics) && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
           {canPayments && <PaymentsHealthCard data={payments} />}
           {canAnalytics && <CourierHealthCard courierLoss30d={summary?.courierLoss30d} />}
         </div>
@@ -369,13 +384,13 @@ export default function DashboardPage() {
 
       {/* 5 — What's about to run out */}
       {everything && canAnalytics && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 max-sm:gap-4">
           <Card className="min-w-0">
             <CardHeader className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <CardTitle>Low stock</CardTitle>
                 {lowStock && lowStock.variants.length > 0 && (
-                  <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-700">{lowStock.variants.length}</span>
+                  <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">{lowStock.variants.length}</span>
                 )}
               </div>
               {canInventory && <SectionLink href="/admin/inventory">Inventory</SectionLink>}

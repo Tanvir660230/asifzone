@@ -19,9 +19,9 @@ const span = (r: { from: string; to: string }) => `${formatBusinessDate(r.from)}
 function Bridge({ rows, before, after, fmt }: { rows: Array<{ label: string; value: number }>; before: number; after: number; fmt: (v: number) => string }) {
   const max = Math.max(Math.abs(before), Math.abs(after), ...rows.map((r) => Math.abs(r.value)), 1e-9);
   const bar = (v: number, tone: string) => (
-    <div className="relative h-2 flex-1 rounded-full bg-ink-900/[0.05]">
+    <div className="relative h-2 flex-1 rounded-full bg-accent/[0.05]">
       <div className={cn("absolute inset-y-0 rounded-full", tone, v < 0 ? "right-1/2" : "left-1/2")} style={{ width: `${(Math.abs(v) / max) * 50}%` }} />
-      <div className="absolute inset-y-[-3px] left-1/2 w-px bg-ink-900/25" />
+      <div className="absolute inset-y-[-3px] left-1/2 w-px bg-accent/25" />
     </div>
   );
   const line = (label: string, value: string, b: React.ReactNode, strong = false) => (
@@ -34,7 +34,7 @@ function Bridge({ rows, before, after, fmt }: { rows: Array<{ label: string; val
   return (
     <ul className="space-y-2.5" aria-hidden="true">
       {line("Last period", fmt(before), bar(before, "bg-ink-400"), true)}
-      {rows.map((r) => line(r.label, signed(r.value, fmt), bar(r.value, r.value >= 0 ? "bg-success-500" : "bg-danger-400")))}
+      {rows.map((r) => line(r.label, signed(r.value, fmt), bar(r.value, r.value >= 0 ? "bg-success-solid" : "bg-danger-400")))}
       {line("This period", fmt(after), bar(after, "bg-accent"), true)}
     </ul>
   );
@@ -62,7 +62,7 @@ function Movers({ title, data, money = true }: { title: string; data: { up: Move
             <span className="min-w-0 truncate text-fg" title={m.key}>
               {m.key}
             </span>
-            <span className={cn("shrink-0 font-semibold tabular-nums", up ? "text-success-700" : "text-danger-600")}>
+            <span className={cn("shrink-0 font-semibold tabular-nums", up ? "text-success-fg" : "text-danger-fg")}>
               {signed(m.change, (x) => fmt(x))}
               <span className="sr-only"> ({fmt(m.before)} to {fmt(m.after)})</span>
             </span>
@@ -104,17 +104,17 @@ function Body({ d }: { d: WhyChanged }) {
   const aov = (p: WhyChanged["numbers"]["before"]) => (p.realisedOrders ? taka(p.netSales / p.realisedOrders) : "—");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <p className="text-sm text-fg-muted">
         {span(d.range)} compared with {span(d.previous)}, the same number of days just before it.
       </p>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Website orders</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm leading-relaxed text-fg">{orderSentence}</p>
+            <p className="text-sm text-fg">{orderSentence}</p>
             <Bridge
               before={o.before}
               after={o.after}
@@ -124,7 +124,7 @@ function Body({ d }: { d: WhyChanged }) {
                 { label: "Conversion", value: o.effects.conversion },
               ]}
             />
-            <p className="text-xs leading-relaxed text-fg-muted">
+            <p className="text-xs text-fg-muted">
               Visits {count(d.numbers.before.sessions)} → {count(d.numbers.after.sessions)} · conversion {conv(d.numbers.before)} → {conv(d.numbers.after)}. Phone and
               admin orders ({count(d.otherOrders.before)} → {count(d.otherOrders.after)}) aren&apos;t part of this split.
             </p>
@@ -135,7 +135,7 @@ function Body({ d }: { d: WhyChanged }) {
             <CardTitle>Net sales</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm leading-relaxed text-fg">{salesSentence}</p>
+            <p className="text-sm text-fg">{salesSentence}</p>
             <Bridge
               before={s.before}
               after={s.after}
@@ -145,19 +145,19 @@ function Body({ d }: { d: WhyChanged }) {
                 { label: "Order value", value: s.effects.orderValue },
               ]}
             />
-            <p className="text-xs leading-relaxed text-fg-muted">
+            <p className="text-xs text-fg-muted">
               Delivered / paid orders {count(d.numbers.before.realisedOrders)} → {count(d.numbers.after.realisedOrders)} · average order {aov(d.numbers.before)} →{" "}
               {aov(d.numbers.after)}.
             </p>
           </CardContent>
         </Card>
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Movers title="Products" data={d.movers.products} />
         <Movers title="Districts" data={d.movers.districts} />
         <Movers title="Channels" data={d.movers.channels} />
       </div>
-      <p className="text-xs leading-relaxed text-fg-muted">
+      <p className="text-xs text-fg-muted">
         The split is exact: each part is that factor&apos;s share of the change (log-mean method), and the parts add up to the whole. Products are
         merchandise sales less returns; districts and channels are net sales.
       </p>
@@ -175,9 +175,9 @@ export default function WhyView() {
   if (isError) return <ErrorState description="The comparison didn't load." onRetry={() => void refetch()} />;
   if (isLoading || !data) {
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4" aria-busy="true" aria-label="Loading">
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }

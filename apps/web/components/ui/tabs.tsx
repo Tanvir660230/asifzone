@@ -82,6 +82,16 @@ export function SegmentedControl<T extends string | number>({
    Route-level tabs: each tab is a real link to its own page (admin sub-navigation). The active tab
    is the one whose href prefixes the current path. */
 
+/** One capsule of a NavTabs row — also for a button drawn in the row (a "More tools" menu). */
+export function navTabClass(active: boolean) {
+  return cn(
+    // Capsules, not an underlined row: in the Store Console the section bar above already underlines the module's
+    // pages, and two identical rows of tabs read as one confused menu.
+    "flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] transition-colors duration-fast ease-smooth lg:h-7",
+    active ? "bg-ink-900/[0.08] font-semibold text-fg" : "font-medium text-fg-muted hover:bg-ink-900/[0.045] hover:text-fg",
+  );
+}
+
 export interface NavTab {
   label: string;
   href: string;
@@ -96,9 +106,11 @@ interface NavTabsProps {
   /** The active tab's href when the caller knows it (the navigation manifest resolves it exactly) — otherwise the tab
    * whose href prefixes the current path is active. */
   activeHref?: string;
+  /** Drawn after the last tab, in the same row (a "More tools" menu). */
+  trailing?: ReactNode;
 }
 
-export function NavTabs({ tabs, scrollable = false, className, "aria-label": ariaLabel = "Section navigation", activeHref }: NavTabsProps) {
+export function NavTabs({ tabs, scrollable = false, className, "aria-label": ariaLabel = "Section navigation", activeHref, trailing }: NavTabsProps) {
   const pathname = usePathname();
 
   return (
@@ -114,17 +126,13 @@ export function NavTabs({ tabs, scrollable = false, className, "aria-label": ari
             key={t.href}
             href={t.href}
             aria-current={active ? "page" : undefined}
-            className={cn(
-              // Capsules, not an underlined row: in the Store Console the section bar above already underlines the module's
-              // pages, and two identical rows of tabs read as one confused menu.
-              "flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] transition-colors duration-fast ease-smooth lg:h-7",
-              active ? "bg-ink-900/[0.08] font-semibold text-fg" : "font-medium text-fg-muted hover:bg-ink-900/[0.045] hover:text-fg",
-            )}
+            className={navTabClass(active)}
           >
             {t.label}
           </Link>
         );
       })}
+      {trailing}
     </nav>
   );
 }

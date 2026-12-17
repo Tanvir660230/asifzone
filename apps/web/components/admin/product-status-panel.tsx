@@ -26,17 +26,17 @@ function CheckRow({ check, onFix }: { check: CompletenessCheck; onFix: (key: Com
         size={15}
         className={cn(
           "mt-0.5 shrink-0",
-          check.status === "ok" && "text-success-600",
-          check.status === "missing" && (check.required ? "text-danger-600" : "text-warning-600"),
-          check.status === "na" && "text-ink-300",
+          check.status === "ok" && "text-success-fg",
+          check.status === "missing" && (check.required ? "text-danger-fg" : "text-warning-fg"),
+          check.status === "na" && "text-line-strong",
         )}
         aria-hidden
       />
       <div className="min-w-0 flex-1">
-        <span className={cn(check.status === "ok" ? "text-ink-600" : "text-fg")}>
+        <span className={cn(check.status === "ok" ? "text-fg-muted" : "text-fg")}>
           {check.label}
           {check.status === "missing" && check.required && (
-            <span className="ml-1.5 text-caption font-semibold text-danger-600">required</span>
+            <span className="ml-1.5 text-caption font-semibold text-danger-fg">required</span>
           )}
         </span>
         {check.status === "missing" && (
@@ -66,7 +66,7 @@ export function ProductStatusPanel({ status, result, busy, onAction, onFix }: Pr
       : "Everything is complete";
 
   return (
-    <section className="rounded-2xl border border-line-subtle bg-surface p-4 shadow-sm sm:p-5" data-testid="product-status-panel" aria-label="Status and publishing">
+    <section className="ui-card p-4 sm:p-5" data-testid="product-status-panel" aria-label="Status and publishing">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
           <ProgressRing value={result.score} tone={blocked ? "threshold" : "accent"} label="Product completeness" size={48}>
@@ -140,7 +140,7 @@ export function ProductStatusPanel({ status, result, busy, onAction, onFix }: Pr
       </div>
 
       {blocked && status !== "PUBLISHED" && (
-        <p className="mt-3 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-xs text-danger-700" role="status">
+        <p className="mt-3 rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-xs text-danger-fg" role="status">
           Before this can go {status === "READY" ? "live" : "ready or live"}: {result.blockers.map((b) => b.detail ?? b.label).join(" · ")}
         </p>
       )}

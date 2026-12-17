@@ -50,9 +50,9 @@ function ReportsSheetInner() {
         <FileSpreadsheet size={14} aria-hidden="true" /> Reports
       </Button>
       <Drawer open={open} onClose={() => setOpen(false)} title="Reports" widthClassName="max-w-lg">
-        <div className="space-y-4 px-6 py-5">
+        <div className="space-y-4 px-6 py-5 max-sm:px-4">
           <p className="text-sm text-fg-muted">The data behind Analytics as CSV. Orders and Products have their own filtered exports on their lists.</p>
-          <ul className="divide-y divide-line-subtle rounded-2xl border border-line">
+          <ul className="ui-inset divide-y divide-line-subtle">
             {REPORTS.map((r) => (
               <li key={r.id} className="flex items-start gap-3 p-4">
                 <r.icon size={18} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden="true" />

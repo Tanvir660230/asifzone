@@ -39,9 +39,9 @@ const SHOWN: Array<{ metric: WebVitalMetric; label: string; help: string }> = [
 ];
 
 const RATING: Record<VitalRating, { label: string; className: string }> = {
-  good: { label: "Good", className: "bg-success-50 text-success-700" },
-  "needs-improvement": { label: "Needs work", className: "bg-warning-50 text-warning-700" },
-  poor: { label: "Slow", className: "bg-danger-50 text-danger-600" },
+  good: { label: "Good", className: "bg-success-soft text-success-fg" },
+  "needs-improvement": { label: "Needs work", className: "bg-warning-soft text-warning-fg" },
+  poor: { label: "Slow", className: "bg-danger-soft text-danger-fg" },
 };
 
 function formatVital(metric: WebVitalMetric, value: number): string {
@@ -80,7 +80,7 @@ export function SiteSpeedSection() {
     <section id="speed" aria-labelledby="speed-heading" className="scroll-mt-24 space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-xl">
-          <h2 id="speed-heading" className="font-display text-lg tracking-tight text-fg">
+          <h2 id="speed-heading" className="ui-heading">
             Site speed
           </h2>
           <p className="text-sm text-fg-muted">
@@ -90,11 +90,11 @@ export function SiteSpeedSection() {
         </div>
         <SegmentedControl aria-label="Device" options={DEVICE_OPTIONS} value={device} onChange={setDevice} />
       </div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+      <div className="ui-card overflow-hidden">
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} className="py-10" />
         ) : isLoading || !data ? (
-          <div className="h-40 animate-pulse bg-ink-900/[0.03]" aria-busy="true" aria-label="Loading" />
+          <div className="h-40 animate-pulse bg-accent/[0.03]" aria-busy="true" aria-label="Loading" />
         ) : pages.length === 0 ? (
           <EmptyState
             icon={Gauge}

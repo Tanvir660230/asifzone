@@ -469,7 +469,7 @@ export default function SettingsPage() {
           {dirty ? (
             <>
               <span className="ui-settings-dirty-dot" aria-hidden="true" />
-              <span className="font-medium text-warning-600">Unsaved changes</span>
+              <span className="font-medium text-warning-fg">Unsaved changes</span>
             </>
           ) : (
             <>

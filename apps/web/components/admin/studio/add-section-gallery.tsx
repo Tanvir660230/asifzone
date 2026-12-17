@@ -64,7 +64,7 @@ const SKETCH: Record<HomepageSectionType, ReactNode> = {
   ),
   FLASH_SALE: (
     <span className="flex h-full flex-col justify-center gap-1.5 p-3">
-      <span className="flex justify-between">{bar("w-1/3")}{bar("w-1/5", "bg-danger-300")}</span>
+      <span className="flex justify-between">{bar("w-1/3")}{bar("w-1/5", "bg-danger-line")}</span>
       <span className="grid grid-cols-4 gap-1">{[0, 1, 2, 3].map((i) => <span key={i}>{block("aspect-[3/4]")}</span>)}</span>
     </span>
   ),
@@ -90,7 +90,7 @@ const SKETCH: Record<HomepageSectionType, ReactNode> = {
       <span className="space-y-1">{bar("w-full")}{bar("w-2/3", "bg-ink-200")}</span>
       <span className="col-span-2 grid grid-cols-2 gap-1.5">
         {[0, 1, 2, 3].map((i) => (
-          <span key={i} className="space-y-1 border-t border-ink-300 pt-1">{bar("w-3/4", "bg-ink-200")}</span>
+          <span key={i} className="space-y-1 border-t border-line-strong pt-1">{bar("w-3/4", "bg-ink-200")}</span>
         ))}
       </span>
     </span>
@@ -104,7 +104,7 @@ const SKETCH: Record<HomepageSectionType, ReactNode> = {
   PROMO_BANNER: (
     <span className="flex h-full items-center p-3">
       <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[3px] bg-ink-300">
-        {bar("w-1/2", "bg-ink-50")}
+        {bar("w-1/2", "bg-surface-muted")}
         <span className="block h-2.5 w-8 rounded-sm border border-ink-50" />
       </span>
     </span>
@@ -119,10 +119,10 @@ const SKETCH: Record<HomepageSectionType, ReactNode> = {
   TESTIMONIALS: (
     <span className="grid h-full grid-cols-3 gap-1.5 p-3">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="flex flex-col gap-1 rounded-[3px] border border-ink-200 p-1.5">
+        <span key={i} className="flex flex-col gap-1 rounded-[3px] border border-line p-1.5">
           <span className="flex gap-0.5">
             {[0, 1, 2, 3, 4].map((s) => (
-              <span key={s} className="h-1 w-1 rounded-full bg-warning-500" />
+              <span key={s} className="h-1 w-1 rounded-full bg-warning-solid" />
             ))}
           </span>
           {bar("w-full", "bg-ink-200")}
@@ -132,10 +132,10 @@ const SKETCH: Record<HomepageSectionType, ReactNode> = {
     </span>
   ),
   NEWSLETTER: (
-    <span className="grid h-full grid-cols-2 items-center gap-2 border-y border-ink-200 px-3">
+    <span className="grid h-full grid-cols-2 items-center gap-2 border-y border-line px-3">
       <span className="space-y-1">{bar("w-full")}{bar("w-2/3", "bg-ink-200")}</span>
       <span className="flex gap-1">
-        <span className="h-3 flex-1 rounded-sm border border-ink-300" />
+        <span className="h-3 flex-1 rounded-sm border border-line-strong" />
         <span className="h-3 w-5 rounded-sm bg-ink-400" />
       </span>
     </span>

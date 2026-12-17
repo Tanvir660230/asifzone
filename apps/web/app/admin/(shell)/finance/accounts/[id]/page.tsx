@@ -67,7 +67,7 @@ export default function FinanceAccountPage() {
   const all = accounts.data?.financialAccounts ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <PageHeader
         title={a?.name ?? "Money account"}
         eyebrow={a ? `${financeApi.ACCOUNT_KIND_LABEL[a.kind]}${a.provider ? ` · ${a.provider}` : ""}${a.accountReference ? ` · ${a.accountReference}` : ""}` : undefined}
@@ -98,8 +98,8 @@ export default function FinanceAccountPage() {
             ["Approval above", a.approvalThreshold === null ? "no approval step" : formatPrice(a.approvalThreshold)],
           ].map(([label, value]) => (
             <Card key={label} className="p-4">
-              <p className="text-xs font-semibold text-ink-500">{label}</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-ink-900">{value}</p>
+              <p className="text-xs font-semibold text-fg-muted">{label}</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-fg">{value}</p>
             </Card>
           ))}
         </div>
@@ -108,7 +108,7 @@ export default function FinanceAccountPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1 rounded-full border border-line-subtle p-1" role="tablist">
           {(["ledger", "movements", "statement"] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("rounded-full px-3 py-1 text-sm", tab === t ? "bg-accent text-accent-fg" : "text-ink-600 hover:text-ink-900")}>
+            <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("rounded-full px-3 py-1 text-sm", tab === t ? "bg-accent text-accent-fg" : "text-fg-muted hover:text-fg")}>
               {t === "ledger" ? "Ledger" : t === "movements" ? "Movements" : "Statement lines"}
             </button>
           ))}
@@ -139,7 +139,7 @@ export default function FinanceAccountPage() {
                 {ledger.data?.lines.map((l) => (
                   <TableRow key={`${l.entryId}-${l.debit}-${l.credit}`}>
                     <TableCell>{l.entryDate}</TableCell>
-                    <TableCell className="text-ink-500">#{l.number} · {l.kind.toLowerCase()}</TableCell>
+                    <TableCell className="text-fg-muted">#{l.number} · {l.kind.toLowerCase()}</TableCell>
                     <TableCell>{l.description}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.debit ? formatPrice(l.debit) : ""}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.credit ? formatPrice(l.credit) : ""}</TableCell>
@@ -165,10 +165,10 @@ export default function FinanceAccountPage() {
                 {movements.data?.movements.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell>{m.movementDate}</TableCell>
-                    <TableCell className="text-ink-600">
+                    <TableCell className="text-fg-muted">
                       {m.kind.toLowerCase().replace("_", " ")} · {m.fromAccount?.name ?? m.counterAccount?.name ?? "—"} → {m.toAccount?.name ?? m.counterAccount?.name ?? "—"}
                     </TableCell>
-                    <TableCell>{m.description}{m.reference && <span className="ml-2 text-xs text-ink-500">{m.reference}</span>}</TableCell>
+                    <TableCell>{m.description}{m.reference && <span className="ml-2 text-xs text-fg-muted">{m.reference}</span>}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(m.amount)}</TableCell>
                     <TableCell><Badge variant={MOVEMENT_BADGE[m.status]}>{m.status.replace("_", " ").toLowerCase()}</Badge></TableCell>
                     <TableCell align="right">
@@ -176,7 +176,7 @@ export default function FinanceAccountPage() {
                         <span className="flex flex-wrap justify-end gap-1">
                           <Button size="sm" variant="ghost" onClick={() => act.mutate({ movementId: m.id, action: "reject" })}>{m.receiverAdminId ? "Cancel" : "Reject"}</Button>
                           {m.receiverAdminId ? (
-                            <span className="self-center text-xs text-ink-500">Waiting for the receiver</span>
+                            <span className="self-center text-xs text-fg-muted">Waiting for the receiver</span>
                           ) : (
                             <Button size="sm" onClick={() => act.mutate({ movementId: m.id, action: "approve" })}>Approve</Button>
                           )}
@@ -207,12 +207,12 @@ export default function FinanceAccountPage() {
                 {lines.data?.bankTransactions.map((l) => (
                   <TableRow key={l.id} data-testid="statement-line">
                     <TableCell>{l.transactionDate}</TableCell>
-                    <TableCell>{l.description}{l.reference && <span className="ml-2 text-xs text-ink-500">{l.reference}</span>}</TableCell>
+                    <TableCell>{l.description}{l.reference && <span className="ml-2 text-xs text-fg-muted">{l.reference}</span>}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.credit ? formatPrice(l.credit) : ""}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.debit ? formatPrice(l.debit) : ""}</TableCell>
                     <TableCell>
                       <Badge variant={LINE_BADGE[l.status]}>{l.status.replace("_", " ").toLowerCase()}</Badge>
-                      {l.status === "PARTIALLY_MATCHED" && <span className="ml-2 text-xs text-ink-500">{formatPrice(l.unmatchedAmount)} open</span>}
+                      {l.status === "PARTIALLY_MATCHED" && <span className="ml-2 text-xs text-fg-muted">{formatPrice(l.unmatchedAmount)} open</span>}
                     </TableCell>
                     <TableCell align="right">
                       {can("finance.reconcile") && (

@@ -312,7 +312,7 @@ export function ReceiveStation() {
       />
 
       {/* Primary scan card first so mobile operators reach the camera button immediately without scrolling. */}
-      <div className="space-y-3 rounded-2xl border border-line-subtle bg-surface p-4 shadow sm:p-5">
+      <div className="ui-card space-y-3 p-4 sm:p-5">
         {/* Phones: primary thumb-friendly camera button first for fast daily Returns In scanning. */}
         <Button
           type="button"
@@ -377,10 +377,10 @@ export function ReceiveStation() {
           className={cn(
             "mt-3 flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium",
             !feedback && "bg-surface-muted text-fg-muted",
-            feedback?.tone === "ok" && "bg-success-50 text-success-800",
-            feedback?.tone === "warn" && "bg-warning-50 text-warning-800",
-            feedback?.tone === "error" && "bg-danger-50 text-danger-700",
-            feedback?.tone === "busy" && "bg-info-50 text-info-800",
+            feedback?.tone === "ok" && "bg-success-soft text-success-fg",
+            feedback?.tone === "warn" && "bg-warning-soft text-warning-fg",
+            feedback?.tone === "error" && "bg-danger-soft text-danger-fg",
+            feedback?.tone === "busy" && "bg-info-soft text-info-fg",
           )}
         >
           {feedback?.tone === "ok" && <CheckCircle2 size={16} aria-hidden="true" />}
@@ -389,12 +389,12 @@ export function ReceiveStation() {
           <span>{feedback?.text ?? "Scan any code on the returned parcel. Nothing changes until you confirm what came back."}</span>
         </div>
         {!online && (
-          <p className="mt-2 flex items-center gap-2 text-xs text-info-800">
+          <p className="mt-2 flex items-center gap-2 text-xs text-info-fg">
             <CloudOff size={13} aria-hidden="true" /> Offline — a receipt is saved only when the server confirms it.
           </p>
         )}
         {held && parcel && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2.5 text-sm text-warning-800" data-testid="held-scan">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-warning-line bg-warning-soft px-3.5 py-2.5 text-sm text-warning-fg" data-testid="held-scan">
             <span className="min-w-0 flex-1">
               You scanned <span className="font-mono">{held}</span> while {parcel.orderNumber} has unsaved entries.
             </span>
@@ -409,10 +409,10 @@ export function ReceiveStation() {
       </div>
 
       {sessionReceipts.length > 0 && (
-        <section className="rounded-2xl border border-line-subtle bg-surface px-3.5 py-2.5" aria-label="Received in this session" data-testid="session-receipts">
+        <section className="ui-card px-3.5 py-2.5" aria-label="Received in this session" data-testid="session-receipts">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-medium text-fg">
-              <History size={14} className="text-success-600" aria-hidden="true" />
+              <History size={14} className="text-success-fg" aria-hidden="true" />
               This session: {formatCount(sessionReceipts.length)} parcel{sessionReceipts.length === 1 ? "" : "s"} received
             </span>
             <button
@@ -464,8 +464,8 @@ export function ReceiveStation() {
       {view.kind === "loading" && <div className="h-48 rounded-2xl ui-skeleton" aria-hidden="true" />}
 
       {view.kind === "candidates" && (
-        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5" aria-label="Parcels this code may belong to" data-testid="candidates">
-          <h2 className="text-sm font-semibold text-fg">
+        <section className="ui-card p-4 sm:p-5" aria-label="Parcels this code may belong to" data-testid="candidates">
+          <h2 className="ui-subheading">
             {view.result.product ? `${view.result.product.name} (${view.result.product.sku})` : SCAN_MATCH_LABELS[view.result.matchedBy ?? "PHONE"]} — which parcel is in your hand?
           </h2>
           <p className="mt-0.5 text-xs text-fg-muted">Check the name and area on the label. Nothing is chosen for you.</p>
@@ -492,7 +492,7 @@ export function ReceiveStation() {
       {view.kind === "unknown" && <UnknownCode code={view.result.code} onOpened={(id) => void openParcel(id, view.result.code, "ALIAS")} onSay={say} />}
 
       {view.kind === "idle" && (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-10 text-center">
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-10 text-center max-sm:px-4">
           <PackageOpen size={28} className="text-fg-subtle" aria-hidden="true" />
           <p className="mt-2 text-sm font-medium text-fg">Ready for the next parcel</p>
           <p className="mt-1 max-w-sm text-xs text-fg-muted">The Steadfast slip barcode, its QR, our label, the order number or the customer&apos;s phone all work. No return request is needed.</p>
@@ -500,7 +500,7 @@ export function ReceiveStation() {
       )}
 
       {parcel && plan && (
-        <section className="scroll-mt-32 space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5" aria-label={`Parcel ${parcel.orderNumber}`} data-testid="parcel-card">
+        <section className="ui-card scroll-mt-32 space-y-4 p-4 sm:p-5" aria-label={`Parcel ${parcel.orderNumber}`} data-testid="parcel-card">
           <ParcelHeader parcel={parcel} />
           {view.kind === "parcel" && view.matchedBy && <p className="text-xs text-fg-subtle">Opened by: {SCAN_MATCH_LABELS[view.matchedBy]}</p>}
 
@@ -513,8 +513,8 @@ export function ReceiveStation() {
               parcel.receive.mode === "NOTHING"
                 ? "bg-surface-muted text-fg-muted"
                 : parcel.receive.mode === "INSPECT"
-                  ? "bg-info-50 text-info-800"
-                  : "bg-warning-50 text-warning-800",
+                  ? "bg-info-soft text-info-fg"
+                  : "bg-warning-soft text-warning-fg",
             )}
             data-testid="receive-mode"
             data-mode={parcel.receive.mode}
@@ -529,7 +529,7 @@ export function ReceiveStation() {
             </Alert>
           )}
           {parcel.receive.mode !== "NOTHING" && keptLikely(parcel) === null && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-subtle bg-surface-muted/60 px-3.5 py-2.5" data-testid="fast-path-bar">
+            <div className="ui-inset flex flex-wrap items-center justify-between gap-2 bg-surface-muted/60 px-3.5 py-2.5" data-testid="fast-path-bar">
               <p className="text-xs text-fg-muted">
                 {parcel.receive.mode === "DECIDE_OUTCOME"
                   ? "Whole parcel came back intact?"
@@ -570,7 +570,7 @@ export function ReceiveStation() {
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-fg">What&apos;s in the parcel</h3>
+              <h3 className="ui-subheading">What&apos;s in the parcel</h3>
               {parcel.receive.mode !== "NOTHING" && (
                 <Button size="sm" variant="ghost" onClick={() => setForm((f) => ({ ...f, lines: Object.fromEntries(parcel.lines.map((l) => { const c = f.lines[l.orderItemId] ?? EMPTY; return [l.orderItemId, { ...EMPTY, kept: c.kept, note: c.note, good: capOf(l, c, parcel) }]; })) }))} data-testid="all-good">
                   All came back good
@@ -599,7 +599,7 @@ export function ReceiveStation() {
                         </p>
                       </div>
                       {parcel.receive.mode !== "NOTHING" && (
-                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-700" : used === cap && cap > 0 ? "bg-success-100 text-success-800" : "bg-ink-100 text-ink-700")} data-testid="line-accounted">
+                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-fg" : used === cap && cap > 0 ? "bg-success-100 text-success-fg" : "bg-surface-hover text-fg")} data-testid="line-accounted">
                           {used} / {cap}
                         </span>
                       )}
@@ -639,7 +639,7 @@ export function ReceiveStation() {
                               aria-label={`Note for ${l.name}`}
                             />
                           )}
-                          {over && <p className="mt-1 text-xs text-danger-700">Only {cap} can come back — you entered {used}.</p>}
+                          {over && <p className="mt-1 text-xs text-danger-fg">Only {cap} can come back — you entered {used}.</p>}
                         </>
                       );
                     })()}
@@ -654,7 +654,7 @@ export function ReceiveStation() {
           {parcel.receive.mode !== "NOTHING" && (
             <>
               <Textarea placeholder="Note for the timeline (optional)" value={form.note} maxLength={500} rows={2} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} aria-label="Receipt note" />
-              {plan.problem && <p className="text-sm text-warning-800" data-testid="receive-problem">{plan.problem}</p>}
+              {plan.problem && <p className="text-sm text-warning-fg" data-testid="receive-problem">{plan.problem}</p>}
               <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-line bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-wrap sm:border-0 sm:bg-transparent sm:p-0">
                 <Button className="min-h-[48px] flex-1 gap-1.5 sm:hidden" disabled={!plan.ok || saving || !online} loading={saving} onClick={() => void confirm({ scanNext: true })} data-testid="confirm-and-scan-next">
                   <Camera size={16} aria-hidden="true" />
@@ -676,7 +676,7 @@ export function ReceiveStation() {
             </>
           )}
 
-          <details className="rounded-xl border border-line-subtle px-3.5 py-2.5">
+          <details className="ui-inset px-3.5 py-2.5">
             <summary className="cursor-pointer text-sm font-medium text-fg">History of this parcel</summary>
             <div className="mt-2">
               <ParcelHistory parcel={parcel} onCorrect={(id) => setCorrecting(id)} />

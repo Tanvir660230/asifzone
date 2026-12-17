@@ -215,3 +215,5 @@ export interface ProviderStatusEntry {
   /** Names of the credential variables still unset (e.g. "STEADFAST_SECRET_KEY"). */
   missingCredentials: string[];
 }
+
+export type { AlternateCourierId, AlternateBookingInput, CourierArea } from "./courier/alternate-courier";

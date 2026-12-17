@@ -23,7 +23,7 @@ import {
 } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/ui/back-link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -84,7 +84,7 @@ function EditorSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading the page">
       <Skeleton className="h-8 w-64" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] max-sm:gap-4">
         <Skeleton className="h-[32rem]" />
         <Skeleton className="hidden h-[32rem] lg:block" />
       </div>
@@ -270,7 +270,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
               <Copy className="h-4 w-4" aria-hidden /> Copy link
             </Button>
           )}
-          <a href={`/lp-preview/${meta.id}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-[var(--control-radius)] border border-line-strong bg-surface/60 px-3 text-sm font-medium text-fg hover:bg-surface">
+          <a href={`/lp-preview/${meta.id}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <ExternalLink className="h-4 w-4" aria-hidden /> Preview
           </a>
           <Button variant="outline" size="sm" onClick={() => setDuplicating(true)}>
@@ -292,12 +292,12 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
       </header>
 
       {problem && (
-        <p role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700">
+        <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger-fg">
           {problem}
         </p>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] max-sm:gap-4">
         <div className="space-y-5">
           <Panel title="Page">
             <div className="space-y-3">
@@ -350,7 +350,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
               {product.isLoading || extrasLoading ? (
                 <Skeleton className="h-32" />
               ) : product.error || extrasFailed ? (
-                <p className="text-sm text-danger-700">Couldn&apos;t load the products&apos; variants — reload the page.</p>
+                <p className="text-sm text-danger-fg">Couldn&apos;t load the products&apos; variants — reload the page.</p>
               ) : offeredProduct ? (
                 <VariantChooser
                   variants={offeredProduct.variants}
@@ -428,7 +428,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
               ]}
             />
           </div>
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface-muted shadow-sm">
+          <div className="ui-inset overflow-hidden bg-surface-muted shadow-sm">
             <div className={cn("mx-auto h-[calc(100vh-10rem)] bg-surface transition-[width] duration-slow ease-smooth", device === "phone" ? "w-[390px] max-w-full" : "w-full")}>
               <iframe key={previewKey} title="Landing page preview" src={`/lp-preview/${meta.id}?v=${previewKey}`} className="h-full w-full" />
             </div>
@@ -455,7 +455,7 @@ function describeIssue(path: (string | number)[], message: string, content: Land
 function SaveStatus({ state }: { state: SaveState }) {
   const text = { saved: "All changes saved", dirty: "Editing…", saving: "Saving…", invalid: "Not saved — fix the problem below", error: "Not saved" }[state];
   return (
-    <span className={cn("text-xs", state === "invalid" || state === "error" ? "text-danger-700" : "text-fg-muted")} role="status" aria-live="polite">
+    <span className={cn("text-xs", state === "invalid" || state === "error" ? "text-danger-fg" : "text-fg-muted")} role="status" aria-live="polite">
       {text}
     </span>
   );
@@ -463,8 +463,8 @@ function SaveStatus({ state }: { state: SaveState }) {
 
 function Panel({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-fg">{title}</h2>
+    <section className="ui-card p-4 sm:p-5">
+      <h2 className="ui-subheading">{title}</h2>
       {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
       <div className="mt-4">{children}</div>
     </section>
@@ -484,7 +484,7 @@ function SortableSection({ section, open, onToggleOpen, onChange, onRemove }: { 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
   const meta = LANDING_SECTION_LABELS[section.type];
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("rounded-xl border border-line bg-surface", isDragging && "relative z-10 shadow-float", !section.enabled && "bg-surface-muted")}>
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("ui-card", isDragging && "relative z-10 shadow-float", !section.enabled && "bg-surface-muted")}>
       <div className="flex items-center gap-1 py-1.5 pl-1 pr-2">
         <button type="button" className="flex h-10 w-8 cursor-grab touch-none items-center justify-center text-fg-muted active:cursor-grabbing" aria-label={`Move ${meta.label}`} {...attributes} {...listeners}>
           <GripVertical className="h-4 w-4" aria-hidden />
@@ -500,7 +500,7 @@ function SortableSection({ section, open, onToggleOpen, onChange, onRemove }: { 
           <p className="mb-3 text-xs text-fg-muted">{meta.hint}</p>
           <SectionFields section={section} onChange={onChange} />
           {onRemove && (
-            <Button type="button" variant="ghost" size="sm" className="mt-4 text-danger-700" onClick={onRemove}>
+            <Button type="button" variant="ghost" size="sm" className="mt-4 text-danger-fg" onClick={onRemove}>
               <Trash2 className="h-4 w-4" aria-hidden /> Remove section
             </Button>
           )}
@@ -528,10 +528,10 @@ function AddSection({ types, onAdd }: { types: LandingSectionType[]; onAdd: (t: 
                   onAdd(t);
                   setOpen(false);
                 }}
-                className="w-full rounded-lg border border-line bg-surface p-2.5 text-left transition-colors duration-base hover:border-line-strong"
+                className="ui-card w-full p-2.5 text-left transition-colors duration-base hover:border-line-strong"
               >
                 <span className="block text-sm font-medium text-fg">{LANDING_SECTION_LABELS[t].label}</span>
-                <span className="block text-xs leading-snug text-fg-muted">{LANDING_SECTION_LABELS[t].hint}</span>
+                <span className="block text-xs text-fg-muted">{LANDING_SECTION_LABELS[t].hint}</span>
               </button>
             </li>
           ))}
@@ -579,7 +579,7 @@ function DuplicateDialog({ page, onClose }: { page: LandingPageDetail; onClose: 
           <Input id="dup-slug" value={slug} onChange={(e) => setSlug(slugify(e.target.value))} className="font-mono" />
           <p className="mt-1 text-xs text-fg-muted">/lp/{slug}</p>
         </div>
-        {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
       </div>
     </Modal>
   );

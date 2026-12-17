@@ -155,7 +155,7 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
               </div>
 
               {/* D10: stored on the central tax config (TaxSetting), applied by the tax engine — shipping is VAT-inclusive. */}
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-line-subtle bg-surface px-3.5 py-2.5">
+              <div className="ui-card flex items-center justify-between gap-3 px-3.5 py-2.5">
                 <span className="text-sm text-fg">Shipping fee includes VAT</span>
                 <Controller
                   control={control}

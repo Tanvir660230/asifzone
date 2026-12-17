@@ -56,7 +56,7 @@ export default function FinanceCenterPage() {
   const [view, setView] = useState<View>(initial);
   if (ready && !can("finance.view")) return <div><ModuleTabs /><PermissionState icon={Scale} page="the owner's summary" /></div>;
   return (
-    <ListPage title="Owner's summary" description="What you have put into the business, which figures are still estimates, costs waiting to be split, renewals and the SMS balance." className="space-y-6">
+    <ListPage title="Owner's summary" description="What you have put into the business, which figures are still estimates, costs waiting to be split, renewals and the SMS balance." className="space-y-6 max-sm:space-y-4">
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <SegmentedControl aria-label="View" options={VIEWS} value={view} onChange={setView} />
       </div>
@@ -66,7 +66,7 @@ export default function FinanceCenterPage() {
       {view === "renewals" && <Renewals />}
       {view === "sms" && <Sms canRecord={can("finance.transact")} />}
       {view === "settings" && (
-        <div className="space-y-6">
+        <div className="space-y-6 max-sm:space-y-4">
           <Autopilot canEdit={can("finance.sensitive")} />
           <Settings canEdit={can("finance.configure")} />
         </div>
@@ -89,7 +89,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
   const v = d.verification;
   const unsure = (v.ESTIMATED?.count ?? 0) + (v.NEEDS_CHECK?.count ?? 0) + (v.DISPUTED?.count ?? 0);
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Owner">
         <StatTile label="You have put in (net)" value={formatPriceWhole(Math.round(d.owner.netInvested))} icon={<Wallet />} tone="accent" href="/admin/finance/equity" />
         <StatTile label="Paid from your pocket, not repaid" value={formatPriceWhole(Math.round(d.owner.ownerPaidNotRepaid))} icon={<Wallet />} href="/admin/finance/expenses" />
@@ -98,7 +98,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
       </section>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="p-5" data-testid="put-in-breakdown">
-          <h2 className="text-base font-semibold tracking-tight text-fg">How “put in” adds up</h2>
+          <h2 className="ui-subheading">How “put in” adds up</h2>
           <p className="text-xs text-fg-muted">From the ledger as of {formatBookDate(d.asOf)}.</p>
           <dl className="mt-3 divide-y divide-line-subtle text-sm">
             <SumLine label="Owner capital" value={d.owner.capital} />
@@ -109,20 +109,20 @@ function Summary({ onView }: { onView: (v: View) => void }) {
           </dl>
         </Card>
         <Card className="overflow-hidden p-0">
-          <div className="border-b border-line-subtle px-5 py-4"><h2 className="text-base font-semibold tracking-tight text-fg">Missing or unsure</h2><p className="text-xs text-fg-muted">The books never guess these — each one says what is needed.</p></div>
+          <div className="border-b border-line-subtle px-5 py-4"><h2 className="ui-subheading">Missing or unsure</h2><p className="text-xs text-fg-muted">The books never guess these — each one says what is needed.</p></div>
           {d.missing.length === 0 ? (
-            <div className="flex items-center gap-2 px-5 py-6 text-sm text-fg-muted"><CircleCheck className="h-4 w-4 text-success-600" aria-hidden /> Nothing missing — every figure is confirmed.</div>
+            <div className="flex items-center gap-2 px-5 py-6 text-sm text-fg-muted max-sm:py-5"><CircleCheck className="h-4 w-4 text-success-fg" aria-hidden /> Nothing missing — every figure is confirmed.</div>
           ) : (
             <ul className="divide-y divide-line-subtle">
               {d.missing.map((m) => (
                 <li key={m.key} data-testid="missing-item">
-                  <Link href={m.href} className="group flex items-center gap-3 px-5 py-3.5 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.03]">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />
+                  <Link href={m.href} className="group flex items-center gap-3 px-5 py-3.5 transition-colors duration-fast ease-smooth hover:bg-accent/[0.03]">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-fg">{m.title} <span className="tabular-nums font-normal text-fg-muted">· {m.count}</span></span>
                       <span className="block text-xs text-fg-muted">{m.detail}</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-300 transition-transform duration-fast ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" aria-hidden />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-line-strong transition-transform duration-fast ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -281,7 +281,7 @@ function SplitModal({ expense, onClose, onDone }: { expense: AwaitingExpense; on
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-split">Save split</Button></>}>
       <div className="space-y-3">
         {lines.map((l, i) => (
-          <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_8rem_auto]">
+          <div key={i} className="ui-inset grid gap-2 p-3 sm:grid-cols-[1fr_8rem_auto]">
             <Field htmlFor={`sl-acc-${i}`} label="Belongs to">
               <Select id={`sl-acc-${i}`} value={l.accountId} onChange={(e) => set(i, { accountId: e.target.value })}><option value="">Choose…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select>
             </Field>
@@ -292,7 +292,7 @@ function SplitModal({ expense, onClose, onDone }: { expense: AwaitingExpense; on
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant="outline" onClick={() => setLines((ls) => [...ls, { accountId: "", amount: "", note: "" }])}><Plus className="h-4 w-4" /> Part</Button>
-          <p className={`text-sm tabular-nums ${over ? "text-danger-600" : "text-fg-muted"}`}>{formatPrice(total)} of {formatPrice(expense.amount)}{over ? " — more than the expense" : ` · ${formatPrice(Math.max(0, expense.amount - total))} stays waiting`}</p>
+          <p className={`text-sm tabular-nums ${over ? "text-danger-fg" : "text-fg-muted"}`}>{formatPrice(total)} of {formatPrice(expense.amount)}{over ? " — more than the expense" : ` · ${formatPrice(Math.max(0, expense.amount - total))} stays waiting`}</p>
         </div>
       </div>
     </Modal>
@@ -360,13 +360,13 @@ function Sms({ canRecord }: { canRecord: boolean }) {
       <p className="text-xs text-fg-muted">A recharge is an expense to <strong className="font-medium">6410 SMS</strong> (record it in <Link href="/admin/finance/expenses" className="text-accent hover:underline">Expenses</Link>) — that is the cost in the books. Usage below is worked out from the balance readings and is information only, so nothing is counted twice.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-0">
-          <h2 className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">Used by month</h2>
+          <h2 className="ui-subheading border-b border-line px-4 py-3 sm:px-5">Used by month</h2>
           {d.monthlyUsage.length === 0 ? <p className="px-4 py-4 text-sm text-fg-muted sm:px-5">Two readings are needed to see usage.</p> : (
             <ul className="divide-y divide-line">{d.monthlyUsage.map((m) => <li key={m.month} className="flex justify-between px-4 py-2 text-sm sm:px-5"><span>{m.month}</span><span className="tabular-nums">{formatPrice(m.used)}</span></li>)}</ul>
           )}
         </Card>
         <Card className="p-0">
-          <h2 className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">Recharges</h2>
+          <h2 className="ui-subheading border-b border-line px-4 py-3 sm:px-5">Recharges</h2>
           {d.recharges.length === 0 ? <p className="px-4 py-4 text-sm text-fg-muted sm:px-5">None recorded to 6410 SMS yet.</p> : (
             <ul className="divide-y divide-line">{d.recharges.map((r) => <li key={r.id} className="flex justify-between gap-2 px-4 py-2 text-sm sm:px-5"><span className="min-w-0 truncate">{formatBookDate(r.date)} · {r.description}</span><span className="tabular-nums">{formatPrice(r.amount)}</span></li>)}</ul>
           )}
@@ -442,7 +442,7 @@ function Autopilot({ canEdit }: { canEdit: boolean }) {
   return (
     <Card className="max-w-xl space-y-5 p-4 sm:p-5" data-testid="autopilot">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold text-fg">Autopilot</h2>
+        <h2 className="ui-subheading">Autopilot</h2>
         <p className="text-sm text-fg-muted">Runs by itself every morning and evening (6:00 and 18:00). Everything it books shows up like any other entry and can be reversed.</p>
       </div>
       <div className="divide-y divide-line-subtle">

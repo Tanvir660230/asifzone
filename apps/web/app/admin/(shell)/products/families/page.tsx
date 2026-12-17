@@ -75,7 +75,7 @@ export default function ProductFamiliesPage() {
       title="Product families"
       description="Link matching products so each one's page shows the others as photos. Every product stays separate — its own stock, price and orders."
       action={newButton}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <DataTable
         caption="Product families"

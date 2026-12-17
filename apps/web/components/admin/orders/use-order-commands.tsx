@@ -369,7 +369,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
       details: (
         <div className="space-y-2">
           {risky && trust && (
-            <div className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="book-risky-warning">
+            <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="book-risky-warning">
               <p className="font-semibold">
                 {COURIER_TRUST_LEVEL_LABEL.RISKY}
                 {trust.pct !== null && ` · ${trust.pct}% likely delivered`} — think about asking the delivery charge in advance.
@@ -381,7 +381,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
               </ul>
             </div>
           )}
-          <p className="text-xs text-ink-500">A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</p>
+          <p className="text-xs text-fg-muted">A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</p>
         </div>
       ),
     });

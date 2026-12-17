@@ -19,8 +19,8 @@ type Frame = "wide" | "square" | "logo" | "logo-dark";
 const FRAME_CLASS: Record<Frame, string> = {
   wide: "h-32 w-full",
   square: "h-24 w-24",
-  logo: "h-20 w-40 border-ink-100 bg-cream-50 p-3",
-  "logo-dark": "h-20 w-40 border-ink-800 bg-ink-900 p-3",
+  logo: "h-20 w-40 border-line-subtle bg-surface p-3",
+  "logo-dark": "h-20 w-40 border-ink-800 bg-accent p-3",
 };
 
 interface ImageUploadFieldProps {
@@ -48,7 +48,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
   const inputId = useId();
   const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const mutation = useMutation({ mutationFn: upload });
+  const mutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: upload });
   const isLogo = frame === "logo" || frame === "logo-dark";
   const spec = specKey ? imageSpec(specKey) : null;
 
@@ -89,7 +89,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <Label htmlFor={inputId}>{label}</Label>
         {spec && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-ink-600" data-testid="image-spec-size">
+          <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-fg-muted" data-testid="image-spec-size">
             <Ruler size={12} aria-hidden="true" />
             {spec.width} × {spec.height} px · {ratioLabel(spec.ratio)}
           </span>
@@ -97,7 +97,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
       </div>
       {value ? (
         <div
-          className={cn("relative mt-1 flex items-center justify-center overflow-hidden rounded-lg border border-ink-100", specFrame ? specFrame.className : FRAME_CLASS[frame])}
+          className={cn("ui-inset relative mt-1 flex items-center justify-center overflow-hidden", specFrame ? specFrame.className : FRAME_CLASS[frame])}
           style={specFrame?.style}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -105,7 +105,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
           <button
             type="button"
             onClick={() => onChange("")}
-            className="absolute right-1.5 top-1.5 rounded-full bg-ink-900/70 p-1 text-cream-50"
+            className="absolute right-1.5 top-1.5 rounded-full bg-accent/70 p-1 text-accent-fg"
             aria-label={`Remove ${label.replace(/\s*\(optional\)\s*$/i, "").toLowerCase()}`}
           >
             <Trash2 size={14} />
@@ -117,7 +117,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
           onClick={() => inputRef.current?.click()}
           disabled={mutation.isPending}
           className={cn(
-            "mt-1 flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-300 text-ink-500 transition-colors hover:border-brass-400 hover:text-brass-500 disabled:opacity-50",
+            "mt-1 flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong text-fg-muted transition-colors hover:border-line-strong hover:text-fg-muted disabled:opacity-50",
             specFrame ? specFrame.className : frame === "logo-dark" ? FRAME_CLASS.logo : FRAME_CLASS[frame],
           )}
           style={specFrame?.style}
@@ -137,7 +137,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
       {error && <p className="ui-field-error">{error}</p>}
       {verdict && (
         <p
-          className={cn("mt-1.5 flex items-start gap-1.5 text-xs", verdict.kind === "ok" ? "text-success-700" : "text-warning-700")}
+          className={cn("mt-1.5 flex items-start gap-1.5 text-xs", verdict.kind === "ok" ? "text-success-fg" : "text-warning-fg")}
           data-testid="image-fit"
           data-fit={verdict.kind}
         >
@@ -145,8 +145,8 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
           <span>{verdict.kind === "ok" ? `${size!.w} × ${size!.h} px — fits the frame.` : verdict.message}</span>
         </p>
       )}
-      {spec && <p className="mt-1 text-xs text-ink-400">Shown on {spec.usedIn}.</p>}
-      {hint && <p className="mt-1 text-xs text-ink-400">{hint}</p>}
+      {spec && <p className="mt-1 text-xs text-fg-subtle">Shown on {spec.usedIn}.</p>}
+      {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
     </div>
   );
 }

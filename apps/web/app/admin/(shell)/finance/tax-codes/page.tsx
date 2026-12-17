@@ -66,7 +66,7 @@ export default function TaxCodesPage() {
       title="Purchase tax codes"
       description="Rates used on purchases. The recoverable share goes to input VAT; the rest becomes part of the cost. A rate never changes — add a new code and deactivate the old one."
       action={can("finance.configure") && <Button size="sm" onClick={() => { setF({ code: "", name: "", rate: "", recoverablePct: "100", description: "" }); setCreating(true); }} data-testid="new-tax-code"><Plus className="h-4 w-4" /> New tax code</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {status.data && !status.data.readiness.ready && (
         <Alert variant="warning" title="Purchasing accounts not set up">
@@ -91,7 +91,7 @@ export default function TaxCodesPage() {
               {list.data?.taxCodes.map((t) => (
                 <TableRow key={t.id} data-testid="tax-code-row">
                   <TableCell className="whitespace-nowrap font-mono text-xs">{t.code}</TableCell>
-                  <TableCell>{t.name}{t.description && <span className="block text-xs text-ink-500">{t.description}</span>}</TableCell>
+                  <TableCell>{t.name}{t.description && <span className="block text-xs text-fg-muted">{t.description}</span>}</TableCell>
                   <TableCell align="right" className="tabular-nums">{t.rate}%</TableCell>
                   <TableCell align="right" className="tabular-nums">{t.recoverablePct}%</TableCell>
                   <TableCell><Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "active" : "inactive"}</Badge></TableCell>

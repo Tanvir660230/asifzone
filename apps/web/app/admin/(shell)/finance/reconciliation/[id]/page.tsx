@@ -51,7 +51,7 @@ export default function ReconciliationRunPage() {
   const inProgress = r.status === "IN_PROGRESS";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <PageHeader
         title={`${account?.name ?? "Account"} · ${r.periodStart} → ${r.periodEnd}`}
         action={<Badge variant={r.status === "COMPLETED" ? "success" : r.status === "ABANDONED" ? "neutral" : "warning"}>{r.status.replace("_", " ").toLowerCase()}</Badge>}
@@ -69,8 +69,8 @@ export default function ReconciliationRunPage() {
           ["Outstanding in the books · adjustments", `${figures.outstandingLedgerCount} · ${figures.adjustmentCount}`],
         ].map(([label, value]) => (
           <Card key={label} className="p-4">
-            <p className="text-xs font-semibold text-ink-500">{label}</p>
-            <p className="mt-1 text-base font-semibold tabular-nums text-ink-900">{value}</p>
+            <p className="text-xs font-semibold text-fg-muted">{label}</p>
+            <p className="mt-1 text-base font-semibold tabular-nums text-fg">{value}</p>
           </Card>
         ))}
       </div>
@@ -87,37 +87,37 @@ export default function ReconciliationRunPage() {
 
       <section>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-ink-500">Statement lines in the period</h2>
+          <h2 className="ui-group-label">Statement lines in the period</h2>
           {inProgress && can("finance.reconcile") && <Button size="sm" variant="outline" loading={auto.isPending} onClick={() => auto.mutate()}>Auto-match</Button>}
         </div>
         <Card className="p-0">
           <ul className="divide-y divide-line-subtle text-sm">
             {d.statementLines.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2" data-testid="reconciliation-line">
-                <span className="w-24 text-ink-600">{l.transactionDate}</span>
-                <span className="flex-1 text-ink-900">{l.description}</span>
-                <span className={l.amount > 0 ? "tabular-nums text-success-700" : "tabular-nums"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
+                <span className="w-24 text-fg-muted">{l.transactionDate}</span>
+                <span className="flex-1 text-fg">{l.description}</span>
+                <span className={l.amount > 0 ? "tabular-nums text-success-fg" : "tabular-nums"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
                 <Badge variant={l.unmatchedAmount === 0 ? "success" : l.adjustmentRequired ? "danger" : "warning"}>{l.status.replace("_", " ").toLowerCase()}</Badge>
                 {inProgress && can("finance.reconcile") && l.unmatchedAmount > 0 && <Button size="sm" variant="ghost" onClick={() => setMatching(l)}>Resolve</Button>}
               </li>
             ))}
-            {d.statementLines.length === 0 && <li className="px-4 py-3 text-ink-500">No statement lines in this period — import the statement first.</li>}
+            {d.statementLines.length === 0 && <li className="px-4 py-3 text-fg-muted">No statement lines in this period — import the statement first.</li>}
           </ul>
         </Card>
       </section>
 
       <section>
-        <h2 className="mb-2 text-xs font-semibold text-ink-500">In the books, not on the statement (outstanding)</h2>
+        <h2 className="ui-group-label mb-2">In the books, not on the statement (outstanding)</h2>
         <Card className="p-0">
           <ul className="divide-y divide-line-subtle text-sm">
             {d.outstandingLedgerLines.map((l) => (
               <li key={l.journalLineId} className="flex items-center gap-3 px-4 py-2">
-                <span className="w-24 text-ink-600">{l.entryDate}</span>
-                <span className="flex-1 text-ink-900">#{l.number} · {l.description}</span>
+                <span className="w-24 text-fg-muted">{l.entryDate}</span>
+                <span className="flex-1 text-fg">#{l.number} · {l.description}</span>
                 <span className="tabular-nums">{formatPrice(l.remaining)}</span>
               </li>
             ))}
-            {d.outstandingLedgerLines.length === 0 && <li className="px-4 py-3 text-ink-500">Nothing outstanding.</li>}
+            {d.outstandingLedgerLines.length === 0 && <li className="px-4 py-3 text-fg-muted">Nothing outstanding.</li>}
           </ul>
         </Card>
       </section>

@@ -34,6 +34,7 @@ import type { StudioDraft } from "@/lib/studio/use-studio-draft";
 import { cn } from "@/lib/utils";
 import { SECTION_META } from "./section-meta";
 import { DESIGN_META, designGroupOf } from "./design-meta";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const DEVICES: { value: StudioDevice; label: string; icon: typeof Monitor }[] = [
   { value: "desktop", label: "Computer", icon: Monitor },
@@ -49,7 +50,7 @@ function timeAgo(date: Date) {
   if (s < 45) return "just now";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return date.toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 }
 
 interface TopBarProps {
@@ -122,7 +123,7 @@ export function TopBar({ compact = false, draft, device, onDevice, checks, onPub
         <HistoryButton onRestore={onRestore} />
         {!compact && (
           <Tooltip content="Open the live homepage">
-            <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Open the live homepage in a new tab" className="flex h-9 w-9 items-center justify-center rounded-full text-ink-500 hover:bg-ink-900/[0.06] hover:text-fg">
+            <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Open the live homepage in a new tab" className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg">
               <ExternalLink size={17} />
             </a>
           </Tooltip>
@@ -168,7 +169,7 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
   const { saveState, savedAt, hasUnpublishedChanges } = draft;
   if (saveState === "conflict") {
     return (
-      <p className="flex items-center gap-1 whitespace-nowrap text-xs text-danger-600">
+      <p className="flex items-center gap-1 whitespace-nowrap text-xs text-danger-fg">
         <AlertTriangle size={12} aria-hidden="true" /> Changed elsewhere —{" "}
         <button type="button" className="font-medium underline" onClick={() => void draft.reload()}>
           reload
@@ -176,7 +177,7 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
       </p>
     );
   }
-  if (saveState === "error") return <p className="truncate text-xs text-danger-600">{short ? "Couldn’t save — will retry" : "Couldn’t save — retrying on your next change"}</p>;
+  if (saveState === "error") return <p className="truncate text-xs text-danger-fg">{short ? "Couldn’t save — will retry" : "Couldn’t save — retrying on your next change"}</p>;
   if (saveState === "saving") {
     return (
       <p className="flex items-center gap-1 text-xs text-fg-muted" aria-live="polite">
@@ -188,12 +189,12 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
     <p className="flex items-center gap-1.5 whitespace-nowrap text-xs text-fg-muted" aria-live="polite" data-testid="studio-save-status">
       {hasUnpublishedChanges ? (
         <>
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-500" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden="true" />
           <span className="truncate">{short ? "Draft · not live" : `Draft${savedAt ? ` saved ${timeAgo(savedAt)}` : ""} · not live yet`}</span>
         </>
       ) : (
         <>
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-500" aria-hidden="true" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-solid" aria-hidden="true" />
           <span className="truncate">{short ? "All published" : "Live — everything is published"}</span>
         </>
       )}
@@ -202,9 +203,9 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
 }
 
 const LEVEL = {
-  error: { icon: CircleAlert, className: "text-danger-600", label: "Fix before publishing" },
-  warning: { icon: AlertTriangle, className: "text-warning-600", label: "Worth a look" },
-  tip: { icon: Lightbulb, className: "text-info-600", label: "Tips" },
+  error: { icon: CircleAlert, className: "text-danger-fg", label: "Fix before publishing" },
+  warning: { icon: AlertTriangle, className: "text-warning-fg", label: "Worth a look" },
+  tip: { icon: Lightbulb, className: "text-info-fg", label: "Tips" },
 } as const;
 
 function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioCheck[]; sections: StudioSection[]; onSelectSection: (id: string) => void }) {
@@ -222,10 +223,10 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
           onClick={() => setOpen((o) => !o)}
           aria-label={`Page checks: ${serious} to look at`}
           aria-expanded={open}
-          className="relative flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-ink-500 hover:bg-ink-900/[0.06] hover:text-fg"
+          className="relative flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg"
           data-testid="studio-checks"
         >
-          {worst ? <AlertTriangle size={16} className={worst === "danger" ? "text-danger-600" : "text-warning-600"} /> : <CheckCircle2 size={16} className="text-success-600" />}
+          {worst ? <AlertTriangle size={16} className={worst === "danger" ? "text-danger-fg" : "text-warning-fg"} /> : <CheckCircle2 size={16} className="text-success-fg" />}
           {serious > 0 && <span className="tabular-nums">{serious}</span>}
         </button>
       </Tooltip>
@@ -233,7 +234,7 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {checks.length === 0 ? (
             <p className="flex items-center gap-2 px-3 py-4 text-sm text-fg-muted">
-              <CheckCircle2 size={16} className="text-success-600" /> Everything looks good.
+              <CheckCircle2 size={16} className="text-success-fg" /> Everything looks good.
             </p>
           ) : (
             (["error", "warning", "tip"] as const).map((level) => {
@@ -300,14 +301,14 @@ function HistoryButton({ onRestore }: { onRestore: (revisionId: string, publishe
               <Spinner /> Loading…
             </p>
           )}
-          {isError && <p className="px-3 py-3 text-sm text-danger-600">Couldn&rsquo;t load the history.</p>}
+          {isError && <p className="px-3 py-3 text-sm text-danger-fg">Couldn&rsquo;t load the history.</p>}
           {!isLoading && !isError && revisions.length === 0 && <p className="px-3 py-3 text-sm text-fg-muted">Each time you publish, the page is kept here.</p>}
           <ul>
             {revisions.map((r, i) => (
               <li key={r.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-ink-900/[0.04]">
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 text-sm text-fg">
-                    {new Date(r.publishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                    {new Date(r.publishedAt).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                     {i === 0 && <Badge variant="success">Live</Badge>}
                   </span>
                   <span className="block truncate text-xs text-fg-muted">

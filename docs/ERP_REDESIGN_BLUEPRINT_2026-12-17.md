@@ -78,6 +78,29 @@ missing, and make every function smarter. Research first.
 | 6 | AI layer: ask from Ctrl+K on any page, morning "needs you" summary | Shopify-style assistant |
 | 7 | Remaining 85 pages onto templates (finance, settings, factory) | Consistency everywhere |
 
+### Wave 3 as built (My work)
+
+- **Data:** `WorkTask` (migration `20270110100000_work_tasks`, additive): title, note, due time, a person *or* a role (or
+  anyone), an optional record (order / customer / supplier) with its label, done time and who finished it.
+- **API** `/api/tasks` (apps/api/src/modules/tasks): list mine / everyone's (owner + manager only) / one record's, create
+  (`when`: today, tomorrow, next week = end of that store day), edit, done, reopen, delete (creator or owner),
+  `due-count` for the menu badge, `people` for the "whose task" picker.
+- **Admin:** *My work* beside Dashboard (badge = yours due today or late, `g w`), Late / Today / Coming up, one-tap done
+  with Undo, move to today / tomorrow / next week, Done recently folded. A *Follow-ups* card on every order and customer
+  adds a task tied to that record; in My work it links back.
+- Not yet folded in: call-backs, scheduled orders and supplier dues still live on their own pages (next step of the
+  "one work queue" idea, after role homes).
+
+### Wave 2 as built (fold + Home)
+
+- Seven pages opened a handful of times a fortnight carry `rare: true` in the menu manifest: Goods receipts, Supplier
+  returns, Landed costs (Buying), Loans, Bank reconciliation (Cash & accounts), Stock check (Records), Needs attention
+  (Books). Their group's tab row shows them under **More tools**; the page you are on keeps its tab. Same URLs, still in
+  search. A static mark rather than live usage counting — the list is re-checked from nginx logs at each audit.
+- Home: a one-line "N follow-ups are due today or late → My work", only when something is due. The per-person views
+  (Everything / Calls / Packing / Money) were already there (ERP v2 wave 3) and are unchanged.
+- Not built: a separate packer role (needs a new role and permission set — owner to confirm who packs).
+
 ## 4. Owner decisions needed
 
 1. Which couriers to add first: Pathao, RedX, Carrybee? (Each needs the store's merchant API keys.)

@@ -61,17 +61,17 @@ export function ServiceKeysSection() {
   return (
     <FormSection title="Chat app">
       {dialog}
-      <div className="space-y-4 rounded-xl border border-line-subtle bg-surface p-4">
-        <p className="max-w-2xl text-xs text-ink-500">
+      <div className="ui-card space-y-4 p-4">
+        <p className="max-w-2xl text-xs text-fg-muted">
           A key lets the chat app send the orders you confirm there straight into Orders, and read their status. It can do nothing else: no other
           page, no settings, no customer list. Paste it into the chat app once; it is shown only now.
         </p>
 
         {created ? (
-          <div className="space-y-2 rounded-lg bg-ink-50 p-3 text-xs text-ink-600" role="status">
-            <p className="font-medium text-ink-800">Copy this key now: it will not be shown again</p>
+          <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-xs text-fg-muted" role="status">
+            <p className="font-medium text-fg">Copy this key now: it will not be shown again</p>
             <div className="flex items-start justify-between gap-2">
-              <p className="min-w-0 break-all font-mono text-xs text-ink-800" data-testid="service-key-value">
+              <p className="min-w-0 break-all font-mono text-xs text-fg" data-testid="service-key-value">
                 {created.key}
               </p>
               <Button type="button" size="sm" variant="link" className="shrink-0 text-xs" onClick={() => copyKey(created.key)}>
@@ -105,24 +105,24 @@ export function ServiceKeysSection() {
           <Skeleton className="h-12 w-full rounded-lg" />
         ) : isError ? (
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <p className="text-danger-600">Couldn&apos;t load the keys.</p>
+            <p className="text-danger-fg">Couldn&apos;t load the keys.</p>
             <Button type="button" size="sm" variant="outline" onClick={() => refetch()}>
               Try again
             </Button>
           </div>
         ) : keys.length === 0 ? (
-          <p className="text-xs text-ink-500">No keys yet.</p>
+          <p className="text-xs text-fg-muted">No keys yet.</p>
         ) : (
-          <ul className="divide-y divide-line-subtle rounded-lg border border-line-subtle">
+          <ul className="ui-inset divide-y divide-line-subtle">
             {keys.map((k) => (
               <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium text-ink-900">{k.name}</p>
-                    <span className="font-mono text-xs text-ink-500">{k.prefix}…</span>
+                    <p className="text-sm font-medium text-fg">{k.name}</p>
+                    <span className="font-mono text-xs text-fg-muted">{k.prefix}…</span>
                     {k.revokedAt ? <Badge variant="neutral">Revoked</Badge> : <Badge variant="success">Active</Badge>}
                   </div>
-                  <p className="mt-0.5 text-xs text-ink-500">
+                  <p className="mt-0.5 text-xs text-fg-muted">
                     Created {formatStoreDateTime(k.createdAt)}
                     {k.admin ? ` by ${k.admin.name}` : ""} · {k.lastUsedAt ? `last used ${formatStoreDateTime(k.lastUsedAt)}` : "never used"}
                   </p>

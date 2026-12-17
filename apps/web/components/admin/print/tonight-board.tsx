@@ -51,7 +51,7 @@ export function TonightBoard() {
   const goodsInTonight = t.lastStockIn ? new Date(t.lastStockIn.at) >= new Date(t.since) : false;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <Card className="divide-y divide-line-subtle overflow-hidden p-0">
         <Step n={1} done={goodsInTonight} label="Goods in">
           <p className="text-fg">
@@ -83,7 +83,7 @@ export function TonightBoard() {
                 <Big n={t.toPrint.length} /> <span className="text-fg-muted">label{t.toPrint.length === 1 ? "" : "s"} to print — every piece is here</span>
               </p>
               {unbooked > 0 && (
-                <p className="mt-1 text-sm text-warning-700">
+                <p className="mt-1 text-sm text-warning-fg">
                   {unbooked} not booked with the courier yet — their label has no parcel number.{" "}
                   <Link href="/admin/orders?queue=readyToBook" className="font-medium underline">
                     Book them
@@ -153,7 +153,7 @@ function Step({ n, done, label, children }: { n: number; done: boolean; label: s
       <span
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums",
-          done ? "bg-success-100 text-success-700" : "bg-ink-900/[0.06] text-fg",
+          done ? "bg-success-100 text-success-fg" : "bg-accent/[0.06] text-fg",
         )}
         aria-hidden="true"
       >
@@ -188,7 +188,7 @@ function OrderList({ orders, label, showPrinted, open }: { orders: TonightOrder[
         <ChevronDown size={15} className="transition-transform group-open:rotate-180" aria-hidden="true" />
         {label} ({orders.length})
       </summary>
-      <ul className="divide-y divide-line-subtle rounded-lg border border-line-subtle">
+      <ul className="ui-inset divide-y divide-line-subtle">
         {orders.slice(0, shown).map((o) => (
           <li key={o.id} className="px-3 py-2 text-sm">
             <div className="flex items-baseline gap-2">
@@ -215,7 +215,7 @@ function Waiting({ t }: { t: TonightResponse }) {
   if (t.waiting.length === 0) {
     return (
       <p className="flex items-center gap-2 text-sm text-fg-muted">
-        <PackageCheck size={16} className="text-success-600" aria-hidden="true" /> No order is waiting for stock.
+        <PackageCheck size={16} className="text-success-fg" aria-hidden="true" /> No order is waiting for stock.
       </p>
     );
   }
@@ -223,8 +223,8 @@ function Waiting({ t }: { t: TonightResponse }) {
   return (
     <section aria-labelledby="waiting-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="waiting-title" className="flex items-center gap-2 font-display text-lg tracking-tight text-fg">
-          <Clock size={17} className="text-warning-700" aria-hidden="true" /> Waiting for stock
+        <h2 id="waiting-title" className="ui-heading flex items-center gap-2">
+          <Clock size={17} className="text-warning-fg" aria-hidden="true" /> Waiting for stock
         </h2>
         <p className="text-sm text-fg-subtle">
           {t.waiting.length} order{t.waiting.length === 1 ? "" : "s"}

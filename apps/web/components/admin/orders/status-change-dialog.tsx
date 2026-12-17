@@ -34,10 +34,10 @@ export interface StatusChangeRequest {
 }
 
 const TONE_ICON = { info: Info, warning: TriangleAlert, blocked: Ban } as const;
-const TONE_CLASS = { info: "text-ink-600", warning: "text-warning-700", blocked: "text-danger-700" } as const;
+const TONE_CLASS = { info: "text-fg-muted", warning: "text-warning-fg", blocked: "text-danger-fg" } as const;
 
 export function ConsequenceList({ items }: { items: Array<OrderTransitionConsequence & { suffix?: string }> }) {
-  if (items.length === 0) return <p className="text-sm text-ink-500">No stock, payment or customer effects — the order just moves.</p>;
+  if (items.length === 0) return <p className="text-sm text-fg-muted">No stock, payment or customer effects — the order just moves.</p>;
   return (
     <ul className="space-y-1.5" aria-label="What this change does">
       {items.map((c) => {
@@ -48,7 +48,7 @@ export function ConsequenceList({ items }: { items: Array<OrderTransitionConsequ
             <span>
               <span className="sr-only">{c.tone === "blocked" ? "Blocked: " : c.tone === "warning" ? "Warning: " : ""}</span>
               {c.text}
-              {c.suffix && <span className="text-ink-400"> {c.suffix}</span>}
+              {c.suffix && <span className="text-fg-subtle"> {c.suffix}</span>}
             </span>
           </li>
         );
@@ -131,16 +131,16 @@ export function StatusChangeDialog({
         {plan.single ? (
           <div className="flex flex-wrap items-center gap-2">
             <OrderStatusBadge status={plan.single.status} />
-            <ArrowRight size={16} className="text-ink-400" aria-label="to" />
+            <ArrowRight size={16} className="text-fg-subtle" aria-label="to" />
             <OrderStatusBadge status={to} />
           </div>
         ) : (
-          <p className="text-sm text-ink-700">
+          <p className="text-sm text-fg">
             <span className="font-medium">{plan.moving.length}</span> will move to {orderStatusLabel(to)}
             {plan.unchanged.length > 0 && <>, {plan.unchanged.length} already there</>}
             {plan.refused.length > 0 && (
               <>
-                , <span className="font-medium text-danger-700">{plan.refused.length} can&apos;t</span>
+                , <span className="font-medium text-danger-fg">{plan.refused.length} can&apos;t</span>
               </>
             )}
             .
@@ -148,19 +148,19 @@ export function StatusChangeDialog({
         )}
 
         {plan.moving.length > 0 && (
-          <div className="rounded-xl border border-line-subtle bg-surface-muted p-3.5">
-            <p className="mb-2 text-xs font-semibold text-ink-500">What happens</p>
+          <div className="ui-inset bg-surface-muted p-3.5">
+            <p className="mb-2 text-xs font-semibold text-fg-muted">What happens</p>
             <ConsequenceList items={plan.consequences} />
           </div>
         )}
 
         {plan.refused.length > 0 && (
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-danger-600">Not allowed — skipped by the server</p>
-            <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-ink-600">
+            <p className="mb-1.5 text-xs font-semibold text-danger-fg">Not allowed — skipped by the server</p>
+            <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-fg-muted">
               {plan.refused.map((o) => (
                 <li key={o.id}>
-                  <span className="font-medium text-ink-800">{o.orderNumber}</span> — {describeRefusedTransition(o.status, to)}
+                  <span className="font-medium text-fg">{o.orderNumber}</span> — {describeRefusedTransition(o.status, to)}
                 </li>
               ))}
             </ul>
@@ -196,7 +196,7 @@ export function StatusChangeDialog({
                       }}
                       className={cn(
                         "min-h-[32px] rounded-full border px-3 text-sm transition-colors",
-                        on ? "border-ink-900 bg-ink-900 text-white" : "border-line-strong bg-surface text-ink-700 hover:border-ink-400",
+                        on ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-fg hover:border-line-strong",
                       )}
                     >
                       {CANCEL_REASON_LABELS[r]}

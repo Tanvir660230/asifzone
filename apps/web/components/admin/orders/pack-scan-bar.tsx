@@ -36,11 +36,11 @@ const CHECK_KEY = "pack-scan:check-items";
 const CAMERA_TONE: Record<ParcelScanResult, CameraFeedback["tone"]> = { ACCEPTED: "ok", ALREADY_PROCESSED: "warn", DUPLICATE: "warn", INVALID: "error", INELIGIBLE: "error" };
 
 const TONE: Record<ParcelScanResult, { sound: ScannerTone; icon: typeof CheckCircle2; className: string }> = {
-  ACCEPTED: { sound: "scan", icon: CheckCircle2, className: "text-success-700" },
-  ALREADY_PROCESSED: { sound: "duplicate", icon: CircleAlert, className: "text-warning-700" },
-  DUPLICATE: { sound: "duplicate", icon: CircleAlert, className: "text-warning-700" },
-  INVALID: { sound: "unknown", icon: XCircle, className: "text-danger-700" },
-  INELIGIBLE: { sound: "invalid", icon: XCircle, className: "text-danger-700" },
+  ACCEPTED: { sound: "scan", icon: CheckCircle2, className: "text-success-fg" },
+  ALREADY_PROCESSED: { sound: "duplicate", icon: CircleAlert, className: "text-warning-fg" },
+  DUPLICATE: { sound: "duplicate", icon: CircleAlert, className: "text-warning-fg" },
+  INVALID: { sound: "unknown", icon: XCircle, className: "text-danger-fg" },
+  INELIGIBLE: { sound: "invalid", icon: XCircle, className: "text-danger-fg" },
 };
 
 /**
@@ -213,7 +213,7 @@ export function PackScanBar() {
   }
 
   return (
-    <section aria-label="Pack scan" className="mt-4 rounded-xl border border-line-subtle bg-surface px-4 py-3" data-testid="pack-scan">
+    <section aria-label="Pack scan" className="ui-card mt-4 px-4 py-3" data-testid="pack-scan">
       <form
         className="flex flex-wrap items-center gap-3"
         onSubmit={(e) => {
@@ -300,7 +300,7 @@ function ParcelCheck({
   const tally = tallyPack(parcel.items, parcel.scanned);
   const missing = parcel.items.filter((i) => (tally.counts[i.variantId] ?? 0) < i.quantity);
   return (
-    <div className="mt-3 rounded-lg border border-line-subtle bg-surface-muted p-3" data-testid="pack-check">
+    <div className="ui-inset mt-3 bg-surface-muted p-3" data-testid="pack-check">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-sm font-semibold text-fg">
           {parcel.orderNumber}
@@ -331,7 +331,7 @@ function ParcelCheck({
         <ul className="mt-3 space-y-2 border-t border-line-subtle pt-3" aria-live="assertive">
           {[...new Set(tally.extra.map((c) => c.toUpperCase()))].map((extra) => (
             <li key={extra} className="text-sm" data-testid="pack-check-extra">
-              <p className="flex items-center gap-2 font-medium text-danger-700">
+              <p className="flex items-center gap-2 font-medium text-danger-fg">
                 <X size={15} className="shrink-0" aria-hidden="true" /> {extra} isn&apos;t in this order
               </p>
               <div className="mt-1.5 flex flex-wrap gap-2 pl-6">
@@ -346,7 +346,7 @@ function ParcelCheck({
               </div>
             </li>
           ))}
-          {error && <li className="pl-6 text-sm text-danger-700" role="alert">{error}</li>}
+          {error && <li className="pl-6 text-sm text-danger-fg" role="alert">{error}</li>}
         </ul>
       )}
     </div>

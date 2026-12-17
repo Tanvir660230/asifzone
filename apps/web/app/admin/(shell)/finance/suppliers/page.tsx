@@ -62,7 +62,7 @@ export default function SuppliersPage() {
       title="Suppliers"
       description="The businesses you buy stock and services from. A supplier's code is permanent and a supplier is never deleted — put it on hold or make it inactive instead."
       action={can("suppliers.manage") && <Button size="sm" onClick={() => setEditing("new")} data-testid="new-supplier"><Plus className="h-4 w-4" /> New supplier</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap gap-3">
         <Input aria-label="Search suppliers" placeholder="Search name, code or phone" value={q} onChange={(e) => setQ(e.target.value)} className="w-72" />
@@ -93,14 +93,14 @@ export default function SuppliersPage() {
                   <TableCell className="whitespace-nowrap font-mono text-xs">{s.code}</TableCell>
                   <TableCell>
                     {s.displayName}
-                    {s.displayName !== s.legalName && <span className="block text-xs text-ink-500">{s.legalName}</span>}
+                    {s.displayName !== s.legalName && <span className="block text-xs text-fg-muted">{s.legalName}</span>}
                   </TableCell>
                   <TableCell className="text-sm">{[s.contactName, s.phone].filter(Boolean).join(" · ") || "—"}</TableCell>
                   <TableCell align="right" className="whitespace-nowrap tabular-nums">{s.paymentTermsDays ? `${s.paymentTermsDays} days` : "on receipt"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{s.creditLimit === null ? "—" : formatPrice(s.creditLimit)}</TableCell>
                   <TableCell>
                     <Badge variant={STATUS_BADGE[s.status]}>{STATUS_LABEL[s.status]}</Badge>
-                    {s.statusReason && <span className="block text-xs text-ink-500">{s.statusReason}</span>}
+                    {s.statusReason && <span className="block text-xs text-fg-muted">{s.statusReason}</span>}
                   </TableCell>
                   <TableCell align="right">
                     {can("suppliers.manage") && (
@@ -143,7 +143,7 @@ export default function SuppliersPage() {
               <Textarea id="st-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
             </Field>
           ) : (
-            <p className="text-sm text-ink-700">New purchases and payments to this supplier will be allowed again.</p>
+            <p className="text-sm text-fg">New purchases and payments to this supplier will be allowed again.</p>
           )}
         </Modal>
       )}

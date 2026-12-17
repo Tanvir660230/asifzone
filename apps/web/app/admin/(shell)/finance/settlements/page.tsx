@@ -94,18 +94,18 @@ export default function SettlementsPage() {
           </div>
         )
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {dialog}
 
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xs font-semibold text-ink-500">Waiting in clearing</h2>
+          <h2 className="ui-group-label">Waiting in clearing</h2>
           <Select aria-label="Clearing account" value={positionOf} onChange={(e) => setPositionOf(e.target.value)} className="w-72">
             <option value="">Choose a clearing account…</option>
             {clearing.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </Select>
-          {position.data && <span className="text-sm text-ink-700" data-testid="clearing-balance">Open: <span className="font-semibold tabular-nums">{formatPrice(position.data.balance)}</span></span>}
+          {position.data && <span className="text-sm text-fg" data-testid="clearing-balance">Open: <span className="font-semibold tabular-nums">{formatPrice(position.data.balance)}</span></span>}
         </div>
         {position.data && (
           <>
@@ -134,7 +134,7 @@ export default function SettlementsPage() {
                 </tbody>
               </Table>
             </HScrollShadow>
-            {position.data.openOrders.length === 0 && <p className="text-sm text-ink-500">Nothing waiting — every collection here has been settled.</p>}
+            {position.data.openOrders.length === 0 && <p className="text-sm text-fg-muted">Nothing waiting — every collection here has been settled.</p>}
           </>
         )}
       </Card>
@@ -161,7 +161,7 @@ export default function SettlementsPage() {
                   <TableCell>{s.settlementDate.slice(0, 10)}</TableCell>
                   <TableCell>
                     {s.reference}
-                    <span className="block text-xs text-ink-500">{s.lines.length} line(s){s.unmatchedLines ? ` · ${s.unmatchedLines} unmatched` : ""}{s.outsideSaleLines ? ` · ${s.outsideSaleLines} outside the website` : ""}{s.source === "CSV_IMPORT" ? " · imported" : s.source === "API_IMPORT" ? " · from Steadfast" : ""}</span>
+                    <span className="block text-xs text-fg-muted">{s.lines.length} line(s){s.unmatchedLines ? ` · ${s.unmatchedLines} unmatched` : ""}{s.outsideSaleLines ? ` · ${s.outsideSaleLines} outside the website` : ""}{s.source === "CSV_IMPORT" ? " · imported" : s.source === "API_IMPORT" ? " · from Steadfast" : ""}</span>
                   </TableCell>
                   <TableCell className="text-sm">{s.clearingAccount.name} → {s.destinationAccount.name}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.grossAmount)}</TableCell>
@@ -290,7 +290,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
         </div>
         {mode === "manual" ? (
           <div className="space-y-2">
-            <p className="text-xs text-ink-500">One line per order on the statement. Fees are only what the statement shows.</p>
+            <p className="text-xs text-fg-muted">One line per order on the statement. Fees are only what the statement shows.</p>
             {lines.map((l, i) => (
               <div key={i} className="grid grid-cols-[1fr_8rem_7rem_2rem] gap-2">
                 <Input aria-label={`Order number ${i + 1}`} placeholder="Order number" value={l.orderNumber} onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, orderNumber: e.target.value } : x)))} />
@@ -308,7 +308,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
                 <Input id="st-adjr" value={head.adjustmentReason} onChange={set("adjustmentReason")} maxLength={300} />
               </Field>
             </div>
-            <p className="text-sm text-ink-700" data-testid="settlement-net">
+            <p className="text-sm text-fg" data-testid="settlement-net">
               Gross {formatPrice(gross)} − fees {formatPrice(fees)} {adjustment ? `− adjustment ${formatPrice(adjustment)} ` : ""}= paid out <span className="font-semibold">{formatPrice(gross - fees - adjustment)}</span>
             </p>
           </div>
@@ -323,7 +323,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
                 onChange={async (e) => { const f = e.target.files?.[0]; setCsv(f ? await f.text() : ""); }}
               />
             </Field>
-            <p className="text-xs text-ink-500">Which header names hold each value. A row matches an order by its order number, or a gateway transaction id.</p>
+            <p className="text-xs text-fg-muted">Which header names hold each value. A row matches an order by its order number, or a gateway transaction id.</p>
             <div className="grid gap-3 sm:grid-cols-3">
               {(Object.keys(map) as Array<keyof typeof map>).map((k) => (
                 <Field key={k} htmlFor={`map-${k}`} label={{ orderNumber: "Order number column", externalRef: "Transaction id column", amount: "Amount column", fee: "Fee column", adjustment: "Adjustment column" }[k]} required={k === "amount"}>

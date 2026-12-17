@@ -75,7 +75,7 @@ export default function LoansPage() {
       title="Loans"
       description="Money borrowed: what is still owed, the interest it costs each month and the repayments made."
       action={can("finance.transact") && <Button size="sm" onClick={() => setDrawing(true)} data-testid="new-loan"><Plus className="h-4 w-4" /> Record a loan</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {q.isLoading && <Skeleton className="h-48 w-full" />}
       {q.isError && <Alert variant="danger" title="Loans couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
@@ -88,7 +88,7 @@ export default function LoansPage() {
           </dl>
           {(d.nextAccrual || latest) && (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <p className="text-sm text-ink-600">Interest accrues monthly on each day&apos;s balance (actual/365) and is booked as a cost before it is paid.</p>
+              <p className="text-sm text-fg-muted">Interest accrues monthly on each day&apos;s balance (actual/365) and is booked as a cost before it is paid.</p>
               <div className="flex flex-wrap gap-2">
                 {latest && can("finance.reverse") && <Button size="sm" variant="ghost" onClick={() => setReversing(true)}>Reverse {latest.periodKey}</Button>}
                 {d.nextAccrual && can("finance.post") && <Button size="sm" loading={accrue.isPending} onClick={() => accrue.mutate(d.nextAccrual!)} data-testid="run-accrual">Accrue {d.nextAccrual}</Button>}
@@ -101,8 +101,8 @@ export default function LoansPage() {
                 <Card key={l.id} className="space-y-3 p-4" data-testid="loan-card">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-medium text-ink-900"><span className="font-mono text-xs text-ink-500">{l.number}</span> {l.lender}</p>
-                      <p className="text-xs text-ink-500">{formatPrice(l.principal)} at {l.annualRatePct}% over {l.termMonths} months · {l.repaymentType === "ANNUITY" ? "equal instalments" : "equal principal"} · into {l.financialAccount.name} on {l.drawdownDate}</p>
+                      <p className="font-medium text-fg"><span className="font-mono text-xs text-fg-muted">{l.number}</span> {l.lender}</p>
+                      <p className="text-xs text-fg-muted">{formatPrice(l.principal)} at {l.annualRatePct}% over {l.termMonths} months · {l.repaymentType === "ANNUITY" ? "equal instalments" : "equal principal"} · into {l.financialAccount.name} on {l.drawdownDate}</p>
                     </div>
                     <Badge variant={STATUS[l.status].variant}>{STATUS[l.status].label}</Badge>
                   </div>
@@ -113,7 +113,7 @@ export default function LoansPage() {
                     <Mini label="Next instalment" value={l.nextInstalment ? formatPrice(l.nextInstalment.payment) : "—"} hint={l.nextInstalment?.dueDate} />
                   </dl>
                   {l.overdue.instalments > 0 && (
-                    <p className="text-sm text-danger-700" data-testid="loan-overdue">
+                    <p className="text-sm text-danger-fg" data-testid="loan-overdue">
                       {formatPrice(l.overdue.amount)} overdue against the plan — {l.overdue.instalments} instalment{l.overdue.instalments === 1 ? "" : "s"} since {l.overdue.since}
                     </p>
                   )}
@@ -125,8 +125,8 @@ export default function LoansPage() {
                     <ul className="space-y-1 border-t border-line pt-2 text-sm">
                       {l.repayments.map((r) => (
                         <li key={r.id} className="flex flex-wrap justify-between gap-2">
-                          <span className="tabular-nums text-ink-700">{r.paymentDate}{r.reference ? ` · ${r.reference}` : ""}</span>
-                          <span className={r.status === "POSTED" ? "tabular-nums text-ink-900" : "tabular-nums text-ink-500 line-through"}>{formatPrice(r.interestPart + r.principalPart)} <span className="text-xs text-ink-500">({formatPrice(r.interestPart)} interest)</span></span>
+                          <span className="tabular-nums text-fg">{r.paymentDate}{r.reference ? ` · ${r.reference}` : ""}</span>
+                          <span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(r.interestPart + r.principalPart)} <span className="text-xs text-fg-muted">({formatPrice(r.interestPart)} interest)</span></span>
                         </li>
                       ))}
                     </ul>
@@ -214,7 +214,7 @@ function RepayModal({ loan, onClose, onDone }: { loan: Loan; onClose: () => void
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="confirm-repay">Pay {value > 0 ? formatPrice(value) : ""}</Button></>}>
       <div className="space-y-3">
         <Field htmlFor="rp-amt" label="Amount" error={value > max ? `At most ${formatPrice(max)} is owed` : undefined}><Input id="rp-amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        {value > 0 && value <= max && <p className="text-sm text-ink-700">{formatPrice(interest)} interest · {formatPrice(Math.round((value - interest) * 100) / 100)} principal</p>}
+        {value > 0 && value <= max && <p className="text-sm text-fg">{formatPrice(interest)} interest · {formatPrice(Math.round((value - interest) * 100) / 100)} principal</p>}
         <Field htmlFor="rp-date" label="Paid on"><Input id="rp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field htmlFor="rp-acc" label="Paid from">
           <Select id="rp-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
@@ -254,9 +254,9 @@ function PlanModal({ loan, onClose }: { loan: Loan; onClose: () => void }) {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }
@@ -264,9 +264,9 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 function Mini({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div>
-      <dt className="text-xs text-ink-500">{label}</dt>
-      <dd className="tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dd className="tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>
   );
 }

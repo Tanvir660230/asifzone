@@ -45,8 +45,8 @@ export function WhatsAppQuickConfig() {
   }, [link, numberDirty]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin-social-links"] });
-  const createMutation = useMutation({ mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, ...input }: { id: string } & UpdateSocialLinkInput) => socialLinksApi.updateSocialLink(id, input),
     onSuccess: invalidate,
   });
@@ -121,7 +121,7 @@ export function WhatsAppQuickConfig() {
 /** Shown under a payment gateway whose credentials aren't set yet. */
 export function IntegrationsHint() {
   return (
-    <p className="mt-1 text-xs text-warning-600">
+    <p className="mt-1 text-xs text-warning-fg">
       Not connected yet —{" "}
       <Link href="/admin/settings?pane=integrations" className="underline underline-offset-2">
         add its keys in Integrations

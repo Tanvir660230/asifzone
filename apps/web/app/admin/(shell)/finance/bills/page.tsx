@@ -143,7 +143,7 @@ export default function BillsToPayPage() {
             <section className="liquid-pass p-5 sm:p-6" aria-label="What you owe" data-testid="bills-total">
               <p className="text-base font-medium text-fg-muted">You owe</p>
               <p className="mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg">{formatPrice(total)}</p>
-              <p className={cn("mt-2 text-base", late >= 1 ? "text-danger-600" : "text-fg-muted")}>
+              <p className={cn("mt-2 text-base", late >= 1 ? "text-danger-fg" : "text-fg-muted")}>
                 {late >= 1 ? <><span className="font-medium tabular-nums">{formatPrice(late)}</span> of it is overdue — pay that first</> : "Nothing is overdue"}
               </p>
             </section>
@@ -151,7 +151,7 @@ export default function BillsToPayPage() {
 
           {nothing && (
             <p className="liquid flex items-start gap-3 px-5 py-4 text-sm text-fg-muted" data-testid="bills-empty">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden="true" />
               <span><span className="block font-medium text-fg">Nothing to pay right now</span>Supplier bills, salaries, loan instalments, renewals and partner shares appear here when they are due.</span>
             </p>
           )}
@@ -206,10 +206,10 @@ function Section({ id, title, hint, href, total, children }: { id: string; title
 function BillRow({ bill, busy }: { bill: Bill; busy: boolean }) {
   const body = (
     <>
-      <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", bill.late ? "bg-danger-500" : "bg-warning-500")} aria-hidden="true" />
+      <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", bill.late ? "bg-danger-solid" : "bg-warning-solid")} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-fg">{bill.title}</span>
-        <span className={cn("block text-xs", bill.late ? "text-danger-600" : "text-fg-muted")}>{bill.detail}</span>
+        <span className={cn("block text-xs", bill.late ? "text-danger-fg" : "text-fg-muted")}>{bill.detail}</span>
       </span>
       {bill.amount >= 1 && <span className="shrink-0 tabular-nums text-fg">{formatPrice(bill.amount)}</span>}
     </>

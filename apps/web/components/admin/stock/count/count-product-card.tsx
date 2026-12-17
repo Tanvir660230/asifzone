@@ -50,11 +50,11 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
   const total = countedLines.reduce((s, l) => s + fig(l).good, 0);
   const left = lines.length - countedLines.length;
   return (
-    <section className="overflow-hidden rounded-2xl border border-line-subtle bg-surface" aria-label={productName}>
+    <section className="ui-card overflow-hidden" aria-label={productName}>
       <header className="flex items-center gap-3 px-3.5 pb-2 pt-3">
         <ItemThumb imageUrl={first.imageUrl} name={productName} unit={first.unit} size="md" className="shrink-0" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold leading-tight text-fg">{productName}</h3>
+          <h3 className="ui-subheading truncate">{productName}</h3>
           <p className="truncate text-xs text-fg-muted">
             {lines.length > 1 ? `${lines.length} sizes` : first.sku}
             {first.unit !== "pcs" && ` · in ${first.unit}`}
@@ -70,12 +70,12 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
       {!readOnly && (lines.length > 1 && left > 0 && countedLines.length > 0 || otherSizes > 0) && (
         <div className="flex flex-wrap gap-1.5 px-3.5 pb-2">
           {lines.length > 1 && left > 0 && countedLines.length > 0 && onRestToZero && (
-            <button type="button" onClick={onRestToZero} className="h-8 rounded-full bg-ink-900/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
+            <button type="button" onClick={onRestToZero} className="h-8 rounded-full bg-accent/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
               Rest are 0 ({left})
             </button>
           )}
           {otherSizes > 0 && onAddOtherSizes && (
-            <button type="button" onClick={onAddOtherSizes} className="h-8 rounded-full bg-ink-900/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
+            <button type="button" onClick={onAddOtherSizes} className="h-8 rounded-full bg-accent/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
               + {otherSizes} more {otherSizes === 1 ? "size" : "sizes"}
             </button>
           )}
@@ -90,28 +90,28 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
             <li
               key={l.variantId}
               data-variant={l.variantId}
-              className={cn("px-3.5 py-2.5 transition-colors duration-slow", highlight === l.variantId && "bg-accent/[0.06]", needsReason.has(l.variantId) && "bg-warning-50")}
+              className={cn("px-3.5 py-2.5 transition-colors duration-slow", highlight === l.variantId && "bg-accent/[0.06]", needsReason.has(l.variantId) && "bg-warning-soft")}
             >
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium text-fg">
                     {variantWords(l)}
-                    {l.repeatShort && <span className="shrink-0 rounded-full bg-warning-50 px-1.5 py-px text-2xs font-medium text-warning-700">Often short</span>}
+                    {l.repeatShort && <span className="shrink-0 rounded-full bg-warning-soft px-1.5 py-px text-2xs font-medium text-warning-fg">Often short</span>}
                   </p>
                   <p className="truncate text-xs tabular-nums text-fg-muted">
                     {seesExpected && l.expected !== null ? (
                       <>
                         {words.expected} {l.expected}
                         {l.onOrders ? ` · ${l.onOrders} in parcels` : ""}
-                        {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
-                        {diff === 0 && <Check size={13} strokeWidth={2.5} className="ml-1 inline align-[-2px] text-success-700" aria-label={words.receipt ? "as asked" : "matches the books"} />}
+                        {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-fg" : "text-success-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
+                        {diff === 0 && <Check size={13} strokeWidth={2.5} className="ml-1 inline align-[-2px] text-success-fg" aria-label={words.receipt ? "as asked" : "matches the books"} />}
                       </>
                     ) : f.counted ? (
                       `Counted${l.countedBy.length > 1 ? ` by ${l.countedBy.join(" & ")}` : ""}`
                     ) : (
                       "Not counted yet"
                     )}
-                    {f.damaged > 0 && <span className="ml-1.5 text-warning-700">· {f.damaged} damaged</span>}
+                    {f.damaged > 0 && <span className="ml-1.5 text-warning-fg">· {f.damaged} damaged</span>}
                     {l.previous !== null && <span className="ml-1.5">· was {l.previous}</span>}
                   </p>
                 </div>
@@ -120,7 +120,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                     type="button"
                     onClick={() => onMore(l)}
                     aria-label={`More for ${productName} ${variantWords(l)}`}
-                    className="tap-target -mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg"
+                    className="tap-target -mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg"
                   >
                     <MoreHorizontal size={18} />
                   </button>
@@ -143,7 +143,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                     className={cn(
                       "min-w-[3.25rem] rounded-xl px-1.5 py-1 text-center text-2xl font-semibold tabular-nums tracking-tight transition-colors",
                       f.counted ? "text-fg" : "text-fg-subtle",
-                      !readOnly && "hover:bg-ink-900/[0.04]",
+                      !readOnly && "hover:bg-accent/[0.04]",
                     )}
                   >
                     {f.counted ? f.good : 0}
@@ -155,8 +155,8 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                   )}
                 </div>
               </div>
-              {recount && !readOnly && <p className="mt-1.5 text-xs text-warning-700">Far from the books — count it once more to be sure.</p>}
-              {needsReason.has(l.variantId) && <p className="mt-1.5 text-xs font-medium text-warning-700">Short — open ⋯ and say why before finishing.</p>}
+              {recount && !readOnly && <p className="mt-1.5 text-xs text-warning-fg">Far from the books — count it once more to be sure.</p>}
+              {needsReason.has(l.variantId) && <p className="mt-1.5 text-xs font-medium text-warning-fg">Short — open ⋯ and say why before finishing.</p>}
             </li>
           );
         })}

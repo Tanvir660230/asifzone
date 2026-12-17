@@ -51,9 +51,9 @@ export function GoodsInHome() {
           <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-8 max-sm:space-y-4">
           <section aria-labelledby="goods-in-open">
-            <h2 id="goods-in-open" className="mb-2.5 text-sm font-semibold text-fg">
+            <h2 id="goods-in-open" className="ui-subheading mb-2.5">
               Being counted
             </h2>
             {q.data.drafts.length === 0 ? (
@@ -73,7 +73,7 @@ export function GoodsInHome() {
           </section>
           {q.data.recent.length > 0 && (
             <section aria-labelledby="goods-in-done">
-              <h2 id="goods-in-done" className="mb-2.5 text-sm font-semibold text-fg">
+              <h2 id="goods-in-done" className="ui-subheading mb-2.5">
                 Done
               </h2>
               <ul className="space-y-2">
@@ -100,7 +100,7 @@ function Row({ s }: { s: GoodsInSummary }) {
         : "cancelled";
   return (
     <li>
-      <Link href={`/admin/stock/goods-in/${s.id}`} className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-line-subtle bg-surface px-4 py-3 transition-colors hover:border-line-strong">
+      <Link href={`/admin/stock/goods-in/${s.id}`} className="ui-card flex min-h-[64px] items-center gap-3 px-4 py-3 transition-colors hover:border-line-strong">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-fg">{s.name}</p>
           <p className="truncate text-xs text-fg-muted">
@@ -108,7 +108,7 @@ function Row({ s }: { s: GoodsInSummary }) {
             {s.createdBy ? ` · ${s.createdBy}` : ""}
           </p>
         </div>
-        {s.status === "DRAFT" && <span className="shrink-0 rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info-800">Open</span>}
+        {s.status === "DRAFT" && <span className="shrink-0 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info-fg">Open</span>}
         <ChevronRight size={18} className="shrink-0 text-fg-subtle" aria-hidden="true" />
       </Link>
     </li>
@@ -182,7 +182,7 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
                   type="button"
                   aria-pressed={supplier === s}
                   onClick={() => setSupplier(s)}
-                  className={cn("h-8 rounded-full px-3 text-sm font-medium transition-colors", supplier === s ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg")}
+                  className={cn("h-8 rounded-full px-3 text-sm font-medium transition-colors", supplier === s ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg-muted hover:text-fg")}
                 >
                   {s}
                 </button>
@@ -201,18 +201,18 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
             What came <span className="font-normal text-fg-muted">(optional — or scan as you count)</span>
           </p>
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find products" aria-label="Find products" />
-          <div className="max-h-[32vh] overflow-y-auto rounded-xl border border-line-subtle">
+          <div className="ui-inset max-h-[32vh] overflow-y-auto">
             {overview.isError ? (
-              <p className="px-3 py-6 text-center text-sm text-fg-muted">Couldn&apos;t load the products — you can still start and scan.</p>
+              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">Couldn&apos;t load the products — you can still start and scan.</p>
             ) : overview.isLoading ? (
               <Skeleton className="m-3 h-20 rounded-lg" />
             ) : products.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-fg-muted">No products match.</p>
+              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">No products match.</p>
             ) : (
               <ul className="divide-y divide-line-subtle">
                 {products.map((p) => (
                   <li key={p.id}>
-                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-ink-900/[0.03]">
+                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-accent/[0.03]">
                       <Checkbox
                         checked={picked.has(p.id)}
                         onChange={(e) =>

@@ -45,7 +45,7 @@ export default function FinanceOverviewPage() {
   const books = can("finance.view");
 
   return (
-    <ListPage title="Money" description="How the month is going, where your money is and who is owed what." className="space-y-8" tabs={false}>
+    <ListPage title="Money" description="How the month is going, where your money is and who is owed what." className="space-y-8 max-sm:space-y-4" tabs={false}>
       {ready && books && <OwnerHome />}
       {ready && !books && (
         <Alert variant="info" title="You see the payments side of Money">
@@ -75,13 +75,13 @@ function FinanceMap() {
   return (
     <section aria-labelledby="finance-map-title" data-testid="finance-map">
       <div className="mb-1 flex items-center gap-2">
-        <h2 id="finance-map-title" className="text-lg font-semibold tracking-tight text-fg">Everything in Money and Books</h2>
+        <h2 id="finance-map-title" className="ui-heading">Everything in Money and Books</h2>
       </div>
       <p className="mb-4 text-sm text-fg-muted">Every finance page, grouped the way the menu is. Not sure where something lives? Start here.</p>
       <div className="gap-x-10 md:columns-2">
         {groups.map(({ id, label, description, pages }) => (
           <div key={id} className="mb-7 break-inside-avoid">
-            <h3 className="text-sm font-semibold text-fg">{label}</h3>
+            <h3 className="ui-subheading">{label}</h3>
             {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
             <ul className="mt-2 divide-y divide-line-subtle border-y border-line-subtle">
               {pages.map(({ node: page, href }) => (
@@ -91,7 +91,7 @@ function FinanceMap() {
                       <span className="block text-sm text-fg group-hover:text-accent">{page.label}</span>
                       {page.description && <span className="block text-xs text-fg-muted">{page.description}</span>}
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-300 group-hover:text-accent" aria-hidden />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-line-strong group-hover:text-accent" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -101,7 +101,7 @@ function FinanceMap() {
       </div>
       {top.length > 0 && (
         <p className="mt-6 flex items-center gap-2 text-sm text-fg-muted">
-          <BellRing className="h-4 w-4 text-ink-400" aria-hidden />
+          <BellRing className="h-4 w-4 text-fg-subtle" aria-hidden />
           Problems in the books are on <Link href="/admin/dashboard?queue=finance#work-queue" className="text-accent underline-offset-2 hover:underline">Home</Link>; closing the month is on <Link href="/admin/finance/month-end" className="text-accent underline-offset-2 hover:underline">Month-end</Link>.
         </p>
       )}

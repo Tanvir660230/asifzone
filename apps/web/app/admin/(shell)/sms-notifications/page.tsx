@@ -115,14 +115,14 @@ export default function SmsNotificationsPage() {
   const adminWeeklyReportEnabled = watch("adminWeeklyReportEnabled");
   const adminMonthlyReportEnabled = watch("adminMonthlyReportEnabled");
 
-  if (isLoading) return <p className="text-ink-400">Loading…</p>;
+  if (isLoading) return <p className="text-fg-subtle">Loading…</p>;
 
   if (adminReady && !canManageSettings) {
     return (
       <div>
         <PageHeader title="SMS notifications" />
         <ModuleTabs />
-        <p className="text-sm text-ink-500">Only store owners can view or change SMS notification settings.</p>
+        <p className="text-sm text-fg-muted">Only store owners can view or change SMS notification settings.</p>
       </div>
     );
   }
@@ -141,33 +141,33 @@ export default function SmsNotificationsPage() {
         description="Texts to your own phone: each new order as it comes in, and a short summary of yesterday every morning."
       >
         <div className="space-y-3">
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("adminOrderAlertEnabled")} />
             Text me when a new order comes in
           </label>
-          <label className="flex items-start gap-2 text-sm text-ink-700">
+          <label className="flex items-start gap-2 text-sm text-fg">
             <Checkbox className="mt-0.5" {...register("adminDailyBriefEnabled")} />
             <span>
               Text me yesterday&rsquo;s summary every morning
-              <span className="block text-xs text-ink-400">
+              <span className="block text-xs text-fg-subtle">
                 Around 9 am: orders, sales, deliveries and what&rsquo;s waiting to be confirmed or sent. One SMS per phone a day.
               </span>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm text-ink-700">
+          <label className="flex items-start gap-2 text-sm text-fg">
             <Checkbox className="mt-0.5" {...register("adminWeeklyReportEnabled")} data-testid="weekly-report-toggle" />
             <span>
               Text me a weekly report every Saturday
-              <span className="block text-xs text-ink-400">
+              <span className="block text-xs text-fg-subtle">
                 This month so far against its targets: sales, orders, delivered, returns, profit and ads. One SMS per phone a week.
               </span>
             </span>
           </label>
-          <label className="flex items-start gap-2 text-sm text-ink-700">
+          <label className="flex items-start gap-2 text-sm text-fg">
             <Checkbox className="mt-0.5" {...register("adminMonthlyReportEnabled")} data-testid="monthly-report-toggle" />
             <span>
               Text me a monthly report on the 1st
-              <span className="block text-xs text-ink-400">The month that just ended, the same figures as Reports › Scorecard.</span>
+              <span className="block text-xs text-fg-subtle">The month that just ended, the same figures as Reports › Scorecard.</span>
             </span>
           </label>
           <div>
@@ -178,7 +178,7 @@ export default function SmsNotificationsPage() {
               disabled={!adminOrderAlertEnabled && !adminDailyBriefEnabled && !adminWeeklyReportEnabled && !adminMonthlyReportEnabled}
               {...register("adminAlertPhones")}
             />
-            <p className="mt-1 text-xs text-ink-400">Comma-separated if you want more than one phone to receive these texts.</p>
+            <p className="mt-1 text-xs text-fg-subtle">Comma-separated if you want more than one phone to receive these texts.</p>
             {errors.adminAlertPhones && <p className="ui-field-error">{errors.adminAlertPhones.message}</p>}
           </div>
         </div>
@@ -190,9 +190,9 @@ export default function SmsNotificationsPage() {
       >
         <div className="space-y-5">
           {CUSTOMER_TOUCHPOINTS.map((t) => (
-            <div key={t.enabledField} className="rounded-lg border border-ink-100 p-4">
+            <div key={t.enabledField} className="ui-inset p-4">
               <div className="flex items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-sm font-medium text-ink-900">
+                <label className="flex items-center gap-2 text-sm font-medium text-fg">
                   <Checkbox {...register(t.enabledField)} />
                   {t.label}
                 </label>
@@ -203,12 +203,12 @@ export default function SmsNotificationsPage() {
                       shouldDirty: true,
                     })
                   }
-                  className="text-xs text-ink-400 underline hover:text-ink-700"
+                  className="text-xs text-fg-subtle underline hover:text-fg"
                 >
                   Reset to default
                 </button>
               </div>
-              <p className="mt-0.5 text-xs text-ink-400">{t.helpText}</p>
+              <p className="mt-0.5 text-xs text-fg-subtle">{t.helpText}</p>
               <Textarea
                 className="mt-2"
                 rows={4}
@@ -220,11 +220,11 @@ export default function SmsNotificationsPage() {
                 <p className="ui-field-error">{errors[t.templateField]?.message}</p>
               )}
               {t.touchpoint === "PLACED" && (
-                <label className="mt-3 flex items-start gap-2 border-t border-ink-100 pt-3 text-sm text-ink-900" data-testid="self-confirm-toggle">
+                <label className="mt-3 flex items-start gap-2 border-t border-line-subtle pt-3 text-sm text-fg" data-testid="self-confirm-toggle">
                   <Checkbox className="mt-0.5" {...register("customerSelfConfirmEnabled")} />
                   <span>
                     <span className="font-medium">Let customers confirm by SMS link</span>
-                    <span className="mt-0.5 block text-xs text-ink-400">
+                    <span className="mt-0.5 block text-xs text-fg-subtle">
                       Cash-on-delivery orders get a link in this SMS. The order then waits 2 hours in Call later: customers who confirm (or
                       cancel) there never need a call; the rest come up in Call now. With the default wording the message becomes a
                       short &ldquo;confirm here&rdquo; text.
@@ -240,7 +240,7 @@ export default function SmsNotificationsPage() {
         title="Review requests"
         description="Two days after an order is delivered, one SMS asks the customer to rate what they bought. The link opens their order's products with stars — no account needed. Reviews wait for your approval in Reviews before they show."
       >
-        <label className="flex items-center gap-2 text-sm font-medium text-ink-900" data-testid="review-request-toggle">
+        <label className="flex items-center gap-2 text-sm font-medium text-fg" data-testid="review-request-toggle">
           <Checkbox {...register("customerReviewRequestEnabled")} />
           Ask for a review two days after delivery
         </label>
@@ -250,7 +250,7 @@ export default function SmsNotificationsPage() {
         title="Payment confirmation email"
         description="A receipt emailed to the customer when an online payment (EPS or SSLCommerz) settles. Sent alongside the 'Order confirmed' SMS above, only when the order has an email on file."
       >
-        <label className="flex items-center gap-2 text-sm font-medium text-ink-900">
+        <label className="flex items-center gap-2 text-sm font-medium text-fg">
           <Checkbox {...register("customerPaymentConfirmedEmailEnabled")} />
           Email a receipt when payment is confirmed
         </label>

@@ -51,7 +51,7 @@ export default function MaterialUsagePage() {
           <Input id="usage-month" type="month" value={month} max={thisMonth()} onChange={(e) => setMonth(e.target.value)} className="w-44" data-testid="usage-month" />
         </Field>
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {q.isSuccess && rows.length > 0 && (
         <p className="text-sm text-fg-muted" data-testid="usage-summary">{flagged ? `${flagged} of ${rows.length} materials to look into.` : `All ${rows.length} materials add up with nothing to look into.`}</p>

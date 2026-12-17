@@ -49,7 +49,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
 
   const selectedProduct = searchQuery.data?.items.find((p) => p.id === selectedProductId);
 
-  const adjustMutation = useMutation({
+  const adjustMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ variantId, input }: { variantId: string; input: AdjustStockInput }) =>
       inventoryApi.adjustStock(variantId, input),
   });
@@ -101,14 +101,14 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
     <Modal open={open} onClose={handleClose} title="Adjust stock">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="space-y-1 text-sm text-danger-600" role="alert">
+          <div className="space-y-1 text-sm text-danger-fg" role="alert">
             <p>{error}</p>
             {viaHub && <Link href="/admin/stock" className="font-medium underline underline-offset-2">Open Stock</Link>}
           </div>
         )}
 
         {prefill ? (
-          <div className="rounded-lg border border-ink-100 bg-ink-50 px-3 py-2 text-sm text-ink-700">{prefill.label}</div>
+          <div className="ui-inset bg-surface-muted px-3 py-2 text-sm text-fg">{prefill.label}</div>
         ) : (
           <>
             <div>
@@ -124,11 +124,11 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
                 }}
               />
               {search.trim().length > 1 && !selectedProductId && (
-                <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-ink-100">
+                <div className="ui-inset mt-1 max-h-40 overflow-y-auto">
                   {searchQuery.isLoading ? (
-                    <p className="px-3 py-2 text-xs text-ink-400">Searching…</p>
+                    <p className="px-3 py-2 text-xs text-fg-subtle">Searching…</p>
                   ) : searchQuery.data && searchQuery.data.items.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-ink-400">No matches.</p>
+                    <p className="px-3 py-2 text-xs text-fg-subtle">No matches.</p>
                   ) : (
                     searchQuery.data?.items.map((p) => (
                       <button
@@ -138,7 +138,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
                           setSelectedProductId(p.id);
                           setSelectedVariantId(null);
                         }}
-                        className="block w-full px-3 py-2 text-left text-sm hover:bg-ink-50"
+                        className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-muted"
                       >
                         {p.name}
                       </button>

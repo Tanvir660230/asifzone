@@ -28,12 +28,12 @@ export function PeriodChip({ className }: { className?: string }) {
       title={final ? "Closed with every month-end step done — its figures are final" : closed ? "Closed, but month-end steps are still open" : "The month has ended; close it from Month-end"}
       className={cn(
         "hidden items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-fast ease-smooth lg:inline-flex",
-        final ? "border-success-200 bg-success-50 text-success-700 hover:bg-success-100" : "border-line text-ink-700 hover:bg-ink-900/[0.04]",
+        final ? "border-success-line bg-success-soft text-success-fg hover:bg-success-100" : "border-line text-fg hover:bg-accent/[0.04]",
         className,
       )}
       data-testid="period-chip"
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", final ? "bg-success-500" : closed ? "bg-ink-400" : "bg-warning-500")} aria-hidden />
+      <span className={cn("h-1.5 w-1.5 rounded-full", final ? "bg-success-solid" : closed ? "bg-ink-400" : "bg-warning-solid")} aria-hidden />
       {monthName(c.month)} · {state}
     </Link>
   );

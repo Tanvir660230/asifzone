@@ -17,7 +17,7 @@ export function CustomerPane({ number, showHeader = true }: { number: SelectedNu
     <div className="flex flex-col gap-4" data-testid="calls-customer">
       {showHeader && (
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-900/[0.06] text-sm font-semibold text-fg" aria-hidden="true">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/[0.06] text-sm font-semibold text-fg" aria-hidden="true">
             {number.name ? initials(number.name) : <Phone size={18} className="text-fg-muted" />}
           </span>
           <div className="min-w-0">
@@ -46,7 +46,7 @@ export function CustomerPane({ number, showHeader = true }: { number: SelectedNu
         )}
       </div>
       <div>
-        <h3 className="mb-3 text-sm font-semibold text-fg">History</h3>
+        <h3 className="ui-subheading mb-3">History</h3>
         <CustomerTimelineList key={number.phone} phone={number.phone} />
       </div>
     </div>

@@ -52,7 +52,7 @@ function Figure({ label, value, sub, tone }: { label: string; value: number; sub
   return (
     <div className="min-w-0">
       <p className="text-xs font-medium text-fg-subtle">{label}</p>
-      <p className={cn("mt-1 text-xl font-semibold tracking-tight tabular-nums text-fg", tone === "attention" && value > 0 && "text-warning-700")}>{formatPrice(value)}</p>
+      <p className={cn("mt-1 text-xl font-semibold tracking-tight tabular-nums text-fg", tone === "attention" && value > 0 && "text-warning-fg")}>{formatPrice(value)}</p>
       {sub && <p className="mt-0.5 text-xs text-fg-muted">{sub}</p>}
     </div>
   );
@@ -100,7 +100,7 @@ export default function CourierCostsPage() {
           <RefreshCw size={13} aria-hidden="true" /> Check Steadfast payouts
         </Button>
       ) : undefined}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <Card className="p-3 sm:p-4">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4" role="group" aria-label="Filters">
@@ -175,7 +175,7 @@ export default function CourierCostsPage() {
                   onClick={() => set({ attention: on ? undefined : a.key })}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40",
-                    on ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-ink-400",
+                    on ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-line-strong",
                   )}
                 >
                   {a.label}
@@ -187,10 +187,10 @@ export default function CourierCostsPage() {
 
           {/* Phones: a list of cards. */}
           <ul className="space-y-2 sm:hidden" aria-label="Shipment legs">
-            {d.items.length === 0 && <li className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-muted">No legs match these filters.</li>}
+            {d.items.length === 0 && <li className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-muted max-sm:px-4 max-sm:py-5">No legs match these filters.</li>}
             {d.items.map((s) => (
               <li key={s.id}>
-                <button type="button" onClick={() => setOpen({ shipmentId: s.id, orderId: s.order.id })} className="w-full space-y-1.5 rounded-xl border border-line-subtle bg-surface p-3 text-left">
+                <button type="button" onClick={() => setOpen({ shipmentId: s.id, orderId: s.order.id })} className="ui-card w-full space-y-1.5 p-3 text-left">
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-sm font-medium text-fg">{s.order.orderNumber}</span>
                     <FinancialStatusBadge status={s.financialStatus} />

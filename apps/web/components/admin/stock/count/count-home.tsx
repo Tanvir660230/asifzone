@@ -44,9 +44,9 @@ export function CountHome() {
           <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-8 max-sm:space-y-4">
           <section aria-labelledby="count-drafts">
-            <h2 id="count-drafts" className="mb-2.5 text-sm font-semibold text-fg">
+            <h2 id="count-drafts" className="ui-subheading mb-2.5">
               In progress
             </h2>
             {q.data.drafts.length === 0 ? (
@@ -61,7 +61,7 @@ export function CountHome() {
           </section>
           {q.data.recent.length > 0 && (
             <section aria-labelledby="count-recent">
-              <h2 id="count-recent" className="mb-2.5 text-sm font-semibold text-fg">
+              <h2 id="count-recent" className="ui-subheading mb-2.5">
                 Finished
               </h2>
               <ul className="space-y-2">
@@ -82,7 +82,7 @@ function SessionRow({ s }: { s: CountSessionSummary }) {
   const pct = s.lines ? Math.round((s.countedLines / s.lines) * 100) : 0;
   return (
     <li>
-      <Link href={`/admin/stock/count/${s.id}`} className="flex items-center gap-3 rounded-2xl border border-line-subtle bg-surface px-4 py-3 transition-colors hover:border-line-strong">
+      <Link href={`/admin/stock/count/${s.id}`} className="ui-card flex items-center gap-3 px-4 py-3 transition-colors hover:border-line-strong">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-fg">{s.name}</p>
           <p className="truncate text-xs text-fg-muted">
@@ -90,7 +90,7 @@ function SessionRow({ s }: { s: CountSessionSummary }) {
             {s.status === "DRAFT" ? `${s.countedLines} of ${s.lines} counted · ${timeAgo(s.updatedAt)}` : s.status === "FINAL" ? `final ${s.finalizedAt ? formatStoreDateTime(s.finalizedAt) : ""}${s.finalizedBy ? ` by ${s.finalizedBy}` : ""}` : "cancelled"}
           </p>
           {s.status === "DRAFT" && (
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink-900/[0.07]">
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-accent/[0.07]">
               <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
             </div>
           )}
@@ -166,10 +166,10 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
               onClick={() => setKind(c.value)}
               className={cn(
                 "flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors",
-                kind === c.value ? "border-ink-900 bg-ink-900/[0.03]" : "border-line-subtle hover:border-line-strong",
+                kind === c.value ? "border-accent bg-accent/[0.03]" : "border-line-subtle hover:border-line-strong",
               )}
             >
-              <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", kind === c.value ? "bg-accent text-accent-fg" : "bg-ink-900/[0.05] text-fg-muted")}>
+              <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", kind === c.value ? "bg-accent text-accent-fg" : "bg-accent/[0.05] text-fg-muted")}>
                 <c.icon size={18} aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -183,16 +183,16 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
         {kind === "CUSTOM" && (
           <div className="space-y-2">
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find products" aria-label="Find products" />
-            <div className="max-h-[38vh] overflow-y-auto rounded-xl border border-line-subtle">
+            <div className="ui-inset max-h-[38vh] overflow-y-auto">
               {overview.isLoading ? (
                 <Skeleton className="m-3 h-20 rounded-lg" />
               ) : products.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-fg-muted">No products match.</p>
+                <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">No products match.</p>
               ) : (
                 <ul className="divide-y divide-line-subtle">
                   {products.map((p) => (
                     <li key={p.id}>
-                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-ink-900/[0.03]">
+                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-accent/[0.03]">
                         <Checkbox
                           checked={picked.has(p.id)}
                           onChange={(e) =>

@@ -35,7 +35,7 @@ export default function CollectedLessPage() {
       {list.isError ? (
         <ErrorState description="The list didn't load." onRetry={() => void list.refetch()} />
       ) : list.isLoading ? (
-        <div className="h-80 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />
+        <div className="h-80 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />
       ) : !current ? (
         <EmptyState
           icon={CheckCircle2}

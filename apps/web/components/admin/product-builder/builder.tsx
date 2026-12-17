@@ -14,6 +14,7 @@ import { PreviewPane } from "./preview-pane";
 import { STEP_DESCRIPTION } from "./step-meta";
 import { useProductBuilder, type ProductBuilderController, type SaveState } from "./use-product-builder";
 import { BasicsStep, MediaStep, PricingStep, VariantsStep, CareStep, SizeGuideStep, ContentStep, SeoStep, PreviewStep, ReviewStep, PublishStep } from "./steps";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 interface ProductBuilderProps {
   categories: Category[];
@@ -70,7 +71,7 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
         </div>
       )}
 
-      <div className={cn("grid grid-cols-1 items-start gap-6", showPreview && "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
+      <div className={cn("grid grid-cols-1 items-start gap-6 max-sm:gap-4", showPreview && "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]")}>
         <div className="min-w-0 space-y-4">
           {/* Sticky glass header: where you are, whether it's saved, and the step track. */}
           <div className="glass-panel space-y-3 rounded-2xl p-3 sm:p-4 lg:sticky lg:top-chrome lg:z-sticky">
@@ -108,8 +109,8 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
           <StepCard controller={b} />
 
           {b.mode === "edit" && showHistory && (
-            <section className="rounded-2xl border border-line-subtle bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="builder-history">
-              <h2 id="builder-history" className="font-display text-lg tracking-tight text-fg">
+            <section className="ui-card p-5 sm:p-6" aria-labelledby="builder-history">
+              <h2 id="builder-history" className="ui-heading">
                 History
               </h2>
               <p className="mb-4 text-sm text-fg-muted">Who changed what on this product, and when.</p>
@@ -140,13 +141,13 @@ function SaveIndicator({ controller: b, lastStepLabel }: { controller: ProductBu
   }
   const view: Record<SaveState, { icon: ReactNode; text: string; className: string }> = {
     idle: { icon: <Check size={13} aria-hidden="true" />, text: "Autosave on", className: "text-fg-muted" },
-    pending: { icon: <span className="h-1.5 w-1.5 rounded-full bg-warning-500" aria-hidden="true" />, text: "Unsaved changes", className: "text-fg-muted" },
+    pending: { icon: <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />, text: "Unsaved changes", className: "text-fg-muted" },
     saving: { icon: <Loader2 size={13} className="animate-spin" aria-hidden="true" />, text: "Saving…", className: "text-fg-muted" },
-    saved: { icon: <Check size={13} aria-hidden="true" />, text: "Saved", className: "text-success-700" },
+    saved: { icon: <Check size={13} aria-hidden="true" />, text: "Saved", className: "text-success-fg" },
     error: {
       icon: <CloudOff size={13} aria-hidden="true" />,
       text: `Couldn't save — ${b.saveError ?? "the server didn't accept the change"}. It retries on your next change.`,
-      className: "text-danger-600",
+      className: "text-danger-fg",
     },
   };
   const v = view[b.saveState];
@@ -154,7 +155,7 @@ function SaveIndicator({ controller: b, lastStepLabel }: { controller: ProductBu
     <p
       className={cn("flex items-center gap-1.5 text-xs", v.className)}
       aria-live="polite"
-      title={b.lastSavedAt ? `Last saved at ${b.lastSavedAt.toLocaleTimeString()} · Ctrl/⌘+S saves now` : "Ctrl/⌘+S saves now"}
+      title={b.lastSavedAt ? `Last saved at ${b.lastSavedAt.toLocaleTimeString(DISPLAY_LOCALE)} · Ctrl/⌘+S saves now` : "Ctrl/⌘+S saves now"}
     >
       {v.icon}
       <span data-testid="wizard-autosave-status">{v.text}</span>
@@ -200,7 +201,7 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
   const titleId = `builder-step-${step.id}`;
 
   return (
-    <section className="rounded-2xl border border-line-subtle bg-surface shadow-sm" aria-labelledby={titleId} key={step.id}>
+    <section className="ui-card" aria-labelledby={titleId} key={step.id}>
       <header className="border-b border-line-subtle px-5 py-5 sm:px-7">
         <p className="text-caption font-semibold text-fg-subtle">
           Step {b.currentIndex + 1} of {total}
@@ -218,7 +219,7 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
         <p className="mt-1.5 max-w-2xl text-sm text-fg-muted">{STEP_DESCRIPTION[step.id]}</p>
       </header>
 
-      <div className="space-y-8 px-5 py-6 animate-fade-in sm:px-7">
+      <div className="space-y-8 px-5 py-6 animate-fade-in sm:px-7 max-sm:space-y-4 max-sm:py-5">
         {b.error && (
           <Alert variant="danger" title="This can't be saved yet">
             {b.error}
@@ -234,7 +235,7 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
         <div className="flex items-center gap-3">
           {b.isCreateStep && <span className="hidden text-xs text-fg-muted sm:inline">Continuing creates the draft</span>}
           {step.status === "error" && (
-            <span className="flex items-center gap-1 text-xs text-danger-600">
+            <span className="flex items-center gap-1 text-xs text-danger-fg">
               <AlertCircle size={13} aria-hidden="true" /> Check the highlighted fields
             </span>
           )}

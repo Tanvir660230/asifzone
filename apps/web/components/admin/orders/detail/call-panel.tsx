@@ -167,7 +167,7 @@ export function CallPanel({
       {isLoading ? (
         <div className="h-24 rounded-lg ui-skeleton" aria-hidden="true" />
       ) : isError || !state ? (
-        <p className="text-sm text-danger-700">
+        <p className="text-sm text-danger-fg">
           Couldn&apos;t load the calls.{" "}
           <button type="button" className="underline" onClick={() => void refetch()}>
             Try again
@@ -178,7 +178,7 @@ export function CallPanel({
           <CallSummary state={state} pending={pending} onClear={perms.manage && !escalated ? () => clearCallback.mutate() : undefined} clearing={clearCallback.isPending} />
 
           {pending && claimedByOther && (
-            <p role="status" className="flex items-center gap-2 rounded-lg bg-info-50 px-3 py-2 text-sm text-info-800">
+            <p role="status" className="flex items-center gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">
               <UserRound size={14} aria-hidden="true" /> {claimedByOther.name} is on this call
               {state.claimExpiresAt ? ` until ${formatStoreDateTime(state.claimExpiresAt)}` : ""}.
             </p>
@@ -190,7 +190,7 @@ export function CallPanel({
               phone={order.customerPhone}
               name={order.customerName}
               orderId={order.id}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line-strong px-4 text-base font-semibold text-fg transition-colors hover:bg-ink-900/[0.04]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line-strong px-4 text-base font-semibold text-fg transition-colors hover:bg-accent/[0.04]"
             >
               <Phone size={18} aria-hidden="true" /> Call {order.customerPhone}
             </CallLink>
@@ -224,7 +224,7 @@ export function CallPanel({
                     <Button
                       key={outcome}
                       variant={tone === "primary" ? "primary" : "outline"}
-                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-700", outcome === "CONFIRMED" && "col-span-2")}
+                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-fg", outcome === "CONFIRMED" && "col-span-2")}
                       disabled={busy || Boolean(claimedByOther)}
                       loading={record.isPending && record.variables?.outcome === outcome}
                       onClick={() => choose(outcome)}
@@ -282,7 +282,7 @@ function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onCha
   const address = [order.shippingAddressLine, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ");
   const atDoor = order.paymentMethod === "COD" && order.payment ? Number(order.payment.codToCollect) : null;
   return (
-    <div className="rounded-xl border border-line-subtle bg-surface-muted p-3" data-testid="call-readback">
+    <div className="ui-inset bg-surface-muted p-3" data-testid="call-readback">
       <p className="text-xs font-semibold text-fg-muted">Read back to the customer</p>
       <ul className="mt-1.5 space-y-1 text-sm">
         {order.items.map((item) => {
@@ -302,7 +302,7 @@ function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onCha
         <span className="text-fg-muted">{atDoor !== null ? "Pays at the door" : "Order total"}</span>
         <span className="text-base font-semibold tabular-nums text-fg">{formatPrice(atDoor ?? order.total)}</span>
       </p>
-      {address && <p className="mt-1 text-xs leading-5 text-fg-muted">{address}</p>}
+      {address && <p className="mt-1 text-xs text-fg-muted">{address}</p>}
       {(onChangeOrder || onAdjustPrice) && (
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           {onChangeOrder && (
@@ -330,7 +330,7 @@ function CallSummary({ state, pending, onClear, clearing }: { state: OrderConfir
         <span className="text-fg-muted"> · {state.unreached} of {state.limit} unanswered</span>
       </span>
       {pending && state.callbackAt && (
-        <span className={cn("tabular-nums", due ? "font-medium text-warning-800" : "text-fg-muted")} data-testid="call-callback">
+        <span className={cn("tabular-nums", due ? "font-medium text-warning-fg" : "text-fg-muted")} data-testid="call-callback">
           {due ? "Call now — due " : "Next call "}
           {formatStoreDateTime(state.callbackAt)}
           {onClear && (
@@ -356,10 +356,10 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
   ];
   const ready = (!needsTime || draft.callbackAt) && (!needsNote || draft.note.trim().length >= 3);
   return (
-    <div className="space-y-2.5 rounded-xl border border-line-subtle bg-surface-muted p-3">
+    <div className="ui-inset space-y-2.5 bg-surface-muted p-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-fg">{CONFIRMATION_OUTCOME_LABELS[draft.outcome]}</p>
-        <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]" onClick={() => setDraft(null)}>
+        <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => setDraft(null)}>
           <X size={16} />
         </button>
       </div>
@@ -405,8 +405,8 @@ function EscalationBox({
   const [reason, setReason] = useState("");
   const why = state.escalationReason ? CONFIRMATION_ESCALATION_LABELS[state.escalationReason] : CONFIRMATION_ESCALATION_LABELS.STALE;
   return (
-    <div className="space-y-2.5 rounded-xl border border-warning-200 bg-warning-50 p-3" data-testid="call-escalated">
-      <p className="flex items-start gap-2 text-sm text-warning-800">
+    <div className="space-y-2.5 rounded-xl border border-warning-line bg-warning-soft p-3" data-testid="call-escalated">
+      <p className="flex items-start gap-2 text-sm text-warning-fg">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
           <span className="font-medium">Escalated — {why.toLowerCase()}.</span> Automatic callbacks have stopped. Nothing is cancelled unless a person
@@ -424,15 +424,15 @@ function EscalationBox({
               Phone fixed
             </Button>
             {perms.cancel && (
-              <Button size="sm" variant="outline" className="text-danger-700" disabled={busy} onClick={onCancel}>
+              <Button size="sm" variant="outline" className="text-danger-fg" disabled={busy} onClick={onCancel}>
                 Cancel order…
               </Button>
             )}
           </div>
-          <p className="text-xs text-warning-800/80">To fix the number, edit the customer&apos;s phone above — the unanswered count starts again.</p>
+          <p className="text-xs text-warning-fg/80">To fix the number, edit the customer&apos;s phone above — the unanswered count starts again.</p>
         </>
       ) : (
-        <p className="text-xs text-warning-800">An owner or manager decides: one more try, a corrected phone, or cancelling with a reason.</p>
+        <p className="text-xs text-warning-fg">An owner or manager decides: one more try, a corrected phone, or cancelling with a reason.</p>
       )}
     </div>
   );
@@ -468,8 +468,8 @@ function AttemptHistory({ state }: { state: OrderConfirmationState }) {
   return (
     <ol className="space-y-1.5 border-t border-line-subtle pt-2.5" aria-label="Call history">
       {state.attempts.map((a) => (
-        <li key={a.id} className="text-xs leading-5" data-testid="call-attempt">
-          <span className={cn("font-medium", a.outcome === "CONFIRMED" ? "text-success-700" : a.outcome === "DECLINED" || a.outcome === "WRONG_NUMBER" ? "text-danger-700" : "text-fg")}>
+        <li key={a.id} className="text-xs" data-testid="call-attempt">
+          <span className={cn("font-medium", a.outcome === "CONFIRMED" ? "text-success-fg" : a.outcome === "DECLINED" || a.outcome === "WRONG_NUMBER" ? "text-danger-fg" : "text-fg")}>
             {CONFIRMATION_OUTCOME_LABELS[a.outcome]}
           </span>
           <span className="text-fg-subtle">

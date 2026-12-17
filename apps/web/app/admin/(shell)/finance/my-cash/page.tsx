@@ -58,7 +58,7 @@ export default function MyCashPage() {
           <Button size="sm" variant="outline" onClick={() => setDialog("expense")} data-testid="cash-expense"><Receipt className="h-4 w-4" /> Pay a cost</Button>
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {me.isLoading && <Skeleton className="h-40 w-full" />}
       {me.isError && <Alert variant="danger" title="Your cash couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => me.refetch()}>Retry</Button>}>{getErrorMessage(me.error, "")}</Alert>}
@@ -66,8 +66,8 @@ export default function MyCashPage() {
       {d && (
         <>
           {d.incoming.length > 0 && (
-            <Card className="space-y-3 border-warning-300 bg-warning-50/40 p-4 sm:p-5" data-testid="incoming-handovers">
-              <h2 className="text-lg font-semibold tracking-tight text-fg">Waiting for you to confirm</h2>
+            <Card className="space-y-3 border-warning-line bg-warning-soft/40 p-4 sm:p-5" data-testid="incoming-handovers">
+              <h2 className="ui-heading">Waiting for you to confirm</h2>
               <p className="text-sm text-fg-muted">Confirm only once the cash is in your hand — until then it still counts as the sender’s.</p>
               <ul className="divide-y divide-line-subtle">
                 {d.incoming.map((m) => <IncomingRow key={m.id} m={m} onDone={refresh} />)}
@@ -80,7 +80,7 @@ export default function MyCashPage() {
           ) : (
             <Card className="p-5 sm:p-6">
               <div className="flex items-baseline justify-between gap-3 border-b border-line-subtle pb-3">
-                <h2 className="text-lg font-semibold tracking-tight text-fg">With you now</h2>
+                <h2 className="ui-heading">With you now</h2>
                 <span className="text-xl font-semibold tabular-nums text-fg" data-testid="cash-total">{formatPrice(d.total)}</span>
               </div>
               <ul className="divide-y divide-line-subtle">
@@ -96,7 +96,7 @@ export default function MyCashPage() {
 
           {d.outgoing.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-fg">You sent, waiting</h2>
+              <h2 className="ui-heading">You sent, waiting</h2>
               <Card className="divide-y divide-line p-0 text-sm">
                 {d.outgoing.map((m) => (
                   <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
@@ -113,7 +113,7 @@ export default function MyCashPage() {
 
           {hasCash && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-fg">Your counts</h2>
+              <h2 className="ui-heading">Your counts</h2>
               {d.counts.length === 0 ? (
                 <p className="text-sm text-fg-muted">No counts yet. Count the cash at the end of each day — a shortage or extra is recorded with its reason.</p>
               ) : (
@@ -230,7 +230,7 @@ function CountModal({ me, onClose, onDone }: { me: booksApi.MyCustody; onClose: 
         )}
         <Field htmlFor="cc-counted" label="Counted" required><Input id="cc-counted" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus /></Field>
         {account && diff !== null && Number.isFinite(diff) && (
-          <p className={diff === 0 ? "text-sm text-success-700" : "text-sm text-warning-700"} data-testid="count-difference">
+          <p className={diff === 0 ? "text-sm text-success-fg" : "text-sm text-warning-fg"} data-testid="count-difference">
             {diff === 0 ? `Matches the books (${formatPrice(account.balance)}).` : `${diff < 0 ? "Short" : "Over"} by ${formatPrice(Math.abs(diff))} — the books say ${formatPrice(account.balance)}.`}
           </p>
         )}

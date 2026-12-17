@@ -151,8 +151,8 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
       </div>
 
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-ink-800">Courier note</legend>
-        <p className="mb-2 text-xs text-ink-500">Every product in this category and its sub-categories gets these.</p>
+        <legend className="mb-1 text-sm font-medium text-fg">Courier note</legend>
+        <p className="mb-2 text-xs text-fg-muted">Every product in this category and its sub-categories gets these.</p>
         <Controller
           control={control}
           name="courierNoteRuleIds"
@@ -174,11 +174,11 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
           <Input id="sortOrder" type="number" {...register("sortOrder", { valueAsNumber: true })} />
         </div>
         <div className="flex items-end gap-4 pb-2">
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isActive")} />
             Active
           </label>
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isFeatured")} />
             Featured
           </label>

@@ -65,7 +65,7 @@ export default function IncompleteOrdersPage() {
       description="People who typed their number and left without ordering. Call between 10:00 and 21:00 — two tries at most."
       action={perms.manage && view === "open" && due.length > 0 ? <StartCallingButton queue="leads" count={due.length} /> : undefined}
       filters={
-        <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-ink-900/[0.05] p-1">
+        <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-accent/[0.05] p-1">
           {(["open", "closed"] as const).map((v) => (
             <button
               key={v}
@@ -101,7 +101,7 @@ export default function IncompleteOrdersPage() {
                 onClick={() => setShow(f.id)}
                 className={cn(
                   "min-h-[36px] shrink-0 rounded-full border px-3.5 text-sm",
-                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
+                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
                 )}
               >
                 {f.label}
@@ -158,7 +158,7 @@ export default function IncompleteOrdersPage() {
 function SummaryStrip({ summary }: { summary: CheckoutLeadSummary }) {
   const rate = summary.captured ? Math.round((summary.ordered / summary.captured) * 100) : 0;
   return (
-    <details className="group mb-4 rounded-xl border border-line-subtle bg-surface">
+    <details className="ui-card group mb-4">
       <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-3 px-3.5 py-2 text-sm [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 text-fg-muted">
           <span className="font-medium text-fg">Last 30 days:</span> <span className="tabular-nums">{formatCount(summary.captured)}</span> left ·{" "}
@@ -173,7 +173,7 @@ function SummaryStrip({ summary }: { summary: CheckoutLeadSummary }) {
             <p className="text-xs font-semibold text-fg-muted">Why they said no</p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {summary.reasons.map((r) => (
-                <li key={r.reason} className="rounded-full bg-ink-900/[0.05] px-2.5 py-1 text-xs text-fg">
+                <li key={r.reason} className="rounded-full bg-accent/[0.05] px-2.5 py-1 text-xs text-fg">
                   {CHECKOUT_LEAD_REASON_LABELS[r.reason]} <span className="tabular-nums text-fg-muted">{formatCount(r.count)}</span>
                 </li>
               ))}
@@ -238,7 +238,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
               <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg">
                 {lead.name || "No name given"}
                 {nextUp && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-fg">Next up</span>}
-                {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Gave address</span>}
+                {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-fg">Gave address</span>}
               </p>
               <p className="mt-0.5 text-sm tabular-nums text-fg-muted">
                 {lead.phone} · left {timeAgo(lead.lastActivityAt)}
@@ -259,7 +259,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
           <div className="shrink-0 text-right">
             <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(lead.value)}</p>
             {lead.status === "OPEN" ? (
-              <p className={cn("text-xs", due ? "font-medium text-warning-700" : "text-fg-muted")}>
+              <p className={cn("text-xs", due ? "font-medium text-warning-fg" : "text-fg-muted")}>
                 {due ? "Call now" : `Call from ${formatStoreDateTime(lead.nextCallAt)}`}
                 {lead.attempts > 0 && ` · ${lead.attempts} unanswered`}
               </p>
@@ -274,7 +274,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
 
         <ul className="mt-3 flex flex-wrap gap-2">
           {lead.items.map((item) => (
-            <li key={item.variantId} className={cn("flex items-center gap-2 rounded-xl border border-line-subtle py-1.5 pl-1.5 pr-3", !item.available && "opacity-60")}>
+            <li key={item.variantId} className={cn("ui-inset flex items-center gap-2 py-1.5 pl-1.5 pr-3", !item.available && "opacity-60")}>
               <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
                 {item.imageUrl && <Image src={resolveImageUrl(item.imageUrl)} alt="" fill sizes="36px" className="object-cover" />}
               </span>
@@ -283,7 +283,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
                 <span className="text-fg-muted">
                   {[item.size, item.color].filter(Boolean).length ? ` · ${[item.size, item.color].filter(Boolean).join(" / ")}` : ""} × {item.quantity}
                 </span>
-                {!item.available && <span className="ml-1 text-xs text-danger-600">sold out</span>}
+                {!item.available && <span className="ml-1 text-xs text-danger-fg">sold out</span>}
               </span>
             </li>
           ))}

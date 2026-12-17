@@ -48,10 +48,10 @@ export function FreeDeliveryField({ form }: { form: UseFormReturn<CreateProductI
       <SegmentedControl aria-label="Free delivery" size="md" value={mode} onChange={apply} options={options} />
 
       {mode === "some" && (
-        <fieldset className="space-y-2 rounded-xl border border-line-subtle p-3" data-testid="free-delivery-variants">
+        <fieldset className="ui-inset space-y-2 p-3" data-testid="free-delivery-variants">
           <legend className="px-1 text-xs text-fg-muted">Tick the variants that ship free</legend>
           {variants.map((v, i) => (
-            <label key={v.id ?? i} className="flex min-h-9 items-center gap-2.5 text-sm text-ink-700">
+            <label key={v.id ?? i} className="flex min-h-9 items-center gap-2.5 text-sm text-fg">
               <Checkbox
                 checked={variantShipsFree(productFree, v.freeDelivery)}
                 onChange={(e) => form.setValue(`variants.${i}.freeDelivery`, e.target.checked, { shouldDirty: true })}
