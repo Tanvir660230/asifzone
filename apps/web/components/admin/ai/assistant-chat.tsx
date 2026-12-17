@@ -135,6 +135,22 @@ export function AssistantChat({ configured }: { configured: boolean }) {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [turns, ask.isPending]);
 
+  // Asked from Ctrl+K anywhere in the admin (?ask=…): send it once, then drop it from the address so a refresh doesn't
+  // ask (and bill) again.
+  const askedFromUrl = useRef(false);
+  useEffect(() => {
+    if (!configured || askedFromUrl.current) return;
+    const url = new URL(window.location.href);
+    const question = url.searchParams.get("ask");
+    if (!question) return;
+    askedFromUrl.current = true;
+    url.searchParams.delete("ask");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    send(question.slice(0, 500));
+    // send reads the current turns; this runs once, on the first render with the assistant configured.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configured]);
+
   function send(text: string) {
     const content = text.trim();
     if (!content || ask.isPending) return;

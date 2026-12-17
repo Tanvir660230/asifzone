@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, ClipboardList, CornerDownLeft, FileText, Plus, Receipt, Search, Settings, Shirt, Truck, User, type LucideIcon } from "lucide-react";
+import { BarChart3, ClipboardList, CornerDownLeft, FileText, Plus, Receipt, Search, Settings, Shirt, Sparkles, Truck, User, type LucideIcon } from "lucide-react";
 import { useCapabilities } from "@/hooks/use-capability";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
@@ -13,6 +13,7 @@ import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import * as productsApi from "@/lib/api/products";
 import * as purchasingApi from "@/lib/api/purchasing";
+import { getAiStatus } from "@/lib/api/ai";
 import { productEditHref } from "@/lib/admin-routes";
 import { createCommands, moduleOf, searchableNodes, type NavCommand, type NavNode, type PaletteGroup } from "@/lib/admin/navigation";
 import { paletteKeys } from "@/lib/query-keys";
@@ -74,6 +75,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const router = useRouter();
   const access = useNavAccess();
   const { can } = useCapabilities();
+  // The Ask row only when the assistant can answer (an API key on the server) — same cache as the assistant page.
+  const aiStatus = useQuery({ queryKey: ["ai-status"], queryFn: getAiStatus, enabled: open && can("ai.use"), staleTime: 10 * 60_000 });
+  const canAsk = can("ai.use") && aiStatus.data?.configured === true;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const panelRef = useFocusTrap<HTMLDivElement>({ active: open, onEscape: onClose });
@@ -198,8 +202,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       for (const e of entries.pages.filter((p) => p.group === group && matches(p, q))) out.push(toRow(e, group));
     }
     for (const e of entries.create.filter((c) => matches(c, q))) out.push(toRow(e, "Create"));
+    // A question rather than a name: hand it to the assistant, which answers from the store's own data.
+    if (canAsk && query.trim().length >= 3) {
+      out.push({ id: "ask", group: "Ask", label: `Ask the assistant: "${query.trim()}"`, href: `/admin/ai-assistant?ask=${encodeURIComponent(query.trim())}`, icon: Sparkles });
+    }
     return out;
-  }, [query, searching, orders.data, customers.data, products.data, suppliers.data, purchaseOrders.data, bills.data, can, entries]);
+  }, [query, searching, orders.data, customers.data, products.data, suppliers.data, purchaseOrders.data, bills.data, can, canAsk, entries]);
 
   useEffect(() => setActive(0), [query]);
   useEffect(() => {

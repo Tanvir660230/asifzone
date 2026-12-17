@@ -12,6 +12,7 @@ export type SettingsIcon =
   | "orders"
   | "checkout"
   | "zones"
+  | "rules"
   | "payment"
   | "integrations"
   | "sms"
@@ -54,6 +55,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       { id: "operations", label: "Orders & delivery", hint: "Returns, calls, courier follow-up", href: "/admin/settings?pane=operations", pane: "operations", icon: "orders", nodeId: "settings.store", keywords: "return exchange policy dispatch confirmation call unanswered escalate stuck in transit courier return fee" },
       { id: "shipping", label: "Checkout, tax & rewards", hint: "COD, online pay, VAT, points", href: "/admin/settings?pane=shipping", pane: "shipping", icon: "checkout", nodeId: "settings.store", keywords: "cash on delivery cod online payment sslcommerz eps bkash nagad card tax vat reward loyalty points" },
       { id: "zones", label: "Delivery zones", hint: "Area fees and free-delivery limits", href: "/admin/settings/delivery-zones", icon: "zones", nodeId: "settings.delivery-zones", keywords: "delivery zones shipping charge free delivery area dhaka outside" },
+      { id: "rules", label: "Rules", hint: "When an order comes in, do this for me", href: "/admin/settings/rules", icon: "rules", nodeId: "settings.rules", keywords: "rules automation when then task hold assign calls note alert workflow auto" },
       { id: "payment-logos", label: "Payment logos", hint: "Badges at checkout and in the footer", href: "/admin/payment-methods", icon: "payment", nodeId: "settings.payment-methods", keywords: "payment logos badges checkout footer bkash nagad visa" },
     ],
   },

@@ -1,0 +1,354 @@
+/**
+ * Rules (ERP redesign 2026-12-17, blueprint §6) — store, preview and run owner-made order rules.
+ *
+ * How a rule runs: the order transaction records ONE outbox intent ("automation-rules") when an enabled rule could
+ * apply; the outbox worker delivers it after the order commits and calls runRulesForEvent. Each rule that matches
+ * writes an AutomationRun keyed (rule, event) first — a retried delivery finds it and does nothing twice — then acts.
+ * Every action goes through the same service a person would use (tasks, holds, call assignment), so a rule can never do
+ * more than staff can, and the order history says "Rule: <name>" for whatever it did.
+ */
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../../config/prisma";
+import { getCurrency } from "../../domain/config/commerce-settings";
+import { AppError } from "../../lib/app-error";
+import { captureError } from "../../lib/observability/error-capture";
+import { getOrderRisk } from "../analytics/order-risk.service";
+import { orderSourcesFor } from "../orders/order-source";
+import { decideConfirmation } from "../orders/confirmation.service";
+import { createTask, dueFor } from "../tasks/tasks.service";
+import { permissionsForRole } from "@clothing-brand/shared";
+import {
+  actionsSchema,
+  conditionsSchema,
+  describeConditions,
+  ruleMatches,
+  type OrderFacts,
+  type RuleAction,
+  type RuleConditions,
+  type RuleTrigger,
+} from "./automation.rules";
+
+export interface RuleInput {
+  name: string;
+  enabled?: boolean;
+  trigger: RuleTrigger;
+  statusTo?: string | null;
+  conditions: RuleConditions;
+  actions: RuleAction[];
+}
+
+const ruleSelect = {
+  id: true,
+  name: true,
+  enabled: true,
+  trigger: true,
+  statusTo: true,
+  conditions: true,
+  actions: true,
+  createdAt: true,
+  updatedAt: true,
+  createdBy: { select: { id: true, name: true } },
+  _count: { select: { runs: true } },
+} satisfies Prisma.AutomationRuleSelect;
+
+type RuleRow = Prisma.AutomationRuleGetPayload<{ select: typeof ruleSelect }>;
+
+function view(r: RuleRow, currency: string) {
+  const conditions = conditionsSchema.safeParse(r.conditions);
+  return {
+    id: r.id,
+    name: r.name,
+    enabled: r.enabled,
+    trigger: r.trigger as RuleTrigger,
+    statusTo: r.statusTo,
+    conditions: conditions.success ? conditions.data : {},
+    actions: r.actions as RuleAction[],
+    summary: conditions.success ? describeConditions(conditions.data, currency) : "every order",
+    runCount: r._count.runs,
+    createdBy: r.createdBy,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+export type RuleView = ReturnType<typeof view>;
+
+function checkInput(input: RuleInput) {
+  if (input.trigger === "STATUS" && !input.statusTo) throw AppError.badRequest("Choose which status the rule waits for");
+  if (input.trigger === "PLACED" && input.statusTo) throw AppError.badRequest("A new-order rule doesn't wait for a status");
+  const conditions = conditionsSchema.parse(input.conditions);
+  const actions = actionsSchema.parse(input.actions);
+  // Who calls and a follow-up hold only make sense while the order is still waiting for its call.
+  if (input.trigger === "STATUS" && actions.some((a) => a.type === "assign_calls" || a.type === "hold")) {
+    throw AppError.badRequest("Who calls and a follow-up hold are for new orders only");
+  }
+  return { conditions, actions };
+}
+
+async function checkPeople(actions: RuleAction[]) {
+  const ids = actions.flatMap((a) => (a.type === "task" && a.assigneeId ? [a.assigneeId] : a.type === "assign_calls" ? [a.adminId] : []));
+  if (!ids.length) return;
+  const found = await prisma.adminUser.count({ where: { id: { in: ids }, isActive: true } });
+  if (found !== new Set(ids).size) throw AppError.badRequest("A person in this rule isn't an active admin");
+}
+
+export async function listRules(): Promise<RuleView[]> {
+  const rows = await prisma.automationRule.findMany({ select: ruleSelect, orderBy: [{ enabled: "desc" }, { createdAt: "asc" }] });
+  const currency = await getCurrency();
+  return rows.map((r) => view(r, currency));
+}
+
+export async function createRule(input: RuleInput, adminId: string): Promise<RuleView> {
+  const { conditions, actions } = checkInput(input);
+  await checkPeople(actions);
+  const row = await prisma.automationRule.create({
+    data: {
+      name: input.name.trim(),
+      enabled: input.enabled ?? true,
+      trigger: input.trigger,
+      statusTo: input.trigger === "STATUS" ? input.statusTo! : null,
+      conditions: conditions as Prisma.InputJsonValue,
+      actions: actions as Prisma.InputJsonValue,
+      createdById: adminId,
+    },
+    select: ruleSelect,
+  });
+  return view(row, await getCurrency());
+}
+
+export async function updateRule(id: string, input: Partial<RuleInput>): Promise<RuleView> {
+  const existing = await prisma.automationRule.findUnique({ where: { id }, select: ruleSelect });
+  if (!existing) throw AppError.notFound("Rule not found");
+  const current = view(existing, await getCurrency());
+  const merged: RuleInput = {
+    name: input.name ?? current.name,
+    enabled: input.enabled ?? current.enabled,
+    trigger: input.trigger ?? current.trigger,
+    statusTo: input.trigger !== undefined || input.statusTo !== undefined ? (input.statusTo ?? null) : current.statusTo,
+    conditions: input.conditions ?? current.conditions,
+    actions: input.actions ?? current.actions,
+  };
+  const { conditions, actions } = checkInput(merged);
+  if (input.actions) await checkPeople(actions);
+  const row = await prisma.automationRule.update({
+    where: { id },
+    data: {
+      name: merged.name.trim(),
+      enabled: merged.enabled,
+      trigger: merged.trigger,
+      statusTo: merged.trigger === "STATUS" ? merged.statusTo : null,
+      conditions: conditions as Prisma.InputJsonValue,
+      actions: actions as Prisma.InputJsonValue,
+    },
+    select: ruleSelect,
+  });
+  return view(row, await getCurrency());
+}
+
+export async function deleteRule(id: string): Promise<void> {
+  const { count } = await prisma.automationRule.deleteMany({ where: { id } });
+  if (!count) throw AppError.notFound("Rule not found");
+}
+
+export async function listRuns(opts: { ruleId?: string; orderId?: string; take?: number } = {}) {
+  return prisma.automationRun.findMany({
+    where: { ruleId: opts.ruleId, orderId: opts.orderId },
+    orderBy: { createdAt: "desc" },
+    take: Math.min(opts.take ?? 50, 200),
+    select: { id: true, ruleId: true, orderId: true, orderNumber: true, outcome: true, detail: true, createdAt: true, rule: { select: { name: true } } },
+  });
+}
+
+// ── Facts ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const factSelect = {
+  id: true,
+  orderNumber: true,
+  status: true,
+  total: true,
+  paymentMethod: true,
+  shippingDistrict: true,
+  customerPhone: true,
+  createdAt: true,
+  sessionId: true,
+  heardFrom: true,
+  conversationId: true,
+  deletedAt: true,
+} satisfies Prisma.OrderSelect;
+type FactRow = Prisma.OrderGetPayload<{ select: typeof factSelect }>;
+
+/** The facts of many orders in a few batched reads (the preview looks at a month of orders). */
+async function factsFor(orders: FactRow[], needs: { risk: boolean; source: boolean; history: boolean }): Promise<Map<string, OrderFacts>> {
+  const out = new Map<string, OrderFacts>();
+  if (!orders.length) return out;
+  const [sources, risks, earlier] = await Promise.all([
+    needs.source ? orderSourcesFor(orders) : Promise.resolve(null),
+    needs.risk ? riskFor(orders.map((o) => o.id)) : Promise.resolve(null),
+    needs.history ? earlierOrderCounts(orders) : Promise.resolve(null),
+  ]);
+  for (const o of orders) {
+    const src = sources?.get(o.id) ?? null;
+    out.set(o.id, {
+      total: Number(o.total),
+      paymentMethod: o.paymentMethod,
+      via: src?.via ?? null,
+      fromAd: Boolean(src && src.via === "website" && src.paid),
+      district: o.shippingDistrict,
+      earlierOrders: earlier?.get(o.id) ?? 0,
+      risk: risks?.[o.id]?.level ?? null,
+    });
+  }
+  return out;
+}
+
+async function riskFor(ids: string[]) {
+  const out: Awaited<ReturnType<typeof getOrderRisk>> = {};
+  for (let i = 0; i < ids.length; i += 100) Object.assign(out, await getOrderRisk(ids.slice(i, i + 100)));
+  return out;
+}
+
+/** Orders the same phone placed before this one (deleted ones aside). */
+async function earlierOrderCounts(orders: FactRow[]): Promise<Map<string, number>> {
+  const phones = [...new Set(orders.map((o) => o.customerPhone))];
+  const rows = await prisma.order.findMany({ where: { customerPhone: { in: phones }, deletedAt: null }, select: { customerPhone: true, createdAt: true } });
+  const byPhone = new Map<string, Date[]>();
+  for (const r of rows) byPhone.set(r.customerPhone, [...(byPhone.get(r.customerPhone) ?? []), r.createdAt]);
+  return new Map(orders.map((o) => [o.id, (byPhone.get(o.customerPhone) ?? []).filter((d) => d < o.createdAt).length]));
+}
+
+const needsOf = (c: RuleConditions) => ({ risk: Boolean(c.risk), source: Boolean(c.via || c.fromAd), history: Boolean(c.customer) });
+
+/** How the rule would have fired over the last 30 days — shown before saving, so a rule that matches everything (or
+ * nothing) is seen before it runs. */
+export async function previewRule(input: { trigger: RuleTrigger; statusTo?: string | null; conditions: RuleConditions }) {
+  const conditions = conditionsSchema.parse(input.conditions);
+  const since = new Date(Date.now() - 30 * 86_400_000);
+  const orders = await prisma.order.findMany({
+    where:
+      input.trigger === "STATUS" && input.statusTo
+        ? { deletedAt: null, statusHistory: { some: { status: input.statusTo as never, createdAt: { gte: since } } } }
+        : { deletedAt: null, createdAt: { gte: since } },
+    select: factSelect,
+    orderBy: { createdAt: "desc" },
+    take: 2000,
+  });
+  const facts = await factsFor(orders, needsOf(conditions));
+  const matched = orders.filter((o) => ruleMatches(conditions, facts.get(o.id)!));
+  return {
+    looked: orders.length,
+    matched: matched.length,
+    examples: matched.slice(0, 5).map((o) => ({ id: o.id, orderNumber: o.orderNumber, total: Number(o.total) })),
+    summary: describeConditions(conditions, await getCurrency()),
+  };
+}
+
+// ── Running ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export async function runRulesForEvent(event: { orderId: string; trigger: RuleTrigger; statusTo: string | null; eventKey: string }): Promise<"sent" | "skipped"> {
+  const rules = await prisma.automationRule.findMany({
+    where: { enabled: true, trigger: event.trigger, ...(event.trigger === "STATUS" ? { statusTo: event.statusTo } : {}) },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!rules.length) return "skipped";
+  const order = await prisma.order.findUnique({ where: { id: event.orderId }, select: factSelect });
+  if (!order || order.deletedAt) return "skipped";
+
+  const parsed = rules.flatMap((r) => {
+    const c = conditionsSchema.safeParse(r.conditions);
+    const a = actionsSchema.safeParse(r.actions);
+    return c.success && a.success ? [{ rule: r, conditions: c.data, actions: a.data }] : [];
+  });
+  const needs = parsed.reduce((n, p) => {
+    const x = needsOf(p.conditions);
+    return { risk: n.risk || x.risk, source: n.source || x.source, history: n.history || x.history };
+  }, { risk: false, source: false, history: false });
+  const facts = (await factsFor([order], needs)).get(order.id)!;
+
+  let acted = false;
+  for (const { rule, conditions, actions } of parsed) {
+    if (!ruleMatches(conditions, facts)) continue;
+    // Claim (rule, event) first: a repeat delivery finds the row and stops here.
+    const claimed = await prisma.automationRun.createMany({
+      data: [{ ruleId: rule.id, orderId: order.id, orderNumber: order.orderNumber, eventKey: event.eventKey, outcome: "DONE", detail: [] }],
+      skipDuplicates: true,
+    });
+    if (!claimed.count) continue;
+    acted = true;
+    const detail: string[] = [];
+    let failed = 0;
+    for (const action of actions) {
+      try {
+        detail.push(await perform(action, rule, order));
+      } catch (err) {
+        failed++;
+        detail.push(`${actionName(action)} skipped: ${err instanceof AppError ? err.message : "it didn't save"}`);
+        if (!(err instanceof AppError)) captureError(err, { msg: "[automation] action failed", detail: `${rule.id} ${order.id}` });
+      }
+    }
+    await prisma.automationRun.update({
+      where: { ruleId_eventKey: { ruleId: rule.id, eventKey: event.eventKey } },
+      data: { outcome: failed === 0 ? "DONE" : failed === actions.length ? "FAILED" : "PARTLY", detail },
+    });
+  }
+  return acted ? "sent" : "skipped";
+}
+
+function actionName(a: RuleAction): string {
+  return { task: "Task", assign_calls: "Who calls", hold: "Hold", note: "Note", alert: "Alert" }[a.type];
+}
+
+async function perform(action: RuleAction, rule: { id: string; name: string; createdById: string }, order: FactRow): Promise<string> {
+  const by = `Rule: ${rule.name}`;
+  switch (action.type) {
+    case "task": {
+      // Made as the rule's author would make it, on the order, so it lists on the order and in My work.
+      const author = await prisma.adminUser.findUnique({ where: { id: rule.createdById }, select: { id: true, role: true } });
+      if (!author) throw AppError.badRequest("the rule's author is gone");
+      const dueAt = await dueFor(action.due);
+      const t = await createTask(
+        {
+          title: action.title,
+          note: by,
+          dueAt,
+          assigneeId: action.assigneeId ?? null,
+          role: action.assigneeId ? null : (action.role ?? null),
+          subjectType: "ORDER",
+          subjectId: order.id,
+          subjectLabel: order.orderNumber,
+        },
+        { adminId: author.id, role: author.role, permissions: permissionsForRole(author.role) },
+      );
+      return `Task: ${t.title}${t.assignee ? ` (for ${t.assignee.name})` : ""}`;
+    }
+    case "assign_calls": {
+      const fresh = await prisma.order.findUnique({ where: { id: order.id }, select: { status: true } });
+      if (fresh?.status !== "PENDING") throw AppError.badRequest(`the order is ${fresh?.status.toLowerCase() ?? "gone"}`);
+      await decideConfirmation(order.id, rule.createdById, { action: "assign", assigneeId: action.adminId }, { canDecideEscalations: false });
+      const who = await prisma.adminUser.findUnique({ where: { id: action.adminId }, select: { name: true } });
+      return `Calls assigned to ${who?.name ?? "a teammate"}`;
+    }
+    case "hold": {
+      // A follow-up time on a still-pending order, like a person's Hold — but no call happened, so unlike the call
+      // screen's Hold it adds no call attempt to the order's confirmation history.
+      const fresh = await prisma.order.findUnique({ where: { id: order.id }, select: { status: true } });
+      if (fresh?.status !== "PENDING") throw AppError.badRequest(`the order is ${fresh?.status.toLowerCase() ?? "gone"}`);
+      const followUpAt = new Date(Date.now() + action.hours * 3_600_000);
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { followUpAt, statusHistory: { create: { status: "PENDING", note: [`${by} — on hold for ${action.hours} h`, action.note].filter(Boolean).join(": "), changedByAdminId: null } } },
+      });
+      return `On hold for ${action.hours} h`;
+    }
+    case "note": {
+      const fresh = await prisma.order.findUnique({ where: { id: order.id }, select: { status: true } });
+      if (!fresh) throw AppError.badRequest("the order is gone");
+      await prisma.orderStatusHistory.create({ data: { orderId: order.id, status: fresh.status, note: `${by} — ${action.text}`, changedByAdminId: null } });
+      return `Note: ${action.text}`;
+    }
+    case "alert": {
+      await prisma.notification.create({
+        data: { type: "automation", title: `${action.title} · ${order.orderNumber}`, body: by, link: `/admin/orders/${order.id}` },
+      });
+      return `Alert: ${action.title}`;
+    }
+  }
+}

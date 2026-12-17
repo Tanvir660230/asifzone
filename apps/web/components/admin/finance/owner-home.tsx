@@ -63,7 +63,7 @@ export function OwnerHome() {
           <Select aria-label="Month" className="min-w-0 flex-1 sm:w-auto sm:flex-none" value={month ?? d.month.month} onChange={(e) => setMonth(e.target.value)}>
             {lastMonths(d.today, 6).map((m, i) => <option key={m} value={m}>{i === 0 ? `This month (${monthName(m)})` : monthName(m, { month: "long", year: "numeric" })}</option>)}
           </Select>
-          <Button className="shrink-0 rounded-full" onClick={() => setAdding({})} data-testid="owner-add"><Plus className="h-4 w-4" /> New</Button>
+          <Button size="sm" className="shrink-0 rounded-full" onClick={() => setAdding({})} data-testid="owner-add"><Plus className="h-4 w-4" /> New</Button>
         </div>
       )}
 

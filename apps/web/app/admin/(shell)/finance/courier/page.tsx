@@ -270,7 +270,7 @@ function OrderList({ title, hint, rows, testId, badge, action }: { title: string
                 <TableRow key={o.id}>
                   <TableCell className="whitespace-nowrap"><Link href={`/admin/orders/${o.id}`} className="font-medium text-accent hover:underline">{o.orderNumber}</Link></TableCell>
                   <TableCell className="whitespace-nowrap">{o.customerName}</TableCell>
-                  <TableCell><span className="flex flex-wrap items-center gap-1.5"><OrderStatusBadge status={o.status as OrderStatus} short />{badge?.(o)}</span></TableCell>
+                  <TableCell><span className="flex flex-wrap items-center gap-1.5"><OrderStatusBadge status={o.status as OrderStatus} short className={badge ? "py-0.5" : undefined} />{badge?.(o)}</span></TableCell>
                   <TableCell>{o.courierStatus ? <Badge className={courierStatusBadgeClass(o.courierStatus)} title={courierStatusDescription(o.courierStatus)}>{courierStatusLabel(o.courierStatus)}</Badge> : <span className="text-fg-subtle">—</span>}</TableCell>
                   <TableCell className="whitespace-nowrap">{o.bookedOn ? formatBookDate(o.bookedOn) : "—"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(o.total)}</TableCell>

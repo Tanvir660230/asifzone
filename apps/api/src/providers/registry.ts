@@ -15,6 +15,7 @@ import * as tiktokReport from "./ads/tiktok-report";
 import { integrationSetting } from "../config/integration-overrides";
 import * as resend from "./email/resend";
 import * as metaCapi from "./events/meta-capi";
+import * as metaMessaging from "./events/meta-messaging";
 import * as tiktokEvents from "./events/tiktok-events";
 import * as googleDataManager from "./events/google-data-manager";
 import * as eps from "./payment/eps";
@@ -48,6 +49,7 @@ import type {
   SmsSender,
   SocialMessenger,
   TikTokServerEventSink,
+  MessagingEventSink,
   GoogleConversionSink,
   SslcommerzGateway,
 } from "./capabilities";
@@ -148,6 +150,12 @@ const serverEvents: ServerEventSink = {
   send: (event) => metaCapi.sendMetaEvent(event),
 };
 
+const messagingEvents: MessagingEventSink = {
+  id: "meta-messaging",
+  enabled: (channel) => metaMessaging.isMessagingEventsEnabled(channel),
+  send: (event) => metaMessaging.sendMessagingEvent(event),
+};
+
 const tiktokServerEvents: TikTokServerEventSink = {
   id: "tiktok",
   enabled: () => tiktokEvents.isTikTokEventsEnabled(),
@@ -188,6 +196,7 @@ export function buildProviders(selection: ProviderSelection): Providers {
     push: pushSender(selection.push),
     courier: courierProvider(selection.courier),
     serverEvents,
+    messagingEvents,
     tiktokServerEvents,
     googleConversions,
     payments: buildPayments(selection.paymentGateways),

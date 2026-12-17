@@ -41,7 +41,7 @@ async function loadPage(path = "/checkout", localStorage = memoryStorage({ az_tr
 }
 
 const inits = () => calls.filter((c) => c[0] === "init");
-const tracked = () => calls.filter((c) => c[0] === "track").map((c) => c[1]);
+const tracked = () => calls.filter((c) => c[0] === "track" || c[0] === "trackCustom").map((c) => c[1]);
 
 const order = {
   orderNumber: "AZ-1001",
@@ -116,7 +116,9 @@ describe("Meta advanced matching", () => {
     expect(inits()).toEqual([
       ["init", "1606825430933398", { ph: "8801712345678", fn: "md", ln: "uddin", ct: "coxsbazar", st: "chattogram", country: "bd" }],
     ]);
-    expect(tracked()).toEqual(["Purchase"]);
+    // The browser reports the order as placed; the Purchase itself is sent by the API when the order is confirmed.
+    expect(tracked()).toEqual(["OrderPlaced"]);
+    expect(calls.find((c) => c[1] === "OrderPlaced")?.[0]).toBe("trackCustom");
   });
 
   it("sends nothing about the shopper without ad-tracking consent", async () => {

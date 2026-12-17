@@ -419,6 +419,7 @@ model AdminUser {
   monthlyTargetsUpdated  MonthlyTarget[]            @relation("MonthlyTargetUpdatedBy")
   assignedTasks          WorkTask[]                 @relation("WorkTaskAssignee")
   createdTasks           WorkTask[]                 @relation("WorkTaskCreatedBy")
+  automationRules        AutomationRule[]           @relation("AutomationRuleCreatedBy")
 }
 
 /// A pending admin account — created by an OWNER via the in-panel "invite admin" flow instead of any
@@ -2910,6 +2911,11 @@ model Conversation {
   lastInboundAt    DateTime?
   /// FB_COMMENT: the post (or ad post) the comment is on.
   postId           String?
+  /// The ad the customer last came from (click-to-Messenger / click-to-WhatsApp), read from the webhook referral, and
+  /// WhatsApp's click id for it — what lets an order made from this chat be reported to Meta as that ad's purchase.
+  adId             String?
+  ctwaClid         String?
+  adReferredAt     DateTime?
   messages         ConversationMessage[]
   draft            ConversationDraft?
   /// Orders staff made from this chat.
@@ -7543,6 +7549,9 @@ enum AdPlatform {
 enum AdSignalKind {
   /// Full or partial delivery; value = what the customer kept.
   DELIVERED
+  /// Confirmed on the call: the Purchase Meta optimises on (website orders via the pixel dataset, chat orders via
+  /// Business Messaging). value = the order total.
+  PURCHASE
 }
 
 enum AdSignalStatus {
@@ -7659,4 +7668,48 @@ model WorkTask {
   @@index([doneAt, dueAt])
   @@index([assigneeId, doneAt])
   @@index([subjectType, subjectId])
+}
+
+/// Rules (ERP redesign 2026-12-17, blueprint §6): an owner-made "when / if / then" for orders — run from the outbox after
+/// the order commits, every run logged. Actions are limited to safe ones: a My work task, who calls, a follow-up hold, a
+/// note, a bell alert. A rule never books a courier and never changes a price (owner rules).
+model AutomationRule {
+  id          String          @id @default(cuid())
+  name        String
+  enabled     Boolean         @default(true)
+  /// PLACED (a new order) or STATUS (an order moved to `statusTo`).
+  trigger     String
+  statusTo    String?
+  /// { minTotal?, maxTotal?, payment?: string[], via?: ("website"|"chat"|"told")[], dhaka?: "inside"|"outside",
+  ///   customer?: "new"|"repeat", weakCourierRecord?: true } — every condition given must hold.
+  conditions  Json            @default("{}")
+  /// [{ type: "task" | "assign_calls" | "hold" | "note" | "alert", ... }]
+  actions     Json
+  createdById String
+  createdBy   AdminUser       @relation("AutomationRuleCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  runs        AutomationRun[]
+
+  @@index([enabled, trigger])
+}
+
+/// One rule meeting one order event — the log the owner reads, and the idempotency key that keeps a retried delivery
+/// from acting twice.
+model AutomationRun {
+  id          String         @id @default(cuid())
+  ruleId      String
+  rule        AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  orderId     String
+  orderNumber String
+  eventKey    String
+  /// DONE | PARTLY (some actions could not run, e.g. the order was no longer pending) | FAILED
+  outcome     String
+  /// What each action did, in words: ["Task for Rahim: Call before confirming", "Hold skipped: order is confirmed"].
+  detail      Json
+  createdAt   DateTime       @default(now())
+
+  @@unique([ruleId, eventKey])
+  @@index([createdAt])
+  @@index([orderId])
 }
