@@ -13,7 +13,6 @@ import { AppError } from "../../lib/app-error";
 import { captureError } from "../../lib/observability/error-capture";
 import { getOrderRisk } from "../analytics/order-risk.service";
 import { orderSourcesFor } from "../orders/order-source";
-import { holdOrderForFollowUp } from "../orders/order.service";
 import { decideConfirmation } from "../orders/confirmation.service";
 import { createTask, dueFor } from "../tasks/tasks.service";
 import { permissionsForRole } from "@clothing-brand/shared";
@@ -326,8 +325,15 @@ async function perform(action: RuleAction, rule: { id: string; name: string; cre
       return `Calls assigned to ${who?.name ?? "a teammate"}`;
     }
     case "hold": {
+      // A follow-up time on a still-pending order, like a person's Hold — but no call happened, so unlike the call
+      // screen's Hold it adds no call attempt to the order's confirmation history.
+      const fresh = await prisma.order.findUnique({ where: { id: order.id }, select: { status: true } });
+      if (fresh?.status !== "PENDING") throw AppError.badRequest(`the order is ${fresh?.status.toLowerCase() ?? "gone"}`);
       const followUpAt = new Date(Date.now() + action.hours * 3_600_000);
-      await holdOrderForFollowUp(order.id, { followUpAt, note: [by, action.note].filter(Boolean).join(" — ") }, rule.createdById);
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { followUpAt, statusHistory: { create: { status: "PENDING", note: [`${by} — on hold for ${action.hours} h`, action.note].filter(Boolean).join(": "), changedByAdminId: null } } },
+      });
       return `On hold for ${action.hours} h`;
     }
     case "note": {

@@ -116,6 +116,7 @@ describe("rules — running", () => {
     const after = await prisma.order.findUniqueOrThrow({ where: { id: match.id }, include: { statusHistory: true } });
     expect(after.confirmationAssigneeId).toBe(staffId);
     expect(after.followUpAt).not.toBeNull();
+    expect(after.callAttempts).toBe(0); // a rule's hold is not a call
     expect(after.statusHistory.some((h) => h.note?.includes("Big COD outside Dhaka"))).toBe(true);
     expect(await prisma.notification.count({ where: { type: "automation", title: { contains: tag } } })).toBe(1);
 
