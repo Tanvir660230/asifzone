@@ -466,7 +466,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.money",
-    label: "Money accounts",
+    label: "Cash & accounts",
     kind: "page",
     parent: "finance",
     domain: "manage",

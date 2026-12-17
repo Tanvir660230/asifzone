@@ -165,7 +165,7 @@ describe("navigation manifest — derivation", () => {
     const owner = access("OWNER");
     // Money made simple (2026-12-17, docs/FINANCE_SIMPLE.md): the owner's everyday groups first, Books (the accountant's
     // view) last; Profit moved here from Reports; supplier bills stay in Stock & buying
-    expect(navChildren("finance", owner).map((c) => c.node.label)).toEqual(["Overview", "Money accounts", "Money coming in", "Bills to pay", "Spending", "Profit", "Owner, partners & staff", "Books"]);
+    expect(navChildren("finance", owner).map((c) => c.node.label)).toEqual(["Overview", "Cash & accounts", "Money coming in", "Bills to pay", "Spending", "Profit", "Owner, partners & staff", "Books"]);
     expect(navChildren("finance.selling", owner).map((c) => c.node.label)).toEqual(["Steadfast check", "Payouts", "Customer payments", "Costs", "Refunds", "Online checkouts", "Gateway monitor"]);
     expect(navChildren("finance.costs", owner).map((c) => c.node.label)).toEqual(["All spending", "Expenses", "Paid in advance"]);
     expect(navChildren("finance.people", owner).map((c) => c.node.label)).toEqual(["Owner & partners", "Payroll"]);

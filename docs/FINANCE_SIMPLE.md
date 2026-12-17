@@ -27,7 +27,7 @@ egrow.com COD payment reconciliation guide.
 | Before | After |
 | --- | --- |
 | Overview | **Overview** — month, money you hold, where it is, needs you, *bills to pay* |
-| Accounts & cash (My cash, Money accounts, Loans, Bank reconciliation) | **Money accounts** (My cash, Money accounts, Loans) — reconciliation moves to Books |
+| Accounts & cash (My cash, Money accounts, Loans, Bank reconciliation) | **Cash & accounts** (My cash, Money accounts, Loans) — reconciliation moves to Books |
 | Payments & refunds + Courier & gateway (two groups) | **Money coming in** — Steadfast check, Payouts, Customer payments, Courier costs, Refunds, Online checkouts, Gateway monitor |
 | — (spread over Supplier dues, Payroll, Loans, Prepaid) | **Bills to pay** — suppliers, staff pay, loan instalments, renewals and partner shares on one page, each with Pay |
 | Spending + Costs & payroll | **Spending** — All spending, Expenses, Paid in advance |
