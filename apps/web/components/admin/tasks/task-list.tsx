@@ -74,7 +74,14 @@ export function useTaskActions() {
     onSuccess: refresh,
     onError,
   });
-  const remove = useMutation({ mutationFn: deleteTask, onSuccess: refresh, onError });
+  const remove = useMutation({
+    mutationFn: deleteTask,
+    onSuccess: () => {
+      void refresh();
+      toast.success("Task deleted");
+    },
+    onError,
+  });
   const create = useMutation({ mutationFn: (input: NewTask) => createTask(input), onSuccess: refresh, onError });
   return { done, reopen, move, remove, create };
 }

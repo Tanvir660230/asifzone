@@ -61,11 +61,11 @@ export function useSavedViews(listKey: string) {
   const key = savedViewKeys.list(listKey);
   const { data } = useQuery({ queryKey: key, queryFn: () => adminHomeApi.listSavedViews(listKey), staleTime: 5 * 60_000 });
   const views: ListView[] = (data?.items ?? []).map((v) => ({ id: v.id, label: v.label, query: v.query, mine: v.mine, shared: v.shared, createdBy: v.createdBy }));
-  const create = useMutation({
+  const create = useMutation({ meta: { reportedByCaller: true },
     mutationFn: (input: { label: string; query: string; shared?: boolean }) => adminHomeApi.createSavedView({ listKey, ...input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
-  const del = useMutation({
+  const del = useMutation({ meta: { reportedByCaller: true },
     mutationFn: adminHomeApi.deleteSavedView,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });

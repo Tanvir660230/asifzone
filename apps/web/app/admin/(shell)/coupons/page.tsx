@@ -76,21 +76,21 @@ export default function CouponsPage() {
     queryClient.invalidateQueries({ queryKey: ["admin-coupons"] });
   }
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: couponsApi.createCoupon,
     onSuccess: () => {
       invalidateAll();
       toast.success("Coupon created");
     },
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateCouponInput }) => couponsApi.updateCoupon(id, input),
     onSuccess: () => {
       invalidateAll();
       toast.success("Coupon updated");
     },
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: couponsApi.deleteCoupon,
     onSuccess: () => {
       invalidateAll();
@@ -104,7 +104,7 @@ export default function CouponsPage() {
       toast.success("Coupon restored");
     },
   });
-  const permanentDeleteMutation = useMutation({
+  const permanentDeleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: couponsApi.permanentlyDeleteCoupon,
     onSuccess: () => {
       invalidateAll();

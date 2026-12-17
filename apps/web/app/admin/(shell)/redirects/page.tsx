@@ -84,15 +84,15 @@ export default function AdminRedirectsPage() {
   const [editing, setEditing] = useState<Redirect | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: redirectsApi.createRedirect,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-redirects"] }),
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateRedirectInput }) => redirectsApi.updateRedirect(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-redirects"] }),
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: redirectsApi.deleteRedirect,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-redirects"] });

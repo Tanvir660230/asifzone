@@ -694,11 +694,10 @@ export default function CustomersPage() {
         )}
         {items.map((customer) => (
           <div key={customer.id} data-testid="customer-row" className="border-t border-line-subtle p-3.5 first:border-t-0">
-            <div className="flex items-start gap-2.5">
+            <div className="flex items-center gap-2.5">
               <Checkbox
                 checked={selected.has(customer.id)}
                 onChange={() => toggleOne(customer.id)}
-                className="mt-1"
                 aria-label={`Select ${customer.name}`}
               />
               <button onClick={() => setDrawer({ id: customer.id })} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
@@ -713,8 +712,9 @@ export default function CustomersPage() {
               <span className="shrink-0 text-right font-medium tabular-nums text-fg"><SpentValue customer={customer} /></span>
             </div>
 
-            {/* One line under the name: order history, tag, then the contact buttons — no ruled-off rows. */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[1.875rem] text-xs text-fg-muted">
+            {/* One line under the name, starting where the name starts (box 16 + gap + avatar 32 + gap): order history, tag, then
+                the contact buttons — no ruled-off rows. */}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[4.25rem] text-xs text-fg-muted">
               <span className="min-w-0">
                 {customer.totalOrders} order{customer.totalOrders === 1 ? "" : "s"} ·{" "}
                 {customer.lastOrderAt ? `last ${formatStoreDate(customer.lastOrderAt)}` : "no orders yet"}

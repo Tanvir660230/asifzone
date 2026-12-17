@@ -24,15 +24,15 @@ export default function AttributesPage() {
 
   const attributes = data?.attributes ?? [];
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: attributesApi.createAttribute,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["attributes"] }),
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateAttributeInput }) => attributesApi.updateAttribute(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["attributes"] }),
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: attributesApi.deleteAttribute,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["attributes"] });

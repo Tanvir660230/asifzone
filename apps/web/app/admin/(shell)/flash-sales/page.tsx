@@ -51,7 +51,7 @@ export default function FlashSalesPage() {
   const [managingId, setManagingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: flashSalesApi.createFlashSale,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["flash-sales"] }),
   });
@@ -63,7 +63,7 @@ export default function FlashSalesPage() {
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Failed to update flash sale"),
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: flashSalesApi.deleteFlashSale,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["flash-sales"] });

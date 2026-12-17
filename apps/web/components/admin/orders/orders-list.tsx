@@ -724,7 +724,8 @@ export function OrdersList(props: OrdersListProps) {
                       <Checkbox checked={selected.has(order.id)} onChange={() => onToggle(order.id)} aria-label={`Select ${order.orderNumber}`} />
                     </label>
                   )}
-                  <button type="button" onClick={() => onOpen(order.id)} className="min-w-0 flex-1 text-left">
+                  <div className="min-w-0 flex-1">
+                  <button type="button" onClick={() => onOpen(order.id)} className="block w-full text-left">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="truncate text-base font-semibold text-fg">{order.customerName}</span>
                       <span className="shrink-0 text-base font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
@@ -732,9 +733,8 @@ export function OrdersList(props: OrdersListProps) {
                     <span className="mt-0.5 flex items-center justify-between gap-3 text-xs text-fg-subtle">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <OrderSourceMark source={order.source} size={16} />
-                        <span className="truncate">
-                          {order.orderNumber} · {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}
-                        </span>
+                        <span className="shrink-0 tabular-nums">{order.orderNumber}</span>
+                        <span className="min-w-0 truncate">· {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}</span>
                       </span>
                       <PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" quiet />
                     </span>
@@ -743,10 +743,10 @@ export function OrdersList(props: OrdersListProps) {
                       <AttentionMarker order={order} hideSyncError={hideSync(order)} />
                     </span>
                   </button>
-                </div>
 
                 {/* Where it stands, and the single most common next step one tap away; everything else in the ⋯ menu. */}
-                {/* Two groups: where it stands (wraps under itself on a narrow phone) and the actions, which never get cut off. */}
+                {/* Two groups: where it stands (wraps under itself on a narrow phone) and the actions, which never get cut off. Both sit
+                    in the text column, so the name, the items, the status and the buttons share one left edge (Mail-style). */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">
                   <div className="flex min-w-min flex-1 flex-wrap items-center gap-1.5">
                     <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} />
@@ -803,6 +803,8 @@ export function OrdersList(props: OrdersListProps) {
                     </Button>
                   ) : null}
                   <RowActionsMenu order={order} commands={commands} perms={perms} onOpen={onOpen} readOnly={readOnly} />
+                  </div>
+                </div>
                   </div>
                 </div>
               </article>

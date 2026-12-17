@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { History, Package, SlidersHorizontal } from "lucide-react";
 import { formatVariantLabel, type StockLevelRow } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
@@ -223,7 +223,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                       )}
                       <Link
                         href={`/admin/inventory?tab=movements&variantId=${r.variantId}`}
-                        className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm text-fg-muted hover:bg-accent/[0.05] hover:text-fg"
+                        className={buttonVariants({ variant: "ghost", size: "sm" })}
                         title="Stock movements of this variant"
                         aria-label="History"
                       >

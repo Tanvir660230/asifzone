@@ -247,7 +247,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
-      <Toaster />
+      <Toaster placement="top" />
     </div>
     </SoftphoneProvider>
   );

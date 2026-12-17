@@ -49,7 +49,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
 
   const selectedProduct = searchQuery.data?.items.find((p) => p.id === selectedProductId);
 
-  const adjustMutation = useMutation({
+  const adjustMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ variantId, input }: { variantId: string; input: AdjustStockInput }) =>
       inventoryApi.adjustStock(variantId, input),
   });

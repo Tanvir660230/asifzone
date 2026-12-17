@@ -64,16 +64,16 @@ export default function CategoriesPage() {
     queryClient.invalidateQueries({ queryKey: ["categories"] });
   }
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: categoriesApi.createCategory,
     onSuccess: invalidateAll,
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateCategoryInput }) =>
       categoriesApi.updateCategory(id, input),
     onSuccess: invalidateAll,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: categoriesApi.deleteCategory,
     onSuccess: () => {
       invalidateAll();
@@ -87,7 +87,7 @@ export default function CategoriesPage() {
       toast.success("Category restored");
     },
   });
-  const permanentDeleteMutation = useMutation({
+  const permanentDeleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: categoriesApi.permanentlyDeleteCategory,
     onSuccess: () => {
       invalidateAll();

@@ -43,10 +43,10 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
         className,
       )}
     >
-      <div className="flex items-center gap-1.5">
-        {tone === "attention" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
-        <p className="truncate text-sm font-medium text-fg-muted">{label}</p>
-        {interactive && <ChevronRight size={14} className="ml-auto shrink-0 text-line-strong transition-colors group-hover:text-fg-muted" aria-hidden />}
+      <div className="flex items-start gap-1.5">
+        {tone === "attention" && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
+        <p className="line-clamp-2 text-sm font-medium text-fg-muted">{label}</p>
+        {interactive && <ChevronRight size={14} className="ml-auto mt-0.5 shrink-0 text-line-strong transition-colors group-hover:text-fg-muted" aria-hidden />}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
         <p title={value} className="min-w-0 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</p>

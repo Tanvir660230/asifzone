@@ -23,7 +23,7 @@ import {
 } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/ui/back-link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -270,7 +270,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
               <Copy className="h-4 w-4" aria-hidden /> Copy link
             </Button>
           )}
-          <a href={`/lp-preview/${meta.id}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-[var(--control-radius)] border border-line-strong bg-surface/60 px-3 text-sm font-medium text-fg hover:bg-surface">
+          <a href={`/lp-preview/${meta.id}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <ExternalLink className="h-4 w-4" aria-hidden /> Preview
           </a>
           <Button variant="outline" size="sm" onClick={() => setDuplicating(true)}>

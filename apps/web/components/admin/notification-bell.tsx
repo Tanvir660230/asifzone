@@ -60,6 +60,7 @@ export function NotificationBell() {
   const markReadMutation = useMutation({
     mutationFn: (ids: string[]) => Promise.all(ids.map((id) => notificationsApi.markNotificationRead(id))),
     onSuccess: invalidate,
+    meta: { silent: true },
   });
   const markAllMutation = useMutation({
     mutationFn: () => notificationsApi.markAllNotificationsRead(view),

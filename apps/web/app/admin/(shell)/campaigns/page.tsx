@@ -64,12 +64,12 @@ export default function CampaignsPage() {
     return queryClient.invalidateQueries({ queryKey: ["admin-campaigns"] });
   }
 
-  const createMutation = useMutation({ mutationFn: campaignsApi.createCampaign, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: campaignsApi.createCampaign, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateCampaignInput }) => campaignsApi.updateCampaign(id, input),
     onSuccess: invalidate,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: campaignsApi.deleteCampaign,
     onSuccess: () => {
       invalidate();
@@ -84,7 +84,7 @@ export default function CampaignsPage() {
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Failed to send campaign"),
   });
-  const cancelScheduleMutation = useMutation({
+  const cancelScheduleMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: campaignsApi.cancelCampaignSchedule,
     onSuccess: () => {
       invalidate();

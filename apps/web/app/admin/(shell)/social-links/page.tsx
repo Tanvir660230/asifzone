@@ -28,13 +28,13 @@ export default function SocialLinksPage() {
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin-social-links"] });
 
-  const createMutation = useMutation({ mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, ...input }: { id: string } & Parameters<typeof socialLinksApi.updateSocialLink>[1]) =>
       socialLinksApi.updateSocialLink(id, input),
     onSuccess: invalidate,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: socialLinksApi.deleteSocialLink,
     onSuccess: () => {
       invalidate();

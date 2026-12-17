@@ -35,7 +35,7 @@ export default function PaymentMethodsPage() {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });
 
   const combinedImageUrl = settingsData?.settings.paymentMethodsImageUrl ?? null;
-  const updateCombinedImageMutation = useMutation({
+  const updateCombinedImageMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: settingsApi.updateSettings,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
   });
@@ -51,13 +51,13 @@ export default function PaymentMethodsPage() {
     }
   }
 
-  const createMutation = useMutation({ mutationFn: paymentMethodsApi.createPaymentMethod, onSuccess: invalidate });
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: paymentMethodsApi.createPaymentMethod, onSuccess: invalidate });
   const updateMutation = useMutation({
     mutationFn: ({ id, ...input }: { id: string } & Parameters<typeof paymentMethodsApi.updatePaymentMethod>[1]) =>
       paymentMethodsApi.updatePaymentMethod(id, input),
     onSuccess: invalidate,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: paymentMethodsApi.deletePaymentMethod,
     onSuccess: () => {
       invalidate();

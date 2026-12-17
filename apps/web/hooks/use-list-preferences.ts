@@ -15,7 +15,8 @@ export function useListPreferences(listKey: string) {
   const queryClient = useQueryClient();
   const key = listPreferenceKeys.list(listKey);
   const { data, isSuccess, isError } = useQuery({ queryKey: key, queryFn: () => adminHomeApi.getListPreferences(listKey), staleTime: Infinity, retry: 1 });
-  const save = useMutation({ mutationFn: (patch: ListPreferences) => adminHomeApi.updateListPreferences(listKey, patch) });
+  // A remembered column or sort that fails to save is not worth interrupting anyone for.
+  const save = useMutation({ mutationFn: (patch: ListPreferences) => adminHomeApi.updateListPreferences(listKey, patch), meta: { silent: true } });
   return {
     prefs: data ?? {},
     ready: isSuccess || isError,

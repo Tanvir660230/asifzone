@@ -293,18 +293,18 @@ export default function AdminTeamPage() {
   const fullAccess = new Set((adminsData?.roles ?? []).filter((r) => r.kind === "ALL").map((r) => r.role));
   const ownersWithoutTwoStep = (adminsData?.admins ?? []).filter((a) => fullAccess.has(a.role) && a.isActive && a.twoStepEnabled === false);
 
-  const inviteMutation = useMutation({
+  const inviteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: authApi.createAdminInvite,
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["admin-invites"] });
       if (result.emailSent) toast.success("Invite sent");
     },
   });
-  const activeMutation = useMutation({
+  const activeMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => authApi.setAdminActive(id, isActive),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-team"] }),
   });
-  const revokeInviteMutation = useMutation({
+  const revokeInviteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: authApi.revokeAdminInvite,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-invites"] });

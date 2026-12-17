@@ -48,7 +48,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
   const inputId = useId();
   const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const mutation = useMutation({ mutationFn: upload });
+  const mutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: upload });
   const isLogo = frame === "logo" || frame === "logo-dark";
   const spec = specKey ? imageSpec(specKey) : null;
 

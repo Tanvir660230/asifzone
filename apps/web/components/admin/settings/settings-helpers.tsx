@@ -45,8 +45,8 @@ export function WhatsAppQuickConfig() {
   }, [link, numberDirty]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin-social-links"] });
-  const createMutation = useMutation({ mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, ...input }: { id: string } & UpdateSocialLinkInput) => socialLinksApi.updateSocialLink(id, input),
     onSuccess: invalidate,
   });

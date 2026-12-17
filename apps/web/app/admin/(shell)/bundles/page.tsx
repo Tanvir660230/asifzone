@@ -27,15 +27,15 @@ export default function BundlesPage() {
 
   const categories = categoryData?.categories ?? [];
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: bundlesApi.createBundle,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-bundles"] }),
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateBundleInput }) => bundlesApi.updateBundle(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-bundles"] }),
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: bundlesApi.deleteBundle,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-bundles"] });

@@ -140,7 +140,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
     mutationFn: (imageId: string) => productsApi.deleteProductImage(productId!, imageId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["product", productId] }),
   });
-  const altTextMutation = useMutation({
+  const altTextMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ imageId, altText }: { imageId: string; altText: string }) =>
       productsApi.updateProductImageAltText(productId!, imageId, altText),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["product", productId] }),

@@ -40,8 +40,8 @@ export default function BannersPage() {
     return queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
   }
 
-  const createMutation = useMutation({ mutationFn: bannersApi.createBanner, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: bannersApi.createBanner, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateBannerInput }) => bannersApi.updateBanner(id, input),
     onSuccess: invalidate,
   });
@@ -49,7 +49,7 @@ export default function BannersPage() {
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => bannersApi.updateBanner(id, { isActive }),
     onSuccess: invalidate,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: bannersApi.deleteBanner,
     onSuccess: () => {
       invalidate();
