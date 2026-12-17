@@ -186,7 +186,7 @@ test.describe("orders workspace", () => {
     await expect(bar).toBeVisible();
     await bar.getByRole("button", { name: "Trash" }).click();
     await dialog(page).getByRole("button", { name: "Move to Trash" }).click();
-    await expect(page.getByText(/1 order\(s\) moved to trash/i)).toBeVisible();
+    await expect(page.getByText(/1 order moved to trash/i)).toBeVisible();
 
     await page.getByRole("button", { name: "Trash", exact: true }).first().click();
     const trashed = page.locator('[data-testid="order-row"]:visible', { hasText: orderNumber });
@@ -194,7 +194,7 @@ test.describe("orders workspace", () => {
     await trashed.getByRole("checkbox").check();
     await page.getByRole("region", { name: /Actions for 1 selected/ }).getByRole("button", { name: "Restore" }).click();
     await dialog(page).getByRole("button", { name: "Restore" }).click();
-    await expect(page.getByText(/1 order\(s\) restored/i)).toBeVisible();
+    await expect(page.getByText(/1 order restored/i)).toBeVisible();
 
     // Back to active, trash again from the row menu, then delete permanently from Trash.
     await page.getByRole("button", { name: "Active", exact: true }).click();
