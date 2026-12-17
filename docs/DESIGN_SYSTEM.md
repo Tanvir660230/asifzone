@@ -150,8 +150,24 @@ Presentation that differs between brands is a CSS variable in `componentTokens` 
 
 ## 6. Admin patterns (blueprint P2.1, tab 6)
 
-The admin is Apple-calm and light only. These patterns sit on the tokens, recipes and primitives above — never one-off
+The admin is calm and light only. These patterns sit on the tokens, recipes and primitives above — never one-off
 styles.
+
+**Heritage Green (owner, 2026-12-18).** The console's look, all in `surfaces.admin` (ui-tokens) and the admin blocks of
+globals.css — no page carries its own colour:
+
+| Role | Value | Role | Value |
+|---|---|---|---|
+| canvas | #F5F4EF | accent / hover / text | #176447 / #104F37 / #FFFFFF |
+| surface / surface-muted | #FFFFFF / #F1F2EC | success solid / soft / text | #16805F / #E8F4ED / #14583E |
+| line / subtle / strong | #DFE2D9 / #ECEEE8 / #C5CBC0 | warning | #B7791F / #FFF4DE / #754A0B |
+| fg / muted / subtle | #202720 / #525D53 / #626B63 | danger | #C23D3D / #FCECEC / #922B2B |
+| sale | #C43C36 | info | #39749A / #EAF2F8 / #285474 |
+
+Type: Inter for Latin and figures, Hind Siliguri for Bangla, then Noto Sans Bengali. Sizes from laptop width (1024 px):
+body 14, captions 12, table text 13, section heading 17, page title 23; phones keep body 15, captions 13, tables 14,
+page title 22. Corners 6 / 9 / 12 / 16 (cards 16, controls 9). Cards are flat white with a 1 px line and
+`0 1px 3px rgba(20,30,20,.05)` — no gloss or gradient, the Money area included. The focus ring is a 3 px green glow.
 
 **Principles.** One primary action per page, top right; the rest secondary or under "More". Plain business words — a
 title says what the page is for in two or three words. Every status shows its next step. Money is exact, with a source
@@ -159,9 +175,8 @@ label when estimated. Advanced fields behind "More options", owner-only tools be
 another page, cards around a single table, gradients and glass in the admin, decorative icons, two buttons that do the
 same thing.
 
-**Scale (owner, 2026-11-12: "size efficiency").** The console takes no desktop zoom: from 1024 px its root is 15 px
-(`html:has([data-surface="admin"])`, globals.css), so every rem size tightens together. Body 13.5 px, captions 12 px,
-tables 13 px, page title 22.5 px on one row with its actions. Density tokens (`surfaces.admin.density`): toolbar 52,
+**Scale (owner, 2026-11-12: "size efficiency").** The console takes no desktop zoom; the reading sizes are the Heritage
+Green steps above, page title on one row with its actions. Density tokens (`surfaces.admin.density`): toolbar 52,
 section bar 40, row 40, control 34, page gutter 24. A list page shows about fifteen rows on a laptop. Phones and tablets
 keep the larger reading sizes.
 
