@@ -56,7 +56,7 @@ export default function CustomerIntelligencePage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Customer insights</h2>
+          <h2 className="ui-heading">Customer insights</h2>
           <p className="mt-1 text-sm text-fg-muted">Who buys, how often, what they prefer, and who needs attention.</p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
@@ -77,7 +77,7 @@ export default function CustomerIntelligencePage() {
 
       {/* Value */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Value</h2>
+        <h2 className="ui-group-label mb-3">Value</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -93,7 +93,7 @@ export default function CustomerIntelligencePage() {
       {/* Segments — reused directly from the customers list's own stats endpoint, so counts here
           always match filtering the customers list by the same tag. */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Segments (lifetime)</h2>
+        <h2 className="ui-group-label mb-3">Segments (lifetime)</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
           {!stats ? (
             Array.from({ length: 10 }).map((_, i) => <StatTileSkeleton key={i} />)

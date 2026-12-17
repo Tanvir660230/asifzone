@@ -116,7 +116,7 @@ export default function ProfitPage() {
       {opening && launch.data?.period && (
         <Card className="space-y-3 p-5 sm:p-6" data-testid="launch-report">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-fg">Before the books started</h2>
+            <h2 className="ui-heading">Before the books started</h2>
             <p className="text-sm text-fg-muted">{formatBookDate(launch.data.period.from)} – {formatBookDate(launch.data.period.to)} · an estimate from the orders, today’s cost prices, the courier rate card and recorded ad spend. Not in the books.</p>
           </div>
           <dl className="divide-y divide-line-subtle text-sm">
@@ -148,7 +148,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="profit-winners-alerts">
       <Card className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+          <h3 className="ui-subheading flex items-center gap-1.5">
             <TrendingUp size={15} className="text-success-fg" aria-hidden="true" />
             Top earners
           </h3>
@@ -176,7 +176,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
 
       <Card className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+          <h3 className="ui-subheading flex items-center gap-1.5">
             {losingOrders.length > 0 || losingProducts.length > 0 ? (
               <AlertTriangle size={15} className="text-danger-fg" aria-hidden="true" />
             ) : (
@@ -237,7 +237,7 @@ function ProfitLadder({ report }: { report: booksApi.ProfitReport }) {
     <Card className="space-y-3 p-5 sm:p-6" data-testid="profit-ladder">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Books profit</h2>
+          <h2 className="ui-heading">Books profit</h2>
           <p className="text-sm text-fg-muted">{formatBookDate(report.period.from)} – {formatBookDate(report.period.to)} · from the books, ending at the income statement&rsquo;s net profit.</p>
         </div>
         {c && (

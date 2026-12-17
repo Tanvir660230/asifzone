@@ -102,13 +102,13 @@ export default function VisitorAnalyticsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-fg">Visitor analytics</h2>
+        <h2 className="ui-heading">Visitor analytics</h2>
         <p className="mt-1 text-sm text-fg-muted">Who&apos;s coming to the site, where from, and what they do once they&apos;re here.</p>
       </div>
 
       {/* Visitors & sessions */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Visitors &amp; Sessions</h2>
+        <h2 className="ui-group-label mb-3">Visitors &amp; Sessions</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {!overview || !funnel || !loggedInVsGuest ? (
             Array.from({ length: 10 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -142,7 +142,7 @@ export default function VisitorAnalyticsPage() {
 
       {/* Engagement */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Engagement</h2>
+        <h2 className="ui-group-label mb-3">Engagement</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
           {!engagement ? (
             Array.from({ length: 5 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -180,7 +180,7 @@ export default function VisitorAnalyticsPage() {
 
       {/* Geography */}
       <section>
-        <h2 className="mb-2 text-xs font-semibold text-fg-muted">Geography</h2>
+        <h2 className="ui-group-label mb-2">Geography</h2>
         <p className="mb-3 text-xs text-fg-subtle">
           From an offline IP-to-location lookup — country is reliable, but region/city accuracy is rough, especially for mobile-carrier
           IPs, which often resolve to the same city regardless of the visitor&apos;s actual location.

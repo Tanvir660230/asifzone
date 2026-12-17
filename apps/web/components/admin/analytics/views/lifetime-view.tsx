@@ -24,13 +24,13 @@ export default function LifetimeDataPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-fg">Lifetime data</h2>
+        <h2 className="ui-heading">Lifetime data</h2>
         <p className="mt-1 text-sm text-fg-muted">The store&apos;s all-time numbers, year over year, and how well it holds onto customers.</p>
       </div>
 
       {/* Lifetime headline figures — reused from the Executive Overview */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">All-time</h2>
+        <h2 className="ui-group-label mb-3">All-time</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)

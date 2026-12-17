@@ -29,7 +29,7 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="flex items-center gap-2 font-display text-lg tracking-tight text-fg">
+        <h2 className="ui-heading flex items-center gap-2">
           <Sparkles size={17} className="text-brass-500" />
           Insights
         </h2>

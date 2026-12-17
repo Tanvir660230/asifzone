@@ -57,7 +57,7 @@ export function RecordSection({ title, description, action, children, className,
     <section className={cn("space-y-2", className)} {...rest}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-fg">{title}</h2>
+          <h2 className="ui-subheading">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-fg-muted">{description}</p>}
         </div>
         {action}

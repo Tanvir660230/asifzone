@@ -42,7 +42,7 @@ export default function SalesIntelligencePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-fg">Sales insights</h2>
+        <h2 className="ui-heading">Sales insights</h2>
         <p className="mt-1 text-sm text-fg-muted">Order mix, discounts, returns, and how well the courier is actually performing.</p>
       </div>
 
@@ -74,7 +74,7 @@ export default function SalesIntelligencePage() {
 
       {/* Discounts */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Discount usage</h2>
+        <h2 className="ui-group-label mb-3">Discount usage</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!discounts ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)

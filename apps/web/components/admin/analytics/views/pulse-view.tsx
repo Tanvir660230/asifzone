@@ -486,7 +486,7 @@ export default function PulseView() {
     <div className={cn("space-y-6 transition-opacity duration-fast", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData || undefined}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight text-fg">
+          <h2 className="ui-heading">
             {isToday ? "Today" : formatBusinessDate(pulse.date, { weekday: "long" })}
             <span className="font-normal text-fg-muted"> · {formatBusinessDate(pulse.date, { weekday: isToday ? "long" : undefined, month: "long", day: "numeric", year: "numeric" })}</span>
           </h2>

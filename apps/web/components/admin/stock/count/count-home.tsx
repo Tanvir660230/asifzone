@@ -46,7 +46,7 @@ export function CountHome() {
       ) : (
         <div className="space-y-8">
           <section aria-labelledby="count-drafts">
-            <h2 id="count-drafts" className="mb-2.5 text-sm font-semibold text-fg">
+            <h2 id="count-drafts" className="ui-subheading mb-2.5">
               In progress
             </h2>
             {q.data.drafts.length === 0 ? (
@@ -61,7 +61,7 @@ export function CountHome() {
           </section>
           {q.data.recent.length > 0 && (
             <section aria-labelledby="count-recent">
-              <h2 id="count-recent" className="mb-2.5 text-sm font-semibold text-fg">
+              <h2 id="count-recent" className="ui-subheading mb-2.5">
                 Finished
               </h2>
               <ul className="space-y-2">

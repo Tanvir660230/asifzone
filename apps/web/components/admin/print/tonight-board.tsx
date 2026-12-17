@@ -223,7 +223,7 @@ function Waiting({ t }: { t: TonightResponse }) {
   return (
     <section aria-labelledby="waiting-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="waiting-title" className="flex items-center gap-2 font-display text-lg tracking-tight text-fg">
+        <h2 id="waiting-title" className="ui-heading flex items-center gap-2">
           <Clock size={17} className="text-warning-fg" aria-hidden="true" /> Waiting for stock
         </h2>
         <p className="text-sm text-fg-subtle">

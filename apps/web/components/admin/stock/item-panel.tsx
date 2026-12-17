@@ -69,7 +69,7 @@ export function ItemRail({ item, showCost, canAdjust, actions, onClose }: { item
       <div className="flex items-center gap-4">
         <ItemThumb imageUrl={item.imageUrl} name={item.productName} unit={item.unit} attar={item.group === "FILL_TO_ORDER"} size="lg" />
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold leading-snug tracking-tight text-fg">{item.productName}</h2>
+          <h2 className="ui-heading">{item.productName}</h2>
           <p className="text-sm text-fg-muted">{subtitleOf(item)}</p>
           <button
             type="button"
@@ -201,7 +201,7 @@ function RecentMovements({ variantId }: { variantId: string }) {
   return (
     <div className="space-y-2 border-t border-line-subtle pt-4" data-testid="stock-item-recent">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-fg-muted">Recent movements</h3>
+        <h3 className="ui-group-label">Recent movements</h3>
         <Link href={`/admin/inventory?variantId=${variantId}`} className="text-xs font-medium text-fg underline underline-offset-4" data-testid="stock-item-movements">
           Every stock movement
         </Link>

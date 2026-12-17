@@ -191,7 +191,7 @@ function ProductResult({ product: p, disabled, onAdd, onShow }: { product: Count
           <div className="h-12 w-12 shrink-0 rounded-xl bg-accent/[0.05]" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold leading-snug text-fg">{p.name}</h3>
+          <h3 className="ui-subheading">{p.name}</h3>
           <p className="mt-0.5 text-xs text-fg-muted">
             {[p.categoryName, p.status !== "PUBLISHED" ? "Not on sale" : null, p.fillToOrder ? "Made to order" : null, onCount > 0 && !allOn ? `${onCount} of ${p.variants.length} on this count` : null]
               .filter(Boolean)

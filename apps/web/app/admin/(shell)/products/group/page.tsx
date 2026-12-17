@@ -217,7 +217,7 @@ function GroupProducts() {
 
       {parent && (groupings.data?.groupings.length ?? 0) > 0 && (
         <section className="ui-card p-5">
-          <h2 className="text-sm font-semibold text-fg">Groupings into {parent.name}</h2>
+          <h2 className="ui-subheading">Groupings into {parent.name}</h2>
           <ul className="mt-3 divide-y divide-line-subtle">
             {groupings.data!.groupings.map((g) => (
               <li key={g.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -267,7 +267,7 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
       <div className="flex gap-3">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-fg">{n}</span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-fg">{title}</h2>
+          <h2 className="ui-subheading">{title}</h2>
           {hint && <p className="mt-0.5 text-xs text-fg-muted">{hint}</p>}
           <div className="mt-4">{children}</div>
         </div>

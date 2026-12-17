@@ -57,7 +57,7 @@ export default function TodayOperationsPage() {
 
           <section aria-labelledby="exceptions-title" className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 id="exceptions-title" className="font-display text-lg tracking-tight text-fg">
+              <h2 id="exceptions-title" className="ui-heading">
                 Things that don&apos;t add up
               </h2>
               {boardData && open.length > 0 && <p className="text-sm text-fg-subtle">{open.length} to look at</p>}

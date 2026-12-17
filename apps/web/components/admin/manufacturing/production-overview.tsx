@@ -35,7 +35,7 @@ export function ProductionOverview() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-fg">Production runs</h2>
+        <h2 className="ui-heading">Production runs</h2>
         <Link href="/admin/manufacturing/production-orders"><Button size="sm" variant="outline">All production runs</Button></Link>
       </div>
       {q.isLoading && <Skeleton className="h-64 w-full" />}
@@ -56,7 +56,7 @@ export function ProductionOverview() {
           </div>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-fg">In production</h2>
+            <h2 className="ui-heading">In production</h2>
             {d.open.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -92,7 +92,7 @@ export function ProductionOverview() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-fg">Producers</h2>
+            <h2 className="ui-heading">Producers</h2>
             {d.producers.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -130,7 +130,7 @@ export function ProductionOverview() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-fg">Recently closed — planned against final</h2>
+            <h2 className="ui-heading">Recently closed — planned against final</h2>
             {d.closed.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>

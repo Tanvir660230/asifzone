@@ -83,14 +83,14 @@ export default function PackagingPage() {
           )}
           {d.rules.length > 0 && (
           <section className="space-y-4" aria-labelledby="packing-rules-title">
-            <h2 id="packing-rules-title" className="text-lg font-semibold text-fg">What each parcel takes</h2>
+            <h2 id="packing-rules-title" className="ui-heading">What each parcel takes</h2>
             {/* stock UI redesign: the rules grouped by who they apply to, each with its material's stock beside it */}
             {RULE_GROUPS.map((g) => {
               const rules = d.rules.filter((r) => g.scopes.includes(r.scope)).sort((a, b) => Number(b.isActive) - Number(a.isActive) || (a.scopeName ?? "").localeCompare(b.scopeName ?? ""));
               if (!rules.length) return null;
               return (
                 <div key={g.label} className="space-y-1.5" data-testid="packing-rule-group">
-                  <h3 className="text-xs font-semibold text-fg-subtle">{g.label}</h3>
+                  <h3 className="ui-group-label">{g.label}</h3>
                   <Card className="divide-y divide-line p-0 text-sm">
                     {rules.map((r) => {
                       const m = stockOf.get(r.material.id);
@@ -122,7 +122,7 @@ export default function PackagingPage() {
           )}
           {d.materials.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-fg">Materials and how long they last</h2>
+              <h2 className="ui-heading">Materials and how long they last</h2>
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
                 <Table>

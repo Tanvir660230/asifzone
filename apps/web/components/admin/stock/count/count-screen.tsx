@@ -347,7 +347,7 @@ export function CountScreen({ id }: { id: string }) {
         )}
         {s.unknownItems.length > 0 && (
           <section className="ui-card px-3.5 py-3">
-            <h3 className="text-sm font-semibold text-fg">Found, not in the catalogue</h3>
+            <h3 className="ui-subheading">Found, not in the catalogue</h3>
             <ul className="mt-1.5 space-y-1 text-sm text-fg-muted">
               {s.unknownItems.map((u, i) => (
                 <li key={i}>
@@ -556,7 +556,7 @@ function FinalSummary({ result, onCorrect }: { result: NonNullable<Awaited<Retur
   const waiting = result.filter((r) => r.outcome === "WAITING");
   return (
     <section className="ui-card mb-3 px-4 py-3.5">
-      <h2 className="text-sm font-semibold text-fg">This count is final</h2>
+      <h2 className="ui-subheading">This count is final</h2>
       <p className="mt-0.5 text-sm text-fg-muted">
         {result.length} items · {result.length - short.length - over.length} matched · {short.length} short · {over.length} over
         {waiting.length > 0 && ` · ${waiting.length} loss${waiting.length === 1 ? "" : "es"} waiting for the owner`}

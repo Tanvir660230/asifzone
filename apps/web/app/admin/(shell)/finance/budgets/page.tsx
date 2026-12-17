@@ -67,7 +67,7 @@ function Forecast() {
       </dl>
       {f.lowest.balance < 0 && <Alert variant="warning" title={`Cash runs short in week ${f.lowest.week}`}>Known payments exceed cash by {formatPrice(-f.lowest.balance)}. Expected sales aren&apos;t in this forecast — check what will come in before then.</Alert>}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-fg">Week by week</h2>
+        <h2 className="ui-heading">Week by week</h2>
         <Select aria-label="Weeks" value={String(weeks)} onChange={(e) => setWeeks(Number(e.target.value))} className="w-36">
           <option value="13">13 weeks</option>
           <option value="26">26 weeks</option>
@@ -90,7 +90,7 @@ function Forecast() {
           </Table>
         </HScrollShadow>
       </Card>
-      <h2 className="text-lg font-semibold text-fg">What it is made of</h2>
+      <h2 className="ui-heading">What it is made of</h2>
       {f.lines.length ? (
         <Card className="divide-y divide-line p-0 text-sm">
           {f.lines.map((l, i) => (

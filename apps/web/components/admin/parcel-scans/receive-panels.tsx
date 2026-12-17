@@ -121,7 +121,7 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
   const set = (patch: Partial<FormState["money"]>) => setForm((f) => ({ ...f, money: { ...f.money, ...patch } }));
   return (
     <section className="ui-inset p-3.5" aria-label="Money from the courier" data-testid="money-panel">
-      <h3 className="text-sm font-semibold text-fg">Money from the courier</h3>
+      <h3 className="ui-subheading">Money from the courier</h3>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
         <div>
           <dt className="text-xs text-fg-muted">Expected COD</dt>
@@ -218,7 +218,7 @@ export function UnknownCode({ code, onOpened, onSay }: { code: string; onOpened:
   }
   return (
     <section className="rounded-2xl border border-danger-line bg-surface p-4 sm:p-5" data-testid="unknown-code">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-fg">
+      <h2 className="ui-subheading flex items-center gap-2">
         <XCircle size={16} className="text-danger-fg" aria-hidden="true" /> Unknown code — nothing was changed
       </h2>
       <p className="mt-1 break-all font-mono text-xs text-fg-muted">{code}</p>

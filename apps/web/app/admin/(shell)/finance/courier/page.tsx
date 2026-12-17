@@ -125,7 +125,7 @@ export default function CourierCheckPage() {
 
           <Card className="space-y-3 p-4 sm:p-5">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight text-fg">Bring in Steadfast’s payouts</h2>
+              <h2 className="ui-heading">Bring in Steadfast’s payouts</h2>
               <p className="text-sm text-fg-muted">Each new payout becomes a draft, matched to its orders by consignment. Check the money reached the account, then post it.</p>
             </div>
             {can("finance.transact") && (
@@ -158,7 +158,7 @@ export default function CourierCheckPage() {
           <OrderList title="Order status and Steadfast disagree" hint="Delivered here but not at Steadfast, or the other way round. Fix the order, or mark it delivered outside the courier." rows={d.statusMismatch} testId="mismatch" />
           <section className="space-y-2" data-testid="claims">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-semibold text-fg">Claims for lost parcels</h2>
+              <h2 className="ui-heading">Claims for lost parcels</h2>
               {claims.data && <span className="text-sm tabular-nums text-fg-muted">{formatPrice(claims.data.totals.outstanding)} still to come</span>}
             </div>
             <p className="text-sm text-fg-muted">What Steadfast owes you for parcels it lost. Cancel the order and record the items as lost in Inventory; the claim is the money side.</p>
@@ -245,7 +245,7 @@ function OrderList({ title, hint, rows, testId, badge, action }: { title: string
   return (
     <section className="space-y-2" data-testid={testId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold text-fg">{title}</h2>
+        <h2 className="ui-heading">{title}</h2>
         <span className={cn("text-sm tabular-nums", rows.length ? "text-warning-fg" : "text-fg-muted")}>{rows.length ? `${rows.length} order${rows.length === 1 ? "" : "s"}` : "none"}</span>
       </div>
       <p className="text-sm text-fg-muted">{hint}</p>

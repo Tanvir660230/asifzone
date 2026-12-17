@@ -280,7 +280,7 @@ export default function SavedAnswersPage() {
         {data && data.suggested.length > 0 && (
           <section aria-labelledby="suggested-heading" className="space-y-3">
             <div>
-              <h2 id="suggested-heading" className="flex items-center gap-1.5 text-base font-semibold text-fg">
+              <h2 id="suggested-heading" className="ui-subheading flex items-center gap-1.5">
                 <Sparkles size={15} className="text-accent" aria-hidden="true" /> Learned — waiting for you
               </h2>
               <p className="text-sm text-fg-muted">Your team gave these answers again and again. Check the wording, then approve.</p>
@@ -294,7 +294,7 @@ export default function SavedAnswersPage() {
         )}
         {data && data.approved.length > 0 && (
           <section aria-labelledby="approved-heading" className={cn("space-y-3", data.suggested.length > 0 && "pt-2")}>
-            <h2 id="approved-heading" className="text-base font-semibold text-fg">
+            <h2 id="approved-heading" className="ui-subheading">
               In use · {formatCount(data.approved.length)}
             </h2>
             <ul className="space-y-3">

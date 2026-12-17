@@ -136,7 +136,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
       <div className="mb-3">
         <div className="flex items-center gap-2">
           <Ruler size={15} className="text-fg-subtle" aria-hidden="true" />
-          <h3 id={`${ids.weight}-title`} className="whitespace-nowrap text-sm font-semibold text-fg">
+          <h3 id={`${ids.weight}-title`} className="ui-subheading whitespace-nowrap">
             Size check
           </h3>
         </div>

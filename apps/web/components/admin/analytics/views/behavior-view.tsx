@@ -32,7 +32,7 @@ export default function UserBehaviorPage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">User behaviour</h2>
+          <h2 className="ui-heading">User behaviour</h2>
           <p className="mt-1 text-sm text-fg-muted">Wishlisting, reviewing, and reaching out — the signals customers leave beyond a purchase.</p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
@@ -131,7 +131,7 @@ export default function UserBehaviorPage() {
 
       {/* Feedback */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Contact-form feedback</h2>
+        <h2 className="ui-group-label mb-3">Contact-form feedback</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
           {!feedback ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)

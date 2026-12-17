@@ -86,7 +86,7 @@ export default function EquityPage() {
           {owner ? <OwnerSection owner={owner} canAct={can("finance.transact")} onEdit={() => setEditing(owner)} /> : (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
               <div className="min-w-0">
-                <h2 className="text-lg font-semibold tracking-tight text-fg">Who owns the business?</h2>
+                <h2 className="ui-heading">Who owns the business?</h2>
                 <p className="text-sm text-fg-muted">Add the owner to see everything they have put in and taken out, in one place.</p>
               </div>
               {can("finance.configure") && <Button size="sm" onClick={() => setEditing("owner")} data-testid="add-owner"><Crown className="h-4 w-4" /> Add the owner</Button>}

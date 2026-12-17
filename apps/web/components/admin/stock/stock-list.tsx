@@ -166,7 +166,7 @@ export function StockList({
   return (
     <section aria-labelledby="stock-all" className="space-y-3" data-testid="stock-list">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="stock-all" className="text-lg font-semibold tracking-tight text-fg">
+        <h2 id="stock-all" className="ui-heading">
           {q ? <>Matches for “{q}”</> : idle ? "Idle stock (30d)" : "All stock"}{" "}
           {counts && <span className="ml-1 text-sm font-normal tabular-nums text-fg-muted">{num(idle ? idleCount : counts.ALL)}</span>}
         </h2>

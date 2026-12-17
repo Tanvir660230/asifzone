@@ -26,7 +26,7 @@ export function DetailSection({
     <section aria-labelledby={headingId} data-testid={testId} data-card="default" className={cn("ui-card", className)}>
       <div className={cn("flex min-h-[52px] flex-wrap items-center gap-2 px-4 py-2.5 sm:px-5", hasBody && "border-b border-line-subtle")}>
         <Icon size={15} className="shrink-0 text-fg-subtle" aria-hidden="true" />
-        <h3 id={headingId} data-card-title="" className="flex-1 text-sm font-semibold tracking-tight text-fg">
+        <h3 id={headingId} data-card-title="" className="ui-subheading flex-1">
           {title}
         </h3>
         {actions && <div className="flex max-w-full shrink-0 items-center gap-1.5">{actions}</div>}

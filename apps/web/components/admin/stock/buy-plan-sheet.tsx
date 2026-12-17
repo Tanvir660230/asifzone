@@ -129,7 +129,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
                 <section key={g.id ?? "none"} aria-label={g.name} className="space-y-2" data-testid="buy-plan-group">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-fg">{g.name}</h3>
+                      <h3 className="ui-subheading">{g.name}</h3>
                       <p className="text-xs text-fg-muted">
                         {lead ? `Arrives in ~${num(lead.leadDays)} day${lead.leadDays === 1 ? "" : "s"}${lead.leadLearned ? " (from its deliveries)" : " (setting)"}` : ""}
                         {card?.onTimeShare != null ? ` · on time ${Math.round(card.onTimeShare * 100)}%` : ""}

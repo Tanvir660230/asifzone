@@ -71,7 +71,7 @@ export default function BomsPage() {
       <div className="space-y-4">
         {[...byProduct.values()].map((versions) => (
           <section key={versions[0]!.product.id} className="space-y-2">
-            <h2 className="text-base font-semibold text-fg">{versions[0]!.product.name}</h2>
+            <h2 className="ui-subheading">{versions[0]!.product.name}</h2>
             {versions.map((b) => (
               <Card key={b.id} className="space-y-3 p-4" data-testid="bom-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">

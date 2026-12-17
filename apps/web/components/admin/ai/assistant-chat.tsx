@@ -160,7 +160,7 @@ export function AssistantChat({ configured }: { configured: boolean }) {
     <section aria-label="Ask the assistant" className="ui-card overflow-hidden">
       <div className="flex items-center gap-2 border-b border-line-subtle px-5 py-3">
         <Bot size={18} className="text-accent" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-fg">Ask the assistant</h2>
+        <h2 className="ui-subheading">Ask the assistant</h2>
         <span className="ml-auto text-xs text-fg-muted">Reads your store&apos;s data · changes need your confirmation</span>
       </div>
       <div className="max-h-[520px] min-h-[160px] space-y-4 overflow-y-auto px-5 py-4" aria-live="polite">

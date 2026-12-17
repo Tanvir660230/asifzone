@@ -37,7 +37,7 @@ export function StickerFill({ onFill }: { onFill: (lines: StickerFillLine[], wha
     <Card className="space-y-3 p-4" data-testid="sticker-fill">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-fg">Fill from stock</h2>
+          <h2 className="ui-subheading">Fill from stock</h2>
           <p className="text-xs text-fg-muted">One sticker per piece. Replaces the list below.</p>
         </div>
         {products.length > 1 && (

@@ -88,7 +88,7 @@ export default function ExpensesPage() {
       </dl>
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold text-fg">Recurring costs</h2>
+        <h2 className="ui-heading">Recurring costs</h2>
         {commitments.isLoading && <Skeleton className="h-24 w-full" />}
         {commitments.isError && <Alert variant="danger" title="Recurring costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => commitments.refetch()}>Retry</Button>}>{getErrorMessage(commitments.error, "")}</Alert>}
         {commitments.data && (commitments.data.commitments.length ? (
@@ -123,7 +123,7 @@ export default function ExpensesPage() {
 
       <section className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-lg font-semibold text-fg">Expenses</h2>
+          <h2 className="ui-heading">Expenses</h2>
           <div className="flex gap-3">
             <Field htmlFor="ex-from" label="From" className="w-40"><Input id="ex-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
             <Field htmlFor="ex-to" label="To" className="w-40" error={from && to && from > to ? "Before From" : undefined}><Input id="ex-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>

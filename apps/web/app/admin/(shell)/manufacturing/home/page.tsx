@@ -74,7 +74,7 @@ export default function ProductionHomePage() {
       {d && (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <Card className="overflow-hidden p-0" data-testid="production-needs">
-            <h2 className="px-4 pb-2 pt-4 text-lg font-semibold text-fg">Needs you</h2>
+            <h2 className="ui-heading px-4 pb-2 pt-4">Needs you</h2>
             {needs.length === 0 ? (
               <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted">Nothing waiting — no bottles owed, every filled-to-order product has a recipe and no material is low.</p>
             ) : (
@@ -95,7 +95,7 @@ export default function ProductionHomePage() {
 
           <Card className="overflow-hidden p-0" data-testid="production-can-make">
             <div className="px-4 pb-2 pt-4">
-              <h2 className="text-lg font-semibold text-fg">Can still make</h2>
+              <h2 className="ui-heading">Can still make</h2>
               <p className="text-sm text-fg-muted">From the materials in stock now — each size on its own</p>
             </div>
             {d.canMake.length === 0 ? (
@@ -125,7 +125,7 @@ export default function ProductionHomePage() {
           </Card>
 
           <Card className="overflow-hidden p-0 lg:col-span-2" data-testid="production-recent-fills">
-            <h2 className="px-4 pb-2 pt-4 text-lg font-semibold text-fg">Recent fills</h2>
+            <h2 className="ui-heading px-4 pb-2 pt-4">Recent fills</h2>
             {d.recentFills.length === 0 ? (
               <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted">No bottles recorded as filled yet. <Link href="/admin/stock?fill=1" className="font-medium text-accent hover:underline">Record a fill</Link>.</p>
             ) : (

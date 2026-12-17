@@ -17,7 +17,7 @@ function HealthCardShell({ title, icon, href, linkLabel, children }: { title: st
   return (
     <Card className="flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="flex items-center gap-2 font-display text-lg tracking-tight text-fg">
+        <h2 className="ui-heading flex items-center gap-2">
           <span className="text-fg-subtle">{icon}</span>
           {title}
         </h2>

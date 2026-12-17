@@ -46,7 +46,7 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
   const today = todayLocal();
   return (
     <section aria-labelledby="expected-title" className="space-y-3" data-testid="expected-orders">
-      <h2 id="expected-title" className="text-base font-semibold text-fg">Expected deliveries <span className="font-normal tabular-nums text-fg-muted">{orders.length}</span></h2>
+      <h2 id="expected-title" className="ui-subheading">Expected deliveries <span className="font-normal tabular-nums text-fg-muted">{orders.length}</span></h2>
       <ul className="ui-inset divide-y divide-line-subtle">
         {orders.map((o) => {
           const late = o.expectedDate !== null && o.expectedDate < today;

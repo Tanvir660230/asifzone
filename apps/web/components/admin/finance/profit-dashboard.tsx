@@ -239,7 +239,7 @@ function ChartCard({ data, period, onChange, highlight }: { data: booksApi.Profi
     <Card className="p-4 sm:p-6" data-testid="profit-chart">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">{METRIC_LABEL[metric]} by {grain}</h2>
+          <h2 className="ui-heading">{METRIC_LABEL[metric]} by {grain}</h2>
           <p className="text-xs text-fg-muted">{highlight ? "The last two weeks, the chosen day lit. " : ""}A sale counts on the day its parcel is delivered; ads on the day they ran.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -276,7 +276,7 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
   return (
     <Card className="p-5 sm:p-6" data-testid="profit-breakdown">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold tracking-tight text-fg">Where every {formatPrice(100)} of sales went</h2>
+        <h2 className="ui-heading">Where every {formatPrice(100)} of sales went</h2>
         {base > 0 && (
           <span className={cn("text-xs font-semibold tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>
             {loss ? `−${Math.round((-totals.profit / base) * 100)}% net` : `${Math.round(per100(totals.profit))}% kept`}
@@ -352,7 +352,7 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
     <Card className="flex flex-col p-5 sm:p-6" data-testid="profit-ads">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Ads</h2>
+          <h2 className="ui-heading">Ads</h2>
           <p className="text-sm text-fg-muted">
             {money(totals.ads)} spent{totals.salesPerAdTaka !== null && <> · each {formatPrice(1)} brought <span className="font-medium tabular-nums text-fg">{formatPrice(totals.salesPerAdTaka)}</span> of delivered sales</>}
           </p>

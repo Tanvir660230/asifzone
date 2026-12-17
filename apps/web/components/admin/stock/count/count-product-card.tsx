@@ -54,7 +54,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
       <header className="flex items-center gap-3 px-3.5 pb-2 pt-3">
         <ItemThumb imageUrl={first.imageUrl} name={productName} unit={first.unit} size="md" className="shrink-0" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold leading-tight text-fg">{productName}</h3>
+          <h3 className="ui-subheading truncate">{productName}</h3>
           <p className="truncate text-xs text-fg-muted">
             {lines.length > 1 ? `${lines.length} sizes` : first.sku}
             {first.unit !== "pcs" && ` · in ${first.unit}`}

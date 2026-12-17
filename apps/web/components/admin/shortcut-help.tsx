@@ -34,7 +34,7 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
           if (!items.length) return null;
           return (
             <section key={group}>
-              <h3 className="mb-2 text-xs font-semibold text-fg-subtle">{group}</h3>
+              <h3 className="ui-group-label mb-2">{group}</h3>
               <dl className="space-y-1.5 text-sm">
                 {items.map((s) => (
                   <div key={s.keys} className={cn("flex items-center justify-between gap-4", !singleKeys && isCharacterKeyShortcut(s.keys) && "opacity-45")}>

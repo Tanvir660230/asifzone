@@ -135,7 +135,7 @@ export function CountProductFocus({
         <div className="flex items-center gap-3 py-2">
           <ItemThumb imageUrl={first.imageUrl} name={first.productName} unit={first.unit} size="lg" className="shrink-0" />
           <div className="min-w-0">
-            <h2 className="line-clamp-2 text-balance text-lg font-semibold leading-snug tracking-tight text-fg">{first.productName}</h2>
+            <h2 className="ui-heading line-clamp-2 text-balance">{first.productName}</h2>
             <p className="text-sm text-fg-muted">
               {product.lines.length} {product.lines.length === 1 ? "size" : "sizes"}
               {first.categoryName ? ` · ${first.categoryName}` : ""}
@@ -160,7 +160,7 @@ export function CountProductFocus({
               {g.title && (
                 <div className="flex items-center gap-3 border-b border-line-subtle px-3.5 py-2">
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold text-fg">{g.title}</h3>
+                    <h3 className="ui-subheading truncate">{g.title}</h3>
                     <PileStatus sum={sumOf(g.lines)} pile={pileOf(g.title).n} />
                   </div>
                   <label className="sr-only" htmlFor={`pile-${pileKey(g.title)}`}>{g.title} pile</label>

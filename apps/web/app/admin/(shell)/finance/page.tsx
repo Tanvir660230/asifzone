@@ -74,13 +74,13 @@ function FinanceMap() {
   return (
     <section aria-labelledby="finance-map-title" data-testid="finance-map">
       <div className="mb-1 flex items-center gap-2">
-        <h2 id="finance-map-title" className="text-lg font-semibold tracking-tight text-fg">Everything in Money and Books</h2>
+        <h2 id="finance-map-title" className="ui-heading">Everything in Money and Books</h2>
       </div>
       <p className="mb-4 text-sm text-fg-muted">Every finance page, grouped the way the menu is. Not sure where something lives? Start here.</p>
       <div className="gap-x-10 md:columns-2">
         {groups.map(({ id, label, description, pages }) => (
           <div key={id} className="mb-7 break-inside-avoid">
-            <h3 className="text-sm font-semibold text-fg">{label}</h3>
+            <h3 className="ui-subheading">{label}</h3>
             {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
             <ul className="mt-2 divide-y divide-line-subtle border-y border-line-subtle">
               {pages.map(({ node: page, href }) => (

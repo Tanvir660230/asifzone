@@ -48,7 +48,7 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-fg">Deliveries</h2>
+        <h2 className="ui-heading">Deliveries</h2>
         {can("manufacturing.manage") && receivable && <Button size="sm" onClick={() => setRecording(true)} data-testid="record-delivery"><PackageCheck className="h-4 w-4" /> Record delivery</Button>}
       </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="mo-progress">

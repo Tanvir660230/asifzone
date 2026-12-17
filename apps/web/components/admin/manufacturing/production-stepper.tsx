@@ -70,7 +70,7 @@ export function ProductPackaging({ productId }: { productId: string }) {
   return (
     <section className="space-y-2" aria-labelledby="mo-packaging" data-testid="mo-packaging">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="mo-packaging" className="text-lg font-semibold text-fg">Packaging</h2>
+        <h2 id="mo-packaging" className="ui-heading">Packaging</h2>
         <Link href="/admin/finance/packaging" className="text-sm font-medium text-accent hover:underline">Packing rules</Link>
       </div>
       {rules.length === 0 ? (

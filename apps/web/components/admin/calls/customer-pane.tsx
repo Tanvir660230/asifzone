@@ -46,7 +46,7 @@ export function CustomerPane({ number, showHeader = true }: { number: SelectedNu
         )}
       </div>
       <div>
-        <h3 className="mb-3 text-sm font-semibold text-fg">History</h3>
+        <h3 className="ui-subheading mb-3">History</h3>
         <CustomerTimelineList key={number.phone} phone={number.phone} />
       </div>
     </div>

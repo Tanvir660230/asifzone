@@ -92,7 +92,7 @@ export default function FixedAssetsPage() {
           </Card>
 
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-fg">Register</h2>
+            <h2 className="ui-heading">Register</h2>
             <label className="flex items-center gap-2 text-sm text-fg"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> Show disposed</label>
           </div>
           {d.assets.length ? (
@@ -131,7 +131,7 @@ export default function FixedAssetsPage() {
           )}
           {d.runs.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-fg">Depreciation runs</h2>
+              <h2 className="ui-heading">Depreciation runs</h2>
               <Card className="divide-y divide-line p-0 text-sm">
                 {d.runs.map((r) => (
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">

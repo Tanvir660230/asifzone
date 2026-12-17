@@ -577,7 +577,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
 
       <section aria-label="Scans in this batch" className="ui-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-4 py-3">
-          <h2 className="text-sm font-semibold text-fg">
+          <h2 className="ui-subheading">
             This batch <span className="font-normal text-fg-muted">· {accepted} to confirm{unanswered ? ` · ${unanswered} waiting` : ""}</span>
           </h2>
           {batch && (

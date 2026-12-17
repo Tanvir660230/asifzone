@@ -98,7 +98,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
       </section>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="p-5" data-testid="put-in-breakdown">
-          <h2 className="text-base font-semibold tracking-tight text-fg">How “put in” adds up</h2>
+          <h2 className="ui-subheading">How “put in” adds up</h2>
           <p className="text-xs text-fg-muted">From the ledger as of {formatBookDate(d.asOf)}.</p>
           <dl className="mt-3 divide-y divide-line-subtle text-sm">
             <SumLine label="Owner capital" value={d.owner.capital} />
@@ -109,7 +109,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
           </dl>
         </Card>
         <Card className="overflow-hidden p-0">
-          <div className="border-b border-line-subtle px-5 py-4"><h2 className="text-base font-semibold tracking-tight text-fg">Missing or unsure</h2><p className="text-xs text-fg-muted">The books never guess these — each one says what is needed.</p></div>
+          <div className="border-b border-line-subtle px-5 py-4"><h2 className="ui-subheading">Missing or unsure</h2><p className="text-xs text-fg-muted">The books never guess these — each one says what is needed.</p></div>
           {d.missing.length === 0 ? (
             <div className="flex items-center gap-2 px-5 py-6 text-sm text-fg-muted"><CircleCheck className="h-4 w-4 text-success-fg" aria-hidden /> Nothing missing — every figure is confirmed.</div>
           ) : (
@@ -360,13 +360,13 @@ function Sms({ canRecord }: { canRecord: boolean }) {
       <p className="text-xs text-fg-muted">A recharge is an expense to <strong className="font-medium">6410 SMS</strong> (record it in <Link href="/admin/finance/expenses" className="text-accent hover:underline">Expenses</Link>) — that is the cost in the books. Usage below is worked out from the balance readings and is information only, so nothing is counted twice.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-0">
-          <h2 className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">Used by month</h2>
+          <h2 className="ui-subheading border-b border-line px-4 py-3 sm:px-5">Used by month</h2>
           {d.monthlyUsage.length === 0 ? <p className="px-4 py-4 text-sm text-fg-muted sm:px-5">Two readings are needed to see usage.</p> : (
             <ul className="divide-y divide-line">{d.monthlyUsage.map((m) => <li key={m.month} className="flex justify-between px-4 py-2 text-sm sm:px-5"><span>{m.month}</span><span className="tabular-nums">{formatPrice(m.used)}</span></li>)}</ul>
           )}
         </Card>
         <Card className="p-0">
-          <h2 className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">Recharges</h2>
+          <h2 className="ui-subheading border-b border-line px-4 py-3 sm:px-5">Recharges</h2>
           {d.recharges.length === 0 ? <p className="px-4 py-4 text-sm text-fg-muted sm:px-5">None recorded to 6410 SMS yet.</p> : (
             <ul className="divide-y divide-line">{d.recharges.map((r) => <li key={r.id} className="flex justify-between gap-2 px-4 py-2 text-sm sm:px-5"><span className="min-w-0 truncate">{formatBookDate(r.date)} · {r.description}</span><span className="tabular-nums">{formatPrice(r.amount)}</span></li>)}</ul>
           )}
@@ -442,7 +442,7 @@ function Autopilot({ canEdit }: { canEdit: boolean }) {
   return (
     <Card className="max-w-xl space-y-5 p-4 sm:p-5" data-testid="autopilot">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold text-fg">Autopilot</h2>
+        <h2 className="ui-subheading">Autopilot</h2>
         <p className="text-sm text-fg-muted">Runs by itself every morning and evening (6:00 and 18:00). Everything it books shows up like any other entry and can be reversed.</p>
       </div>
       <div className="divide-y divide-line-subtle">

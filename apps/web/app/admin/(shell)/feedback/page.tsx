@@ -340,7 +340,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         </button>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-fg">
+            <h2 className="ui-heading flex items-center gap-2">
               <ChannelIcon channel={thread.channel} size={17} className="text-fg-muted" />
               {thread.subject}
             </h2>

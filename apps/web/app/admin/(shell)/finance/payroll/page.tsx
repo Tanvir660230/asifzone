@@ -113,7 +113,7 @@ function Runs({ initialRun, onSetup }: { initialRun: string | null; onSetup: (v:
         <Stat label="Deductions withheld, not remitted" value={formatPrice(owed)} />
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-fg">Pay runs</h2>
+        <h2 className="ui-subheading">Pay runs</h2>
         <Button size="sm" onClick={() => setStarting(true)} data-testid="new-pay-run"><Plus className="h-4 w-4" /> Start a pay run</Button>
       </div>
       {d.runs.length ? (
@@ -143,7 +143,7 @@ function Runs({ initialRun, onSetup }: { initialRun: string | null; onSetup: (v:
       {d.withheld.length > 0 && (
         <Card className="space-y-3 p-4">
           <div>
-            <h2 className="text-base font-semibold text-fg">Withheld and owed</h2>
+            <h2 className="ui-subheading">Withheld and owed</h2>
             <p className="text-sm text-fg-muted">Deductions and employer contributions held until you pay them over.</p>
           </div>
           <ul className="divide-y divide-line text-sm">
@@ -443,7 +443,7 @@ function Employees() {
         <Stat label="Employer cost on top" value={formatPrice(d.totals.monthlyEmployerCost)} />
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-fg">Employees</h2>
+        <h2 className="ui-subheading">Employees</h2>
         <Button size="sm" onClick={() => setEditing("new")} disabled={noComponents} data-testid="new-employee"><Plus className="h-4 w-4" /> Add employee</Button>
       </div>
       {noComponents && <Alert variant="info" title="Define pay components first">An employee&apos;s pay is made of your components (basic salary, allowances, deductions).</Alert>}

@@ -123,7 +123,7 @@ export default function StockPurchasesPage() {
     >
       {/* stock UI redesign: orders still to arrive head the list, received with Receive in place */}
       {can("purchasing.view") && <ExpectedOrders canReceive={can("purchasing.receive")} canPay={can("finance.transact")} />}
-      <h2 className="text-base font-semibold text-fg">Received</h2>
+      <h2 className="ui-subheading">Received</h2>
       <DataTable
         caption="Purchases"
         columns={columns}
@@ -149,7 +149,7 @@ export default function StockPurchasesPage() {
       {simpleRows.length > 0 && (
         <section aria-labelledby="purchases-before-costing" className="space-y-3" data-testid="purchases-before-costing">
           <div>
-            <h2 id="purchases-before-costing" className="text-base font-semibold text-fg">Recorded before stock costing started</h2>
+            <h2 id="purchases-before-costing" className="ui-subheading">Recorded before stock costing started</h2>
             <p className="text-sm text-fg-muted">The goods are in stock. What was paid is kept with each purchase and goes into the books when they start.</p>
           </div>
           <DataTable caption="Purchases recorded before stock costing started" columns={simpleColumns} rows={simpleRows} getRowId={(p) => p.id} cardBelow="md" />

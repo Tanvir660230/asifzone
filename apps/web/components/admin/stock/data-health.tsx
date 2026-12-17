@@ -90,7 +90,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
         )}
         {data.historyGaps.length > 0 && (
           <section>
-            <h3 className="mb-1.5 text-sm font-semibold text-fg">Stock ≠ history · {num(data.historyGaps.length)}</h3>
+            <h3 className="ui-subheading mb-1.5">Stock ≠ history · {num(data.historyGaps.length)}</h3>
             <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
               {data.historyGaps.slice(0, 60).map((g) => (
                 <li key={g.variantId} className="flex items-center gap-3 px-3 py-2">
@@ -113,7 +113,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
         )}
         {data.costGaps.length > 0 && (
           <section>
-            <h3 className="mb-1.5 text-sm font-semibold text-fg">Stock ≠ costing · {num(data.costGaps.length)}</h3>
+            <h3 className="ui-subheading mb-1.5">Stock ≠ costing · {num(data.costGaps.length)}</h3>
             <ul className="space-y-1 text-sm">
               {data.costGaps.slice(0, 20).map((g) => (
                 <li key={g.variantId} className="flex justify-between gap-3"><span className="truncate">{g.name}</span><span className="shrink-0 tabular-nums text-fg-muted">stock {num(g.stock)} · costed {num(g.position)}</span></li>

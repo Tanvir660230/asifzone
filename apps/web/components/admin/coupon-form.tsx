@@ -161,7 +161,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
       {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
       <form onSubmit={handleSubmit(submit)} className="space-y-6">
         <section className="space-y-4">
-          <h3 className="text-xs font-semibold text-fg-muted">Basics</h3>
+          <h3 className="ui-group-label">Basics</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="code">Code</Label>
@@ -200,7 +200,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
         </section>
 
         <section className="space-y-4 border-t border-line-subtle pt-4">
-          <h3 className="text-xs font-semibold text-fg-muted">Discount rules</h3>
+          <h3 className="ui-group-label">Discount rules</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="minOrderAmount">Min order amount (optional)</Label>
@@ -226,7 +226,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
         </section>
 
         <section className="space-y-4 border-t border-line-subtle pt-4">
-          <h3 className="text-xs font-semibold text-fg-muted">Scheduling</h3>
+          <h3 className="ui-group-label">Scheduling</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="startsAt">Starts (optional)</Label>
@@ -241,7 +241,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
         </section>
 
         <section className="space-y-4 border-t border-line-subtle pt-4">
-          <h3 className="text-xs font-semibold text-fg-muted">Applies to</h3>
+          <h3 className="ui-group-label">Applies to</h3>
           <Select
             {...register("scope", {
               // Switching away from a scoped option must drop the now-hidden picker's selection —

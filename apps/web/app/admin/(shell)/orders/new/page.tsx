@@ -435,7 +435,7 @@ export default function NewOrderPage() {
           <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <User size={16} className="text-fg-subtle" />
-              <h2 className="font-display text-lg text-fg">Customer</h2>
+              <h2 className="ui-heading">Customer</h2>
             </div>
 
             {linkedCustomerName ? (
@@ -544,7 +544,7 @@ export default function NewOrderPage() {
           <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <MapPin size={16} className="text-fg-subtle" />
-              <h2 className="font-display text-lg text-fg">Delivery address</h2>
+              <h2 className="ui-heading">Delivery address</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -595,7 +595,7 @@ export default function NewOrderPage() {
           <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <Package size={16} className="text-fg-subtle" />
-              <h2 className="font-display text-lg text-fg">Items</h2>
+              <h2 className="ui-heading">Items</h2>
             </div>
 
             <div className="relative mb-4">
@@ -710,7 +710,7 @@ export default function NewOrderPage() {
         {/* Summary */}
         <aside className="h-fit lg:sticky lg:top-24 lg:order-2">
           <div className="ui-card space-y-4 p-5">
-            <h2 className="font-display text-lg text-fg">Order summary</h2>
+            <h2 className="ui-heading">Order summary</h2>
 
             <div className="space-y-2 text-sm">
               {items.length === 0 && <p className="text-fg-subtle">No items yet</p>}

@@ -100,7 +100,7 @@ export default function ActionsView() {
           if (!items.length) return null;
           return (
             <section key={g.priority} aria-labelledby={`actions-${g.priority}`}>
-              <h3 id={`actions-${g.priority}`} className="mb-2 text-xs font-semibold text-fg-muted">
+              <h3 id={`actions-${g.priority}`} className="ui-group-label mb-2">
                 {g.title} <span className="tabular-nums">· {items.length}</span>
               </h3>
               <Card className="p-4 sm:p-5">

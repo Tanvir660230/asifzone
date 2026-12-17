@@ -324,7 +324,7 @@ export default function CategoriesPage() {
               <>
                 <div className="mb-4 flex items-start justify-between gap-3 border-b border-line-subtle pb-4">
                   <div className="min-w-0">
-                    <h2 className="truncate text-lg font-semibold tracking-tight text-fg">
+                    <h2 className="ui-heading truncate">
                       {editing === "new" ? "New category" : editing.name}
                     </h2>
                     {editingCategory && (

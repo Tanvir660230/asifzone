@@ -53,7 +53,7 @@ export function GoodsInHome() {
       ) : (
         <div className="space-y-8">
           <section aria-labelledby="goods-in-open">
-            <h2 id="goods-in-open" className="mb-2.5 text-sm font-semibold text-fg">
+            <h2 id="goods-in-open" className="ui-subheading mb-2.5">
               Being counted
             </h2>
             {q.data.drafts.length === 0 ? (
@@ -73,7 +73,7 @@ export function GoodsInHome() {
           </section>
           {q.data.recent.length > 0 && (
             <section aria-labelledby="goods-in-done">
-              <h2 id="goods-in-done" className="mb-2.5 text-sm font-semibold text-fg">
+              <h2 id="goods-in-done" className="ui-subheading mb-2.5">
                 Done
               </h2>
               <ul className="space-y-2">

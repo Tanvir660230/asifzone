@@ -32,7 +32,7 @@ export function DispatchParcel({
     <section className="ui-card p-4 sm:p-5" aria-label={`Parcel ${parcel.orderNumber}`} data-testid="dispatch-parcel">
       <ParcelHeader parcel={parcel} compact />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-fg">
+        <h3 className="ui-subheading">
           {total} item{total === 1 ? "" : "s"}
           {checking && <span className="font-normal text-fg-muted"> · {done} of {total} checked</span>}
         </h3>

@@ -69,7 +69,7 @@ export function OwnerHome() {
       {notStarted && (
         <div className="ui-card p-6 text-center" data-testid="owner-home-not-started">
           <CalendarCheck className="mx-auto h-8 w-8 text-fg-muted" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-fg">Your books haven&apos;t started yet</h2>
+          <h2 className="ui-heading mt-3">Your books haven&apos;t started yet</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-fg-muted">Choose the day your books start and what you had that day. From then on every sale, cost and payment is added up here by itself.</p>
           <Link href="/admin/finance/opening" className={buttonVariants({ className: "mt-4 rounded-full" })} data-testid="owner-home-start">
             Start the books
@@ -235,7 +235,7 @@ function Wallet({ money }: { money: Home["money"] }) {
   return (
     <section aria-labelledby="wallet-title">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="wallet-title" className="text-lg font-semibold tracking-tight text-fg">Money you hold</h2>
+        <h2 id="wallet-title" className="ui-heading">Money you hold</h2>
         <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(money.withUs.total)}</p>
       </div>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -277,7 +277,7 @@ function Todo({ items: all, critical, onPay }: { items: Home["todo"]; critical: 
   }
   return (
     <section aria-labelledby="todo-title" data-testid="owner-todo">
-      <h2 id="todo-title" className="mb-3 text-lg font-semibold tracking-tight text-fg">Needs you</h2>
+      <h2 id="todo-title" className="ui-heading mb-3">Needs you</h2>
       <ul className="liquid divide-y divide-line-subtle overflow-hidden">
         {critical.map((a) => (
           <li key={a.key}>
@@ -329,7 +329,7 @@ function Money({ money }: { money: Home["money"] }) {
   return (
     <section aria-labelledby="money-title" data-testid="owner-money">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="money-title" className="text-lg font-semibold tracking-tight text-fg">Where your money is</h2>
+        <h2 id="money-title" className="ui-heading">Where your money is</h2>
         <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(total)}</p>
       </div>
       <ul className="liquid divide-y divide-line-subtle overflow-hidden">
@@ -354,7 +354,7 @@ function People({ people, onAdd }: { people: NonNullable<Home["people"]>; onAdd:
   const o = people.owner;
   return (
     <section aria-labelledby="people-title" data-testid="owner-people">
-      <h2 id="people-title" className="mb-3 text-lg font-semibold tracking-tight text-fg">Owner &amp; partners</h2>
+      <h2 id="people-title" className="ui-heading mb-3">Owner &amp; partners</h2>
       <div className="liquid overflow-hidden">
         {o && (
           <Link href="/admin/finance/equity" className="block px-5 py-4 hover:bg-white/60">

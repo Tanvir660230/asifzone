@@ -56,7 +56,7 @@ export default function ReconciliationPage() {
     <ListPage title="Bank reconciliation" description="Compare a statement period with the books. Differences are matched, left outstanding with a reason, or resolved by an explicit adjustment — the books are never overwritten." className="space-y-6">
       {can("finance.reconcile") && (
         <Card className="p-4">
-          <h2 className="mb-3 text-xs font-semibold text-fg-muted">Start a reconciliation</h2>
+          <h2 className="ui-group-label mb-3">Start a reconciliation</h2>
           <div className="grid gap-3 sm:grid-cols-5">
             <Field htmlFor="rc-account" label="Account" required>
               <Select id="rc-account" value={form.financialAccountId} onChange={set("financialAccountId")}>

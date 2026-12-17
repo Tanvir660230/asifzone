@@ -129,7 +129,7 @@ export function ActivityPanel({ className }: { className?: string }) {
   return (
     <section aria-labelledby="stock-activity" className={cn("space-y-3", className)} data-testid="activity-panel">
       <div className="space-y-1">
-        <h2 id="stock-activity" className="text-lg font-semibold tracking-tight text-fg">Activity</h2>
+        <h2 id="stock-activity" className="ui-heading">Activity</h2>
         <DoneToday today={q.data?.today} />
       </div>
       <SegmentedControl aria-label="Show activity" value={filter} onChange={setFilter} options={[

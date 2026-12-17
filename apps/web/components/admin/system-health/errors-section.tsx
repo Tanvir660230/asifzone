@@ -97,7 +97,7 @@ export function ErrorsSection() {
     <section id="errors" aria-labelledby="errors-heading" className="scroll-mt-24 space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="errors-heading" className="font-display text-lg tracking-tight text-fg">
+          <h2 id="errors-heading" className="ui-heading">
             Errors
           </h2>
           <p className="text-sm text-fg-muted">Things that broke on the server or in a visitor&apos;s browser. Each row is one kind of error.</p>

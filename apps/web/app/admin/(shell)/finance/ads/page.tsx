@@ -71,7 +71,7 @@ function UnlinkedTags({ tags, campaigns, canLink, onLinked }: { tags: UnlinkedAd
   return (
     <Card className="p-0" data-testid="unlinked-ad-tags">
       <div className="space-y-1 px-5 pt-4 sm:px-6">
-        <h2 className="text-base font-semibold text-fg">Ad visits not linked to a campaign</h2>
+        <h2 className="ui-subheading">Ad visits not linked to a campaign</h2>
         <p className="text-sm text-fg-muted">Meta sends each campaign&rsquo;s id with the visit. Pick the campaign each id belongs to and its orders start counting (find the id in Ads Manager › Campaign ID).</p>
       </div>
       <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">

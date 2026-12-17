@@ -39,7 +39,7 @@ function firstName(fullName: string): string {
 function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
-      <h2 className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
+      <h2 className="ui-heading">{title}</h2>
       {action}
     </div>
   );

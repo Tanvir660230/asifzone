@@ -465,7 +465,7 @@ export function ReceiveStation() {
 
       {view.kind === "candidates" && (
         <section className="ui-card p-4 sm:p-5" aria-label="Parcels this code may belong to" data-testid="candidates">
-          <h2 className="text-sm font-semibold text-fg">
+          <h2 className="ui-subheading">
             {view.result.product ? `${view.result.product.name} (${view.result.product.sku})` : SCAN_MATCH_LABELS[view.result.matchedBy ?? "PHONE"]} — which parcel is in your hand?
           </h2>
           <p className="mt-0.5 text-xs text-fg-muted">Check the name and area on the label. Nothing is chosen for you.</p>
@@ -570,7 +570,7 @@ export function ReceiveStation() {
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-fg">What&apos;s in the parcel</h3>
+              <h3 className="ui-subheading">What&apos;s in the parcel</h3>
               {parcel.receive.mode !== "NOTHING" && (
                 <Button size="sm" variant="ghost" onClick={() => setForm((f) => ({ ...f, lines: Object.fromEntries(parcel.lines.map((l) => { const c = f.lines[l.orderItemId] ?? EMPTY; return [l.orderItemId, { ...EMPTY, kept: c.kept, note: c.note, good: capOf(l, c, parcel) }]; })) }))} data-testid="all-good">
                   All came back good

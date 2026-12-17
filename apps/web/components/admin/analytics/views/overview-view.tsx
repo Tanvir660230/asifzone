@@ -152,7 +152,7 @@ export default function ExecutiveOverviewPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold tracking-tight text-fg">Business summary</h2>
+              <h2 className="ui-subheading">Business summary</h2>
               {overview && <Badge variant={healthStatus.variant} dot>{healthStatus.label}</Badge>}
             </div>
             <p className="text-sm text-fg-muted">
@@ -266,7 +266,7 @@ export default function ExecutiveOverviewPage() {
           leverage thing on the page for someone with 15 seconds. */}
       <section aria-label="AI insights">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-fg-muted">AI Insights &amp; Alerts</h2>
+          <h2 className="ui-group-label">AI Insights &amp; Alerts</h2>
           <Link href="/admin/analytics/overview?view=insights" className="flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
             View all <ArrowUpRight size={12} />
           </Link>

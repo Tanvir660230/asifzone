@@ -90,7 +90,7 @@ export function MyWork() {
         <div className="space-y-4">
           {GROUPS.filter((g) => grouped[g.id].length > 0).map((g) => (
             <section key={g.id} aria-labelledby={`tasks-${g.id}`}>
-              <h2 id={`tasks-${g.id}`} className="mb-1 flex items-baseline gap-2 px-1 text-sm font-semibold text-fg">
+              <h2 id={`tasks-${g.id}`} className="ui-subheading mb-1 flex items-baseline gap-2 px-1">
                 <span className={g.id === "late" ? "text-danger-fg" : undefined}>{g.title}</span>
                 <span className="text-xs font-normal tabular-nums text-fg-muted">{grouped[g.id].length}</span>
               </h2>

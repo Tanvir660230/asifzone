@@ -464,7 +464,7 @@ function SaveStatus({ state }: { state: SaveState }) {
 function Panel({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <section className="ui-card p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-fg">{title}</h2>
+      <h2 className="ui-subheading">{title}</h2>
       {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
       <div className="mt-4">{children}</div>
     </section>

@@ -131,7 +131,7 @@ export default function SalesAccountingPage() {
       </Card>
 
       <Card className="space-y-3 p-4">
-        <h2 className="text-xs font-semibold text-fg-muted">An order&apos;s accounting trail</h2>
+        <h2 className="ui-group-label">An order&apos;s accounting trail</h2>
         <form
           className="flex gap-2"
           onSubmit={(e) => {

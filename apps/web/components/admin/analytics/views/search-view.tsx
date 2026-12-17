@@ -61,7 +61,7 @@ export default function SearchAnalyticsPage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Search analytics</h2>
+          <h2 className="ui-heading">Search analytics</h2>
           <p className="mt-1 text-sm text-fg-muted">What shoppers type, what the catalog can&apos;t answer, and where it leads.</p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
@@ -82,7 +82,7 @@ export default function SearchAnalyticsPage() {
 
       {/* Overview — reuses the existing getSearchAnalytics endpoint, not rebuilt here. */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Overview</h2>
+        <h2 className="ui-group-label mb-3">Overview</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           {!overview ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -177,7 +177,7 @@ export default function SearchAnalyticsPage() {
 
       {/* Search → outcome */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Where Searches Lead</h2>
+        <h2 className="ui-group-label mb-3">Where Searches Lead</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {!conversion ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)

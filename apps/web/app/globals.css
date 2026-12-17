@@ -572,6 +572,23 @@ html:has([data-call-bar]) {
     @apply rounded-lg border border-line-subtle;
   }
 
+  /* Three heading steps inside a page, so a section title looks the same on every page. Sizes are written out rather
+     than @apply text-sm/text-xs: the console's reading size (end of file) matches those class names, not recipes, and
+     these are the sizes it shows them at. */
+  .ui-heading {
+    @apply text-lg font-semibold tracking-tight text-fg;
+  }
+  .ui-subheading {
+    @apply font-semibold text-fg;
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+  }
+  .ui-group-label {
+    @apply font-semibold text-fg-muted;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
   /* Dimmed, lightly blurred backdrop behind modal layers (dialogs, drawers, mobile nav). */
   .ui-overlay {
     @apply bg-ink-950/30 backdrop-blur-[6px];

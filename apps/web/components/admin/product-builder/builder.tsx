@@ -109,7 +109,7 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
 
           {b.mode === "edit" && showHistory && (
             <section className="ui-card p-5 sm:p-6" aria-labelledby="builder-history">
-              <h2 id="builder-history" className="font-display text-lg tracking-tight text-fg">
+              <h2 id="builder-history" className="ui-heading">
                 History
               </h2>
               <p className="mb-4 text-sm text-fg-muted">Who changed what on this product, and when.</p>

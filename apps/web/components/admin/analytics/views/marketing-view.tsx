@@ -37,7 +37,7 @@ export default function MarketingIntelligencePage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Marketing insights</h2>
+          <h2 className="ui-heading">Marketing insights</h2>
           <p className="mt-1 text-sm text-fg-muted">Where traffic comes from, and what coupons, bundles, sales, and campaigns actually earn.</p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">

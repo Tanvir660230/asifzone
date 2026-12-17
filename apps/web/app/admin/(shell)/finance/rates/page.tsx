@@ -69,7 +69,7 @@ export default function RatesPage() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-fg">Steadfast</h2>
+                <h2 className="ui-heading">Steadfast</h2>
                 <p className="text-sm text-fg-muted">A new card from a date changes the estimate of parcels from that date on. Older parcels keep their card.</p>
               </div>
               {can("finance.configure") && <Button size="sm" onClick={() => setEditing("new")} data-testid="new-rate-card"><Plus className="h-4 w-4" /> New rate card</Button>}
@@ -111,7 +111,7 @@ export default function RatesPage() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-fg">Online payments</h2>
+                <h2 className="ui-heading">Online payments</h2>
                 <p className="text-sm text-fg-muted">What the gateway keeps from each payment, until its settlement shows the exact fee.</p>
               </div>
               {can("finance.configure") && <Button size="sm" variant="outline" onClick={() => setNewFee(true)} data-testid="new-fee-rate"><Plus className="h-4 w-4" /> Fee rate</Button>}

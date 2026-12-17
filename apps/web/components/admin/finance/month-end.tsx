@@ -49,7 +49,7 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <IconButton aria-label="Previous month" variant="ghost" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></IconButton>
-          <h2 className="min-w-40 text-center text-lg font-semibold text-fg" data-testid="month-label">{monthLabel(c.month)}</h2>
+          <h2 className="ui-heading min-w-40 text-center" data-testid="month-label">{monthLabel(c.month)}</h2>
           <IconButton aria-label="Next month" variant="ghost" onClick={() => shift(1)} disabled={c.month >= current}><ChevronRight className="h-4 w-4" /></IconButton>
         </div>
         <div className="flex items-center gap-2">

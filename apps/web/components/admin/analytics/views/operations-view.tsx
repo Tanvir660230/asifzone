@@ -40,7 +40,7 @@ export default function OperationalAnalyticsPage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Operations analytics</h2>
+          <h2 className="ui-heading">Operations analytics</h2>
           <p className="mt-1 text-sm text-fg-muted">How fast orders move through fulfillment, and who&apos;s doing what in the admin panel.</p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
@@ -61,7 +61,7 @@ export default function OperationalAnalyticsPage() {
 
       {/* Fulfillment speed */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Fulfillment speed</h2>
+        <h2 className="ui-group-label mb-3">Fulfillment speed</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!fulfillment ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)

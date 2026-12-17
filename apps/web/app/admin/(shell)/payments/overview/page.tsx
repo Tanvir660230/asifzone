@@ -56,7 +56,7 @@ export default function PaymentsOverviewPage() {
     <ListPage title="Gateway monitor" description="Today's SSLCommerz and EPS checkouts, the EPS reconciliation queue and refund-risk signals — updated roughly every minute." className="space-y-8">
       {/* Customer lookup */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">
+        <h2 className="ui-group-label mb-3">
           Look up a customer&apos;s payment attempts
         </h2>
         <Card className="p-4">
@@ -109,7 +109,7 @@ export default function PaymentsOverviewPage() {
 
       {/* Today */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Today</h2>
+        <h2 className="ui-group-label mb-3">Today</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {isLoading || !overview ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -152,7 +152,7 @@ export default function PaymentsOverviewPage() {
 
       {/* Risk */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Refund risk</h2>
+        <h2 className="ui-group-label mb-3">Refund risk</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {isLoading || !overview ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -178,7 +178,7 @@ export default function PaymentsOverviewPage() {
 
       {/* Recent failures */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Recent failures</h2>
+        <h2 className="ui-group-label mb-3">Recent failures</h2>
         <Card className="divide-y divide-line-subtle">
           {isLoading || !overview ? (
             <p className="p-5 text-sm text-fg-subtle">Loading…</p>

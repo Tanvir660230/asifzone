@@ -303,7 +303,7 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
   const now = Date.now();
   return (
     <section className="rounded-2xl border border-warning-line bg-surface p-4" aria-labelledby="returns-waiting" data-testid="returns-waiting">
-      <h2 id="returns-waiting" className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+      <h2 id="returns-waiting" className="ui-subheading flex items-center gap-1.5">
         <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
         Our pieces still out · {waiting.length}
       </h2>
@@ -360,7 +360,7 @@ function Insights({ history }: { history: History }) {
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
       {items.length > 0 && (
         <section className="ui-card p-4" aria-labelledby="returns-top-items">
-          <h2 id="returns-top-items" className="text-sm font-semibold text-fg">
+          <h2 id="returns-top-items" className="ui-subheading">
             Comes back most
           </h2>
           <ol className="mt-2 space-y-1.5">
@@ -378,7 +378,7 @@ function Insights({ history }: { history: History }) {
       )}
       {customers.length > 0 && (
         <section className="rounded-2xl border border-warning-line bg-warning-soft/50 p-4" aria-labelledby="returns-repeat-customers">
-          <h2 id="returns-repeat-customers" className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+          <h2 id="returns-repeat-customers" className="ui-subheading flex items-center gap-1.5">
             <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
             Sent back more than once
           </h2>
@@ -428,7 +428,7 @@ function ParcelList({ parcels }: { parcels: ReturnsHistoryParcel[] }) {
     <div className="space-y-5" data-testid="returns-history-list">
       {groups.map(([day, list]) => (
         <section key={day} aria-label={dayLabel(day, { weekday: "long", day: "numeric", month: "long" })}>
-          <h2 className="mb-2 flex items-baseline justify-between px-1 text-sm font-semibold text-fg">
+          <h2 className="ui-subheading mb-2 flex items-baseline justify-between px-1">
             {dayLabel(day, { weekday: "short", day: "numeric", month: "short" })}
             <span className="text-xs font-normal tabular-nums text-fg-muted">
               {list.length} {list.length === 1 ? "parcel" : "parcels"} · {pcs(list.reduce((s, p) => s + pieceTotal(p.pieces), 0))}

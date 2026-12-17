@@ -177,7 +177,7 @@ function StatementTable({ title, compareLabel, sections, prior, subtotals, lead,
   return (
     <Card className="overflow-hidden p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-        <h2 className="text-base font-semibold text-fg">{title}</h2>
+        <h2 className="ui-subheading">{title}</h2>
         <Button size="sm" variant="ghost" onClick={() => downloadCsv(csvName, toCsv([{ key: "section", label: "Section" }, { key: "account", label: "Account" }, { key: "amount", label: title }, ...(prior ? [{ key: "prior", label: compareLabel ?? "Prior" }] : [])], csvRows))}><Download className="h-4 w-4" /> CSV</Button>
       </div>
       <HScrollShadow>

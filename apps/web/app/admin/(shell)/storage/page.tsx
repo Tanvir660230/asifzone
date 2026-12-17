@@ -131,7 +131,7 @@ export default function StoragePage() {
       />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-fg">Unused files</h2>
+        <h2 className="ui-subheading">Unused files</h2>
         <Button variant="destructive" size="sm" disabled={selected.size === 0 || trashMutation.isPending} onClick={handleTrash}>
           <Trash2 size={14} />
           {trashMutation.isPending ? "Moving…" : `Move ${selected.size || ""} to trash`}
@@ -188,7 +188,7 @@ export default function StoragePage() {
         </Table>
       </TableContainer>
 
-      <h2 className="mb-3 text-sm font-semibold text-fg">Trash</h2>
+      <h2 className="ui-subheading mb-3">Trash</h2>
       <p className="-mt-2 mb-3 text-sm text-fg-muted">Restore a batch to put its files back exactly where they were. Each batch is deleted for good after 30 days.</p>
       <div className="ui-card overflow-hidden">
         {trashQuery.data?.length === 0 && <EmptyState icon={Trash2} title="Trash is empty" />}

@@ -59,7 +59,7 @@ export function LotsSection({ item, canAdjust }: { item: StockListItem; canAdjus
   return (
     <section aria-labelledby={`lots-${item.variantId}`} className="space-y-2" data-testid="stock-item-lots">
       <div className="flex items-center justify-between gap-2">
-        <h3 id={`lots-${item.variantId}`} className="text-sm font-semibold text-fg">Expiry dates</h3>
+        <h3 id={`lots-${item.variantId}`} className="ui-subheading">Expiry dates</h3>
         {canAdjust && !adding && <Button size="sm" variant="ghost" onClick={() => setAdding(true)} data-testid="stock-item-lot-add">Add a lot</Button>}
       </div>
       {lots.length === 0 && !adding && <p className="text-xs text-fg-muted">No expiry dates. Add one for anything that goes off (food, oil).</p>}
@@ -100,7 +100,7 @@ export function SizePlan({ item }: { item: StockListItem }) {
   return (
     <section aria-labelledby={`sizes-${item.variantId}`} className="space-y-2" data-testid="stock-item-size-plan">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`sizes-${item.variantId}`} className="text-sm font-semibold text-fg">Plan a batch by size</h3>
+        <h3 id={`sizes-${item.variantId}`} className="ui-subheading">Plan a batch by size</h3>
         <label className="flex items-center gap-2 text-xs text-fg-muted">
           Pieces <Input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, ""))} className="h-9 w-20 text-center tabular-nums" />
         </label>

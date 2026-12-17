@@ -38,7 +38,7 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
   return (
     <section className="space-y-3" data-testid="mo-close-section">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-fg">{closed ? "Final cost" : "Close the order"}</h2>
+        <h2 className="ui-heading">{closed ? "Final cost" : "Close the order"}</h2>
         {inProduction && canClose && <Button size="sm" disabled={!ready} onClick={() => setClosing(true)} data-testid="mo-close">Close order…</Button>}
       </div>
 

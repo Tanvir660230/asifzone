@@ -75,7 +75,7 @@ export default function LedgerPage() {
             return (
               <Card key={type} className="overflow-hidden p-0">
                 <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                  <h2 className="text-base font-semibold text-fg">{TYPE_LABEL[type]}</h2>
+                  <h2 className="ui-subheading">{TYPE_LABEL[type]}</h2>
                   <span className="text-sm font-medium tabular-nums text-fg">{formatPrice(total)}</span>
                 </div>
                 <ul className="divide-y divide-line text-sm">

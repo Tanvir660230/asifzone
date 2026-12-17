@@ -27,7 +27,7 @@ export default function AiInsightsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-fg">AI Insights</h2>
+        <h2 className="ui-heading">AI Insights</h2>
         <p className="mt-1 text-sm text-fg-muted">Automated, rule-based alerts and sales-velocity predictions surfaced from the rest of the BI system.</p>
       </div>
 

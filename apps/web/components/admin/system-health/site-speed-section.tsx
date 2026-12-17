@@ -80,7 +80,7 @@ export function SiteSpeedSection() {
     <section id="speed" aria-labelledby="speed-heading" className="scroll-mt-24 space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-xl">
-          <h2 id="speed-heading" className="font-display text-lg tracking-tight text-fg">
+          <h2 id="speed-heading" className="ui-heading">
             Site speed
           </h2>
           <p className="text-sm text-fg-muted">

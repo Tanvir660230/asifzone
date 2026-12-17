@@ -249,7 +249,7 @@ function Days({ report, kind, onClear }: { report: SpendingReport; kind: Spendin
   return (
     <section aria-label="By day">
       <div className="mb-2 flex min-h-9 items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-fg">{kind ? KIND_LABEL[kind] : "Day by day"}</h2>
+        <h2 className="ui-heading">{kind ? KIND_LABEL[kind] : "Day by day"}</h2>
         {kind && (
           <Button variant="ghost" size="sm" onClick={onClear}>
             Show everything
@@ -260,7 +260,7 @@ function Days({ report, kind, onClear }: { report: SpendingReport; kind: Spendin
         {days.map((d) => (
           <section key={d.date} className="rounded-2xl bg-surface shadow-sm ring-1 ring-inset ring-line-subtle" data-testid="spending-day">
             <header className="flex items-baseline justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
-              <h3 className="text-sm font-semibold text-fg">{dayName(d.date)}</h3>
+              <h3 className="ui-subheading">{dayName(d.date)}</h3>
               <span className="text-sm font-semibold tabular-nums text-fg">{money(d.total)}</span>
             </header>
             <ul className="divide-y divide-line-subtle">

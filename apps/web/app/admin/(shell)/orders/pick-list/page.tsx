@@ -177,7 +177,7 @@ function PickListSection({ data, className }: { data: PickListResponse; classNam
   return (
     <section aria-labelledby="pick-title" className={cn("break-after-page", className)}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="pick-title" className="font-display text-lg tracking-tight text-fg">
+        <h2 id="pick-title" className="ui-heading">
           Pick {formatCount(data.totals.units)} units · {formatCount(data.totals.products)} products · {formatCount(data.totals.orders)} orders
         </h2>
         <p className="text-xs text-fg-subtle">Made {formatStoreDateTime(data.generatedAt)}</p>
@@ -238,7 +238,7 @@ function PackingSheets({
 }) {
   return (
     <section aria-labelledby="sheets-title" className={cn("space-y-4", className)}>
-      <h2 id="sheets-title" className="font-display text-lg tracking-tight text-fg print:hidden">
+      <h2 id="sheets-title" className="ui-heading print:hidden">
         Packing sheets
       </h2>
       {data.sheets.map((s) => (

@@ -68,7 +68,7 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
   return (
     <section aria-labelledby="stock-today" className="space-y-3" data-testid="stock-today">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="stock-today" className="text-lg font-semibold tracking-tight text-fg">Today</h2>
+        <h2 id="stock-today" className="ui-heading">Today</h2>
         {data && (tasks > 0 || doneRows.length > 0) && <p className="text-sm tabular-nums text-fg-muted" data-testid="today-progress">{[doneRows.length ? `${num(doneRows.length)} done` : null, tasks ? `${plural(tasks, "thing")} to do` : null].filter(Boolean).join(" · ")}</p>}
       </div>
       <Card className="overflow-hidden p-0">

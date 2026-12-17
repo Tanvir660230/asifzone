@@ -32,7 +32,7 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
       <div className="flex items-start gap-3">
         <CheckCircle2 size={22} className="mt-0.5 shrink-0 text-success-fg" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <h2 id="goods-in-done-title" className="text-base font-semibold text-fg">
+          <h2 id="goods-in-done-title" className="ui-subheading">
             {outcome.pieces} pcs are in stock
           </h2>
           <p className="text-sm text-fg-muted">
