@@ -53,7 +53,7 @@ export function ProfitGlance() {
           <div className="mt-3 flex h-20 items-stretch gap-[3px]" role="img" aria-label={`Profit by day: ${days.map((x) => `${formatBusinessDate(x.date)} ${money(x.salesProfit)}`).join(", ")}`}>
             {days.map((x) => (
               <div key={x.date} className="flex flex-1 flex-col" title={`${formatBusinessDate(x.date)}: ${money(x.salesProfit)}`}>
-                <div className="flex flex-1 items-end border-b border-ink-200">
+                <div className="flex flex-1 items-end border-b border-line">
                   {x.salesProfit > 0 && <span className="w-full rounded-t-[3px] bg-success-500" style={{ height: `${(x.salesProfit / max) * 100}%` }} />}
                 </div>
                 <div className="flex flex-1 items-start">

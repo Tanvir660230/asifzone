@@ -93,14 +93,14 @@ export default function SuppliersPage() {
                   <TableCell className="whitespace-nowrap font-mono text-xs">{s.code}</TableCell>
                   <TableCell>
                     {s.displayName}
-                    {s.displayName !== s.legalName && <span className="block text-xs text-ink-500">{s.legalName}</span>}
+                    {s.displayName !== s.legalName && <span className="block text-xs text-fg-muted">{s.legalName}</span>}
                   </TableCell>
                   <TableCell className="text-sm">{[s.contactName, s.phone].filter(Boolean).join(" · ") || "—"}</TableCell>
                   <TableCell align="right" className="whitespace-nowrap tabular-nums">{s.paymentTermsDays ? `${s.paymentTermsDays} days` : "on receipt"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{s.creditLimit === null ? "—" : formatPrice(s.creditLimit)}</TableCell>
                   <TableCell>
                     <Badge variant={STATUS_BADGE[s.status]}>{STATUS_LABEL[s.status]}</Badge>
-                    {s.statusReason && <span className="block text-xs text-ink-500">{s.statusReason}</span>}
+                    {s.statusReason && <span className="block text-xs text-fg-muted">{s.statusReason}</span>}
                   </TableCell>
                   <TableCell align="right">
                     {can("suppliers.manage") && (

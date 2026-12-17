@@ -182,7 +182,7 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
                   type="button"
                   aria-pressed={supplier === s}
                   onClick={() => setSupplier(s)}
-                  className={cn("h-8 rounded-full px-3 text-sm font-medium transition-colors", supplier === s ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg")}
+                  className={cn("h-8 rounded-full px-3 text-sm font-medium transition-colors", supplier === s ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg-muted hover:text-fg")}
                 >
                   {s}
                 </button>
@@ -212,7 +212,7 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
               <ul className="divide-y divide-line-subtle">
                 {products.map((p) => (
                   <li key={p.id}>
-                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-ink-900/[0.03]">
+                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-accent/[0.03]">
                       <Checkbox
                         checked={picked.has(p.id)}
                         onChange={(e) =>

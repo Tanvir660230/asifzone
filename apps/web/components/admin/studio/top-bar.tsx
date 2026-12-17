@@ -122,7 +122,7 @@ export function TopBar({ compact = false, draft, device, onDevice, checks, onPub
         <HistoryButton onRestore={onRestore} />
         {!compact && (
           <Tooltip content="Open the live homepage">
-            <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Open the live homepage in a new tab" className="flex h-9 w-9 items-center justify-center rounded-full text-ink-500 hover:bg-ink-900/[0.06] hover:text-fg">
+            <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Open the live homepage in a new tab" className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg">
               <ExternalLink size={17} />
             </a>
           </Tooltip>
@@ -222,7 +222,7 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
           onClick={() => setOpen((o) => !o)}
           aria-label={`Page checks: ${serious} to look at`}
           aria-expanded={open}
-          className="relative flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-ink-500 hover:bg-ink-900/[0.06] hover:text-fg"
+          className="relative flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg"
           data-testid="studio-checks"
         >
           {worst ? <AlertTriangle size={16} className={worst === "danger" ? "text-danger-600" : "text-warning-600"} /> : <CheckCircle2 size={16} className="text-success-600" />}

@@ -32,7 +32,7 @@ export function TemplatePicker({ thread, onSent }: { thread: ConversationDetail;
     onError: (err) => toast.error(describeApiError(err, "Couldn't send the template")),
   });
 
-  if (isLoading) return <div className="h-24 animate-pulse rounded-lg bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading templates" />;
+  if (isLoading) return <div className="h-24 animate-pulse rounded-lg bg-accent/[0.04]" aria-busy="true" aria-label="Loading templates" />;
   if (isError) {
     return (
       <p className="text-sm text-fg-muted">
@@ -87,7 +87,7 @@ export function TemplatePicker({ thread, onSent }: { thread: ConversationDetail;
           ))}
         </div>
       )}
-      <p className="whitespace-pre-wrap rounded-lg bg-ink-900/[0.03] px-3 py-2 text-sm leading-relaxed text-fg" aria-label="Preview">
+      <p className="whitespace-pre-wrap rounded-lg bg-accent/[0.03] px-3 py-2 text-sm leading-relaxed text-fg" aria-label="Preview">
         {renderTemplate(template, values)}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">

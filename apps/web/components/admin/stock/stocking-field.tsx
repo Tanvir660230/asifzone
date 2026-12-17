@@ -74,7 +74,7 @@ export function StockingField({ productId }: { productId: string }) {
                 !current && (blocked || !canChange) && "cursor-not-allowed",
               )}
             >
-              <span className="text-sm font-medium text-ink-900">{m.label}{current && <span className="sr-only"> (current)</span>}</span>
+              <span className="text-sm font-medium text-fg">{m.label}{current && <span className="sr-only"> (current)</span>}</span>
               <span className="text-xs text-ink-600">{blocked ?? m.detail}</span>
             </button>
           );

@@ -47,7 +47,7 @@ function Reasons({ data }: { data: Cancellations }) {
                     {formatCount(r.count)} <span className="text-xs">· {pct(r.share)}</span>
                   </span>
                 </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-ink-900/[0.05]" aria-hidden>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-accent/[0.05]" aria-hidden>
                   <div className={cn("h-full rounded-full", r.reason === "unspecified" ? "bg-ink-300" : "bg-ink-800")} style={{ width: `${(r.count / max) * 100}%` }} />
                 </div>
               </li>
@@ -128,10 +128,10 @@ export default function CancellationsView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }

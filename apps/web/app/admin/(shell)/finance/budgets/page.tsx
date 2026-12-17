@@ -67,7 +67,7 @@ function Forecast() {
       </dl>
       {f.lowest.balance < 0 && <Alert variant="warning" title={`Cash runs short in week ${f.lowest.week}`}>Known payments exceed cash by {formatPrice(-f.lowest.balance)}. Expected sales aren&apos;t in this forecast — check what will come in before then.</Alert>}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-ink-900">Week by week</h2>
+        <h2 className="text-lg font-semibold text-fg">Week by week</h2>
         <Select aria-label="Weeks" value={String(weeks)} onChange={(e) => setWeeks(Number(e.target.value))} className="w-36">
           <option value="13">13 weeks</option>
           <option value="26">26 weeks</option>
@@ -90,20 +90,20 @@ function Forecast() {
           </Table>
         </HScrollShadow>
       </Card>
-      <h2 className="text-lg font-semibold text-ink-900">What it is made of</h2>
+      <h2 className="text-lg font-semibold text-fg">What it is made of</h2>
       {f.lines.length ? (
         <Card className="divide-y divide-line p-0 text-sm">
           {f.lines.map((l, i) => (
             <div key={`${l.ref}-${l.date}-${i}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="forecast-line">
               <span className="min-w-0"><span className="tabular-nums text-ink-600">{l.date}</span> · {l.label} <Badge variant="neutral">{SOURCE_LABEL[l.source]}</Badge></span>
-              <span className={l.amount < 0 ? "tabular-nums text-ink-900" : "tabular-nums text-success-700"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
+              <span className={l.amount < 0 ? "tabular-nums text-fg" : "tabular-nums text-success-700"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
             </div>
           ))}
         </Card>
       ) : (
         <p className="text-sm text-ink-600">Nothing known is due in this window.</p>
       )}
-      <p className="text-xs text-ink-500">Includes money in transit, supplier bills by due date, recurring costs, planned loan instalments and open purchase orders. Expected sales are not forecast.</p>
+      <p className="text-xs text-fg-muted">Includes money in transit, supplier bills by due date, recurring costs, planned loan instalments and open purchase orders. Expected sales are not forecast.</p>
     </div>
   );
 }
@@ -151,7 +151,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
                   <tbody>
                     {d.rows.map((r) => (
                       <TableRow key={r.account.id} data-testid="budget-row">
-                        <TableCell className="min-w-52"><span className="font-mono text-xs text-ink-500">{r.account.code}</span> {r.account.name}</TableCell>
+                        <TableCell className="min-w-52"><span className="font-mono text-xs text-fg-muted">{r.account.code}</span> {r.account.name}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(r.budgetYtd)}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(r.actualYtd)}</TableCell>
                         <TableCell align="right" className={r.favourable === false ? "whitespace-nowrap tabular-nums text-danger-700" : r.favourable ? "whitespace-nowrap tabular-nums text-success-700" : "tabular-nums"}>
@@ -168,7 +168,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
           ) : (
             <p className="text-sm text-ink-600">Nothing planned or booked in this budget&apos;s months yet — plan an account to begin.</p>
           )}
-          <p className="text-xs text-ink-500">Actuals are the income statement&apos;s own figures. Green is better than plan: more income or less cost.</p>
+          <p className="text-xs text-fg-muted">Actuals are the income statement&apos;s own figures. Green is better than plan: more income or less cost.</p>
         </>
       )}
       {creating && <CreateBudgetModal onClose={() => setCreating(false)} onDone={(newId) => { setCreating(false); setChosen(newId); refresh(); }} />}
@@ -256,8 +256,8 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className={tone === "danger" ? "text-lg font-semibold tabular-nums text-danger-700" : "text-lg font-semibold tabular-nums text-ink-900"}>{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dd className={tone === "danger" ? "text-lg font-semibold tabular-nums text-danger-700" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }

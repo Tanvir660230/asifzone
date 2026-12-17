@@ -68,10 +68,10 @@ export default function AdReturnsView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-80 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-80 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }

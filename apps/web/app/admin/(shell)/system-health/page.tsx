@@ -61,7 +61,7 @@ function CheckRow({ check }: { check: Check }) {
   return (
     <li>
       <details className="group">
-        <summary className="cursor-pointer list-none rounded-xl hover:bg-ink-900/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden">{head}</summary>
+        <summary className="cursor-pointer list-none rounded-xl hover:bg-accent/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden">{head}</summary>
         <div className="space-y-3 px-5 pb-5 pl-[52px]">
           {check.fix && (
             <p className="text-sm text-fg">
@@ -330,7 +330,7 @@ export default function SystemHealthPage() {
       />
       <ModuleTabs />
       {isError && !data && <ErrorState onRetry={() => refetch()} />}
-      {isLoading && !data && <div className="h-96 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />}
+      {isLoading && !data && <div className="h-96 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
       {data && (
         <div className="space-y-4">
           <div className={cn("flex items-center gap-3 rounded-2xl px-5 py-4", attention ? "bg-warning-50" : "bg-success-50")}>

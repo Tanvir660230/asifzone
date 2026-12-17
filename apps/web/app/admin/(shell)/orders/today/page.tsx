@@ -94,7 +94,7 @@ function ExceptionRow({ id, count, oldestAt }: { id: OrderExceptionId; count: nu
   const info = ORDER_EXCEPTION_INFO[id];
   const oldest = age(oldestAt);
   return (
-    <Link href={`/admin/orders?f.exception=${id}`} className="group flex items-start gap-4 p-4 hover:bg-ink-900/[0.03] focus-visible:bg-ink-900/[0.03] focus-visible:outline-none sm:px-6">
+    <Link href={`/admin/orders?f.exception=${id}`} className="group flex items-start gap-4 p-4 hover:bg-accent/[0.03] focus-visible:bg-accent/[0.03] focus-visible:outline-none sm:px-6">
       <span className="mt-0.5 min-w-[2.5rem] text-right font-display text-xl tabular-nums tracking-tight text-fg">{formatCount(count)}</span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2">

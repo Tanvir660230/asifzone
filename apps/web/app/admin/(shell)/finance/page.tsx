@@ -100,7 +100,7 @@ function FinanceMap() {
       </div>
       {top.length > 0 && (
         <p className="mt-6 flex items-center gap-2 text-sm text-fg-muted">
-          <BellRing className="h-4 w-4 text-ink-400" aria-hidden />
+          <BellRing className="h-4 w-4 text-fg-subtle" aria-hidden />
           Problems in the books are on <Link href="/admin/dashboard?queue=finance#work-queue" className="text-accent underline-offset-2 hover:underline">Home</Link>; closing the month is on <Link href="/admin/finance/month-end" className="text-accent underline-offset-2 hover:underline">Month-end</Link>.
         </p>
       )}

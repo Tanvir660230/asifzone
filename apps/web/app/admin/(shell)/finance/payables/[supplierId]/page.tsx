@@ -85,16 +85,16 @@ export default function SupplierAccountPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="open-bills">
             {openingDue && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="opening-due">
-                <span className="min-w-0"><span className="text-ink-900">Owed when the books started</span> <span className="text-ink-600">· {openingDue.date}</span>
-                  <span className="block text-xs text-ink-500">Payments not set against a bill pay this first.</span></span>
-                <span className="text-right tabular-nums"><span className="font-medium text-ink-900">{formatPrice(openingDue.outstanding)}</span><span className="block text-xs text-ink-500">of {formatPrice(openingDue.amount)}{openingDue.paid ? ` · ${formatPrice(openingDue.paid)} paid` : ""}</span></span>
+                <span className="min-w-0"><span className="text-fg">Owed when the books started</span> <span className="text-ink-600">· {openingDue.date}</span>
+                  <span className="block text-xs text-fg-muted">Payments not set against a bill pay this first.</span></span>
+                <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(openingDue.outstanding)}</span><span className="block text-xs text-fg-muted">of {formatPrice(openingDue.amount)}{openingDue.paid ? ` · ${formatPrice(openingDue.paid)} paid` : ""}</span></span>
               </div>
             )}
             {a.openBills.map((b) => (
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className="font-mono text-ink-900">{b.number}</span> <span className="text-ink-600">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-700" : undefined}>{b.dueDate}{b.overdue ? " (overdue)" : ""}</span></span>
+                <span className="min-w-0"><span className="font-mono text-fg">{b.number}</span> <span className="text-ink-600">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-700" : undefined}>{b.dueDate}{b.overdue ? " (overdue)" : ""}</span></span>
                   {b.awaitingApproval > 0 && <span className="block text-xs text-warning-700">{formatPrice(b.awaitingApproval)} in a payment awaiting approval</span>}</span>
-                <span className="text-right tabular-nums"><span className="font-medium text-ink-900">{formatPrice(b.outstanding)}</span><span className="block text-xs text-ink-500">of {formatPrice(b.total)}{b.settled ? ` · ${formatPrice(b.settled)} settled` : ""}</span></span>
+                <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(b.outstanding)}</span><span className="block text-xs text-fg-muted">of {formatPrice(b.total)}{b.settled ? ` · ${formatPrice(b.settled)} settled` : ""}</span></span>
               </div>
             ))}
           </Card>
@@ -122,7 +122,7 @@ export default function SupplierAccountPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="allocations">
             {a.allocations.map((x) => (
               <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="allocation-row">
-                <span className="min-w-0"><span className="font-mono text-ink-900">{x.bill.number}</span> <span className="text-ink-600">· {x.bill.supplierRef} ← {x.sourceLabel}</span></span>
+                <span className="min-w-0"><span className="font-mono text-fg">{x.bill.number}</span> <span className="text-ink-600">· {x.bill.supplierRef} ← {x.sourceLabel}</span></span>
                 <span className="flex items-center gap-3"><span className="tabular-nums">{formatPrice(x.amount)}</span>{can("ap.manage") && <Button size="sm" variant="ghost" onClick={() => setReleasing(x)} data-testid="release-allocation">Release</Button>}</span>
               </div>
             ))}
@@ -148,7 +148,7 @@ export default function SupplierAccountPage() {
                   {a.statement.map((l) => (
                     <TableRow key={l.id} data-testid="statement-row">
                       <TableCell className="whitespace-nowrap tabular-nums">{l.date}</TableCell>
-                      <TableCell className="min-w-56">{l.description}{l.reference ? <span className="block text-xs text-ink-500">{l.reference}</span> : null}</TableCell>
+                      <TableCell className="min-w-56">{l.description}{l.reference ? <span className="block text-xs text-fg-muted">{l.reference}</span> : null}</TableCell>
                       <TableCell align="right" className="tabular-nums">{l.owedMore ? formatPrice(l.owedMore) : "—"}</TableCell>
                       <TableCell align="right" className="tabular-nums">{l.owedLess ? formatPrice(l.owedLess) : "—"}</TableCell>
                       <TableCell align="right" className="font-medium tabular-nums">{formatPrice(l.balance)}</TableCell>
@@ -237,7 +237,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wa
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-700" : "text-lg font-semibold tabular-nums text-ink-900"}>{value}</dd>
+      <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-700" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
     </Card>
   );
 }

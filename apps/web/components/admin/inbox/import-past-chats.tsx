@@ -21,7 +21,7 @@ export function ImportPastChats() {
     onError: (err) => toast.error(describeApiError(err, "Couldn't start the import")),
   });
   return (
-    <div className="space-y-2 rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
+    <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
       <p className="font-medium text-ink-800">Bring in past chats</p>
       <p>Copies recent Messenger and Instagram conversations into the Inbox — the latest 20 messages of each, as Meta allows. The AI doesn&apos;t answer old messages.</p>
       <div className="flex flex-wrap items-center gap-2">

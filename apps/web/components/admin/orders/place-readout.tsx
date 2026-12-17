@@ -22,7 +22,7 @@ export function PlaceReadout({ read, onPick }: { read: AddressAutofill | null; o
         </span>
         <button
           type="button"
-          className="inline-flex min-h-9 items-center font-medium text-ink-900 underline-offset-2 hover:underline"
+          className="inline-flex min-h-9 items-center font-medium text-fg underline-offset-2 hover:underline"
           onClick={() => onPick({ district: conflict.district, area: conflict.area ?? "" })}
         >
           Use {written}
@@ -36,7 +36,7 @@ export function PlaceReadout({ read, onPick }: { read: AddressAutofill | null; o
     return (
       <div className="sm:col-span-2" role="status" data-testid="place-choices">
         <p className="flex items-center gap-1.5 text-sm text-ink-700">
-          <MapPin size={14} className="shrink-0 text-ink-400" aria-hidden="true" />
+          <MapPin size={14} className="shrink-0 text-fg-subtle" aria-hidden="true" />
           {sameName ? `Which ${choices[0]!.area.replace(/\s+(East|West|North|South)$/, "")}?` : "Which thana?"}
         </p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -45,7 +45,7 @@ export function PlaceReadout({ read, onPick }: { read: AddressAutofill | null; o
               key={`${c.area}|${c.district}`}
               type="button"
               onClick={() => onPick(c)}
-              className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-ink-700 ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.03] hover:text-ink-900 hover:ring-line-strong"
+              className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-ink-700 ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:bg-accent/[0.03] hover:text-fg hover:ring-line-strong"
             >
               {c.area}, {c.district}
             </button>

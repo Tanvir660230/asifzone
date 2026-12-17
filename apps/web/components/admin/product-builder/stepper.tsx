@@ -56,7 +56,7 @@ export function Stepper({ steps, onSelect }: StepperProps) {
                 className={cn(
                   "group flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-medium transition-[background-color,color,box-shadow] duration-base ease-smooth",
                   isCurrent && "bg-accent text-accent-fg shadow-float",
-                  !isCurrent && step.reachable && "text-ink-700 hover:bg-ink-900/[0.05]",
+                  !isCurrent && step.reachable && "text-ink-700 hover:bg-accent/[0.05]",
                   !step.reachable && "cursor-not-allowed text-fg-subtle",
                 )}
               >

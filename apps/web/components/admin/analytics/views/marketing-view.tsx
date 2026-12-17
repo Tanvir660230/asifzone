@@ -38,16 +38,16 @@ export default function MarketingIntelligencePage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-fg">Marketing insights</h2>
-          <p className="mt-1 text-sm text-ink-500">Where traffic comes from, and what coupons, bundles, sales, and campaigns actually earn.</p>
+          <p className="mt-1 text-sm text-fg-muted">Where traffic comes from, and what coupons, bundles, sales, and campaigns actually earn.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -90,7 +90,7 @@ export default function MarketingIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!coupons || coupons.coupons.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No coupon redemptions yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No coupon redemptions yet for this range.</p>
             ) : (
               <Table className="min-w-[420px]">
                 <thead>
@@ -121,7 +121,7 @@ export default function MarketingIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!bundles || bundles.bundles.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No bundle redemptions yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No bundle redemptions yet for this range.</p>
             ) : (
               <Table className="min-w-[420px]">
                 <thead>
@@ -155,7 +155,7 @@ export default function MarketingIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!flashSales || flashSales.sales.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No flash sales scheduled yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No flash sales scheduled yet.</p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
@@ -170,7 +170,7 @@ export default function MarketingIntelligencePage() {
                   {flashSales.sales.map((s) => (
                     <tr key={s.id} className="border-b border-ink-50 last:border-0">
                       <td className="py-2 pr-4 font-medium text-ink-800">{s.name}</td>
-                      <td className="py-2 pr-4 text-xs text-ink-500">
+                      <td className="py-2 pr-4 text-xs text-fg-muted">
                         {formatStoreDate(s.startsAt, { month: "short", day: "numeric" })} –{" "}
                         {formatStoreDate(s.endsAt, { month: "short", day: "numeric" })}
                       </td>
@@ -193,7 +193,7 @@ export default function MarketingIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!delivery || delivery.campaigns.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No campaigns sent yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No campaigns sent yet.</p>
             ) : (
               <Table className="min-w-[480px]">
                 <thead>

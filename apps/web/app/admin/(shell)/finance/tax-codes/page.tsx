@@ -91,7 +91,7 @@ export default function TaxCodesPage() {
               {list.data?.taxCodes.map((t) => (
                 <TableRow key={t.id} data-testid="tax-code-row">
                   <TableCell className="whitespace-nowrap font-mono text-xs">{t.code}</TableCell>
-                  <TableCell>{t.name}{t.description && <span className="block text-xs text-ink-500">{t.description}</span>}</TableCell>
+                  <TableCell>{t.name}{t.description && <span className="block text-xs text-fg-muted">{t.description}</span>}</TableCell>
                   <TableCell align="right" className="tabular-nums">{t.rate}%</TableCell>
                   <TableCell align="right" className="tabular-nums">{t.recoverablePct}%</TableCell>
                   <TableCell><Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "active" : "inactive"}</Badge></TableCell>

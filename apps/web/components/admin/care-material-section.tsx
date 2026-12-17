@@ -106,8 +106,8 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
             </div>
           )}
 
-          <div className="rounded-lg border border-ink-100 bg-white p-3" data-testid="care-preview">
-            <p className="mb-1 text-xs text-ink-400">What customers will see{effectiveSource ? ` — from ${effectiveSource}` : ""}</p>
+          <div className="rounded-lg border border-line-subtle bg-white p-3" data-testid="care-preview">
+            <p className="mb-1 text-xs text-fg-subtle">What customers will see{effectiveSource ? ` — from ${effectiveSource}` : ""}</p>
             {effectiveSteps.length > 0 ? (
               <ol className="list-decimal space-y-0.5 pl-5 text-sm text-ink-700">
                 {effectiveSteps.map((s, i) => (
@@ -115,7 +115,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-ink-400">No care instructions.</p>
+              <p className="text-sm text-fg-subtle">No care instructions.</p>
             )}
           </div>
         </div>
@@ -123,12 +123,12 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
 
       <FormSection title="Material" description="What the product is made of. Add several with percentages, or a custom material for this product only.">
         <div className="space-y-2">
-          {fields.length === 0 && <p className="text-sm text-ink-400">No materials added.</p>}
+          {fields.length === 0 && <p className="text-sm text-fg-subtle">No materials added.</p>}
           {fields.map((f, i) => {
             const isCustom = !rows[i]?.materialId;
             const rowErrors = errors?.materials?.[i];
             return (
-              <div key={f.id} className="grid grid-cols-1 items-start gap-2 rounded-lg border border-ink-100 p-3 sm:grid-cols-[1fr_1fr_7rem_auto]">
+              <div key={f.id} className="grid grid-cols-1 items-start gap-2 rounded-lg border border-line-subtle p-3 sm:grid-cols-[1fr_1fr_7rem_auto]">
                 <Controller
                   control={control}
                   name={`materials.${i}.materialId`}
@@ -153,9 +153,9 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
                 )}
                 <div className="flex items-center gap-1">
                   <Input type="number" step="0.01" min="0" max="100" placeholder="%" aria-label={`Material ${i + 1} percentage`} {...register(`materials.${i}.percentage`, { valueAsNumber: true })} />
-                  <span className="text-sm text-ink-400">%</span>
+                  <span className="text-sm text-fg-subtle">%</span>
                 </div>
-                <button type="button" onClick={() => remove(i)} className="p-2 text-ink-400 hover:text-danger-600" aria-label={`Remove material ${i + 1}`}>
+                <button type="button" onClick={() => remove(i)} className="p-2 text-fg-subtle hover:text-danger-600" aria-label={`Remove material ${i + 1}`}>
                   <Trash2 size={16} />
                 </button>
                 {rowErrors?.materialId?.message && <p className="text-xs text-danger-600 sm:col-span-4">{rowErrors.materialId.message}</p>}
@@ -170,7 +170,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
             <Plus size={14} /> Add material
           </Button>
           {rows.length > 0 && (
-            <p className={total > 100 ? "text-xs text-danger-600" : "text-xs text-ink-500"} data-testid="material-total">
+            <p className={total > 100 ? "text-xs text-danger-600" : "text-xs text-fg-muted"} data-testid="material-total">
               {composition ? `${composition} · ` : ""}Total {Math.round(total * 100) / 100}%{total > 100 ? " — over 100%" : ""}
             </p>
           )}

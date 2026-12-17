@@ -57,7 +57,7 @@ export default function ExchangesPage() {
             type="button"
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
-            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-ink-900 bg-ink-900 text-cream-50" : "border-line-strong bg-surface hover:border-ink-400")}
+            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-ink-400")}
           >
             {f === "open" ? "Needs attention" : "All exchanges"}
           </button>
@@ -74,7 +74,7 @@ export default function ExchangesPage() {
       {list.isError ? (
         <ErrorState description="The exchanges didn't load." onRetry={() => void list.refetch()} />
       ) : list.isLoading ? (
-        <div className="h-64 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />
+        <div className="h-64 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={ArrowLeftRight}

@@ -97,7 +97,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                   setState(t.id);
                   setPage(1);
                 }}
-                className={cn(TAB_BASE, on ? "bg-ink-900/[0.08] text-fg" : "text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg")}
+                className={cn(TAB_BASE, on ? "bg-accent/[0.08] text-fg" : "text-fg-muted hover:bg-accent/[0.04] hover:text-fg")}
               >
                 {t.label}
                 {data && <span className="tabular-nums text-fg-subtle">{formatCount(data.counts[t.countKey])}</span>}
@@ -108,7 +108,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
         {showCost && (
           <Link
             href="/admin/finance/reports?report=inventory-valuation"
-            className="ml-auto flex items-baseline gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm text-fg-muted hover:bg-ink-900/[0.04] hover:text-fg"
+            className="ml-auto flex items-baseline gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm text-fg-muted hover:bg-accent/[0.04] hover:text-fg"
             title="Inventory valuation report"
           >
             Stock value
@@ -159,7 +159,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                 <TableRow key={r.variantId} className={cn(!r.active && "opacity-60")}>
                   <TableCell>
                     <span className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-ink-50">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-surface-muted">
                         {r.imageUrl ? (
                           <Thumbnail src={r.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : (
@@ -223,7 +223,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                       )}
                       <Link
                         href={`/admin/inventory?tab=movements&variantId=${r.variantId}`}
-                        className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm text-fg-muted hover:bg-ink-900/[0.05] hover:text-fg"
+                        className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-sm text-fg-muted hover:bg-accent/[0.05] hover:text-fg"
                         title="Stock movements of this variant"
                         aria-label="History"
                       >

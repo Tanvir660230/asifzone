@@ -92,7 +92,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
                 variant="outline"
                 size="sm"
                 aria-pressed={value === -d}
-                className={cn("min-h-[40px] tabular-nums", value === -d && "border-ink-900 bg-ink-900 text-cream-50 hover:bg-ink-900")}
+                className={cn("min-h-[40px] tabular-nums", value === -d && "border-accent bg-accent text-accent-fg hover:bg-accent")}
                 onClick={() => setAmount(String(-d))}
               >
                 −{formatPrice(d)}

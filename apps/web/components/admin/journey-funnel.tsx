@@ -18,7 +18,7 @@ export function JourneyFunnel({ steps, bottleneckKey }: JourneyFunnelProps) {
   const landing = steps[0]?.sessions ?? 0;
 
   if (landing === 0) {
-    return <p className="py-8 text-center text-sm text-ink-400">No visitor activity recorded yet for this range.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle">No visitor activity recorded yet for this range.</p>;
   }
 
   return (
@@ -40,21 +40,21 @@ export function JourneyFunnel({ steps, bottleneckKey }: JourneyFunnelProps) {
                 )}
               </div>
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-semibold tabular-nums text-ink-900">{step.sessions.toLocaleString(DISPLAY_LOCALE)}</span>
-                <span className="text-ink-400">· {step.pctOfLanding.toFixed(1)}% of landing</span>
+                <span className="font-semibold tabular-nums text-fg">{step.sessions.toLocaleString(DISPLAY_LOCALE)}</span>
+                <span className="text-fg-subtle">· {step.pctOfLanding.toFixed(1)}% of landing</span>
                 {isRealDrop && (
                   <span className="flex items-center gap-0.5 font-medium text-danger-600">
                     <ArrowDown size={11} /> {(100 - step.pctOfPrevious!).toFixed(1)}% drop
                   </span>
                 )}
                 {grewFromPrevious && (
-                  <span className="flex items-center gap-0.5 font-medium text-ink-500" title="More sessions reached this step directly than passed through the previous one — not a drop-off.">
+                  <span className="flex items-center gap-0.5 font-medium text-fg-muted" title="More sessions reached this step directly than passed through the previous one — not a drop-off.">
                     <ArrowUpRight size={11} /> direct entries
                   </span>
                 )}
               </div>
             </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-ink-100">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-surface-hover">
               <div
                 className={cn("h-full rounded-full transition-all duration-500 ease-smooth", isBottleneck ? "bg-danger-500" : "bg-brass-400")}
                 style={{ width: `${Math.min(100, Math.max(step.pctOfLanding, step.sessions > 0 ? 1 : 0))}%` }}

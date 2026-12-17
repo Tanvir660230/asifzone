@@ -77,7 +77,7 @@ function ModifyOrderDialogBody({ order, onClose }: { order: Order; onClose: () =
               />
               <span>
                 Apply now and collect the difference later
-                <span className="block text-xs text-ink-500">
+                <span className="block text-xs text-fg-muted">
                   Otherwise the change waits until the customer pays the difference (send them a payment link from Payments).
                 </span>
               </span>

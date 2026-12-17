@@ -64,22 +64,22 @@ export function ProductHistory({ productId }: { productId: string }) {
   const [page, setPage] = useState(1);
   const { data, isLoading, isError } = useQuery({ queryKey: ["product-history", productId, page], queryFn: () => productsApi.getProductHistory(productId, page) });
 
-  if (isLoading) return <p className="text-sm text-ink-400">Loading history…</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle">Loading history…</p>;
   if (isError || !data) return <p className="text-sm text-danger-600">Couldn&rsquo;t load the history.</p>;
-  if (data.items.length === 0) return <p className="text-sm text-ink-500">No changes recorded yet.</p>;
+  if (data.items.length === 0) return <p className="text-sm text-fg-muted">No changes recorded yet.</p>;
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
   return (
     <div data-testid="product-history">
       <ol className="space-y-3">
         {data.items.map((item) => (
-          <li key={item.id} className="rounded-lg border border-ink-100 bg-cream-50 p-3">
+          <li key={item.id} className="rounded-lg border border-line-subtle bg-surface p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-sm font-medium text-ink-900">
+              <span className="text-sm font-medium text-fg">
                 {ACTION_LABELS[item.action] ?? item.action}
-                {item.metadata?.bulk && <span className="ml-1.5 text-xs font-normal text-ink-400">(bulk)</span>}
+                {item.metadata?.bulk && <span className="ml-1.5 text-xs font-normal text-fg-subtle">(bulk)</span>}
               </span>
-              <span className="text-xs text-ink-400">
+              <span className="text-xs text-fg-subtle">
                 {item.admin?.name ?? "System"} · {new Date(item.createdAt).toLocaleString()}
               </span>
             </div>
@@ -87,7 +87,7 @@ export function ProductHistory({ productId }: { productId: string }) {
               <ul className="mt-1.5 space-y-0.5 text-xs text-ink-600">
                 {item.metadata.changes.map((c, i) => (
                   <li key={i}>
-                    <span className="text-ink-500">{fieldLabel(c.field)}:</span> {c.field.startsWith("section ") ? describeSection(c.from) : show(c.from)} <span className="text-ink-300">→</span>{" "}
+                    <span className="text-fg-muted">{fieldLabel(c.field)}:</span> {c.field.startsWith("section ") ? describeSection(c.from) : show(c.from)} <span className="text-ink-300">→</span>{" "}
                     <span className="font-medium text-ink-800">{c.field.startsWith("section ") ? describeSection(c.to) : show(c.to)}</span>
                   </li>
                 ))}
@@ -97,7 +97,7 @@ export function ProductHistory({ productId }: { productId: string }) {
         ))}
       </ol>
       {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-ink-500">
+        <div className="mt-4 flex items-center justify-between text-sm text-fg-muted">
           <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             Newer
           </Button>

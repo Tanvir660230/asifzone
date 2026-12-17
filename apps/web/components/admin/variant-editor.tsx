@@ -250,7 +250,7 @@ export function VariantEditor({
             className="flex w-full items-center justify-between gap-3 text-left text-sm font-medium text-fg"
           >
             <span className="flex items-center gap-2">
-              <Sparkles size={15} className="text-ink-500" aria-hidden="true" /> Generate variants from attributes
+              <Sparkles size={15} className="text-fg-muted" aria-hidden="true" /> Generate variants from attributes
             </span>
             <ChevronDown size={16} className={cn("shrink-0 transition-transform duration-base ease-smooth", generatorOpen && "rotate-180")} aria-hidden="true" />
           </button>
@@ -274,7 +274,7 @@ export function VariantEditor({
                             checked ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-ink-600 hover:border-line-strong hover:text-fg",
                           )}
                         >
-                          {v.colorHex && <span className="h-3 w-3 rounded-full ring-1 ring-ink-900/10" style={{ backgroundColor: v.colorHex }} aria-hidden="true" />}
+                          {v.colorHex && <span className="h-3 w-3 rounded-full ring-1 ring-accent/10" style={{ backgroundColor: v.colorHex }} aria-hidden="true" />}
                           {v.value}
                         </button>
                       );
@@ -373,7 +373,7 @@ export function VariantEditor({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     {fields.length > 1 && <Checkbox checked={selectedRows.has(field.id)} onChange={() => toggleRow(field.id)} aria-label={`Select variant ${index + 1}`} />}
                     {row.colorHex && /^#[0-9a-fA-F]{6}$/.test(row.colorHex) && (
-                      <span className="h-4 w-4 shrink-0 rounded-full ring-1 ring-ink-900/10" style={{ backgroundColor: row.colorHex }} aria-hidden="true" />
+                      <span className="h-4 w-4 shrink-0 rounded-full ring-1 ring-accent/10" style={{ backgroundColor: row.colorHex }} aria-hidden="true" />
                     )}
                     <span className="min-w-0 truncate text-sm font-medium text-fg">{title}</span>
                     {index === 0 ? (
@@ -381,7 +381,7 @@ export function VariantEditor({
                         <Star size={10} className="fill-current" aria-hidden="true" /> Default
                       </Badge>
                     ) : (
-                      <button type="button" onClick={() => move(index, 0)} className="rounded-full px-2 py-0.5 text-xs text-fg-muted hover:bg-ink-900/[0.05] hover:text-fg">
+                      <button type="button" onClick={() => move(index, 0)} className="rounded-full px-2 py-0.5 text-xs text-fg-muted hover:bg-accent/[0.05] hover:text-fg">
                         Set as default
                       </button>
                     )}
@@ -483,7 +483,7 @@ export function VariantEditor({
                             type="button"
                             disabled={!typeId || generatingSku === index}
                             onClick={() => handleGenerateSku(index)}
-                            className="flex items-center gap-1 rounded-full px-1.5 text-xs font-medium text-ink-600 hover:bg-ink-900/[0.05] hover:text-fg disabled:opacity-40"
+                            className="flex items-center gap-1 rounded-full px-1.5 text-xs font-medium text-ink-600 hover:bg-accent/[0.05] hover:text-fg disabled:opacity-40"
                             title="Generate from the SKU pattern (Catalog setup → SKUs)"
                           >
                             <Wand2 size={12} aria-hidden="true" /> {generatingSku === index ? "…" : "Generate"}
@@ -639,7 +639,7 @@ function SortableVariantRow({ id, hasError, children }: SortableVariantRowProps)
     >
       <button
         type="button"
-        className="absolute left-1.5 top-3 touch-none rounded-md p-2 text-ink-300 hover:bg-ink-900/[0.05] hover:text-ink-600 active:cursor-grabbing"
+        className="absolute left-1.5 top-3 touch-none rounded-md p-2 text-ink-300 hover:bg-accent/[0.05] hover:text-ink-600 active:cursor-grabbing"
         aria-label="Drag to reorder"
         {...attributes}
         {...listeners}

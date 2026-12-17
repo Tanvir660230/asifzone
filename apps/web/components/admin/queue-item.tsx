@@ -20,7 +20,7 @@ export const QUEUE_SEVERITY_ORDER: Record<QueueSeverity, number> = { critical: 0
 const SEVERITY_STYLE: Record<QueueSeverity, { chip: string; count: string }> = {
   critical: { chip: "bg-danger-50 text-danger-600", count: "bg-danger-600 text-white" },
   warning: { chip: "bg-warning-50 text-warning-600", count: "bg-warning-100 text-warning-700" },
-  info: { chip: "bg-ink-100 text-ink-700", count: "bg-ink-100 text-ink-700" },
+  info: { chip: "bg-surface-hover text-ink-700", count: "bg-surface-hover text-ink-700" },
 };
 
 /**
@@ -36,17 +36,17 @@ export function QueueItem({ item }: { item: QueueItemData }) {
     <li className="bg-surface md:[&:last-child:nth-child(odd)]:col-span-2" data-testid={`action-${item.key}`}>
       <Link
         href={item.href}
-        className="group relative flex h-full items-center gap-3.5 px-5 py-3.5 transition-colors duration-150 ease-smooth hover:bg-ink-50/70 focus-visible:bg-ink-50 focus-visible:outline-none sm:px-6"
+        className="group relative flex h-full items-center gap-3.5 px-5 py-3.5 transition-colors duration-150 ease-smooth hover:bg-surface-muted/70 focus-visible:bg-surface-muted focus-visible:outline-none sm:px-6"
       >
         <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", style.chip)}>
           <Icon size={17} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium leading-snug text-ink-900 line-clamp-2">{item.label}</span>
-          <span className="mt-0.5 block text-xs text-ink-500 line-clamp-2">{item.hint}</span>
+          <span className="block text-sm font-medium leading-snug text-fg line-clamp-2">{item.label}</span>
+          <span className="mt-0.5 block text-xs text-fg-muted line-clamp-2">{item.hint}</span>
         </span>
         <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums", style.count)}>{item.count}</span>
-        <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-300 transition-transform duration-150 ease-smooth group-hover:translate-x-0.5 group-hover:text-ink-500" />
+        <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-300 transition-transform duration-150 ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" />
       </Link>
     </li>
   );

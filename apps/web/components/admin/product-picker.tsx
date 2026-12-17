@@ -56,17 +56,17 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
     <div>
       <Input placeholder="Search products by name…" value={query} onChange={(e) => setQuery(e.target.value)} />
       {results.length > 0 && (
-        <div className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-ink-100 bg-cream-50 shadow-float">
+        <div className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-line-subtle bg-surface shadow-float">
           {results.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => add(p)}
               disabled={selectedIds.has(p.id)}
-              className="flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors duration-150 ease-smooth hover:bg-ink-50 disabled:cursor-default disabled:opacity-40"
+              className="flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors duration-150 ease-smooth hover:bg-surface-muted disabled:cursor-default disabled:opacity-40"
             >
               <span>{p.name}</span>
-              <span className="text-xs text-ink-400">{formatPrice(p.basePrice)}</span>
+              <span className="text-xs text-fg-subtle">{formatPrice(p.basePrice)}</span>
             </button>
           ))}
         </div>
@@ -74,13 +74,13 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
       {onPick ? null : selected.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-2">
           {selected.map((p) => (
-            <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 py-1 pl-3 pr-2 text-xs text-ink-700">
+            <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-hover py-1 pl-3 pr-2 text-xs text-ink-700">
               {p.name}
               <button
                 type="button"
                 onClick={() => remove(p.id)}
                 aria-label={`Remove ${p.name}`}
-                className="text-ink-400 hover:text-danger-600"
+                className="text-fg-subtle hover:text-danger-600"
               >
                 <X size={12} />
               </button>
@@ -88,7 +88,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
           ))}
         </div>
       ) : (
-        <p className="mt-2 text-xs text-ink-400">No products selected yet — search above to add some.</p>
+        <p className="mt-2 text-xs text-fg-subtle">No products selected yet — search above to add some.</p>
       )}
     </div>
   );

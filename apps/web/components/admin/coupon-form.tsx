@@ -161,7 +161,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
       {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
       <form onSubmit={handleSubmit(submit)} className="space-y-6">
         <section className="space-y-4">
-          <h3 className="text-xs font-semibold text-ink-500">Basics</h3>
+          <h3 className="text-xs font-semibold text-fg-muted">Basics</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="code">Code</Label>
@@ -199,8 +199,8 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
           )}
         </section>
 
-        <section className="space-y-4 border-t border-ink-100 pt-4">
-          <h3 className="text-xs font-semibold text-ink-500">Discount rules</h3>
+        <section className="space-y-4 border-t border-line-subtle pt-4">
+          <h3 className="text-xs font-semibold text-fg-muted">Discount rules</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="minOrderAmount">Min order amount (optional)</Label>
@@ -225,8 +225,8 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
           </label>
         </section>
 
-        <section className="space-y-4 border-t border-ink-100 pt-4">
-          <h3 className="text-xs font-semibold text-ink-500">Scheduling</h3>
+        <section className="space-y-4 border-t border-line-subtle pt-4">
+          <h3 className="text-xs font-semibold text-fg-muted">Scheduling</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="startsAt">Starts (optional)</Label>
@@ -240,8 +240,8 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
           {errors.expiresAt && <p className="text-xs text-danger-600">{errors.expiresAt.message}</p>}
         </section>
 
-        <section className="space-y-4 border-t border-ink-100 pt-4">
-          <h3 className="text-xs font-semibold text-ink-500">Applies to</h3>
+        <section className="space-y-4 border-t border-line-subtle pt-4">
+          <h3 className="text-xs font-semibold text-fg-muted">Applies to</h3>
           <Select
             {...register("scope", {
               // Switching away from a scoped option must drop the now-hidden picker's selection —
@@ -260,7 +260,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
           </Select>
           {scope === "SPECIFIC_PRODUCTS" && <ProductPicker selected={products} onChange={setProducts} />}
           {scope === "SPECIFIC_CATEGORIES" && (
-            <div className="max-h-48 overflow-y-auto rounded-lg border border-ink-100 p-3">
+            <div className="max-h-48 overflow-y-auto rounded-lg border border-line-subtle p-3">
               {categoriesData?.categories.length ? (
                 <div className="grid grid-cols-2 gap-2">
                   {categoriesData.categories.map((c) => (
@@ -276,23 +276,23 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-ink-400">No categories yet.</p>
+                <p className="text-xs text-fg-subtle">No categories yet.</p>
               )}
             </div>
           )}
         </section>
 
-        <section className="space-y-3 border-t border-ink-100 pt-4">
+        <section className="space-y-3 border-t border-line-subtle pt-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-ink-900">Active</p>
-              <p className="text-xs text-ink-500">Inactive coupons can&rsquo;t be redeemed, even if the code is known.</p>
+              <p className="text-sm font-medium text-fg">Active</p>
+              <p className="text-xs text-fg-muted">Inactive coupons can&rsquo;t be redeemed, even if the code is known.</p>
             </div>
             <Switch checked={watch("isActive")} onChange={(checked) => setValue("isActive", checked)} aria-label="Active" />
           </div>
         </section>
 
-        <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-subtle pt-4">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>

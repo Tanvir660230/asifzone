@@ -72,8 +72,8 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
             { label: "Can be reminded", value: String(reachable.length) },
           ].map((s) => (
             <div key={s.label} className="rounded-xl bg-surface-muted px-3.5 py-3">
-              <p className="text-xs font-semibold text-ink-400">{s.label}</p>
-              <p className="mt-0.5 truncate text-lg font-semibold tabular-nums text-ink-900">{isLoading ? "…" : s.value}</p>
+              <p className="text-xs font-semibold text-fg-subtle">{s.label}</p>
+              <p className="mt-0.5 truncate text-lg font-semibold tabular-nums text-fg">{isLoading ? "…" : s.value}</p>
             </div>
           ))}
         </div>
@@ -87,7 +87,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
         ) : carts.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-12 text-center">
             <ShoppingCart size={22} className="text-ink-300" />
-            <p className="text-sm text-ink-500">No abandoned carts right now.</p>
+            <p className="text-sm text-fg-muted">No abandoned carts right now.</p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-line-subtle">
@@ -103,7 +103,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
             )}
             <ul className="max-h-[42vh] divide-y divide-line-subtle overflow-y-auto">
               {carts.map((c) => (
-                <li key={c.cartId} className={cn("flex items-center gap-3 px-4 py-3", !c.reachable && "bg-ink-50/40")}>
+                <li key={c.cartId} className={cn("flex items-center gap-3 px-4 py-3", !c.reachable && "bg-surface-muted/40")}>
                   {canMessage && (
                     <Checkbox
                       checked={selected.has(c.customerId)}
@@ -113,15 +113,15 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <Link href={`/admin/customers/${c.customerId}`} className="block truncate text-sm font-medium text-ink-900 hover:underline">
+                    <Link href={`/admin/customers/${c.customerId}`} className="block truncate text-sm font-medium text-fg hover:underline">
                       {c.name}
                     </Link>
-                    <p className="truncate text-xs text-ink-500">
+                    <p className="truncate text-xs text-fg-muted">
                       {c.firstItemName ?? "—"}
                       {c.itemCount > 1 ? ` · ${c.itemCount} items` : ""} · left {timeAgo(c.updatedAt)}
                     </p>
                     {!c.reachable ? (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-400">
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-fg-subtle">
                         <PhoneOff size={11} /> {c.phone ? "Not opted in to SMS" : "No phone number"}
                       </p>
                     ) : c.reminderSentAt ? (
@@ -130,7 +130,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
                       </p>
                     ) : null}
                   </div>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-ink-900">{formatPrice(c.value)}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-fg">{formatPrice(c.value)}</span>
                 </li>
               ))}
             </ul>
@@ -139,7 +139,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
 
         {canMessage && carts.length > 0 && (
           <div className="space-y-3 rounded-xl border border-line-subtle p-4">
-            <p className="text-sm font-medium text-ink-900">Reminder message</p>
+            <p className="text-sm font-medium text-fg">Reminder message</p>
             <SmsComposer
               value={body}
               onChange={setBody}
@@ -147,7 +147,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
               previewLabel="first selected customer"
             />
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-ink-400">Only customers with a phone and SMS marketing opt-in are messaged.</p>
+              <p className="text-xs text-fg-subtle">Only customers with a phone and SMS marketing opt-in are messaged.</p>
               <Button size="sm" disabled={selected.size === 0 || !body.trim() || remind.isPending} onClick={() => remind.mutate()}>
                 <Send size={14} /> {remind.isPending ? "Sending…" : `Send to ${selected.size}`}
               </Button>

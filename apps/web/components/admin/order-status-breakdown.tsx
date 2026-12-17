@@ -17,10 +17,10 @@ const STATUS_META: Record<string, { icon: typeof Clock; text: string; chip: stri
   PARTIALLY_DELIVERED: { icon: Truck, text: "text-warning-600", chip: "bg-warning-50", ring: "stroke-warning-500", bar: "bg-warning-500" },
   CANCELLED: { icon: XCircle, text: "text-danger-600", chip: "bg-danger-50", ring: "stroke-danger-500", bar: "bg-danger-500" },
   RETURNED: { icon: RotateCcw, text: "text-warning-600", chip: "bg-warning-50", ring: "stroke-warning-500", bar: "bg-warning-500" },
-  REFUNDED: { icon: Undo2, text: "text-ink-500", chip: "bg-ink-100", ring: "stroke-ink-400", bar: "bg-ink-400" },
+  REFUNDED: { icon: Undo2, text: "text-fg-muted", chip: "bg-surface-hover", ring: "stroke-fg-subtle", bar: "bg-ink-400" },
 };
 
-const FALLBACK_META = { icon: Package, text: "text-ink-500", chip: "bg-ink-100", ring: "stroke-ink-400", bar: "bg-ink-400" };
+const FALLBACK_META = { icon: Package, text: "text-fg-muted", chip: "bg-surface-hover", ring: "stroke-fg-subtle", bar: "bg-ink-400" };
 
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -32,7 +32,7 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
         <ClipboardList size={22} className="text-ink-300" />
-        <p className="text-sm text-ink-500">No orders yet.</p>
+        <p className="text-sm text-fg-muted">No orders yet.</p>
       </div>
     );
   }
@@ -68,8 +68,8 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
           })}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-semibold tabular-nums tracking-tight text-ink-900">{total}</span>
-          <span className="text-xs text-ink-400">orders</span>
+          <span className="text-2xl font-semibold tabular-nums tracking-tight text-fg">{total}</span>
+          <span className="text-xs text-fg-subtle">orders</span>
         </div>
       </div>
 
@@ -87,11 +87,11 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
               <span className="w-28 shrink-0 truncate text-sm text-ink-700" title={label}>
                 {label}
               </span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-100">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
                 <div className={cn("h-full rounded-full transition-all duration-500 ease-smooth", meta.bar)} style={{ width: `${pct}%` }} />
               </div>
-              <span className="shrink-0 whitespace-nowrap text-right text-sm tabular-nums text-ink-900">
-                {c.count} <span className="text-ink-400">· {pct.toFixed(0)}%</span>
+              <span className="shrink-0 whitespace-nowrap text-right text-sm tabular-nums text-fg">
+                {c.count} <span className="text-fg-subtle">· {pct.toFixed(0)}%</span>
               </span>
             </div>
           );

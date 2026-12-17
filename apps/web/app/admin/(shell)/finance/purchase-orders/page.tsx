@@ -190,7 +190,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
           {lines.map((l, i) => (
             <Card key={l.key} className="space-y-3 p-4" data-testid="po-line">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-ink-900">Line {i + 1}</p>
+                <p className="text-sm font-medium text-fg">Line {i + 1}</p>
                 <span className="flex items-center gap-2">
                   <Select aria-label={`Line ${i + 1} type`} value={l.lineType} onChange={(e) => set(l.key, { lineType: e.target.value as DraftLine["lineType"] })} className="w-44">
                     <option value="STOCK">Stock item</option>

@@ -108,7 +108,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
         )}
 
         {prefill ? (
-          <div className="rounded-lg border border-ink-100 bg-ink-50 px-3 py-2 text-sm text-ink-700">{prefill.label}</div>
+          <div className="rounded-lg border border-line-subtle bg-surface-muted px-3 py-2 text-sm text-ink-700">{prefill.label}</div>
         ) : (
           <>
             <div>
@@ -124,11 +124,11 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
                 }}
               />
               {search.trim().length > 1 && !selectedProductId && (
-                <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-ink-100">
+                <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-line-subtle">
                   {searchQuery.isLoading ? (
-                    <p className="px-3 py-2 text-xs text-ink-400">Searching…</p>
+                    <p className="px-3 py-2 text-xs text-fg-subtle">Searching…</p>
                   ) : searchQuery.data && searchQuery.data.items.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-ink-400">No matches.</p>
+                    <p className="px-3 py-2 text-xs text-fg-subtle">No matches.</p>
                   ) : (
                     searchQuery.data?.items.map((p) => (
                       <button
@@ -138,7 +138,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
                           setSelectedProductId(p.id);
                           setSelectedVariantId(null);
                         }}
-                        className="block w-full px-3 py-2 text-left text-sm hover:bg-ink-50"
+                        className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-muted"
                       >
                         {p.name}
                       </button>

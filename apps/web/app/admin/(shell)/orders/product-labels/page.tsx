@@ -257,7 +257,7 @@ export default function ProductLabelsPage() {
                   {results.isError && <ErrorState variant="plain" description="Search didn't load." onRetry={() => void results.refetch()} />}
                   {results.data?.variants.length === 0 && <p className="p-4 text-sm text-fg-muted">No product matches “{q}”.</p>}
                   {found.length > 1 && (
-                    <div className="flex items-center justify-between gap-3 bg-ink-900/[0.02] px-4 py-2 text-sm">
+                    <div className="flex items-center justify-between gap-3 bg-accent/[0.02] px-4 py-2 text-sm">
                       <span className="text-fg-muted">
                         {formatCount(found.length)} sizes and colours{found.length === SEARCH_LIMIT ? ` (first ${SEARCH_LIMIT})` : ""}
                       </span>
@@ -267,7 +267,7 @@ export default function ProductLabelsPage() {
                     </div>
                   )}
                   {found.map((v) => (
-                    <button key={v.variantId} type="button" onClick={() => add(v)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-ink-900/[0.03]">
+                    <button key={v.variantId} type="button" onClick={() => add(v)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-accent/[0.03]">
                       <span className="min-w-0">
                         <span className="block truncate font-medium text-fg">{v.productName}</span>
                         <span className="block text-fg-muted">
@@ -332,7 +332,7 @@ export default function ProductLabelsPage() {
                         type="button"
                         aria-pressed={size === k}
                         onClick={() => setSize(k)}
-                        className={cn("rounded-full border px-3 py-1.5 text-sm transition-colors duration-fast", size === k ? "border-ink-900 bg-ink-900 text-white" : "border-line text-fg-muted hover:text-fg")}
+                        className={cn("rounded-full border px-3 py-1.5 text-sm transition-colors duration-fast", size === k ? "border-accent bg-accent text-white" : "border-line text-fg-muted hover:text-fg")}
                       >
                         {STICKER_SIZES[k].label}
                       </button>

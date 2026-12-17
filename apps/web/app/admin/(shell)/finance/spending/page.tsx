@@ -171,10 +171,10 @@ function MonthBars({ months, totals, loading, selected, onPick }: { months: stri
             aria-pressed={on}
             aria-label={`${monthName(m)}: ${money(v)}`}
             onClick={() => onPick(m)}
-            className={cn("group flex min-w-0 flex-col items-center rounded-xl px-1 pb-2 pt-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-surface shadow-sm" : "hover:bg-ink-900/[0.03]")}
+            className={cn("group flex min-w-0 flex-col items-center rounded-xl px-1 pb-2 pt-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-surface shadow-sm" : "hover:bg-accent/[0.03]")}
           >
             <span className="flex h-20 w-full items-end justify-center" aria-hidden="true">
-              {loading ? <Skeleton className="h-10 w-7 rounded-md" /> : <span className={cn("w-7 rounded-md transition-colors sm:w-9", on ? "bg-ink-900" : "bg-ink-300 group-hover:bg-ink-400")} style={{ height: `${Math.max(3, (Math.max(0, v) / max) * 100)}%` }} />}
+              {loading ? <Skeleton className="h-10 w-7 rounded-md" /> : <span className={cn("w-7 rounded-md transition-colors sm:w-9", on ? "bg-accent" : "bg-ink-300 group-hover:bg-ink-400")} style={{ height: `${Math.max(3, (Math.max(0, v) / max) * 100)}%` }} />}
             </span>
             <span className={cn("mt-2 text-sm", on ? "font-semibold text-fg" : "text-fg-muted")}>{monthName(m, { month: "short" }).slice(0, 3)}</span>
             <span className="w-full truncate text-center text-xs tabular-nums text-fg-muted">{loading ? " " : short(v)}</span>
@@ -212,12 +212,12 @@ function Summary({ report, label, kind, onKind }: { report: SpendingReport; labe
                   type="button"
                   aria-pressed={on}
                   onClick={() => onKind(on ? null : k.kind)}
-                  className={cn("-mx-2 grid min-h-11 w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-ink-900/[0.06]" : "hover:bg-ink-900/[0.03]", kind && !on && "opacity-60")}
+                  className={cn("-mx-2 grid min-h-11 w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-accent/[0.06]" : "hover:bg-accent/[0.03]", kind && !on && "opacity-60")}
                   data-testid={`spending-kind-${k.kind}`}
                 >
                   <span className={cn("truncate text-sm", on ? "font-semibold text-fg" : "text-fg")}>{KIND_LABEL[k.kind]}</span>
                   <span className="text-sm font-medium tabular-nums text-fg">{money(k.total)}</span>
-                  <span className="col-span-2 mt-1 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
+                  <span className="col-span-2 mt-1 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]" aria-hidden="true">
                     <span className="block h-full rounded-full bg-ink-700" style={{ width: `${Math.max(1, (Math.max(0, k.total) / max) * 100)}%` }} />
                   </span>
                 </button>
@@ -313,7 +313,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
   if (row.source?.reversible) {
     return (
       <li>
-        <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-ink-900/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5" data-testid="spending-row">
+        <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-accent/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5" data-testid="spending-row">
           {body}
           <ChevronRight className="h-4 w-4 shrink-0 text-ink-300" aria-hidden />
         </button>
@@ -324,7 +324,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
   return (
     <li>
       {row.href ? (
-        <Link href={row.href} className="flex min-h-12 items-center gap-3 px-4 py-2 outline-none hover:bg-ink-900/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5">
+        <Link href={row.href} className="flex min-h-12 items-center gap-3 px-4 py-2 outline-none hover:bg-accent/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5">
           {body}
           <ChevronRight className="h-4 w-4 shrink-0 text-ink-300" aria-hidden />
         </Link>

@@ -132,15 +132,15 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
   if (sized.length === 0) return null;
 
   return (
-    <section className="mt-4 rounded-lg border border-ink-100 bg-surface p-4" aria-labelledby={`${ids.weight}-title`} data-testid="staff-size-check">
+    <section className="mt-4 rounded-lg border border-line-subtle bg-surface p-4" aria-labelledby={`${ids.weight}-title`} data-testid="staff-size-check">
       <div className="mb-3">
         <div className="flex items-center gap-2">
-          <Ruler size={15} className="text-ink-400" aria-hidden="true" />
-          <h3 id={`${ids.weight}-title`} className="whitespace-nowrap text-sm font-semibold text-ink-900">
+          <Ruler size={15} className="text-fg-subtle" aria-hidden="true" />
+          <h3 id={`${ids.weight}-title`} className="whitespace-nowrap text-sm font-semibold text-fg">
             Size check
           </h3>
         </div>
-        <p className="mt-0.5 text-xs text-ink-500">Ask height and weight on the call. Most returns were sized too small.</p>
+        <p className="mt-0.5 text-xs text-fg-muted">Ask height and weight on the call. Most returns were sized too small.</p>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
@@ -187,7 +187,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
       </div>
 
       <div className="mt-3 space-y-2" aria-live="polite">
-        {!answers && <p className="text-xs text-ink-400">The size appears once height and weight are in.</p>}
+        {!answers && <p className="text-xs text-fg-subtle">The size appears once height and weight are in.</p>}
         {answers &&
           checks.map(({ line, result, want, verdict }) => {
             const key = line.variantId;
@@ -205,7 +205,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
                 key={key}
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 text-xs",
-                  verdict === "smaller" ? "bg-danger-50 text-danger-700" : verdict === "match" ? "bg-success-50 text-success-700" : "bg-ink-900/[0.04] text-ink-700",
+                  verdict === "smaller" ? "bg-danger-50 text-danger-700" : verdict === "match" ? "bg-success-50 text-success-700" : "bg-accent/[0.04] text-ink-700",
                 )}
                 data-testid="size-check-result"
                 data-verdict={verdict ?? ""}

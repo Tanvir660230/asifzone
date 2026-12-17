@@ -76,14 +76,14 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
                 type="button"
                 aria-pressed={c.damaged}
                 onClick={() => onChange(value.map((x, j) => (j === i ? { ...x, damaged: !x.damaged } : x)))}
-                className={cn("min-h-[36px] shrink-0 rounded-full px-3 text-xs font-medium transition-colors", c.damaged ? "bg-danger-100 text-danger-700" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg")}
+                className={cn("min-h-[36px] shrink-0 rounded-full px-3 text-xs font-medium transition-colors", c.damaged ? "bg-danger-100 text-danger-700" : "bg-accent/[0.05] text-fg-muted hover:text-fg")}
               >
                 {c.damaged ? "Damaged" : "Sellable"}
               </button>
               <button
                 type="button"
                 onClick={() => onChange(value.filter((_, j) => j !== i))}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg-subtle hover:bg-ink-900/[0.05] hover:text-fg"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-fg"
                 aria-label={`Remove ${c.label}`}
               >
                 <X size={15} aria-hidden="true" />
@@ -117,7 +117,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
               {results.data?.variants.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">No item matches — if it isn&apos;t ours, describe it below</li>}
               {results.data?.variants.map((v) => (
                 <li key={v.variantId} role="option" aria-selected={false}>
-                  <button type="button" onClick={() => add(v)} className="w-full px-3 py-2 text-left text-sm hover:bg-ink-900/[0.04] focus-visible:bg-ink-900/[0.06] focus-visible:outline-none" data-testid="came-instead-option">
+                  <button type="button" onClick={() => add(v)} className="w-full px-3 py-2 text-left text-sm hover:bg-accent/[0.04] focus-visible:bg-accent/[0.06] focus-visible:outline-none" data-testid="came-instead-option">
                     <span className="block text-fg">{[v.name, v.size, v.color].filter(Boolean).join(" · ")}</span>
                     <span className="font-mono text-xs text-fg-muted">{v.sku}</span>
                   </button>

@@ -75,16 +75,16 @@ export default function LedgerPage() {
             return (
               <Card key={type} className="overflow-hidden p-0">
                 <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                  <h2 className="text-base font-semibold text-ink-900">{TYPE_LABEL[type]}</h2>
-                  <span className="text-sm font-medium tabular-nums text-ink-900">{formatPrice(total)}</span>
+                  <h2 className="text-base font-semibold text-fg">{TYPE_LABEL[type]}</h2>
+                  <span className="text-sm font-medium tabular-nums text-fg">{formatPrice(total)}</span>
                 </div>
                 <ul className="divide-y divide-line text-sm">
                   {rows.map((a) => (
                     <li key={a.id}>
                       {a.isPostable ? (
                         <button type="button" onClick={() => !a.restricted && setOpen(a)} disabled={a.restricted} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-surface-muted disabled:cursor-default disabled:hover:bg-transparent" data-testid="ledger-account">
-                          <span className="min-w-0"><span className="font-mono text-xs text-ink-500">{a.code}</span> <span className="text-ink-900">{a.name}</span>{!a.isActive && <span className="text-xs text-ink-500"> · inactive</span>}</span>
-                          <span className="flex items-center gap-1 tabular-nums text-ink-900">{a.restricted ? <><Lock aria-hidden className="h-3.5 w-3.5 text-ink-500" /><span className="text-ink-500">owner only</span></> : formatPrice(a.balance ?? 0)}</span>
+                          <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{a.code}</span> <span className="text-fg">{a.name}</span>{!a.isActive && <span className="text-xs text-fg-muted"> · inactive</span>}</span>
+                          <span className="flex items-center gap-1 tabular-nums text-fg">{a.restricted ? <><Lock aria-hidden className="h-3.5 w-3.5 text-fg-muted" /><span className="text-fg-muted">owner only</span></> : formatPrice(a.balance ?? 0)}</span>
                         </button>
                       ) : (
                         <div className="bg-surface-muted px-4 py-2 text-xs font-medium text-ink-600"><span className="font-mono">{a.code}</span> {a.name}</div>
@@ -120,7 +120,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
         {q.isError && <Alert variant="danger" title="The ledger couldn't be loaded">{getErrorMessage(q.error, "")}</Alert>}
         {q.data && (
           <>
-            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-ink-600">Opening {formatPrice(q.data.openingBalance)}</span><span className="font-semibold text-ink-900">Closing {formatPrice(q.data.closingBalance)}</span></div>
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-ink-600">Opening {formatPrice(q.data.openingBalance)}</span><span className="font-semibold text-fg">Closing {formatPrice(q.data.closingBalance)}</span></div>
             {q.data.truncated && <Alert variant="info" title="Showing the first 5,000 postings">Narrow the dates to see the rest.</Alert>}
             {q.data.lines.length ? (
               <Card className="overflow-hidden p-0">
@@ -131,7 +131,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
                       {q.data.lines.map((l) => (
                         <TableRow key={`${l.entryId}-${l.lineNo}`} data-testid="ledger-line">
                           <TableCell className="whitespace-nowrap tabular-nums">{l.entryDate}</TableCell>
-                          <TableCell className="min-w-56">#{l.number} {l.description}{l.memo ? <span className="block text-xs text-ink-500">{l.memo}</span> : null}</TableCell>
+                          <TableCell className="min-w-56">#{l.number} {l.description}{l.memo ? <span className="block text-xs text-fg-muted">{l.memo}</span> : null}</TableCell>
                           <TableCell align="right" className="tabular-nums">{l.debit ? formatPrice(l.debit) : "—"}</TableCell>
                           <TableCell align="right" className="tabular-nums">{l.credit ? formatPrice(l.credit) : "—"}</TableCell>
                           <TableCell align="right" className="font-medium tabular-nums">{formatPrice(l.balance)}</TableCell>

@@ -29,13 +29,13 @@ export default function FinancialAnalyticsPage() {
     <div className="space-y-8">
       <div>
         <h2 className="text-lg font-semibold tracking-tight text-fg">Financial analytics</h2>
-        <p className="mt-1 text-sm text-ink-500">
+        <p className="mt-1 text-sm text-fg-muted">
           Realised sales (COD at delivery, online at payment), returns, refunds and cash — one definition per number.
         </p>
       </div>
 
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">This month</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">This month</h2>
         <p className="-mt-2 mb-3 text-xs text-fg-subtle">Click a number to see what it&apos;s made of.</p>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
@@ -56,7 +56,7 @@ export default function FinancialAnalyticsPage() {
             </>
           )}
         </div>
-        <p className="mt-2 text-xs text-ink-400">
+        <p className="mt-2 text-xs text-fg-subtle">
           Realised net sales = gross merchandise − discounts − merchandise VAT − merchandise refunds. Shipping and VAT are reported
           separately. A refund first covers any overpayment, then merchandise (up to what is left of the order), then shipping and
           other charges.
@@ -67,7 +67,7 @@ export default function FinancialAnalyticsPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Right now</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Right now</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
           {!overview ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -82,7 +82,7 @@ export default function FinancialAnalyticsPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Lifetime</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Lifetime</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 6 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -99,7 +99,7 @@ export default function FinancialAnalyticsPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Money leaving the business (lifetime)</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Money leaving the business (lifetime)</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
           {!costs ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -121,7 +121,7 @@ export default function FinancialAnalyticsPage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {recentTrend.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No orders recorded yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No orders recorded yet.</p>
             ) : (
               <Table className="min-w-[420px]">
                 <thead>
@@ -144,7 +144,7 @@ export default function FinancialAnalyticsPage() {
                 </tbody>
               </Table>
             )}
-            <p className="mt-3 text-xs text-ink-400">
+            <p className="mt-3 text-xs text-fg-subtle">
               Cost of goods and margin use the cost recorded on each order line when it was sold; margin excludes VAT. Lines with no recorded cost
               (sold before cost was recorded, or with no cost price) are left out rather than counted at zero
               {profitTrend && profitTrend.costCoverage.missing > 0 ? ` — ${profitTrend.costCoverage.missing} such line(s) in this window` : ""}.

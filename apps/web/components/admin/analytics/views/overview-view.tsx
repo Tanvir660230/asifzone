@@ -218,7 +218,7 @@ export default function ExecutiveOverviewPage() {
             series={currentSeries.map((g) => g.metrics.realised_net_sales ?? 0)}
           />
         ) : (
-          <div className="h-[15.5rem] animate-pulse rounded-3xl bg-ink-100 lg:col-span-2" />
+          <div className="h-[15.5rem] animate-pulse rounded-3xl bg-surface-hover lg:col-span-2" />
         )}
 
         {/* Single column on phones — at 2-up, a 6-digit price with the label/icon left almost
@@ -266,14 +266,14 @@ export default function ExecutiveOverviewPage() {
           leverage thing on the page for someone with 15 seconds. */}
       <section aria-label="AI insights">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-ink-500">AI Insights &amp; Alerts</h2>
-          <Link href="/admin/analytics/overview?view=insights" className="flex items-center gap-1 text-xs font-medium text-ink-500 hover:text-ink-900">
+          <h2 className="text-xs font-semibold text-fg-muted">AI Insights &amp; Alerts</h2>
+          <Link href="/admin/analytics/overview?view=insights" className="flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
             View all <ArrowUpRight size={12} />
           </Link>
         </div>
         <div className="space-y-2.5">
           {!insights ? (
-            <p className="py-6 text-center text-sm text-ink-400">Checking for alerts…</p>
+            <p className="py-6 text-center text-sm text-fg-subtle">Checking for alerts…</p>
           ) : topInsights.length === 0 ? (
             <Card className="flex items-center gap-3 p-4">
               <CheckCircle2 size={18} className="shrink-0 text-success-500" />
@@ -302,10 +302,10 @@ export default function ExecutiveOverviewPage() {
       <Card className="p-6 sm:p-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-ink-400">Sales trend</p>
-            <p className="mt-1 text-sm text-ink-500">Daily realised net sales for the selected range.</p>
+            <p className="text-xs font-semibold text-fg-subtle">Sales trend</p>
+            <p className="mt-1 text-sm text-fg-muted">Daily realised net sales for the selected range.</p>
           </div>
-          <Link href="/admin/analytics/sales" className="flex shrink-0 items-center gap-1 text-sm font-medium text-ink-500 hover:text-ink-900">
+          <Link href="/admin/analytics/sales" className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg">
             Sales Intelligence <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -313,7 +313,7 @@ export default function ExecutiveOverviewPage() {
           {currentSeries.length > 0 ? (
             <RevenueChart data={currentSeries.map((g) => ({ date: g.key, revenue: g.metrics.realised_net_sales ?? 0, orders: g.metrics.orders_realised ?? 0 }))} />
           ) : (
-            <div className="h-[17.5rem] animate-pulse rounded-2xl bg-ink-50" />
+            <div className="h-[17.5rem] animate-pulse rounded-2xl bg-surface-muted" />
           )}
         </div>
       </Card>
@@ -326,11 +326,11 @@ export default function ExecutiveOverviewPage() {
         <Card className="lg:col-span-3">
           <CardHeader className="flex items-center justify-between gap-3">
             <CardTitle>Visitor → order conversion funnel</CardTitle>
-            <Link href="/admin/analytics/marketing?view=journey" className="flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500 hover:text-ink-900">
+            <Link href="/admin/analytics/marketing?view=journey" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
               Full journey <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
-          <CardContent>{funnel ? <JourneyFunnel steps={funnel.steps} bottleneckKey={funnel.bottleneckKey} /> : <div className="h-64 animate-pulse rounded-2xl bg-ink-50" />}</CardContent>
+          <CardContent>{funnel ? <JourneyFunnel steps={funnel.steps} bottleneckKey={funnel.bottleneckKey} /> : <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" />}</CardContent>
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -345,7 +345,7 @@ export default function ExecutiveOverviewPage() {
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <CardTitle>Top products</CardTitle>
-            <Link href="/admin/analytics/products" className="flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500 hover:text-ink-900">
+            <Link href="/admin/analytics/products" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
               Product Intel <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
@@ -377,7 +377,7 @@ export default function ExecutiveOverviewPage() {
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <CardTitle>Customer analytics</CardTitle>
-            <Link href="/admin/analytics/customers" className="flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500 hover:text-ink-900">
+            <Link href="/admin/analytics/customers" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
               Customer Intel <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
@@ -407,7 +407,7 @@ export default function ExecutiveOverviewPage() {
         </Card>
         <Card>
           <CardHeader className="flex items-center gap-2">
-            <MapPin size={16} className="text-ink-400" />
+            <MapPin size={16} className="text-fg-subtle" />
             <CardTitle>Geographic sales distribution</CardTitle>
           </CardHeader>
           <CardContent>
@@ -431,7 +431,7 @@ export default function ExecutiveOverviewPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex items-center gap-2">
-            <CreditCard size={16} className="text-ink-400" />
+            <CreditCard size={16} className="text-fg-subtle" />
             <CardTitle>Payment method performance</CardTitle>
           </CardHeader>
           <CardContent>
@@ -447,16 +447,16 @@ export default function ExecutiveOverviewPage() {
               />
             )}
             {overview && (
-              <div className="mt-4 flex items-center justify-between rounded-xl bg-ink-50/60 px-3.5 py-3 text-sm">
+              <div className="mt-4 flex items-center justify-between rounded-xl bg-surface-muted/60 px-3.5 py-3 text-sm">
                 <span className="flex items-center gap-1.5 text-ink-600">
                   <Clock size={14} className="text-warning-500" /> Pending payments
                 </span>
-                <span className="font-semibold tabular-nums text-ink-900">
+                <span className="font-semibold tabular-nums text-fg">
                   {overview.pendingPaymentsCount} · {formatPrice(overview.pendingPaymentsAmount)}
                 </span>
               </div>
             )}
-            <p className="mt-2 text-xs text-ink-400">
+            <p className="mt-2 text-xs text-fg-subtle">
               Failed-payment analysis isn&apos;t available yet — the system doesn&apos;t currently record a distinct FAILED payment
               status, only pending vs. successful. Pending is shown above as the closest signal.
             </p>
@@ -465,10 +465,10 @@ export default function ExecutiveOverviewPage() {
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Megaphone size={16} className="text-ink-400" />
+              <Megaphone size={16} className="text-fg-subtle" />
               <CardTitle>Campaign performance</CardTitle>
             </div>
-            <Link href="/admin/analytics/marketing" className="flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500 hover:text-ink-900">
+            <Link href="/admin/analytics/marketing" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
               Marketing <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
@@ -494,21 +494,21 @@ export default function ExecutiveOverviewPage() {
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Boxes size={16} className="text-ink-400" />
+              <Boxes size={16} className="text-fg-subtle" />
               <CardTitle>Inventory &amp; low stock</CardTitle>
               {lowStock && lowStock.variants.length > 0 && (
                 <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-600">{lowStock.variants.length}</span>
               )}
             </div>
-            <Link href="/admin/analytics/products?view=inventory" className="flex shrink-0 items-center gap-1 text-xs font-medium text-ink-500 hover:text-ink-900">
+            <Link href="/admin/analytics/products?view=inventory" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
               Inventory Intel <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
           <CardContent>
             {overview && (
-              <div className="mb-4 flex items-center justify-between rounded-xl bg-ink-50/60 px-3.5 py-3 text-sm">
+              <div className="mb-4 flex items-center justify-between rounded-xl bg-surface-muted/60 px-3.5 py-3 text-sm">
                 <span className="text-ink-600">Inventory value on hand</span>
-                <span className="font-semibold tabular-nums text-ink-900">{formatPrice(overview.inventoryValue)}</span>
+                <span className="font-semibold tabular-nums text-fg">{formatPrice(overview.inventoryValue)}</span>
               </div>
             )}
             {lowStock && <LowStockTable variants={lowStock.variants.slice(0, 5)} />}
@@ -544,7 +544,7 @@ export default function ExecutiveOverviewPage() {
             </div>
             {returns && returns.topReasons.length > 0 && (
               <div className="mt-5">
-                <p className="mb-2 text-xs font-semibold text-ink-400">Most common reasons (this range)</p>
+                <p className="mb-2 text-xs font-semibold text-fg-subtle">Most common reasons (this range)</p>
                 <RankedBarList
                   emptyLabel="No reasons recorded yet for this range."
                   items={toBarItems(returns.topReasons, { key: (r) => r.reason, label: (r) => r.reason, value: (r) => r.count, valueLabel: (r) => String(r.count) })}
@@ -559,7 +559,7 @@ export default function ExecutiveOverviewPage() {
       <Card>
         <CardHeader className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Bell size={16} className="text-ink-400" />
+            <Bell size={16} className="text-fg-subtle" />
             <CardTitle>Recent activity</CardTitle>
           </div>
           {activity && activity.activityUnread > 0 && (
@@ -568,32 +568,32 @@ export default function ExecutiveOverviewPage() {
         </CardHeader>
         <CardContent>
           {!activity ? (
-            <div className="h-32 animate-pulse rounded-2xl bg-ink-50" />
+            <div className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
           ) : recentActivity.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               <ListChecks size={22} className="text-ink-300" />
-              <p className="text-sm text-ink-500">No recent orders, low-stock alerts, or flagged cancellations.</p>
+              <p className="text-sm text-fg-muted">No recent orders, low-stock alerts, or flagged cancellations.</p>
             </div>
           ) : (
-            <ul className="divide-y divide-ink-100">
+            <ul className="divide-y divide-line-subtle">
               {recentActivity.map((item) => {
                 const Icon = ACTIVITY_ICON[item.type] ?? Bell;
                 const row = (
                   <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                    <div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", item.readAt ? "bg-ink-100 text-ink-400" : "bg-brass-50 text-brass-600")}>
+                    <div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", item.readAt ? "bg-surface-hover text-fg-subtle" : "bg-brass-50 text-brass-600")}>
                       <Icon size={14} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-ink-900">{item.title}</p>
-                      {item.body && <p className="mt-0.5 truncate text-xs text-ink-500">{item.body}</p>}
-                      <p className="mt-0.5 text-xs text-ink-400">{timeAgo(item.createdAt)}</p>
+                      <p className="truncate text-sm text-fg">{item.title}</p>
+                      {item.body && <p className="mt-0.5 truncate text-xs text-fg-muted">{item.body}</p>}
+                      <p className="mt-0.5 text-xs text-fg-subtle">{timeAgo(item.createdAt)}</p>
                     </div>
                     {!item.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brass-400" />}
                   </div>
                 );
                 return item.link ? (
                   <li key={item.id}>
-                    <Link href={item.link} className="-mx-1 block rounded-xl px-1 transition-colors duration-150 ease-smooth hover:bg-ink-50/60">
+                    <Link href={item.link} className="-mx-1 block rounded-xl px-1 transition-colors duration-150 ease-smooth hover:bg-surface-muted/60">
                       {row}
                     </Link>
                   </li>

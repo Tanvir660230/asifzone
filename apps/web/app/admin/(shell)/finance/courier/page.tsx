@@ -105,7 +105,7 @@ export default function CourierCheckPage() {
             <StatTile label="Steadfast should pay you" value={formatPriceWhole(Math.round(d.books.expectedFromCourier))} icon={<Truck />} tone="accent" />
             {d.courier.balance === null ? (
               <Card className="flex items-start gap-3 p-3.5 sm:col-span-2 sm:p-5" data-testid="courier-balance-unknown">
-                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden />
+                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
                 <div className="min-w-0 text-sm">
                   <p className="font-medium text-fg">Steadfast&apos;s own balance couldn&apos;t be read right now</p>
                   <p className="mt-0.5 text-fg-muted">Open the Steadfast panel and compare its balance with {formatPrice(Math.round(d.books.expectedFromCourier))}. This page tries again each time it opens.</p>

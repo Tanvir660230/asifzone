@@ -77,8 +77,8 @@ function AlsoShowIn({ state, categories }: StepProps & { categories: Category[] 
         };
         return (
           <fieldset>
-            <legend className="text-sm font-medium text-ink-900">Also show in</legend>
-            <p className="mt-0.5 text-xs text-ink-500">
+            <legend className="text-sm font-medium text-fg">Also show in</legend>
+            <p className="mt-0.5 text-xs text-fg-muted">
               Optional. List the product under more categories too — e.g. a unisex item in Men that should also appear in Women.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -92,7 +92,7 @@ function AlsoShowIn({ state, categories }: StepProps & { categories: Category[] 
                       onClick={() => toggle(c.id)}
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors",
-                        on ? "border-brass-500 bg-brass-50 text-ink-900" : "border-ink-200 text-ink-600 hover:border-ink-400",
+                        on ? "border-brass-500 bg-brass-50 text-fg" : "border-line text-ink-600 hover:border-ink-400",
                       )}
                     >
                       {on && <Check size={12} aria-hidden="true" />}
@@ -568,7 +568,7 @@ function LengthMeter({ length, max }: { length: number; max: number }) {
   const over = length > max;
   return (
     <span className="flex items-center gap-2" aria-live="polite">
-      <span className="h-1 w-16 overflow-hidden rounded-full bg-ink-100" aria-hidden="true">
+      <span className="h-1 w-16 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
         <span className={cn("block h-full rounded-full transition-[width] duration-base", over ? "bg-warning-500" : "bg-success-500")} style={{ width: `${Math.min(100, (length / max) * 100)}%` }} />
       </span>
       <span className={cn("tabular-nums", over && "text-warning-700")}>

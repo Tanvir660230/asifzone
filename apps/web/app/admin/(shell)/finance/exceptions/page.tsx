@@ -156,7 +156,7 @@ export default function FinanceExceptionsPage() {
               {list.data?.exceptions.map((e) => (
                 <TableRow key={e.id} data-testid="exception-row">
                   <TableCell><Badge variant={e.kind === "MISSING_COST" ? "warning" : "neutral"}>{KIND_LABEL[e.kind] ?? e.kind}</Badge></TableCell>
-                  <TableCell className="max-w-md">{e.title}{e.resolutionNote && <span className="block text-xs text-ink-500">{e.resolutionNote}</span>}</TableCell>
+                  <TableCell className="max-w-md">{e.title}{e.resolutionNote && <span className="block text-xs text-fg-muted">{e.resolutionNote}</span>}</TableCell>
                   <TableCell>{e.orderNumber ?? "—"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{e.amount === null ? "—" : formatPrice(e.amount)}</TableCell>
                   <TableCell><Badge variant={e.status === "OPEN" ? "warning" : "success"}>{e.status.toLowerCase()}</Badge></TableCell>

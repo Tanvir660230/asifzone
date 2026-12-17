@@ -188,7 +188,7 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
         {lists.data && lists.data.batches.length > 0 && (
           <Card className="divide-y divide-line-subtle overflow-hidden p-0">
             {lists.data.batches.map((b) => (
-              <button key={b.id} type="button" onClick={() => setOpenId(b.id)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-ink-900/[0.03]">
+              <button key={b.id} type="button" onClick={() => setOpenId(b.id)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-accent/[0.03]">
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-fg">{b.name}</span>
                   <span className="block text-sm text-fg-muted">
@@ -307,7 +307,7 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
             <section key={`${g.title}|${g.tag ?? ""}`} className="space-y-2">
               <h3 className="flex items-center gap-2">
                 <span className="font-medium text-fg">{g.title}</span>
-                {g.tag && <span className="rounded-full bg-ink-900 px-2 py-0.5 text-xs font-medium text-white">{g.tag}</span>}
+                {g.tag && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">{g.tag}</span>}
               </h3>
               <TableContainer>
                 <Table className="min-w-max">

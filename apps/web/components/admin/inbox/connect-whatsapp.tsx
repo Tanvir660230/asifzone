@@ -133,7 +133,7 @@ export function ConnectWhatsApp({ appId, configId, onConnected }: { appId: strin
 
   const busy = waiting || connect.isPending;
   return (
-    <div className="space-y-3 rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
+    <div className="space-y-3 rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-medium text-ink-800">Connect your WhatsApp number</p>
         <SegmentedControl

@@ -36,6 +36,10 @@ interface UiTokens {
   surfaces: Record<"admin" | "storefront", { cssVariables: Record<string, string> }>;
   /** Raw hex values per scale — for places that genuinely need a literal color (e.g. canvas/SVG export). */
   palette: Record<string, Scale>;
+  /** Status tones with a role each (`text-danger-fg`, `bg-danger-soft`, `border-danger-line`, `bg-danger-solid`). */
+  statusTones: string[];
+  /** Status role -> the palette step it reads ("fg" -> 700). */
+  statusRoles: Record<"fg" | "soft" | "line" | "solid", number>;
   /** Semantic role -> palette reference ("canvas" -> "cream-100"). */
   semantic: Record<string, string>;
   /** `:root` custom properties: `--color-<scale>-<step>` (RGB channels) and `--color-<role>`. */

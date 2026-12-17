@@ -67,10 +67,10 @@ export function CallingMode() {
       <header className="border-b border-line-subtle px-4 pb-3 pt-3">
         <h1 className="sr-only">Calling mode</h1>
         <div className="flex max-w-5xl items-center gap-3">
-          <button type="button" onClick={close} aria-label="Close calling mode" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg hover:bg-ink-900/[0.08]">
+          <button type="button" onClick={close} aria-label="Close calling mode" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/[0.05] text-fg hover:bg-accent/[0.08]">
             <X size={20} />
           </button>
-          <div role="tablist" aria-label="Who to call" className="inline-flex min-w-0 rounded-full bg-ink-900/[0.05] p-1">
+          <div role="tablist" aria-label="Who to call" className="inline-flex min-w-0 rounded-full bg-accent/[0.05] p-1">
             {(["orders", "leads"] as const).map((q) => (
               <button
                 key={q}

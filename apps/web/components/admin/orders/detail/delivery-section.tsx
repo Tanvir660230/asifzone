@@ -51,11 +51,11 @@ function PartialDelivery({ order, detail, canManage }: { order: Order; detail: O
         {order.items.map((item) => (
           <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-line-subtle bg-surface p-2.5 text-sm">
             <div className="min-w-0">
-              <p className="truncate font-medium text-ink-900">{item.productNameSnapshot}</p>
-              <p className="text-xs text-ink-500">{[formatVariantLabel(item.sizeSnapshot, item.colorSnapshot, "/"), `Ordered ${item.quantity}`].filter(Boolean).join(" · ")}</p>
+              <p className="truncate font-medium text-fg">{item.productNameSnapshot}</p>
+              <p className="text-xs text-fg-muted">{[formatVariantLabel(item.sizeSnapshot, item.colorSnapshot, "/"), `Ordered ${item.quantity}`].filter(Boolean).join(" · ")}</p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
-              <label className="flex items-center gap-1.5 text-xs text-ink-500">
+              <label className="flex items-center gap-1.5 text-xs text-fg-muted">
                 Returned
                 <Input
                   type="number"
@@ -166,8 +166,8 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
           return (
             <li key={item.id} className="space-y-2.5 rounded-lg border border-line-subtle bg-surface p-2.5 text-sm" data-testid="parcel-line">
               <div className="min-w-0">
-                <p className="truncate font-medium text-ink-900">{item.productNameSnapshot}</p>
-                <p className="text-xs text-ink-500">{[variant, customerReturn ? `${units} on the way back` : `${units} out with the courier`].filter(Boolean).join(" · ")}</p>
+                <p className="truncate font-medium text-fg">{item.productNameSnapshot}</p>
+                <p className="text-xs text-fg-muted">{[variant, customerReturn ? `${units} on the way back` : `${units} out with the courier`].filter(Boolean).join(" · ")}</p>
               </div>
               {canManage && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-600">
@@ -185,7 +185,7 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
                 <label className="flex items-center gap-2 text-xs text-ink-600">
                   <Checkbox checked={l.lost} onChange={(e) => set(item.id, units, { lost: e.target.checked })} />
                   {missing} didn&apos;t come back — the courier lost {missing === 1 ? "it" : "them"}
-                  {!l.lost && <span className="text-ink-400">(otherwise {missing === 1 ? "it stays" : "they stay"} outstanding)</span>}
+                  {!l.lost && <span className="text-fg-subtle">(otherwise {missing === 1 ? "it stays" : "they stay"} outstanding)</span>}
                 </label>
               )}
             </li>
@@ -199,7 +199,7 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
       )}
       {canManage && (
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-          {waiting > 0 && <p className="text-xs text-ink-500">{waiting} unit(s) stay outstanding</p>}
+          {waiting > 0 && <p className="text-xs text-fg-muted">{waiting} unit(s) stay outstanding</p>}
           <Button size="sm" className="max-sm:w-full" disabled={nothing} loading={detail.receiveReturn.isPending} onClick={receive} data-testid="parcel-received">
             Receive — {summary}
           </Button>
@@ -357,7 +357,7 @@ export function DeliverySection({
         {booked ? (
           <div className="space-y-2 rounded-xl border border-line-subtle bg-surface-muted p-3.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold text-cream-50">{COURIER_PROVIDER_LABEL}</span>
+              <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg">{COURIER_PROVIDER_LABEL}</span>
               <CourierCell order={order} compact />
               {trackingCode && (
                 <IconButton size="sm" aria-label="Copy tracking code" onClick={() => copyToClipboard(trackingCode, "Tracking code copied")}>
@@ -382,19 +382,19 @@ export function DeliverySection({
               )}
             </div>
             {order.courierExternal ? (
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-fg-muted">
                 Booked on another courier account — this store can&apos;t check its status, so nothing updates on its own. Set the
                 order&apos;s status by hand when it&apos;s delivered or comes back.
               </p>
             ) : (
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-fg-muted">
                 {order.courierStatus ? courierStatusDescription(order.courierStatus) : "Booked — the courier hasn't reported a status yet."} ·{" "}
                 {order.courierStatusSyncedAt ? `last synced ${timeAgo(order.courierStatusSyncedAt)}` : "never synced"}
               </p>
             )}
             {order.courierSyncError && <CourierSyncError raw={order.courierSyncError} />}
             {open && !order.courierExternal && (
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-fg-muted">
                 The order moves to Delivered, Partially delivered or Cancelled automatically when the courier reports a final outcome.
               </p>
             )}
@@ -412,7 +412,7 @@ export function DeliverySection({
             </dl>
             {perms.courier && !deleted && !order.courierTrackingLink && (
               <div className="space-y-2 border-t border-line-subtle pt-3" data-testid="courier-add-link">
-                <p className="text-xs text-ink-500">
+                <p className="text-xs text-fg-muted">
                   No tracking link yet. In the {COURIER_PROVIDER_LABEL} panel, open parcel {order.courierConsignmentId}, press “Copy tracking link” and paste it here.
                 </p>
                 <LinkParcelForm order={order} commands={commands} linkOnly />
@@ -448,7 +448,7 @@ export function DeliverySection({
           <details className="rounded-xl border border-line-subtle p-3.5" data-testid="courier-link-panel-parcel">
             <summary className="cursor-pointer text-sm font-medium text-ink-700">Booked in the {COURIER_PROVIDER_LABEL} panel? Link its parcel</summary>
             <div className="mt-3 space-y-3">
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-fg-muted">
                 Open the parcel in the {COURIER_PROVIDER_LABEL} panel and copy its ID, tracking code and “Copy tracking link”.{" "}
                 {open ? "The order then moves to Shipped and its status follows the courier." : "The order's status and stock stay as they are; only the parcel is recorded."}
               </p>
@@ -466,12 +466,12 @@ export function DeliverySection({
 
         {order.courierLosses && order.courierLosses.length > 0 && (
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-ink-400">Courier loss ledger</p>
+            <p className="mb-1.5 text-xs font-semibold text-fg-subtle">Courier loss ledger</p>
             <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
               {order.courierLosses.map((l) => (
                 <li key={l.id} className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="text-ink-700">{LOSS_REASON[l.reason]}</span>
-                  <span className="text-right text-xs text-ink-500">
+                  <span className="text-right text-xs text-fg-muted">
                     <span className="font-medium tabular-nums text-ink-800">{formatPrice(l.amount)}</span> est. return fee · {formatStoreDateTime(l.createdAt)}
                   </span>
                 </li>

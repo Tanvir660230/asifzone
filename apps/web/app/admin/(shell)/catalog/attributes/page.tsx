@@ -128,10 +128,10 @@ export default function AttributesCatalogPage() {
         card: "title",
         cell: (a) => (
           <div className="min-w-0">
-            <div className={cn("font-medium text-ink-900", a.isArchived && "text-ink-500")}>
+            <div className={cn("font-medium text-fg", a.isArchived && "text-fg-muted")}>
               {a.label} {a.isArchived && <Badge>Archived</Badge>}
             </div>
-            <div className="text-xs text-ink-400">{a.key}</div>
+            <div className="text-xs text-fg-subtle">{a.key}</div>
           </div>
         ),
       },
@@ -141,7 +141,7 @@ export default function AttributesCatalogPage() {
         cell: (a) => (
           <span className="text-ink-600">
             {ATTRIBUTE_DATA_TYPE_LABELS[a.dataType]}
-            {a.unit && <span className="text-ink-400"> · {a.unit}</span>}
+            {a.unit && <span className="text-fg-subtle"> · {a.unit}</span>}
           </span>
         ),
       },
@@ -154,7 +154,7 @@ export default function AttributesCatalogPage() {
             {a.options.slice(0, 5).map((o) => (
               <Badge key={o.id}>{o.value}</Badge>
             ))}
-            {a.options.length > 5 && <span className="text-xs text-ink-400">+{a.options.length - 5}</span>}
+            {a.options.length > 5 && <span className="text-xs text-fg-subtle">+{a.options.length - 5}</span>}
             {a.options.length === 0 && <span className="text-ink-300">—</span>}
           </div>
         ),
@@ -163,7 +163,7 @@ export default function AttributesCatalogPage() {
         id: "used",
         header: "Used",
         cell: (a) => (
-          <span className="text-ink-500">
+          <span className="text-fg-muted">
             {a.templateCount} template{a.templateCount === 1 ? "" : "s"} · {a.valueCount} value{a.valueCount === 1 ? "" : "s"}
           </span>
         ),
@@ -240,7 +240,7 @@ export default function AttributesCatalogPage() {
                 placeholder="embroideryType"
                 required
               />
-              <p className="mt-1 text-xs text-ink-400">{isNew ? "Can't be changed later." : "Fixed once created."}</p>
+              <p className="mt-1 text-xs text-fg-subtle">{isNew ? "Can't be changed later." : "Fixed once created."}</p>
             </div>
             <div>
               <Label htmlFor="attr-type">Field type</Label>
@@ -258,7 +258,7 @@ export default function AttributesCatalogPage() {
             <div>
               <Label htmlFor="attr-options">Options (one per line)</Label>
               <Textarea id="attr-options" rows={5} value={draft.optionsText} onChange={(e) => setDraft({ ...draft, optionsText: e.target.value })} placeholder={"Hand Embroidery\nMachine Embroidery\nNone"} />
-              {!isNew && <p className="mt-1 text-xs text-ink-400">An option that products already use can&rsquo;t be removed.</p>}
+              {!isNew && <p className="mt-1 text-xs text-fg-subtle">An option that products already use can&rsquo;t be removed.</p>}
             </div>
           )}
           {attributeTypeHasUnit(draft.dataType) && (

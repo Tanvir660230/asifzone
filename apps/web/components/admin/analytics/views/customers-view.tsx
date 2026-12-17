@@ -57,16 +57,16 @@ export default function CustomerIntelligencePage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-fg">Customer insights</h2>
-          <p className="mt-1 text-sm text-ink-500">Who buys, how often, what they prefer, and who needs attention.</p>
+          <p className="mt-1 text-sm text-fg-muted">Who buys, how often, what they prefer, and who needs attention.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -77,7 +77,7 @@ export default function CustomerIntelligencePage() {
 
       {/* Value */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Value</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Value</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -93,7 +93,7 @@ export default function CustomerIntelligencePage() {
       {/* Segments — reused directly from the customers list's own stats endpoint, so counts here
           always match filtering the customers list by the same tag. */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Segments (lifetime)</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Segments (lifetime)</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
           {!stats ? (
             Array.from({ length: 10 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -122,7 +122,7 @@ export default function CustomerIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!rfm || rfm.customers.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No customers with orders yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No customers with orders yet.</p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
@@ -148,7 +148,7 @@ export default function CustomerIntelligencePage() {
                       <td className="py-2">
                         <div className="flex flex-wrap gap-1">
                           {c.tags.map((t) => (
-                            <span key={t} className="rounded-full bg-ink-50 px-2 py-0.5 text-xs font-medium text-ink-600">
+                            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-600">
                               {t}
                             </span>
                           ))}

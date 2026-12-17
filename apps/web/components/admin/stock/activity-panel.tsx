@@ -32,7 +32,7 @@ const LOOK: Record<StockEventKind, { icon: LucideIcon; tone: string }> = {
   AUTO_FILLED: { icon: Truck, tone: "bg-accent/10 text-accent" },
   COUNTED: { icon: ClipboardCheck, tone: "bg-success-100 text-success-700" },
   APPROVED: { icon: CheckCircle2, tone: "bg-success-100 text-success-700" },
-  REJECTED: { icon: XCircle, tone: "bg-ink-900/[0.06] text-fg-muted" },
+  REJECTED: { icon: XCircle, tone: "bg-accent/[0.06] text-fg-muted" },
   FILL_PROBLEM: { icon: AlertTriangle, tone: "bg-danger-100 text-danger-700" },
 };
 

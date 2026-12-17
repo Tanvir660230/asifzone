@@ -185,7 +185,7 @@ export function AssistantChat({ configured }: { configured: boolean }) {
             </div>
           ) : (
             <div key={i} className="max-w-[92%] space-y-2">
-              <p className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-ink-900/[0.04] px-3.5 py-2 text-sm text-fg">{t.content}</p>
+              <p className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-accent/[0.04] px-3.5 py-2 text-sm text-fg">{t.content}</p>
               {t.cards.map((c, j) => (
                 <ResultCard key={j} card={c} />
               ))}

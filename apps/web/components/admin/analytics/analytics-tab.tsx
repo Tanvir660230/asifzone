@@ -85,13 +85,13 @@ export function AnalyticsTab(props: AnalyticsTabProps) {
 export function AnalyticsViewSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading">
-      <div className="h-6 w-48 animate-pulse rounded-md bg-ink-900/[0.06]" />
+      <div className="h-6 w-48 animate-pulse rounded-md bg-accent/[0.06]" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+          <div key={i} className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" />
         ))}
       </div>
-      <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+      <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
     </div>
   );
 }

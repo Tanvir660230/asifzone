@@ -144,7 +144,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
           {/* The toolbar (macOS-style): where you are on the left, one search for everything in the middle, actions on the
               right — three columns so the search stays centred whatever the breadcrumb's length. */}
           {/* Toolbar and section bar share one pinned, translucent layer — one material, one bottom edge. */}
-          <div className="sticky top-0 z-20 shrink-0 border-b border-ink-900/[0.07] bg-surface/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 print:hidden">
+          <div className="sticky top-0 z-20 shrink-0 border-b border-accent/[0.07] bg-surface/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 print:hidden">
             <MobileNavBar
               scrollRoot={scrollRoot}
               onSearch={() => setPaletteOpen(true)}
@@ -156,7 +156,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                       onClick={() => setCreateOpen(true)}
                       aria-label="Create"
                       aria-haspopup="menu"
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-ink-700 active:bg-ink-900/[0.06]"
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-ink-700 active:bg-accent/[0.06]"
                     >
                       <Plus size={23} strokeWidth={2} />
                     </button>
@@ -171,7 +171,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
             />
             <header className="hidden h-header grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 md:grid">
               <div className="flex min-w-0 items-center gap-2">
-                <button onClick={() => setMobileNavOpen(true)} className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-600 hover:bg-ink-900/[0.05] lg:hidden" aria-label="Open menu">
+                <button onClick={() => setMobileNavOpen(true)} className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-600 hover:bg-accent/[0.05] lg:hidden" aria-label="Open menu">
                   <Menu size={20} />
                 </button>
                 <Breadcrumbs titleOnLanding className="hidden min-w-0 md:flex" />
@@ -179,7 +179,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
 
               <button
                 onClick={() => setPaletteOpen(true)}
-                className="flex h-10 w-10 items-center justify-center gap-2 rounded-full text-fg-muted transition-[border-color,box-shadow,background-color] duration-fast ease-smooth hover:bg-ink-900/[0.05] sm:w-[min(480px,30vw)] sm:justify-start sm:rounded-xl sm:border sm:border-line sm:bg-canvas sm:px-3 sm:hover:border-line-strong sm:hover:bg-surface sm:hover:shadow-xs"
+                className="flex h-10 w-10 items-center justify-center gap-2 rounded-full text-fg-muted transition-[border-color,box-shadow,background-color] duration-fast ease-smooth hover:bg-accent/[0.05] sm:w-[min(480px,30vw)] sm:justify-start sm:rounded-xl sm:border sm:border-line sm:bg-canvas sm:px-3 sm:hover:border-line-strong sm:hover:bg-surface sm:hover:shadow-xs"
                 aria-label="Search"
               >
                 <Search size={16} className="shrink-0" />
@@ -199,7 +199,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                       aria-haspopup="menu"
                       aria-expanded={createOpen}
                       title="Create"
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.06] hover:text-fg"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
                     >
                       <Plus size={19} />
                     </button>
@@ -214,14 +214,14 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                   rel="noreferrer"
                   aria-label="View store (opens in a new tab)"
                   title="View store"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.06] hover:text-fg"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
                 >
                   <ExternalLink size={17} />
                 </Link>
                 <PeriodChip className="mr-1" />
                 <PhoneMenu />
                 <NotificationBell />
-                <span className="mx-2 h-5 w-px bg-ink-900/[0.1]" aria-hidden />
+                <span className="mx-2 h-5 w-px bg-accent/[0.1]" aria-hidden />
                 <AccountMenu onShowShortcuts={() => setHelpOpen(true)} />
               </div>
             </header>

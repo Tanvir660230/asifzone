@@ -29,13 +29,13 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="flex items-center gap-2 font-display text-lg tracking-tight text-ink-900">
+        <h2 className="flex items-center gap-2 font-display text-lg tracking-tight text-fg">
           <Sparkles size={17} className="text-brass-500" />
           Insights
         </h2>
         <Link
           href="/admin/analytics/overview?view=insights"
-          className="ui-hit flex shrink-0 items-center gap-1 text-sm font-medium text-ink-500 transition-colors duration-150 ease-smooth hover:text-ink-900"
+          className="ui-hit flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
           {insights.length > SHOWN ? `All ${insights.length}` : "Business Intelligence"} <ArrowUpRight size={14} />
         </Link>
@@ -50,8 +50,8 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
                 <Icon size={15} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium leading-snug text-ink-900">{insight.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink-500">{insight.detail}</p>
+                <p className="text-sm font-medium leading-snug text-fg">{insight.title}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-muted">{insight.detail}</p>
               </div>
             </li>
           );

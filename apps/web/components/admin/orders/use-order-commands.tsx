@@ -381,7 +381,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
               </ul>
             </div>
           )}
-          <p className="text-xs text-ink-500">A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</p>
+          <p className="text-xs text-fg-muted">A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</p>
         </div>
       ),
     });

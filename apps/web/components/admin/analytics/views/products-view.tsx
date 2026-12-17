@@ -67,16 +67,16 @@ export default function ProductIntelligencePage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-fg">Product insights</h2>
-          <p className="mt-1 text-sm text-ink-500">Which products earn attention, which convert it, and which need restocking.</p>
+          <p className="mt-1 text-sm text-fg-muted">Which products earn attention, which convert it, and which need restocking.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -229,7 +229,7 @@ export default function ProductIntelligencePage() {
               })}
               emptyLabel="No sales recorded yet."
             />
-            <p className="mt-3 text-xs text-ink-400">Profit uses the cost recorded on each order line when it was sold (excluding VAT); lines with no recorded cost are left out.</p>
+            <p className="mt-3 text-xs text-fg-subtle">Profit uses the cost recorded on each order line when it was sold (excluding VAT); lines with no recorded cost are left out.</p>
           </CardContent>
         </Card>
       </section>
@@ -242,7 +242,7 @@ export default function ProductIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!risk || risk.products.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No orders recorded yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No orders recorded yet for this range.</p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
@@ -267,13 +267,13 @@ export default function ProductIntelligencePage() {
                       <td className={cn("py-2 pr-4", p.refundRatePct > 20 ? "font-medium text-danger-600" : "text-ink-600")}>
                         {p.refundRatePct.toFixed(1)}%
                       </td>
-                      <td className="py-2 text-ink-500">{p.totalOrders}</td>
+                      <td className="py-2 text-fg-muted">{p.totalOrders}</td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
             )}
-            <p className="mt-3 text-xs text-ink-400">
+            <p className="mt-3 text-xs text-fg-subtle">
               Refund rate is an order-level signal (of orders containing this product, how many ended up fully refunded) — not an exact
               per-item figure, since refunds aren&apos;t recorded per line item.
             </p>
@@ -289,13 +289,13 @@ export default function ProductIntelligencePage() {
           </CardHeader>
           <CardContent>
             {!fbt || fbt.pairs.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">Not enough multi-product orders yet to detect pairs.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">Not enough multi-product orders yet to detect pairs.</p>
             ) : (
               <ul className="divide-y divide-ink-50">
                 {fbt.pairs.map((pair, i) => (
                   <li key={i} className="flex items-center justify-between py-2.5 text-sm">
                     <span className="text-ink-800">
-                      {pair.productA} <span className="text-ink-400">+</span> {pair.productB}
+                      {pair.productA} <span className="text-fg-subtle">+</span> {pair.productB}
                     </span>
                     <span className="font-semibold tabular-nums text-ink-600">{pair.coCount} orders</span>
                   </li>
@@ -314,7 +314,7 @@ export default function ProductIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!variants || variants.variants.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No sales recorded yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No sales recorded yet for this range.</p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
@@ -329,7 +329,7 @@ export default function ProductIntelligencePage() {
                 <tbody>
                   {variants.variants.map((v) => (
                     <tr key={v.sku} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-mono text-xs text-ink-500">{v.sku}</td>
+                      <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{v.sku}</td>
                       <td className="py-2 pr-4 text-ink-800">{v.productName}</td>
                       <td className="py-2 pr-4 text-ink-600">
                         {formatVariantLabel(v.size, v.color)}
@@ -404,7 +404,7 @@ export default function ProductIntelligencePage() {
               })}
               emptyLabel="No turnover data yet — needs both sales and cost-priced stock on hand."
             />
-            <p className="mt-3 text-xs text-ink-400">Recorded COGS sold ÷ current inventory value (stock held now at current cost) — a practical stand-in for average inventory, since stock isn&apos;t snapshotted over time.</p>
+            <p className="mt-3 text-xs text-fg-subtle">Recorded COGS sold ÷ current inventory value (stock held now at current cost) — a practical stand-in for average inventory, since stock isn&apos;t snapshotted over time.</p>
           </CardContent>
         </Card>
         <Card>
@@ -468,8 +468,8 @@ export default function ProductIntelligencePage() {
             <ShoppingCart size={20} />
           </span>
           <div>
-            <p className="text-xs font-semibold text-ink-400">Abandoned carts</p>
-            <p className="mt-0.5 text-xl font-semibold tabular-nums text-ink-900">
+            <p className="text-xs font-semibold text-fg-subtle">Abandoned carts</p>
+            <p className="mt-0.5 text-xl font-semibold tabular-nums text-fg">
               {cartAbandonment ? `${cartAbandonment.cartCount} carts · ${formatPrice(cartAbandonment.potentialRevenue)} potential` : "—"}
             </p>
           </div>

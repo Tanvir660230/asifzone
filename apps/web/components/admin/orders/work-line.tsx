@@ -121,7 +121,7 @@ export function WorkLine({ counts, stages, hints = true, className }: WorkLinePr
             <span
               className={cn(
                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums",
-                idle ? "bg-success-100 text-success-700" : "bg-ink-900/[0.06] text-fg",
+                idle ? "bg-success-100 text-success-700" : "bg-accent/[0.06] text-fg",
               )}
               aria-hidden="true"
             >

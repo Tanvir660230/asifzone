@@ -76,7 +76,7 @@ export function ChangesSection({
         <div className="mb-3 flex items-start gap-3 rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm" data-testid="waiting-change">
           <CreditCard size={18} className="mt-0.5 shrink-0 text-warning-700" aria-hidden="true" />
           <div>
-            <p className="font-medium text-ink-900">Change #{waiting.sequence} is waiting for {formatPrice(waiting.amountDue)}</p>
+            <p className="font-medium text-fg">Change #{waiting.sequence} is waiting for {formatPrice(waiting.amountDue)}</p>
             <p className="text-ink-600">
               Total {formatPrice(waiting.previousTotal)} → {formatPrice(waiting.newTotal)}. It applies automatically once the customer pays — send a payment link for exactly this
               amount from Payments.
@@ -92,11 +92,11 @@ export function ChangesSection({
           {mods.map((m) => (
             <li key={m.id} className="rounded-xl border border-line-subtle p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-ink-900">Change #{m.sequence}</span>
+                <span className="font-medium text-fg">Change #{m.sequence}</span>
                 <Badge variant={STATUS[m.status].variant} dot>
                   {STATUS[m.status].label}
                 </Badge>
-                <span className="ml-auto text-xs text-ink-400">{formatStoreDateTime(m.appliedAt ?? m.createdAt)}</span>
+                <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(m.appliedAt ?? m.createdAt)}</span>
               </div>
               <p className="mt-1 tabular-nums text-ink-700">
                 {formatPrice(m.previousTotal)} → {formatPrice(m.newTotal)}
@@ -111,7 +111,7 @@ export function ChangesSection({
                   </span>
                 )}
               </p>
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-fg-muted">
                 By {m.by ?? (m.initiatedBy === "CUSTOMER" ? "the customer" : "staff")}
                 {m.statusReason ? ` · ${m.statusReason}` : ""}
               </p>

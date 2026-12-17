@@ -199,7 +199,7 @@ export function GoodsInReview({
         )}
 
         {info.canBill ? (
-          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-ink-900/[0.03] px-3 py-2.5">
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-accent/[0.03] px-3 py-2.5">
             <Checkbox checked={bill} onChange={(e) => setBill(e.target.checked)} className="mt-0.5" />
             <span className="text-sm">
               <span className="block font-medium text-fg">Make {info.supplierName}&apos;s bill now</span>
@@ -211,7 +211,7 @@ export function GoodsInReview({
         )}
         {!info.canFinish && <p className="text-sm text-fg-muted">Someone who receives goods presses Done — your count is saved.</p>}
         {confirming && (
-          <p className="rounded-xl bg-ink-900/[0.04] px-3 py-2 text-sm text-fg">
+          <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
             {pieces} pcs go into stock now{info.canBill && bill ? ` and the bill of ${formatPriceWhole(value)} is made` : ""}. Orders waiting for these sizes can be printed after.
           </p>
         )}
@@ -222,7 +222,7 @@ export function GoodsInReview({
 
 function Tile({ label, value, tone }: { label: string; value: number; tone?: "danger" | "warning" | "info" }) {
   return (
-    <div className={cn("rounded-xl px-3 py-2.5", tone === "danger" ? "bg-danger-50 text-danger-700" : tone === "warning" ? "bg-warning-50 text-warning-700" : tone === "info" ? "bg-info-50 text-info-800" : "bg-ink-900/[0.04] text-fg")}>
+    <div className={cn("rounded-xl px-3 py-2.5", tone === "danger" ? "bg-danger-50 text-danger-700" : tone === "warning" ? "bg-warning-50 text-warning-700" : tone === "info" ? "bg-info-50 text-info-800" : "bg-accent/[0.04] text-fg")}>
       <dt className="text-xs opacity-80">{label}</dt>
       <dd className="text-lg font-semibold tabular-nums">{value}</dd>
     </div>

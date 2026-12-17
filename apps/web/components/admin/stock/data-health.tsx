@@ -84,7 +84,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
           </p>
         )}
         {confirming && (
-          <p className="rounded-xl bg-ink-900/[0.04] px-3 py-2 text-sm text-fg">
+          <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
             Each fixed size gets one &ldquo;opening stock&rdquo; line on the day it was made, for the units missing from its history. Stock, costs and the books don&apos;t change.
           </p>
         )}

@@ -67,10 +67,10 @@ export default function AttributesPage() {
   function renderValues(attr: Attribute) {
     return (
       <div className="flex flex-wrap gap-1.5">
-        {attr.values.length === 0 && <span className="text-ink-400">—</span>}
+        {attr.values.length === 0 && <span className="text-fg-subtle">—</span>}
         {attr.values.map((v) => (
           <Badge key={v.id} className="gap-1.5">
-            {v.colorHex && <span className="h-2.5 w-2.5 rounded-full border border-ink-200" style={{ backgroundColor: v.colorHex }} />}
+            {v.colorHex && <span className="h-2.5 w-2.5 rounded-full border border-line" style={{ backgroundColor: v.colorHex }} />}
             {v.value}
           </Badge>
         ))}
@@ -79,7 +79,7 @@ export default function AttributesPage() {
   }
 
   const columns: DataTableColumn<Attribute>[] = [
-    { id: "name", header: "Name", card: "title", className: "w-56", cell: (a) => <span className="font-medium text-ink-900">{a.name}</span> },
+    { id: "name", header: "Name", card: "title", className: "w-56", cell: (a) => <span className="font-medium text-fg">{a.name}</span> },
     { id: "values", header: "Values", cell: (a) => renderValues(a) },
   ];
   const rowActions = (a: Attribute): DataTableRowAction<Attribute>[] => [

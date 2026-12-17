@@ -122,7 +122,7 @@ export default function SupplierInvoicesPage() {
               {list.data.invoices.map((i) => (
                 <TableRow key={i.id} className="align-top" data-testid="invoice-card">
                   <TableCell data-cell="title"><div className="min-w-0 font-normal">
-                    <p className="font-medium text-ink-900">
+                    <p className="font-medium text-fg">
                       {i.number} <span className="font-normal text-fg-muted">· {i.kind === "INVOICE" ? "bill" : "credit note"} {i.supplierRef}</span>
                     </p>
                     <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">

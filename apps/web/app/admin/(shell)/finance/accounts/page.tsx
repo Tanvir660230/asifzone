@@ -75,7 +75,7 @@ export default function FinanceAccountsPage() {
     >
       {(pending.data?.movements.length ?? 0) > 0 && (
         <Card className="p-4" data-testid="pending-approvals">
-          <h2 className="mb-3 text-xs font-semibold text-ink-500">Waiting for approval</h2>
+          <h2 className="mb-3 text-xs font-semibold text-fg-muted">Waiting for approval</h2>
           <ul className="divide-y divide-line-subtle text-sm">
             {pending.data!.movements.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 py-2">
@@ -88,7 +88,7 @@ export default function FinanceAccountsPage() {
                     <Button size="sm" variant="ghost" onClick={() => decide.mutate({ id: m.id, approve: false })}>{m.receiverAdminId ? "Cancel" : "Reject"}</Button>
                     {/* A handover waits for the person receiving the cash — they confirm it in My cash. */}
                     {m.receiverAdminId ? (
-                      <Link href="/admin/finance/my-cash" className="self-center text-xs text-ink-500 hover:underline">Waiting for the receiver to confirm</Link>
+                      <Link href="/admin/finance/my-cash" className="self-center text-xs text-fg-muted hover:underline">Waiting for the receiver to confirm</Link>
                     ) : (
                       <Button size="sm" loading={decide.isPending} onClick={() => decide.mutate({ id: m.id, approve: true })}>Approve</Button>
                     )}
@@ -97,7 +97,7 @@ export default function FinanceAccountsPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-ink-500">Above an account&apos;s approval amount, the person who asked can&apos;t approve their own movement.</p>
+          <p className="mt-2 text-xs text-fg-muted">Above an account&apos;s approval amount, the person who asked can&apos;t approve their own movement.</p>
         </Card>
       )}
 
@@ -120,16 +120,16 @@ export default function FinanceAccountsPage() {
               {list.map((a) => (
                 <TableRow key={a.id} data-testid="money-account-row">
                   <TableCell>
-                    <Link className="tap-target font-medium text-ink-900 hover:underline" href={`/admin/finance/accounts/${a.id}`}>
+                    <Link className="tap-target font-medium text-fg hover:underline" href={`/admin/finance/accounts/${a.id}`}>
                       {a.name}
                     </Link>
-                    {a.provider && <span className="ml-2 text-xs text-ink-500">{a.provider}</span>}
+                    {a.provider && <span className="ml-2 text-xs text-fg-muted">{a.provider}</span>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{financeApi.ACCOUNT_KIND_LABEL[a.kind]}</TableCell>
-                  <TableCell className="text-ink-500">{a.accountReference ?? (a.accountNumberLast4 ? `••••${a.accountNumberLast4}` : "—")}</TableCell>
-                  <TableCell align="right" className="tabular-nums text-ink-500">{formatPrice(a.openingBalance)}</TableCell>
+                  <TableCell className="text-fg-muted">{a.accountReference ?? (a.accountNumberLast4 ? `••••${a.accountNumberLast4}` : "—")}</TableCell>
+                  <TableCell align="right" className="tabular-nums text-fg-muted">{formatPrice(a.openingBalance)}</TableCell>
                   <TableCell align="right" className={a.currentBalance < 0 ? "font-semibold tabular-nums text-danger-700" : "font-semibold tabular-nums"}>{formatPrice(a.currentBalance)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-ink-500">{a.lastReconciledThrough ? formatBookDate(a.lastReconciledThrough) : "never"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-fg-muted">{a.lastReconciledThrough ? formatBookDate(a.lastReconciledThrough) : "never"}</TableCell>
                   <TableCell>
                     {/* only the exception is marked: an account that is switched off */}
                     {!a.isActive && <Badge variant="neutral">Inactive</Badge>}
@@ -143,7 +143,7 @@ export default function FinanceAccountsPage() {
         {accounts.data && list.length === 0 && <EmptyState icon={Landmark} title="No money accounts yet" description="Add your cash box, bank accounts and wallets." />}
         {list.length > 0 && (
           <div className="flex justify-end border-t border-line-subtle px-4 py-3 text-sm">
-            <span className="text-ink-500">Total in active accounts</span>
+            <span className="text-fg-muted">Total in active accounts</span>
             <span className="ml-3 font-semibold tabular-nums">{formatPrice(total)}</span>
           </div>
         )}

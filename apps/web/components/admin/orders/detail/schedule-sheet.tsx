@@ -139,7 +139,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
                 onClick={() => setDeliverOn(p.day)}
                 className={cn(
                   "flex min-h-[52px] flex-col items-center justify-center rounded-2xl border px-2 py-1.5 text-center transition-colors",
-                  deliverOn === p.day ? "border-ink-900 bg-ink-900/[0.04]" : "border-line-subtle bg-surface hover:border-line-strong",
+                  deliverOn === p.day ? "border-accent bg-accent/[0.04]" : "border-line-subtle bg-surface hover:border-line-strong",
                 )}
               >
                 <span className="text-sm font-semibold text-fg">{p.label}</span>
@@ -153,7 +153,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
 
         {sendDay && (
           <div className="grid grid-cols-2 gap-2" aria-live="polite">
-            <div className="rounded-2xl bg-ink-900/[0.04] px-3.5 py-3">
+            <div className="rounded-2xl bg-accent/[0.04] px-3.5 py-3">
               <p className="text-xs text-fg-muted">Arrives</p>
               <p className="text-lg font-semibold tracking-tight text-fg">{dayWords(deliverOn)}</p>
             </div>
@@ -180,7 +180,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
                 onClick={() => setReason(r)}
                 className={cn(
                   "min-h-[36px] rounded-full border px-3 text-sm transition-colors",
-                  reason === r ? "border-ink-900 bg-ink-900 text-surface" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
+                  reason === r ? "border-accent bg-accent text-surface" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
                 )}
               >
                 {ORDER_HOLD_REASON_LABELS[r]}

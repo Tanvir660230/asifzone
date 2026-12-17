@@ -439,7 +439,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                     onClick={() => add(c)}
                     className={cn(
                       "flex min-h-11 w-full items-center gap-2 text-left text-sm transition-colors duration-fast",
-                      q ? "justify-between px-3 py-2 hover:bg-ink-900/[0.03]" : "max-w-full rounded-full border border-line px-3.5 py-1.5 hover:border-ink-400 hover:bg-surface",
+                      q ? "justify-between px-3 py-2 hover:bg-accent/[0.03]" : "max-w-full rounded-full border border-line px-3.5 py-1.5 hover:border-ink-400 hover:bg-surface",
                     )}
                   >
                     <span className="min-w-0 truncate"><span className="text-fg">{c.label}</span>{q && <span className="block truncate text-xs text-fg-muted">{c.detail}</span>}</span>

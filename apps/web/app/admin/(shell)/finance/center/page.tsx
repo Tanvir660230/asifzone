@@ -116,7 +116,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
             <ul className="divide-y divide-line-subtle">
               {d.missing.map((m) => (
                 <li key={m.key} data-testid="missing-item">
-                  <Link href={m.href} className="group flex items-center gap-3 px-5 py-3.5 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.03]">
+                  <Link href={m.href} className="group flex items-center gap-3 px-5 py-3.5 transition-colors duration-fast ease-smooth hover:bg-accent/[0.03]">
                     <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-fg">{m.title} <span className="tabular-nums font-normal text-fg-muted">· {m.count}</span></span>

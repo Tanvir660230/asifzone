@@ -416,7 +416,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                           type="button"
                           onClick={() => saved.remove(v.id)}
                           aria-label={`Delete view ${v.label}`}
-                          className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-ink-900/[0.06] hover:text-fg"
+                          className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
                         >
                           <X size={12} aria-hidden="true" />
                         </button>
@@ -440,13 +440,13 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={`Remove filter ${chip.label}`}
-                className="flex min-h-[28px] items-center gap-1 rounded-full bg-ink-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-200"
+                className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-200"
               >
                 {chip.label}
                 <X size={12} className="text-fg-subtle" aria-hidden="true" />
               </button>
             ))}
-            <button type="button" onClick={state.clearAll} className="px-1 text-xs font-medium text-ink-500 underline-offset-2 hover:text-ink-800 hover:underline">
+            <button type="button" onClick={state.clearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-ink-800 hover:underline">
               Clear all
             </button>
           </div>

@@ -596,7 +596,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
                 <span className="min-w-0 flex-1 truncate font-mono text-xs text-fg">{p.code}</span>
                 <span className={cn("text-xs", p.state === "failed" ? "text-danger-700" : "text-info-800")}>{p.state === "failed" ? p.error : p.state === "sending" ? "Checking…" : "Waiting for connection"}</span>
                 {p.state === "failed" && (
-                  <button type="button" aria-label={`Dismiss ${p.code}`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]" onClick={() => setQueue((cur) => cur.filter((x) => x.clientScanId !== p.clientScanId))}>
+                  <button type="button" aria-label={`Dismiss ${p.code}`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => setQueue((cur) => cur.filter((x) => x.clientScanId !== p.clientScanId))}>
                     <X size={14} />
                   </button>
                 )}
@@ -625,7 +625,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
                   </span>
                   {e.discrepancy && <span className="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-800">Check</span>}
                   {e.result === "ACCEPTED" && batch?.status === "OPEN" && (
-                    <button type="button" aria-label={`Remove ${e.orderNumber ?? e.code} from the batch`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]" onClick={() => void remove(e)}>
+                    <button type="button" aria-label={`Remove ${e.orderNumber ?? e.code} from the batch`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => void remove(e)}>
                       <X size={14} />
                     </button>
                   )}

@@ -103,7 +103,7 @@ function Frame({ children }: { children: ReactNode }) {
                   const Icon = ICONS[item.icon];
                   return (
                     <li key={item.id}>
-                      <Link href={item.href} className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-fast ease-smooth active:bg-ink-50">
+                      <Link href={item.href} className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-fast ease-smooth active:bg-surface-muted">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
                           <Icon size={16} aria-hidden="true" />
                         </span>

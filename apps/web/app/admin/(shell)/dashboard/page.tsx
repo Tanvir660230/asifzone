@@ -63,7 +63,7 @@ function ShortcutRow({ items }: { items: Array<{ href: string; icon: typeof Plus
         <Link
           key={item.href}
           href={item.href}
-          className="ui-hit flex min-h-12 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-fg shadow ring-1 ring-line transition-colors hover:bg-ink-900/[0.03]"
+          className="ui-hit flex min-h-12 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-fg shadow ring-1 ring-line transition-colors hover:bg-accent/[0.03]"
         >
           <item.icon size={17} className="shrink-0 text-fg-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{item.label}</span>

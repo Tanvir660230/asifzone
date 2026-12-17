@@ -190,7 +190,7 @@ export function CallPanel({
               phone={order.customerPhone}
               name={order.customerName}
               orderId={order.id}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line-strong px-4 text-base font-semibold text-fg transition-colors hover:bg-ink-900/[0.04]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line-strong px-4 text-base font-semibold text-fg transition-colors hover:bg-accent/[0.04]"
             >
               <Phone size={18} aria-hidden="true" /> Call {order.customerPhone}
             </CallLink>
@@ -359,7 +359,7 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
     <div className="space-y-2.5 rounded-xl border border-line-subtle bg-surface-muted p-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-fg">{CONFIRMATION_OUTCOME_LABELS[draft.outcome]}</p>
-        <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]" onClick={() => setDraft(null)}>
+        <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => setDraft(null)}>
           <X size={16} />
         </button>
       </div>

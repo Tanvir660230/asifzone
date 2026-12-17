@@ -71,17 +71,17 @@ export default function BomsPage() {
       <div className="space-y-4">
         {[...byProduct.values()].map((versions) => (
           <section key={versions[0]!.product.id} className="space-y-2">
-            <h2 className="text-base font-semibold text-ink-900">{versions[0]!.product.name}</h2>
+            <h2 className="text-base font-semibold text-fg">{versions[0]!.product.name}</h2>
             {versions.map((b) => (
               <Card key={b.id} className="space-y-3 p-4" data-testid="bom-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-ink-900">Version {b.version}{b.name ? ` · ${b.name}` : ""}</p>
+                  <p className="text-sm font-medium text-fg">Version {b.version}{b.name ? ` · ${b.name}` : ""}</p>
                   <Badge variant={BOM_STATUS_BADGE[b.status]}>{BOM_STATUS_LABEL[b.status]}</Badge>
                 </div>
                 <ul className="divide-y divide-line text-sm">
                   {b.lines.map((l) => (
                     <li key={l.id} className="flex flex-wrap justify-between gap-2 py-1.5">
-                      <span className="min-w-0"><span className="font-mono text-xs text-ink-600">{l.material.sku}</span> {l.material.name}{l.finishedVariant ? <span className="text-xs text-ink-500"> · only {l.finishedVariant.label}</span> : null}{l.suppliedBy === "PRODUCER" ? <span className="text-xs text-ink-500"> · supplied by the producer</span> : null}</span>
+                      <span className="min-w-0"><span className="font-mono text-xs text-ink-600">{l.material.sku}</span> {l.material.name}{l.finishedVariant ? <span className="text-xs text-fg-muted"> · only {l.finishedVariant.label}</span> : null}{l.suppliedBy === "PRODUCER" ? <span className="text-xs text-fg-muted"> · supplied by the producer</span> : null}</span>
                       <span className="whitespace-nowrap tabular-nums text-ink-700">{Number(l.qtyPerUnit).toLocaleString(undefined, { maximumFractionDigits: 6 })} {l.material.stockUnit}{Number(l.wastagePct) ? ` + ${Number(l.wastagePct)}%` : ""}</span>
                     </li>
                   ))}
@@ -134,7 +134,7 @@ function BomModal({ bom, onClose, onDone }: { bom: Bom | null; onClose: () => vo
   return (
     <Modal open onClose={onClose} title={bom ? `Edit version ${bom.version}` : "New recipe"} description="Quantities are per finished unit, in each material's stock unit." widthClassName="max-w-3xl" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="save-bom">Save draft</Button></>}>
       <div className="space-y-4">
-        {bom ? <p className="text-sm font-medium text-ink-900">{bom.product.name}</p> : <Field htmlFor="bom-product" label="Finished product" required><ProductPicker value={product} onChange={setProduct} /></Field>}
+        {bom ? <p className="text-sm font-medium text-fg">{bom.product.name}</p> : <Field htmlFor="bom-product" label="Finished product" required><ProductPicker value={product} onChange={setProduct} /></Field>}
         <Field htmlFor="bom-name" label="Name"><Input id="bom-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="e.g. 6 ml bottle with box" /></Field>
         <label className="flex min-h-11 items-center gap-2 text-sm text-ink-700">
           <Checkbox checked={anyItem} onChange={(e) => setAnyItem(e.target.checked)} data-testid="bom-any-item" />
@@ -190,7 +190,7 @@ function RealWastage({ bom, canChange, onDone }: { bom: Bom; canChange: boolean;
   if (q.isLoading || q.isError || !used.length) return null;
   return (
     <div className="rounded-xl bg-surface-muted px-3 py-2.5 text-sm" data-testid="bom-real-wastage">
-      <p className="font-medium text-ink-900">Real wastage, last {q.data!.days} days</p>
+      <p className="font-medium text-fg">Real wastage, last {q.data!.days} days</p>
       <ul className="mt-1 space-y-0.5">
         {used.map((l) => {
           const name = bom.lines.find((x) => x.material.variantId === l.materialVariantId)?.material.name ?? "Material";

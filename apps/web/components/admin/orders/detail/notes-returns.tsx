@@ -45,7 +45,7 @@ export function NotesSection({ order, detail, perms }: { order: Order; detail: O
           </div>
         </div>
       ) : (
-        <p className="whitespace-pre-line text-sm text-ink-700">{order.adminNotes || <span className="text-ink-400">No internal notes.</span>}</p>
+        <p className="whitespace-pre-line text-sm text-ink-700">{order.adminNotes || <span className="text-fg-subtle">No internal notes.</span>}</p>
       )}
     </DetailSection>
   );
@@ -73,16 +73,16 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
         {requests.map((r) => (
           <li key={r.id} className="rounded-xl border border-line-subtle p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-ink-900">{r.type === "EXCHANGE" ? "Exchange" : "Return"}</span>
+              <span className="font-medium text-fg">{r.type === "EXCHANGE" ? "Exchange" : "Return"}</span>
               <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
                 {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
               </Badge>
-              <span className="ml-auto text-xs text-ink-400">{formatStoreDate(r.createdAt)}</span>
+              <span className="ml-auto text-xs text-fg-subtle">{formatStoreDate(r.createdAt)}</span>
             </div>
             <p className="mt-1 text-ink-700">{r.reason}</p>
-            {r.note && <p className="text-xs text-ink-500">{r.note}</p>}
+            {r.note && <p className="text-xs text-fg-muted">{r.note}</p>}
             {r.type === "EXCHANGE" && r.originalSizeSnapshot && (
-              <p className="mt-1 text-xs text-ink-500">
+              <p className="mt-1 text-xs text-fg-muted">
                 {r.originalSizeSnapshot}/{r.originalColorSnapshot} → {r.requestedSizeSnapshot}/{r.requestedColorSnapshot}
               </p>
             )}

@@ -98,7 +98,7 @@ export function CountFocus({
       }}
     >
       <header className="flex items-center gap-3 px-4 py-3">
-        <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg">
+        <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/[0.05] text-fg">
           <X size={20} />
         </button>
         <ModeToggle mode="size" onSwitch={onSwitchMode} />
@@ -107,7 +107,7 @@ export function CountFocus({
         </span>
       </header>
       <div className="px-4">
-        <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]">
+        <div className="h-1.5 overflow-hidden rounded-full bg-accent/[0.07]">
           <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-smooth" style={{ width: `${lines.length ? (counted / lines.length) * 100 : 0}%` }} />
         </div>
       </div>
@@ -180,7 +180,7 @@ export function CountFocus({
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[5, 10].map((n) => (
-              <button key={n} type="button" onClick={() => onChange(line.variantId, "good", { delta: n * line.step })} className="h-11 rounded-full bg-ink-900/[0.05] text-sm font-semibold tabular-nums text-fg active:scale-95">
+              <button key={n} type="button" onClick={() => onChange(line.variantId, "good", { delta: n * line.step })} className="h-11 rounded-full bg-accent/[0.05] text-sm font-semibold tabular-nums text-fg active:scale-95">
                 +{n * line.step}
               </button>
             ))}
@@ -190,19 +190,19 @@ export function CountFocus({
                 onChange(line.variantId, "good", { setTo: 0 });
                 advanceSoon();
               }}
-              className="h-11 rounded-full bg-ink-900/[0.05] text-sm font-medium text-fg active:scale-95"
+              className="h-11 rounded-full bg-accent/[0.05] text-sm font-medium text-fg active:scale-95"
             >
               None here
             </button>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous item" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+            <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous item" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
               <ChevronLeft size={22} />
             </button>
             <button type="button" onClick={() => (at === lines.length - 1 ? onClose() : go(1))} className="h-12 flex-1 rounded-full bg-fg text-base font-semibold text-surface active:scale-[0.98]">
               {at === lines.length - 1 ? "Done" : "Next item"}
             </button>
-            <button type="button" onClick={() => go(1)} disabled={at === lines.length - 1} aria-label="Skip to the next item" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+            <button type="button" onClick={() => go(1)} disabled={at === lines.length - 1} aria-label="Skip to the next item" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
               <ChevronRight size={22} />
             </button>
           </div>

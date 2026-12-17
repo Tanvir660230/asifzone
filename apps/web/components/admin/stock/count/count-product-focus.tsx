@@ -118,7 +118,7 @@ export function CountProductFocus({
     >
       <header className="space-y-3 px-4 pb-2 pt-3">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg">
+          <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/[0.05] text-fg">
             <X size={20} />
           </button>
           <ModeToggle mode="product" onSwitch={onSwitchMode} />
@@ -126,7 +126,7 @@ export function CountProductFocus({
             {at + 1} / {products.length}
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]">
+        <div className="h-1.5 overflow-hidden rounded-full bg-accent/[0.07]">
           <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-smooth" style={{ width: `${products.length ? (doneProducts / products.length) * 100 : 0}%` }} />
         </div>
       </header>
@@ -181,7 +181,7 @@ export function CountProductFocus({
             <button
               type="button"
               onClick={() => product.lines.filter((l) => !figure(l).counted).forEach((l) => onChange(l.variantId, "good", { setTo: 0 }))}
-              className="h-10 rounded-full bg-ink-900/[0.05] px-4 text-sm font-medium text-fg active:scale-95"
+              className="h-10 rounded-full bg-accent/[0.05] px-4 text-sm font-medium text-fg active:scale-95"
             >
               Rest are 0 ({stats.left})
             </button>
@@ -198,7 +198,7 @@ export function CountProductFocus({
                   setAdding(false);
                 }
               }}
-              className="h-10 rounded-full bg-ink-900/[0.05] px-4 text-sm font-medium text-fg active:scale-95 disabled:opacity-50"
+              className="h-10 rounded-full bg-accent/[0.05] px-4 text-sm font-medium text-fg active:scale-95 disabled:opacity-50"
             >
               {adding ? "Adding…" : `Add the other ${more} ${more === 1 ? "size" : "sizes"}`}
             </button>
@@ -224,13 +224,13 @@ export function CountProductFocus({
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous product" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+          <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous product" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
             <ChevronLeft size={22} />
           </button>
           <button type="button" onClick={() => (at === products.length - 1 ? onClose() : go(1))} className="h-12 flex-1 rounded-full bg-fg text-base font-semibold text-surface active:scale-[0.98]">
             {at === products.length - 1 ? "Done" : "Next product"}
           </button>
-          <button type="button" onClick={() => go(1)} disabled={at === products.length - 1} aria-label="Skip to the next product" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+          <button type="button" onClick={() => go(1)} disabled={at === products.length - 1} aria-label="Skip to the next product" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
             <ChevronRight size={22} />
           </button>
         </div>
@@ -285,7 +285,7 @@ function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: Cou
 /** Switch between counting size by size and product by product. */
 export function ModeToggle({ mode, onSwitch }: { mode: FocusMode; onSwitch: () => void }) {
   return (
-    <div role="radiogroup" aria-label="Count" className="flex rounded-full bg-ink-900/[0.05] p-1">
+    <div role="radiogroup" aria-label="Count" className="flex rounded-full bg-accent/[0.05] p-1">
       {(["size", "product"] as const).map((m) => (
         <button
           key={m}

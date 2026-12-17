@@ -83,7 +83,7 @@ export function SupplierPaymentModal({ account, onClose, onDone }: { account: Su
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
                 <label className="flex min-w-0 items-start gap-2 text-sm">
                   <Checkbox checked={Boolean(ticked[b.id])} onChange={(e) => setTicked((t) => ({ ...t, [b.id]: e.target.checked }))} aria-label={`Settle ${b.number}`} />
-                  <span><span className="font-mono text-ink-900">{b.number}</span> <span className="text-ink-600">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-700" : undefined}>{b.dueDate}</span></span><span className="block text-xs text-ink-500">{formatPrice(b.allocatable)} open of {formatPrice(b.total)}</span></span>
+                  <span><span className="font-mono text-fg">{b.number}</span> <span className="text-ink-600">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-700" : undefined}>{b.dueDate}</span></span><span className="block text-xs text-fg-muted">{formatPrice(b.allocatable)} open of {formatPrice(b.total)}</span></span>
                 </label>
                 {ticked[b.id] && (
                   <div className="w-36">

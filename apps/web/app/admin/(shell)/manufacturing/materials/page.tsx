@@ -126,7 +126,7 @@ export default function MaterialsPage() {
                   <TableRow key={v.id} data-testid="material-row" className={cn(m.archived && "opacity-60")}>
                     <TableCell>
                       {i === 0 ? (
-                        <span className="flex flex-wrap items-center gap-2 font-medium text-ink-900">
+                        <span className="flex flex-wrap items-center gap-2 font-medium text-fg">
                           {m.name}
                           {m.materialType && <Badge variant="neutral" data-testid="material-type-badge">{mfg.MATERIAL_TYPE_LABEL[m.materialType]}</Badge>}
                           {m.archived && <Badge variant="neutral">Archived</Badge>}
@@ -134,7 +134,7 @@ export default function MaterialsPage() {
                       ) : <span className="sr-only">{m.name}</span>}
                       {/* stock UI redesign: the SKU under the name, so the row's actions fit beside the side menu */}
                       <span className="block text-sm text-ink-600">{[v.spec, v.color].filter(Boolean).join(" · ")}</span>
-                      <span className="block break-all font-mono text-xs text-ink-500">{v.sku}</span>
+                      <span className="block break-all font-mono text-xs text-fg-muted">{v.sku}</span>
                     </TableCell>
                     <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.stock.toLocaleString()} {m.stockUnit}</TableCell>
                     <TableCell className="whitespace-nowrap"><NeedsCell item={statusOf.get(v.id)} unit={m.stockUnit ?? "pcs"} archived={m.archived} /></TableCell>
@@ -324,12 +324,12 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
         )}
         <Field htmlFor="edit-mat-desc" label="Notes"><Textarea id="edit-mat-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={2} placeholder="Supplier, grade, how it is stored…" /></Field>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-ink-900">Sizes</p>
+          <p className="text-sm font-medium text-fg">Sizes</p>
           <SizeRows rows={rows} onChange={setRows} />
           <Button size="sm" variant="outline" onClick={() => setRows((vs) => [...vs, { key: Math.max(...vs.map((x) => x.key)) + 1, sku: "", spec: "Standard", color: "" }])}><Plus className="h-4 w-4" /> Size</Button>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-ink-900">You buy it as</p>
+          <p className="text-sm font-medium text-fg">You buy it as</p>
           <p className="text-xs text-ink-600">Received goods lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
           {units.map((u, i) => (
             <div key={u.key} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-end gap-2" data-testid="purchase-unit-row">

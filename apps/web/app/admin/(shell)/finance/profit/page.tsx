@@ -268,7 +268,7 @@ function Line({ label, value: raw, strong, href, of }: { label: string; value: n
       <dt className={cn("min-w-0 flex-1", strong ? "font-medium text-fg" : "text-fg-muted")}>{href ? <Link href={href} className="hover:text-accent hover:underline">{label}</Link> : label}</dt>
       {of !== undefined && (
         <dd className="flex w-12 shrink-0 items-center justify-end gap-2 text-xs tabular-nums text-fg-subtle sm:w-40" aria-label={pct === null ? undefined : `${pct.toFixed(1)}% of sales`}>
-          <span className={cn("hidden h-1 flex-1 overflow-hidden rounded-full bg-ink-100", pct !== null && "sm:block")} aria-hidden>
+          <span className={cn("hidden h-1 flex-1 overflow-hidden rounded-full bg-surface-hover", pct !== null && "sm:block")} aria-hidden>
             {pct !== null && pct > 0 && <span className={cn("block h-full min-w-1 rounded-full", strong ? (value < 0 ? "bg-danger-500" : "bg-success-500") : "bg-ink-300")} style={{ width: `${Math.min(100, pct)}%` }} />}
           </span>
           <span className="w-10 text-right">{pct === null || pct === 0 ? "" : pct < 0.1 ? "<0.1%" : `${pct < 1 ? pct.toFixed(1) : Math.round(pct)}%`}</span>

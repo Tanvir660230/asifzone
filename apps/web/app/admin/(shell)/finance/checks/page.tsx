@@ -83,12 +83,12 @@ export default function FinanceChecksPage() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="check-summary">
           {[
             { label: "Match", value: String(tally.matched), tone: "text-success-700" },
-            { label: "Need attention", value: String(tally.problems), tone: tally.problems ? "text-danger-600" : "text-ink-900" },
-            { label: "Not run yet", value: String(tally.notRun), tone: "text-ink-900" },
-            { label: "Last run", value: lastRun ? formatStoreDateTime(lastRun) : "never", tone: "text-ink-900" },
+            { label: "Need attention", value: String(tally.problems), tone: tally.problems ? "text-danger-600" : "text-fg" },
+            { label: "Not run yet", value: String(tally.notRun), tone: "text-fg" },
+            { label: "Last run", value: lastRun ? formatStoreDateTime(lastRun) : "never", tone: "text-fg" },
           ].map((f) => (
             <Card key={f.label} className="p-4">
-              <p className="text-xs font-semibold text-ink-500">{f.label}</p>
+              <p className="text-xs font-semibold text-fg-muted">{f.label}</p>
               <p className={`mt-1 text-lg font-semibold tabular-nums ${f.tone}`}>{f.value}</p>
             </Card>
           ))}
@@ -110,7 +110,7 @@ export default function FinanceChecksPage() {
             <Card key={c.key} className="space-y-2 p-4" data-testid={`check-${c.key}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-ink-900">{c.label}</p>
+                  <p className="font-medium text-fg">{c.label}</p>
                   <p className="text-sm text-ink-600">{c.description}</p>
                 </div>
                 <span className="shrink-0">
@@ -120,7 +120,7 @@ export default function FinanceChecksPage() {
               {r && r.expected !== null && (
                 <p className="text-sm tabular-nums text-ink-700">
                   Expected {formatPrice(r.expected)} · books {formatPrice(r.actual ?? 0)}{r.difference ? ` · difference ${formatPrice(r.difference)}` : ""}
-                  <span className="ml-2 text-xs text-ink-500">{formatStoreDateTime(r.createdAt)}</span>
+                  <span className="ml-2 text-xs text-fg-muted">{formatStoreDateTime(r.createdAt)}</span>
                 </p>
               )}
               {orders.length > 0 && (

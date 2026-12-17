@@ -120,7 +120,7 @@ function ZoneEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
       </Field>
 
       {d.isDefault ? (
-        <p className="rounded-lg bg-ink-900/[0.03] px-3 py-2.5 text-sm text-fg-muted">This is the default zone: it covers every address that no other zone covers, so it has no rules.</p>
+        <p className="rounded-lg bg-accent/[0.03] px-3 py-2.5 text-sm text-fg-muted">This is the default zone: it covers every address that no other zone covers, so it has no rules.</p>
       ) : (
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium text-fg">Covers</legend>
@@ -128,7 +128,7 @@ function ZoneEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             <p className="mb-1.5 text-sm text-fg-muted">Districts</p>
             <div className="flex flex-wrap items-center gap-1.5">
               {d.districts.map((name) => (
-                <span key={name} className="flex items-center gap-1 rounded-full bg-ink-900/[0.06] py-1 pl-2.5 pr-1 text-sm">
+                <span key={name} className="flex items-center gap-1 rounded-full bg-accent/[0.06] py-1 pl-2.5 pr-1 text-sm">
                   {name}
                   <button type="button" onClick={() => set({ districts: d.districts.filter((x) => x !== name) })} aria-label={`Remove ${name}`} className="rounded-full p-0.5 text-fg-subtle hover:text-fg">
                     <X size={12} aria-hidden="true" />
@@ -243,13 +243,13 @@ export default function DeliveryZonesPage() {
       }
     >
       {isError && !data && <ErrorState onRetry={() => refetch()} />}
-      {isLoading && !data && <div className="h-64 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />}
+      {isLoading && !data && <div className="h-64 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
       {data && zones.length === 0 && <EmptyState icon={MapPin} title="No delivery zones" />}
       {zones.length > 0 && (
         <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
           {zones.map((zone) => (
             <li key={zone.id}>
-              <button type="button" onClick={() => setEditing(draftOf(zone))} className="flex w-full items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5 text-left transition-colors duration-fast hover:bg-ink-900/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40">
+              <button type="button" onClick={() => setEditing(draftOf(zone))} className="flex w-full items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5 text-left transition-colors duration-fast hover:bg-accent/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-fg">
                     {zone.name}

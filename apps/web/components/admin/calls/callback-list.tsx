@@ -76,14 +76,14 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
   }
 
   return (
-    <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-ink-900/[0.04]" data-testid="callback-list">
+    <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-accent/[0.04]" data-testid="callback-list">
       {items.map((m) => {
         const mine = Boolean(meId) && m.claimedBy?.adminId === meId;
         const taken = Boolean(m.claimedBy) && !mine;
         const busy = (callBack.isPending && callBack.variables?.phone === m.phone) || (dismiss.isPending && dismiss.variables === m.phone);
         const isSelected = selected === m.phone;
         return (
-          <li key={m.phone} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors", isSelected && "bg-ink-900/[0.035]")}>
+          <li key={m.phone} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors", isSelected && "bg-accent/[0.035]")}>
             <button
               type="button"
               onClick={() => onSelect({ phone: m.phone, name: m.customerName, orderId: m.orderId })}

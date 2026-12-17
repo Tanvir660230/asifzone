@@ -37,7 +37,7 @@ export function AccountingSection({ order }: { order: Order }) {
       title="Accounting"
       icon={BookOpen}
       testId="order-accounting"
-      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-ink-600 hover:text-ink-900">Sales accounting</Link>}
+      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-ink-600 hover:text-fg">Sales accounting</Link>}
     >
       {q.isLoading && <Skeleton className="h-16 w-full" />}
       {q.isError && <p className="text-sm text-danger-700">The books couldn&apos;t be read: {getErrorMessage(q.error, "")}</p>}
@@ -76,12 +76,12 @@ function EventRow({ event }: { event: AccountingEvent }) {
           disabled={!journal}
           onClick={() => setOpen((o) => !o)}
           aria-expanded={journal ? open : undefined}
-          className={cn("flex min-w-0 items-center gap-1.5 text-left text-sm", journal ? "text-ink-900 hover:text-ink-700" : "cursor-default text-ink-900")}
+          className={cn("flex min-w-0 items-center gap-1.5 text-left text-sm", journal ? "text-fg hover:text-ink-700" : "cursor-default text-fg")}
         >
-          {journal && (open ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-400" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-400" />)}
+          {journal && (open ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-fg-subtle" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />)}
           <span className="truncate">{financeEventLabel(event.eventType)}</span>
         </button>
-        <span className="flex items-center gap-2 text-xs text-ink-500">
+        <span className="flex items-center gap-2 text-xs text-fg-muted">
           <span className="whitespace-nowrap tabular-nums">{formatBookDate(event.financialDate)}</span>
           {journal?.number && <span className="tabular-nums">Journal #{journal.number}{journal.reversedBy?.number ? ` · reversed by #${journal.reversedBy.number}` : ""}</span>}
           <Badge variant={status.variant}>{status.label}</Badge>
@@ -104,7 +104,7 @@ function JournalLines({ id }: { id: string }) {
       {journal.data.lines.map((l) => (
         <li key={l.id} className="flex justify-between gap-3">
           <span className="min-w-0 truncate text-ink-700">{name.get(l.accountId) ?? "Restricted account"}</span>
-          <span className="shrink-0 tabular-nums text-ink-900">{l.debit === null ? "—" : l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
+          <span className="shrink-0 tabular-nums text-fg">{l.debit === null ? "—" : l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
         </li>
       ))}
     </ul>

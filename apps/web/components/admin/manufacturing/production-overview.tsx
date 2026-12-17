@@ -56,7 +56,7 @@ export function ProductionOverview() {
           </div>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-ink-900">In production</h2>
+            <h2 className="text-lg font-semibold text-fg">In production</h2>
             {d.open.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -75,7 +75,7 @@ export function ProductionOverview() {
                       {d.open.map((o) => (
                         <TableRow key={o.id} data-testid="overview-open-row">
                           <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
-                          <TableCell className="min-w-48">{o.product.name}<span className="block text-xs text-ink-500">{o.producer?.displayName ?? "In-house"}</span></TableCell>
+                          <TableCell className="min-w-48">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? "In-house"}</span></TableCell>
                           <TableCell align="right" className="whitespace-nowrap tabular-nums">{o.accepted.toLocaleString()} / {o.planned.toLocaleString()}</TableCell>
                           <TableCell className={o.overdue ? "whitespace-nowrap tabular-nums text-danger-700" : "whitespace-nowrap tabular-nums"}>{o.expectedDate ?? "—"}{o.overdue ? " · late" : ""}</TableCell>
                           {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.wip === null ? "—" : formatPrice(o.wip)}</TableCell>}
@@ -92,7 +92,7 @@ export function ProductionOverview() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-ink-900">Producers</h2>
+            <h2 className="text-lg font-semibold text-fg">Producers</h2>
             {d.producers.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -130,7 +130,7 @@ export function ProductionOverview() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-ink-900">Recently closed — planned against final</h2>
+            <h2 className="text-lg font-semibold text-fg">Recently closed — planned against final</h2>
             {d.closed.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -152,7 +152,7 @@ export function ProductionOverview() {
                         return (
                           <TableRow key={o.id} data-testid="overview-closed-row">
                             <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
-                            <TableCell className="min-w-40">{o.product.name}<span className="block text-xs text-ink-500">{o.producer?.displayName ?? "In-house"}</span></TableCell>
+                            <TableCell className="min-w-40">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? "In-house"}</span></TableCell>
                             <TableCell align="right" className="tabular-nums">{o.accepted.toLocaleString()}</TableCell>
                             <TableCell align="right" className="tabular-nums">{pct(o.yieldPct)}</TableCell>
                             {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.plannedPerUnit === null ? "—" : formatPrice(o.plannedPerUnit)}</TableCell>}
@@ -179,8 +179,8 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }

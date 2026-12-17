@@ -23,7 +23,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
   useEffect(() => setDraft(null), [order.id]);
 
   const heading = (
-    <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-400">
+    <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg-subtle">
       <MessageSquareText size={13} aria-hidden="true" /> Note for the courier
     </p>
   );
@@ -55,7 +55,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
       <div data-testid="order-courier-note">
         {heading}
         <p className="whitespace-pre-line rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink-800" lang="bn">
-          {data.sent ?? <span className="text-ink-400">No note was sent.</span>}
+          {data.sent ?? <span className="text-fg-subtle">No note was sent.</span>}
         </p>
       </div>
     );
@@ -78,7 +78,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
             onChange={(e) => setDraft(e.target.value)}
           />
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="mr-auto text-xs text-ink-400">
+            <span className="mr-auto text-xs text-fg-subtle">
               {draft.length}/{NOTE_MAX} · leave blank to use the automatic note
             </span>
             <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
@@ -97,9 +97,9 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
       ) : (
         <div className="space-y-1.5">
           <p className="whitespace-pre-line rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink-800" lang="bn">
-            {data.effective ?? <span className="text-ink-400">No note — nothing applies to these items.</span>}
+            {data.effective ?? <span className="text-fg-subtle">No note — nothing applies to these items.</span>}
           </p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
             <span>{customised ? "Written by staff for this order." : "Automatic, from the store's courier notes and the customer's note."}</span>
             {canEdit && (
               <button type="button" className="font-medium text-ink-800 underline" onClick={() => setDraft(data.effective ?? "")}>

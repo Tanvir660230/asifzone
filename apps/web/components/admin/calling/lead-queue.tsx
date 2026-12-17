@@ -283,7 +283,7 @@ function StepFrame({ title, onBack, children }: { title: string; onBack: () => v
     <div>
       <div className="mb-2.5 flex items-center justify-between">
         <p className="text-sm font-medium text-fg">{title}</p>
-        <button type="button" aria-label="Back" onClick={onBack} className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]">
+        <button type="button" aria-label="Back" onClick={onBack} className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]">
           <X size={16} />
         </button>
       </div>

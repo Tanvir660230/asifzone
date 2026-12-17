@@ -108,7 +108,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
                   aria-pressed={selected}
                   className={cn(
                     "flex w-full items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
-                    selected ? "border-success-300 bg-success-50" : "border-line-subtle bg-surface hover:border-ink-300",
+                    selected ? "border-success-300 bg-success-50" : "border-line-subtle bg-surface hover:border-line-strong",
                   )}
                   data-testid="phone-history-address"
                 >

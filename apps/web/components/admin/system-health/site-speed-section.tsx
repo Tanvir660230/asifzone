@@ -94,7 +94,7 @@ export function SiteSpeedSection() {
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} className="py-10" />
         ) : isLoading || !data ? (
-          <div className="h-40 animate-pulse bg-ink-900/[0.03]" aria-busy="true" aria-label="Loading" />
+          <div className="h-40 animate-pulse bg-accent/[0.03]" aria-busy="true" aria-label="Loading" />
         ) : pages.length === 0 ? (
           <EmptyState
             icon={Gauge}

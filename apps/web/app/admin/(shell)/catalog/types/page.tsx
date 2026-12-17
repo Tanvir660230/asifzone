@@ -106,8 +106,8 @@ export default function ProductTypesPage() {
         card: "title",
         cell: (t) => (
           <div className="min-w-0">
-            <div className="font-medium text-ink-900">{t.name}</div>
-            <div className="text-xs text-ink-400">
+            <div className="font-medium text-fg">{t.name}</div>
+            <div className="text-xs text-fg-subtle">
               {t.key}
               {t.parentId && ` · in ${types.find((p) => p.id === t.parentId)?.name ?? "…"}`}
             </div>
@@ -192,7 +192,7 @@ export default function ProductTypesPage() {
                 </option>
               ))}
             </Select>
-            <p className="mt-1 text-xs text-ink-400">The template decides which fields, size guide and variant options products of this type have.</p>
+            <p className="mt-1 text-xs text-fg-subtle">The template decides which fields, size guide and variant options products of this type have.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>

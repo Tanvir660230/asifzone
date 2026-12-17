@@ -120,8 +120,8 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
           </Field>
         </div>
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold text-ink-500">Column names in your file</legend>
-          <p className="mb-2 text-xs text-ink-500">Map either the debit and credit columns, or one signed amount column. Leave unused fields empty.</p>
+          <legend className="mb-2 text-xs font-semibold text-fg-muted">Column names in your file</legend>
+          <p className="mb-2 text-xs text-fg-muted">Map either the debit and credit columns, or one signed amount column. Leave unused fields empty.</p>
           <div className="grid gap-3 sm:grid-cols-3">
             {MAPPING_FIELDS.map(([field, label]) => (
               <Field key={field} htmlFor={`st-map-${field}`} label={label} required={field === "date"}>
@@ -148,7 +148,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
         {preview && (
           <div className="space-y-2" data-testid="import-preview">
             <p className="text-sm text-ink-700">
-              {preview.rowCount} row(s) · <span className="font-medium text-ink-900">{preview.newRows} new</span> · {preview.duplicateRows} already imported · {preview.errors.length} not readable
+              {preview.rowCount} row(s) · <span className="font-medium text-fg">{preview.newRows} new</span> · {preview.duplicateRows} already imported · {preview.errors.length} not readable
             </p>
             {preview.errors.length > 0 && (
               <Alert variant="warning" title="Rows that won't be imported">
@@ -165,9 +165,9 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
               {preview.rows.map((r) => (
                 <li key={r.line} className="flex items-center justify-between gap-3 px-3 py-2">
                   <span className="text-ink-600">{r.transactionDate}</span>
-                  <span className="flex-1 truncate text-ink-900">{r.description}</span>
-                  <span className={r.credit > 0 ? "tabular-nums text-success-700" : "tabular-nums text-ink-900"}>{r.credit > 0 ? `+${formatPrice(r.credit)}` : `−${formatPrice(r.debit)}`}</span>
-                  {r.duplicate && <span className="text-xs text-ink-400">already there</span>}
+                  <span className="flex-1 truncate text-fg">{r.description}</span>
+                  <span className={r.credit > 0 ? "tabular-nums text-success-700" : "tabular-nums text-fg"}>{r.credit > 0 ? `+${formatPrice(r.credit)}` : `−${formatPrice(r.debit)}`}</span>
+                  {r.duplicate && <span className="text-xs text-fg-subtle">already there</span>}
                 </li>
               ))}
             </ul>

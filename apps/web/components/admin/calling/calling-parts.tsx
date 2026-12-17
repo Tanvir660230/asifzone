@@ -26,7 +26,7 @@ export function DoneFlash({ flash }: { flash: Flash }) {
         <span
           className={cn(
             "flex h-16 w-16 items-center justify-center rounded-full",
-            flash.tone === "success" ? "bg-success-100 text-success-700" : flash.tone === "danger" ? "bg-danger-50 text-danger-700" : "bg-ink-900/[0.06] text-fg",
+            flash.tone === "success" ? "bg-success-100 text-success-700" : flash.tone === "danger" ? "bg-danger-50 text-danger-700" : "bg-accent/[0.06] text-fg",
           )}
         >
           <Check size={30} strokeWidth={2.5} aria-hidden="true" />

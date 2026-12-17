@@ -126,14 +126,14 @@ export default function PaymentMethodsPage() {
         </Button>
       }
     >
-      <p data-page-intro="" className="mb-6 text-sm text-ink-500">
+      <p data-page-intro="" className="mb-6 text-sm text-fg-muted">
         Show payment logos two ways: upload one combined image with everything already laid out, or add each logo
         separately below for individual control (reordering, toggling one on/off).
       </p>
 
-      <div className="mb-6 rounded-lg border border-ink-100 bg-cream-50 p-5">
-        <h2 className="mb-1 text-sm font-medium text-ink-900">Combined image</h2>
-        <p className="mb-4 text-xs text-ink-500">
+      <div className="mb-6 rounded-lg border border-line-subtle bg-surface p-5">
+        <h2 className="mb-1 text-sm font-medium text-fg">Combined image</h2>
+        <p className="mb-4 text-xs text-fg-muted">
           One image with all your payment logos already arranged — quicker than uploading each logo one by one. When
           set, this replaces the list below everywhere on the site.
         </p>
@@ -148,22 +148,22 @@ export default function PaymentMethodsPage() {
         {combinedImageError && <p className="mt-2 text-xs text-danger-600">{combinedImageError}</p>}
       </div>
 
-      <h2 className="mb-1 text-sm font-medium text-ink-900">Individual logos</h2>
-      <p className="mb-4 text-xs text-ink-500">
+      <h2 className="mb-1 text-sm font-medium text-fg">Individual logos</h2>
+      <p className="mb-4 text-xs text-fg-muted">
         Ignored while a combined image (above) is set. Only active methods appear on the site — keep logos roughly
         the same aspect ratio, since they&rsquo;re all displayed at a fixed height.
       </p>
 
-      <div className="overflow-hidden rounded-lg border border-ink-100 bg-cream-50">
-        {isLoading && <p className="p-6 text-sm text-ink-400">Loading…</p>}
+      <div className="overflow-hidden rounded-lg border border-line-subtle bg-surface">
+        {isLoading && <p className="p-6 text-sm text-fg-subtle">Loading…</p>}
         {!isLoading && methods.length === 0 && (
-          <p className="p-6 text-sm text-ink-400">No payment methods yet — add one to show its logo on the site.</p>
+          <p className="p-6 text-sm text-fg-subtle">No payment methods yet — add one to show its logo on the site.</p>
         )}
         {methods.length > 0 && (
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-line-subtle">
             {methods.map((method, index) => (
               <li key={method.id} className="flex items-center gap-4 px-4 py-3">
-                <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded border border-ink-200 bg-white">
+                <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded border border-line bg-white">
                   {method.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={resolveImageUrl(method.logoUrl)} alt="" className="h-full w-full object-contain p-1" />
@@ -172,13 +172,13 @@ export default function PaymentMethodsPage() {
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-ink-900">{method.name}</p>
+                  <p className="text-sm font-medium text-fg">{method.name}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <button
                     onClick={() => move(index, -1)}
                     disabled={index === 0 || reorderMutation.isPending}
-                    className="rounded p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-30"
+                    className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
                     aria-label="Move up"
                     title="Move up"
                   >
@@ -187,7 +187,7 @@ export default function PaymentMethodsPage() {
                   <button
                     onClick={() => move(index, 1)}
                     disabled={index === methods.length - 1 || reorderMutation.isPending}
-                    className="rounded p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-30"
+                    className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
                     aria-label="Move down"
                     title="Move down"
                   >
@@ -203,7 +203,7 @@ export default function PaymentMethodsPage() {
                 </label>
                 <button
                   onClick={() => handleDelete(method)}
-                  className="shrink-0 text-ink-400 hover:text-danger-600"
+                  className="shrink-0 text-fg-subtle hover:text-danger-600"
                   aria-label="Delete"
                   title="Delete"
                 >

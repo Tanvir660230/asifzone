@@ -50,7 +50,7 @@ export function BriefCard({ date, isToday }: { date: string; isToday: boolean })
     queryFn: () => analyticsApi.getDailyBrief(isToday ? undefined : date),
   });
   if (isError) return null;
-  if (!data) return <div className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading the brief" />;
+  if (!data) return <div className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading the brief" />;
   return (
     <Card className="p-4 sm:p-5">
       <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">

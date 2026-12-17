@@ -42,7 +42,7 @@ export function SetupChecklist({ title, description, steps, testId }: { title: s
           );
           const cls = cn(
             "-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-2.5 text-left",
-            (s.href || s.onSelect) && "transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.04]",
+            (s.href || s.onSelect) && "transition-colors duration-fast ease-smooth hover:bg-accent/[0.04]",
             current && "bg-accent/[0.06] hover:bg-accent/[0.09]",
           );
           return (

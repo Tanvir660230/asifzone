@@ -246,7 +246,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         <Button
           variant="outline"
           size="icon"
-          className="h-10 w-10 shrink-0 rounded-full aria-pressed:border-ink-900 aria-pressed:bg-ink-900 aria-pressed:text-surface"
+          className="h-10 w-10 shrink-0 rounded-full aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-surface"
           onClick={onToggleMute}
           disabled={call.phase !== "active"}
           aria-pressed={call.muted}
@@ -287,7 +287,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           className="-mx-4 -mt-2 mb-1 flex cursor-grab touch-none justify-center pb-1.5 pt-2 active:cursor-grabbing"
           data-testid="call-panel-handle"
         >
-          <span className="h-1 w-9 rounded-full bg-ink-900/[0.15]" aria-hidden="true" />
+          <span className="h-1 w-9 rounded-full bg-accent/[0.15]" aria-hidden="true" />
           <span className="sr-only">Drag to move the call</span>
         </div>
       )}
@@ -298,7 +298,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           {(call.phase === "ringing" || call.phase === "incoming") && (
             <span className="absolute inset-0 rounded-full bg-accent/20 motion-safe:animate-ping" />
           )}
-          <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-ink-900/[0.06] text-sm font-semibold text-fg">
+          <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-accent/[0.06] text-sm font-semibold text-fg">
             {initials(call.name) ?? <Phone size={18} className="text-fg-muted" />}
           </span>
           <span
@@ -319,7 +319,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         </div>
         {call.phase === "active" && <span className="shrink-0 text-lg font-semibold tabular-nums tracking-tight text-fg">{elapsed}</span>}
         {live && call.phase !== "incoming" && !rail && (
-          <button type="button" onClick={() => setExpanded(false)} aria-label="Make the call smaller" className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+          <button type="button" onClick={() => setExpanded(false)} aria-label="Make the call smaller" className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg">
             <ChevronDown size={18} />
           </button>
         )}
@@ -329,14 +329,14 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             onClick={() => setFloat(!floating)}
             aria-label={floating ? "Put the call back beside the page" : "Float the call over the page"}
             title={floating ? "Put it back beside the page" : "Float it (then drag it anywhere)"}
-            className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg"
+            className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg"
             data-testid="call-float-toggle"
           >
             {floating ? <PanelRight size={16} /> : <PictureInPicture2 size={16} />}
           </button>
         )}
         {!live && (
-          <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg">
             <X size={16} />
           </button>
         )}
@@ -438,7 +438,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <Button
               variant="outline"
               size="icon"
-              className="h-11 w-11 rounded-full aria-pressed:border-ink-900 aria-pressed:bg-ink-900 aria-pressed:text-surface"
+              className="h-11 w-11 rounded-full aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-surface"
               onClick={onToggleMute}
               disabled={call.phase !== "active"}
               aria-pressed={call.muted}
@@ -451,7 +451,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <Button
               variant="outline"
               size="icon"
-              className="h-11 w-11 rounded-full aria-pressed:border-ink-900 aria-pressed:bg-ink-900 aria-pressed:text-surface"
+              className="h-11 w-11 rounded-full aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-surface"
               onClick={() => setKeypad((k) => !k)}
               disabled={call.phase !== "active"}
               aria-pressed={keypad}

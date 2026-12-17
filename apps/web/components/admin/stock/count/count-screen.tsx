@@ -220,7 +220,7 @@ export function CountScreen({ id }: { id: string }) {
           <SyncPill pending={ops.pending} online={ops.online} />
         </div>
         <div className="mt-3 flex items-center gap-3">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-900/[0.07]" role="progressbar" aria-valuemin={0} aria-valuemax={lines.length} aria-valuenow={countedCount} aria-label="Counted">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-accent/[0.07]" role="progressbar" aria-valuemin={0} aria-valuemax={lines.length} aria-valuenow={countedCount} aria-label="Counted">
             <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-smooth" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
           <span className="shrink-0 text-xs font-medium tabular-nums text-fg-muted">
@@ -249,7 +249,7 @@ export function CountScreen({ id }: { id: string }) {
                     onClick={() => setCategory(c)}
                     className={cn(
                       "h-8 shrink-0 rounded-full px-3.5 text-sm font-medium transition-colors",
-                      category === c ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg",
+                      category === c ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg-muted hover:text-fg",
                     )}
                   >
                     {c ?? "All"}
@@ -340,7 +340,7 @@ export function CountScreen({ id }: { id: string }) {
           ))
         )}
         {query && groups.length > 0 && !closed && (
-          <button type="button" onClick={() => setAdding(query.trim())} className="block min-h-[44px] w-full rounded-2xl px-3 py-2.5 text-center text-sm font-medium text-fg-muted hover:bg-ink-900/[0.03] hover:text-fg">
+          <button type="button" onClick={() => setAdding(query.trim())} className="block min-h-[44px] w-full rounded-2xl px-3 py-2.5 text-center text-sm font-medium text-fg-muted hover:bg-accent/[0.03] hover:text-fg">
             <Search size={14} aria-hidden="true" className="mr-1.5 inline-block align-[-2px]" />
             Not here? Find it in the shop
           </button>
@@ -543,7 +543,7 @@ export function CountScreen({ id }: { id: string }) {
 function SyncPill({ pending, online }: { pending: number; online: boolean }) {
   if (!pending) return <span className="shrink-0 text-xs text-fg-subtle">Saved</span>;
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", online ? "bg-ink-900/[0.05] text-fg-muted" : "bg-warning-50 text-warning-700")} role="status">
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", online ? "bg-accent/[0.05] text-fg-muted" : "bg-warning-50 text-warning-700")} role="status">
       {online ? <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden="true" /> : <CloudOff size={12} aria-hidden="true" />}
       {online ? `Saving ${pending}` : `${pending} waiting for network`}
     </span>

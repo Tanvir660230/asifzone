@@ -113,7 +113,7 @@ function TargetRow({ label, p, fmt }: { label: string; p: targetsApi.TargetProgr
       {p.target !== null ? (
         <>
           <div
-            className="relative mt-2 h-2 rounded-full bg-ink-100"
+            className="relative mt-2 h-2 rounded-full bg-surface-hover"
             role="progressbar"
             aria-label={`${label}: ${Math.round(p.percentDone ?? 0)}% of the target`}
             aria-valuenow={Math.round(done)}

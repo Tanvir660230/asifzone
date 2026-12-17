@@ -65,7 +65,7 @@ export default function IncompleteOrdersPage() {
       description="People who typed their number and left without ordering. Call between 10:00 and 21:00 — two tries at most."
       action={perms.manage && view === "open" && due.length > 0 ? <StartCallingButton queue="leads" count={due.length} /> : undefined}
       filters={
-        <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-ink-900/[0.05] p-1">
+        <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-accent/[0.05] p-1">
           {(["open", "closed"] as const).map((v) => (
             <button
               key={v}
@@ -101,7 +101,7 @@ export default function IncompleteOrdersPage() {
                 onClick={() => setShow(f.id)}
                 className={cn(
                   "min-h-[36px] shrink-0 rounded-full border px-3.5 text-sm",
-                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
+                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
                 )}
               >
                 {f.label}
@@ -173,7 +173,7 @@ function SummaryStrip({ summary }: { summary: CheckoutLeadSummary }) {
             <p className="text-xs font-semibold text-fg-muted">Why they said no</p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {summary.reasons.map((r) => (
-                <li key={r.reason} className="rounded-full bg-ink-900/[0.05] px-2.5 py-1 text-xs text-fg">
+                <li key={r.reason} className="rounded-full bg-accent/[0.05] px-2.5 py-1 text-xs text-fg">
                   {CHECKOUT_LEAD_REASON_LABELS[r.reason]} <span className="tabular-nums text-fg-muted">{formatCount(r.count)}</span>
                 </li>
               ))}

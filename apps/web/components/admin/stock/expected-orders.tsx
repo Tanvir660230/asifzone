@@ -73,7 +73,7 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={pct}
-                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-900/[0.08]"
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-accent/[0.08]"
                   >
                     <div className="h-full rounded-full bg-info-500" style={{ width: `${pct}%` }} />
                   </div>

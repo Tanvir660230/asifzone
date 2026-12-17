@@ -46,7 +46,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
       <div className="flex items-center gap-1.5">
         {tone === "attention" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />}
         <p className="truncate text-sm font-medium text-fg-muted">{label}</p>
-        {interactive && <ChevronRight size={14} className="ml-auto shrink-0 text-ink-300 transition-colors group-hover:text-ink-500" aria-hidden />}
+        {interactive && <ChevronRight size={14} className="ml-auto shrink-0 text-ink-300 transition-colors group-hover:text-fg-muted" aria-hidden />}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
         <p title={value} className="min-w-0 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</p>
@@ -110,14 +110,14 @@ export function MetricStrip({ items, className }: { items: { label: string; valu
         const cls = "flex items-center justify-between gap-3 px-5 py-3.5";
         if (item.onClick) {
           return (
-            <button key={item.label} type="button" onClick={item.onClick} className={cn(cls, "text-left transition-colors hover:bg-ink-900/[0.02]")}>
+            <button key={item.label} type="button" onClick={item.onClick} className={cn(cls, "text-left transition-colors hover:bg-accent/[0.02]")}>
               {inner}
             </button>
           );
         }
         if (item.href) {
           return (
-            <Link key={item.label} href={item.href} className={cn(cls, "transition-colors hover:bg-ink-900/[0.02]")}>
+            <Link key={item.label} href={item.href} className={cn(cls, "transition-colors hover:bg-accent/[0.02]")}>
               {inner}
             </Link>
           );

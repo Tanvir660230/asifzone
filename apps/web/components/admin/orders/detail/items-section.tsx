@@ -15,7 +15,7 @@ import { Thumbnail } from "@/components/admin/thumbnail";
 
 function Row({ label, value, tone, strong }: { label: string; value: string; tone?: "success"; strong?: boolean }) {
   return (
-    <div className={cn("flex justify-between gap-4", strong ? "border-t border-line-subtle pt-2 text-base font-semibold text-ink-900" : "text-ink-600", tone === "success" && "text-success-700")}>
+    <div className={cn("flex justify-between gap-4", strong ? "border-t border-line-subtle pt-2 text-base font-semibold text-fg" : "text-ink-600", tone === "success" && "text-success-700")}>
       <dt>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
@@ -52,7 +52,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
       <ul className="divide-y divide-line-subtle">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-start gap-3 py-3 first:pt-0">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-subtle bg-ink-50">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-subtle bg-surface-muted">
               {item.live?.imageUrl ? (
                 <Thumbnail src={item.live.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
               ) : (
@@ -61,30 +61,30 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
             </span>
             <div className="min-w-0 flex-1">
               {item.live?.productSlug ? (
-                <Link prefetch={false} href={`/product/${item.live.productSlug}`} target="_blank" className="font-medium text-ink-900 hover:text-info-700 hover:underline">
+                <Link prefetch={false} href={`/product/${item.live.productSlug}`} target="_blank" className="font-medium text-fg hover:text-info-700 hover:underline">
                   {item.productNameSnapshot}
                 </Link>
               ) : (
-                <span className="font-medium text-ink-900">{item.productNameSnapshot}</span>
+                <span className="font-medium text-fg">{item.productNameSnapshot}</span>
               )}
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-fg-muted">
                 {[formatVariantLabel(item.sizeSnapshot, item.colorSnapshot, "/"), `SKU ${item.skuSnapshot}`].filter(Boolean).join(" · ")}
               </p>
-              <p className="mt-0.5 text-xs text-ink-500">
+              <p className="mt-0.5 text-xs text-fg-muted">
                 {item.quantity} × {formatPrice(item.priceSnapshot)}
                 {item.returnedQuantity > 0 && <span className="ml-2 font-medium text-warning-700">{item.returnedQuantity} returned</span>}
-                {item.restockedQuantity > 0 && <span className="ml-2 text-ink-400">{item.restockedQuantity} back in stock</span>}
+                {item.restockedQuantity > 0 && <span className="ml-2 text-fg-subtle">{item.restockedQuantity} back in stock</span>}
               </p>
               {onShelf && fillOf.has(item.id) && <FillBadge line={fillOf.get(item.id)!} />}
             </div>
-            <span className="shrink-0 text-sm font-medium tabular-nums text-ink-900">{formatPrice(orderLineAmount(item))}</span>
+            <span className="shrink-0 text-sm font-medium tabular-nums text-fg">{formatPrice(orderLineAmount(item))}</span>
           </li>
         ))}
       </ul>
 
       {order.notes && (
         <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink-700">
-          <span className="font-medium text-ink-900">Customer note: </span>
+          <span className="font-medium text-fg">Customer note: </span>
           {order.notes}
         </p>
       )}

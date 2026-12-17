@@ -32,7 +32,7 @@ export function VariantGalleryPicker({ images, value, onChange, label }: Variant
               aria-label={`${selected ? "Remove" : "Add"} ${img.altText || "image"} ${selected ? `(position ${position + 1})` : ""}`.trim()}
               className={cn(
                 "relative h-14 w-14 overflow-hidden rounded border-2 transition",
-                selected ? "border-accent ring-2 ring-accent/15" : "border-ink-100 opacity-70 hover:opacity-100",
+                selected ? "border-accent ring-2 ring-accent/15" : "border-line-subtle opacity-70 hover:opacity-100",
               )}
             >
               <Thumbnail src={img.url} alt="" className="h-full w-full object-cover" />
@@ -41,12 +41,12 @@ export function VariantGalleryPicker({ images, value, onChange, label }: Variant
                   {position + 1}
                 </span>
               )}
-              {position === 0 && <span className="absolute inset-x-0 bottom-0 bg-ink-900/70 text-center text-caption leading-tight text-cream-50">Main</span>}
+              {position === 0 && <span className="absolute inset-x-0 bottom-0 bg-accent/70 text-center text-caption leading-tight text-accent-fg">Main</span>}
             </button>
           );
         })}
       </div>
-      <p className="mt-1 text-xs text-ink-400">
+      <p className="mt-1 text-xs text-fg-subtle">
         {value.length === 0
           ? "Using the product's images. Click images to give this variant its own gallery, in the order shown."
           : `${value.length} image${value.length === 1 ? "" : "s"} · the first is this variant's main image.`}{" "}

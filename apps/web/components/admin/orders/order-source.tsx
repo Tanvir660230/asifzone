@@ -142,7 +142,7 @@ export function SourceLogo({ channel, size = 20, className }: { channel: OrderSo
   const Icon = PLAIN_ICON[channel] ?? HelpCircle;
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-line-subtle", !Brand && "text-ink-500", className)}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-line-subtle", !Brand && "text-fg-muted", className)}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -214,7 +214,7 @@ export function OrderSourceLine({ source }: { source: OrderSource | null | undef
       <div className="flex items-center gap-3">
         <SourceLogo channel={source?.channel ?? "other"} size={36} />
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink-900">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
             {source ? ORDER_SOURCE_CHANNEL_LABELS[source.channel] : "Source not known"}
             {source?.paid && <AdTag />}
           </p>

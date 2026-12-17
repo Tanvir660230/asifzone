@@ -58,7 +58,7 @@ export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: Bul
                   >
                     {row.orderNumber}
                   </button>
-                  {row.detail && <span className="text-right text-ink-500">{row.detail}</span>}
+                  {row.detail && <span className="text-right text-fg-muted">{row.detail}</span>}
                 </li>
               ))}
             </ul>

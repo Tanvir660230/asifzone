@@ -50,7 +50,7 @@ export function CallScript({ orderId }: { orderId: string }) {
   const all = done.size === steps.length;
 
   return (
-    <div className="mt-3 rounded-xl bg-ink-900/[0.035]">
+    <div className="mt-3 rounded-xl bg-accent/[0.035]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

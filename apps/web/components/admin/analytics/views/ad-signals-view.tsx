@@ -75,7 +75,7 @@ function CoverageRow({ label, part, whole, note }: { label: string; part: number
           {pct(part, whole)} <span className="text-xs text-fg-muted">({n(part)})</span>
         </span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
+      <div className="h-1.5 overflow-hidden rounded-full bg-accent/[0.06]" aria-hidden="true">
         <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(share * 100)}%` }} />
       </div>
       <p className="text-xs leading-snug text-fg-muted">{note}</p>
@@ -98,10 +98,10 @@ export default function AdSignalsView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-40 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-64 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-64 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }

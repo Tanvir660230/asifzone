@@ -48,7 +48,7 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink-900">Production costs</h2>
+        <h2 className="text-lg font-semibold text-fg">Production costs</h2>
         {can("manufacturing.manage") && open && <Button size="sm" variant="outline" onClick={() => setEditing("new")} data-testid="add-cost"><Plus className="h-4 w-4" /> {closed ? "Add late cost" : "Add cost"}</Button>}
       </div>
       {cmp && cmp.pendingApproval > 0 && <Alert variant="info" title={`${formatPrice(cmp.pendingApproval)} awaiting approval`}>Costs count once someone other than who entered them approves them.</Alert>}
@@ -57,8 +57,8 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
           {order.costs.map((c) => (
             <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className={c.status === "VOID" ? "text-ink-500 line-through" : "text-ink-900"}>{c.description}</p>
-                <p className="text-xs text-ink-500">
+                <p className={c.status === "VOID" ? "text-fg-muted line-through" : "text-fg"}>{c.description}</p>
+                <p className="text-xs text-fg-muted">
                   {c.category.name} · {c.costDate}{c.supplier ? ` · ${c.supplier.displayName}` : ""}{c.reference ? ` · ref ${c.reference}` : ""}
                   {c.quantity ? ` · ${Number(c.quantity).toLocaleString()} × ${Number(c.unitRate).toLocaleString(undefined, { maximumFractionDigits: 6 })}` : ""}
                   {c.voidReason ? ` · void: ${c.voidReason}` : ""}
@@ -93,14 +93,14 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
               </TableHead>
               <tbody>
                 <TableRow>
-                  <TableCell>Materials (issued, less returns){cmp.materials.plannedIncomplete ? <span className="block text-xs text-ink-500">plan excludes materials with no known cost</span> : null}</TableCell>
+                  <TableCell>Materials (issued, less returns){cmp.materials.plannedIncomplete ? <span className="block text-xs text-fg-muted">plan excludes materials with no known cost</span> : null}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(cmp.materials.planned)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(cmp.materials.actual)}</TableCell>
                   <TableCell align="right" className={cmp.materials.variance > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{formatPrice(cmp.materials.variance)}</TableCell>
                 </TableRow>
                 {cmp.categories.map((r) => (
                   <TableRow key={r.category.id}>
-                    <TableCell>{r.category.name} <span className="text-xs text-ink-500">· {COST_GROUP_LABEL[r.category.group]}</span></TableCell>
+                    <TableCell>{r.category.name} <span className="text-xs text-fg-muted">· {COST_GROUP_LABEL[r.category.group]}</span></TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(r.planned)}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(r.actual)}</TableCell>
                     <TableCell align="right" className={r.variance > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{formatPrice(r.variance)}</TableCell>

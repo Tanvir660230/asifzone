@@ -121,9 +121,9 @@ export default function AdminRedirectsPage() {
   }
 
   const columns: DataTableColumn<Redirect>[] = [
-    { id: "from", header: "From", card: "title", cell: (r) => <span className="break-all font-mono text-xs text-ink-900">{r.fromPath}</span> },
-    { id: "to", header: "To", cell: (r) => <span className="break-all font-mono text-xs text-ink-500">{r.toPath}</span> },
-    { id: "code", header: "Type", className: "w-24", cell: (r) => <span className="tabular-nums text-ink-500">{r.statusCode}</span> },
+    { id: "from", header: "From", card: "title", cell: (r) => <span className="break-all font-mono text-xs text-fg">{r.fromPath}</span> },
+    { id: "to", header: "To", cell: (r) => <span className="break-all font-mono text-xs text-fg-muted">{r.toPath}</span> },
+    { id: "code", header: "Type", className: "w-24", cell: (r) => <span className="tabular-nums text-fg-muted">{r.statusCode}</span> },
     { id: "active", header: "Status", className: "w-28", cell: (r) => <Badge variant={r.isActive ? "success" : "neutral"}>{r.isActive ? "Active" : "Inactive"}</Badge> },
   ];
   const rowActions = (r: Redirect): DataTableRowAction<Redirect>[] => [

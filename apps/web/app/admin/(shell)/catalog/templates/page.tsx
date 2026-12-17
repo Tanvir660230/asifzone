@@ -189,7 +189,7 @@ export default function TemplatesPage() {
 
   function DimensionEditor({ title, dim, onChange }: { title: string; dim: DimensionDraft; onChange: (d: DimensionDraft) => void }) {
     return (
-      <div className="rounded-lg border border-ink-100 p-3">
+      <div className="rounded-lg border border-line-subtle p-3">
         <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
           <Checkbox checked={dim.enabled} onChange={(e) => onChange({ ...dim, enabled: e.target.checked })} />
           {title}
@@ -217,10 +217,10 @@ export default function TemplatesPage() {
         card: "title",
         cell: (t) => (
           <div className="min-w-0">
-            <div className={cn("font-medium text-ink-900", t.isArchived && "text-ink-500")}>
+            <div className={cn("font-medium text-fg", t.isArchived && "text-fg-muted")}>
               {t.name} {t.isArchived && <Badge>Archived</Badge>}
             </div>
-            <div className="text-xs text-ink-400">
+            <div className="text-xs text-fg-subtle">
               {SIZE_GUIDE_MODE_LABELS[t.sizeGuideMode]}
               {t.sizeGuidePreset ? ` · ${t.sizeGuidePreset.name}` : ""}
             </div>
@@ -353,7 +353,7 @@ export default function TemplatesPage() {
                   />
                   <span>
                     {c.label}
-                    <span className="block text-xs text-ink-400">{c.hint}</span>
+                    <span className="block text-xs text-fg-subtle">{c.hint}</span>
                   </span>
                 </label>
               ))}
@@ -373,26 +373,26 @@ export default function TemplatesPage() {
           </FormSection>
 
           <FormSection title="Attributes" description="The fields products of this type collect, in display order.">
-            {draft.attributes.length === 0 && <p className="text-sm text-ink-400">No attributes yet — add one below.</p>}
+            {draft.attributes.length === 0 && <p className="text-sm text-fg-subtle">No attributes yet — add one below.</p>}
             <div className="space-y-2">
               {draft.attributes.map((a, i) => {
                 const def = defById.get(a.definitionId);
                 return (
-                  <div key={a.definitionId} className="rounded-lg border border-ink-100 p-3">
+                  <div key={a.definitionId} className="rounded-lg border border-line-subtle p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-sm font-medium text-ink-900">{def?.label ?? "Unknown attribute"}</span>
-                        {def && <span className="ml-2 text-xs text-ink-400">{ATTRIBUTE_DATA_TYPE_LABELS[def.dataType]}</span>}
+                        <span className="text-sm font-medium text-fg">{def?.label ?? "Unknown attribute"}</span>
+                        {def && <span className="ml-2 text-xs text-fg-subtle">{ATTRIBUTE_DATA_TYPE_LABELS[def.dataType]}</span>}
                         {def?.isArchived && <Badge className="ml-2">Archived</Badge>}
                       </div>
                       <div className="flex items-center gap-4 pr-2">
-                        <button type="button" onClick={() => moveAttr(i, -1)} disabled={i === 0} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900 disabled:opacity-30")} aria-label={`Move ${def?.label} up`}>
+                        <button type="button" onClick={() => moveAttr(i, -1)} disabled={i === 0} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={`Move ${def?.label} up`}>
                           <ArrowUp size={15} />
                         </button>
-                        <button type="button" onClick={() => moveAttr(i, 1)} disabled={i === draft.attributes.length - 1} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900 disabled:opacity-30")} aria-label={`Move ${def?.label} down`}>
+                        <button type="button" onClick={() => moveAttr(i, 1)} disabled={i === draft.attributes.length - 1} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={`Move ${def?.label} down`}>
                           <ArrowDown size={15} />
                         </button>
-                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-danger-600")} aria-label={`Remove ${def?.label}`}>
+                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-600")} aria-label={`Remove ${def?.label}`}>
                           <X size={15} />
                         </button>
                       </div>
@@ -458,7 +458,7 @@ export default function TemplatesPage() {
             </label>
           )}
 
-          <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
+          <div className="flex justify-end gap-2 border-t border-line-subtle pt-4">
             <Button type="button" variant="outline" onClick={() => setEditing(null)}>
               Cancel
             </Button>

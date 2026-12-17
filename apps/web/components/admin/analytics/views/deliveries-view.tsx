@@ -165,9 +165,9 @@ function RefusalBars({ title, rows, overall }: { title: string; rows: OutcomeRow
                     {formatCount(r.parcels)}
                   </span>
                 </div>
-                <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]">
+                <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
                   <div className="h-full rounded-full bg-danger-400" style={{ width: `${(r.refusalRate / max) * 100}%` }} />
-                  <div className="absolute inset-y-0 w-[2px] bg-ink-900/50" style={{ left: `${(overall / max) * 100}%` }} title="Store average" />
+                  <div className="absolute inset-y-0 w-[2px] bg-accent/50" style={{ left: `${(overall / max) * 100}%` }} title="Store average" />
                 </div>
               </li>
             ))}
@@ -239,10 +239,10 @@ export default function DeliveriesView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }

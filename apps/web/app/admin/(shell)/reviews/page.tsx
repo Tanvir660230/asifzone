@@ -77,7 +77,7 @@ export default function AdminReviewsPage() {
   }
 
   const columns: DataTableColumn<Review>[] = [
-    { id: "product", header: "Product", card: "title", className: "w-48", cell: (r) => <span className="font-medium text-ink-900">{r.product?.name ?? "—"}</span> },
+    { id: "product", header: "Product", card: "title", className: "w-48", cell: (r) => <span className="font-medium text-fg">{r.product?.name ?? "—"}</span> },
     {
       id: "customer",
       header: "Customer",
@@ -94,7 +94,7 @@ export default function AdminReviewsPage() {
       header: "Review",
       className: "min-w-[18rem]",
       cell: (r) => (
-        <div className="max-w-md text-ink-500">
+        <div className="max-w-md text-fg-muted">
           {r.title && <p className="font-medium text-ink-700">{r.title}</p>}
           <p className="line-clamp-2">{r.body}</p>
           {/* Customer photos: checked here before approval, since approving publishes them too. */}
@@ -102,7 +102,7 @@ export default function AdminReviewsPage() {
         </div>
       ),
     },
-    { id: "date", header: "Date", cell: (r) => <span className="whitespace-nowrap text-ink-500">{formatStoreDate(r.createdAt)}</span> },
+    { id: "date", header: "Date", cell: (r) => <span className="whitespace-nowrap text-fg-muted">{formatStoreDate(r.createdAt)}</span> },
     {
       id: "status",
       header: "Status",

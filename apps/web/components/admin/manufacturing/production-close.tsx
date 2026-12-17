@@ -38,7 +38,7 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
   return (
     <section className="space-y-3" data-testid="mo-close-section">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink-900">{closed ? "Final cost" : "Close the order"}</h2>
+        <h2 className="text-lg font-semibold text-fg">{closed ? "Final cost" : "Close the order"}</h2>
         {inProduction && canClose && <Button size="sm" disabled={!ready} onClick={() => setClosing(true)} data-testid="mo-close">Close order…</Button>}
       </div>
 
@@ -49,11 +49,11 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
             {items.map((i) => (
               <li key={i.label} className="flex items-start gap-2">
                 {i.ok ? <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success-700" /> : <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" />}
-                <span className={i.ok ? "text-ink-700" : "text-ink-900"}>{i.label}</span>
+                <span className={i.ok ? "text-ink-700" : "text-fg"}>{i.label}</span>
               </li>
             ))}
           </ul>
-          {order.wip && <p className="text-ink-600">Left in work in progress: <span className="font-medium tabular-nums text-ink-900">{formatPrice(order.wip.total)}</span></p>}
+          {order.wip && <p className="text-ink-600">Left in work in progress: <span className="font-medium tabular-nums text-fg">{formatPrice(order.wip.total)}</span></p>}
         </Card>
       )}
 
@@ -97,7 +97,7 @@ function SettlementRow({ s }: { s: ProductionSettlement }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5">
       <div className="min-w-0">
-        <p className="font-medium text-ink-900">{title} <span className="font-normal text-ink-500">· {new Date(s.createdAt).toLocaleString()}</span></p>
+        <p className="font-medium text-fg">{title} <span className="font-normal text-fg-muted">· {new Date(s.createdAt).toLocaleString()}</span></p>
         {s.transfer !== 0 && (
           <p className="text-ink-600">
             To the finished goods {formatPrice(s.transfer)} — {formatPrice(s.heldShare)} revalues the units in stock{s.soldShare !== 0 ? `, ${formatPrice(s.soldShare)} to cost of sales for units already sold` : ""}
@@ -105,7 +105,7 @@ function SettlementRow({ s }: { s: ProductionSettlement }) {
         )}
         {s.abnormalLoss > 0 && <p className="text-ink-600">Abnormal loss {formatPrice(s.abnormalLoss)}{s.abnormalLossReason ? ` — ${s.abnormalLossReason}` : ""}</p>}
       </div>
-      <span className="whitespace-nowrap tabular-nums text-ink-900">{formatPrice(s.residual)}</span>
+      <span className="whitespace-nowrap tabular-nums text-fg">{formatPrice(s.residual)}</span>
     </div>
   );
 }
@@ -114,9 +114,9 @@ function Row({ label, value, hint, strong }: { label: string; value: string; hin
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 py-2.5">
       <span className="text-ink-700">{label}</span>
-      <span className={strong ? "text-right font-semibold tabular-nums text-ink-900" : "text-right tabular-nums text-ink-900"}>
+      <span className={strong ? "text-right font-semibold tabular-nums text-fg" : "text-right tabular-nums text-fg"}>
         {value}
-        {hint && <span className="block text-xs font-normal text-ink-500">{hint}</span>}
+        {hint && <span className="block text-xs font-normal text-fg-muted">{hint}</span>}
       </span>
     </div>
   );

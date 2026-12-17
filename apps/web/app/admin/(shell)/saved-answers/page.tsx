@@ -264,7 +264,7 @@ export default function SavedAnswersPage() {
         {isLoading && (
           <div className="space-y-3" aria-busy="true" aria-label="Loading saved answers">
             {[0, 1].map((i) => (
-              <div key={i} className="h-40 animate-pulse rounded-2xl bg-ink-900/[0.04]" />
+              <div key={i} className="h-40 animate-pulse rounded-2xl bg-accent/[0.04]" />
             ))}
           </div>
         )}

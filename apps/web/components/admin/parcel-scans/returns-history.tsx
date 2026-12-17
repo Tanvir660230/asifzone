@@ -151,7 +151,7 @@ export function ReturnsHistory() {
                 }}
                 className={cn(
                   "h-control shrink-0 rounded-full px-3.5 whitespace-nowrap max-sm:flex-auto max-sm:px-2 text-sm font-medium transition-colors",
-                  preset === p.id ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg",
+                  preset === p.id ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg-muted hover:text-fg",
                 )}
               >
                 {p.label}
@@ -242,11 +242,11 @@ function DayStrip({ days, selected, onSelect }: { days: ReturnsHistoryDay[]; sel
             onClick={() => onSelect(d.day)}
             className={cn(
               "flex w-11 shrink-0 flex-col items-center gap-1 rounded-2xl px-1 pb-1.5 pt-2 transition-colors",
-              on ? "bg-fg text-surface" : "text-fg-muted hover:bg-ink-900/[0.04]",
+              on ? "bg-fg text-surface" : "text-fg-muted hover:bg-accent/[0.04]",
             )}
           >
             <span className={cn("text-xs font-semibold tabular-nums", on ? "text-surface" : d.parcels ? "text-fg" : "text-fg-subtle")}>{d.parcels}</span>
-            <span className="flex h-12 w-2.5 items-end overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
+            <span className="flex h-12 w-2.5 items-end overflow-hidden rounded-full bg-accent/[0.06]" aria-hidden="true">
               <span className={cn("w-full rounded-full", on ? "bg-surface" : "bg-accent")} style={{ height: d.parcels ? `${Math.max(12, (d.parcels / max) * 100)}%` : 0 }} />
             </span>
             <span className="text-xs leading-none">{dayLabel(d.day, { weekday: "short" })}</span>
@@ -450,7 +450,7 @@ function ParcelRow({ parcel: p }: { parcel: ReturnsHistoryParcel }) {
   const outcome = OUTCOME[p.outcome];
   return (
     <li className="overflow-hidden rounded-2xl border border-line-subtle bg-surface" data-testid="returns-history-parcel">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="block w-full px-3.5 py-3 text-left transition-colors hover:bg-ink-900/[0.02]">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="block w-full px-3.5 py-3 text-left transition-colors hover:bg-accent/[0.02]">
         <div className="flex items-center gap-2">
           <span className="min-w-0 truncate font-mono text-sm font-medium text-fg">{p.orderNumber}</span>
           <span className="ml-auto shrink-0 text-xs tabular-nums text-fg-muted">{formatStoreTime(p.at)}</span>

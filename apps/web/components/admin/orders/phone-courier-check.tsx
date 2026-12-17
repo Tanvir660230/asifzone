@@ -36,7 +36,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
   const shell = "mt-2 rounded-lg border border-line-subtle bg-surface px-3 py-2.5";
   if (q.isPending) {
     return (
-      <div className={cn(shell, "flex items-center gap-2 text-xs text-ink-500")} aria-live="polite" data-testid="phone-courier-loading">
+      <div className={cn(shell, "flex items-center gap-2 text-xs text-fg-muted")} aria-live="polite" data-testid="phone-courier-loading">
         <RefreshCw size={13} className="animate-spin" aria-hidden="true" />
         Checking this number with Steadfast…
       </div>
@@ -46,7 +46,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
   const s: PhoneCourierScore | null = q.data ?? null;
   if (q.isError || !s || s.status === "ERROR") {
     return (
-      <div className={cn(shell, "flex items-center justify-between gap-2 text-xs text-ink-500")} data-testid="phone-courier-error">
+      <div className={cn(shell, "flex items-center justify-between gap-2 text-xs text-fg-muted")} data-testid="phone-courier-error">
         <span className="flex items-center gap-1.5">
           <AlertTriangle size={13} className="text-warning-700" aria-hidden="true" />
           Couldn&apos;t get the Steadfast record right now.
@@ -123,10 +123,10 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
               {t.reports.doubtful ? " (Steadfast marks them doubtful)" : ""}
             </p>
           )}
-          <p className="mt-1 text-xs font-medium text-ink-900">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
+          <p className="mt-1 text-xs font-medium text-fg">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          {s.checkedAt && <span className="hidden text-caption text-ink-400 sm:inline">{timeAgo(s.checkedAt)}</span>}
+          {s.checkedAt && <span className="hidden text-caption text-fg-subtle sm:inline">{timeAgo(s.checkedAt)}</span>}
           <IconButton
             variant="ghost"
             size="sm"

@@ -54,7 +54,7 @@ export function TagInput({ id, value, onChange, max = 40 }: TagInputProps) {
             {tag}
             <button
               type="button"
-              className="rounded-full p-0.5 text-fg-muted hover:bg-line-subtle hover:text-ink-900"
+              className="rounded-full p-0.5 text-fg-muted hover:bg-line-subtle hover:text-fg"
               aria-label={`Remove tag ${tag}`}
               onClick={() => onChange(value.filter((t) => t !== tag))}
             >

@@ -28,7 +28,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
   if (sizeGuide.mode === "NOT_APPLICABLE") {
     return (
       <FormSection title="Size chart">
-        <p className="text-sm text-ink-500">Size guide is not applicable for {typeName}.</p>
+        <p className="text-sm text-fg-muted">Size guide is not applicable for {typeName}.</p>
       </FormSection>
     );
   }
@@ -62,7 +62,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
         )}
 
         {enabled && (
-          <div className="mt-4 space-y-4 rounded-xl border border-ink-100 bg-cream-50/50 p-4">
+          <div className="mt-4 space-y-4 rounded-xl border border-line-subtle bg-surface/50 p-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label>Guide Title</Label>
@@ -104,12 +104,12 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-ink-200 bg-white p-2">
+              <div className="overflow-x-auto rounded-lg border border-line bg-white p-2">
                 <Table data-no-stack="" className="border-collapse">
                   <thead>
                     <tr>
                       {(sg.columns || []).map((col: string, ci: number) => (
-                        <th key={ci} className="border-b border-ink-100 p-2">
+                        <th key={ci} className="border-b border-line-subtle p-2">
                           <div className="flex items-center gap-1">
                             <Input
                               value={col}
@@ -137,7 +137,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                           </div>
                         </th>
                       ))}
-                      <th className="w-10 border-b border-ink-100"></th>
+                      <th className="w-10 border-b border-line-subtle"></th>
                     </tr>
                   </thead>
                   <tbody>

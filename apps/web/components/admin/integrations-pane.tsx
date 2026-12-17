@@ -54,7 +54,7 @@ function copy(text: string, what: string) {
 /** The two values the owner pastes into their Meta app › Webhooks, and the events to subscribe to. */
 function MetaWebhookHelp({ url, token, unsaved, onGenerate }: { url: string; token: string | null; unsaved: boolean; onGenerate: () => void }) {
   return (
-    <div className="space-y-3 rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
+    <div className="space-y-3 rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-medium text-ink-800">For your Meta app › Webhooks</p>
         <Button type="button" size="sm" variant="ghost" onClick={onGenerate}>
@@ -63,7 +63,7 @@ function MetaWebhookHelp({ url, token, unsaved, onGenerate }: { url: string; tok
         </Button>
       </div>
       <div>
-        <p className="text-ink-500">Callback URL</p>
+        <p className="text-fg-muted">Callback URL</p>
         <div className="mt-0.5 flex items-start justify-between gap-2">
           <p className="min-w-0 break-all font-mono text-xs text-ink-700">{url}</p>
           <Button type="button" size="sm" variant="link" className="shrink-0 text-xs" onClick={() => copy(url, "Callback URL")}>
@@ -73,7 +73,7 @@ function MetaWebhookHelp({ url, token, unsaved, onGenerate }: { url: string; tok
         </div>
       </div>
       <div>
-        <p className="text-ink-500">Verify token</p>
+        <p className="text-fg-muted">Verify token</p>
         {token ? (
           <div className="mt-0.5 flex items-start justify-between gap-2">
             <p className="min-w-0 break-all font-mono text-xs text-ink-700">{token}</p>
@@ -139,7 +139,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
     const ok = await confirm(`Remove the ${label} saved for ${definition.name}?`, {
       title: "Remove saved value",
       confirmLabel: "Remove",
-      details: fieldState(key).source === "dashboard" ? <p className="text-xs text-ink-500">If the server has its own value, that one applies again.</p> : undefined,
+      details: fieldState(key).source === "dashboard" ? <p className="text-xs text-fg-muted">If the server has its own value, that one applies again.</p> : undefined,
     });
     if (ok) save.mutate({ [key]: null });
   }
@@ -174,10 +174,10 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
       <div className="flex flex-wrap items-start justify-between gap-3 p-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-medium text-ink-900">{definition.name}</p>
+            <p className="text-sm font-medium text-fg">{definition.name}</p>
             {status}
           </div>
-          <p className="mt-0.5 text-xs text-ink-500">{definition.description}</p>
+          <p className="mt-0.5 text-xs text-fg-muted">{definition.description}</p>
         </div>
         <Button type="button" size="sm" variant="outline" aria-expanded={open} aria-controls={`integration-${definition.id}`} onClick={() => setOpen((v) => !v)}>
           {open ? "Close" : state.configured ? "Edit" : "Set up"}
@@ -193,7 +193,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
             if (changed.length) save.mutate(Object.fromEntries(changed.map(([k, v]) => [k, v.trim()])));
           }}
         >
-          <p className="text-xs text-ink-500">Where to find these: {definition.docsHint}.</p>
+          <p className="text-xs text-fg-muted">Where to find these: {definition.docsHint}.</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {definition.fields.map((field) => {
               const current = fieldState(field.key);
@@ -228,7 +228,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
           </div>
 
           {definition.id === "steadfast" && (
-            <div className="rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
+            <div className="rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium text-ink-800">Notify URL for the Steadfast panel</p>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setDraft((d) => ({ ...d, STEADFAST_WEBHOOK_TOKEN: randomToken() }))}>
@@ -275,7 +275,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
               return appId && configId ? (
                 <ConnectWhatsApp appId={appId} configId={configId} onConnected={onSaved} />
               ) : (
-                <p className="rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
+                <p className="rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
                   To connect your number in one step, save the App ID (Meta app card) and the Embedded Signup configuration ID here — a
                   Connect WhatsApp button then appears.
                 </p>
@@ -283,7 +283,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
             })()}
 
           {definition.id === "webpush" && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted p-3 text-xs text-ink-600">
               <p>Creates a new key pair for this store.</p>
               <Button type="button" size="sm" variant="ghost" loading={generateKeys.isPending} onClick={regenerateKeys}>
                 <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
@@ -297,7 +297,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
               {definition.fields
                 .filter((f) => fieldState(f.key).source === "dashboard" || fieldState(f.key).unreadable)
                 .map((f) => (
-                  <Button key={f.key} type="button" size="sm" variant="link" className="text-xs text-ink-500" disabled={save.isPending} onClick={() => remove(f.key, f.label)}>
+                  <Button key={f.key} type="button" size="sm" variant="link" className="text-xs text-fg-muted" disabled={save.isPending} onClick={() => remove(f.key, f.label)}>
                     Remove {f.label}
                   </Button>
                 ))}
@@ -341,7 +341,7 @@ export function IntegrationsPane() {
 
   return (
     <div className="space-y-6">
-      <p className="max-w-2xl text-sm text-ink-500">
+      <p className="max-w-2xl text-sm text-fg-muted">
         Keys are stored encrypted for this store only and are never shown again after saving. A value saved here takes effect right away and replaces any
         value set on the server.
       </p>

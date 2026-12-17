@@ -165,10 +165,10 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
                     {r.hint ? (
                       <label className="flex min-w-0 items-start gap-2 text-sm">
                         <Checkbox checked={r.include} onChange={(e) => set(r.key, { include: e.target.checked })} aria-label={`Bill ${r.label}`} />
-                        <span className="min-w-0"><span className="block text-ink-900">{r.label}</span><span className="block text-xs text-ink-500">{r.hint}</span></span>
+                        <span className="min-w-0"><span className="block text-fg">{r.label}</span><span className="block text-xs text-fg-muted">{r.hint}</span></span>
                       </label>
                     ) : (
-                      <span className="text-sm font-medium text-ink-900">Expense line</span>
+                      <span className="text-sm font-medium text-fg">Expense line</span>
                     )}
                     {!r.hint && <IconButton aria-label="Remove expense line" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></IconButton>}
                   </div>

@@ -73,7 +73,7 @@ export function CalibrationSheet({ open, onClose, offsetXmm, offsetYmm, onPrintC
       <ol className="space-y-5 text-sm text-ink-700">
         <li>
           <p className="font-medium text-fg">1. Print the calibration sticker</p>
-          <p className="mt-0.5 text-xs text-ink-500">Each edge has small lines numbered 0 to 5, counted in millimetres from that edge.</p>
+          <p className="mt-0.5 text-xs text-fg-muted">Each edge has small lines numbered 0 to 5, counted in millimetres from that edge.</p>
           <Button
             type="button"
             variant="outline"
@@ -90,13 +90,13 @@ export function CalibrationSheet({ open, onClose, offsetXmm, offsetYmm, onPrintC
         </li>
         <li className={printed ? undefined : "opacity-50"}>
           <p className="font-medium text-fg">2. At each edge, tap the first number you can read</p>
-          <p className="mt-0.5 text-xs text-ink-500">{printed ? "0 means nothing is cut on that side." : "Print the calibration sticker first."}</p>
+          <p className="mt-0.5 text-xs text-fg-muted">{printed ? "0 means nothing is cut on that side." : "Print the calibration sticker first."}</p>
           {printed && (
             <div className="mt-3 space-y-2.5">
               {EDGES.map(({ edge, letter, label }) => (
                 <div key={edge} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                   <span className="text-sm">
-                    <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded bg-ink-100 text-xs font-semibold text-ink-700">{letter}</span>
+                    <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded bg-surface-hover text-xs font-semibold text-ink-700">{letter}</span>
                     {label}
                   </span>
                   <SegmentedControl<number>
@@ -112,7 +112,7 @@ export function CalibrationSheet({ open, onClose, offsetXmm, offsetYmm, onPrintC
         </li>
         <li>
           <p className="font-medium text-fg">3. Apply</p>
-          <p className="mt-0.5 text-xs text-ink-500" data-testid="calibration-result" aria-live="polite">
+          <p className="mt-0.5 text-xs text-fg-muted" data-testid="calibration-result" aria-live="polite">
             {unchanged
               ? "No change needed — the print sits where it should."
               : `${describeShift(nextX - offsetXmm, nextY - offsetYmm)} Then print a test sticker to check.`}

@@ -98,14 +98,14 @@ export function PaymentLinksPanel({
 
   return (
     <div className="mt-4 space-y-3 rounded-xl border border-line-subtle p-3.5" data-testid="order-payment-links">
-      <p className="flex items-center gap-2 text-sm font-medium text-ink-900">
+      <p className="flex items-center gap-2 text-sm font-medium text-fg">
         <Link2 size={14} /> Payment link
       </p>
 
       {active && (
         <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-sm">
           <p className="text-ink-700">
-            Collects <span className="font-semibold text-ink-900">{formatPrice(active.amount)}</span>
+            Collects <span className="font-semibold text-fg">{formatPrice(active.amount)}</span>
             {active.purpose === "MODIFICATION" ? " for the order change" : active.purpose === "DELIVERY_ADVANCE" ? " (delivery charge, in advance)" : " (balance due)"} · valid until {formatStoreDateTime(active.expiresAt)}
           </p>
           {active.url && <p className="break-all font-mono text-xs text-ink-600">{active.url}</p>}
@@ -159,7 +159,7 @@ export function PaymentLinksPanel({
           </Button>
         </div>
       )}
-      {active && canManage && !blocker && <p className="text-xs text-ink-500">Regenerating cancels the current link.</p>}
+      {active && canManage && !blocker && <p className="text-xs text-fg-muted">Regenerating cancels the current link.</p>}
 
       {links.length > 0 && (
         <details className="text-sm">
@@ -173,14 +173,14 @@ export function PaymentLinksPanel({
                   </span>
                   <Badge variant={STATUS_VARIANT[l.status]}>{l.status.toLowerCase()}</Badge>
                 </div>
-                <p className="text-xs text-ink-500">
+                <p className="text-xs text-fg-muted">
                   Created {formatStoreDateTime(l.createdAt)}
                   {l.createdBy ? ` by ${l.createdBy}` : ""}
                   {l.usedAt ? ` · paid ${formatStoreDateTime(l.usedAt)}` : ""}
                   {l.statusReason ? ` · ${l.statusReason}` : ""}
                 </p>
                 {l.attempts.length > 0 && (
-                  <p className="text-xs text-ink-500">
+                  <p className="text-xs text-fg-muted">
                     Attempts: {l.attempts.map((a) => `${a.provider} ${a.status.toLowerCase()}`).join(", ")}
                   </p>
                 )}

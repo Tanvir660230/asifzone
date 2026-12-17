@@ -285,7 +285,7 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
       </div>
       {base > 0 ? (
         <>
-          <div className="mt-4 flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-ink-100" role="img" aria-label="Sales cost and profit breakdown bar">
+          <div className="mt-4 flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-surface-hover" role="img" aria-label="Sales cost and profit breakdown bar">
             {PARTS.map((p) => {
               const pct = barPct(totals[p.key]);
               return pct > 0 ? (
@@ -357,7 +357,7 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
             {money(totals.ads)} spent{totals.salesPerAdTaka !== null && <> · each {formatPrice(1)} brought <span className="font-medium tabular-nums text-fg">{formatPrice(totals.salesPerAdTaka)}</span> of delivered sales</>}
           </p>
         </div>
-        <Megaphone className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />
+        <Megaphone className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
       </div>
       {totals.ads > 0 && (
         <dl className="mt-4 grid grid-cols-3 gap-3 border-y border-line-subtle py-3 text-center">

@@ -32,7 +32,7 @@ function AttributeInput({ field, value, onChange }: { field: ResolvedAttributeFi
       return (
         <div className="flex items-center gap-2">
           <Input id={id} type="number" step="any" placeholder={field.placeholder ?? undefined} value={text} onChange={(e) => onChange(e.target.value)} />
-          {field.unit && <span className="shrink-0 text-sm text-ink-500">{field.unit}</span>}
+          {field.unit && <span className="shrink-0 text-sm text-fg-muted">{field.unit}</span>}
         </div>
       );
     case "BOOLEAN":
@@ -105,7 +105,7 @@ export function AttributeFields({ fields, control, errors, title, description }:
                 name={`attributes.${field.key}`}
                 render={({ field: rhf }) => <AttributeInput field={field} value={rhf.value} onChange={rhf.onChange} />}
               />
-              {field.helpText && <p className="mt-1 text-xs text-ink-400">{field.helpText}</p>}
+              {field.helpText && <p className="mt-1 text-xs text-fg-subtle">{field.helpText}</p>}
               {error && <p className="ui-field-error">{error}</p>}
             </div>
           );

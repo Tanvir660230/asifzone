@@ -95,7 +95,7 @@ export default function ProductionOrderPage() {
         {o.wip && o.status !== "CLOSED" && (issuedAny || o.wip.costs > 0) && <Stat label="In work in progress" value={formatPrice(o.wip.total)} hint={`Materials ${formatPrice(o.wip.materials)} · costs ${formatPrice(o.wip.costs)}${o.wip.transferred ? ` · to stock −${formatPrice(o.wip.transferred)}` : ""}`} />}
         {o.finalCost && o.status === "CLOSED" && <Stat label="Final cost per unit" value={o.finalCost.perAcceptedUnit === null ? "—" : formatPrice(o.finalCost.perAcceptedUnit)} hint={`${o.progress.accepted.toLocaleString()} accepted · total ${formatPrice(o.finalCost.goods)}`} />}
       </dl>
-      {o.terms && <Card className="p-4 text-sm"><p className="text-ink-600">Agreed rate & terms</p><p className="whitespace-pre-line text-ink-900">{o.terms}</p></Card>}
+      {o.terms && <Card className="p-4 text-sm"><p className="text-ink-600">Agreed rate & terms</p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
 
       <RecordSection title="Sizes and colours">
         <SizeColorGrid product={product} quantities={quantities} readOnly />
@@ -135,15 +135,15 @@ export default function ProductionOrderPage() {
                       <TableCell className="min-w-56">
                         <span className="font-mono text-xs text-ink-600">{m.sku}</span>
                         <span className="block text-sm">{m.name}</span>
-                        <span className="block text-xs text-ink-500">{m.suppliedBy === "PRODUCER" ? "Supplied by the producer" : m.fromBom ? `From BOM${m.qtyPerUnit ? ` · ${Number(m.qtyPerUnit)} ${m.stockUnit} per unit${Number(m.wastagePct) ? ` + ${Number(m.wastagePct)}%` : ""}` : ""}` : "Added by hand"}</span>
+                        <span className="block text-xs text-fg-muted">{m.suppliedBy === "PRODUCER" ? "Supplied by the producer" : m.fromBom ? `From BOM${m.qtyPerUnit ? ` · ${Number(m.qtyPerUnit)} ${m.stockUnit} per unit${Number(m.wastagePct) ? ` + ${Number(m.wastagePct)}%` : ""}` : ""}` : "Added by hand"}</span>
                       </TableCell>
                       <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedQty.toLocaleString()} {m.stockUnit}</TableCell>
                       <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : `${m.inStock.toLocaleString()} ${m.stockUnit}`}</TableCell>
-                      <TableCell align="right" className={m.shortfall ? "whitespace-nowrap tabular-nums text-danger-700" : "tabular-nums text-ink-500"}>{m.shortfall ? `${m.shortfall.toLocaleString()} ${m.stockUnit}` : "—"}</TableCell>
-                      {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : <>{m.issuedQty.toLocaleString()} {m.stockUnit}{m.issuedValue !== null && m.issuedQty > 0 ? <span className="block text-xs text-ink-500">{formatPrice(m.issuedValue)}</span> : null}</>}</TableCell>}
+                      <TableCell align="right" className={m.shortfall ? "whitespace-nowrap tabular-nums text-danger-700" : "tabular-nums text-fg-muted"}>{m.shortfall ? `${m.shortfall.toLocaleString()} ${m.stockUnit}` : "—"}</TableCell>
+                      {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : <>{m.issuedQty.toLocaleString()} {m.stockUnit}{m.issuedValue !== null && m.issuedQty > 0 ? <span className="block text-xs text-fg-muted">{formatPrice(m.issuedValue)}</span> : null}</>}</TableCell>}
                       {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums text-sm">{m.suppliedBy === "PRODUCER" ? "—" : `${m.consumedQty.toLocaleString()} · ${m.scrappedQty.toLocaleString()} · ${m.returnedQty.toLocaleString()}`}</TableCell>}
-                      {issuedAny && <TableCell align="right" className={m.atProducer > 0 ? "whitespace-nowrap font-medium tabular-nums" : "tabular-nums text-ink-500"}>{m.suppliedBy === "PRODUCER" ? "—" : `${m.atProducer.toLocaleString()} ${m.stockUnit}`}</TableCell>}
-                      {o.planned && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedCost === null ? (m.suppliedBy === "PRODUCER" ? "in producer price" : o.status === "DRAFT" ? "at approval" : "no cost known") : <>{formatPrice(m.plannedCost)}<span className="block text-xs text-ink-500">{formatUnitCost(m.plannedUnitCost!, m.stockUnit)}</span></>}</TableCell>}
+                      {issuedAny && <TableCell align="right" className={m.atProducer > 0 ? "whitespace-nowrap font-medium tabular-nums" : "tabular-nums text-fg-muted"}>{m.suppliedBy === "PRODUCER" ? "—" : `${m.atProducer.toLocaleString()} ${m.stockUnit}`}</TableCell>}
+                      {o.planned && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedCost === null ? (m.suppliedBy === "PRODUCER" ? "in producer price" : o.status === "DRAFT" ? "at approval" : "no cost known") : <>{formatPrice(m.plannedCost)}<span className="block text-xs text-fg-muted">{formatUnitCost(m.plannedUnitCost!, m.stockUnit)}</span></>}</TableCell>}
                     </TableRow>
                   ))}
                 </tbody>
@@ -164,7 +164,7 @@ export default function ProductionOrderPage() {
             <div className="flex justify-between gap-3 px-4 py-2.5"><span>Materials (from stock, at average cost)</span><span className="tabular-nums">{plannedValue(o.planned.materialCost, o.planned.materialsWithoutCost)}</span></div>
             {o.plannedCosts.map((c) => (
               <div key={c.id} className="flex justify-between gap-3 px-4 py-2.5">
-                <span>{c.category.name} <span className="text-xs text-ink-500">· {COST_GROUP_LABEL[c.category.group]}{c.basis ? ` · ${c.basis}` : ""}</span></span>
+                <span>{c.category.name} <span className="text-xs text-fg-muted">· {COST_GROUP_LABEL[c.category.group]}{c.basis ? ` · ${c.basis}` : ""}</span></span>
                 <span className="tabular-nums">{c.amount === null ? "—" : formatPrice(c.amount)}</span>
               </div>
             ))}
@@ -184,7 +184,7 @@ export default function ProductionOrderPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="mo-moves">
             {moves.data.moves.map((mv) => (
               <div key={mv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-ink-900" : "font-medium text-ink-700"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-ink-600">{mv.sku}</span> {mv.quantity.toLocaleString()} {mv.stockUnit}{mv.note ? <span className="text-ink-500"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-700"> · over plan: {mv.overIssueReason}</span> : null}</span>
+                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-ink-700"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-ink-600">{mv.sku}</span> {mv.quantity.toLocaleString()} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-700"> · over plan: {mv.overIssueReason}</span> : null}</span>
                 <span className="whitespace-nowrap tabular-nums text-ink-600">{o.wip ? `${formatPrice(mv.value)} · ` : ""}{new Date(mv.createdAt).toLocaleString()}</span>
               </div>
             ))}
@@ -210,8 +210,8 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }

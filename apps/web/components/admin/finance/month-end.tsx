@@ -30,7 +30,7 @@ export const monthLabel = (key: string) => new Date(`${key}-01T00:00:00Z`).toLoc
 const STEP_ICON: Record<ChecklistStep["status"], { icon: typeof Circle; className: string; label: string }> = {
   DONE: { icon: CheckCircle2, className: "text-success-600", label: "Done" },
   TODO: { icon: Circle, className: "text-warning-600", label: "To do" },
-  NOT_APPLICABLE: { icon: MinusCircle, className: "text-ink-400", label: "Not needed" },
+  NOT_APPLICABLE: { icon: MinusCircle, className: "text-fg-subtle", label: "Not needed" },
 };
 
 export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | null; canClose: boolean }) {
@@ -49,7 +49,7 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <IconButton aria-label="Previous month" variant="ghost" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></IconButton>
-          <h2 className="min-w-40 text-center text-lg font-semibold text-ink-900" data-testid="month-label">{monthLabel(c.month)}</h2>
+          <h2 className="min-w-40 text-center text-lg font-semibold text-fg" data-testid="month-label">{monthLabel(c.month)}</h2>
           <IconButton aria-label="Next month" variant="ghost" onClick={() => shift(1)} disabled={c.month >= current}><ChevronRight className="h-4 w-4" /></IconButton>
         </div>
         <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
             <div key={s.key} className="flex items-start gap-3 p-4" data-testid={`step-${s.key}`} data-status={s.status}>
               <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", icon.className)} aria-label={icon.label} />
               <div className="min-w-0 flex-1">
-                <p className={cn("font-medium", s.status === "NOT_APPLICABLE" ? "text-ink-500" : "text-ink-900")}>{s.label}</p>
+                <p className={cn("font-medium", s.status === "NOT_APPLICABLE" ? "text-fg-muted" : "text-fg")}>{s.label}</p>
                 <p className="break-words text-sm text-ink-600">{s.detail}</p>
               </div>
               {s.status === "TODO" && <Link href={s.href} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0")}>Open</Link>}

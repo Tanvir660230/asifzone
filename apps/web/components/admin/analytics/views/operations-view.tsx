@@ -41,16 +41,16 @@ export default function OperationalAnalyticsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-fg">Operations analytics</h2>
-          <p className="mt-1 text-sm text-ink-500">How fast orders move through fulfillment, and who&apos;s doing what in the admin panel.</p>
+          <p className="mt-1 text-sm text-fg-muted">How fast orders move through fulfillment, and who&apos;s doing what in the admin panel.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -61,7 +61,7 @@ export default function OperationalAnalyticsPage() {
 
       {/* Fulfillment speed */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Fulfillment speed</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Fulfillment speed</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!fulfillment ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)

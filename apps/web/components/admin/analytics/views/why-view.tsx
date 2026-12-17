@@ -19,9 +19,9 @@ const span = (r: { from: string; to: string }) => `${formatBusinessDate(r.from)}
 function Bridge({ rows, before, after, fmt }: { rows: Array<{ label: string; value: number }>; before: number; after: number; fmt: (v: number) => string }) {
   const max = Math.max(Math.abs(before), Math.abs(after), ...rows.map((r) => Math.abs(r.value)), 1e-9);
   const bar = (v: number, tone: string) => (
-    <div className="relative h-2 flex-1 rounded-full bg-ink-900/[0.05]">
+    <div className="relative h-2 flex-1 rounded-full bg-accent/[0.05]">
       <div className={cn("absolute inset-y-0 rounded-full", tone, v < 0 ? "right-1/2" : "left-1/2")} style={{ width: `${(Math.abs(v) / max) * 50}%` }} />
-      <div className="absolute inset-y-[-3px] left-1/2 w-px bg-ink-900/25" />
+      <div className="absolute inset-y-[-3px] left-1/2 w-px bg-accent/25" />
     </div>
   );
   const line = (label: string, value: string, b: React.ReactNode, strong = false) => (
@@ -176,8 +176,8 @@ export default function WhyView() {
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }

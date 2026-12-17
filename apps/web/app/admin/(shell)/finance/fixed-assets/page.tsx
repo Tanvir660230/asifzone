@@ -82,7 +82,7 @@ export default function FixedAssetsPage() {
 
           <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="text-sm">
-              <p className="font-medium text-ink-900">Monthly depreciation</p>
+              <p className="font-medium text-fg">Monthly depreciation</p>
               <p className="text-ink-600">{latest ? `Posted through ${latest.periodKey}.` : "Not run yet."} {d.nextRun ? `${d.nextRun} is ready to run.` : "Nothing to run until next month starts."}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -92,7 +92,7 @@ export default function FixedAssetsPage() {
           </Card>
 
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-ink-900">Register</h2>
+            <h2 className="text-lg font-semibold text-fg">Register</h2>
             <label className="flex items-center gap-2 text-sm text-ink-700"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> Show disposed</label>
           </div>
           {d.assets.length ? (
@@ -105,18 +105,18 @@ export default function FixedAssetsPage() {
                   <tbody>
                     {d.assets.map((a) => (
                       <TableRow key={a.id} data-testid="asset-row">
-                        <TableCell className="min-w-56"><span className="font-mono text-xs text-ink-500">{a.number}</span> {a.name}<span className="block text-xs text-ink-500">{a.assetAccount.code} {a.assetAccount.name}{a.location ? ` · ${a.location}` : ""}</span></TableCell>
+                        <TableCell className="min-w-56"><span className="font-mono text-xs text-fg-muted">{a.number}</span> {a.name}<span className="block text-xs text-fg-muted">{a.assetAccount.code} {a.assetAccount.name}{a.location ? ` · ${a.location}` : ""}</span></TableCell>
                         <TableCell className="whitespace-nowrap tabular-nums">{a.acquisitionDate}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(a.cost)}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(a.accumulatedDepreciation)}</TableCell>
                         <TableCell align="right" className="font-medium tabular-nums">{formatPrice(a.bookValue)}</TableCell>
                         <TableCell className="min-w-44 text-sm">
                           {a.status === "DISPOSED" ? (
-                            <><Badge variant="neutral">disposed</Badge> <span className="text-xs text-ink-500">{a.disposedAt} · {a.disposalGainLoss !== null && a.disposalGainLoss >= 0 ? "gain" : "loss"} {formatPrice(Math.abs(a.disposalGainLoss ?? 0))}</span></>
+                            <><Badge variant="neutral">disposed</Badge> <span className="text-xs text-fg-muted">{a.disposedAt} · {a.disposalGainLoss !== null && a.disposalGainLoss >= 0 ? "gain" : "loss"} {formatPrice(Math.abs(a.disposalGainLoss ?? 0))}</span></>
                           ) : a.nextCharge ? (
-                            <span className="text-ink-700">{formatPrice(a.nextCharge.amount)} a month · until {a.fullyDepreciatedBy}<span className="block text-xs text-ink-500">{a.method === "STRAIGHT_LINE" ? "straight line" : `declining ${a.decliningRatePct}% a year`}</span></span>
+                            <span className="text-ink-700">{formatPrice(a.nextCharge.amount)} a month · until {a.fullyDepreciatedBy}<span className="block text-xs text-fg-muted">{a.method === "STRAIGHT_LINE" ? "straight line" : `declining ${a.decliningRatePct}% a year`}</span></span>
                           ) : (
-                            <span className="text-ink-500">fully depreciated</span>
+                            <span className="text-fg-muted">fully depreciated</span>
                           )}
                         </TableCell>
                         <TableCell align="right">{a.status === "IN_USE" && can("finance.post") && <Button size="sm" variant="ghost" onClick={() => setDisposing(a)}>Dispose</Button>}</TableCell>
@@ -131,12 +131,12 @@ export default function FixedAssetsPage() {
           )}
           {d.runs.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-ink-900">Depreciation runs</h2>
+              <h2 className="text-lg font-semibold text-fg">Depreciation runs</h2>
               <Card className="divide-y divide-line p-0 text-sm">
                 {d.runs.map((r) => (
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                    <span><span className="tabular-nums text-ink-900">{r.periodKey}</span> <span className="text-ink-500">· {r.assets} asset{r.assets === 1 ? "" : "s"}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</span></span>
-                    <span className="flex items-center gap-2"><span className={r.status === "POSTED" ? "tabular-nums text-ink-900" : "tabular-nums text-ink-500 line-through"}>{formatPrice(r.total)}</span><Badge variant={r.status === "POSTED" ? "success" : "neutral"}>{r.status === "POSTED" ? "posted" : "reversed"}</Badge></span>
+                    <span><span className="tabular-nums text-fg">{r.periodKey}</span> <span className="text-fg-muted">· {r.assets} asset{r.assets === 1 ? "" : "s"}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</span></span>
+                    <span className="flex items-center gap-2"><span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(r.total)}</span><Badge variant={r.status === "POSTED" ? "success" : "neutral"}>{r.status === "POSTED" ? "posted" : "reversed"}</Badge></span>
                   </div>
                 ))}
               </Card>
@@ -248,8 +248,8 @@ function Stat({ label, value, hint, strong }: { label: string; value: string; hi
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className={strong ? "text-lg font-semibold tabular-nums text-ink-900" : "text-lg tabular-nums text-ink-900"}>{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dd className={strong ? "text-lg font-semibold tabular-nums text-fg" : "text-lg tabular-nums text-fg"}>{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }

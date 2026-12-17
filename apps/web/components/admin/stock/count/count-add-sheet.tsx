@@ -140,7 +140,7 @@ export function CountAddSheet({
 
 function CategoryRow({ category: c, disabled, onAdd }: { category: CountCatalogCategory; disabled: boolean; onAdd: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-ink-900/[0.035] px-3.5 py-3">
+    <div className="flex items-center gap-3 rounded-2xl bg-accent/[0.035] px-3.5 py-3">
       <FolderPlus size={20} className="shrink-0 text-fg-muted" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-fg">All of {c.name}</p>
@@ -186,9 +186,9 @@ function ProductResult({ product: p, disabled, onAdd, onShow }: { product: Count
       <div className="flex items-start gap-3">
         {p.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-ink-900/[0.04] object-cover" loading="lazy" />
+          <img src={p.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-accent/[0.04] object-cover" loading="lazy" />
         ) : (
-          <div className="h-12 w-12 shrink-0 rounded-xl bg-ink-900/[0.05]" aria-hidden="true" />
+          <div className="h-12 w-12 shrink-0 rounded-xl bg-accent/[0.05]" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold leading-snug text-fg">{p.name}</h3>

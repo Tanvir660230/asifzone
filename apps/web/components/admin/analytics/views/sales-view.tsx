@@ -43,7 +43,7 @@ export default function SalesIntelligencePage() {
     <div className="space-y-8">
       <div>
         <h2 className="text-lg font-semibold tracking-tight text-fg">Sales insights</h2>
-        <p className="mt-1 text-sm text-ink-500">Order mix, discounts, returns, and how well the courier is actually performing.</p>
+        <p className="mt-1 text-sm text-fg-muted">Order mix, discounts, returns, and how well the courier is actually performing.</p>
       </div>
 
       {/* Order mix */}
@@ -74,7 +74,7 @@ export default function SalesIntelligencePage() {
 
       {/* Discounts */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Discount usage</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Discount usage</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!discounts ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -97,7 +97,7 @@ export default function SalesIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!returns || returns.byTypeStatus.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No return or exchange requests yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No return or exchange requests yet for this range.</p>
             ) : (
               <Table className="min-w-[380px]">
                 <thead>
@@ -129,7 +129,7 @@ export default function SalesIntelligencePage() {
               items={toBarItems(returns?.topReasons, { key: (r) => r.reason, label: (r) => r.reason, value: (r) => r.count, valueLabel: (r) => String(r.count) })}
               emptyLabel="No reasons recorded yet for this range."
             />
-            <p className="mt-3 text-xs text-ink-400">Reasons are free text typed by the customer — only exact repeats group together.</p>
+            <p className="mt-3 text-xs text-fg-subtle">Reasons are free text typed by the customer — only exact repeats group together.</p>
           </CardContent>
         </Card>
       </section>
@@ -157,15 +157,15 @@ export default function SalesIntelligencePage() {
                 <Truck size={18} />
               </div>
               <div>
-                <p className="text-xs font-semibold text-ink-400">Total loss</p>
-                <p className="text-xl font-semibold tabular-nums text-ink-900">{courier ? formatPrice(courier.totalLoss) : "—"}</p>
+                <p className="text-xs font-semibold text-fg-subtle">Total loss</p>
+                <p className="text-xl font-semibold tabular-nums text-fg">{courier ? formatPrice(courier.totalLoss) : "—"}</p>
               </div>
             </div>
             <RankedBarList
               items={toBarItems(courier?.lossByReason, { key: (r) => r.reason, label: (r) => r.reason.replace(/_/g, " "), value: (r) => r.amount, valueLabel: (r) => `${formatPrice(r.amount)} · ${r.count}` })}
               emptyLabel="No courier losses recorded yet for this range."
             />
-            <p className="mt-3 text-xs text-ink-400">
+            <p className="mt-3 text-xs text-fg-subtle">
               An admin-configured estimate (Steadfast exposes no real per-order fee) — see Settings for the rate used.
             </p>
           </CardContent>

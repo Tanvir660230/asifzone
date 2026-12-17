@@ -48,14 +48,14 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink-900">Deliveries</h2>
+        <h2 className="text-lg font-semibold text-fg">Deliveries</h2>
         {can("manufacturing.manage") && receivable && <Button size="sm" onClick={() => setRecording(true)} data-testid="record-delivery"><PackageCheck className="h-4 w-4" /> Record delivery</Button>}
       </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="mo-progress">
         {([["Planned", p.planned], ["Delivered", p.delivered], ["Accepted", p.accepted], ["Rejected", p.rejected], ["Still due", p.outstanding]] as const).map(([label, n]) => (
           <Card key={label} className="p-3">
             <dt className="text-xs text-ink-600">{label}</dt>
-            <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-700" : "text-lg font-semibold tabular-nums text-ink-900"}>{n.toLocaleString()}</dd>
+            <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-700" : "text-lg font-semibold tabular-nums text-fg"}>{n.toLocaleString()}</dd>
           </Card>
         ))}
       </dl>
@@ -94,11 +94,11 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
           {order.receipts.map((r) => (
             <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className="font-mono text-xs text-ink-900">{r.number}<span className="ml-2 font-sans text-ink-600">{r.receiptDate}{r.deliveryRef ? ` · ref ${r.deliveryRef}` : ""}</span></p>
+                <p className="font-mono text-xs text-fg">{r.number}<span className="ml-2 font-sans text-ink-600">{r.receiptDate}{r.deliveryRef ? ` · ref ${r.deliveryRef}` : ""}</span></p>
                 <p className="text-xs text-ink-600">{r.delivered} delivered · {r.accepted} accepted{r.rejected ? ` · ${r.rejected} rejected` : ""}{r.rework ? ` · ${r.rework} rework` : ""}{r.inspectionNotes ? ` · ${r.inspectionNotes}` : ""}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {r.value !== null && <span className="tabular-nums">{formatPrice(r.value)}{r.provisionalUnitCost !== null ? <span className="ml-1 text-xs text-ink-500">({formatUnitCost(r.provisionalUnitCost, "unit")}, provisional)</span> : null}</span>}
+                {r.value !== null && <span className="tabular-nums">{formatPrice(r.value)}{r.provisionalUnitCost !== null ? <span className="ml-1 text-xs text-fg-muted">({formatUnitCost(r.provisionalUnitCost, "unit")}, provisional)</span> : null}</span>}
                 <Badge variant={STATUS[r.status].variant}>{STATUS[r.status].label}</Badge>
                 {r.status === "DRAFT" && can("manufacturing.move_stock") && <Button size="sm" loading={post.isPending} onClick={() => post.mutate(r.id)} data-testid="post-delivery">Post to stock</Button>}
                 {r.status === "DRAFT" && can("manufacturing.manage") && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate(r.id)}>Delete</Button>}

@@ -57,7 +57,7 @@ function Lasts({ item, compact = false }: { item: StockListItem; compact?: boole
   const tone = item.status === "OUT" || item.daysLeft === 0 ? "bg-danger-600" : item.daysLeft <= item.settings.leadTimeDays + 7 ? "bg-warning-600" : "bg-success-600";
   return (
     <span className="inline-flex items-center gap-1.5" title={`${num(item.daysLeft)} days at the last 30 days' pace`}>
-      <span className={cn("h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]", compact ? "w-10" : "w-12")} aria-hidden="true">
+      <span className={cn("h-1.5 overflow-hidden rounded-full bg-accent/[0.07]", compact ? "w-10" : "w-12")} aria-hidden="true">
         <span className={cn("block h-full origin-left rounded-full", tone)} style={{ transform: `scaleX(${share})` }} />
       </span>
       <span className="whitespace-nowrap text-xs tabular-nums text-fg-muted">{item.daysLeft === 0 ? (item.figures.freeToSell > 0 ? "under a day" : "none left") : `${num(item.daysLeft)}d`}</span>

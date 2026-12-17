@@ -265,9 +265,9 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     <Card id="work-queue" className="scroll-mt-20 overflow-hidden" data-testid="work-queue">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <h2 className="font-display text-lg tracking-tight text-ink-900">Needs your attention</h2>
+          <h2 className="font-display text-lg tracking-tight text-fg">Needs your attention</h2>
           {!loading && items.length > 0 && (
-            <span className="rounded-full bg-ink-900 px-2 py-0.5 text-xs font-semibold tabular-nums text-cream-50">{items.length}</span>
+            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-accent-fg">{items.length}</span>
           )}
         </div>
         {!loading && urgent > 0 && (
@@ -299,8 +299,8 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
             <CheckCircle2 size={22} />
           </div>
           <div>
-            <p className="font-medium text-ink-900">All clear</p>
-            <p className="text-sm text-ink-500">Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</p>
+            <p className="font-medium text-fg">All clear</p>
+            <p className="text-sm text-fg-muted">Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</p>
           </div>
         </div>
       ) : (

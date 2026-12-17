@@ -245,7 +245,7 @@ export default function CategoriesPage() {
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 animate-pulse rounded-xl border border-ink-100 bg-cream-50" />
+            <div key={i} className="h-16 animate-pulse rounded-xl border border-line-subtle bg-surface" />
           ))}
         </div>
       ) : tab === "trash" ? (
@@ -272,7 +272,7 @@ export default function CategoriesPage() {
                     <div className="flex justify-end gap-3">
                       <button
                         onClick={() => restoreMutation.mutate(c.id)}
-                        className="text-ink-500 hover:text-ink-900"
+                        className="text-fg-muted hover:text-fg"
                         aria-label="Restore"
                         title="Restore"
                       >
@@ -281,7 +281,7 @@ export default function CategoriesPage() {
                       {canPurge && (
                         <button
                           onClick={() => handlePermanentDelete(c)}
-                          className="text-ink-500 hover:text-danger-600"
+                          className="text-fg-muted hover:text-danger-600"
                           aria-label="Delete permanently"
                           title="Delete permanently"
                         >
@@ -336,7 +336,7 @@ export default function CategoriesPage() {
                       </p>
                     )}
                   </div>
-                  <button type="button" onClick={closeModal} className="rounded-full p-1.5 text-fg-subtle hover:bg-ink-900/[0.05] hover:text-fg" aria-label="Close details">
+                  <button type="button" onClick={closeModal} className="rounded-full p-1.5 text-fg-subtle hover:bg-accent/[0.05] hover:text-fg" aria-label="Close details">
                     <X size={16} aria-hidden="true" />
                   </button>
                 </div>

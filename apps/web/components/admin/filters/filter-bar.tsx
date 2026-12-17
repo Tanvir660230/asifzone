@@ -79,7 +79,7 @@ export function FilterBar({
         <div data-phone-row="" className="flex items-center gap-x-3 gap-y-1 sm:flex-wrap">
           {quick.map((def, i) => (
             <div key={def.key} role="group" aria-label={def.label} className="flex items-center gap-1 sm:flex-wrap">
-              {i > 0 && <span className="mr-2 h-4 w-px shrink-0 bg-ink-900/[0.1]" aria-hidden="true" />}
+              {i > 0 && <span className="mr-2 h-4 w-px shrink-0 bg-accent/[0.1]" aria-hidden="true" />}
               {/* A visible name for the group, so "Draft · Ready" and "Running low" read as filters, not text. */}
               <span className="mr-1 shrink-0 text-sm font-medium text-fg-subtle" aria-hidden="true">
                 {def.label}
@@ -128,13 +128,13 @@ export function FilterBar({
               type="button"
               onClick={() => onChange(removeChipPatch(defs, values, chip))}
               aria-label={`Remove filter ${chip.label}`}
-              className="flex min-h-[28px] items-center gap-1 rounded-full bg-ink-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-200"
+              className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-200"
             >
               {chip.label}
-              <X size={12} className="text-ink-400" aria-hidden="true" />
+              <X size={12} className="text-fg-subtle" aria-hidden="true" />
             </button>
           ))}
-          <button type="button" onClick={onClearAll} className="px-1 text-xs font-medium text-ink-500 underline-offset-2 hover:text-ink-800 hover:underline">
+          <button type="button" onClick={onClearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-ink-800 hover:underline">
             Clear filters
           </button>
         </div>
@@ -165,7 +165,7 @@ function FilterControl({ def, values, onChange }: { def: FilterDefinition; value
               type="button"
               aria-pressed={selected.includes(o.value)}
               onClick={() => onChange(selected.includes(o.value) ? selected.filter((v) => v !== o.value) : [...selected, o.value])}
-              className={cn("rounded-full border px-2.5 py-1 text-xs", selected.includes(o.value) ? "border-ink-900 bg-ink-900 text-cream-50" : "border-line")}
+              className={cn("rounded-full border px-2.5 py-1 text-xs", selected.includes(o.value) ? "border-accent bg-accent text-accent-fg" : "border-line")}
             >
               {o.label}
             </button>

@@ -90,7 +90,7 @@ function SessionRow({ s }: { s: CountSessionSummary }) {
             {s.status === "DRAFT" ? `${s.countedLines} of ${s.lines} counted · ${timeAgo(s.updatedAt)}` : s.status === "FINAL" ? `final ${s.finalizedAt ? formatStoreDateTime(s.finalizedAt) : ""}${s.finalizedBy ? ` by ${s.finalizedBy}` : ""}` : "cancelled"}
           </p>
           {s.status === "DRAFT" && (
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink-900/[0.07]">
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-accent/[0.07]">
               <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
             </div>
           )}
@@ -166,10 +166,10 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
               onClick={() => setKind(c.value)}
               className={cn(
                 "flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors",
-                kind === c.value ? "border-ink-900 bg-ink-900/[0.03]" : "border-line-subtle hover:border-line-strong",
+                kind === c.value ? "border-accent bg-accent/[0.03]" : "border-line-subtle hover:border-line-strong",
               )}
             >
-              <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", kind === c.value ? "bg-accent text-accent-fg" : "bg-ink-900/[0.05] text-fg-muted")}>
+              <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", kind === c.value ? "bg-accent text-accent-fg" : "bg-accent/[0.05] text-fg-muted")}>
                 <c.icon size={18} aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -192,7 +192,7 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
                 <ul className="divide-y divide-line-subtle">
                   {products.map((p) => (
                     <li key={p.id}>
-                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-ink-900/[0.03]">
+                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-accent/[0.03]">
                         <Checkbox
                           checked={picked.has(p.id)}
                           onChange={(e) =>

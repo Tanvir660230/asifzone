@@ -69,9 +69,9 @@ export default function BundlesPage() {
 
 
   const columns: DataTableColumn<Bundle>[] = [
-    { id: "name", header: "Name", card: "title", cell: (b) => <span className="font-medium text-ink-900">{b.name}</span> },
-    { id: "anchor", header: "Anchor", cell: (b) => <span className="text-ink-500">{b.anchorCategory.name}</span> },
-    { id: "suggests", header: "Suggests", cell: (b) => <span className="text-ink-500">{b.suggestions.map((x) => x.category.name).join(", ")}</span> },
+    { id: "name", header: "Name", card: "title", cell: (b) => <span className="font-medium text-fg">{b.name}</span> },
+    { id: "anchor", header: "Anchor", cell: (b) => <span className="text-fg-muted">{b.anchorCategory.name}</span> },
+    { id: "suggests", header: "Suggests", cell: (b) => <span className="text-fg-muted">{b.suggestions.map((x) => x.category.name).join(", ")}</span> },
     { id: "discount", header: "Discount", align: "right", cell: (b) => (b.discountType === "PERCENTAGE" ? `${b.discountValue}%` : formatPrice(b.discountValue)) },
     { id: "status", header: "Status", className: "w-28", cell: (b) => <Badge variant={b.isActive ? "success" : "neutral"}>{b.isActive ? "Active" : "Inactive"}</Badge> },
   ];

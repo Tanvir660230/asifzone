@@ -170,7 +170,7 @@ export function CallsCenter() {
             className={cn(
               "self-start lg:sticky lg:top-[calc(var(--density-chrome)+1rem)] lg:max-h-[calc(100dvh-var(--density-chrome)-2rem)] lg:overflow-y-auto",
               // Nothing picked: the same quiet empty box as the list beside it, not a raised card holding nothing.
-              selected && "rounded-2xl bg-surface p-5 shadow-float ring-1 ring-ink-900/[0.04]",
+              selected && "rounded-2xl bg-surface p-5 shadow-float ring-1 ring-accent/[0.04]",
             )}
           >
             {selected ? (

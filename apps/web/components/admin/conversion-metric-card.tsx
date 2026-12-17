@@ -49,7 +49,7 @@ export function ConversionMetricCard({ label, value, caption, tone = "default", 
 
       {pct !== undefined && (
         <div className="mt-auto pt-4">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-900/[0.06]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent/[0.06]">
             <div className={cn("h-full rounded-full transition-[width] duration-slow ease-smooth", t.bar)} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
           </div>
         </div>

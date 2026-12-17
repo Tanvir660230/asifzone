@@ -599,7 +599,7 @@ export function ReceiveStation() {
                         </p>
                       </div>
                       {parcel.receive.mode !== "NOTHING" && (
-                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-700" : used === cap && cap > 0 ? "bg-success-100 text-success-800" : "bg-ink-100 text-ink-700")} data-testid="line-accounted">
+                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", over ? "bg-danger-100 text-danger-700" : used === cap && cap > 0 ? "bg-success-100 text-success-800" : "bg-surface-hover text-ink-700")} data-testid="line-accounted">
                           {used} / {cap}
                         </span>
                       )}

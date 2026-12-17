@@ -30,12 +30,12 @@ export function TrafficHeatmap({ cells }: { cells: HeatmapCell[] }) {
   }, [cells]);
 
   if (cells.every((c) => c.count === 0)) {
-    return <p className="py-8 text-center text-sm text-ink-400">No pageview data yet for this window.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle">No pageview data yet for this window.</p>;
   }
 
   return (
     <div>
-      <p className="mb-3 h-4 text-xs text-ink-500">
+      <p className="mb-3 h-4 text-xs text-fg-muted">
         {hovered
           ? `${DAY_LABELS[hovered.dow]} · ${formatHour(hovered.hour)} — ${hovered.count} pageview${hovered.count === 1 ? "" : "s"}`
           : "Hover a cell for the exact count."}
@@ -45,14 +45,14 @@ export function TrafficHeatmap({ cells }: { cells: HeatmapCell[] }) {
           <div className="mb-1 grid grid-cols-[32px_repeat(24,1fr)] gap-[2px]">
             <div />
             {Array.from({ length: 24 }, (_, hour) => (
-              <div key={hour} className="text-center text-xs text-ink-400">
+              <div key={hour} className="text-center text-xs text-fg-subtle">
                 {hour % HOUR_LABEL_STEP === 0 ? formatHour(hour) : ""}
               </div>
             ))}
           </div>
           {grid.map((row, dow) => (
             <div key={dow} className="mb-[2px] grid grid-cols-[32px_repeat(24,1fr)] gap-[2px]">
-              <div className="flex items-center text-xs text-ink-500">{DAY_LABELS[dow]}</div>
+              <div className="flex items-center text-xs text-fg-muted">{DAY_LABELS[dow]}</div>
               {row.map((cell, hour) => {
                 const alpha = cell.count === 0 ? 0.05 : 0.12 + (cell.count / max) * 0.78;
                 return (
@@ -70,7 +70,7 @@ export function TrafficHeatmap({ cells }: { cells: HeatmapCell[] }) {
           ))}
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-2 text-xs text-ink-400">
+      <div className="mt-3 flex items-center justify-end gap-2 text-xs text-fg-subtle">
         <span>Less</span>
         {[0.05, 0.2, 0.4, 0.6, 0.9].map((alpha) => (
           <span key={alpha} className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: `rgb(var(--color-ink-900) / ${alpha})` }} />

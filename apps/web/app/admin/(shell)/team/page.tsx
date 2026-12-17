@@ -94,7 +94,7 @@ function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInvi
           <RoleSummary role={watch("role") ?? "STAFF"} />
         </div>
       </div>
-      <p className="text-xs text-ink-500">
+      <p className="text-xs text-fg-muted">
         They&rsquo;ll get an email with a link to set their own password — you won&rsquo;t need to share a password with them.
       </p>
       <div className="flex justify-end gap-2 pt-2">
@@ -186,7 +186,7 @@ function SetPasswordForm({
         <PasswordInput id="new-password" autoComplete="new-password" {...register("password")} />
         {errors.password && <p className="ui-field-error">{errors.password.message}</p>}
       </div>
-      <p className="text-xs text-ink-500">They&rsquo;ll be signed out everywhere and need to log in again with this password.</p>
+      <p className="text-xs text-fg-muted">They&rsquo;ll be signed out everywhere and need to log in again with this password.</p>
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
@@ -247,7 +247,7 @@ function InviteLinkPanel({ result, onDone }: { result: { email: string; emailSen
     <div className="space-y-4" data-testid="invite-link-panel">
       {result.emailSent ? (
         <p className="text-sm text-ink-600">
-          We emailed an invite to <strong className="font-medium text-ink-900">{result.email}</strong>. You can also send them this link yourself.
+          We emailed an invite to <strong className="font-medium text-fg">{result.email}</strong>. You can also send them this link yourself.
         </p>
       ) : (
         <div className="rounded-lg border border-warning-200 bg-warning-50 px-3 py-2.5 text-sm text-warning-700" role="status">

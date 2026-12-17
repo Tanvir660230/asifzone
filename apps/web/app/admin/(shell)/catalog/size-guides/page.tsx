@@ -38,9 +38,9 @@ function ChartTable({ columns, rows }: { columns: string[]; rows: string[][] }) 
     <div className="overflow-x-auto">
       <Table data-no-stack="" className="border-collapse">
         <thead>
-          <tr className="text-xs font-medium text-ink-500">
+          <tr className="text-xs font-medium text-fg-muted">
             {columns.map((c, i) => (
-              <th key={i} className="border-b border-ink-100 px-2 pb-2 first:pl-0">
+              <th key={i} className="border-b border-line-subtle px-2 pb-2 first:pl-0">
                 {c}
               </th>
             ))}
@@ -50,7 +50,7 @@ function ChartTable({ columns, rows }: { columns: string[]; rows: string[][] }) 
           {rows.map((row, r) => (
             <tr key={r}>
               {row.map((cell, c) => (
-                <td key={c} className={cn("border-b border-ink-50 px-2 py-1.5 text-ink-600 first:pl-0", c === 0 && "font-medium text-ink-900")}>
+                <td key={c} className={cn("border-b border-ink-50 px-2 py-1.5 text-ink-600 first:pl-0", c === 0 && "font-medium text-fg")}>
                   {cell}
                 </td>
               ))}
@@ -140,54 +140,54 @@ export default function SizeGuidesPage() {
       }
     >
 
-      <p className="mb-4 text-sm text-ink-500">
+      <p className="mb-4 text-sm text-fg-muted">
         Reusable size charts — a cap chart, a shoe chart, an apparel chart. Each can have its own columns. Attach one to a template so
         every product of that type shows it; a single product can still override it with its own table.
       </p>
 
-      {isLoading && <p className="text-ink-400">Loading…</p>}
+      {isLoading && <p className="text-fg-subtle">Loading…</p>}
       {!isLoading && guides.length === 0 && <EmptyState icon={Ruler} title="No size guides yet" description="Create one, then attach it to a template." />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {guides.map((g) => (
-          <div key={g.id} className={cn("rounded-lg border border-ink-100 bg-cream-50 p-4", g.isArchived && "opacity-60")}>
+          <div key={g.id} className={cn("rounded-lg border border-line-subtle bg-surface p-4", g.isArchived && "opacity-60")}>
             <div className="mb-3 flex items-start justify-between gap-2">
               <div>
-                <h3 className="font-medium text-ink-900">
+                <h3 className="font-medium text-fg">
                   {g.name} {g.isArchived && <Badge>Archived</Badge>}
                 </h3>
-                <p className="text-xs text-ink-400">
+                <p className="text-xs text-fg-subtle">
                   {g.unit ? `${g.unit} · ` : ""}
                   {g.rows.length} rows{g.fit?.enabled ? " · Find my size on" : ""} · used by {g.templateCount} template{g.templateCount === 1 ? "" : "s"}
                 </p>
               </div>
               {canManage && (
                 <div className="flex shrink-0 items-center gap-4 pr-2">
-                  <button onClick={() => openEditor(g)} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")} aria-label={`Edit ${g.name}`}>
+                  <button onClick={() => openEditor(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Edit ${g.name}`}>
                     <Pencil size={16} />
                   </button>
-                  <button onClick={() => run(() => catalogApi.duplicateSizeGuide(g.id), "Size guide duplicated")} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")} aria-label={`Duplicate ${g.name}`}>
+                  <button onClick={() => run(() => catalogApi.duplicateSizeGuide(g.id), "Size guide duplicated")} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Duplicate ${g.name}`}>
                     <Copy size={16} />
                   </button>
                   <button
                     onClick={() => run(() => catalogApi.archiveSizeGuide(g.id, !g.isArchived), g.isArchived ? "Size guide restored" : "Size guide archived")}
-                    className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")}
+                    className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")}
                     aria-label={g.isArchived ? `Restore ${g.name}` : `Archive ${g.name}`}
                   >
                     {g.isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
                   </button>
-                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-danger-600")} aria-label={`Delete ${g.name}`}>
+                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-600")} aria-label={`Delete ${g.name}`}>
                     <Trash2 size={16} />
                   </button>
                 </div>
               )}
             </div>
             <ChartTable columns={g.columns} rows={g.rows.slice(0, 6)} />
-            {g.rows.length > 6 && <p className="mt-1 text-xs text-ink-400">+ {g.rows.length - 6} more rows</p>}
+            {g.rows.length > 6 && <p className="mt-1 text-xs text-fg-subtle">+ {g.rows.length - 6} more rows</p>}
           </div>
         ))}
       </div>
-      {!canManage && <p className="mt-3 text-xs text-ink-400">Only the store owner can change catalog setup.</p>}
+      {!canManage && <p className="mt-3 text-xs text-fg-subtle">Only the store owner can change catalog setup.</p>}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add size guide" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-3xl">
         {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
@@ -226,12 +226,12 @@ export default function SizeGuidesPage() {
                 </Button>
               </div>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-ink-200 bg-white p-2">
+            <div className="overflow-x-auto rounded-lg border border-line bg-white p-2">
               <Table data-no-stack="" className="border-collapse">
                 <thead>
                   <tr>
                     {draft.columns.map((col, c) => (
-                      <th key={c} className="border-b border-ink-100 p-1.5">
+                      <th key={c} className="border-b border-line-subtle p-1.5">
                         <div className="flex items-center gap-1">
                           <Input value={col} className="h-8 text-xs font-semibold" aria-label={`Column ${c + 1} heading`} onChange={(e) => setDraft((d) => ({ ...d, columns: d.columns.map((x, i) => (i === c ? e.target.value : x)) }))} />
                           {draft.columns.length > 1 && (
@@ -242,7 +242,7 @@ export default function SizeGuidesPage() {
                         </div>
                       </th>
                     ))}
-                    <th className="w-8 border-b border-ink-100" />
+                    <th className="w-8 border-b border-line-subtle" />
                   </tr>
                 </thead>
                 <tbody>
@@ -276,10 +276,10 @@ export default function SizeGuidesPage() {
 
           <div>
             <Label>Preview (as customers see it)</Label>
-            <div className="rounded-lg border border-ink-100 bg-white p-4">
-              <p className="mb-3 text-xs text-ink-500">All measurements are in {draft.unit || "inches"}.</p>
+            <div className="rounded-lg border border-line-subtle bg-white p-4">
+              <p className="mb-3 text-xs text-fg-muted">All measurements are in {draft.unit || "inches"}.</p>
               <ChartTable columns={draft.columns} rows={draft.rows} />
-              {draft.notes && <p className="mt-3 whitespace-pre-line text-xs text-ink-500">{draft.notes}</p>}
+              {draft.notes && <p className="mt-3 whitespace-pre-line text-xs text-fg-muted">{draft.notes}</p>}
             </div>
           </div>
 

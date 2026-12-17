@@ -68,12 +68,12 @@ export function TemplateManagerModal({ open, onClose }: TemplateManagerModalProp
   return (
     <Modal open={open} onClose={onClose} title="SMS Templates" widthClassName="max-w-2xl">
       <div className="space-y-4">
-        {isLoading && <p className="text-sm text-ink-400">Loading…</p>}
+        {isLoading && <p className="text-sm text-fg-subtle">Loading…</p>}
         {templates.map((t) => {
           const draft = editing[t.id] ?? { name: t.name, body: t.body };
           const dirty = draft.name !== t.name || draft.body !== t.body;
           return (
-            <div key={t.id} className="space-y-2 rounded-lg border border-ink-100 p-3">
+            <div key={t.id} className="space-y-2 rounded-lg border border-line-subtle p-3">
               <Input
                 value={draft.name}
                 onChange={(e) => setEditing((prev) => ({ ...prev, [t.id]: { ...draft, name: e.target.value } }))}
@@ -108,7 +108,7 @@ export function TemplateManagerModal({ open, onClose }: TemplateManagerModalProp
           );
         })}
 
-        <div className="space-y-2 rounded-lg border border-dashed border-ink-200 p-3">
+        <div className="space-y-2 rounded-lg border border-dashed border-line p-3">
           <Input placeholder="New template name" value={newName} onChange={(e) => setNewName(e.target.value)} />
           <Textarea rows={2} placeholder="Template text…" value={newBody} onChange={(e) => setNewBody(e.target.value)} />
           <div className="flex justify-end">

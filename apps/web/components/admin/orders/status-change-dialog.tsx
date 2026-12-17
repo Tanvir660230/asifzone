@@ -37,7 +37,7 @@ const TONE_ICON = { info: Info, warning: TriangleAlert, blocked: Ban } as const;
 const TONE_CLASS = { info: "text-ink-600", warning: "text-warning-700", blocked: "text-danger-700" } as const;
 
 export function ConsequenceList({ items }: { items: Array<OrderTransitionConsequence & { suffix?: string }> }) {
-  if (items.length === 0) return <p className="text-sm text-ink-500">No stock, payment or customer effects — the order just moves.</p>;
+  if (items.length === 0) return <p className="text-sm text-fg-muted">No stock, payment or customer effects — the order just moves.</p>;
   return (
     <ul className="space-y-1.5" aria-label="What this change does">
       {items.map((c) => {
@@ -48,7 +48,7 @@ export function ConsequenceList({ items }: { items: Array<OrderTransitionConsequ
             <span>
               <span className="sr-only">{c.tone === "blocked" ? "Blocked: " : c.tone === "warning" ? "Warning: " : ""}</span>
               {c.text}
-              {c.suffix && <span className="text-ink-400"> {c.suffix}</span>}
+              {c.suffix && <span className="text-fg-subtle"> {c.suffix}</span>}
             </span>
           </li>
         );
@@ -131,7 +131,7 @@ export function StatusChangeDialog({
         {plan.single ? (
           <div className="flex flex-wrap items-center gap-2">
             <OrderStatusBadge status={plan.single.status} />
-            <ArrowRight size={16} className="text-ink-400" aria-label="to" />
+            <ArrowRight size={16} className="text-fg-subtle" aria-label="to" />
             <OrderStatusBadge status={to} />
           </div>
         ) : (
@@ -149,7 +149,7 @@ export function StatusChangeDialog({
 
         {plan.moving.length > 0 && (
           <div className="rounded-xl border border-line-subtle bg-surface-muted p-3.5">
-            <p className="mb-2 text-xs font-semibold text-ink-500">What happens</p>
+            <p className="mb-2 text-xs font-semibold text-fg-muted">What happens</p>
             <ConsequenceList items={plan.consequences} />
           </div>
         )}
@@ -196,7 +196,7 @@ export function StatusChangeDialog({
                       }}
                       className={cn(
                         "min-h-[32px] rounded-full border px-3 text-sm transition-colors",
-                        on ? "border-ink-900 bg-ink-900 text-white" : "border-line-strong bg-surface text-ink-700 hover:border-ink-400",
+                        on ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-700 hover:border-ink-400",
                       )}
                     >
                       {CANCEL_REASON_LABELS[r]}

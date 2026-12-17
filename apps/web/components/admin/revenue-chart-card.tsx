@@ -32,14 +32,14 @@ export function RevenueChartCard({ series, range, onRangeChange, loading }: Reve
     <Card className="p-6 sm:p-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-semibold text-ink-400">Realised net sales</p>
+          <p className="text-xs font-semibold text-fg-subtle">Realised net sales</p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <p className="font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
+            <p className="font-display text-3xl tracking-tight text-fg sm:text-4xl">
               {series ? formatPrice(total) : "—"}
             </p>
-            <span className="text-sm text-ink-400">last {range} days</span>
+            <span className="text-sm text-fg-subtle">last {range} days</span>
           </div>
-          <p className="mt-1.5 text-sm text-ink-500">{series ? `${totalOrders} order${totalOrders === 1 ? "" : "s"} in this period` : "Loading…"}</p>
+          <p className="mt-1.5 text-sm text-fg-muted">{series ? `${totalOrders} order${totalOrders === 1 ? "" : "s"} in this period` : "Loading…"}</p>
         </div>
 
         {/* Range control for this chart only; it doesn't touch the 30-day queries other cards rely on. */}

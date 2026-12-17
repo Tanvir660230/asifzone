@@ -42,16 +42,16 @@ export default function InventoryIntelligencePage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-fg">Inventory insights</h2>
-          <p className="mt-1 text-sm text-ink-500">What&apos;s moving, what&apos;s stuck, what&apos;s low, and where the ledger drifts from reality.</p>
+          <p className="mt-1 text-sm text-fg-muted">What&apos;s moving, what&apos;s stuck, what&apos;s low, and where the ledger drifts from reality.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -78,7 +78,7 @@ export default function InventoryIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!lowStock || lowStock.variants.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">Nothing low on stock right now.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">Nothing low on stock right now.</p>
             ) : (
               <Table className="min-w-[320px]">
                 <thead>
@@ -122,7 +122,7 @@ export default function InventoryIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!deadStock || deadStock.variants.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No dead stock — everything sold at least once in the last 90 days.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No dead stock — everything sold at least once in the last 90 days.</p>
             ) : (
               <Table className="min-w-[380px]">
                 <thead>
@@ -141,7 +141,7 @@ export default function InventoryIntelligencePage() {
                           {v.name}
                         </Link>
                       </td>
-                      <td className="py-2 pr-4 font-mono text-xs text-ink-500">{v.sku}</td>
+                      <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{v.sku}</td>
                       <td className="py-2 pr-4 text-ink-600">{v.stock}</td>
                       <td className="py-2 text-ink-800"><CostAmount value={v.tiedUpValue} basis={v.costBasis} /></td>
                     </tr>
@@ -171,7 +171,7 @@ export default function InventoryIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!discrepancies || discrepancies.discrepancies.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No discrepancies — the stock ledger matches actual stock everywhere.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No discrepancies — the stock ledger matches actual stock everywhere.</p>
             ) : (
               <Table className="min-w-[380px]">
                 <thead>
@@ -185,7 +185,7 @@ export default function InventoryIntelligencePage() {
                 <tbody>
                   {discrepancies.discrepancies.map((d) => (
                     <tr key={d.variantId} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-mono text-xs text-ink-500">{d.sku}</td>
+                      <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{d.sku}</td>
                       <td className="py-2 pr-4 text-ink-800">{d.productName}</td>
                       <td className="py-2 pr-4 text-ink-600">{d.currentStock}</td>
                       <td className="py-2 font-medium text-warning-600">{d.ledgerSum}</td>

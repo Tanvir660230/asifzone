@@ -265,7 +265,7 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
   return (
     <li className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex gap-3">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-900 text-xs font-semibold text-cream-50">{n}</span>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-fg">{n}</span>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold text-fg">{title}</h2>
           {hint && <p className="mt-0.5 text-xs text-fg-muted">{hint}</p>}

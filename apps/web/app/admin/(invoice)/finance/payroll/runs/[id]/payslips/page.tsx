@@ -26,8 +26,8 @@ export default function PayslipsPrintPage() {
   if (run.isLoading) {
     return (
       <div className="mx-auto max-w-3xl animate-pulse space-y-4 p-6 sm:p-10">
-        <div className="h-6 w-40 rounded bg-ink-100" />
-        <div className="h-64 w-full rounded bg-ink-100" />
+        <div className="h-6 w-40 rounded bg-surface-hover" />
+        <div className="h-64 w-full rounded bg-surface-hover" />
       </div>
     );
   }
@@ -43,7 +43,7 @@ export default function PayslipsPrintPage() {
   return (
     <div className="mx-auto max-w-3xl p-4 sm:p-10">
       <div className="mb-6 flex items-center justify-between print:hidden">
-        <button type="button" onClick={() => router.back()} className="flex items-center gap-1 text-sm text-ink-500 hover:text-ink-900">
+        <button type="button" onClick={() => router.back()} className="flex items-center gap-1 text-sm text-fg-muted hover:text-fg">
           <ArrowLeft size={16} /> Back
         </button>
         <Button onClick={() => window.print()} size="sm" disabled={!slips.length} data-testid="print-payslips">
@@ -64,13 +64,13 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
   const employer = slip.lines.filter((l) => l.kind === "EMPLOYER_CONTRIBUTION");
   const paid = slip.payment.status === "PAID" ? `Paid ${slip.payment.movement?.date ?? ""}${slip.payment.movement?.from ? ` from ${slip.payment.movement.from}` : ""}` : slip.payment.status === "AWAITING_APPROVAL" ? "Payment awaiting approval" : "Not paid yet";
   return (
-    <article className="border border-ink-200 bg-surface p-5 sm:p-8 print:break-after-page print:border-0" data-testid="payslip-document">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-ink-100 pb-5">
+    <article className="border border-line bg-surface p-5 sm:p-8 print:break-after-page print:border-0" data-testid="payslip-document">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-line-subtle pb-5">
         <div>
-          <h1 className="font-display text-2xl text-ink-900">{storeName}</h1>
-          <p className="text-sm text-ink-500">Payslip · {monthLabel(run.periodKey)}</p>
+          <h1 className="font-display text-2xl text-fg">{storeName}</h1>
+          <p className="text-sm text-fg-muted">Payslip · {monthLabel(run.periodKey)}</p>
         </div>
-        <div className="text-sm text-ink-500 sm:text-right">
+        <div className="text-sm text-fg-muted sm:text-right">
           <p>{run.number}</p>
           <p>Pay date {run.payDate}</p>
           {run.status !== "POSTED" && <p className="font-semibold text-warning-700">{run.status === "DRAFT" ? "Draft — not final" : "Reversed"}</p>}
@@ -79,13 +79,13 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
 
       <dl className="mb-6 grid grid-cols-2 gap-4 text-sm">
         <div>
-          <dt className="text-xs font-medium text-ink-400">Employee</dt>
-          <dd className="font-medium text-ink-900">{slip.employee.name}</dd>
+          <dt className="text-xs font-medium text-fg-subtle">Employee</dt>
+          <dd className="font-medium text-fg">{slip.employee.name}</dd>
           <dd className="text-ink-600">{slip.employee.number}{slip.employee.designation ? ` · ${slip.employee.designation}` : ""}</dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-ink-400">Days paid</dt>
-          <dd className="text-ink-900">{slip.daysPayable} of {slip.daysInPeriod}</dd>
+          <dt className="text-xs font-medium text-fg-subtle">Days paid</dt>
+          <dd className="text-fg">{slip.daysPayable} of {slip.daysInPeriod}</dd>
           {slip.employee.payoutDetails && <dd className="text-ink-600">Paid to {slip.employee.payoutDetails}</dd>}
         </div>
       </dl>
@@ -95,14 +95,14 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
         <Section title="Deductions" lines={deductions} total={slip.deductions} totalLabel="Total deductions" />
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-y border-ink-200 py-3">
-        <span className="font-semibold text-ink-900">Net pay</span>
-        <span className="text-lg font-semibold tabular-nums text-ink-900" data-testid="payslip-net">{formatPrice(slip.net)}</span>
+      <div className="mt-6 flex items-center justify-between border-y border-line py-3">
+        <span className="font-semibold text-fg">Net pay</span>
+        <span className="text-lg font-semibold tabular-nums text-fg" data-testid="payslip-net">{formatPrice(slip.net)}</span>
       </div>
       <p className="mt-2 text-sm text-ink-600">{paid}</p>
 
       {employer.length > 0 && (
-        <div className="mt-6 text-xs text-ink-500">
+        <div className="mt-6 text-xs text-fg-muted">
           <p className="mb-1 font-medium">Paid by the employer on top of your pay</p>
           {employer.map((l) => <p key={l.componentId} className="flex justify-between gap-2"><span>{l.name}</span><span className="tabular-nums">{formatPrice(l.amount)}</span></p>)}
         </div>
@@ -114,11 +114,11 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
 function Section({ title, lines, total, totalLabel }: { title: string; lines: Payslip["lines"]; total: number; totalLabel: string }) {
   return (
     <section className="text-sm">
-      <h2 className="mb-2 text-xs font-medium text-ink-400">{title}</h2>
+      <h2 className="mb-2 text-xs font-medium text-fg-subtle">{title}</h2>
       {lines.length ? lines.map((l) => (
-        <p key={l.componentId} className="flex justify-between gap-2 py-0.5"><span className="text-ink-700">{l.name}</span><span className="tabular-nums text-ink-900">{formatPrice(l.amount)}</span></p>
-      )) : <p className="text-ink-500">None</p>}
-      <p className="mt-1 flex justify-between gap-2 border-t border-ink-100 pt-1 font-medium"><span>{totalLabel}</span><span className="tabular-nums">{formatPrice(total)}</span></p>
+        <p key={l.componentId} className="flex justify-between gap-2 py-0.5"><span className="text-ink-700">{l.name}</span><span className="tabular-nums text-fg">{formatPrice(l.amount)}</span></p>
+      )) : <p className="text-fg-muted">None</p>}
+      <p className="mt-1 flex justify-between gap-2 border-t border-line-subtle pt-1 font-medium"><span>{totalLabel}</span><span className="tabular-nums">{formatPrice(total)}</span></p>
     </section>
   );
 }

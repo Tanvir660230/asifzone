@@ -39,7 +39,7 @@ function Task({ icon: Icon, tone, title, detail, chips, action, testId }: { icon
 }
 
 const Chip = ({ children, tone }: { children: ReactNode; tone?: "warning" }) => (
-  <span className={cn("rounded-full px-2.5 py-0.5 text-xs tabular-nums", tone === "warning" ? "bg-warning-100 text-warning-700" : "bg-ink-900/[0.05] text-fg")}>{children}</span>
+  <span className={cn("rounded-full px-2.5 py-0.5 text-xs tabular-nums", tone === "warning" ? "bg-warning-100 text-warning-700" : "bg-accent/[0.05] text-fg")}>{children}</span>
 );
 
 function chipsOf<T>(rows: T[], render: (r: T) => ReactNode, max = 3) {

@@ -86,7 +86,7 @@ function outLabel(message: ConversationMessageRow, thread: ConversationDetail["c
 function MessageBlock({ message, contactName, thread }: { message: ConversationMessageRow; contactName: string; thread: ConversationDetail["channel"] }) {
   const out = message.direction === "OUT";
   return (
-    <li className={cn("rounded-2xl px-4 py-3", out ? "ml-6 bg-accent/[0.06] sm:ml-16" : "mr-6 bg-ink-900/[0.03] sm:mr-16")}>
+    <li className={cn("rounded-2xl px-4 py-3", out ? "ml-6 bg-accent/[0.06] sm:ml-16" : "mr-6 bg-accent/[0.03] sm:mr-16")}>
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
         <span className="flex items-center gap-1 font-medium text-fg">
           {out && message.author === "AI" && <Sparkles size={12} className="text-accent" aria-hidden="true" />}
@@ -324,7 +324,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
   });
 
   if (isError && !thread) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading || !thread) return <div className="m-6 h-40 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />;
+  if (isLoading || !thread) return <div className="m-6 h-40 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
 
   const me = currentAdmin?.admin.id;
   // Chat to order: the new-order form opens with this chat's name and number, and the order stays linked to the chat.
@@ -369,12 +369,12 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
           </div>
           <div className="flex flex-wrap items-center gap-1">
             {mobile && (
-              <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" title="WhatsApp" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+              <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" title="WhatsApp" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
                 <MessageCircle size={17} aria-hidden="true" />
               </a>
             )}
             {thread.phone && (
-              <CallLink phone={thread.phone} aria-label="Call" title="Call" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+              <CallLink phone={thread.phone} aria-label="Call" title="Call" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
                 <Phone size={17} aria-hidden="true" />
               </CallLink>
             )}
@@ -539,7 +539,7 @@ export default function InboxPage() {
             />
           </div>
           <ul className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto">
-            {isLoading && !data && Array.from({ length: 6 }).map((_, i) => <li key={i} className="m-3 h-14 animate-pulse rounded-lg bg-ink-900/[0.04]" />)}
+            {isLoading && !data && Array.from({ length: 6 }).map((_, i) => <li key={i} className="m-3 h-14 animate-pulse rounded-lg bg-accent/[0.04]" />)}
             {isError && !data && (
               <li>
                 <ErrorState onRetry={() => refetch()} />
@@ -559,7 +559,7 @@ export default function InboxPage() {
                     type="button"
                     onClick={() => setParam({ open: c.id })}
                     aria-current={selected ? "true" : undefined}
-                    className={cn("flex w-full gap-2.5 px-4 py-3 text-left transition-colors duration-fast", selected ? "bg-accent/[0.08]" : "hover:bg-ink-900/[0.02]")}
+                    className={cn("flex w-full gap-2.5 px-4 py-3 text-left transition-colors duration-fast", selected ? "bg-accent/[0.08]" : "hover:bg-accent/[0.02]")}
                   >
                     <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", isNew ? "bg-accent" : "bg-transparent")} aria-label={isNew ? "New" : undefined} />
                     <span className="min-w-0 flex-1">
@@ -570,7 +570,7 @@ export default function InboxPage() {
                       <span className={cn("flex items-center gap-1.5 truncate text-sm", isNew ? "font-medium text-fg" : "text-fg-muted")}>
                         <ChannelIcon channel={c.channel} size={13} className="text-fg-subtle" />
                         <span className="truncate">{c.subject}</span>
-                        {c.messageCount > 1 && <span className="shrink-0 rounded-full bg-ink-900/[0.06] px-1.5 text-xs font-medium tabular-nums text-fg-muted">{c.messageCount}</span>}
+                        {c.messageCount > 1 && <span className="shrink-0 rounded-full bg-accent/[0.06] px-1.5 text-xs font-medium tabular-nums text-fg-muted">{c.messageCount}</span>}
                         {c.hasDraft && (
                           <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-accent/[0.08] px-1.5 text-xs font-medium text-accent">
                             <Sparkles size={10} aria-hidden="true" /> Draft

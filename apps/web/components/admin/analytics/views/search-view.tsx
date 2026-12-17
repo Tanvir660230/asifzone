@@ -62,16 +62,16 @@ export default function SearchAnalyticsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-fg">Search analytics</h2>
-          <p className="mt-1 text-sm text-ink-500">What shoppers type, what the catalog can&apos;t answer, and where it leads.</p>
+          <p className="mt-1 text-sm text-fg-muted">What shoppers type, what the catalog can&apos;t answer, and where it leads.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -82,7 +82,7 @@ export default function SearchAnalyticsPage() {
 
       {/* Overview — reuses the existing getSearchAnalytics endpoint, not rebuilt here. */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Overview</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Overview</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           {!overview ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -133,7 +133,7 @@ export default function SearchAnalyticsPage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!noResults || noResults.queries.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No zero-result searches for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No zero-result searches for this range.</p>
             ) : (
               <Table className="min-w-[640px]">
                 <thead>
@@ -150,12 +150,12 @@ export default function SearchAnalyticsPage() {
                     <tr key={row.query} className="border-b border-ink-50 last:border-0">
                       <td className="py-2 pr-4 font-medium text-ink-800">{row.query}</td>
                       <td className="py-2 pr-4 text-ink-600">{row.count}</td>
-                      <td className="py-2 pr-4 text-ink-500">{formatDate(row.lastSearchedAt)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{formatDate(row.lastSearchedAt)}</td>
                       <td className="py-2">
                         {row.suggestion ? (
                           <span className="rounded-full bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600">{row.suggestion}</span>
                         ) : (
-                          <span className="text-ink-400">—</span>
+                          <span className="text-fg-subtle">—</span>
                         )}
                       </td>
                       <td className="py-2 text-right">
@@ -177,7 +177,7 @@ export default function SearchAnalyticsPage() {
 
       {/* Search → outcome */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Where Searches Lead</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Where Searches Lead</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {!conversion ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)

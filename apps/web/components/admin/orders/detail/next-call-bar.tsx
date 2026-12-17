@@ -70,7 +70,7 @@ export function NextCallBar({ done, onOpenOrder, onDismiss, variant }: { done: s
               </Button>
             </>
           )}
-          <button type="button" onClick={onDismiss} aria-label="Hide" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]">
+          <button type="button" onClick={onDismiss} aria-label="Hide" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]">
             <X size={16} />
           </button>
         </div>

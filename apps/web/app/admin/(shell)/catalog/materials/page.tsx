@@ -74,12 +74,12 @@ export default function MaterialsPage() {
         header: "Material",
         card: "title",
         cell: (m) => (
-          <span className={cn("font-medium text-ink-900", m.isArchived && "text-ink-500")}>
+          <span className={cn("font-medium text-fg", m.isArchived && "text-fg-muted")}>
             {m.name} {m.isArchived && <Badge>Archived</Badge>}
           </span>
         ),
       },
-      { id: "description", header: "Description", cell: (m) => <span className="text-ink-500">{m.description ?? "—"}</span> },
+      { id: "description", header: "Description", cell: (m) => <span className="text-fg-muted">{m.description ?? "—"}</span> },
       { id: "products", header: "Products", align: "right", className: "w-28", cell: (m) => <span className="tabular-nums text-ink-600">{m.productCount}</span> },
     ];
   const rowActions = (row: catalogApi.MaterialRow) => [

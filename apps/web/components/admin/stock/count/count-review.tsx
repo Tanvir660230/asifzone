@@ -150,7 +150,7 @@ export function CountReview({
           </div>
         )}
         {confirming && (
-          <p className="rounded-xl bg-ink-900/[0.04] px-3 py-2 text-sm text-fg">
+          <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
             Stock and the books change now, with today&apos;s date. Sales and parcels since each item was counted are carried over. A loss over the limit waits for the owner.
           </p>
         )}
@@ -223,7 +223,7 @@ export function CountReview({
                             onClick={() => saveReasons.mutate({ variantIds: [l.variantId], reason: o.value })}
                             className={cn(
                               "h-8 rounded-full px-3 text-xs font-medium transition-colors active:scale-95 disabled:opacity-60",
-                              on ? "bg-fg text-surface" : needs ? "bg-surface text-fg ring-1 ring-warning-200" : "bg-ink-900/[0.05] text-fg-muted",
+                              on ? "bg-fg text-surface" : needs ? "bg-surface text-fg ring-1 ring-warning-200" : "bg-accent/[0.05] text-fg-muted",
                             )}
                           >
                             {o.label}

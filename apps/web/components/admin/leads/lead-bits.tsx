@@ -72,7 +72,7 @@ const RISK_STYLE = {
   good: "bg-success-100 text-success-700",
   mixed: "bg-warning-100 text-warning-700",
   risky: "bg-danger-50 text-danger-700",
-  new: "bg-ink-900/[0.05] text-fg-muted",
+  new: "bg-accent/[0.05] text-fg-muted",
 } as const;
 
 /** Steadfast's delivery check for this phone: the same score an order gets. Not checked yet → a button (it is also run in
@@ -166,7 +166,7 @@ export function useNotInterested() {
             onClick={() => setReason(r)}
             className={cn(
               "min-h-[40px] rounded-full border px-3.5 text-sm",
-              reason === r ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
+              reason === r ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
             )}
           >
             {CHECKOUT_LEAD_REASON_LABELS[r]}

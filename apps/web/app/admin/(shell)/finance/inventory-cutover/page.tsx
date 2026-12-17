@@ -109,7 +109,7 @@ export default function InventoryCutoverPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-sm text-ink-600">Status</p>
-                <p className="text-lg font-semibold text-ink-900">
+                <p className="text-lg font-semibold text-fg">
                   {pre?.costingActive && batch?.status !== "POSTED" ? "Costing already active" : batch ? { DRAFT: "Draft — costs being reviewed", APPROVED: "Approved — ready to post", POSTED: "Posted — costing is active" }[batch.status] : "Not started"}
                 </p>
               </div>
@@ -138,13 +138,13 @@ export default function InventoryCutoverPage() {
 
           {batch?.status === "POSTED" ? (
             <Card className="space-y-2 p-5">
-              <p className="font-medium text-ink-900">What happens now</p>
+              <p className="font-medium text-fg">What happens now</p>
               <p className="text-sm text-ink-700">Every stock movement is valued at the moving average cost, and sales take their cost from it. Run the finance checks to confirm the inventory account matches the valuation.</p>
               <Link href="/admin/finance/checks" className="inline-block text-sm font-medium text-fg underline-offset-4 hover:underline">Open finance checks</Link>
             </Card>
           ) : (
           <Card className="space-y-3 p-5">
-            <p className="font-medium text-ink-900">Before posting</p>
+            <p className="font-medium text-fg">Before posting</p>
             <ul className="space-y-2 text-sm">
               <Prerequisite ok={Boolean(pre?.openingDateSet)}>Financial opening date set{!pre?.openingDateSet && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline">set it</Link></>}</Prerequisite>
               <Prerequisite ok={Boolean(pre?.openingBalancesPosted)}>Opening balances posted{!pre?.openingBalancesPosted && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline">Start the books</Link></>}</Prerequisite>
@@ -153,7 +153,7 @@ export default function InventoryCutoverPage() {
               </Prerequisite>
               <Prerequisite ok={batch?.status === "APPROVED"}>Costs approved</Prerequisite>
             </ul>
-            <p className="text-xs text-ink-500">Run it outside busy hours: while it posts, checkout waits on the products being valued.</p>
+            <p className="text-xs text-fg-muted">Run it outside busy hours: while it posts, checkout waits on the products being valued.</p>
           </Card>
           )}
         </div>
@@ -205,7 +205,7 @@ export default function InventoryCutoverPage() {
                         <TableCell align="right" className="tabular-nums">{value === null ? "unvalued" : formatPrice(value)}</TableCell>
                         <TableCell>
                           <Badge variant={STATUS_BADGE[l.valuationStatus]}>{STATUS_LABEL[l.valuationStatus]}</Badge>
-                          <span className="block text-xs text-ink-500">{SOURCE_LABEL[l.costSource]}{l.evidence ? ` · ${l.evidence}` : ""}</span>
+                          <span className="block text-xs text-fg-muted">{SOURCE_LABEL[l.costSource]}{l.evidence ? ` · ${l.evidence}` : ""}</span>
                         </TableCell>
                         <TableCell align="right">{editable && <Button size="sm" variant="ghost" onClick={() => setEditing(l)}>Set cost</Button>}</TableCell>
                       </TableRow>
@@ -232,8 +232,8 @@ function Figure({ label, value, hint, strong, testId }: { label: string; value: 
   return (
     <div>
       <dt className="text-ink-600">{label}</dt>
-      <dd className={strong ? "text-base font-semibold tabular-nums text-ink-900" : "tabular-nums text-ink-900"} data-testid={testId}>{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dd className={strong ? "text-base font-semibold tabular-nums text-fg" : "tabular-nums text-fg"} data-testid={testId}>{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>
   );
 }
@@ -241,8 +241,8 @@ function Figure({ label, value, hint, strong, testId }: { label: string; value: 
 function Prerequisite({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2">
-      {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-label="done" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-label="to do" />}
-      <span className={ok ? "text-ink-700" : "text-ink-900"}>{children}</span>
+      {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-label="done" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-label="to do" />}
+      <span className={ok ? "text-ink-700" : "text-fg"}>{children}</span>
     </li>
   );
 }

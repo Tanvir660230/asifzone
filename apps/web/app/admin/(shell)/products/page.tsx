@@ -72,7 +72,7 @@ function priceLabel(p: ListedProduct) {
 function Thumb({ p, className }: { p: ListedProduct; className?: string }) {
   const image = p.images[0];
   return (
-    <div className={cn("flex shrink-0 items-center justify-center overflow-hidden bg-ink-900/[0.04]", className)}>
+    <div className={cn("flex shrink-0 items-center justify-center overflow-hidden bg-accent/[0.04]", className)}>
       {image ? (
         <Thumbnail src={image.url} alt="" className="h-full w-full object-cover" loading="lazy" />
       ) : (
@@ -89,7 +89,7 @@ function Completeness({ value }: { value: ListedProduct["completeness"] }) {
   const tone = value.score >= 90 ? "bg-success-500" : value.score >= 60 ? "bg-warning-500" : "bg-danger-500";
   return (
     <span className="flex items-center gap-2" title={title}>
-      <span className="h-1 w-10 overflow-hidden rounded-full bg-ink-900/[0.08]" role="meter" aria-valuenow={value.score} aria-valuemin={0} aria-valuemax={100} aria-label={`Completeness. ${title}`}>
+      <span className="h-1 w-10 overflow-hidden rounded-full bg-accent/[0.08]" role="meter" aria-valuenow={value.score} aria-valuemin={0} aria-valuemax={100} aria-label={`Completeness. ${title}`}>
         <span className={cn("block h-full rounded-full", tone)} style={{ width: `${value.score}%` }} />
       </span>
       <span className="text-sm tabular-nums text-fg-muted">{value.score}%</span>
@@ -121,7 +121,7 @@ function RowMenu({ items }: { items: DropdownMenuItem[] }) {
         aria-label="More actions"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted transition-colors duration-fast hover:bg-ink-900/[0.06] hover:text-fg"
+        className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
       >
         <MoreHorizontal size={17} aria-hidden="true" />
       </button>
@@ -266,7 +266,7 @@ export default function ProductsPage() {
             {isLoading && !data && (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
                 {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-ink-900/[0.04]" />
+                  <div key={i} className="aspect-[4/5] animate-pulse rounded-2xl bg-accent/[0.04]" />
                 ))}
               </div>
             )}

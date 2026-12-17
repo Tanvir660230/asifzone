@@ -103,12 +103,12 @@ export default function VisitorAnalyticsPage() {
     <div className="space-y-8">
       <div>
         <h2 className="text-lg font-semibold tracking-tight text-fg">Visitor analytics</h2>
-        <p className="mt-1 text-sm text-ink-500">Who&apos;s coming to the site, where from, and what they do once they&apos;re here.</p>
+        <p className="mt-1 text-sm text-fg-muted">Who&apos;s coming to the site, where from, and what they do once they&apos;re here.</p>
       </div>
 
       {/* Visitors & sessions */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Visitors &amp; Sessions</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Visitors &amp; Sessions</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {!overview || !funnel || !loggedInVsGuest ? (
             Array.from({ length: 10 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -142,7 +142,7 @@ export default function VisitorAnalyticsPage() {
 
       {/* Engagement */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Engagement</h2>
+        <h2 className="mb-3 text-xs font-semibold text-fg-muted">Engagement</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
           {!engagement ? (
             Array.from({ length: 5 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -180,8 +180,8 @@ export default function VisitorAnalyticsPage() {
 
       {/* Geography */}
       <section>
-        <h2 className="mb-2 text-xs font-semibold text-ink-500">Geography</h2>
-        <p className="mb-3 text-xs text-ink-400">
+        <h2 className="mb-2 text-xs font-semibold text-fg-muted">Geography</h2>
+        <p className="mb-3 text-xs text-fg-subtle">
           From an offline IP-to-location lookup — country is reliable, but region/city accuracy is rough, especially for mobile-carrier
           IPs, which often resolve to the same city regardless of the visitor&apos;s actual location.
         </p>
@@ -278,7 +278,7 @@ export default function VisitorAnalyticsPage() {
             <CardTitle>Returning visitor frequency</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="mb-4 text-xs text-ink-400">
+            <p className="mb-4 text-xs text-fg-subtle">
               Distinct days each known visitor has been active on, lifetime — how sticky the audience is, not just how many show up once.
             </p>
             <RankedBarList
@@ -297,7 +297,7 @@ export default function VisitorAnalyticsPage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!recentSessions || recentSessions.sessions.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No sessions recorded yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No sessions recorded yet.</p>
             ) : (
               <Table className="min-w-[720px]">
                 <thead>
@@ -314,8 +314,8 @@ export default function VisitorAnalyticsPage() {
                 <tbody>
                   {recentSessions.sessions.map((s) => (
                     <tr key={s.sessionId} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 text-ink-500">{timeAgo(s.startedAt)}</td>
-                      <td className="py-2 pr-4 font-mono text-xs text-ink-500">{s.visitorId ? s.visitorId.slice(0, 8) : "—"}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{timeAgo(s.startedAt)}</td>
+                      <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{s.visitorId ? s.visitorId.slice(0, 8) : "—"}</td>
                       <td className="max-w-[180px] truncate py-2 pr-4 text-ink-800">{s.entryPath}</td>
                       <td className="max-w-[180px] truncate py-2 pr-4 text-ink-800">{s.exitPath}</td>
                       <td className="py-2 pr-4 text-ink-800">{s.pageCount}</td>
@@ -344,7 +344,7 @@ export default function VisitorAnalyticsPage() {
           <span>Click/scroll heatmaps and session recordings are active via Microsoft Clarity.</span>
         ) : (
           <span>
-            Click/scroll heatmaps are wired up but off — set <code className="rounded bg-ink-100 px-1 py-0.5 text-xs">CLARITY_ID</code>{" "}
+            Click/scroll heatmaps are wired up but off — set <code className="rounded bg-surface-hover px-1 py-0.5 text-xs">CLARITY_ID</code>{" "}
             (a free{" "}
             <a href="https://clarity.microsoft.com" target="_blank" rel="noreferrer" className="underline">
               Microsoft Clarity

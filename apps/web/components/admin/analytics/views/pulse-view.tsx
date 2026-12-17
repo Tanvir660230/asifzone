@@ -123,7 +123,7 @@ function PulseTile({ pulse, tile }: { pulse: OpsPulse; tile: (typeof TILES)[numb
         <p className="text-sm font-medium leading-snug text-fg-muted" title={hint}>
           {label}
         </p>
-        {ordersHref && <ArrowUpRight size={14} className="shrink-0 text-ink-400" aria-hidden />}
+        {ordersHref && <ArrowUpRight size={14} className="shrink-0 text-fg-subtle" aria-hidden />}
       </div>
       <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{formatCount(value)}</p>
       {key === "booked" && pulse.day.booked_cod_value > 0 && (
@@ -168,7 +168,7 @@ function HourlyChart({ pulse }: { pulse: OpsPulse }) {
         {pulse.hourly.map((h) => (
           <div key={h.hour} className="group relative flex h-full flex-1 flex-col justify-end" title={`${hourLabel(h.hour)}: ${h.day} orders · usual ${fmtAvg(h.typical)}`}>
             <div className="w-full rounded-t-[3px] bg-accent/80 transition-colors duration-fast group-hover:bg-accent" style={{ height: `${(h.day / max) * 100}%` }} />
-            {h.typical > 0 && <div className="absolute inset-x-0 h-[2px] rounded-full bg-ink-900/45" style={{ bottom: `${(h.typical / max) * 100}%` }} />}
+            {h.typical > 0 && <div className="absolute inset-x-0 h-[2px] rounded-full bg-accent/45" style={{ bottom: `${(h.typical / max) * 100}%` }} />}
           </div>
         ))}
       </div>
@@ -184,7 +184,7 @@ function HourlyChart({ pulse }: { pulse: OpsPulse }) {
           <span className="h-2.5 w-2.5 rounded-sm bg-accent/80" aria-hidden /> This day
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-[2px] w-3 rounded-full bg-ink-900/45" aria-hidden /> Usual {weekday(pulse.date)}
+          <span className="h-[2px] w-3 rounded-full bg-accent/45" aria-hidden /> Usual {weekday(pulse.date)}
         </span>
       </p>
     </ChartFrame>
@@ -215,7 +215,7 @@ function ShareRows({ rows, total, emptyLabel }: { rows: Array<{ key: string; lab
             ) : (
               label
             )}
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]">
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
               <div className={cn("h-full rounded-full", r.tone)} style={{ width: `${pct}%` }} />
             </div>
           </li>
@@ -282,7 +282,7 @@ function StaffList({ pulse }: { pulse: OpsPulse }) {
               <span className="min-w-0 truncate font-medium text-fg">{s.name}</span>
               <span className="shrink-0 tabular-nums font-semibold text-fg">{formatCount(s.total)}</span>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]">
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
               <div className="h-full rounded-full bg-ink-500" style={{ width: `${(s.total / top) * 100}%` }} />
             </div>
             <p className="mt-1 text-xs text-fg-muted">{parts.join(" · ")}</p>
@@ -432,13 +432,13 @@ function Section({ title, children, className }: { title: string; children: Reac
 function PulseSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading">
-      <div className="h-8 w-64 animate-pulse rounded-md bg-ink-900/[0.06]" />
+      <div className="h-8 w-64 animate-pulse rounded-md bg-accent/[0.06]" />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="h-40 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+          <div key={i} className="h-40 animate-pulse rounded-xl bg-accent/[0.04]" />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+      <div className="h-64 animate-pulse rounded-xl bg-accent/[0.04]" />
     </div>
   );
 }

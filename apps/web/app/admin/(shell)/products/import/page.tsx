@@ -21,9 +21,9 @@ import { cn } from "@/lib/utils";
 const SHOW_ISSUES = 100;
 
 const Tile = ({ label, value, tone = "default" }: { label: string; value: number; tone?: "default" | "bad" | "good" }) => (
-  <div className="rounded-lg border border-ink-100 bg-cream-50 px-3 py-2">
-    <p className="text-xs text-ink-400">{label}</p>
-    <p className={cn("text-xl font-medium", tone === "bad" && value > 0 ? "text-danger-600" : tone === "good" && value > 0 ? "text-emerald-700" : "text-ink-900")}>{value}</p>
+  <div className="rounded-lg border border-line-subtle bg-surface px-3 py-2">
+    <p className="text-xs text-fg-subtle">{label}</p>
+    <p className={cn("text-xl font-medium", tone === "bad" && value > 0 ? "text-danger-600" : tone === "good" && value > 0 ? "text-emerald-700" : "text-fg")}>{value}</p>
   </div>
 );
 
@@ -109,7 +109,7 @@ export default function ProductImportPage() {
           </a>
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-full sm:w-auto">
-              <label htmlFor="template-type" className="mb-1 block text-xs text-ink-500">
+              <label htmlFor="template-type" className="mb-1 block text-xs text-fg-muted">
                 Empty template for
               </label>
               <Select id="template-type" value={typeId} onChange={(e) => setTypeId(e.target.value)} className="w-full sm:w-72">
@@ -157,7 +157,7 @@ export default function ProductImportPage() {
 
       <FormSection title="Import" description="Check the file first: nothing is written until you press Import.">
         {!mayImport ? (
-          <p className="text-sm text-ink-500">Only the store owner can import products, because an import can change prices across the whole catalog.</p>
+          <p className="text-sm text-fg-muted">Only the store owner can import products, because an import can change prices across the whole catalog.</p>
         ) : (
           <div className="space-y-4">
             <div>
@@ -166,7 +166,7 @@ export default function ProductImportPage() {
                 accept=".csv,text/csv"
                 aria-label="CSV file"
                 onChange={(e) => onFile(e.target.files?.[0])}
-                className="block w-full text-sm text-ink-700 file:mr-3 file:rounded-full file:border file:border-ink-200 file:bg-cream-50 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:border-ink-400"
+                className="block w-full text-sm text-ink-700 file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium hover:file:border-ink-400"
               />
               {fileError && (
                 <p className="mt-2 text-sm text-danger-600" role="alert">
@@ -209,7 +209,7 @@ export default function ProductImportPage() {
               </h3>
               <div className="overflow-x-auto rounded-lg border border-danger-200">
                 <Table>
-                  <thead className="bg-danger-50 text-xs font-medium text-ink-500">
+                  <thead className="bg-danger-50 text-xs font-medium text-fg-muted">
                     <tr>
                       <th className="px-3 py-2">Line</th>
                       <th className="px-3 py-2">Column</th>
@@ -229,7 +229,7 @@ export default function ProductImportPage() {
                   </tbody>
                 </Table>
               </div>
-              {report.errors.length > SHOW_ISSUES && <p className="mt-1 text-xs text-ink-500">…and {report.errors.length - SHOW_ISSUES} more.</p>}
+              {report.errors.length > SHOW_ISSUES && <p className="mt-1 text-xs text-fg-muted">…and {report.errors.length - SHOW_ISSUES} more.</p>}
             </section>
           )}
 
@@ -251,21 +251,21 @@ export default function ProductImportPage() {
 
           {report.items.length > 0 && (
             <section>
-              <h3 className="mb-2 text-sm font-medium text-ink-900">What will happen{report.items.length < willWrite + report.summary.unchanged ? " (first products shown)" : ""}</h3>
-              <ul className="divide-y divide-ink-100 rounded-lg border border-ink-100">
+              <h3 className="mb-2 text-sm font-medium text-fg">What will happen{report.items.length < willWrite + report.summary.unchanged ? " (first products shown)" : ""}</h3>
+              <ul className="divide-y divide-line-subtle rounded-lg border border-line-subtle">
                 {report.items.map((item) => (
                   <li key={item.slug} className="px-3 py-2 text-sm">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-xs font-medium",
-                          item.action === "create" ? "bg-emerald-100 text-emerald-800" : item.changes.length ? "bg-brass-100 text-brass-800" : "bg-ink-100 text-ink-600",
+                          item.action === "create" ? "bg-emerald-100 text-emerald-800" : item.changes.length ? "bg-brass-100 text-brass-800" : "bg-surface-hover text-ink-600",
                         )}
                       >
                         {item.action === "create" ? "New" : item.changes.length ? "Update" : "No change"}
                       </span>
-                      <span className="font-medium text-ink-900">{item.name}</span>
-                      <span className="text-xs text-ink-400">
+                      <span className="font-medium text-fg">{item.name}</span>
+                      <span className="text-xs text-fg-subtle">
                         {item.slug} · {item.variants} variant{item.variants === 1 ? "" : "s"} · line{item.rows.length === 1 ? "" : "s"} {item.rows.join(", ")}
                       </span>
                     </div>
@@ -284,7 +284,7 @@ export default function ProductImportPage() {
           )}
 
           {mayImport && !result && (
-            <div className="flex flex-wrap items-center gap-4 border-t border-ink-100 pt-4">
+            <div className="flex flex-wrap items-center gap-4 border-t border-line-subtle pt-4">
               {hasErrors && !fileLevel && willWrite > 0 && (
                 <label className="flex items-center gap-2 text-sm text-ink-700">
                   <Checkbox checked={skipInvalid} onChange={(e) => setSkipInvalid(e.target.checked)} aria-label="Skip products with errors" />
@@ -294,7 +294,7 @@ export default function ProductImportPage() {
               <Button type="button" variant="brass" disabled={!canImport} onClick={runImport}>
                 {busy === "import" ? "Importing…" : willWrite > 0 ? `Import ${willWrite} product${willWrite === 1 ? "" : "s"}` : "Nothing to import"}
               </Button>
-              {hasErrors && !skipInvalid && <span className="text-xs text-ink-500">Fix the problems and check the file again, or skip the products with errors.</span>}
+              {hasErrors && !skipInvalid && <span className="text-xs text-fg-muted">Fix the problems and check the file again, or skip the products with errors.</span>}
             </div>
           )}
         </div>
@@ -319,7 +319,7 @@ export default function ProductImportPage() {
           </p>
         </div>
       )}
-      <p className="text-xs text-ink-400">{fileName && `File: ${fileName}`}</p>
+      <p className="text-xs text-fg-subtle">{fileName && `File: ${fileName}`}</p>
     </ListPage>
   );
 }

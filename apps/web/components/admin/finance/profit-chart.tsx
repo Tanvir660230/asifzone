@@ -124,7 +124,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
           {geo.ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={width - PAD.right} y1={geo.y(t)} y2={geo.y(t)} className={t === 0 ? "stroke-ink-300" : "stroke-ink-100"} strokeWidth={1} />
-              <text x={PAD.left - 8} y={geo.y(t)} dy={4} textAnchor="end" fontSize={10.5} className="fill-ink-400 tabular-nums">{compact(t, metric)}</text>
+              <text x={PAD.left - 8} y={geo.y(t)} dy={4} textAnchor="end" fontSize={10.5} className="fill-fg-subtle tabular-nums">{compact(t, metric)}</text>
             </g>
           ))}
 
@@ -138,7 +138,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
 
           {buckets.map((b, i) =>
             i % labelEvery === 0 || (labelEvery > 1 && i === buckets.length - 1 && (buckets.length - 1) % labelEvery > labelEvery / 2) ? (
-              <text key={b.key} x={PAD.left + i * geo.slot + geo.slot / 2} y={HEIGHT - 8} fontSize={10.5} textAnchor="middle" className="fill-ink-400">
+              <text key={b.key} x={PAD.left + i * geo.slot + geo.slot / 2} y={HEIGHT - 8} fontSize={10.5} textAnchor="middle" className="fill-fg-subtle">
                 {grain === "month" ? formatBusinessDate(b.from, { month: "short" }) : formatBusinessDate(b.from)}
               </text>
             ) : null,

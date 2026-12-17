@@ -77,7 +77,7 @@ export default function PrepaidPage() {
                     <p className="text-right text-sm tabular-nums text-fg-muted">{p.daysLeft ? `${p.daysLeft} days left` : STATUS[p.status].label}</p>
                   </div>
                   <div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuenow={usedPct} aria-valuemin={0} aria-valuemax={100} aria-label={`${usedPct}% used`}>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover" role="progressbar" aria-valuenow={usedPct} aria-valuemin={0} aria-valuemax={100} aria-label={`${usedPct}% used`}>
                       <div className="h-full min-w-1.5 rounded-full bg-accent" style={{ width: `${usedPct}%` }} />
                     </div>
                     <div className="mt-2 flex items-start justify-between gap-3 text-xs text-fg-muted">

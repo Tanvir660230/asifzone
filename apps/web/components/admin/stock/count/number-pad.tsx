@@ -39,7 +39,7 @@ export function NumberPad({ current, unit, onSave, onCancel, autoFocusMode = "se
   const preview = n === null ? null : mode === "set" ? n : current + n;
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 gap-1 rounded-full bg-ink-900/[0.05] p-1">
+      <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 gap-1 rounded-full bg-accent/[0.05] p-1">
         {(["set", "add"] as const).map((m) => (
           <button
             key={m}
@@ -53,7 +53,7 @@ export function NumberPad({ current, unit, onSave, onCancel, autoFocusMode = "se
           </button>
         ))}
       </div>
-      <div className="flex h-16 items-baseline justify-center gap-2 rounded-2xl bg-ink-900/[0.035]" aria-live="polite">
+      <div className="flex h-16 items-baseline justify-center gap-2 rounded-2xl bg-accent/[0.035]" aria-live="polite">
         <span className={cn("text-4xl font-semibold tabular-nums tracking-tight", n === null ? "text-fg-subtle" : "text-fg")}>
           {mode === "add" && n !== null ? "+" : ""}
           {n ?? (mode === "set" ? current : 0)}
@@ -90,7 +90,7 @@ function PadKey({ children, onPress, label }: { children: React.ReactNode; onPre
       type="button"
       aria-label={label}
       onClick={onPress}
-      className="flex h-14 items-center justify-center rounded-2xl bg-ink-900/[0.05] text-2xl font-medium tabular-nums text-fg transition-[transform,background-color] duration-fast hover:bg-ink-900/[0.08] active:scale-95"
+      className="flex h-14 items-center justify-center rounded-2xl bg-accent/[0.05] text-2xl font-medium tabular-nums text-fg transition-[transform,background-color] duration-fast hover:bg-accent/[0.08] active:scale-95"
     >
       {children}
     </button>

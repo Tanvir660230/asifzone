@@ -153,7 +153,7 @@ function Step({ n, done, label, children }: { n: number; done: boolean; label: s
       <span
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums",
-          done ? "bg-success-100 text-success-700" : "bg-ink-900/[0.06] text-fg",
+          done ? "bg-success-100 text-success-700" : "bg-accent/[0.06] text-fg",
         )}
         aria-hidden="true"
       >

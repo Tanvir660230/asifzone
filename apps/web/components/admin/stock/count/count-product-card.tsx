@@ -70,12 +70,12 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
       {!readOnly && (lines.length > 1 && left > 0 && countedLines.length > 0 || otherSizes > 0) && (
         <div className="flex flex-wrap gap-1.5 px-3.5 pb-2">
           {lines.length > 1 && left > 0 && countedLines.length > 0 && onRestToZero && (
-            <button type="button" onClick={onRestToZero} className="h-8 rounded-full bg-ink-900/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
+            <button type="button" onClick={onRestToZero} className="h-8 rounded-full bg-accent/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
               Rest are 0 ({left})
             </button>
           )}
           {otherSizes > 0 && onAddOtherSizes && (
-            <button type="button" onClick={onAddOtherSizes} className="h-8 rounded-full bg-ink-900/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
+            <button type="button" onClick={onAddOtherSizes} className="h-8 rounded-full bg-accent/[0.05] px-3 text-xs font-medium text-fg active:scale-95">
               + {otherSizes} more {otherSizes === 1 ? "size" : "sizes"}
             </button>
           )}
@@ -120,7 +120,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                     type="button"
                     onClick={() => onMore(l)}
                     aria-label={`More for ${productName} ${variantWords(l)}`}
-                    className="tap-target -mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/[0.05] hover:text-fg"
+                    className="tap-target -mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg"
                   >
                     <MoreHorizontal size={18} />
                   </button>
@@ -143,7 +143,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                     className={cn(
                       "min-w-[3.25rem] rounded-xl px-1.5 py-1 text-center text-2xl font-semibold tabular-nums tracking-tight transition-colors",
                       f.counted ? "text-fg" : "text-fg-subtle",
-                      !readOnly && "hover:bg-ink-900/[0.04]",
+                      !readOnly && "hover:bg-accent/[0.04]",
                     )}
                   >
                     {f.counted ? f.good : 0}

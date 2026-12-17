@@ -101,7 +101,7 @@ export function LineSheet({
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-ink-900/[0.035] px-3 py-2.5">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-accent/[0.035] px-3 py-2.5">
           <div>
             <p className="text-sm font-medium text-fg">{words.receipt ? "Came damaged" : "Damaged on the shelf"}</p>
             <p className="text-xs text-fg-muted">{words.receipt ? "Not put into stock or billed — give it back." : "Not sellable — kept out of stock at the final."}</p>

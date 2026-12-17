@@ -89,7 +89,7 @@ function LinkActions({ slug, name, live }: { slug: string; name: string; live: b
       <Button size="sm" variant="outline" onClick={() => void copyLink(slug)} disabled={!live} aria-label={`Copy the landing page link for ${name}`}>
         <Copy className="h-4 w-4" aria-hidden /> Copy link
       </Button>
-      <Link href={lpPath(slug)} target="_blank" rel="noreferrer" prefetch={false} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg" aria-label={`Open the landing page for ${name} (new tab)`}>
+      <Link href={lpPath(slug)} target="_blank" rel="noreferrer" prefetch={false} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.06] hover:text-fg" aria-label={`Open the landing page for ${name} (new tab)`}>
         <ExternalLink className="h-4 w-4" aria-hidden />
       </Link>
     </>

@@ -90,7 +90,7 @@ function ScheduledCard({ order: o, today, canManage }: { order: ScheduledOrder; 
 
   return (
     <li className={cn("overflow-hidden rounded-2xl border bg-surface", urgent ? "border-warning-200" : "border-line-subtle")}>
-      <Link href={`/admin/orders/${o.id}`} className="block px-4 pb-3 pt-3.5 transition-colors hover:bg-ink-900/[0.02]">
+      <Link href={`/admin/orders/${o.id}`} className="block px-4 pb-3 pt-3.5 transition-colors hover:bg-accent/[0.02]">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-semibold leading-tight text-fg">{o.customerName}</p>
@@ -105,11 +105,11 @@ function ScheduledCard({ order: o, today, canManage }: { order: ScheduledOrder; 
         <p className="mt-2 line-clamp-2 text-sm text-fg">{o.items.join(" · ")}</p>
 
         <dl className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-ink-900/[0.035] px-3 py-2">
+          <div className="rounded-xl bg-accent/[0.035] px-3 py-2">
             <dt className="text-xs text-fg-muted">Arrives</dt>
             <dd className="text-sm font-semibold text-fg">{o.deliverOn ? dayWords(o.deliverOn) : "—"}</dd>
           </div>
-          <div className={cn("rounded-xl px-3 py-2", urgent ? "bg-warning-50" : "bg-ink-900/[0.035]")}>
+          <div className={cn("rounded-xl px-3 py-2", urgent ? "bg-warning-50" : "bg-accent/[0.035]")}>
             <dt className={cn("flex items-center gap-1 text-xs", urgent ? "text-warning-700" : "text-fg-muted")}>
               <Truck size={12} aria-hidden="true" /> Send
             </dt>

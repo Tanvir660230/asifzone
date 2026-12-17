@@ -72,7 +72,7 @@ export function LotsSection({ item, canAdjust }: { item: StockListItem; canAdjus
                 <span className="block text-xs text-fg-muted">{num(l.left)} of {num(l.quantity)} left · came in {formatBookDate(l.receivedOn)}</span>
               </span>
               {canAdjust && (
-                <button type="button" aria-label={`Remove the lot expiring ${l.expiresOn}`} onClick={() => remove.mutate(l.id)} className="grid h-9 w-9 place-items-center rounded-lg text-fg-subtle hover:bg-ink-900/[0.05] hover:text-fg"><Trash2 className="h-4 w-4" /></button>
+                <button type="button" aria-label={`Remove the lot expiring ${l.expiresOn}`} onClick={() => remove.mutate(l.id)} className="grid h-9 w-9 place-items-center rounded-lg text-fg-subtle hover:bg-accent/[0.05] hover:text-fg"><Trash2 className="h-4 w-4" /></button>
               )}
             </li>
           ))}
@@ -108,7 +108,7 @@ export function SizePlan({ item }: { item: StockListItem }) {
       {sizes.length > 0 && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1.5">
           {sizes.map((s) => (
-            <div key={s.size} className="rounded-xl bg-ink-900/[0.04] px-2 py-2 text-center">
+            <div key={s.size} className="rounded-xl bg-accent/[0.04] px-2 py-2 text-center">
               <p className="text-xs text-fg-muted">{s.size}</p>
               <p className="text-lg font-semibold tabular-nums text-fg">{num(s.pieces)}</p>
               <p className="text-xs tabular-nums text-fg-subtle">{Math.round(s.share * 100)}% sold</p>

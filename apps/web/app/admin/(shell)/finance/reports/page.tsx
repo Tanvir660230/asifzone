@@ -154,11 +154,11 @@ export default function FinanceReportsPage() {
             {shaped.totals.map((t) => (
               <Card key={t.label} className="p-4">
                 <dt className="text-sm text-ink-600">{t.label}</dt>
-                <dd className="text-lg font-semibold tabular-nums text-ink-900">{show(t.value, t.format ?? "money")}</dd>
+                <dd className="text-lg font-semibold tabular-nums text-fg">{show(t.value, t.format ?? "money")}</dd>
               </Card>
             ))}
           </dl>
-          <p className="text-xs text-ink-500">{shaped.tie}</p>
+          <p className="text-xs text-fg-muted">{shaped.tie}</p>
           {shaped.rows.length ? (
             <Card className="overflow-hidden p-0">
               <HScrollShadow>

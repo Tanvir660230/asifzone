@@ -101,8 +101,8 @@ export default function LoansPage() {
                 <Card key={l.id} className="space-y-3 p-4" data-testid="loan-card">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-medium text-ink-900"><span className="font-mono text-xs text-ink-500">{l.number}</span> {l.lender}</p>
-                      <p className="text-xs text-ink-500">{formatPrice(l.principal)} at {l.annualRatePct}% over {l.termMonths} months · {l.repaymentType === "ANNUITY" ? "equal instalments" : "equal principal"} · into {l.financialAccount.name} on {l.drawdownDate}</p>
+                      <p className="font-medium text-fg"><span className="font-mono text-xs text-fg-muted">{l.number}</span> {l.lender}</p>
+                      <p className="text-xs text-fg-muted">{formatPrice(l.principal)} at {l.annualRatePct}% over {l.termMonths} months · {l.repaymentType === "ANNUITY" ? "equal instalments" : "equal principal"} · into {l.financialAccount.name} on {l.drawdownDate}</p>
                     </div>
                     <Badge variant={STATUS[l.status].variant}>{STATUS[l.status].label}</Badge>
                   </div>
@@ -126,7 +126,7 @@ export default function LoansPage() {
                       {l.repayments.map((r) => (
                         <li key={r.id} className="flex flex-wrap justify-between gap-2">
                           <span className="tabular-nums text-ink-700">{r.paymentDate}{r.reference ? ` · ${r.reference}` : ""}</span>
-                          <span className={r.status === "POSTED" ? "tabular-nums text-ink-900" : "tabular-nums text-ink-500 line-through"}>{formatPrice(r.interestPart + r.principalPart)} <span className="text-xs text-ink-500">({formatPrice(r.interestPart)} interest)</span></span>
+                          <span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(r.interestPart + r.principalPart)} <span className="text-xs text-fg-muted">({formatPrice(r.interestPart)} interest)</span></span>
                         </li>
                       ))}
                     </ul>
@@ -255,8 +255,8 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <Card className="p-4">
       <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }
@@ -264,9 +264,9 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 function Mini({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div>
-      <dt className="text-xs text-ink-500">{label}</dt>
-      <dd className="tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dd className="tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>
   );
 }

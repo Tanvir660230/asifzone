@@ -107,7 +107,7 @@ export default function StartTheBooksPage() {
 function StepHeading({ n, title, detail, done }: { n: number; title: string; detail?: string; done?: boolean }) {
   return (
     <div className="mb-4 flex items-start gap-3">
-      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold", done ? "bg-success-100 text-success-700" : "bg-ink-900/[0.06] text-fg")} aria-hidden>
+      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold", done ? "bg-success-100 text-success-700" : "bg-accent/[0.06] text-fg")} aria-hidden>
         {done ? <CheckCircle2 className="h-4 w-4" /> : n}
       </span>
       <div className="min-w-0">

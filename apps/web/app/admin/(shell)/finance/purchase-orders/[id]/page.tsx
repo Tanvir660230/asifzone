@@ -102,10 +102,10 @@ export default function PurchaseOrderPage() {
                   <TableCell className="min-w-56">
                     {l.sku && <span className="font-mono text-xs text-ink-600">{l.sku}</span>}
                     <span className="block text-sm">{l.description}</span>
-                    {l.expenseAccount && <span className="text-xs text-ink-500">{l.expenseAccount.code} {l.expenseAccount.name}</span>}
+                    {l.expenseAccount && <span className="text-xs text-fg-muted">{l.expenseAccount.code} {l.expenseAccount.name}</span>}
                   </TableCell>
                   <TableCell align="right" className="tabular-nums">{l.qtyOrdered}</TableCell>
-                  <TableCell align="right" className="tabular-nums">{l.lineType === "STOCK" ? l.qtyReceived : "—"}{l.qtyReturned ? <span className="block text-xs text-ink-500">{l.qtyReturned} returned</span> : null}</TableCell>
+                  <TableCell align="right" className="tabular-nums">{l.lineType === "STOCK" ? l.qtyReceived : "—"}{l.qtyReturned ? <span className="block text-xs text-fg-muted">{l.qtyReturned} returned</span> : null}</TableCell>
                   <TableCell align="right" className="tabular-nums">{l.lineType === "STOCK" ? l.qtyOpen : "—"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(l.unitPrice)}</TableCell>
                   <TableCell className="text-sm">{l.taxCode ? `${l.taxCode.code} (${l.taxCode.rate}%)` : "—"}</TableCell>
@@ -115,7 +115,7 @@ export default function PurchaseOrderPage() {
             </tbody>
           </Table>
         </HScrollShadow>
-        <p className="border-t border-line px-4 py-3 text-right text-sm tabular-nums text-ink-900">Total before tax <strong>{formatPrice(o.total)}</strong></p>
+        <p className="border-t border-line px-4 py-3 text-right text-sm tabular-nums text-fg">Total before tax <strong>{formatPrice(o.total)}</strong></p>
       </Card>
 
       <RecordSection title="Goods receipts">
@@ -182,7 +182,7 @@ function ReceiveModal({ order, costingActive, onClose, onDone }: { order: Purcha
               <div className="min-w-0 text-sm">
                 <span className="font-mono text-xs text-ink-600">{l.sku}</span>
                 <span className="block truncate">{l.description}</span>
-                <span className="text-xs text-ink-500">{l.qtyReceived} of {l.qtyOrdered} received</span>
+                <span className="text-xs text-fg-muted">{l.qtyReceived} of {l.qtyOrdered} received</span>
               </div>
               <Field htmlFor={`acc-${l.id}`} label="Accepted"><Input id={`acc-${l.id}`} inputMode="numeric" value={qty[l.id]?.accepted ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: { ...q[l.id]!, accepted: e.target.value } }))} /></Field>
               <Field htmlFor={`rej-${l.id}`} label="Rejected"><Input id={`rej-${l.id}`} inputMode="numeric" value={qty[l.id]?.rejected ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: { ...q[l.id]!, rejected: e.target.value } }))} /></Field>

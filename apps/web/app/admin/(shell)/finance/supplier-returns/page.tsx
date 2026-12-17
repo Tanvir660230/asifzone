@@ -88,7 +88,7 @@ export default function SupplierReturnsPage() {
                 <TableRow key={r.id} className="align-top" data-testid="return-card">
                   <TableCell data-cell="title">
                     <div className="min-w-0 font-normal">
-                      <p className="font-medium text-ink-900">{r.number} <span className="font-normal text-fg-muted">· {r.reason}</span></p>
+                      <p className="font-medium text-fg">{r.number} <span className="font-normal text-fg-muted">· {r.reason}</span></p>
                       <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                         {r.lines.map((l) => (
                           <li key={l.id}>

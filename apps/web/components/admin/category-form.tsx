@@ -152,7 +152,7 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
 
       <fieldset>
         <legend className="mb-1 text-sm font-medium text-ink-800">Courier note</legend>
-        <p className="mb-2 text-xs text-ink-500">Every product in this category and its sub-categories gets these.</p>
+        <p className="mb-2 text-xs text-fg-muted">Every product in this category and its sub-categories gets these.</p>
         <Controller
           control={control}
           name="courierNoteRuleIds"

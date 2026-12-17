@@ -105,7 +105,7 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
     <Modal open onClose={guard.requestClose} title="This week's count" description={result ? undefined : done ? "Check, then save." : `${num(Math.min(at + 1, steps.length))} of ${num(steps.length)}`} widthClassName="max-w-md" footer={footer}>
       <div className="space-y-5" data-testid="guided-count">
         {!result && (
-          <div className="h-1 overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
+          <div className="h-1 overflow-hidden rounded-full bg-accent/[0.06]" aria-hidden="true">
             <div className="h-full origin-left rounded-full bg-success-600 transition-transform duration-base ease-smooth" style={{ transform: `scaleX(${Math.min(at, steps.length) / Math.max(1, steps.length)})` }} />
           </div>
         )}

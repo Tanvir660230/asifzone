@@ -22,7 +22,7 @@ export function Stepper({ label, hint, value, max, onChange, testId }: { label: 
       <p className="text-xs font-medium text-fg">{label}</p>
       <p className="text-xs text-fg-subtle">{hint}</p>
       <div className="mt-1.5 flex items-center justify-between gap-1">
-        <button type="button" aria-label={`One less ${label.toLowerCase()}`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - 1))} className="flex h-9 w-9 items-center justify-center rounded-full text-fg ring-1 ring-line hover:bg-ink-900/[0.05] disabled:opacity-40">
+        <button type="button" aria-label={`One less ${label.toLowerCase()}`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - 1))} className="flex h-9 w-9 items-center justify-center rounded-full text-fg ring-1 ring-line hover:bg-accent/[0.05] disabled:opacity-40">
           <Minus size={14} />
         </button>
         <input
@@ -35,7 +35,7 @@ export function Stepper({ label, hint, value, max, onChange, testId }: { label: 
           aria-label={label}
           className="h-9 w-12 rounded-lg bg-transparent text-center text-base font-semibold tabular-nums text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
-        <button type="button" aria-label={`One more ${label.toLowerCase()}`} onClick={() => onChange(Math.min(max, value + 1))} className="flex h-9 w-9 items-center justify-center rounded-full text-fg ring-1 ring-line hover:bg-ink-900/[0.05]">
+        <button type="button" aria-label={`One more ${label.toLowerCase()}`} onClick={() => onChange(Math.min(max, value + 1))} className="flex h-9 w-9 items-center justify-center rounded-full text-fg ring-1 ring-line hover:bg-accent/[0.05]">
           <Plus size={14} />
         </button>
       </div>

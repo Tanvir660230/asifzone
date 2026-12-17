@@ -16,7 +16,7 @@ const KINDS: Record<ProductActionKind, { label: string; icon: LucideIcon; tone: 
   restock: { label: "Restock", icon: PackagePlus, tone: "text-warning-600" },
   refusals: { label: "Refusals", icon: AlertOctagon, tone: "text-danger-600" },
   fix_page: { label: "Fix the page", icon: ScanEye, tone: "text-warning-600" },
-  clear_stock: { label: "Clear stock", icon: PackageMinus, tone: "text-ink-500" },
+  clear_stock: { label: "Clear stock", icon: PackageMinus, tone: "text-fg-muted" },
   promote: { label: "Promote", icon: Megaphone, tone: "text-success-700" },
 };
 const ORDER: ProductActionKind[] = ["sold_out", "restock", "refusals", "fix_page", "clear_stock", "promote"];
@@ -31,7 +31,7 @@ function ActionRow({ a }: { a: ProductAction }) {
   const Icon = k.icon;
   return (
     <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-      <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-900/[0.04]", k.tone)} aria-hidden="true">
+      <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/[0.04]", k.tone)} aria-hidden="true">
         <Icon size={16} />
       </span>
       <div className="min-w-0 flex-1">
@@ -58,8 +58,8 @@ export default function ActionsView() {
   if (isLoading || !data) {
     return (
       <div className="space-y-3" aria-busy="true" aria-label="Loading">
-        <div className="h-9 w-full max-w-xl animate-pulse rounded-full bg-ink-900/[0.05]" />
-        <div className="h-80 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-9 w-full max-w-xl animate-pulse rounded-full bg-accent/[0.05]" />
+        <div className="h-80 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }
@@ -74,11 +74,11 @@ export default function ActionsView() {
       disabled={value !== "all" && count === 0}
       className={cn(
         "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors duration-fast disabled:opacity-40",
-        filter === value ? "bg-ink-900 text-cream-50" : "bg-ink-900/[0.05] text-fg hover:bg-ink-900/[0.08]",
+        filter === value ? "bg-accent text-accent-fg" : "bg-accent/[0.05] text-fg hover:bg-accent/[0.08]",
       )}
     >
       {label}
-      <span className={cn("tabular-nums", filter === value ? "text-cream-50/70" : "text-fg-muted")}>{count}</span>
+      <span className={cn("tabular-nums", filter === value ? "text-accent-fg/70" : "text-fg-muted")}>{count}</span>
     </button>
   );
 

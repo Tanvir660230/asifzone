@@ -39,7 +39,7 @@ function AccuracyBar({ level, parcels, delivered, refused }: { level: CourierTru
       <Badge variant={TRUST_VARIANT[level]} dot className="justify-self-start">
         {COURIER_TRUST_LEVEL_LABEL[level]}
       </Badge>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-ink-100" role="img" aria-label={`${delivered} delivered, ${refused} refused`}>
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-hover" role="img" aria-label={`${delivered} delivered, ${refused} refused`}>
         <div className="h-full bg-success-500" style={{ width: `${(delivered / Math.max(1, parcels)) * 100}%` }} />
         <div className="h-full bg-danger-500" style={{ width: `${(refused / Math.max(1, parcels)) * 100}%` }} />
       </div>
@@ -62,10 +62,10 @@ export default function CourierTrustView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }
@@ -99,7 +99,7 @@ export default function CourierTrustView() {
                 <li key={o.id}>
                   <Link
                     href={`/admin/orders/${o.id}`}
-                    className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.03] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
+                    className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 transition-colors duration-fast ease-smooth hover:bg-accent/[0.03] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
                   >
                     {/* Phone: badge and amount on top, the order and its reasons in full below. */}
                     <span className="justify-self-start">
@@ -136,7 +136,7 @@ export default function CourierTrustView() {
             Risky should be refused far more often than Safe.
           </p>
           {finished === 0 ? (
-            <p className="mt-4 rounded-lg bg-ink-900/[0.03] px-3 py-3 text-sm text-fg-muted" data-testid="courier-trust-accuracy-empty">
+            <p className="mt-4 rounded-lg bg-accent/[0.03] px-3 py-3 text-sm text-fg-muted" data-testid="courier-trust-accuracy-empty">
               Nothing to compare yet. Every check is kept from 8 Dec 2026, so this fills in as checked orders are delivered or refused.
             </p>
           ) : (

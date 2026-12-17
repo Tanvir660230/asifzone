@@ -111,7 +111,7 @@ export default function GoodsReceiptsPage() {
                 <TableRow key={r.id} className="align-top" data-testid="grn-card">
                   <TableCell data-cell="title">
                     <div className="min-w-0 font-normal">
-                      <p className="font-medium text-ink-900">{r.number}{r.supplierRef ? <span className="font-normal text-fg-muted"> · ref {r.supplierRef}</span> : null}</p>
+                      <p className="font-medium text-fg">{r.number}{r.supplierRef ? <span className="font-normal text-fg-muted"> · ref {r.supplierRef}</span> : null}</p>
                       <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                         {r.lines.map((l) => (
                           <li key={l.id}>

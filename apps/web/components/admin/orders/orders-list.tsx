@@ -119,11 +119,11 @@ function SortableHeader({
         onClick={() => props.onSort(column)}
         className={cn(
           "inline-flex items-center gap-1 whitespace-nowrap font-semibold transition-colors",
-          active ? "text-ink-900" : "text-ink-500 hover:text-ink-800",
+          active ? "text-fg" : "text-fg-muted hover:text-ink-800",
         )}
       >
         {label}
-        <Icon size={12} className={active ? "text-ink-900" : "text-fg-subtle"} aria-hidden="true" />
+        <Icon size={12} className={active ? "text-fg" : "text-fg-subtle"} aria-hidden="true" />
       </button>
     </TableHeaderCell>
   );
@@ -131,7 +131,7 @@ function SortableHeader({
 
 /** First line item at a glance; links to the live storefront product (opens a new tab). */
 function ProductCell({ summary, compact = false }: { summary: OrderListItemSummary; compact?: boolean }) {
-  if (!summary.firstItem) return <span className="text-xs text-ink-400">—</span>;
+  if (!summary.firstItem) return <span className="text-xs text-fg-subtle">—</span>;
   const { name, size, color, imageUrl, productSlug } = summary.firstItem;
   const extra = summary.totalItems - 1;
   // Size and colour lead: a page of one product (every row "Haven Sleeveless Jacket – …") differs only there.
@@ -142,7 +142,7 @@ function ProductCell({ summary, compact = false }: { summary: OrderListItemSumma
   const content = (
     <>
       <span
-        className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-ink-50", compact ? "h-6 w-6" : "h-9 w-9")}
+        className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-surface-muted", compact ? "h-6 w-6" : "h-9 w-9")}
       >
         {imageUrl ? (
           <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -179,7 +179,7 @@ function CardItems({ summary }: { summary: OrderListItemSummary }) {
   const variant = [size, color].filter(Boolean).join(" · ");
   return (
     <span className="mt-2 flex items-center gap-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-ink-50">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-surface-muted">
         {imageUrl ? (
           <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
@@ -569,7 +569,7 @@ export function OrdersList(props: OrdersListProps) {
             {items.map((order, index) => (
               <TableRow
                 key={order.id}
-                className={cn(selected.has(order.id) && "bg-accent/[0.05]", index === activeIndex && "bg-ink-50 outline outline-1 -outline-offset-1 outline-ink-300")}
+                className={cn(selected.has(order.id) && "bg-accent/[0.05]", index === activeIndex && "bg-surface-muted outline outline-1 -outline-offset-1 outline-ink-300")}
                 data-testid="order-row"
                 data-row-index={index}
                 data-order-id={order.id}
@@ -589,7 +589,7 @@ export function OrdersList(props: OrdersListProps) {
                       <OrderSourceMark source={order.source} size={sourceSlot.size} />
                     </span>
                     <span className="min-w-0">
-                      <button type="button" onClick={() => onOpen(order.id)} className="block font-medium text-ink-900 underline-offset-2 hover:text-accent hover:underline">
+                      <button type="button" onClick={() => onOpen(order.id)} className="block font-medium text-fg underline-offset-2 hover:text-accent hover:underline">
                         {order.orderNumber}
                       </button>
                       {/* Below 2xl the Placed column folds in here, so the table fits without sideways scrolling. A row is two
@@ -622,7 +622,7 @@ export function OrdersList(props: OrdersListProps) {
                   </TableCell>
                 )}
                 {shows("total") && (
-                  <TableCell align="right" className={cn("font-medium text-ink-900", pad)}>
+                  <TableCell align="right" className={cn("font-medium text-fg", pad)}>
                     {formatPrice(order.total)}
                     {/* On a 1280 laptop how it's paid sits under the amount; the Payment column fits from 2xl. */}
                     {shows("payment") && (
@@ -665,9 +665,9 @@ export function OrdersList(props: OrdersListProps) {
                   </TableCell>
                 )}
                 {shows("placed") && (
-                  <TableCell className={cn("hidden whitespace-nowrap text-ink-500 2xl:table-cell", pad)}>
+                  <TableCell className={cn("hidden whitespace-nowrap text-fg-muted 2xl:table-cell", pad)}>
                     <span className="block">{formatStoreDate(order.createdAt)}</span>
-                    <span className="block text-xs text-ink-400">{formatStoreTime(order.createdAt)}</span>
+                    <span className="block text-xs text-fg-subtle">{formatStoreTime(order.createdAt)}</span>
                   </TableCell>
                 )}
                 <TableCell align="right" className={pad}>

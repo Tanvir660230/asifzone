@@ -94,27 +94,27 @@ export default function JournalsPage() {
           const expanded = openId === j.id;
           return (
             <div key={j.id} data-testid="journal-card">
-              <button type="button" onClick={() => setOpenId(expanded ? null : j.id)} className="flex w-full flex-wrap items-start justify-between gap-3 px-4 py-2 text-left hover:bg-ink-900/[0.025]" aria-expanded={expanded}>
+              <button type="button" onClick={() => setOpenId(expanded ? null : j.id)} className="flex w-full flex-wrap items-start justify-between gap-3 px-4 py-2 text-left hover:bg-accent/[0.025]" aria-expanded={expanded}>
                 <span className="min-w-0">
-                  <span className="text-sm text-ink-900">{j.number ? `#${j.number} ` : ""}{j.description}</span>
-                  <span className="block text-xs text-ink-500">{formatBookDate(j.entryDate)} · {KIND_LABEL[j.kind] ?? j.kind}{j.reference ? ` · ${j.reference}` : ""}</span>
+                  <span className="text-sm text-fg">{j.number ? `#${j.number} ` : ""}{j.description}</span>
+                  <span className="block text-xs text-fg-muted">{formatBookDate(j.entryDate)} · {KIND_LABEL[j.kind] ?? j.kind}{j.reference ? ` · ${j.reference}` : ""}</span>
                 </span>
-                <span className="flex items-center gap-2"><span className="text-sm tabular-nums text-ink-900">{formatPrice(j.totalDebit)}</span><Badge variant={j.status === "POSTED" ? "success" : "neutral"} className="capitalize">{j.status === "POSTED" ? "posted" : "draft"}</Badge></span>
+                <span className="flex items-center gap-2"><span className="text-sm tabular-nums text-fg">{formatPrice(j.totalDebit)}</span><Badge variant={j.status === "POSTED" ? "success" : "neutral"} className="capitalize">{j.status === "POSTED" ? "posted" : "draft"}</Badge></span>
               </button>
               {expanded && (
-                <div className="space-y-3 border-t border-line-subtle bg-ink-900/[0.015] px-4 py-3">
+                <div className="space-y-3 border-t border-line-subtle bg-accent/[0.015] px-4 py-3">
                   <ul className="space-y-1 text-sm">
                     {j.lines.map((l) => {
                       const a = accountById.get(l.accountId);
                       return (
                         <li key={l.id} className="flex flex-wrap justify-between gap-2">
-                          <span className="min-w-0"><span className="font-mono text-xs text-ink-500">{a?.code ?? ""}</span> {a?.name ?? "Restricted account"}{l.memo ? <span className="text-ink-500"> · {l.memo}</span> : null}</span>
+                          <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{a?.code ?? ""}</span> {a?.name ?? "Restricted account"}{l.memo ? <span className="text-fg-muted"> · {l.memo}</span> : null}</span>
                           <span className="tabular-nums text-ink-700">{l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
                         </li>
                       );
                     })}
                   </ul>
-                  {j.reason && <p className="text-xs text-ink-500">Reason: {j.reason}</p>}
+                  {j.reason && <p className="text-xs text-fg-muted">Reason: {j.reason}</p>}
                   <div className="flex flex-wrap gap-2">
                     {j.status === "DRAFT" && can("finance.post") && <Button size="sm" loading={post.isPending} onClick={() => post.mutate(j.id)}>Post</Button>}
                     {j.status === "DRAFT" && can("finance.transact") && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate(j.id)}>Delete draft</Button>}

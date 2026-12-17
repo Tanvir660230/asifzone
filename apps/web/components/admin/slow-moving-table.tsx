@@ -5,7 +5,7 @@ import { productEditHref } from "@/lib/admin-routes";
 
 export function SlowMovingTable({ products }: { products: SlowMovingProduct[] }) {
   if (products.length === 0) {
-    return <p className="py-8 text-center text-sm text-ink-400">Nothing slow-moving right now.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle">Nothing slow-moving right now.</p>;
   }
 
   return (
@@ -20,14 +20,14 @@ export function SlowMovingTable({ products }: { products: SlowMovingProduct[] })
         </thead>
         <tbody>
           {products.map((p) => (
-            <tr key={p.id} className="border-t border-ink-100">
+            <tr key={p.id} className="border-t border-line-subtle">
               <td className="py-2 pr-3">
                 <Link href={productEditHref(p.id)} className="text-ink-800 hover:text-brass-600">
                   {p.name}
                 </Link>
               </td>
               <td className="py-2 pr-3 text-right text-ink-600">{p.unitsSold}</td>
-              <td className="py-2 text-right text-ink-500">{p.totalStock}</td>
+              <td className="py-2 text-right text-fg-muted">{p.totalStock}</td>
             </tr>
           ))}
         </tbody>

@@ -28,13 +28,13 @@ export default function AiInsightsPage() {
     <div className="space-y-8">
       <div>
         <h2 className="text-lg font-semibold tracking-tight text-fg">AI Insights</h2>
-        <p className="mt-1 text-sm text-ink-500">Automated, rule-based alerts and sales-velocity predictions surfaced from the rest of the BI system.</p>
+        <p className="mt-1 text-sm text-fg-muted">Automated, rule-based alerts and sales-velocity predictions surfaced from the rest of the BI system.</p>
       </div>
 
       {/* Insight feed */}
       <section className="space-y-3">
         {!insights ? (
-          <p className="py-8 text-center text-sm text-ink-400">Checking for alerts…</p>
+          <p className="py-8 text-center text-sm text-fg-subtle">Checking for alerts…</p>
         ) : (
           insights.insights.map((insight) => {
             const style = SEVERITY_STYLE[insight.severity] ?? SEVERITY_STYLE.info!;

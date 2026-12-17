@@ -13,7 +13,7 @@ function formatCohortMonth(dateStr: string): string {
  * render as a dash instead of 0%, since "not yet elapsed" and "zero retention" are different facts. */
 export function CohortRetentionGrid({ cohorts }: { cohorts: CohortRetention[] }) {
   if (cohorts.length === 0) {
-    return <p className="py-8 text-center text-sm text-ink-400">Not enough repeat-customer data yet.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle">Not enough repeat-customer data yet.</p>;
   }
 
   return (
@@ -32,9 +32,9 @@ export function CohortRetentionGrid({ cohorts }: { cohorts: CohortRetention[] })
         </thead>
         <tbody>
           {cohorts.map((cohort) => (
-            <tr key={cohort.cohortMonth} className="border-t border-ink-100">
+            <tr key={cohort.cohortMonth} className="border-t border-line-subtle">
               <td className="py-2 pr-4 text-ink-800">{formatCohortMonth(cohort.cohortMonth)}</td>
-              <td className="py-2 pr-4 text-right text-ink-500">{cohort.cohortSize}</td>
+              <td className="py-2 pr-4 text-right text-fg-muted">{cohort.cohortSize}</td>
               {Array.from({ length: MAX_OFFSET + 1 }, (_, offset) => {
                 const point = cohort.retention.find((r) => r.monthOffset === offset);
                 if (!point) {
