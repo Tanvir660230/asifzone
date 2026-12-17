@@ -65,6 +65,55 @@ function PlatformCard({ p }: { p: AdSignalsReport["platforms"][number] }) {
   );
 }
 
+/** Chat orders (Messenger / WhatsApp) reported to Meta as a Purchase when they're confirmed on the call. */
+function ChatPurchasesCard({ c }: { c: AdSignalsReport["chatPurchases"] }) {
+  const connected = c.messenger || c.whatsapp;
+  const channels = [c.messenger && "Messenger", c.whatsapp && "WhatsApp"].filter(Boolean).join(" + ");
+  return (
+    <Card className="p-3.5 sm:p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-fg">Chat orders → Meta</p>
+          <p className="text-xs text-fg-muted">Confirmed orders from Messenger and WhatsApp, sent as a Purchase so chat ads learn what sells.</p>
+        </div>
+        <Badge variant={connected ? "success" : "neutral"} dot>
+          {connected ? channels : "Not connected"}
+        </Badge>
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+        <div>
+          <dt className="text-fg-muted">Purchases sent</dt>
+          <dd className="text-base font-semibold tabular-nums text-fg">
+            {n(c.sent)}
+            {c.valueSent > 0 && <span className="ml-1 text-xs font-normal text-fg-muted">{formatPrice(Math.round(c.valueSent))}</span>}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted">Chats from ads</dt>
+          <dd className="text-base font-semibold tabular-nums text-fg">{n(c.adChats)}</dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted">Skipped</dt>
+          <dd className="text-base font-semibold tabular-nums text-fg">{n(c.skipped)}</dd>
+        </div>
+        <div>
+          <dt className="text-fg-muted">Failed</dt>
+          <dd className={cn("text-base font-semibold tabular-nums", c.failed > 0 ? "text-danger-fg" : "text-fg")}>{n(c.failed)}</dd>
+        </div>
+      </dl>
+      {!connected && (
+        <p className="mt-3 border-t border-line pt-2 text-xs text-fg-muted">
+          Needs the Facebook Page or WhatsApp connected in{" "}
+          <Link href="/admin/settings?pane=integrations" className="font-medium text-fg underline underline-offset-2">
+            Settings › Integrations
+          </Link>
+          , with a token that has page_events / whatsapp_business_manage_events.
+        </p>
+      )}
+    </Card>
+  );
+}
+
 function CoverageRow({ label, part, whole, note }: { label: string; part: number; whole: number; note: string }) {
   const share = whole > 0 ? part / whole : 0;
   return (
@@ -129,6 +178,8 @@ export default function AdSignalsView() {
         ))}
       </div>
 
+      <ChatPurchasesCard c={data.chatPurchases} />
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] max-sm:gap-4">
         <Card>
           <CardHeader>
@@ -165,7 +216,7 @@ export default function AdSignalsView() {
             ) : (
               <TableContainer>
                 <Table>
-                  <caption className="sr-only">Delivered-order reports that were skipped or failed, newest first</caption>
+                  <caption className="sr-only">Reports that were skipped or failed, newest first</caption>
                   <TableHead>
                     <tr>
                       <TableHeaderCell>Order</TableHeaderCell>
@@ -176,14 +227,17 @@ export default function AdSignalsView() {
                   </TableHead>
                   <tbody>
                     {data.recentIssues.map((i) => (
-                      <TableRow key={`${i.orderId}-${i.platform}`}>
+                      <TableRow key={`${i.orderId}-${i.platform}-${i.kind}`}>
                         <TableCell className="whitespace-nowrap font-medium">
                           <Link href={`/admin/orders/${i.orderId}`} className="text-fg underline-offset-2 hover:underline">
                             {i.orderNumber}
                           </Link>
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          <Badge variant={i.status === "FAILED" ? "danger" : "neutral"}>{NAME[i.platform]}</Badge>
+                          <Badge variant={i.status === "FAILED" ? "danger" : "neutral"}>
+                            {NAME[i.platform]}
+                            {i.kind === "PURCHASE" ? " · chat" : ""}
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-fg-muted">{i.reason || (i.status === "FAILED" ? "Failed" : "Skipped")}</TableCell>
                         <TableCell align="right" className="whitespace-nowrap text-fg-muted">

@@ -59,4 +59,23 @@ describe("getAdSignals", () => {
     expect(issue).toMatchObject({ status: "FAILED", reason: "Meta 500: try again", orderNumber: b.orderNumber });
     expect(report.recentIssues.find((i) => i.orderId === b.id && i.platform === "GOOGLE")).toMatchObject({ status: "SKIPPED", reason: "nothing Google can match on" });
   });
+
+  it("keeps chat-order Purchases apart from delivered reports", async () => {
+    const before = await getAdSignals(1);
+    const c = await order({});
+    await prisma.adSignal.createMany({
+      data: [
+        { orderId: c.id, platform: "META", kind: "PURCHASE", status: "SENT", value: 1500 },
+        { orderId: c.id, platform: "META", kind: "DELIVERED", status: "SKIPPED", reason: "shopper did not allow ad tracking" },
+      ],
+    });
+    const report = await getAdSignals(1);
+    const meta = report.platforms.find((p) => p.platform === "META")!;
+    const metaBefore = before.platforms.find((p) => p.platform === "META")!;
+    expect(meta.sent - metaBefore.sent).toBe(0);
+    expect(report.chatPurchases.sent - before.chatPurchases.sent).toBe(1);
+    expect(report.chatPurchases.valueSent - before.chatPurchases.valueSent).toBe(1500);
+    expect(report.chatPurchases).toMatchObject({ messenger: false, whatsapp: false });
+    expect(report.recentIssues.find((x) => x.orderId === c.id)).toMatchObject({ kind: "DELIVERED" });
+  });
 });
