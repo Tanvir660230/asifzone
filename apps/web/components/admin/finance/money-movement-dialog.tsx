@@ -22,7 +22,7 @@ export type MovementDialogKind = Exclude<MovementKind, "OPENING_FUNDING" | "SUPP
 const TITLES: Record<MovementDialogKind, { title: string; description: string }> = {
   DEPOSIT: { title: "Deposit", description: "Money coming into an account from outside it — the owner's capital, a loan, a refund received. Sales arrive from orders, not here." },
   WITHDRAWAL: { title: "Withdrawal", description: "Money leaving an account to something outside it — drawings, a loan repayment, an expense paid in cash." },
-  TRANSFER: { title: "Transfer", description: "Money moving between two of your own accounts. It is neither income nor an expense." },
+  TRANSFER: { title: "Move money", description: "Money moving between two of your own accounts — cash to bank, bKash to cash. It is neither income nor a cost." },
   ADJUSTMENT: { title: "Adjustment", description: "An explicit correction with a reason — a bank charge, interest, a cash count difference. It posts a journal; nothing is overwritten." },
 };
 

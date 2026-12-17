@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CalendarCheck, CheckCircle2, ChevronRight, FileText, HandCoins, Landmark, Plus, Receipt, Smartphone, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, CalendarCheck, CheckCircle2, ChevronRight, FileText, HandCoins, Landmark, Plus, Receipt, Smartphone, type LucideIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -13,6 +13,7 @@ import { alertKeys, getFinanceAlerts, type FinanceAlert } from "@/lib/api/financ
 import * as booksApi from "@/lib/api/finance-books";
 import type { OwnerHome as Home, OwnerMonth } from "@/lib/api/finance-books";
 import { formatPrice as formatExact } from "@/lib/format";
+import { useCapabilities } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { QuickAdd, type QuickAddKind } from "./quick-add";
 
@@ -191,12 +192,14 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
 // ── one tap for each everyday entry ───────────────────────────────────────────────────────────────────────────────────
 
 function ActionKeys({ hasPartners, onAdd }: { hasPartners: boolean; onAdd: (a: Adding) => void }) {
+  const { can } = useCapabilities();
   const keys: Array<{ label: string; icon: LucideIcon; kind?: QuickAddKind; href?: string; testId: string }> = [
     { label: "Add cost", icon: Receipt, kind: "EXPENSE", testId: "key-expense" },
+    { label: "Bills to pay", icon: FileText, href: "/admin/finance/bills", testId: "key-bills" },
+    ...(can("finance.transact") ? [{ label: "Move money", icon: ArrowLeftRight, kind: "TRANSFER" as const, testId: "key-transfer" }] : []),
     { label: "Put money in", icon: ArrowDownLeft, kind: "OWNER_IN", testId: "key-owner-in" },
     { label: "Take money out", icon: ArrowUpRight, kind: "OWNER_OUT", testId: "key-owner-out" },
     ...(hasPartners ? [{ label: "Pay partner", icon: HandCoins, kind: "PAY_PARTNER" as const, testId: "key-pay-partner" }] : []),
-    { label: "Pay a bill", icon: FileText, href: "/admin/finance/supplier-invoices", testId: "key-bills" },
     { label: "Close month", icon: CalendarCheck, href: "/admin/finance/month-end", testId: "key-month-end" },
   ];
   return (
@@ -342,7 +345,14 @@ function Money({ money }: { money: Home["money"] }) {
             </Link>
           </li>
         ))}
-        {owes >= 1 && <li className="px-5 py-3 text-sm text-fg-muted">You owe <span className="tabular-nums text-fg">{formatPrice(owes)}</span> to suppliers, the owner or lenders.</li>}
+        {owes >= 1 && (
+          <li>
+            <Link href="/admin/finance/bills" className="flex min-h-12 items-center gap-3 px-5 py-2.5 text-sm text-fg-muted hover:bg-white/60" data-testid="owner-money-owes">
+              <span className="flex-1">You owe <span className="tabular-nums text-fg">{formatPrice(owes)}</span> to suppliers, the owner or lenders — see Bills to pay</span>
+              <ChevronRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );

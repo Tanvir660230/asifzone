@@ -41,11 +41,11 @@ export default function PrepaidPage() {
   const [ending, setEnding] = useState<PrepaidCost | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["finance"] });
 
-  if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={CalendarClock} page="Prepaid costs" /></div>;
+  if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={CalendarClock} page="Paid in advance" /></div>;
   const d = list.data;
   return (
     <ListPage
-      title="Prepaid costs"
+      title="Paid in advance"
       description="A year of hosting, a domain, rent in advance: paid once, then used up month by month — so each month's profit carries its share."
       action={can("finance.transact") && <Button size="sm" onClick={() => setAdding(true)} data-testid="new-prepaid"><Plus className="h-4 w-4" /> Prepaid cost</Button>}
       className="space-y-6"

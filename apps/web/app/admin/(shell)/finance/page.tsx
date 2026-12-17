@@ -10,7 +10,8 @@ import { useNavAccess } from "@/hooks/use-nav-access";
 import { navChildren, navNode, type NavAccess, type NavItem } from "@/lib/admin/navigation";
 
 /** The menu sections the map covers, in sidebar order (ERP v2): Money & books (Books is one of its groups), Stock & buying ›
- * Suppliers & bills (supplier bills moved there, owner Q2), Reports › profit and costs, Settings › Books setup. Store
+ * Suppliers & bills (supplier bills moved there, owner Q2), Reports › product costs and purchasing reports (Profit is a
+ * group of Money since docs/FINANCE_SIMPLE.md), Settings › Books setup. Store
  * analytics is not a money page, so Reports lists only its book-side pages. */
 const SECTIONS: Array<{ id: string; label?: string }> = [
   { id: "finance" },
@@ -20,7 +21,7 @@ const SECTIONS: Array<{ id: string; label?: string }> = [
 ];
 const IN_MAP = (item: NavItem) => item.node.id !== "finance.home" && item.node.id !== "analytics.ai-assistant" && item.node.kind !== "report";
 
-/** One heading per section for its loose pages, and one per grouping page (Money › Payments & refunds) for its own pages. */
+/** One heading per section for its loose pages, and one per grouping page (Money › Money coming in) for its own pages. */
 function mapGroups(access: NavAccess) {
   return SECTIONS.flatMap(({ id, label: heading }) => {
     const section = navNode(id)!;
