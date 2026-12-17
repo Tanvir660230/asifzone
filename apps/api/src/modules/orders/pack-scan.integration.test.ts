@@ -58,8 +58,10 @@ describe("POST /api/orders/pack-scan", () => {
     expect(p.body.message).toMatch(/confirm/i);
     expect(await statusOf(pending.id)).toBe("PENDING");
 
+    // A shipped order's label at the packing table is a used label — a second copy must not go on a packet.
     const s = await owner.post("/api/orders/pack-scan", { code: shipped.orderNumber });
-    expect(s.body.result).toBe("INELIGIBLE");
+    expect(s.body.result).toBe("ALREADY_PROCESSED");
+    expect(s.body.message).toMatch(/already gone to the courier/);
     expect(await statusOf(shipped.id)).toBe("SHIPPED");
 
     const t = await owner.post("/api/orders/pack-scan", { code: trashed.orderNumber });
