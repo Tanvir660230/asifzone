@@ -61,8 +61,9 @@ describe("Settings › Integrations", () => {
     expect(row.value).not.toContain(secret);
     expect(row.updatedById).toBeTruthy();
 
-    // Audited with the keys only.
-    const audit = await prisma.auditLog.findFirst({ where: { action: "settings.integrations_update" }, orderBy: { createdAt: "desc" } });
+    // Audited with the keys only. Other suites save integrations too, so find this save's own row.
+    const audits = await prisma.auditLog.findMany({ where: { action: "settings.integrations_update" }, orderBy: { createdAt: "desc" }, take: 20 });
+    const audit = audits.find((a) => JSON.stringify(a.metadata).includes("STEADFAST_SECRET_KEY"));
     expect(audit?.metadata).toMatchObject({ keys: ["STEADFAST_API_KEY", "STEADFAST_SECRET_KEY"] });
     expect(JSON.stringify(audit?.metadata)).not.toContain(secret);
   });
