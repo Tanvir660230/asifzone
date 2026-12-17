@@ -417,6 +417,8 @@ model AdminUser {
   assignedConversations  Conversation[]             @relation("ConversationAssignee")
   custodyAccounts        FinancialAccount[]         @relation("FinancialAccountCustodian")
   monthlyTargetsUpdated  MonthlyTarget[]            @relation("MonthlyTargetUpdatedBy")
+  assignedTasks          WorkTask[]                 @relation("WorkTaskAssignee")
+  createdTasks           WorkTask[]                 @relation("WorkTaskCreatedBy")
 }
 
 /// A pending admin account — created by an OWNER via the in-panel "invite admin" flow instead of any
@@ -7630,4 +7632,31 @@ model CourierScoreCheck {
   checkedAt        DateTime @default(now())
 
   @@index([phone, checkedAt])
+}
+
+/// My work (ERP redesign 2026-12-17, docs/ERP_REDESIGN_BLUEPRINT_2026-12-17.md): a follow-up with an owner and a due day,
+/// on any record (an order, a customer, a supplier) or on nothing. Done tasks stay, marked done, for the record.
+model WorkTask {
+  id           String     @id @default(cuid())
+  title        String
+  note         String?
+  dueAt        DateTime
+  /// One person; when null, `role` (or anyone) picks it up.
+  assigneeId   String?
+  assignee     AdminUser? @relation("WorkTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  role         AdminRole?
+  /// What it is about: ORDER | CUSTOMER | SUPPLIER with that record's id and the label shown (order number, name).
+  subjectType  String?
+  subjectId    String?
+  subjectLabel String?
+  doneAt       DateTime?
+  doneById     String?
+  createdById  String
+  createdBy    AdminUser  @relation("WorkTaskCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([doneAt, dueAt])
+  @@index([assigneeId, doneAt])
+  @@index([subjectType, subjectId])
 }

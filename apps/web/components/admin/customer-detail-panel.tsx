@@ -41,6 +41,7 @@ import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { CourierRecord } from "@/components/admin/orders/courier-record";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
+import { RecordTasks } from "@/components/admin/tasks/record-tasks";
 
 interface CustomerDetailPanelProps {
   customerId: string;
@@ -612,6 +613,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             {balanceSection}
             {addressesSection}
             {pointsSection}
+            <RecordTasks type="CUSTOMER" id={customer.id} label={customer.name} />
             {notesSection}
             {favSection}
             {wishlistSection}
@@ -626,6 +628,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           {favSection}
           {smsSection}
           {smsHistorySection}
+          <RecordTasks type="CUSTOMER" id={customer.id} label={customer.name} />
           {notesSection}
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             {addressesSection}

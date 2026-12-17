@@ -112,6 +112,7 @@ describe("navigation manifest — coverage of the app", () => {
     expect(pageWidthFor("/admin/team")).toBe("settings");
     expect(pageWidthFor("/admin/finance/opening")).toBe("settings");
     expect(pageWidthFor("/admin/products/import")).toBe("form");
+    expect(pageWidthFor("/admin/tasks")).toBe("form");
     expect(pageWidthFor("/admin/orders")).toBe("full");
     // One record (an order, a customer, New order) stops at 1440px on a big monitor; named order pages stay full.
     expect(pageWidthFor("/admin/orders/cmxr368un0c54jgk3qg1iu0qe")).toBe("detail");
@@ -236,11 +237,13 @@ describe("navigation manifest — derivation", () => {
     const owner = navTree(access("OWNER")).flatMap((g) => g.modules.map((m) => m.node.id));
     const staff = navTree(access("STAFF")).flatMap((g) => g.modules.map((m) => m.node.id));
     // ERP v2 (2026-12-16): eight work areas under Home — Orders, Customers & inbox, Products, Stock & buying, Marketing &
-    // store, Money & books, Reports, Settings in the footer (was twelve)
-    expect(owner).toEqual(["home", "orders", "customers", "products", "inventory", "marketing", "finance", "analytics", "settings"]);
+    // store, Money & books, Reports, Settings in the footer (was twelve). ERP redesign (2026-12-17): My work beside Home —
+    // everyone's, no capability.
+    expect(owner).toEqual(["home", "tasks", "orders", "customers", "products", "inventory", "marketing", "finance", "analytics", "settings"]);
     expect(navTree(access("OWNER")).map((g) => g.label)).toEqual([null, "Sell", "Make & stock", "Grow", "Money", null]);
     // Staff keep Money › Payments & refunds (blueprint Q8 note) and never see the books
     expect(staff).toContain("finance");
+    expect(staff).toContain("tasks");
     expect(childIds(access("STAFF"), "finance")).not.toContain("books");
     expect(childIds(access("STAFF"), "finance")).toContain("finance.selling");
     expect(childIds(access("STAFF"), "finance")).not.toContain("finance.home");

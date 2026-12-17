@@ -32,12 +32,13 @@ export type NavIconName =
   | "settings"
   | "administration"
   | "books"
-  | "reports";
+  | "reports"
+  | "tasks";
 /** Something a store does, read from its own data (owner decision Q-G): GET /api/v1/admin/store-capabilities. */
 export type StoreCapability = "production";
 
 /** Work-queue counts a node may show — resolved by the shell from the dashboard's attention counts. */
-export type NavBadgeSource = "orders" | "messages" | "inbox" | "reviews" | "finance" | "calls";
+export type NavBadgeSource = "orders" | "messages" | "inbox" | "reviews" | "finance" | "calls" | "tasks";
 
 export interface NavCommand {
   id: string;
@@ -152,6 +153,21 @@ export const NAV_NODES: readonly NavNode[] = [
     mobile: "primary",
     goKey: "h",
     keywords: ["home", "overview"],
+  },
+  // My work (ERP redesign 2026-12-17, blueprint §2.4): every follow-up with your name (or your role) on it, overdue first.
+  // Everyone signed in has one — no capability.
+  {
+    id: "tasks",
+    label: "My work",
+    kind: "module",
+    route: "/admin/tasks",
+    domain: "home",
+    icon: "tasks",
+    badge: "tasks",
+    order: 1,
+    goKey: "w",
+    keywords: ["tasks", "to do", "todo", "follow up", "follow-up", "reminder", "call back later", "my work", "assigned"],
+    description: "Follow-ups with your name on them — overdue first, done in one tap.",
   },
 
   // ── Operate ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1402,6 +1418,8 @@ export function goTargets(access: NavAccess): Array<{ key: string; node: NavNode
  * here (exact routes) instead of each page capping itself.
  */
 export const FORM_WIDTH_ROUTES: readonly string[] = [
+  // My work: one column of tasks reads best at form width, not stretched across a wide screen.
+  "/admin/tasks",
   "/admin/settings",
   "/admin/settings/delivery-zones",
   "/admin/payment-methods",

@@ -20,6 +20,7 @@ import { DeliverySection } from "@/components/admin/orders/detail/delivery-secti
 import { CallPanel } from "@/components/admin/orders/detail/call-panel";
 import { ActivityTimeline } from "@/components/admin/orders/detail/activity-timeline";
 import { AttentionPanel, NotesSection, ReturnsSection } from "@/components/admin/orders/detail/notes-returns";
+import { RecordTasks } from "@/components/admin/tasks/record-tasks";
 import { ChangesSection } from "@/components/admin/orders/detail/changes-section";
 import { ExchangeSection } from "@/components/admin/orders/detail/exchange-section";
 import { AccountingSection } from "@/components/admin/orders/detail/accounting-section";
@@ -126,6 +127,8 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
     followUp: <CallPanel order={order} perms={perms} commands={commands} onChangeOrder={() => setDialog("modify")} onAdjustPrice={() => setDialog("price")} onRecorded={recorded} />,
     timeline: <ActivityTimeline order={order} />,
     notes: <NotesSection order={order} detail={detail} perms={perms} />,
+    // My work: follow-ups on this order (call back at 4 pm, send the exchange on Sunday…).
+    tasks: order.deletedAt ? null : <RecordTasks type="ORDER" id={order.id} label={order.orderNumber} />,
     returns: <ReturnsSection order={order} perms={perms} />,
     changes: <ChangesSection order={order} perms={perms} onModify={() => setDialog("modify")} onReturn={() => setDialog("return")} />,
     exchanges: <ExchangeSection order={order} perms={perms} />,
@@ -159,6 +162,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
             <Slot order={callFirst ? 3 : 2}>{sections.courier}</Slot>
             {!callFirst && <Slot order={3}>{sections.followUp}</Slot>}
             <Slot order={11}>{sections.accounting}</Slot>
+            <Slot order={12}>{sections.tasks}</Slot>
             <Slot order={12}>{sections.notes}</Slot>
             <Slot order={13}>{sections.returns}</Slot>
           </aside>
@@ -177,6 +181,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
           {sections.courierCosts}
           {sections.timeline}
           {sections.accounting}
+          {sections.tasks}
           {sections.notes}
           {sections.returns}
         </div>
