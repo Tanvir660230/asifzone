@@ -34,6 +34,7 @@ import type { StudioDraft } from "@/lib/studio/use-studio-draft";
 import { cn } from "@/lib/utils";
 import { SECTION_META } from "./section-meta";
 import { DESIGN_META, designGroupOf } from "./design-meta";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const DEVICES: { value: StudioDevice; label: string; icon: typeof Monitor }[] = [
   { value: "desktop", label: "Computer", icon: Monitor },
@@ -49,7 +50,7 @@ function timeAgo(date: Date) {
   if (s < 45) return "just now";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return date.toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" });
 }
 
 interface TopBarProps {
@@ -307,7 +308,7 @@ function HistoryButton({ onRestore }: { onRestore: (revisionId: string, publishe
               <li key={r.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-ink-900/[0.04]">
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 text-sm text-fg">
-                    {new Date(r.publishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                    {new Date(r.publishedAt).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                     {i === 0 && <Badge variant="success">Live</Badge>}
                   </span>
                   <span className="block truncate text-xs text-fg-muted">

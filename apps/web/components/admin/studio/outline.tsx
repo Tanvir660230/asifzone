@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import { SECTION_META } from "./section-meta";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 interface OutlineProps {
   sections: StudioSection[];
@@ -111,7 +112,7 @@ function scheduleBadge(section: StudioSection) {
   const now = Date.now();
   if (section.startsAt && new Date(section.startsAt).getTime() > now) return { label: "Scheduled", variant: "info" as const };
   if (section.endsAt && new Date(section.endsAt).getTime() < now) return { label: "Ended", variant: "neutral" as const };
-  if (section.endsAt) return { label: "Until " + new Date(section.endsAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }), variant: "info" as const };
+  if (section.endsAt) return { label: "Until " + new Date(section.endsAt).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" }), variant: "info" as const };
   return null;
 }
 

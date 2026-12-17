@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { getSectionDef } from "@clothing-brand/shared";
+import { getSectionDef, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import * as productsApi from "@/lib/api/products";
 
 const ACTION_LABELS: Record<string, string> = {
@@ -80,7 +80,7 @@ export function ProductHistory({ productId }: { productId: string }) {
                 {item.metadata?.bulk && <span className="ml-1.5 text-xs font-normal text-fg-subtle">(bulk)</span>}
               </span>
               <span className="text-xs text-fg-subtle">
-                {item.admin?.name ?? "System"} · {new Date(item.createdAt).toLocaleString()}
+                {item.admin?.name ?? "System"} · {new Date(item.createdAt).toLocaleString(DISPLAY_LOCALE)}
               </span>
             </div>
             {item.metadata?.changes && item.metadata.changes.length > 0 && (

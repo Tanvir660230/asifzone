@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MousePointerClick } from "lucide-react";
 import tokens from "@clothing-brand/ui-tokens";
-import { studioDesignChecks, studioHealthChecks, type HomepageSectionType, type StudioSection } from "@clothing-brand/shared";
+import { studioDesignChecks, studioHealthChecks, type HomepageSectionType, type StudioSection, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Drawer } from "@/components/ui/drawer";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -137,7 +137,7 @@ export function StudioShell() {
   }
 
   async function handleRestore(revisionId: string, publishedAt: string) {
-    const when = new Date(publishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const when = new Date(publishedAt).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
     if (draft.hasUnpublishedChanges && !(await confirm(`Replace your unpublished changes with the homepage as published on ${when}?`, { confirmLabel: "Restore", tone: "default" }))) return;
     try {
       await draft.restore(revisionId);

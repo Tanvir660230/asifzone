@@ -24,6 +24,7 @@ import type { ReportId } from "@/lib/api/purchasing";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 type Format = "money" | "int" | "pct" | "text";
 interface Column { key: string; label: string; format: Format }
@@ -94,8 +95,8 @@ const REPORTS: Record<ReportId, { label: string; capability: Capability; period:
 const show = (v: unknown, f: Format) => {
   if (v === null || v === undefined || v === "") return "—";
   if (f === "money") return formatPrice(num(v));
-  if (f === "pct") return `${num(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
-  if (f === "int") return num(v).toLocaleString();
+  if (f === "pct") return `${num(v).toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 2 })}%`;
+  if (f === "int") return num(v).toLocaleString(DISPLAY_LOCALE);
   return String(v);
 };
 

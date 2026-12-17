@@ -15,8 +15,9 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrder, ProductionSettlement } from "@/lib/api/manufacturing";
 import { formatPrice } from "@/lib/format";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
-const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}%`);
+const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 2 })}%`);
 
 /** Closing a production order and its final cost (docs/MANUFACTURING.md §9): what still blocks the close, the close itself
  * (with an optional approved abnormal loss), and — once closed — the final cost sheet and every settlement it made. */
@@ -27,7 +28,7 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
   if (!inProduction && !closed) return null;
   const c = order.closeChecklist;
   const items = [
-    { ok: !c.materialsAtProducer.length, label: c.materialsAtProducer.length ? `Material still with the producer: ${c.materialsAtProducer.map((m) => `${m.sku} (${m.atProducer.toLocaleString()})`).join(", ")} — return it or record its usage` : "All issued material is returned, used or scrapped" },
+    { ok: !c.materialsAtProducer.length, label: c.materialsAtProducer.length ? `Material still with the producer: ${c.materialsAtProducer.map((m) => `${m.sku} (${m.atProducer.toLocaleString(DISPLAY_LOCALE)})`).join(", ")} — return it or record its usage` : "All issued material is returned, used or scrapped" },
     { ok: !c.draftCosts, label: c.draftCosts ? `${c.draftCosts} production cost${c.draftCosts === 1 ? "" : "s"} waiting for approval — approve or void` : "Every production cost is approved or voided" },
     { ok: !c.draftReceipts, label: c.draftReceipts ? `${c.draftReceipts} draft deliver${c.draftReceipts === 1 ? "y" : "ies"} — post or delete` : "No draft deliveries" },
   ];
@@ -97,7 +98,7 @@ function SettlementRow({ s }: { s: ProductionSettlement }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5">
       <div className="min-w-0">
-        <p className="font-medium text-fg">{title} <span className="font-normal text-fg-muted">· {new Date(s.createdAt).toLocaleString()}</span></p>
+        <p className="font-medium text-fg">{title} <span className="font-normal text-fg-muted">· {new Date(s.createdAt).toLocaleString(DISPLAY_LOCALE)}</span></p>
         {s.transfer !== 0 && (
           <p className="text-fg-muted">
             To the finished goods {formatPrice(s.transfer)} — {formatPrice(s.heldShare)} revalues the units in stock{s.soldShare !== 0 ? `, ${formatPrice(s.soldShare)} to cost of sales for units already sold` : ""}

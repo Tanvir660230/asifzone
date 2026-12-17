@@ -14,6 +14,7 @@ import { PreviewPane } from "./preview-pane";
 import { STEP_DESCRIPTION } from "./step-meta";
 import { useProductBuilder, type ProductBuilderController, type SaveState } from "./use-product-builder";
 import { BasicsStep, MediaStep, PricingStep, VariantsStep, CareStep, SizeGuideStep, ContentStep, SeoStep, PreviewStep, ReviewStep, PublishStep } from "./steps";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 interface ProductBuilderProps {
   categories: Category[];
@@ -154,7 +155,7 @@ function SaveIndicator({ controller: b, lastStepLabel }: { controller: ProductBu
     <p
       className={cn("flex items-center gap-1.5 text-xs", v.className)}
       aria-live="polite"
-      title={b.lastSavedAt ? `Last saved at ${b.lastSavedAt.toLocaleTimeString()} · Ctrl/⌘+S saves now` : "Ctrl/⌘+S saves now"}
+      title={b.lastSavedAt ? `Last saved at ${b.lastSavedAt.toLocaleTimeString(DISPLAY_LOCALE)} · Ctrl/⌘+S saves now` : "Ctrl/⌘+S saves now"}
     >
       {v.icon}
       <span data-testid="wizard-autosave-status">{v.text}</span>

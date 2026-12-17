@@ -28,6 +28,7 @@ import type { PackagingOverview, PackingScope } from "@/lib/api/finance-books";
 import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const RULE_GROUPS: Array<{ label: string; scopes: PackingScope[] }> = [
   { label: "Every parcel", scopes: ["EVERY_PARCEL"] },
@@ -106,7 +107,7 @@ export default function PackagingPage() {
                           </span>
                           <span className="flex items-center gap-3">
                             <span className="text-right text-xs tabular-nums text-fg-muted">
-                              {r.material.stock.toLocaleString()} {r.material.product.stockUnit ?? ""} in stock
+                              {r.material.stock.toLocaleString(DISPLAY_LOCALE)} {r.material.product.stockUnit ?? ""} in stock
                               {out ? <Badge variant="danger" className="ml-2">Out</Badge> : m?.low ? <Badge variant="warning" className="ml-2">Buy soon</Badge> : null}
                             </span>
                             {can("finance.configure") && <Switch checked={r.isActive} onChange={(on) => toggle.mutate({ id: r.id, on })} aria-label={r.isActive ? "Switch the rule off" : "Switch the rule on"} />}
@@ -138,8 +139,8 @@ export default function PackagingPage() {
                     {d.materials.map((m) => (
                       <TableRow key={m.id}>
                         <TableCell className="min-w-40"><span className="block text-fg">{m.name}</span><span className="block text-xs text-fg-muted">{m.sku}</span></TableCell>
-                        <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.stock.toLocaleString()} {m.unit ?? ""}</TableCell>
-                        <TableCell align="right" className="tabular-nums">{m.usedLast30Days.toLocaleString()}</TableCell>
+                        <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.stock.toLocaleString(DISPLAY_LOCALE)} {m.unit ?? ""}</TableCell>
+                        <TableCell align="right" className="tabular-nums">{m.usedLast30Days.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                         <TableCell align="right" className="whitespace-nowrap">
                           {m.stock <= 0 ? <Badge variant="danger">Out</Badge> : m.runsOutOn ? <span className="flex items-center justify-end gap-2">{m.low && <Badge variant="warning">Buy soon</Badge>}{formatBookDate(m.runsOutOn)}</span> : <span className="text-fg-muted">—</span>}
                         </TableCell>

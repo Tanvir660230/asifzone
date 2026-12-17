@@ -32,6 +32,7 @@ import type { ProducibleProduct, ProductionOrderStatus } from "@/lib/api/manufac
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 /** Production orders (docs/MANUFACTURING.md §5): what is being made, by whom, in which sizes and colours, from which
  * materials, at what planned cost. */
@@ -91,7 +92,7 @@ export default function ProductionOrdersPage() {
                   <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
                   <TableCell>{o.product.name}</TableCell>
                   <TableCell>{o.inHouse ? "In-house" : o.producer?.displayName}</TableCell>
-                  <TableCell align="right" className="tabular-nums">{o.plannedUnits.toLocaleString()}</TableCell>
+                  <TableCell align="right" className="tabular-nums">{o.plannedUnits.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{o.expectedDate ?? "—"}</TableCell>
                   {showCost && <TableCell align="right" className="tabular-nums">{o.planned ? formatPrice(o.planned.totalCost) : "—"}</TableCell>}
                   <TableCell><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(MO_STATUS_LABEL[o.status])}</Badge></TableCell>

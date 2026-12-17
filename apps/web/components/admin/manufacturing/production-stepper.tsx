@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import * as booksApi from "@/lib/api/finance-books";
 import type { ProductionOrderStatus } from "@/lib/api/manufacturing";
 import { cn } from "@/lib/utils";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const STEPS = [
   { label: "Plan", at: ["DRAFT"] },
@@ -86,7 +87,7 @@ export function ProductPackaging({ productId }: { productId: string }) {
                   <span className="text-fg-muted"> {r.per === "UNIT" ? "per item" : "per parcel"} · {r.scope === "EVERY_PARCEL" ? "every parcel" : "this product"}</span>
                 </span>
                 <span className={cn("whitespace-nowrap tabular-nums", m?.low ? "font-medium text-warning-fg" : "text-fg-muted")}>
-                  {r.material.stock.toLocaleString()} {r.material.product.stockUnit ?? ""} in stock{m?.low ? " · buy soon" : ""}
+                  {r.material.stock.toLocaleString(DISPLAY_LOCALE)} {r.material.product.stockUnit ?? ""} in stock{m?.low ? " · buy soon" : ""}
                 </span>
               </div>
             );

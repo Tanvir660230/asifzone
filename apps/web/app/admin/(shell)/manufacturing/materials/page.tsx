@@ -31,13 +31,14 @@ import { listStockItems, type StockListItem } from "@/lib/api/stock-smart";
 import { cn } from "@/lib/utils";
 import { formatUnitCost } from "@/components/admin/manufacturing/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 /** One plain sentence for what a material needs: out, buy some by a date, or how long it lasts — a dot for the first two. */
 function NeedsCell({ item, unit, archived }: { item: StockListItem | undefined; unit: string; archived: boolean }) {
   if (archived || !item) return <span className="text-fg-subtle">—</span>;
   const buy = item.reorder && item.reorder.suggested > 0 ? item.reorder : null;
-  if (item.status === "OUT") return <span className="text-danger-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />Out{buy ? ` · buy ${buy.suggested.toLocaleString()} ${unit}` : ""}</span>;
-  if (buy || item.status === "LOW") return <span className="text-warning-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? `Buy ${buy.suggested.toLocaleString()} ${unit} by ${formatBookDate(buy.orderBy)}` : "Running low"}</span>;
+  if (item.status === "OUT") return <span className="text-danger-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />Out{buy ? ` · buy ${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit}` : ""}</span>;
+  if (buy || item.status === "LOW") return <span className="text-warning-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? `Buy ${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit} by ${formatBookDate(buy.orderBy)}` : "Running low"}</span>;
   return <span className="text-fg-muted" data-testid="material-needs">{item.daysLeft !== null ? `Lasts about ${Math.round(item.daysLeft)} days` : "Not used lately"}</span>;
 }
 
@@ -136,7 +137,7 @@ export default function MaterialsPage() {
                       <span className="block text-sm text-fg-muted">{[v.spec, v.color].filter(Boolean).join(" · ")}</span>
                       <span className="block break-all font-mono text-xs text-fg-muted">{v.sku}</span>
                     </TableCell>
-                    <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.stock.toLocaleString()} {m.stockUnit}</TableCell>
+                    <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.stock.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}</TableCell>
                     <TableCell className="whitespace-nowrap"><NeedsCell item={statusOf.get(v.id)} unit={m.stockUnit ?? "pcs"} archived={m.archived} /></TableCell>
                     {showCost && <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.averageCost === null ? "—" : formatUnitCost(v.averageCost, m.stockUnit)}</TableCell>}
                     {showCost && <TableCell align="right" className="tabular-nums">{v.value === null ? "—" : formatPrice(v.value)}</TableCell>}

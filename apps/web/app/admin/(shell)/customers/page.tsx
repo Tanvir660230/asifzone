@@ -17,7 +17,7 @@ import {
   ArrowUpDown,
   UserX,
 } from "lucide-react";
-import { BD_ALL_DISTRICTS, type CustomerTag, toBdInternationalDigits } from "@clothing-brand/shared";
+import { BD_ALL_DISTRICTS, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { SearchInput } from "@/components/ui/search-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -367,12 +367,12 @@ export default function CustomersPage() {
       <SummaryStrip
         loading={!stats}
         figures={[
-          { label: "Total customers", value: stats?.totalCustomers.toLocaleString() },
-          { label: "New this month", value: stats?.newThisMonth.toLocaleString() },
-          { label: "Repeat customers", value: stats?.repeatCustomers.toLocaleString() },
+          { label: "Total customers", value: stats?.totalCustomers.toLocaleString(DISPLAY_LOCALE) },
+          { label: "New this month", value: stats?.newThisMonth.toLocaleString(DISPLAY_LOCALE) },
+          { label: "Repeat customers", value: stats?.repeatCustomers.toLocaleString(DISPLAY_LOCALE) },
           { label: "Lifetime realised net sales", value: stats ? formatPriceWhole(stats.lifetimeRevenue) : null, tone: "accent" },
-          { label: "VIP customers", value: stats?.vipCustomers.toLocaleString() },
-          { label: "Inactive customers", value: stats?.inactive30.toLocaleString(), tone: stats && stats.inactive30 > 0 ? "warning" : "default" },
+          { label: "VIP customers", value: stats?.vipCustomers.toLocaleString(DISPLAY_LOCALE) },
+          { label: "Inactive customers", value: stats?.inactive30.toLocaleString(DISPLAY_LOCALE), tone: stats && stats.inactive30 > 0 ? "warning" : "default" },
         ]}
       />
 

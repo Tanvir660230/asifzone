@@ -20,6 +20,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrder, ProductionReceiptSummary } from "@/lib/api/manufacturing";
 import { formatPrice } from "@/lib/format";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const STATUS = { DRAFT: { variant: "neutral", label: "draft" }, POSTED: { variant: "success", label: "in stock" }, REVERSED: { variant: "neutral", label: "reversed" } } as const;
 
@@ -55,7 +56,7 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
         {([["Planned", p.planned], ["Delivered", p.delivered], ["Accepted", p.accepted], ["Rejected", p.rejected], ["Still due", p.outstanding]] as const).map(([label, n]) => (
           <Card key={label} className="p-3">
             <dt className="text-xs text-fg-muted">{label}</dt>
-            <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{n.toLocaleString()}</dd>
+            <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{n.toLocaleString(DISPLAY_LOCALE)}</dd>
           </Card>
         ))}
       </dl>

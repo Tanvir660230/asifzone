@@ -19,7 +19,7 @@ import {
   Radar,
   Plus,
 } from "lucide-react";
-import { toBdInternationalDigits, type OrderStatus } from "@clothing-brand/shared";
+import { toBdInternationalDigits, type OrderStatus, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StoreBalanceCard } from "@/components/admin/customers/store-balance-card";
 import { CustomerTimelineList } from "@/components/admin/softphone/customer-timeline";
@@ -371,7 +371,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                 </div>
                 <p className="mt-1 text-fg-muted">{entry.body}</p>
                 <p className="mt-1 text-xs text-fg-subtle">
-                  {entry.sentAt ? new Date(entry.sentAt).toLocaleString() : new Date(entry.createdAt).toLocaleString()}
+                  {entry.sentAt ? new Date(entry.sentAt).toLocaleString(DISPLAY_LOCALE) : new Date(entry.createdAt).toLocaleString(DISPLAY_LOCALE)}
                   {entry.error && <span className="text-danger-fg"> · {entry.error}</span>}
                 </p>
               </div>
@@ -441,7 +441,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="font-sans text-2xl font-semibold tracking-tight text-fg">{customer.rewardPoints.toLocaleString()}</p>
+            <p className="font-sans text-2xl font-semibold tracking-tight text-fg">{customer.rewardPoints.toLocaleString(DISPLAY_LOCALE)}</p>
             <div className="flex items-center gap-2">
               <Input
                 type="number"

@@ -27,6 +27,7 @@ import * as mfg from "@/lib/api/manufacturing";
 import type { Bom, MaterialSupplier, ProducibleProduct } from "@/lib/api/manufacturing";
 import type { PurchasableVariant } from "@/lib/api/purchasing";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 /** Bills of materials (docs/MANUFACTURING.md §4): what one finished unit takes. Versioned — an approved version is frozen
  * and plans production orders; a change is a new version. */
@@ -82,7 +83,7 @@ export default function BomsPage() {
                   {b.lines.map((l) => (
                     <li key={l.id} className="flex flex-wrap justify-between gap-2 py-1.5">
                       <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{l.material.sku}</span> {l.material.name}{l.finishedVariant ? <span className="text-xs text-fg-muted"> · only {l.finishedVariant.label}</span> : null}{l.suppliedBy === "PRODUCER" ? <span className="text-xs text-fg-muted"> · supplied by the producer</span> : null}</span>
-                      <span className="whitespace-nowrap tabular-nums text-fg">{Number(l.qtyPerUnit).toLocaleString(undefined, { maximumFractionDigits: 6 })} {l.material.stockUnit}{Number(l.wastagePct) ? ` + ${Number(l.wastagePct)}%` : ""}</span>
+                      <span className="whitespace-nowrap tabular-nums text-fg">{Number(l.qtyPerUnit).toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 6 })} {l.material.stockUnit}{Number(l.wastagePct) ? ` + ${Number(l.wastagePct)}%` : ""}</span>
                     </li>
                   ))}
                 </ul>

@@ -21,6 +21,7 @@ import * as mfg from "@/lib/api/manufacturing";
 import type { CostEntry, ProductionOrder } from "@/lib/api/manufacturing";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatPrice } from "@/lib/format";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const STATUS = { DRAFT: { variant: "neutral", label: "awaiting approval" }, APPROVED: { variant: "success", label: "approved" }, VOID: { variant: "neutral", label: "void" } } as const;
 const QTY = /^\d{1,12}(\.\d{1,4})?$/;
@@ -60,7 +61,7 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
                 <p className={c.status === "VOID" ? "text-fg-muted line-through" : "text-fg"}>{c.description}</p>
                 <p className="text-xs text-fg-muted">
                   {c.category.name} · {c.costDate}{c.supplier ? ` · ${c.supplier.displayName}` : ""}{c.reference ? ` · ref ${c.reference}` : ""}
-                  {c.quantity ? ` · ${Number(c.quantity).toLocaleString()} × ${Number(c.unitRate).toLocaleString(undefined, { maximumFractionDigits: 6 })}` : ""}
+                  {c.quantity ? ` · ${Number(c.quantity).toLocaleString(DISPLAY_LOCALE)} × ${Number(c.unitRate).toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 6 })}` : ""}
                   {c.voidReason ? ` · void: ${c.voidReason}` : ""}
                 </p>
               </div>
