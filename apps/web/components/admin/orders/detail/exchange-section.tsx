@@ -90,6 +90,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
   if (!canReport && rows.length === 0 && problems.length === 0) return null;
 
   return (
+    <>
     <DetailSection
       title="Problems & exchanges"
       icon={ArrowLeftRight}
@@ -185,9 +186,11 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
         </div>
       )}
 
-      <ReportProblemDialog order={order} open={dialog === "issue"} onClose={() => setDialog(null)} />
-      {dialog === "exchange" && <ExchangeDialog order={order} issueId={answering} issues={problems} onClose={() => setDialog(null)} />}
     </DetailSection>
+    {/* Outside the card: a dialog is not content, and an empty card is just its heading and buttons. */}
+    <ReportProblemDialog order={order} open={dialog === "issue"} onClose={() => setDialog(null)} />
+    {dialog === "exchange" && <ExchangeDialog order={order} issueId={answering} issues={problems} onClose={() => setDialog(null)} />}
+    </>
   );
 }
 

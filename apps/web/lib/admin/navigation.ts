@@ -1414,8 +1414,23 @@ export const FORM_WIDTH_ROUTES: readonly string[] = [
   "/admin/catalog/spec-groups",
 ];
 
-export function pageWidthFor(pathname: string): "form" | "full" {
-  return FORM_WIDTH_ROUTES.includes(pathname.replace(/\/+$/, "") || "/") ? "form" : "full";
+/**
+ * One record at a time — an order, a customer, the New order form with its summary — in a main column and a side column.
+ * On a laptop they already fill the screen; on a big monitor (1920px) a full-width row put an item's name 1,100px from its
+ * price and made a name field 600px wide (audit 2026-12-17). They stop at 1440px, from the same left edge as every page.
+ */
+export const DETAIL_WIDTH_ROUTES: readonly string[] = ["/admin/orders/[id]", "/admin/customers/[id]", "/admin/orders/new"];
+
+const STATIC_ROUTES = new Set(NAV_NODES.flatMap((n) => (n.route && !n.route.includes("[") ? [n.route] : [])));
+
+export function pageWidthFor(pathname: string): "form" | "detail" | "full" {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (FORM_WIDTH_ROUTES.includes(path)) return "form";
+  // A named page (Incomplete, Calls…) is never "an order" even though /admin/orders/[id] would match its address.
+  if (!STATIC_ROUTES.has(path) || DETAIL_WIDTH_ROUTES.includes(path)) {
+    if (DETAIL_WIDTH_ROUTES.some((r) => routePattern(r).test(path))) return "detail";
+  }
+  return "full";
 }
 
 export function deprecatedRedirect(pathname: string, search = ""): string | null {

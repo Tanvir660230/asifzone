@@ -32,7 +32,7 @@ test.describe("admin customer management", () => {
     await firstRow.getByRole("button").first().click();
     await expect(page.getByText("Customer details")).toBeVisible();
     await expect(page.getByText(/Addresses \(/)).toBeVisible();
-    await expect(page.getByText(/Order History \(/)).toBeVisible();
+    await expect(page.getByText(/Order history \(/i)).toBeVisible();
   });
 
   test("search narrows the customer list", async ({ page }) => {

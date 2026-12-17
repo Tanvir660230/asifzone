@@ -153,9 +153,11 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
             <Slot order={10}>{sections.timeline}</Slot>
           </div>
           <aside className="min-w-0 max-lg:contents lg:space-y-5" aria-label="Customer, follow-up and notes">
+            {/* On a wide screen too the call leads the side column for a Pending order (it was third, below the fold). */}
+            {callFirst && <Slot order={1}>{sections.followUp}</Slot>}
             <Slot order={callFirst ? 2 : 1}>{sections.customer}</Slot>
             <Slot order={callFirst ? 3 : 2}>{sections.courier}</Slot>
-            <Slot order={callFirst ? 1 : 3}>{sections.followUp}</Slot>
+            {!callFirst && <Slot order={3}>{sections.followUp}</Slot>}
             <Slot order={11}>{sections.accounting}</Slot>
             <Slot order={12}>{sections.notes}</Slot>
             <Slot order={13}>{sections.returns}</Slot>

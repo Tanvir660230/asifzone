@@ -12,7 +12,6 @@ import {
   Ban,
   ShieldAlert,
   ShoppingBag,
-  Wallet,
   RotateCcw,
   Package,
   Heart,
@@ -20,12 +19,13 @@ import {
   Radar,
   Plus,
 } from "lucide-react";
-import { toBdInternationalDigits } from "@clothing-brand/shared";
+import { toBdInternationalDigits, type OrderStatus } from "@clothing-brand/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StoreBalanceCard } from "@/components/admin/customers/store-balance-card";
 import { CustomerTimelineList } from "@/components/admin/softphone/customer-timeline";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { Badge } from "@/components/ui/badge";
+import { OrderStatusBadge } from "@/components/admin/orders/order-badges";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -486,26 +486,27 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ShoppingBag size={16} className="text-ink-500" /> Order History ({customer.orders.length})
+            <ShoppingBag size={16} className="text-ink-500" /> Order history ({customer.orders.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {customer.orders.length === 0 && <p className="text-ink-400">No orders yet.</p>}
+          {/* The whole row opens the order (one big target on a phone); the number never breaks, the status reads as words. */}
           {customer.orders.map((order) => (
-            <div key={order.id} className="flex items-center justify-between rounded border border-ink-100 p-3">
-              <div>
-                <Link href={`/admin/orders/${order.id}`} className="text-info-600 hover:underline">
-                  {order.orderNumber}
-                </Link>
-                <p className="text-xs text-ink-400">{formatStoreDate(order.createdAt)}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 text-ink-700">
-                  <Wallet size={13} className="text-ink-400" /> {formatPrice(order.total)}
-                </span>
-                <Badge>{order.status}</Badge>
-              </div>
-            </div>
+            <Link
+              key={order.id}
+              href={`/admin/orders/${order.id}`}
+              className="flex items-center justify-between gap-3 rounded-lg border border-line-subtle p-3 transition-colors hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span className="min-w-0">
+                <span className="block truncate whitespace-nowrap font-medium tabular-nums text-fg">{order.orderNumber}</span>
+                <span className="block text-xs text-fg-subtle">{formatStoreDate(order.createdAt)}</span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <span className="font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
+                <OrderStatusBadge status={order.status as OrderStatus} short />
+              </span>
+            </Link>
           ))}
         </CardContent>
       </Card>

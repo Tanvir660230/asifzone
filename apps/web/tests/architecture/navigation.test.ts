@@ -110,6 +110,12 @@ describe("navigation manifest — coverage of the app", () => {
     expect(FORM_WIDTH_ROUTES.filter((r) => !routes.includes(r))).toEqual([]);
     expect(pageWidthFor("/admin/settings")).toBe("form");
     expect(pageWidthFor("/admin/orders")).toBe("full");
+    // One record (an order, a customer, New order) stops at 1440px on a big monitor; named order pages stay full.
+    expect(pageWidthFor("/admin/orders/cmxr368un0c54jgk3qg1iu0qe")).toBe("detail");
+    expect(pageWidthFor("/admin/customers/abc")).toBe("detail");
+    expect(pageWidthFor("/admin/orders/new")).toBe("detail");
+    expect(pageWidthFor("/admin/orders/incomplete")).toBe("full");
+    expect(pageWidthFor("/admin/orders/print-labels")).toBe("full");
   });
 
   it("no loading.tsx wraps admin pages (it lets the console cache restore before the page hydrates — React #418)", () => {

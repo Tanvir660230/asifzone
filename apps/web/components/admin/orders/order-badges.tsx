@@ -77,7 +77,7 @@ export function PaymentBadges({
     );
   }
   return (
-    <span className={cn("flex", layout === "stack" ? "flex-col items-start gap-1" : "items-center gap-1.5")}>
+    <span className={cn("flex", layout === "stack" ? "flex-col items-start gap-1" : "shrink-0 items-center gap-1.5 whitespace-nowrap")}>
       <span
         className={cn(
           "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",

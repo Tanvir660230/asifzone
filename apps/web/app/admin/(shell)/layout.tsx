@@ -31,6 +31,9 @@ import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
 import { documentTitleFor, goTargets, pageWidthFor, sectionBarFor } from "@/lib/admin/navigation";
 import { cn } from "@/lib/utils";
 
+/** Full class names, so Tailwind sees them (pageWidthFor). */
+const PAGE_WIDTH_CLASS = { form: "max-w-[880px]", detail: "max-w-[1440px]", full: "max-w-[2400px]" } as const;
+
 export default function ShellLayout({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -221,10 +224,11 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
             <SectionBar bar={sectionBar} mode={sectionBarMode} />
           </div>
           <main id="main-content" tabIndex={-1} className="flex-1 outline-none px-4 pb-6 pt-4 sm:px-page sm:pb-8 sm:pt-5 print:p-0">
-            {/* Full screen for data pages; one narrower column for forms (pageWidthFor). Both start at the page's left edge,
+            {/* Full screen for data pages; one record (order, customer, New order) up to 1440px; one narrower column for
+                forms (pageWidthFor). All start at the page's left edge,
                 so the title, the first field and the first column sit in the same place on every page (owner, 2026-12-04:
                 alignment). The 2400px ceiling only matters on ultra-wide monitors, where a row would be too long to follow. */}
-            <div className={cn("w-full", pageWidthFor(pathname) === "form" ? "max-w-[880px]" : "max-w-[2400px]")}>
+            <div className={cn("w-full", PAGE_WIDTH_CLASS[pageWidthFor(pathname)])}>
               {children}
             </div>
           </main>

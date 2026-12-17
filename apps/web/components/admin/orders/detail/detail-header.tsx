@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Archive, ArrowRight, ChevronDown, ExternalLink, FileText, MoreHorizontal, Printer, RotateCcw, Trash2 } from "lucide-react";
 import { primaryOrderAction, type Order } from "@clothing-brand/shared";
@@ -210,13 +210,31 @@ export function usePrimaryOrderAction(order: Order, perms: OrderPermissions, com
     else if (primary.kind === "reconcile") goTo("partial-delivery");
     else goTo("order-payments");
   }
-  return { primary, show, run };
+  return { primary, show, run, callFirst };
+}
+
+/** A Pending order opens on its call card. While that card is on screen a pinned "Call & confirm" only repeats the Call
+ * button right above it — two black buttons for one job (audit 2026-12-17); the bar returns once the card scrolls away. */
+function useCallCardInView(watch: boolean) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const card = watch ? document.querySelector('[data-testid="order-call-panel"]') : null;
+    if (!card) {
+      setInView(false);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)));
+    io.observe(card);
+    return () => io.disconnect();
+  }, [watch]);
+  return inView;
 }
 
 /** Phones (K6): the primary action pinned above the tab bar while the order scrolls. */
 export function OrderPhoneActionBar({ order, perms, commands }: { order: Order; perms: OrderPermissions; commands: OrderCommands }) {
-  const { primary, show, run } = usePrimaryOrderAction(order, perms, commands);
-  if (!primary || !show) return null;
+  const { primary, show, run, callFirst } = usePrimaryOrderAction(order, perms, commands);
+  const callCardInView = useCallCardInView(callFirst);
+  if (!primary || !show || callCardInView) return null;
   return (
     <div data-hide-on-keyboard="" className="sticky bottom-0 z-raised -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur md:hidden print:hidden">
       <Button className="w-full" onClick={run} loading={primary.kind === "book_courier" && commands.pending.book}>
