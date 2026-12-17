@@ -22,6 +22,7 @@ import {
   taskSubjectHref,
   updateTask,
   type NewTask,
+  type TaskList,
   type TaskWhen,
   type WorkTask,
 } from "@/lib/api/tasks";
@@ -39,15 +40,35 @@ export function useTaskActions() {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: taskKeys.all });
   const onError = (e: unknown) => toast.error(errorText(e));
+  // Done and Undo show at once (the row moves before the server answers); a failure puts every list back as it was.
+  const flip = async (id: string, toDone: boolean) => {
+    await qc.cancelQueries({ queryKey: taskKeys.all });
+    const before = qc.getQueriesData<unknown>({ queryKey: taskKeys.all });
+    qc.setQueriesData<unknown>({ queryKey: taskKeys.all }, (data: unknown) => {
+      const list = data as TaskList | undefined;
+      if (!list || !Array.isArray(list.open) || !Array.isArray(list.done)) return data;
+      const from = toDone ? list.open : list.done;
+      const task = from.find((t) => t.id === id);
+      if (!task) return data;
+      const moved = { ...task, doneAt: toDone ? new Date().toISOString() : null };
+      return toDone
+        ? { ...list, open: list.open.filter((t) => t.id !== id), done: [moved, ...list.done] }
+        : { ...list, done: list.done.filter((t) => t.id !== id), open: [...list.open, moved] };
+    });
+    return { before };
+  };
+  const rollback = (e: unknown, _id: string, context: { before: [readonly unknown[], unknown][] } | undefined) => {
+    context?.before.forEach(([key, data]) => qc.setQueryData(key, data));
+    onError(e);
+  };
   const done = useMutation({
     mutationFn: completeTask,
-    onSuccess: (t) => {
-      void refresh();
-      toast.success("Done", { action: { label: "Undo", onClick: () => reopen.mutate(t.id) } });
-    },
-    onError,
+    onMutate: (id: string) => flip(id, true),
+    onSuccess: (t) => toast.success("Done", { action: { label: "Undo", onClick: () => reopen.mutate(t.id) } }),
+    onError: rollback,
+    onSettled: refresh,
   });
-  const reopen = useMutation({ mutationFn: reopenTask, onSuccess: refresh, onError });
+  const reopen = useMutation({ mutationFn: reopenTask, onMutate: (id: string) => flip(id, false), onError: rollback, onSettled: refresh });
   const move = useMutation({
     mutationFn: ({ id, when }: { id: string; when: TaskWhen }) => updateTask(id, { when }),
     onSuccess: refresh,
@@ -94,14 +115,12 @@ export function TaskRow({ task, showSubject = true }: { task: WorkTask; showSubj
   const isDone = Boolean(task.doneAt);
   const bucket = dueBucket(task.dueAt);
   const href = showSubject ? taskSubjectHref(task) : null;
-  const busy = done.isPending || reopen.isPending;
 
   return (
     <li className="flex items-start gap-3 py-3" data-testid="task-row">
       <button
         type="button"
         onClick={() => (isDone ? reopen.mutate(task.id) : done.mutate(task.id))}
-        disabled={busy}
         aria-label={isDone ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
         className="ui-tap-min -m-2 flex shrink-0 items-center justify-center p-2"
       >
