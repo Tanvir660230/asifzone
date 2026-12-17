@@ -18,7 +18,7 @@ import { describeApiError } from "@/lib/api-client";
 import * as api from "@/lib/api/automation";
 import type { Rule, RuleAction, RuleConditions, RuleInput, RuleStatus, RuleTrigger } from "@/lib/api/automation";
 import { getTaskPeople } from "@/lib/api/tasks";
-import { formatStoreDateTime } from "@/lib/format";
+import { formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
 
 const rulesKey = ["automation-rules"] as const;
 const runsKey = ["automation-runs"] as const;
@@ -224,10 +224,10 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
       <fieldset className="space-y-3">
         <legend className="ui-group-label mb-2">Only if</legend>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Total at least (৳)" htmlFor="rule-min">
+          <Field label={`Total at least (${storeCurrencySymbol()})`} htmlFor="rule-min">
             <Input id="rule-min" type="number" min={0} inputMode="numeric" value={c.minTotal ?? ""} onChange={(e) => setCond({ minTotal: numberOrUndefined(e.target.value) })} placeholder="Any" />
           </Field>
-          <Field label="Total at most (৳)" htmlFor="rule-max">
+          <Field label={`Total at most (${storeCurrencySymbol()})`} htmlFor="rule-max">
             <Input id="rule-max" type="number" min={0} inputMode="numeric" value={c.maxTotal ?? ""} onChange={(e) => setCond({ maxTotal: numberOrUndefined(e.target.value) })} placeholder="Any" />
           </Field>
           <Field label="Payment" htmlFor="rule-pay">

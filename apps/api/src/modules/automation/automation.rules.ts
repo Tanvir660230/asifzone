@@ -7,6 +7,7 @@
  * courier, never changes a price and never cancels (owner rules) — there is simply no such action to choose.
  */
 import { z } from "zod";
+import { formatMoney } from "@clothing-brand/shared";
 
 export const TRIGGERS = ["PLACED", "STATUS"] as const;
 export type RuleTrigger = (typeof TRIGGERS)[number];
@@ -16,7 +17,7 @@ export const RULE_STATUSES = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "PA
 
 export const conditionsSchema = z
   .object({
-    /** Order total in major units (৳), inclusive. */
+    /** Order total in major units of the store currency, inclusive. */
     minTotal: z.number().nonnegative().max(10_000_000).optional(),
     maxTotal: z.number().nonnegative().max(10_000_000).optional(),
     payment: z.array(z.enum(["COD", "PREPAID"])).min(1).max(2).optional(),
@@ -81,10 +82,11 @@ export function ruleMatches(c: RuleConditions, f: OrderFacts): boolean {
   return true;
 }
 
-const money = (n: number) => `৳${n.toLocaleString("en-US")}`;
 
-/** The rule's "if" in words, for the list and the log: "COD, outside Dhaka, ৳3,000 or more". */
-export function describeConditions(c: RuleConditions): string {
+
+/** The rule's "if" in words, for the list and the log: "COD, outside Dhaka, ৳3,000 or more" (BDT). */
+export function describeConditions(c: RuleConditions, currency: string): string {
+  const money = (n: number) => formatMoney(n, currency);
   const parts: string[] = [];
   if (c.minTotal !== undefined && c.maxTotal !== undefined) parts.push(`${money(c.minTotal)}–${money(c.maxTotal)}`);
   else if (c.minTotal !== undefined) parts.push(`${money(c.minTotal)} or more`);

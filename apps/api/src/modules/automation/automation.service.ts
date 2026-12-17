@@ -9,6 +9,7 @@
  */
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
+import { getCurrency } from "../../domain/config/commerce-settings";
 import { AppError } from "../../lib/app-error";
 import { captureError } from "../../lib/observability/error-capture";
 import { getOrderRisk } from "../analytics/order-risk.service";
@@ -52,7 +53,7 @@ const ruleSelect = {
 
 type RuleRow = Prisma.AutomationRuleGetPayload<{ select: typeof ruleSelect }>;
 
-function view(r: RuleRow) {
+function view(r: RuleRow, currency: string) {
   const conditions = conditionsSchema.safeParse(r.conditions);
   return {
     id: r.id,
@@ -62,7 +63,7 @@ function view(r: RuleRow) {
     statusTo: r.statusTo,
     conditions: conditions.success ? conditions.data : {},
     actions: r.actions as RuleAction[],
-    summary: conditions.success ? describeConditions(conditions.data) : "every order",
+    summary: conditions.success ? describeConditions(conditions.data, currency) : "every order",
     runCount: r._count.runs,
     createdBy: r.createdBy,
     createdAt: r.createdAt,
@@ -92,7 +93,8 @@ async function checkPeople(actions: RuleAction[]) {
 
 export async function listRules(): Promise<RuleView[]> {
   const rows = await prisma.automationRule.findMany({ select: ruleSelect, orderBy: [{ enabled: "desc" }, { createdAt: "asc" }] });
-  return rows.map(view);
+  const currency = await getCurrency();
+  return rows.map((r) => view(r, currency));
 }
 
 export async function createRule(input: RuleInput, adminId: string): Promise<RuleView> {
@@ -110,13 +112,13 @@ export async function createRule(input: RuleInput, adminId: string): Promise<Rul
     },
     select: ruleSelect,
   });
-  return view(row);
+  return view(row, await getCurrency());
 }
 
 export async function updateRule(id: string, input: Partial<RuleInput>): Promise<RuleView> {
   const existing = await prisma.automationRule.findUnique({ where: { id }, select: ruleSelect });
   if (!existing) throw AppError.notFound("Rule not found");
-  const current = view(existing);
+  const current = view(existing, await getCurrency());
   const merged: RuleInput = {
     name: input.name ?? current.name,
     enabled: input.enabled ?? current.enabled,
@@ -139,7 +141,7 @@ export async function updateRule(id: string, input: Partial<RuleInput>): Promise
     },
     select: ruleSelect,
   });
-  return view(row);
+  return view(row, await getCurrency());
 }
 
 export async function deleteRule(id: string): Promise<void> {
@@ -235,7 +237,7 @@ export async function previewRule(input: { trigger: RuleTrigger; statusTo?: stri
     looked: orders.length,
     matched: matched.length,
     examples: matched.slice(0, 5).map((o) => ({ id: o.id, orderNumber: o.orderNumber, total: Number(o.total) })),
-    summary: describeConditions(conditions),
+    summary: describeConditions(conditions, await getCurrency()),
   };
 }
 

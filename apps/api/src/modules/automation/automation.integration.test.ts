@@ -68,7 +68,7 @@ describe("rules — matching", () => {
     expect(ruleMatches({ risk: "medium" }, facts({ risk: "high" }))).toBe(true);
     expect(ruleMatches({ risk: "medium" }, facts({ risk: null }))).toBe(false);
     expect(ruleMatches({ via: ["chat"] }, facts({ via: null }))).toBe(false);
-    expect(describeConditions({ minTotal: 3000, payment: ["COD"], dhaka: "outside" })).toBe("৳3,000 or more, cash on delivery, outside Dhaka");
+    expect(describeConditions({ minTotal: 3000, payment: ["COD"], dhaka: "outside" }, "BDT")).toBe("৳3,000 or more, cash on delivery, outside Dhaka");
   });
 
   it("refuses a rule that can't run: no status for a status rule, a hold after the call, a person who isn't an admin", async () => {
