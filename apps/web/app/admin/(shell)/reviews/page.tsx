@@ -108,14 +108,14 @@ export default function AdminReviewsPage() {
   }
 
   const columns: DataTableColumn<Review>[] = [
-    { id: "product", header: "Product", card: "title", className: "w-48", cell: (r) => <span className="font-medium text-ink-900">{r.product?.name ?? "—"}</span> },
+    { id: "product", header: "Product", card: "title", className: "w-48", cell: (r) => <span className="font-medium text-fg">{r.product?.name ?? "—"}</span> },
     {
       id: "customer",
       header: "Customer",
       cell: (r) => (
-        <div className="text-ink-600">
+        <div className="text-fg-muted">
           {r.customerName}
-          {r.isVerifiedPurchase && <div className="text-xs text-brass-600">Verified purchase</div>}
+          {r.isVerifiedPurchase && <div className="text-xs text-fg-subtle">Verified purchase</div>}
           {r.rating <= 2 && r.status === "PENDING" && r.customer?.phone && (
             <CallLink
               phone={r.customer.phone}
@@ -137,15 +137,15 @@ export default function AdminReviewsPage() {
       card: "wide",
       className: "min-w-[18rem]",
       cell: (r) => (
-        <div className="max-w-md text-ink-500">
-          {r.title && <p className="font-medium text-ink-700">{r.title}</p>}
-          {r.body ? <p className="line-clamp-3">{r.body}</p> : <p className="italic text-ink-400">Stars only, no words</p>}
+        <div className="max-w-md text-fg-muted">
+          {r.title && <p className="font-medium text-fg">{r.title}</p>}
+          {r.body ? <p className="line-clamp-3">{r.body}</p> : <p className="italic text-fg-subtle">Stars only, no words</p>}
           {/* Customer photos: checked here before approval, since approving publishes them too. */}
           <ReviewPhotoStrip images={r.images ?? []} author={r.customerName} />
         </div>
       ),
     },
-    { id: "date", header: "Date", cell: (r) => <span className="whitespace-nowrap text-ink-500">{formatStoreDate(r.createdAt)}</span> },
+    { id: "date", header: "Date", cell: (r) => <span className="whitespace-nowrap text-fg-muted">{formatStoreDate(r.createdAt)}</span> },
     {
       id: "status",
       header: "Status",
