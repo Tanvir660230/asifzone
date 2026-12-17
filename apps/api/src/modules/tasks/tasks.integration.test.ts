@@ -1,7 +1,7 @@
 import { permissionsForRole } from "@clothing-brand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../config/prisma";
-import { completeTask, createTask, deleteTask, listTasks, reopenTask, rescheduleTask, updateTask, type TaskActor } from "./tasks.service";
+import { completeTask, createTask, deleteTask, listTasks, reopenTask, dueFor, rescheduleTask, updateTask, type TaskActor } from "./tasks.service";
 
 // My work (ERP redesign 2026-12-17): a follow-up with an owner and a due day, on any record or none.
 
@@ -66,8 +66,8 @@ describe("My work", () => {
   it("reschedules to today, tomorrow or next week (end of that day), and edits", async () => {
     const t = await createTask({ title: `${tag} remind supplier`, dueAt: at(-3) }, owner);
     const tomorrow = await rescheduleTask(t.id, "tomorrow", owner);
-    const expected = at(1);
-    expect(tomorrow.dueAt.toDateString()).toBe(expected.toDateString());
+    // End of tomorrow in the store's own day (not the test machine's): exactly one day after the end of today.
+    expect(tomorrow.dueAt.getTime() - (await dueFor("today")).getTime()).toBe(86_400_000);
     const nextWeek = await rescheduleTask(t.id, "next_week", owner);
     expect(Math.round((nextWeek.dueAt.getTime() - Date.now()) / 86_400_000)).toBeGreaterThanOrEqual(6);
     const edited = await updateTask(t.id, { title: `${tag} remind YG about the bill`, note: "after 4 pm" }, owner);
