@@ -262,7 +262,7 @@ function rowActions(
   }
   const items: DropdownMenuItem[] = [view, page];
   items.push({ label: "Print label", icon: Printer, onClick: () => commands.printLabels([order.id]) });
-  items.push({ label: "Invoice", icon: FileText, onClick: () => window.open(`/admin/orders/${order.id}/invoice`, "_blank") });
+  items.push({ label: "Invoice", icon: FileText, onClick: () => window.open(`/admin/orders/${order.id}/invoice`, "_blank", "noopener") });
   if (readOnly) return items;
   if (perms.courier) {
     if (!courierBookingBlocker(order)) items.push({ label: `Book with ${COURIER_PROVIDER_LABEL}`, icon: Truck, onClick: () => commands.bookCourier(order) });
@@ -403,12 +403,28 @@ function courierEchoesStatus(order: AdminOrderListItem): boolean {
   return ["DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"].includes(order.status);
 }
 
+/** Which layout the screen shows: the table from xl (1280px), cards below. Null until the browser has said (the first
+ * render, before any rows exist), when both are drawn and CSS hides one — after that only the one on screen is built, so
+ * a phone isn't also laying out a hidden 10-column table for every order (and the other way round on a desktop). */
+function useOrdersLayout(): "table" | "cards" | null {
+  const [layout, setLayout] = useState<"table" | "cards" | null>(null);
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1280px)");
+    const update = () => setLayout(mql.matches ? "table" : "cards");
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+  return layout;
+}
+
 /** ≥xl: the data table. Below xl: cards — a compressed table on a touch tablet reads worse than fewer, larger cards. */
 export function OrdersList(props: OrdersListProps) {
   const { items, isLoading, selected, onToggle, onToggleAll, onOpen, commands, empty, density = "standard", hiddenColumns, readOnly = false } = props;
   // Read-only (Order history): nothing that changes an order is offered — no status picker, booking or confirm.
   const perms = readOnly ? { ...props.perms, manage: false, cancel: false, courier: false, courierNotConnected: false, trash: false } : props.perms;
   const pad = DENSITY_PAD[density];
+  const layout = useOrdersLayout();
   const sourceSlot = SOURCE_SLOT[density];
   const shows = (column: OrderOptionalColumn) => !hiddenColumns?.has(column);
   const columnCount = ALL_COLUMNS - (hiddenColumns?.size ?? 0) - (readOnly ? 1 : 0);
@@ -509,6 +525,7 @@ export function OrdersList(props: OrdersListProps) {
           and the column titles pin right under the filter bar, at its measured height (use-sticky-toolbar.ts). The frame
           doesn't clip (overflow visible), or the titles couldn't stick to the page. The 2026-11-19 overlap came from a
           second, inner scroller and a guessed toolbar height. */}
+      {layout !== "cards" && (
       <TableContainer className="mt-3 hidden xl:block xl:overflow-visible" scrollClassName="xl:overflow-visible">
         <Table
           aria-label="Orders"
@@ -661,7 +678,9 @@ export function OrdersList(props: OrdersListProps) {
           </tbody>
         </Table>
       </TableContainer>
+      )}
 
+      {layout !== "table" && (
       <div className="mt-3 xl:hidden" aria-busy={props.isFetching || undefined}>
         {!isLoading && items.length > 0 && (
           readOnly ? (
@@ -791,6 +810,7 @@ export function OrdersList(props: OrdersListProps) {
           })}
         </div>
       </div>
+      )}
     </>
   );
 }
