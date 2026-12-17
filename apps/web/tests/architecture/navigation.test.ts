@@ -247,8 +247,9 @@ describe("navigation manifest — derivation", () => {
 
   it("section tabs: grouping page → its pages, a page → its siblings, a lone module → none", () => {
     expect(sectionTabsFor("/admin/catalog/types", access("OWNER")).map((t) => t.href)).toHaveLength(11);
-    // Orders (ERP v2): All orders, the Work line, After delivery and Order history — the two groups' pages are their tabs.
-    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders/today", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/product-labels"]);
+    // Orders: one row in the order the day runs — Calls and Incomplete are Orders' own tabs, not a second row (owner
+    // 2026-12-17); only After delivery keeps tabs of its own.
+    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/today", "/admin/orders/returns-in", "/admin/orders/history", "/admin/orders/product-labels"]);
     expect(sectionTabsFor("/admin/return-requests", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders/returns-in", "/admin/return-requests", "/admin/orders/partials", "/admin/orders/collected-less", "/admin/orders/exchanges", "/admin/orders/returns-history"]);
     // Marketing › Discounts: three pages as tabs (blueprint tab 2 §2)
     expect(sectionTabsFor("/admin/coupons", access("OWNER")).map((t) => t.href)).toEqual(["/admin/flash-sales", "/admin/coupons", "/admin/bundles"]);
@@ -271,7 +272,7 @@ describe("navigation manifest — derivation", () => {
     expect(setup?.tabs.find((t) => t.href === setup.activeHref)?.node.id).toBe("products.catalog-setup");
     // a page inside an Orders group lights up its group (After delivery)
     expect(sectionBarFor("/admin/return-requests", access("OWNER"))?.activeHref).toBe("/admin/orders/returns-in");
-    expect(sectionBarFor("/admin/orders/calls", access("OWNER"))?.activeHref).toBe("/admin/orders/today");
+    expect(sectionBarFor("/admin/orders/calls", access("OWNER"))?.activeHref).toBe("/admin/orders/calls");
     expect(sectionBarFor("/admin/orders/new", access("OWNER"))).toBeNull();
     expect(sectionBarFor("/admin/orders/abc123", access("OWNER"))).toBeNull();
     expect(sectionBarFor("/admin/products/abc123/edit", access("OWNER"))).toBeNull();

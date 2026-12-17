@@ -18,6 +18,7 @@ import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
 import { CallOutcomeQuick } from "./call-outcome-quick";
 import { useDockDrag } from "./use-dock-drag";
+import { useShellCovered } from "./call-surface";
 
 /** A laptop can float the call card instead of giving it a column (the column is the default). */
 const FLOAT_KEY = "softphone.float";
@@ -95,6 +96,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const [expanded, setExpanded] = useState(true);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const desktop = useMediaQuery("(min-width: 1024px)");
+  // Calling mode covers the shell, column and all: the call floats above it there, or it would ring out of sight.
+  const covered = useShellCovered();
   const drag = useDockDrag();
   const [floating, setFloating] = useState(false);
   useEffect(() => {
@@ -172,7 +175,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   }, [call.phase, onAnswer, onHangUp, onToggleMute]);
 
   if (typeof document === "undefined") return null;
-  const rail = desktop && slot !== null && !floating;
+  const rail = desktop && slot !== null && !floating && !covered;
   // Floating (phone, tablet, or a laptop that chose it): drag it by its handle anywhere on the screen.
   const bounds = <div ref={drag.boundsRef} aria-hidden="true" className="pointer-events-none fixed inset-x-2 bottom-2 top-[calc(env(safe-area-inset-top,0px)+0.5rem)]" />;
   const grip = (
@@ -294,7 +297,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <ChevronDown size={18} />
           </button>
         )}
-        {desktop && slot !== null && (
+        {desktop && slot !== null && !covered && (
           <button
             type="button"
             onClick={() => setFloat(!floating)}
