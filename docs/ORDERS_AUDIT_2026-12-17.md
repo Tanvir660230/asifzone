@@ -27,7 +27,7 @@ while the admin reads, keyboard shortcuts exist (J/K, Enter, X, P, B, L, `/`), d
 | 4 | **No sense of value in a selection.** A rider handover or a courier batch is checked against money. | `orders-bulk-bar.tsx` | The bulk bar shows the selection's total. |
 | 5 | "order(s)" in toasts and confirms. | `use-order-commands.tsx` | "1 order" / "3 orders". |
 | 6 | Invoice opened with `window.open(…, "_blank")` — the new tab could reach back to the admin tab. | `orders-list.tsx` | `noopener`. |
-| 7 | The "N new orders" pill counts `total now − total then`: if one order leaves the view and one arrives, it shows 0. | `orders/page.tsx` | Noted (low impact: the 30 s refresh resumes as soon as the admin scrolls back up). |
+| 7 | The "N new orders" pill counts `total now − total then`: if one order leaves the view and one arrives, it shows 0. | `orders/page.tsx` | Fixed: the peek is newest-first and counts orders placed after the hold began (`new-arrivals.ts`, unit + e2e test). |
 | 8 | New order is one 855-line component. | `orders/new/page.tsx` | Noted for a later split (no bug found). |
 
 ## Research (what makes order work easier)

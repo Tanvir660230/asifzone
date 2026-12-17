@@ -42,3 +42,73 @@ test("only the layout on screen is built, and a selection shows its total", asyn
     await expect(page.getByTestId("bulk-total")).toHaveText(/৳/);
   }
 });
+
+const api = process.env.E2E_API_URL ?? "http://localhost:4000";
+
+function adminFetch(page: Page, path: string, method: string, body?: unknown, headers: Record<string, string> = {}) {
+  return page.evaluate(
+    async ({ url, method, body, headers }) => {
+      const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/)?.[1];
+      const res = await fetch(url, {
+        method,
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}), ...headers },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: res.status, body: (await res.json().catch(() => null)) as Record<string, unknown> | null };
+    },
+    { url: `${api}${path}`, method, body, headers },
+  );
+}
+
+async function placeOrder(page: Page, name: string): Promise<string> {
+  const { body: catalog } = await adminFetch(page, "/api/products/storefront?pageSize=60", "GET");
+  const items = (catalog?.items ?? []) as Array<{ trackInventory: boolean; variants: Array<{ id: string; stock: number; isActive?: boolean }> }>;
+  const variant = items.flatMap((p) => p.variants.filter((v) => v.isActive !== false && (!p.trackInventory || v.stock > 2)))[0];
+  expect(variant, "a variant with stock").toBeTruthy();
+  const res = await adminFetch(
+    page,
+    "/api/orders/admin",
+    "POST",
+    {
+      items: [{ variantId: variant!.id, quantity: 1 }],
+      customerName: name,
+      customerPhone: "01712345670",
+      shippingDivision: "Dhaka",
+      shippingDistrict: "Dhaka",
+      shippingArea: "Uttara",
+      shippingAddressLine: "House 5, Road 6 (Playwright)",
+      paymentMethod: "COD",
+    },
+    { "Idempotency-Key": `pw-quick-${name.replace(/\s+/g, "-")}` },
+  );
+  const id = (res.body?.order as { id: string } | undefined)?.id;
+  expect(id, JSON.stringify(res.body)).toBeTruthy();
+  return id!;
+}
+
+test("while rows are held, 'N new' counts a new order even when another one left the view", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1280, "desktop table flow");
+  test.setTimeout(150_000);
+  await login(page);
+  const tag = `Arrive${Date.now().toString(36)}`;
+  const ids: string[] = [];
+  try {
+    ids.push(await placeOrder(page, `${tag} A`), await placeOrder(page, `${tag} B`));
+    await page.goto(`/admin/orders?q=${tag}`);
+    const rows = page.locator('[data-testid="order-row"]');
+    await expect(rows).toHaveCount(2);
+    // Holding: a row is selected, so the list stops refreshing and only peeks.
+    await rows.filter({ hasText: `${tag} A` }).getByRole("checkbox").first().check();
+    await page.waitForTimeout(2_000); // the hold's first peek sets the baseline
+    // One leaves the view (trashed) and one arrives — the totals net to 0, the pill must still say 1.
+    await adminFetch(page, `/api/orders/${ids[1]}`, "DELETE");
+    ids.push(await placeOrder(page, `${tag} C`));
+    await expect(page.getByText(/1 new order in this view/)).toBeVisible({ timeout: 45_000 });
+  } finally {
+    for (const id of ids) {
+      await adminFetch(page, `/api/orders/${id}`, "DELETE");
+      await adminFetch(page, `/api/orders/${id}/permanent`, "DELETE");
+    }
+  }
+});

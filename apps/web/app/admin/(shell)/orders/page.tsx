@@ -15,6 +15,7 @@ import { OrderDetailPanel } from "@/components/admin/order-detail-panel";
 import { OrdersFilterBar } from "@/components/admin/orders/orders-filter-bar";
 import { OrdersList } from "@/components/admin/orders/orders-list";
 import { OrdersBulkBar } from "@/components/admin/orders/orders-bulk-bar";
+import { countArrivals } from "@/components/admin/orders/new-arrivals";
 import { PackScanBar } from "@/components/admin/orders/pack-scan-bar";
 import { ScheduledBoard } from "@/components/admin/orders/scheduled-board";
 import { orderKeys, prefetchOrder, useOrderPermissions } from "@/components/admin/orders/order-domain";
@@ -81,13 +82,24 @@ export default function OrdersPage() {
     // and while the rows are held (above).
     refetchInterval: holdRows ? false : 30_000,
   });
+  // Each hold gets its own peek (newest placed first): its first answer is the baseline, later answers count what was
+  // placed after it — so an order leaving the view can't cancel out one that arrived.
+  const [holdEpoch, setHoldEpoch] = useState(0);
+  useEffect(() => {
+    if (holdRows) setHoldEpoch((n) => n + 1);
+  }, [holdRows]);
+  const peekBaseline = useRef<{ epoch: number; newest: string | null } | null>(null);
   const { data: peek } = useQuery({
-    queryKey: [...orderKeys.list, "peek", filterParams],
-    queryFn: ({ signal }) => adminOrdersApi.listOrders({ page: 1, pageSize: 1, ...filterParams }, { signal }),
+    queryKey: [...orderKeys.list, "peek", holdEpoch, filterParams],
+    queryFn: ({ signal }) =>
+      adminOrdersApi.listOrders({ ...filterParams, page: 1, pageSize: 50, sortBy: "createdAt", sortDir: "desc" }, { signal }),
     enabled: holdRows && Boolean(data),
     refetchInterval: 30_000,
   });
-  const newInView = holdRows && peek && data ? Math.max(0, peek.total - data.total) : 0;
+  if (peek && peekBaseline.current?.epoch !== holdEpoch) {
+    peekBaseline.current = { epoch: holdEpoch, newest: peek.items[0]?.createdAt ?? new Date(0).toISOString() };
+  }
+  const newInView = holdRows && peek && data ? countArrivals(peekBaseline.current?.newest, peek.items) : 0;
   function showNew() {
     document.getElementById("main-content")?.parentElement?.scrollTo({ top: 0, behavior: "smooth" });
     void refetch();
