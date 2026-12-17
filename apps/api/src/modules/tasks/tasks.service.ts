@@ -1,4 +1,5 @@
 import { addDays, businessDate, businessDayStartUtc, type AdminRoleName } from "@clothing-brand/shared";
+import { can, type AdminIdentity } from "../../domain/auth/authorization";
 import type { AdminRole, Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { storeContext } from "../../domain/metrics/store-time";
@@ -12,10 +13,7 @@ import { AppError } from "../../lib/app-error";
  * Whose is it: the named person; else everyone with the named role; else anyone. The owner and managers can list
  * everybody's; everyone can list a record's tasks (they're on the page they're working on).
  */
-export interface TaskActor {
-  adminId: string;
-  role: AdminRoleName;
-}
+export type TaskActor = AdminIdentity;
 
 export type TaskSubjectType = "ORDER" | "CUSTOMER" | "SUPPLIER";
 
@@ -30,7 +28,9 @@ export interface TaskInput {
   subjectLabel?: string | null;
 }
 
-const SEE_EVERYONE: readonly AdminRoleName[] = ["OWNER", "MANAGER"];
+/** Whoever decides on escalated calls (owner, manager) oversees the team's work too; whoever runs the team can delete any task. */
+const seesEveryone = (actor: TaskActor) => can(actor, "orders.escalations");
+const deletesAny = (actor: TaskActor) => can(actor, "users.manage");
 
 const taskSelect = {
   id: true,
@@ -68,7 +68,7 @@ export async function listTasks(
   actor: TaskActor,
 ): Promise<{ open: WorkTaskView[]; done: WorkTaskView[]; dueNow: number }> {
   const onRecord = Boolean(q.subjectType && q.subjectId);
-  if (q.scope === "all" && !onRecord && !SEE_EVERYONE.includes(actor.role)) throw AppError.forbidden("Only the owner and managers see everyone's tasks");
+  if (q.scope === "all" && !onRecord && !seesEveryone(actor)) throw AppError.forbidden("Only the owner and managers see everyone's tasks");
   const where: Prisma.WorkTaskWhereInput = {
     ...(onRecord ? { subjectType: q.subjectType, subjectId: q.subjectId } : {}),
     ...(q.scope === "mine" ? mineWhere(actor) : {}),
@@ -146,7 +146,7 @@ export async function reopenTask(id: string, _actor: TaskActor): Promise<WorkTas
 
 export async function deleteTask(id: string, actor: TaskActor): Promise<void> {
   const task = await load(id);
-  if (task.createdById !== actor.adminId && actor.role !== "OWNER") throw AppError.forbidden("Only whoever made this task, or the owner, can delete it");
+  if (task.createdById !== actor.adminId && !deletesAny(actor)) throw AppError.forbidden("Only whoever made this task, or the owner, can delete it");
   await prisma.workTask.delete({ where: { id } });
 }
 

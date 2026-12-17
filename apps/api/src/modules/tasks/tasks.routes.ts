@@ -2,13 +2,14 @@ import { ADMIN_ROLES } from "@clothing-brand/shared";
 import { Router } from "express";
 import { z } from "zod";
 import { asyncHandler } from "../../lib/async-handler";
-import { requireAdmin } from "../../middlewares/require-admin";
+import { requireAdmin, requireSelf } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { completeTask, createTask, deleteTask, dueFor, listTasks, myDueCount, reopenTask, rescheduleTask, taskPeople, updateTask } from "./tasks.service";
 
 /** My work: everyone signed in to the admin has tasks; whose they are is decided in the service. */
 export const tasksRouter = Router();
-tasksRouter.use(requireAdmin);
+// Self-service: every admin has their own work; who may see or delete what is decided in the service.
+tasksRouter.use(requireAdmin, requireSelf);
 
 const subjectType = z.enum(["ORDER", "CUSTOMER", "SUPPLIER"]);
 const when = z.enum(["today", "tomorrow", "next_week"]);

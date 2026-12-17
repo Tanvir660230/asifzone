@@ -24,11 +24,12 @@ const GROUPS: Array<{ id: DueBucket; title: string }> = [
 
 export function MyWork() {
   const me = useQuery({ queryKey: ["current-admin"], queryFn: getCurrentAdmin, staleTime: 5 * 60_000 });
-  const role = me.data?.admin.role;
-  const canSeeAll = role === "OWNER" || role === "MANAGER";
+  const admin = me.data?.admin;
+  // Whoever decides on escalated calls (owner, manager) oversees the team's work too — the API enforces the same.
+  const canSeeAll = Boolean(admin?.permissions.includes("orders.escalations"));
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const effective = canSeeAll ? scope : "mine";
-  const list = useQuery({ queryKey: taskKeys.list(effective), queryFn: () => listTasks(effective), enabled: Boolean(role) });
+  const list = useQuery({ queryKey: taskKeys.list(effective), queryFn: () => listTasks(effective), enabled: Boolean(admin) });
 
   const grouped = useMemo(() => {
     const by: Record<DueBucket, WorkTask[]> = { late: [], today: [], soon: [] };

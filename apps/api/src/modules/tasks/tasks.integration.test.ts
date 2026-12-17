@@ -1,3 +1,4 @@
+import { permissionsForRole } from "@clothing-brand/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../config/prisma";
 import { completeTask, createTask, deleteTask, listTasks, reopenTask, rescheduleTask, updateTask, type TaskActor } from "./tasks.service";
@@ -13,9 +14,9 @@ beforeAll(async () => {
   const mk = (role: "OWNER" | "STAFF") =>
     prisma.adminUser.create({ data: { name: `${tag} ${role}`, email: `${tag}-${role}-${Math.random().toString(36).slice(2)}@example.test`, passwordHash: "x", role } });
   const [o, s, p] = await Promise.all([mk("OWNER"), mk("STAFF"), mk("STAFF")]);
-  owner = { adminId: o.id, role: "OWNER" };
-  staff = { adminId: s.id, role: "STAFF" };
-  packer = { adminId: p.id, role: "STAFF" };
+  owner = { adminId: o.id, role: "OWNER", permissions: permissionsForRole("OWNER") };
+  staff = { adminId: s.id, role: "STAFF", permissions: permissionsForRole("STAFF") };
+  packer = { adminId: p.id, role: "STAFF", permissions: permissionsForRole("STAFF") };
 });
 
 afterAll(async () => {
