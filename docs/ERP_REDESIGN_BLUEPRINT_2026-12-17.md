@@ -91,6 +91,16 @@ missing, and make every function smarter. Research first.
 - Not yet folded in: call-backs, scheduled orders and supplier dues still live on their own pages (next step of the
   "one work queue" idea, after role homes).
 
+### Wave 2 as built (fold + Home)
+
+- Seven pages opened a handful of times a fortnight carry `rare: true` in the menu manifest: Goods receipts, Supplier
+  returns, Landed costs (Buying), Loans, Bank reconciliation (Cash & accounts), Stock check (Records), Needs attention
+  (Books). Their group's tab row shows them under **More tools**; the page you are on keeps its tab. Same URLs, still in
+  search. A static mark rather than live usage counting — the list is re-checked from nginx logs at each audit.
+- Home: a one-line "N follow-ups are due today or late → My work", only when something is due. The per-person views
+  (Everything / Calls / Packing / Money) were already there (ERP v2 wave 3) and are unchanged.
+- Not built: a separate packer role (needs a new role and permission set — owner to confirm who packs).
+
 ## 4. Owner decisions needed
 
 1. Which couriers to add first: Pathao, RedX, Carrybee? (Each needs the store's merchant API keys.)

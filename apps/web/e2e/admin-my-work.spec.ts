@@ -73,3 +73,16 @@ test("a follow-up added on an order shows in My work and links back", async ({ p
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await expect(page.getByTestId("task-row").filter({ hasText: title })).toHaveCount(0, { timeout: 30_000 });
 });
+
+test("rarely used pages fold under More tools, and keep their tab while open", async ({ page }) => {
+  test.setTimeout(180_000);
+  await login(page);
+  await page.goto("/admin/finance/purchase-orders", NAV);
+  const tabs = page.getByRole("navigation", { name: "Buying" });
+  await expect(tabs.getByRole("link", { name: "Purchase orders" })).toBeVisible({ timeout: 60_000 });
+  await expect(tabs.getByRole("link", { name: "Landed costs" })).toHaveCount(0);
+  await page.getByTestId("more-tools").click();
+  await page.getByRole("menuitem", { name: "Landed costs" }).click();
+  await expect(page).toHaveURL(/\/admin\/finance\/landed-costs/, NAV);
+  await expect(page.getByRole("navigation", { name: "Buying" }).getByRole("link", { name: "Landed costs" })).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
+});

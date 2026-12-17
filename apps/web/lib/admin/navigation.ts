@@ -97,6 +97,9 @@ export interface NavNode {
   /** A grouping page whose layout draws its pages as one row of tabs above every page of the group
    * (components/admin/section-frame.tsx), so the row is there from laptop width up whatever the page renders. */
   innerList?: boolean;
+  /** Opened a handful of times a fortnight across the stores (ERP redesign 2026-12-17, blueprint §1): its group's tab row
+   * folds it under "More tools" unless it is the page you are on. Still searchable, linked and at the same URL. */
+  rare?: boolean;
 }
 
 /** The sidebar's groups (ERP UI plan, tab 21 §2): Home; Sell; Make & stock; Grow; Money; Settings in the footer. */
@@ -456,6 +459,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.attention",
+    rare: true,
     label: "Needs attention",
     kind: "page",
     parent: "books",
@@ -546,6 +550,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.loans",
+    rare: true,
     label: "Loans",
     kind: "page",
     parent: "finance.money",
@@ -558,6 +563,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.reconciliation",
+    rare: true,
     label: "Bank reconciliation",
     kind: "page",
     parent: "finance.money",
@@ -732,6 +738,7 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "finance.purchase-order-detail", label: "Purchase order", kind: "detail", parent: "inventory.buying", domain: "stock", route: "/admin/finance/purchase-orders/[id]", capability: "purchasing.view", order: 1, visibility: "hidden" },
   {
     id: "finance.goods-receipts",
+    rare: true,
     label: "Goods receipts",
     kind: "page",
     parent: "inventory.buying",
@@ -769,6 +776,7 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "finance.supplier-account", label: "Supplier account", kind: "detail", parent: "inventory.suppliers", domain: "stock", route: "/admin/finance/payables/[supplierId]", capability: "ap.view", order: 4, visibility: "hidden" },
   {
     id: "finance.supplier-returns",
+    rare: true,
     label: "Supplier returns",
     kind: "page",
     parent: "inventory.buying",
@@ -781,6 +789,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.landed-costs",
+    rare: true,
     label: "Landed costs",
     kind: "page",
     parent: "inventory.buying",
@@ -848,6 +857,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.stock-check",
+    rare: true,
     label: "Stock check",
     kind: "page",
     parent: "inventory.records",

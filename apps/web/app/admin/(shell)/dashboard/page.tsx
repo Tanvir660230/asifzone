@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, PhoneMissed, Plus, ScanLine, Tag, UserRoundX, PackageOpen } from "lucide-react";
+import { ArrowUpRight, CheckSquare, PhoneMissed, Plus, ScanLine, Tag, UserRoundX, PackageOpen } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -243,6 +243,21 @@ export default function DashboardPage() {
           value={focus}
           onChange={setFocus}
         />
+      )}
+
+      {/* My work: only when something with your name on it is due — a quiet Home stays quiet. */}
+      {(attention.tasksDue ?? 0) > 0 && (
+        <Link
+          href="/admin/tasks"
+          data-testid="home-my-work"
+          className="-mt-4 flex items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm shadow-sm ring-1 ring-line transition-colors hover:ring-line-strong lg:-mt-2"
+        >
+          <CheckSquare size={18} className="shrink-0 text-accent" aria-hidden="true" />
+          <span className="min-w-0 flex-1 font-medium text-fg">
+            {attention.tasksDue === 1 ? "1 follow-up is due today or late" : `${attention.tasksDue} follow-ups are due today or late`}
+          </span>
+          <span className="shrink-0 text-fg-muted">My work &rarr;</span>
+        </Link>
       )}
 
       {/* 0 — Calls or packing: that person's work comes first */}
