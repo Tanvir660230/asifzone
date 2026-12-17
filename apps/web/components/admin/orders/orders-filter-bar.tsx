@@ -39,6 +39,8 @@ import { type OrdersListState } from "./use-orders-list-state";
 import { OrdersDisplayMenu } from "./orders-display-menu";
 import { useStickyToolbarHeight } from "./use-sticky-toolbar";
 import { ALL_BD_DISTRICTS, ORDER_QUEUE_LABELS, paymentMethodLabel } from "./order-filters";
+import { DATE_PRESETS, activeDatePreset, datePresetRange } from "./date-presets";
+import { todayLocal } from "@/lib/datetime-local";
 const FIRST_OUTCOME_STATUS: OrderStatus = "DELIVERED";
 /** Queues that mean "a person has to act" — the rest (COD, cancelled/returned) are only slices of the list. */
 const QUEUE_NEEDS_PERSON = new Set<string>(["needsAction", "callNow", "confirmEscalated", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "deliveredUnpaid", "followUpDue", "codPendingStale", "readyToBook", "toPack", "handoverPending", "courierIssue", "cancelledButPaid", "refundDue"]);
@@ -131,7 +133,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
           )}
           <SearchInput
             ref={searchRef}
-            wrapperClassName="min-w-0 flex-1 sm:w-72 sm:flex-none"
+            wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-72"
             placeholder="Order, phone or tracking code"
             aria-label="Search orders"
             value={state.search}
@@ -245,6 +247,31 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
                   placeholder="Any district"
                 />
               </Field>
+              {/* One tap for the ranges asked about every day; the two dates below stay for any other range. */}
+              <div className="sm:col-span-2">
+                <p className="ui-label">Placed</p>
+                <div role="group" aria-label="Placed — quick ranges" className="flex flex-wrap gap-1.5" data-testid="orders-date-presets">
+                  {DATE_PRESETS.map((p) => {
+                    const today = todayLocal();
+                    const on = activeDatePreset({ from: more.dateFrom, to: more.dateTo }, today) === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => {
+                          if (on) return more.setDateRange("", "");
+                          const r = datePresetRange(p.id, today);
+                          more.setDateRange(r.from, r.to);
+                        }}
+                        className={cn(tabBase, on ? tabOn : tabOff)}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <Field label="Placed from" htmlFor="f-date-from">
                 <Input id="f-date-from" type="date" value={more.dateFrom} onChange={(e) => more.setDateFrom(e.target.value)} />
               </Field>

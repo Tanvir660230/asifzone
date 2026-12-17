@@ -422,7 +422,7 @@ export function DeliverySection({
           <LostBookingPanel order={order} commands={commands} canLink={perms.courier && !deleted} />
         ) : (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line p-3.5">
-            <p className="flex-1 text-sm text-ink-600">Not booked with a courier yet.</p>
+            <p className="min-w-[10rem] flex-1 text-sm text-ink-600">Not booked with a courier yet.</p>
             {perms.courier && !bookBlocker && (
               <Button size="sm" loading={commands.pending.book} onClick={() => commands.bookCourier(order, order.payment?.codToCollect)}>
                 <Truck size={14} /> Book with {COURIER_PROVIDER_LABEL}

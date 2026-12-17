@@ -172,7 +172,7 @@ export default function DashboardPage() {
   // the to-do list for the owner.
   const workSection = canOrders && workStages.length > 0 && (
     <section aria-label="Your work">
-      <SectionHeader title={focus === "calls" ? "Calls" : focus === "packing" ? "Packing and parcels" : "Today's work"} action={<SectionLink href="/admin/orders/today">Work line</SectionLink>} />
+      <SectionHeader title={focus === "calls" ? "Calls" : focus === "packing" ? "Packing and parcels" : "Today's work"} action={<SectionLink href="/admin/orders/today">Today&rsquo;s work</SectionLink>} />
       {workCounts.failed ? (
         <ErrorState description="The work counts didn't load. The orders list still works." onRetry={workCounts.refetch} />
       ) : (

@@ -10,7 +10,8 @@ import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { orderKeys, useOrderPermissions } from "@/components/admin/orders/order-domain";
-import { AutoDialSwitch, useAutoDial } from "./calling-parts";
+import { AutoDialSwitch, useAutoDial, useLineReady } from "./calling-parts";
+import { useCoversShell } from "@/components/admin/softphone/call-surface";
 import { callingModeHref, type CallingQueue } from "./calling-href";
 import { OrderQueue } from "./order-queue";
 import { LeadQueue, useDueLeads } from "./lead-queue";
@@ -29,6 +30,10 @@ export function CallingMode() {
   const perms = useOrderPermissions();
   const queryClient = useQueryClient();
   const [autoDial, setAutoDial] = useAutoDial();
+  // This screen covers the shell — and the call's own column with it — so the call floats above it, on the right,
+  // where the space below is kept free for it while the browser line can dial.
+  useCoversShell();
+  const lineReady = useLineReady();
 
   const stats = useQuery({ queryKey: orderKeys.stats, queryFn: adminOrdersApi.getOrderStats, refetchInterval: 30_000 });
   const myDay = useQuery({ queryKey: myDayKey, queryFn: adminOrdersApi.getMyCallingDay, refetchInterval: 60_000 });
@@ -100,15 +105,17 @@ export function CallingMode() {
         )}
       </header>
 
-      {!perms.ready ? null : !perms.manage ? (
-        <div className="p-4">
-          <EmptyState icon={Headset} title="Calling is for staff who manage orders" description="Ask an owner or manager to give you order access." />
-        </div>
-      ) : queue === "orders" ? (
-        <OrderQueue key="orders" autoDial={autoDial} onDone={onDone} />
-      ) : (
-        <LeadQueue key="leads" autoDial={autoDial} onDone={onDone} />
-      )}
+      <div className={cn("flex min-h-0 flex-1 flex-col", lineReady && "lg:pr-[24.5rem]")} data-testid="calling-body">
+        {!perms.ready ? null : !perms.manage ? (
+          <div className="p-4">
+            <EmptyState icon={Headset} title="Calling is for staff who manage orders" description="Ask an owner or manager to give you order access." />
+          </div>
+        ) : queue === "orders" ? (
+          <OrderQueue key="orders" autoDial={autoDial} onDone={onDone} />
+        ) : (
+          <LeadQueue key="leads" autoDial={autoDial} onDone={onDone} />
+        )}
+      </div>
     </div>,
     document.body,
   );

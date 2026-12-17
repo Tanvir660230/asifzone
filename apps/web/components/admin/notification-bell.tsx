@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Bell, CalendarClock, Newspaper, PackageX, PhoneCall, PhoneMissed, ShoppingBag, Truck } from "lucide-react";
 import type { NotificationView } from "@clothing-brand/shared";
 import * as notificationsApi from "@/lib/api/notifications";
+import { groupNotifications } from "@/lib/admin/notification-groups";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { useAttentionCounts } from "@/hooks/use-attention-counts";
 import { attentionKeys } from "@/lib/query-keys";
@@ -55,8 +56,9 @@ export function NotificationBell() {
     queryClient.invalidateQueries({ queryKey: attentionKeys.all });
   };
 
+  // A row can stand for several copies of the same alert: opening it marks them all read.
   const markReadMutation = useMutation({
-    mutationFn: notificationsApi.markNotificationRead,
+    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => notificationsApi.markNotificationRead(id))),
     onSuccess: invalidate,
   });
   const markAllMutation = useMutation({
@@ -73,6 +75,7 @@ export function NotificationBell() {
   }, []);
 
   const items = data?.items ?? [];
+  const groups = groupNotifications(items);
   const unreadCount = data?.unreadCount ?? attention.unreadNotifications;
   const viewUnread = view === "important" ? unreadCount : (data?.activityUnread ?? 0);
 
@@ -152,24 +155,31 @@ export function NotificationBell() {
               </div>
             )}
             {data && items.length === 0 && <p className="px-4 py-8 text-center text-sm text-ink-400">{EMPTY_TEXT[view]}</p>}
-            {items.map((n) => {
+            {groups.map(({ latest: n, unreadIds, count }) => {
               const Icon = ICON_BY_TYPE[n.type] ?? Bell;
               const content = (
                 <div
                   className={cn(
                     "flex gap-3 border-b border-ink-50 px-4 py-3 text-left transition-colors hover:bg-ink-50",
-                    !n.readAt && "bg-brass-50/50",
+                    unreadIds.length > 0 && "bg-brass-50/50",
                   )}
                 >
                   <Icon size={16} className="mt-0.5 shrink-0 text-brass-500" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-ink-900">{n.title}</p>
+                    <p className="text-sm text-ink-900">
+                      {n.title}
+                      {count > 1 && (
+                        <span className="ml-1.5 rounded-full bg-ink-900/[0.06] px-1.5 py-0.5 text-2xs font-semibold tabular-nums text-ink-600" aria-label={`${count} times`}>
+                          ×{count}
+                        </span>
+                      )}
+                    </p>
                     {/* Important items (the brief, parcels needing a look) are read here, so they get their lines; the
                         routine stream stays one line each. */}
                     {n.body && <p className={cn("mt-0.5 text-xs text-ink-500", view === "important" ? "line-clamp-4 whitespace-pre-line" : "truncate")}>{n.body}</p>}
                     <p className="mt-0.5 text-xs text-ink-400">{timeAgo(n.createdAt)}</p>
                   </div>
-                  {!n.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brass-400" />}
+                  {unreadIds.length > 0 && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brass-400" />}
                 </div>
               );
 
@@ -179,7 +189,7 @@ export function NotificationBell() {
                   href={n.link}
                   onClick={() => {
                     setOpen(false);
-                    if (!n.readAt) markReadMutation.mutate(n.id);
+                    if (unreadIds.length) markReadMutation.mutate(unreadIds);
                   }}
                 >
                   {content}
@@ -188,7 +198,7 @@ export function NotificationBell() {
                 <button
                   key={n.id}
                   className="w-full"
-                  onClick={() => !n.readAt && markReadMutation.mutate(n.id)}
+                  onClick={() => unreadIds.length > 0 && markReadMutation.mutate(unreadIds)}
                 >
                   {content}
                 </button>

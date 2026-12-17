@@ -171,17 +171,17 @@ export const NAV_NODES: readonly NavNode[] = [
     commands: [{ id: "create.order", kind: "create", label: "New order", hint: "Manual / phone order", route: "/admin/orders/new", capability: "orders.manage" }],
   },
   { id: "orders.all", label: "All orders", title: term("order"), kind: "page", parent: "orders", domain: "operate", route: "/admin/orders", capability: "orders.view", order: 0 },
-  // ERP v2 (2026-12-16): twenty order pages in three groups by when in an order's life they're used — the day's work line,
-  // everything after delivery, and the archive. Every URL unchanged; only the menu moved.
-  { id: "orders.work", label: "Work line", title: "Today's work", kind: "page", parent: "orders", domain: "operate", index: "/admin/orders/today", order: 1, innerList: true, description: "Today, calls, unfinished checkouts, packing, booking and the dispatch scan.", keywords: ["work", "today", "packing", "calls", "dispatch"] },
-  { id: "orders.after", label: "After delivery", kind: "page", parent: "orders", domain: "operate", index: "/admin/orders/returns-in", order: 2, innerList: true, description: "Returns coming back, exchanges, part deliveries and collected-less settling.", keywords: ["returns", "exchange", "partial", "collected less", "refused"] },
+  // One row of tabs in the order the day runs (owner 2026-12-17: the "Work line" second row hid Calls and Incomplete): All
+  // orders, Calls, Incomplete, Packing, Dispatch scan, Today's work — then After delivery (its own tabs, used less) and
+  // the archive. Every URL unchanged; only the menu moved.
+  { id: "orders.after", label: "After delivery", kind: "page", parent: "orders", domain: "operate", index: "/admin/orders/returns-in", order: 6, innerList: true, description: "Returns coming back, exchanges, part deliveries and collected-less settling.", keywords: ["returns", "exchange", "partial", "collected less", "refused"] },
   // Blueprint P1.5 / tab 2 §2: a saved view of All orders — the Order Operations "Ready to book" queue. ERP v2: hidden from the
   // Work line tabs — it only redirects to All orders' Ready to book chip, so a tab for it left the Work line.
   // Calls (2026-12-09 plan): every browser call in one list and the call-back queue, with the numbers still waiting as its badge.
-  { id: "orders.calls", label: "Calls", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/calls", capability: "orders.view", badge: "calls", order: 0.4, keywords: ["call", "phone", "ip call", "missed call", "call back", "callback", "call history", "call log", "softphone"] },
+  { id: "orders.calls", label: "Calls", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/calls", capability: "orders.view", badge: "calls", order: 1, keywords: ["call", "phone", "ip call", "missed call", "call back", "callback", "call history", "call log", "softphone"] },
   // Incomplete orders (docs/INCOMPLETE_ORDERS.md): typed their number at checkout or on a landing page, didn't order.
-  { id: "orders.incomplete", label: "Incomplete", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/incomplete", capability: "orders.view", order: 0.45, keywords: ["abandoned", "incomplete", "left", "didn't order", "lead", "recover", "checkout"] },
-  { id: "orders.ready", label: "Ready to book", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/ready", capability: "orders.view", order: 0.5, visibility: "hidden", keywords: ["packed", "to ship", "to book", "courier pickup"] },
+  { id: "orders.incomplete", label: "Incomplete", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/incomplete", capability: "orders.view", order: 2, keywords: ["abandoned", "incomplete", "left", "didn't order", "lead", "recover", "checkout"] },
+  { id: "orders.ready", label: "Ready to book", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/ready", capability: "orders.view", order: 0.5, visibility: "hidden", keywords: ["packed", "to ship", "to book", "courier pickup"] },
   {
     id: "orders.returns",
     label: term("returnRequest"),
@@ -194,22 +194,22 @@ export const NAV_NODES: readonly NavNode[] = [
     keywords: ["exchange", "refund", "returns"],
   },
   // Warehouse Operations (docs/WAREHOUSE_OPERATIONS.md): the day's work in order + the Exception Center; picking and labels.
-  { id: "orders.today", label: "Today", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/today", capability: "orders.view", order: 0.3, keywords: ["today", "operations", "exceptions", "handover", "unknown", "hold"] },
-  { id: "orders.tonight", label: "Tonight's packing", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/tonight", capability: "orders.view", order: 0.55, keywords: ["packing", "pack", "print", "labels", "tonight", "night", "printed", "not packed", "ready to print", "waiting"] },
-  { id: "orders.product-labels", label: "Product labels", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/product-labels", capability: "orders.view", order: 1.8, keywords: ["barcode", "qr", "sticker", "sku", "label", "print"] },
-  { id: "orders.pick-list", label: "Pick list", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/pick-list", capability: "orders.view", order: 3.1, visibility: "hidden" },
+  { id: "orders.today", label: "Today's work", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/today", capability: "orders.view", order: 5, keywords: ["today", "operations", "exceptions", "handover", "unknown", "hold"] },
+  { id: "orders.tonight", label: "Packing", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/tonight", capability: "orders.view", order: 3, keywords: ["packing", "pack", "print", "labels", "tonight", "night", "printed", "not packed", "ready to print", "waiting"] },
+  { id: "orders.product-labels", label: "Product labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/product-labels", capability: "orders.view", order: 8, keywords: ["barcode", "qr", "sticker", "sku", "label", "print"] },
+  { id: "orders.pick-list", label: "Pick list", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/pick-list", capability: "orders.view", order: 3.1, visibility: "hidden" },
   // Order Operations phase 4: scan parcels out to the courier and back in (physical handover / receipt only).
-  { id: "orders.dispatch", label: "Dispatch scan", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/dispatch", capability: "parcels.scan", order: 1.5, keywords: ["scan", "barcode", "handover", "courier", "pickup"] },
+  { id: "orders.dispatch", label: "Dispatch scan", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/dispatch", capability: "parcels.scan", order: 4, keywords: ["scan", "barcode", "handover", "courier", "pickup"] },
   { id: "orders.returns-in", label: "Returns in", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/returns-in", capability: "parcels.scan", order: 1.6, keywords: ["scan", "barcode", "return", "received", "parcel back"] },
   { id: "orders.returns-history", label: "Returns history", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/returns-history", capability: "parcels.scan", order: 1.7, keywords: ["return", "returned", "came back", "history", "refused", "parcel back", "return rate", "by date"] },
   { id: "orders.partials", label: "Settle part deliveries", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/partials", capability: "orders.view", order: 1.65, keywords: ["partial", "part delivery", "partly delivered", "kept", "reconcile", "settle", "came back"] },
   { id: "orders.collected-less", label: "Collected less", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/collected-less", capability: "orders.view", order: 1.66, keywords: ["collected less", "short", "bargain", "cod changed", "discount at delivery", "steadfast collected"] },
   { id: "orders.exchanges", label: "Exchanges", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/exchanges", capability: "orders.view", order: 1.67, keywords: ["exchange", "swap", "size change", "replacement", "old item", "kept both", "torn", "damaged"] },
-  { id: "orders.history", label: "Order history", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/history", capability: "orders.view", order: 3, keywords: ["history", "archive", "completed", "finished", "delivered", "cancelled", "old orders", "past orders"] },
+  { id: "orders.history", label: "Order history", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/history", capability: "orders.view", order: 7, keywords: ["history", "archive", "completed", "finished", "delivered", "cancelled", "old orders", "past orders"] },
   { id: "orders.new", label: "New order", kind: "create", parent: "orders", domain: "operate", route: "/admin/orders/new", capability: "orders.manage", order: 2, visibility: "hidden" },
   // Calling mode (docs/CALLING_MODE.md): one customer at a time — opened from Start calling, so hidden from the tabs but found by search.
-  { id: "orders.calling", label: "Calling mode", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/calling", capability: "orders.manage", order: 0.42, visibility: "hidden", keywords: ["call", "calling", "confirm", "next customer", "dialer", "phone"] },
-  { id: "orders.print-labels", label: "Print labels", kind: "page", parent: "orders.work", domain: "operate", route: "/admin/orders/print-labels", capability: "orders.view", order: 3, visibility: "hidden" },
+  { id: "orders.calling", label: "Calling mode", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/calling", capability: "orders.manage", order: 0.42, visibility: "hidden", keywords: ["call", "calling", "confirm", "next customer", "dialer", "phone"] },
+  { id: "orders.print-labels", label: "Print labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/print-labels", capability: "orders.view", order: 3, visibility: "hidden" },
   { id: "orders.detail", label: term("order", 1), kind: "detail", parent: "orders", domain: "operate", route: "/admin/orders/[id]", capability: "orders.view", order: 4, visibility: "hidden" },
 
   {
@@ -1426,8 +1426,23 @@ export const FORM_WIDTH_ROUTES: readonly string[] = [
   "/admin/catalog/spec-groups",
 ];
 
-export function pageWidthFor(pathname: string): "form" | "full" {
-  return FORM_WIDTH_ROUTES.includes(pathname.replace(/\/+$/, "") || "/") ? "form" : "full";
+/**
+ * One record at a time — an order, a customer, the New order form with its summary — in a main column and a side column.
+ * On a laptop they already fill the screen; on a big monitor (1920px) a full-width row put an item's name 1,100px from its
+ * price and made a name field 600px wide (audit 2026-12-17). They stop at 1440px, from the same left edge as every page.
+ */
+export const DETAIL_WIDTH_ROUTES: readonly string[] = ["/admin/orders/[id]", "/admin/customers/[id]", "/admin/orders/new"];
+
+const STATIC_ROUTES = new Set(NAV_NODES.flatMap((n) => (n.route && !n.route.includes("[") ? [n.route] : [])));
+
+export function pageWidthFor(pathname: string): "form" | "detail" | "full" {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (FORM_WIDTH_ROUTES.includes(path)) return "form";
+  // A named page (Incomplete, Calls…) is never "an order" even though /admin/orders/[id] would match its address.
+  if (!STATIC_ROUTES.has(path) || DETAIL_WIDTH_ROUTES.includes(path)) {
+    if (DETAIL_WIDTH_ROUTES.some((r) => routePattern(r).test(path))) return "detail";
+  }
+  return "full";
 }
 
 export function deprecatedRedirect(pathname: string, search = ""): string | null {

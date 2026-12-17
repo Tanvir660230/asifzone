@@ -18,6 +18,7 @@ import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
 import { CallOutcomeQuick } from "./call-outcome-quick";
 import { useDockDrag } from "./use-dock-drag";
+import { useOrderOnScreen, useShellCovered } from "./call-surface";
 
 /** A laptop can float the call card instead of giving it a column (the column is the default). */
 const FLOAT_KEY = "softphone.float";
@@ -95,6 +96,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const [expanded, setExpanded] = useState(true);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const desktop = useMediaQuery("(min-width: 1024px)");
+  // Calling mode covers the shell, column and all: the call floats above it there, or it would ring out of sight.
+  const covered = useShellCovered();
   const drag = useDockDrag();
   const [floating, setFloating] = useState(false);
   useEffect(() => {
@@ -120,9 +123,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   }, [elapsed]);
   useEffect(() => {
     if (call.phase === "connecting") setFrozen("");
-    // Picked up: the slim bar on a phone. Ringing in, too late, or over: the whole card, it needs a decision.
-    if (call.phase === "active") setExpanded(false);
-    else if (call.phase === "incoming" || call.phase === "late" || call.phase === "ended") setExpanded(true);
+    // Ringing in, too late, or over: the whole card, it needs a decision. (Picked up: see below.)
+    if (call.phase === "incoming" || call.phase === "late" || call.phase === "ended") setExpanded(true);
   }, [call.phase]);
   useEffect(() => setSlot(document.getElementById(CALL_RAIL_SLOT_ID)), []);
 
@@ -131,6 +133,19 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   // open in the drawer stays.
   const pathname = usePathname();
   const [url, setUrl] = useUrlState(ORDER_DRAWER_URL, { history: "push" });
+  // The order this call is about, and whether it is already on screen in full (its page, the list's drawer — opened by
+  // itself for a customer ringing in on the orders list — or calling mode's card).
+  const talkingAbout = call.orderId ?? callerOrderToOpen(call.caller);
+  const registered = useOrderOnScreen(talkingAbout);
+  const orderShown = registered || (call.direction === "in" && pathname === "/admin/orders" && Boolean(talkingAbout));
+  // Picked up: on a phone the slim bar — but only when that order is in front of the person. Otherwise the read-back
+  // (items, size, amount, address) stays in the panel: losing it the moment the customer answers was the worst part.
+  const shrunkFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (call.phase !== "active" || !call.answeredAt || shrunkFor.current === call.answeredAt) return;
+    shrunkFor.current = call.answeredAt;
+    setExpanded(!orderShown);
+  }, [call.phase, call.answeredAt, orderShown]);
   const openedFor = useRef<number | null>(null);
   // Closing after a saved outcome belongs to that ended call only: a new call (ringing in, or the dialer's next) cancels it.
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -146,6 +161,19 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
     },
     [onClose],
   );
+  // "Confirmed" can be tapped while still talking: the call goes on, and the panel closes once it is over.
+  const [outcomeSaved, setOutcomeSaved] = useState(false);
+  useEffect(() => setOutcomeSaved(false), [call.answeredAt]);
+  const onOutcomeSaved = useCallback(
+    (delayMs: number) => {
+      setOutcomeSaved(true);
+      if (call.phase === "ended") closeSoon(delayMs);
+    },
+    [call.phase, closeSoon],
+  );
+  useEffect(() => {
+    if (call.phase === "ended" && outcomeSaved) closeSoon(1500);
+  }, [call.phase, outcomeSaved, closeSoon]);
   useEffect(() => {
     if (call.direction !== "in" || call.phase !== "active" || !call.answeredAt || openedFor.current === call.answeredAt) return;
     const orderId = callerOrderToOpen(call.caller);
@@ -172,7 +200,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   }, [call.phase, onAnswer, onHangUp, onToggleMute]);
 
   if (typeof document === "undefined") return null;
-  const rail = desktop && slot !== null && !floating;
+  const rail = desktop && slot !== null && !floating && !covered;
   // Floating (phone, tablet, or a laptop that chose it): drag it by its handle anywhere on the screen.
   const bounds = <div ref={drag.boundsRef} aria-hidden="true" className="pointer-events-none fixed inset-x-2 bottom-2 top-[calc(env(safe-area-inset-top,0px)+0.5rem)]" />;
   const grip = (
@@ -191,7 +219,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const failed = call.phase === "ended" && Boolean(call.error) && !unreached;
   const title = call.name ?? call.number;
   // Got through and the order still waits for its confirmation: say what happened right here.
-  const toConfirm = call.phase === "ended" && call.answeredAt ? orderToConfirmAfterCall(call.caller, call.orderId) : null;
+  // Answered (still talking or just ended) and the order still waits for its confirmation: say what happened right here.
+  const toConfirm = (call.phase === "active" || call.phase === "ended") && call.answeredAt ? orderToConfirmAfterCall(call.caller, call.orderId) : null;
 
   if (!rail && !expanded && live) {
     return createPortal(
@@ -294,7 +323,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <ChevronDown size={18} />
           </button>
         )}
-        {desktop && slot !== null && (
+        {desktop && slot !== null && !covered && (
           <button
             type="button"
             onClick={() => setFloat(!floating)}
@@ -316,8 +345,9 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
       {/* The caller card while the call is live (both directions); scrolls inside the dock so the controls stay put. */}
       {(call.phase === "incoming" || call.phase === "connecting" || call.phase === "ringing" || call.phase === "active") && (
         <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
-          {call.caller === undefined ? <CallerCardSkeleton /> : <CallerCardPanel card={call.caller} number={call.number} />}
+          {/* Calling about an order: what to read back (items, size, amount, address) comes first, then who they are. */}
           {call.direction === "out" && call.orderId && (call.phase === "ringing" || call.phase === "active") && <CallScript orderId={call.orderId} />}
+          {call.caller === undefined ? <CallerCardSkeleton /> : <CallerCardPanel card={call.caller} number={call.number} />}
         </div>
       )}
 
@@ -376,7 +406,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         </div>
       )}
 
-      {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} since={call.answeredAt!} onSaved={closeSoon} />}
+      {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} since={call.answeredAt!} onSaved={onOutcomeSaved} />}
       {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
 
       {call.phase === "incoming" && (

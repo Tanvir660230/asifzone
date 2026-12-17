@@ -1,5 +1,6 @@
 "use client";
 
+import { useShowsOrder } from "@/components/admin/softphone/call-surface";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -135,6 +136,8 @@ function OrderCallCard({
   onSkip: () => void;
   busy: boolean;
 }) {
+  // The customer's order is the card on screen: a call about it may shrink to its slim bar on a phone.
+  useShowsOrder(orderId);
   const perms = useOrderPermissions();
   const commands = useOrderCommands();
   const detail = useOrderDetailCommands(orderId);

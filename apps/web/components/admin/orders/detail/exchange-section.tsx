@@ -90,6 +90,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
   if (!canReport && rows.length === 0 && problems.length === 0) return null;
 
   return (
+    <>
     <DetailSection
       title="Problems & exchanges"
       icon={ArrowLeftRight}
@@ -113,9 +114,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
         <p className="text-sm text-danger-700">Couldn&apos;t load problems and exchanges — refresh the page.</p>
       ) : exchanges.isLoading || issues.isLoading ? (
         <div className="h-12 rounded-xl ui-skeleton" aria-busy="true" />
-      ) : rows.length === 0 && problems.length === 0 ? (
-        <p className="text-sm text-ink-500">Nothing reported. If the customer calls about a torn or wrong item, record it here — the scanner shows it when the item comes back.</p>
-      ) : (
+      ) : rows.length === 0 && problems.length === 0 ? null : (
         <div className="space-y-3">
           {problems.length > 0 && (
             <ul className="space-y-2" aria-label="Reported problems" data-testid="reported-problems">
@@ -187,9 +186,11 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
         </div>
       )}
 
-      <ReportProblemDialog order={order} open={dialog === "issue"} onClose={() => setDialog(null)} />
-      {dialog === "exchange" && <ExchangeDialog order={order} issueId={answering} issues={problems} onClose={() => setDialog(null)} />}
     </DetailSection>
+    {/* Outside the card: a dialog is not content, and an empty card is just its heading and buttons. */}
+    <ReportProblemDialog order={order} open={dialog === "issue"} onClose={() => setDialog(null)} />
+    {dialog === "exchange" && <ExchangeDialog order={order} issueId={answering} issues={problems} onClose={() => setDialog(null)} />}
+    </>
   );
 }
 

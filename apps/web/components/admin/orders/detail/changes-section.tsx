@@ -86,9 +86,8 @@ export function ChangesSection({
         </div>
       )}
 
-      {mods.length === 0 ? (
-        <p className="text-sm text-ink-500">No changes since the order was placed.</p>
-      ) : (
+      {/* Nothing changed yet: no line saying so — the card is just its heading and buttons (DetailSection). */}
+      {mods.length > 0 && (
         <ol className="space-y-2" aria-label="Change history">
           {mods.map((m) => (
             <li key={m.id} className="rounded-xl border border-line-subtle p-3 text-sm">
