@@ -1114,8 +1114,10 @@ html:has([data-call-bar]) {
   }
   /* Stock's figures draw like the console's one number card (components/admin/metric-card.tsx): label, big number, one
      quiet line, no icon tile; an amber or red dot only when something waits (owner, 2026-12-04: one card). */
+  /* Each tile is label · number · quiet line on the grid's own rows (subgrid), so a label that wraps to two lines
+     keeps every number in that row on one line. */
   .ui-stock-kpi {
-    @apply flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 text-left shadow transition-[border-color,box-shadow,background-color] duration-fast ease-smooth;
+    @apply row-span-3 grid grid-rows-subgrid content-start gap-2 rounded-xl border border-line bg-surface p-4 text-left shadow transition-[border-color,box-shadow,background-color] duration-fast ease-smooth;
   }
   .ui-stock-kpi-interactive {
     @apply cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40;

@@ -127,7 +127,7 @@ const fromTop = {
 };
 
 /**
- * `placement="top"` (the admin): a compact pill at the top centre, under the top bar, read without covering the work —
+ * `placement="top"` (the admin): a compact pill at the top centre — over the phone top bar, under the computer one — read without covering the work —
  * every bottom bar (Save, Book courier, Next call, bulk actions) and the thumb zone stay clear. Swipe it up or press ✕
  * to close it early; a finger or the pointer on it holds it. The default keeps the store's bottom toasts as they were.
  */
@@ -164,7 +164,7 @@ export function Toaster({ placement = "bottom" }: { placement?: "bottom" | "top"
       className={cn(
         "pointer-events-none fixed z-toast flex flex-col gap-2",
         top
-          ? "inset-x-3 top-[calc(env(safe-area-inset-top,0px)+3.5rem)] items-center md:top-[3.75rem] print:hidden"
+          ? "inset-x-3 top-[calc(env(safe-area-inset-top,0px)+0.375rem)] items-center md:top-[3.75rem] print:hidden"
           : "inset-x-4 bottom-[calc(var(--dock-offset)+1rem)] sm:inset-x-auto sm:right-4 sm:w-full sm:max-w-sm",
       )}
     >

@@ -209,7 +209,7 @@ function ActionKeys({ hasPartners, onAdd }: { hasPartners: boolean; onAdd: (a: A
           const inner = (
             <>
               <span className="liquid-key"><k.icon className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" /></span>
-              <span className="mt-2 block w-[5.5rem] text-center text-sm text-fg">{k.label}</span>
+              <span className="mt-2 block min-w-[5.5rem] whitespace-nowrap text-center text-sm text-fg">{k.label}</span>
             </>
           );
           return (

@@ -730,13 +730,12 @@ export function OrdersList(props: OrdersListProps) {
                       <span className="truncate text-base font-semibold text-fg">{order.customerName}</span>
                       <span className="shrink-0 text-base font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
                     </span>
-                    <span className="mt-0.5 flex items-center justify-between gap-3 text-xs text-fg-subtle">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <OrderSourceMark source={order.source} size={16} />
-                        <span className="shrink-0 tabular-nums">{order.orderNumber}</span>
-                        <span className="min-w-0 truncate">· {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}</span>
-                      </span>
-                      <PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" quiet />
+                    {/* Source, the order number (never cut), when (shortens first), then how it is paid — which drops to its own line rather than cut the number. */}
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-fg-subtle">
+                      <span className="flex empty:hidden"><OrderSourceMark source={order.source} size={16} /></span>
+                      <span className="whitespace-nowrap tabular-nums">{order.orderNumber}</span>
+                      <span className="min-w-[4.5rem] flex-1 basis-0 truncate">· {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}</span>
+                      <span className="ml-auto"><PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" quiet /></span>
                     </span>
                     <CardItems summary={order.itemsSummary} />
                     <span className="mt-1.5 flex empty:hidden">
