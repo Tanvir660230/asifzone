@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { getCurrentAdmin } from "@/lib/auth";
 import { listTasks, taskKeys, type WorkTask } from "@/lib/api/tasks";
-import { QuickAddTask, TaskRow, dueBucket, type DueBucket } from "./task-list";
+import { QuickAddTask, TaskRow } from "./task-list";
+import { dueBucket, type DueBucket } from "@/lib/task-due";
 
 /**
  * My work (/admin/tasks): every follow-up with your name — or your role — on it. Late first, then today, then what's

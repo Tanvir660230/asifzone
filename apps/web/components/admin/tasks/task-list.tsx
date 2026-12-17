@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { dueBucket, dueLabel } from "@/lib/task-due";
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Check, MoreHorizontal, Plus, RotateCcw, Trash2, UserRound } from "lucide-react";
@@ -84,35 +85,6 @@ export function useTaskActions() {
   });
   const create = useMutation({ mutationFn: (input: NewTask) => createTask(input), onSuccess: refresh, onError });
   return { done, reopen, move, remove, create };
-}
-
-const DAY_MS = 86_400_000;
-
-function startOfToday(now = new Date()) {
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-export type DueBucket = "late" | "today" | "soon";
-
-export function dueBucket(dueAt: string, now = new Date()): DueBucket {
-  const due = new Date(dueAt).getTime();
-  const today = startOfToday(now).getTime();
-  if (due < today) return "late";
-  if (due < today + DAY_MS) return "today";
-  return "soon";
-}
-
-/** "Today", "Tomorrow", "Late · 2 days", "Mon 22 Dec". */
-export function dueLabel(dueAt: string, now = new Date()): string {
-  const due = new Date(dueAt);
-  const today = startOfToday(now).getTime();
-  const dayDiff = Math.floor((startOfToday(due).getTime() - today) / DAY_MS);
-  if (dayDiff < 0) return dayDiff === -1 ? "Late · since yesterday" : `Late · ${-dayDiff} days`;
-  if (dayDiff === 0) return "Today";
-  if (dayDiff === 1) return "Tomorrow";
-  return due.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
 
 export function TaskRow({ task, showSubject = true }: { task: WorkTask; showSubject?: boolean }) {
