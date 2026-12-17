@@ -27,7 +27,7 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
         {label}
       </p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -137,7 +137,7 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
             </tbody>
           </Table>
         </TableContainer>
-        {note && <p className="mt-3 text-xs leading-relaxed text-fg-muted">{note}</p>}
+        {note && <p className="mt-3 text-xs text-fg-muted">{note}</p>}
       </CardContent>
     </Card>
   );
@@ -300,7 +300,7 @@ export default function DeliveriesView() {
 
       <RepeatRefusers list={data.repeatRefusers} />
 
-      <p className="text-xs leading-relaxed text-fg-muted">
+      <p className="text-xs text-fg-muted">
         A parcel counts in the period it finished: delivered, part delivered, or refused (the courier cancelled it after booking, or it
         came back). A delivered parcel the customer returns later stays a delivery.
       </p>

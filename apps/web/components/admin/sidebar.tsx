@@ -280,7 +280,7 @@ function ModuleRow({
         )}
         {!collapse && <span className="truncate">{node.label}</span>}
         {!collapse && badge > 0 && (
-          <span className="ml-auto shrink-0 rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold leading-[18px] tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
+          <span className="ml-auto shrink-0 rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
             {formatBadge(badge)}
           </span>
         )}
@@ -370,7 +370,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
                 <Icon size={24} strokeWidth={active ? 2.1 : 1.7} aria-hidden />
                 {badge > 0 && (
                   <span
-                    className="absolute -top-1 left-[15px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-solid px-[5px] text-xs font-semibold tabular-nums leading-none text-white"
+                    className="absolute -top-1 left-[15px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-solid px-[5px] text-xs font-semibold tabular-nums text-white"
                     aria-label={`${badge} waiting`}
                   >
                     {formatBadge(badge)}

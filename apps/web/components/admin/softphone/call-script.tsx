@@ -95,10 +95,10 @@ export function CallScript({ orderId }: { orderId: string }) {
                     {ticked && <Check size={11} strokeWidth={3} />}
                   </span>
                   <span className="min-w-0 space-y-0.5">
-                    <span className="block text-sm font-medium leading-snug text-fg">
+                    <span className="block text-sm font-medium text-fg">
                       {s.say}
                     </span>
-                    <span className="block text-xs leading-snug text-fg-muted">{s.detail}</span>
+                    <span className="block text-xs text-fg-muted">{s.detail}</span>
                     {s.warn && !ticked && <span className="block text-xs text-warning-fg">{s.warn}</span>}
                   </span>
                 </button>

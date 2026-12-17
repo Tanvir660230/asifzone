@@ -396,7 +396,7 @@ export default function CustomersPage() {
             <SlidersHorizontal size={14} /> <span className="sm:hidden">Filters</span>
             <span className="max-sm:hidden">More filters</span>
             {activeMoreFiltersCount > 0 && (
-              <span className="rounded-full bg-accent px-1.5 text-xs font-semibold leading-[18px] text-accent-fg">{activeMoreFiltersCount}</span>
+              <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{activeMoreFiltersCount}</span>
             )}
           </Button>
           {/* Phones keep the default page size; the row stays search + Filters. */}

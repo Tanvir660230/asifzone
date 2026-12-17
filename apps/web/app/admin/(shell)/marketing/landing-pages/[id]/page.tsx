@@ -531,7 +531,7 @@ function AddSection({ types, onAdd }: { types: LandingSectionType[]; onAdd: (t: 
                 className="ui-card w-full p-2.5 text-left transition-colors duration-base hover:border-line-strong"
               >
                 <span className="block text-sm font-medium text-fg">{LANDING_SECTION_LABELS[t].label}</span>
-                <span className="block text-xs leading-snug text-fg-muted">{LANDING_SECTION_LABELS[t].hint}</span>
+                <span className="block text-xs text-fg-muted">{LANDING_SECTION_LABELS[t].hint}</span>
               </button>
             </li>
           ))}

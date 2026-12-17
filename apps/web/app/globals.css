@@ -226,8 +226,9 @@ html:has([data-call-bar]) {
   }
   [data-surface="admin"] [data-card-title]:not([data-surface="storefront"] *) {
     @apply font-sans font-semibold;
-    font-size: 1rem;
-    line-height: 1.5rem;
+    /* One card-title size (the ui-subheading step): DetailSection and <CardTitle> titles used to differ (15 / 16px). */
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
   }
   [data-surface="admin"] [data-surface="storefront"] {
     --card-px: initial;

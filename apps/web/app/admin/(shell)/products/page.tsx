@@ -279,7 +279,7 @@ export default function ProductsPage() {
                     <button type="button" onClick={() => open(p)} className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40" disabled={trash} aria-label={`Edit ${p.name}`}>
                       <Thumb p={p} className="aspect-square w-full" />
                       <div className="space-y-1.5 p-3">
-                        <p className="line-clamp-2 min-h-[2.5em] text-sm font-medium leading-snug text-fg">{p.name}</p>
+                        <p className="line-clamp-2 min-h-[2.5em] text-sm font-medium text-fg">{p.name}</p>
                         <p className="text-sm font-semibold tabular-nums text-fg">{priceLabel(p)}</p>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StockBadge p={p} />

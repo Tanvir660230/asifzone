@@ -40,7 +40,7 @@ export function OrderStatusBadge({ status, short = false, className }: { status:
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium leading-none",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
         orderStatusBadgeClass(status),
         className,
       )}

@@ -49,11 +49,11 @@ function DeliveryRateTile({ pulse }: { pulse: OpsPulse }) {
   const diff = rate !== null && usual !== null ? Math.round((rate - usual) * 100) : null;
   return (
     <Card className="flex h-full flex-col gap-1.5 p-3.5 sm:p-4">
-      <p className="text-sm font-medium leading-snug text-fg-muted" title="Delivered in full ÷ parcels delivered, part delivered or refused that day">
+      <p className="text-sm font-medium text-fg-muted" title="Delivered in full ÷ parcels delivered, part delivered or refused that day">
         Delivery success
       </p>
       <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{pct(rate)}</p>
-      <p className="text-xs leading-snug">
+      <p className="text-xs">
         {diff === null ? (
           <span className="text-fg-muted">{rate === null ? "no parcels finished" : "no usual to compare"}</span>
         ) : Math.abs(diff) < 3 ? (
@@ -120,7 +120,7 @@ function PulseTile({ pulse, tile }: { pulse: OpsPulse; tile: (typeof TILES)[numb
   const body = (
     <Card className={cn("flex h-full flex-col gap-1.5 p-3.5 sm:p-4", ordersHref && "transition-colors duration-fast hover:border-line-strong")}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium leading-snug text-fg-muted" title={hint}>
+        <p className="text-sm font-medium text-fg-muted" title={hint}>
           {label}
         </p>
         {ordersHref && <ArrowUpRight size={14} className="shrink-0 text-fg-subtle" aria-hidden />}
@@ -129,7 +129,7 @@ function PulseTile({ pulse, tile }: { pulse: OpsPulse; tile: (typeof TILES)[numb
       {key === "booked" && pulse.day.booked_cod_value > 0 && (
         <p className="text-xs tabular-nums text-fg-muted">{formatPrice(pulse.day.booked_cod_value)} to collect</p>
       )}
-      <p className="text-xs leading-snug">
+      <p className="text-xs">
         <ChangeNote value={value} base={pulse.typical[key]} lowerIsBetter={lowerIsBetter} against={`a usual ${weekdayShort(pulse.date)}`} />
       </p>
       <Comparisons date={pulse.date} yesterday={formatCount(pulse.yesterday[key])} lastWeek={formatCount(pulse.lastWeek[key])} usual={fmtAvg(pulse.typical[key])} />
@@ -409,7 +409,7 @@ function DailyTable({ to }: { to: string }) {
             </Table>
           </TableContainer>
         )}
-        <p className="mt-3 text-xs leading-relaxed text-fg-muted">
+        <p className="mt-3 text-xs text-fg-muted">
           Each order counts once per step, on the day it first got there. Net sales and cash in come from the sales figures (delivered COD
           and paid online orders, less refunds).
         </p>

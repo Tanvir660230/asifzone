@@ -83,7 +83,7 @@ function Event({ e }: { e: StockEvent }) {
     <li className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-3 py-3" data-testid="activity-event" data-kind={e.kind}>
       <span className={cn("relative z-[1] grid h-8 w-8 place-items-center rounded-full", look.tone)} aria-hidden="true"><Icon className="h-4 w-4" /></span>
       <div className="min-w-0 space-y-1.5">
-        <p className="text-sm leading-snug text-fg">{titleOf(e)}</p>
+        <p className="text-sm text-fg">{titleOf(e)}</p>
         <p className="text-xs text-fg-muted">
           {whenOf(e.at)} · {e.kind === "AUTO_FILLED" ? "courier booking" : e.by ?? "—"}
           {e.pending && <span className="ml-1.5 rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-fg">{e.kind === "COUNTED" ? "loss waits for approval" : e.kind === "FILL_PROBLEM" ? "needs Try again" : "not finished"}</span>}

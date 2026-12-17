@@ -30,7 +30,7 @@ function ErrorDetail({ id }: { id: string }) {
         First seen {formatStoreDateTime(data.firstSeenAt)} · last seen {formatStoreDateTime(data.lastSeenAt)}
       </p>
       {data.sampleStack && (
-        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-accent/[0.035] p-3 font-mono text-xs leading-relaxed text-fg">{data.sampleStack}</pre>
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-accent/[0.035] p-3 font-mono text-xs text-fg">{data.sampleStack}</pre>
       )}
       {data.lastCorrelationId && (
         <p className="text-sm text-fg-muted">

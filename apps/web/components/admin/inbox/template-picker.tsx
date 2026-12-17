@@ -87,7 +87,7 @@ export function TemplatePicker({ thread, onSent }: { thread: ConversationDetail;
           ))}
         </div>
       )}
-      <p className="whitespace-pre-wrap rounded-lg bg-accent/[0.03] px-3 py-2 text-sm leading-relaxed text-fg" aria-label="Preview">
+      <p className="whitespace-pre-wrap rounded-lg bg-accent/[0.03] px-3 py-2 text-sm text-fg" aria-label="Preview">
         {renderTemplate(template, values)}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">

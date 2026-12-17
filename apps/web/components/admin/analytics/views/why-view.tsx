@@ -114,7 +114,7 @@ function Body({ d }: { d: WhyChanged }) {
             <CardTitle>Website orders</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm leading-relaxed text-fg">{orderSentence}</p>
+            <p className="text-sm text-fg">{orderSentence}</p>
             <Bridge
               before={o.before}
               after={o.after}
@@ -124,7 +124,7 @@ function Body({ d }: { d: WhyChanged }) {
                 { label: "Conversion", value: o.effects.conversion },
               ]}
             />
-            <p className="text-xs leading-relaxed text-fg-muted">
+            <p className="text-xs text-fg-muted">
               Visits {count(d.numbers.before.sessions)} → {count(d.numbers.after.sessions)} · conversion {conv(d.numbers.before)} → {conv(d.numbers.after)}. Phone and
               admin orders ({count(d.otherOrders.before)} → {count(d.otherOrders.after)}) aren&apos;t part of this split.
             </p>
@@ -135,7 +135,7 @@ function Body({ d }: { d: WhyChanged }) {
             <CardTitle>Net sales</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm leading-relaxed text-fg">{salesSentence}</p>
+            <p className="text-sm text-fg">{salesSentence}</p>
             <Bridge
               before={s.before}
               after={s.after}
@@ -145,7 +145,7 @@ function Body({ d }: { d: WhyChanged }) {
                 { label: "Order value", value: s.effects.orderValue },
               ]}
             />
-            <p className="text-xs leading-relaxed text-fg-muted">
+            <p className="text-xs text-fg-muted">
               Delivered / paid orders {count(d.numbers.before.realisedOrders)} → {count(d.numbers.after.realisedOrders)} · average order {aov(d.numbers.before)} →{" "}
               {aov(d.numbers.after)}.
             </p>
@@ -157,7 +157,7 @@ function Body({ d }: { d: WhyChanged }) {
         <Movers title="Districts" data={d.movers.districts} />
         <Movers title="Channels" data={d.movers.channels} />
       </div>
-      <p className="text-xs leading-relaxed text-fg-muted">
+      <p className="text-xs text-fg-muted">
         The split is exact: each part is that factor&apos;s share of the change (log-mean method), and the parts add up to the whole. Products are
         merchandise sales less returns; districts and channels are net sales.
       </p>

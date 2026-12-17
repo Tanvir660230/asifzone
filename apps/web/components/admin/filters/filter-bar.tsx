@@ -62,7 +62,7 @@ export function FilterBar({
             <Button ref={moreRef} variant="outline" size="sm" className="max-sm:order-first" onClick={() => setMoreOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={moreOpen}>
               <SlidersHorizontal size={14} /> <span className="sm:hidden">Filters</span>
               <span className="max-sm:hidden">More filters</span>
-              {moreCount > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold leading-[18px] text-accent-fg">{moreCount}</span>}
+              {moreCount > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{moreCount}</span>}
             </Button>
             <Popover open={moreOpen} onClose={() => setMoreOpen(false)} anchorRef={moreRef} sheetOnPhone aria-label="More filters" className="w-80 space-y-3 p-4">
               {more.map((def) => (

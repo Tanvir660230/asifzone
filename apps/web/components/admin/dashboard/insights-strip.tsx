@@ -50,8 +50,8 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
                 <Icon size={15} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium leading-snug text-fg">{insight.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-muted">{insight.detail}</p>
+                <p className="text-sm font-medium text-fg">{insight.title}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{insight.detail}</p>
               </div>
             </li>
           );

@@ -476,7 +476,7 @@ function PhotoFit({ spec, width, height }: { spec: ImageSpec; width: number; hei
     );
   }
   return (
-    <p className="flex items-start gap-1 text-xs leading-snug text-warning-fg" data-testid="photo-fit" data-fit={verdict.kind} title={verdict.message}>
+    <p className="flex items-start gap-1 text-xs text-warning-fg" data-testid="photo-fit" data-fit={verdict.kind} title={verdict.message}>
       <TriangleAlert size={11} className="mt-px shrink-0" aria-hidden="true" />
       {verdict.short}
     </p>

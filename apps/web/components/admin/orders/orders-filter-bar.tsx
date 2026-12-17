@@ -162,7 +162,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
             aria-haspopup="dialog"
           >
             <SlidersHorizontal size={14} /> Filters
-            {more.count > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold leading-[18px] text-accent-fg">{more.count}</span>}
+            {more.count > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{more.count}</span>}
             {!active && <span className="text-xs font-semibold text-accent sm:hidden">Trash</span>}
           </Button>
           <div className="ml-auto hidden items-center gap-2 sm:flex">

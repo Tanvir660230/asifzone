@@ -59,7 +59,7 @@ export function BriefCard({ date, isToday }: { date: string; isToday: boolean })
       </p>
       <p className="mt-1.5 text-base font-semibold leading-snug text-fg sm:text-lg">{data.headline}</p>
       {data.lines.length > 0 && (
-        <ul className="mt-1.5 space-y-0.5 text-sm leading-relaxed text-fg-muted">
+        <ul className="mt-1.5 space-y-0.5 text-sm text-fg-muted">
           {data.lines.map((l) => (
             <li key={l}>{l}</li>
           ))}
@@ -75,7 +75,7 @@ function BriefList({ title, items }: { title: string; items: string[] }) {
   return (
     <div className="mt-3 border-t border-line pt-3">
       <p className="text-xs font-semibold text-fg">{title}</p>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm leading-relaxed text-fg">
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-fg">
         {items.map((w) => (
           <li key={w}>{w}</li>
         ))}

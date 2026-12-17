@@ -35,14 +35,14 @@ function ActionRow({ a }: { a: ProductAction }) {
         <Icon size={16} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm leading-snug text-fg">
+        <p className="text-sm text-fg">
           <Link href={productEditHref(a.productId)} className="font-semibold hover:underline">
             {a.name}
           </Link>
           <span className="text-fg-muted"> · </span>
           {a.title}
         </p>
-        <p className="mt-0.5 text-sm leading-snug text-fg-muted">{a.detail}</p>
+        <p className="mt-0.5 text-sm text-fg-muted">{a.detail}</p>
       </div>
       <span className="sr-only">Type: {k.label}</span>
     </li>
@@ -115,7 +115,7 @@ export default function ActionsView() {
         })
       )}
 
-      <p className="text-xs leading-relaxed text-fg-muted">
+      <p className="text-xs text-fg-muted">
         From the last 30 days of views, add-to-carts and orders, current stock, and the last 60 days of deliveries. Store averages:{" "}
         {(data.baseline.viewToCartRate * 100).toFixed(1)}% of views add to cart, {(data.baseline.viewToOrderRate * 100).toFixed(1)}% order,{" "}
         {Math.round(data.baseline.refusalRate * 100)}% of parcels refused.

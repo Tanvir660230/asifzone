@@ -302,7 +302,7 @@ function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onCha
         <span className="text-fg-muted">{atDoor !== null ? "Pays at the door" : "Order total"}</span>
         <span className="text-base font-semibold tabular-nums text-fg">{formatPrice(atDoor ?? order.total)}</span>
       </p>
-      {address && <p className="mt-1 text-xs leading-5 text-fg-muted">{address}</p>}
+      {address && <p className="mt-1 text-xs text-fg-muted">{address}</p>}
       {(onChangeOrder || onAdjustPrice) && (
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           {onChangeOrder && (
@@ -468,7 +468,7 @@ function AttemptHistory({ state }: { state: OrderConfirmationState }) {
   return (
     <ol className="space-y-1.5 border-t border-line-subtle pt-2.5" aria-label="Call history">
       {state.attempts.map((a) => (
-        <li key={a.id} className="text-xs leading-5" data-testid="call-attempt">
+        <li key={a.id} className="text-xs" data-testid="call-attempt">
           <span className={cn("font-medium", a.outcome === "CONFIRMED" ? "text-success-fg" : a.outcome === "DECLINED" || a.outcome === "WRONG_NUMBER" ? "text-danger-fg" : "text-fg")}>
             {CONFIRMATION_OUTCOME_LABELS[a.outcome]}
           </span>

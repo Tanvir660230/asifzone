@@ -42,7 +42,7 @@ export function QueueItem({ item }: { item: QueueItemData }) {
           <Icon size={17} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium leading-snug text-fg line-clamp-2">{item.label}</span>
+          <span className="block text-sm font-medium text-fg line-clamp-2">{item.label}</span>
           <span className="mt-0.5 block text-xs text-fg-muted line-clamp-2">{item.hint}</span>
         </span>
         <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums", style.count)}>{item.count}</span>

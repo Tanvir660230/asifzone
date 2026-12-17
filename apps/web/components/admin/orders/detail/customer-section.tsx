@@ -220,7 +220,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
             {order.source && <OrderSourceLine source={order.source} />}
           </div>
           <div className="space-y-3">
-            <address className="text-sm not-italic leading-relaxed text-fg">
+            <address className="text-sm not-italic text-fg">
               {order.shippingAddressLine}
               <br />
               {[order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ") || <span className="text-warning-fg">No district yet — confirm it on the call</span>}

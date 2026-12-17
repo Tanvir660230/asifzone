@@ -446,7 +446,7 @@ export default function PrintLabelsPage() {
         />
 
         {/* Read once, then out of the way: on a phone the tips used to push the order list a screen down. */}
-        <details className="ui-card group my-6 text-xs leading-relaxed text-fg-muted">
+        <details className="ui-card group my-6 text-xs text-fg-muted">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-fg [&::-webkit-details-marker]:hidden">
             <Info size={15} className="shrink-0 text-fg-subtle" />
             <span className="flex-1">Printing tips — print at actual size{template.kind === "sticker" ? `, paper ${geometry.pageWmm} × ${geometry.pageHmm} mm` : ""}</span>

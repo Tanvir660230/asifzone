@@ -21,7 +21,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: Rea
     <Card className="p-3.5 sm:p-4">
       <p className="text-sm font-medium text-fg-muted">{label}</p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -55,7 +55,7 @@ function Reasons({ data }: { data: Cancellations }) {
           </ul>
         )}
         {data.reasons.some((r) => r.reason === "unspecified") && (
-          <p className="mt-4 text-xs leading-relaxed text-fg-muted">
+          <p className="mt-4 text-xs text-fg-muted">
             &ldquo;No reason written&rdquo; is a cancel with only &ldquo;Cancelled&rdquo; as its note. The cancel dialog now has one-tap reasons, so this
             shrinks from here on.
           </p>
@@ -107,7 +107,7 @@ function BreakdownTable({ title, rows, overall, min, nameHeader, note }: { title
             </tbody>
           </Table>
         </TableContainer>
-        {note && <p className="mt-3 text-xs leading-relaxed text-fg-muted">{note}</p>}
+        {note && <p className="mt-3 text-xs text-fg-muted">{note}</p>}
       </CardContent>
     </Card>
   );

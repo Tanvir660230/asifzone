@@ -113,7 +113,7 @@ function SocialMode({ product }: { product: Product }) {
         </div>
         <div className="space-y-0.5 bg-surface-muted/60 px-3 py-2.5">
           <p className="text-xs text-fg-subtle">{parseUrl(seo.canonical)?.host ?? seo.canonical}</p>
-          <p className="line-clamp-2 text-sm font-semibold leading-snug text-fg">{seo.og.title}</p>
+          <p className="line-clamp-2 text-sm font-semibold text-fg">{seo.og.title}</p>
           {seo.og.description && <p className="line-clamp-1 text-sm text-fg-muted">{seo.og.description}</p>}
         </div>
       </div>
@@ -130,7 +130,7 @@ function SerpMode({ product }: { product: Product }) {
         <p className="text-sm text-fg">{url?.host ?? seo.canonical}</p>
         <p className="truncate text-xs text-fg-muted">{url?.href ?? seo.canonical}</p>
         <p className="mt-1 line-clamp-1 text-xl text-info-fg">{seo.title}</p>
-        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-fg-muted">{seo.description ?? "No description — search engines will pick text from the page."}</p>
+        <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{seo.description ?? "No description — search engines will pick text from the page."}</p>
       </div>
     </div>
   );

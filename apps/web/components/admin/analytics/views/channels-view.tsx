@@ -17,7 +17,7 @@ function Summary({ label, value, note }: { label: string; value: string; note?: 
     <Card className="p-3.5 sm:p-4">
       <p className="text-sm font-medium text-fg-muted">{label}</p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -118,12 +118,12 @@ export default function ChannelsView() {
             </ul>
           )}
           {visitOnly.length > 0 && (
-            <p className="mt-4 text-xs leading-relaxed text-fg-muted">
+            <p className="mt-4 text-xs text-fg-muted">
               <span className="font-medium text-fg">Visits, no orders yet:</span>{" "}
               {visitOnly.map((c) => `${c.label} ${formatCount(c.sessions)}`).join(" · ")}
             </p>
           )}
-          <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-fg-muted">
+          <p className="mt-4 border-t border-line pt-3 text-xs text-fg-muted">
             A visit counts for the channel it came from (Facebook&apos;s many links and app all count as Facebook; &quot;Paid&quot; means
             an ad click). An order counts for the last channel that brought the customer: someone who clicked an ad and came back
             &quot;direct&quot; within {data.lookbackDays} days to order is credited to the ad

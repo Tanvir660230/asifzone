@@ -130,7 +130,7 @@ export default function OrderHistoryPage() {
           />
           <Button ref={filtersRef} variant="outline" size="sm" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-haspopup="dialog">
             <SlidersHorizontal size={14} /> Filters
-            {filterCount > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold leading-[18px] text-accent-fg">{filterCount}</span>}
+            {filterCount > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{filterCount}</span>}
           </Button>
           <div className="ml-auto hidden items-center gap-2 sm:flex">
             <OrdersDisplayMenu state={state} />

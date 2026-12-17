@@ -93,7 +93,7 @@ function Picker({ options, onPick }: { options: CostOptions; onPick: (k: CostKin
             <>
               <Icon size={20} aria-hidden="true" className="text-fg-muted" />
               <span className="mt-2 block text-base font-medium text-fg">{t.label}</span>
-              <span className="mt-0.5 block text-xs leading-snug text-fg-muted">{t.example}</span>
+              <span className="mt-0.5 block text-xs text-fg-muted">{t.example}</span>
             </>
           );
           const cls = "liquid flex h-full w-full flex-col items-start justify-start rounded-2xl p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50";

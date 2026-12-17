@@ -211,7 +211,7 @@ function StatusPicker({ order, commands, canManage, canCancel }: { order: AdminO
         aria-expanded={open}
         aria-label={`Status ${orderStatusLabel(order.status)} — change status of ${order.orderNumber}`}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-none transition-opacity duration-fast hover:opacity-85",
+          "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium transition-opacity duration-fast hover:opacity-85",
           orderStatusBadgeClass(order.status),
         )}
       >

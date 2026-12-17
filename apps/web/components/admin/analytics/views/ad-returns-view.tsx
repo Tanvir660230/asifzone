@@ -21,7 +21,7 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
     <Card className="p-3.5 sm:p-4">
       <p className="text-sm font-medium text-fg-muted">{label}</p>
       <p className={cn("pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl", tone === "good" ? "text-success-fg" : tone === "bad" ? "text-danger-fg" : "text-fg")}>{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -142,12 +142,12 @@ export default function AdReturnsView() {
             </TableContainer>
           )}
           {data.unmatchedSpend.length > 0 && (
-            <p className="mt-3 text-xs leading-relaxed text-warning-fg">
+            <p className="mt-3 text-xs text-warning-fg">
               Spend with no visits carrying the campaign&apos;s id or name: {data.unmatchedSpend.map((u) => `${u.name} (${taka(u.spend)})`).join(", ")}. Check the
               campaign id in Finance › Ads matches the ad&apos;s utm_campaign.
             </p>
           )}
-          <p className="mt-3 text-xs leading-relaxed text-fg-muted">
+          <p className="mt-3 text-xs text-fg-muted">
             An order belongs to the campaign its visit came from (the visit&apos;s utm_campaign). Net sales and margin count only delivered COD and
             paid online orders, less refunds — so refused parcels don&apos;t flatter an ad. Margin needs product costs; uncosted items are left out.
           </p>

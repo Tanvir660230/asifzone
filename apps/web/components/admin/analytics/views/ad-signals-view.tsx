@@ -58,7 +58,7 @@ function PlatformCard({ p }: { p: AdSignalsReport["platforms"][number] }) {
           </dl>
         </>
       ) : (
-        <p className="pt-2 text-xs leading-snug text-fg-muted">Delivered orders aren&apos;t reported here until it&apos;s connected.</p>
+        <p className="pt-2 text-xs text-fg-muted">Delivered orders aren&apos;t reported here until it&apos;s connected.</p>
       )}
       <p className="mt-3 border-t border-line pt-2 text-xs text-fg-muted">{p.apiVersion}</p>
     </Card>
@@ -78,7 +78,7 @@ function CoverageRow({ label, part, whole, note }: { label: string; part: number
       <div className="h-1.5 overflow-hidden rounded-full bg-accent/[0.06]" aria-hidden="true">
         <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(share * 100)}%` }} />
       </div>
-      <p className="text-xs leading-snug text-fg-muted">{note}</p>
+      <p className="text-xs text-fg-muted">{note}</p>
     </div>
   );
 }
@@ -195,7 +195,7 @@ export default function AdSignalsView() {
                 </Table>
               </TableContainer>
             )}
-            <p className="mt-3 text-xs leading-relaxed text-fg-muted">
+            <p className="mt-3 text-xs text-fg-muted">
               A failed report is retried automatically, and each order is reported once per platform. Test sends don&apos;t count as reported: the
               real send still happens when the store goes live.
             </p>

@@ -241,7 +241,7 @@ export default function AuditLogPage() {
             {open.metadata && (
               <details open={changes.length === 0}>
                 <summary className="cursor-pointer text-sm font-medium text-fg">{changes.length > 0 ? "Technical details" : "Details"}</summary>
-                <pre className="mt-1.5 max-h-80 overflow-auto rounded-lg bg-accent/[0.03] p-3 font-mono text-xs leading-relaxed text-fg">{JSON.stringify(open.metadata, null, 2)}</pre>
+                <pre className="mt-1.5 max-h-80 overflow-auto rounded-lg bg-accent/[0.03] p-3 font-mono text-xs text-fg">{JSON.stringify(open.metadata, null, 2)}</pre>
               </details>
             )}
             {requestId && (

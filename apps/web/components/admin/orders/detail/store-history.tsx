@@ -42,7 +42,7 @@ export function StoreHistory({ orderId, advance = null }: { orderId: string; adv
   const tone = risk.level === "high" ? "border-danger-100 bg-danger-soft/60 text-danger-fg" : risk.level === "medium" ? "border-warning-100 bg-warning-soft/60 text-warning-fg" : "border-line bg-accent/[0.02] text-fg-muted";
   const Icon = risk.level === "low" ? ShieldCheck : AlertTriangle;
   return (
-    <div className={cn("rounded-lg border px-3 py-2 text-sm leading-snug", tone)}>
+    <div className={cn("rounded-lg border px-3 py-2 text-sm", tone)}>
       <p className="flex items-start gap-1.5">
         <Icon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
