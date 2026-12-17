@@ -47,6 +47,7 @@ import type {
 import { Prisma } from "@prisma/client";
 import { prisma, type AppTransactionClient, type Db } from "../../config/prisma";
 import { opsEventOrderIds } from "../analytics/ops-pulse.service";
+import { automationIntents } from "../automation/automation.intents";
 import { exceptionOrderIds } from "./order-exceptions";
 import { endHoldInTx, holdTransitionEffect } from "./order-hold.service";
 import { convertLeadsForOrder, markLeadOrderedByStaff } from "../checkout-leads/checkout-lead.service";
@@ -550,6 +551,8 @@ export async function insertOrderRecord(
     if (opts.metaContext && getProviders().tiktokServerEvents.enabled()) {
       intents.push({ ...placed, consumer: "tiktok-events-purchase", eventKey: `order:${created.id}`, payload: { orderId: created.id, context: { ...opts.metaContext } } });
     }
+    // Rules (modules/automation): one intent when an enabled new-order rule could apply.
+    intents.push(...(await automationIntents(tx, { orderId: created.id, trigger: "PLACED" })));
     await recordOutboxEvents(tx, intents);
 
     return opts.gatewaySettlement || opts.markPaidByAdminId || opts.reservedStoreCredit || paidFromBalance
@@ -1599,6 +1602,8 @@ export async function applyOrderTransition(
       },
     ]);
   }
+  // Rules (modules/automation) waiting for this status run after the transition commits.
+  await recordOutboxEvents(tx as AppTransactionClient, await automationIntents(tx as AppTransactionClient, { orderId, trigger: "STATUS", statusTo: to, historyId: order.statusHistory.at(-1)!.id }));
   return { ...base, order, changed: true, replenished, stockMoved };
 }
 

@@ -17,6 +17,7 @@ import { assistInboundMessage } from "../../modules/social-inbox/assist/assist.c
 import { importPastChats } from "../../modules/social-inbox/history-import";
 import { learnFromReply } from "../../modules/social-inbox/answers/saved-answers.service";
 import { processFinancialEvent } from "../finance/events.service";
+import { runRulesForEvent } from "../../modules/automation/automation.service";
 
 export type ConsumerResult = "sent" | "disabled" | "skipped";
 
@@ -200,6 +201,18 @@ export const OUTBOX_CONSUMERS = {
       return outcome === "posted" ? "sent" : "skipped";
     },
   } satisfies OutboxConsumer<{ financialEventId: string }>,
+
+  // Rules (ERP redesign 2026-12-17, modules/automation): the owner's "when / if / then" for an order, after it commits.
+  // Not an external send — its actions go through the same services a person uses — but it needs the same durable,
+  // retried delivery after the order transaction, which is what the outbox gives.
+  "automation-rules": {
+    eventTypes: ["order.placed.v1", "order.status_changed.v1"],
+    payload: z.object({ orderId: z.string().min(1), trigger: z.enum(["PLACED", "STATUS"]), statusTo: z.string().nullable(), eventKey: z.string().min(1) }),
+    idempotency: "Each matching rule first claims an AutomationRun row unique on (rule, eventKey); a repeated delivery finds the row and does nothing again.",
+    async handle(job) {
+      return runRulesForEvent(job);
+    },
+  } satisfies OutboxConsumer<{ orderId: string; trigger: "PLACED" | "STATUS"; statusTo: string | null; eventKey: string }>,
 } as const;
 
 export type OutboxConsumerName = keyof typeof OUTBOX_CONSUMERS;

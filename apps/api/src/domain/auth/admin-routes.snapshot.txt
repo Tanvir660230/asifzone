@@ -2,6 +2,7 @@ DELETE /api/attributes/:id → catalog.manage
 DELETE /api/auth/admin-invites/:id → users.manage
 DELETE /api/auth/admins/:id/2fa → users.manage
 DELETE /api/auth/sessions/:id → (self)
+DELETE /api/automation/rules/:id → settings.manage
 DELETE /api/banners/:id → content.manage
 DELETE /api/bundles/:id → promotions.manage
 DELETE /api/campaigns/:id → campaigns.manage
@@ -159,6 +160,8 @@ GET /api/auth/admin-invites → users.manage
 GET /api/auth/admins → users.manage
 GET /api/auth/me → (self)
 GET /api/auth/sessions → (self)
+GET /api/automation/rules → settings.manage
+GET /api/automation/runs → orders.read
 GET /api/banners/ → content.manage
 GET /api/bi/automated-insights → analytics.read
 GET /api/bi/overview → analytics.read
@@ -466,6 +469,7 @@ PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage
 PATCH /api/auth/admins/:id/password → users.manage
 PATCH /api/auth/admins/:id/phone-line → users.manage
+PATCH /api/automation/rules/:id → settings.manage
 PATCH /api/banners/:id → content.manage
 PATCH /api/banners/reorder → content.manage
 PATCH /api/bundles/:id → promotions.manage
@@ -549,6 +553,8 @@ POST /api/auth/admin-invites → users.manage
 POST /api/auth/admins/:id/sessions/revoke → users.manage
 POST /api/auth/logout-all → (self)
 POST /api/auth/sessions/revoke-others → (self)
+POST /api/automation/rules → settings.manage
+POST /api/automation/rules/preview → settings.manage
 POST /api/banners/ → content.manage
 POST /api/banners/upload-image → content.manage
 POST /api/bundles/ → promotions.manage
