@@ -109,7 +109,6 @@
     "handCard": 1
   },
   "components/admin/landing/variant-chooser.tsx": {
-    "paletteGrey": 3,
     "handCard": 1
   },
   "components/admin/manufacturing/product-picker.tsx": {
