@@ -8,6 +8,10 @@ const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe123!";
 const API = process.env.E2E_API_URL ?? "http://localhost:4000";
 const NAV = { timeout: 90_000, waitUntil: "domcontentloaded" as const };
 
+// "Today" is the store's day (the API ends it at 23:59 Asia/Dhaka) and the page groups by the browser's clock, as on
+// the staff's own phones. The CI runner's browser is on UTC, which split the two between 00:00 and 06:00 Dhaka.
+test.use({ timezoneId: "Asia/Dhaka" });
+
 async function login(page: Page) {
   await page.goto("/admin/login", NAV);
   await page.getByLabel("Email").fill(adminEmail);
