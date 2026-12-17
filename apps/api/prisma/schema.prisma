@@ -2911,6 +2911,11 @@ model Conversation {
   lastInboundAt    DateTime?
   /// FB_COMMENT: the post (or ad post) the comment is on.
   postId           String?
+  /// The ad the customer last came from (click-to-Messenger / click-to-WhatsApp), read from the webhook referral, and
+  /// WhatsApp's click id for it — what lets an order made from this chat be reported to Meta as that ad's purchase.
+  adId             String?
+  ctwaClid         String?
+  adReferredAt     DateTime?
   messages         ConversationMessage[]
   draft            ConversationDraft?
   /// Orders staff made from this chat.
@@ -7544,6 +7549,9 @@ enum AdPlatform {
 enum AdSignalKind {
   /// Full or partial delivery; value = what the customer kept.
   DELIVERED
+  /// Confirmed on the call: the Purchase Meta optimises on (website orders via the pixel dataset, chat orders via
+  /// Business Messaging). value = the order total.
+  PURCHASE
 }
 
 enum AdSignalStatus {

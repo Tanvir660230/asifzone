@@ -23,12 +23,15 @@ export const META_CAPI_QUEUE = "meta-capi";
 export interface MetaPurchaseJobData {
   orderId: string;
   context: MetaRequestContext;
+  /** When the order was confirmed — the Purchase's event_time (lib/meta/confirmed-purchase.ts). Absent on intents
+   * recorded at placement before 2026-12-17, which keep the placement time. */
+  confirmedAt?: Date;
 }
 
 /** Reads the order back from the database rather than trusting anything handed in — whatever was
  * committed is exactly what Meta gets. null = the order no longer exists (permanently deleted
  * before a retry ran), which there is nothing left to report for. */
-export async function buildPurchaseEvent(orderId: string, context: MetaRequestContext): Promise<MetaServerEvent | null> {
+export async function buildPurchaseEvent(orderId: string, context: MetaRequestContext, confirmedAt?: Date): Promise<MetaServerEvent | null> {
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
   if (!order) return null;
   // The store currency is the recorded currency of every order amount (locked once orders exist — P6-4).
@@ -44,7 +47,7 @@ export async function buildPurchaseEvent(orderId: string, context: MetaRequestCo
 
   return {
     event_name: "Purchase",
-    event_time: Math.floor(order.createdAt.getTime() / 1000),
+    event_time: Math.floor((confirmedAt ?? order.createdAt).getTime() / 1000),
     event_id: metaPurchaseEventId(order.orderNumber),
     action_source: "website",
     // The page the browser copy of this event fires from — keeps the pair looking identical to Meta.
@@ -74,8 +77,8 @@ export async function buildPurchaseEvent(orderId: string, context: MetaRequestCo
 
 /** One send attempt. Throws on a retryable failure (so BullMQ backs off and tries again) and an
  * UnrecoverableError on anything no retry will fix. Logs the order number only — never PII. */
-export async function processMetaPurchase({ orderId, context }: MetaPurchaseJobData): Promise<void> {
-  const event = await buildPurchaseEvent(orderId, context);
+export async function processMetaPurchase({ orderId, context, confirmedAt }: MetaPurchaseJobData): Promise<void> {
+  const event = await buildPurchaseEvent(orderId, context, confirmedAt);
   if (!event) {
     logger.warn(`[meta-capi] order ${orderId} no longer exists — Purchase not sent`);
     return;

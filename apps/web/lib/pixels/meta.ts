@@ -126,8 +126,10 @@ function toMeta(event: PixelEvent, ctx: PixelEventContext): [string, Record<stri
       return ["InitiateCheckout", cartParams(event.items, ctx.currency)];
     case "AddPaymentInfo":
       return ["AddPaymentInfo", { ...cartParams(event.items, ctx.currency), payment_type: event.paymentMethod }];
+    // The browser says the order was placed; the real Purchase goes from the API when the order is confirmed on the
+    // call (apps/api/src/lib/meta/confirmed-purchase.ts), so ads learn from orders that were really taken.
     case "Purchase":
-      return ["Purchase", { ...cartParams(event.items, ctx.currency), value: event.value, order_id: event.orderId }];
+      return ["OrderPlaced", { ...cartParams(event.items, ctx.currency), value: event.value, order_id: event.orderId }];
     case "CompleteRegistration":
       return ["CompleteRegistration", { registration_method: event.method, status: true }];
     case "Contact":
@@ -147,18 +149,18 @@ export const metaPixel: PixelProvider = {
   send(event, ctx) {
     if (!ensureInitialized(ctx.customer)) return;
     const [name, params] = toMeta(event, ctx);
-    if (event.name === "Funnel") {
+    if (event.name === "Funnel" || event.name === "Purchase") {
       window.fbq!("trackCustom", name, params, { eventID: ctx.eventId });
       return;
     }
     window.fbq!("track", name, params, { eventID: ctx.eventId });
-    if (event.name !== "Purchase") sendServerCopy(name, params, ctx);
+    sendServerCopy(name, params, ctx);
   },
 };
 
 /** The same event, same eventID, to our API, which forwards it to the Conversions API with what only the request
  * carries (IP, user agent, the _fbp/_fbc cookies) — Meta keeps one of the pair, so an ad blocker or a closed tab no
- * longer loses it. Purchase is left out: the API already sends that one from the order itself. Best-effort like every
+ * longer loses it. OrderPlaced (a custom event) is browser-only: the API sends Purchase itself at confirm. Best-effort like every
  * pixel call: never awaited, never throws. */
 function sendServerCopy(name: string, params: Record<string, unknown>, ctx: PixelEventContext): void {
   try {

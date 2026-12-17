@@ -48,6 +48,7 @@ import { Prisma } from "@prisma/client";
 import { prisma, type AppTransactionClient, type Db } from "../../config/prisma";
 import { opsEventOrderIds } from "../analytics/ops-pulse.service";
 import { automationIntents } from "../automation/automation.intents";
+import { confirmedPurchaseIntents, isConfirmation } from "../../lib/meta/confirmed-purchase";
 import { exceptionOrderIds } from "./order-exceptions";
 import { endHoldInTx, holdTransitionEffect } from "./order-hold.service";
 import { convertLeadsForOrder, markLeadOrderedByStaff } from "../checkout-leads/checkout-lead.service";
@@ -545,8 +546,11 @@ export async function insertOrderRecord(
     }
     // The ad click behind a storefront order, kept for the delivered-order signals (lib/ad-signals/).
     if (opts.metaContext) await recordAttribution(tx, created.id, opts.metaContext);
-    if (opts.metaContext && getProviders().serverEvents.enabled()) {
-      intents.push({ ...placed, consumer: "meta-capi-purchase", eventKey: `order:${created.id}`, payload: { orderId: created.id, context: { ...opts.metaContext } } });
+    // Meta's Purchase waits for the confirm (lib/meta/confirmed-purchase.ts). An order confirmed in this same
+    // transaction was confirmed before its attribution existed, so its intent is recorded here instead.
+    if (opts.metaContext) {
+      const nowStatus = await tx.order.findUniqueOrThrow({ where: { id: created.id }, select: { status: true } });
+      if (nowStatus.status !== "PENDING" && nowStatus.status !== "CANCELLED") intents.push(...(await confirmedPurchaseIntents(tx, created.id, new Date())));
     }
     if (opts.metaContext && getProviders().tiktokServerEvents.enabled()) {
       intents.push({ ...placed, consumer: "tiktok-events-purchase", eventKey: `order:${created.id}`, payload: { orderId: created.id, context: { ...opts.metaContext } } });
@@ -1602,6 +1606,8 @@ export async function applyOrderTransition(
       },
     ]);
   }
+  // Meta's Purchase: sent when an order is taken, not when it is placed (lib/meta/confirmed-purchase.ts).
+  if (isConfirmation(from, to)) await recordOutboxEvents(tx as AppTransactionClient, await confirmedPurchaseIntents(tx as AppTransactionClient, orderId, new Date()));
   // Rules (modules/automation) waiting for this status run after the transition commits.
   await recordOutboxEvents(tx as AppTransactionClient, await automationIntents(tx as AppTransactionClient, { orderId, trigger: "STATUS", statusTo: to, historyId: order.statusHistory.at(-1)!.id }));
   return { ...base, order, changed: true, replenished, stockMoved };
