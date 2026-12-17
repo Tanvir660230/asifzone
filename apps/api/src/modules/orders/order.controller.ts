@@ -236,13 +236,20 @@ export const bookCourier = asyncHandler(async (req: Request, res: Response) => {
 });
 
 /** Pathao / RedX (ERP redesign 2026-12-17): the courier's own place lists for this order, best matches first. */
+/** The courier named in the address: Pathao or RedX only (a plain `:courier` param, so the route list reads as one path). */
+function alternateCourierParam(req: Request): AlternateCourierId {
+  const c = req.params.courier;
+  if (c !== "pathao" && c !== "redx") throw AppError.notFound("Unknown courier");
+  return c;
+}
+
 export const alternateCourierPlaces = asyncHandler(async (req: Request, res: Response) => {
   const num = (v: unknown) => (typeof v === "string" && /^\d+$/.test(v) ? Number(v) : undefined);
-  res.json(await alternatePlaceOptions(req.params.id!, req.params.courier as AlternateCourierId, { cityId: num(req.query.cityId), zoneId: num(req.query.zoneId) }));
+  res.json(await alternatePlaceOptions(req.params.id!, alternateCourierParam(req), { cityId: num(req.query.cityId), zoneId: num(req.query.zoneId) }));
 });
 
 export const bookAlternateCourier = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ order: await bookOrderWithAlternate(req.params.id!, req.params.courier as AlternateCourierId, req.body) });
+  res.json({ order: await bookOrderWithAlternate(req.params.id!, alternateCourierParam(req), req.body) });
 });
 
 export const bulkBookCourier = asyncHandler(async (req: Request, res: Response) => {

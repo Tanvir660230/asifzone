@@ -210,6 +210,7 @@ GET /api/orders/ → orders.read
 GET /api/orders/:id → orders.read
 GET /api/orders/:id/confirmation → orders.read
 GET /api/orders/:id/courier-note → orders.read
+GET /api/orders/:id/courier/:courier/places → courier.manage
 GET /api/orders/:id/exchanges → orders.read
 GET /api/orders/:id/fill-status → orders.read
 GET /api/orders/:id/issues → orders.read
@@ -595,6 +596,7 @@ POST /api/notifications/read-all → (self)
 POST /api/orders/:id/confirmation-attempts → orders.manage
 POST /api/orders/:id/confirmation/release → orders.manage
 POST /api/orders/:id/courier-update-done → orders.manage
+POST /api/orders/:id/courier/:courier/book → courier.manage
 POST /api/orders/:id/courier/book → courier.manage
 POST /api/orders/:id/courier/link → courier.manage
 POST /api/orders/:id/courier/refresh → courier.manage
