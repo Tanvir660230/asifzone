@@ -16,10 +16,6 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/admin\/dashboard/, NAV);
 }
 
-// The staff use phones on Dhaka time; "today" is the store's day (Asia/Dhaka), which the UTC CI browser leaves before
-// 06:00 Dhaka.
-test.use({ timezoneId: "Asia/Dhaka" });
-
 test("My work: add a task for today, tick it done, undo", async ({ page }) => {
   test.setTimeout(180_000);
   const crashes: string[] = [];

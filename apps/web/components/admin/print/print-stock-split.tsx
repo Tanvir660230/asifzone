@@ -2,13 +2,14 @@
 
 import { AlertCircle, ChevronDown, Clock, Loader2, PackageCheck, RotateCw } from "lucide-react";
 import type { Order, PrintReadinessResponse } from "@clothing-brand/shared";
-import { READINESS_WORD, groupByReadiness, notReadyIn, pieceName } from "@/lib/print-readiness";
+import { READINESS_WORD, groupByReadiness, noStockIn, notReadyIn, pieceName } from "@/lib/print-readiness";
 import { Button } from "@/components/ui/button";
 
 /**
- * Print in-stock orders first (docs/WAREHOUSE_OPERATIONS.md §3.5). Three groups the print page can pick with one tap —
- * ready (every piece on the shelf), waiting for stock, check first (not confirmed or on hold) — and what is missing. The
- * page opens on the ready group; a label for an order whose piece is not here is what goes wrong after printing.
+ * Stock check before printing (docs/WAREHOUSE_OPERATIONS.md §3.5). Three groups the print page can pick with one tap —
+ * ready (every piece on the shelf), not in stock yet (the stock shows none), check first (not confirmed or on hold) — and
+ * what the stock doesn't show. The page opens on every confirmed order: stock is often received after the print, so an
+ * order whose piece the stock doesn't show is flagged to check on the shelf, never left out silently.
  */
 export function PrintStockSplit({
   orders,
@@ -47,12 +48,13 @@ export function PrintStockSplit({
   const groups = groupByReadiness(ids, map);
   const isOnly = (g: string[]) => g.length > 0 && g.length === selected.size && g.every((id) => selected.has(id));
   const notReady = notReadyIn(ids, selected, map);
+  const noStock = noStockIn(ids, selected, map);
   const byId = new Map(orders.map((o) => [o.id, o]));
   const shortPieces = check.data.shortages.reduce((s, x) => s + x.short, 0);
 
   const tiles = [
     { key: "ready", ids: groups.ready, icon: PackageCheck, title: "Ready to print", hint: "Every piece is on the shelf", tone: "text-success-fg" },
-    { key: "waiting", ids: groups.waiting, icon: Clock, title: "Waiting for stock", hint: "A piece isn't on the shelf yet", tone: "text-warning-fg" },
+    { key: "waiting", ids: groups.waiting, icon: Clock, title: "Not in stock yet", hint: "Stock shows none — check the shelf", tone: "text-warning-fg" },
     { key: "check", ids: groups.check, icon: AlertCircle, title: "Check first", hint: "Not confirmed or on hold", tone: "text-fg-muted" },
   ].filter((t) => t.key !== "check" || t.ids.length > 0);
 
@@ -85,11 +87,24 @@ export function PrintStockSplit({
         })}
       </div>
 
+      {noStock.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg" role="status" data-testid="print-no-stock-note">
+          <Clock size={15} className="shrink-0" />
+          <span className="min-w-0 flex-1 basis-56">
+            {noStock.length} order{noStock.length === 1 ? " needs a piece" : "s need pieces"} the stock doesn&apos;t show — check{" "}
+            {noStock.length === 1 ? "it's" : "they're"} on the shelf. Goods came in? Receive them in Stock afterwards.
+          </span>
+          <Button variant="outline" size="sm" onClick={() => onLeaveOut(noStock)}>
+            Not here — leave {noStock.length === 1 ? "it" : "them"} out
+          </Button>
+        </div>
+      )}
+
       {notReady.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg" role="status" data-testid="print-not-ready-warning">
           <AlertCircle size={15} className="shrink-0" />
           <span className="min-w-0 flex-1 basis-56">
-            {notReady.length} selected order{notReady.length === 1 ? " isn't" : "s aren't"} ready — the label can go out before the piece is here.
+            {notReady.length} selected order{notReady.length === 1 ? " isn't" : "s aren't"} confirmed or {notReady.length === 1 ? "is" : "are"} on hold.
           </span>
           <Button variant="outline" size="sm" onClick={() => onLeaveOut(notReady)}>
             Leave {notReady.length === 1 ? "it" : "them"} out
@@ -97,8 +112,8 @@ export function PrintStockSplit({
         </div>
       )}
 
-      {groups.ready.length === 0 && (
-        <p className="text-sm text-fg-muted">No order has every piece on the shelf yet — nothing is selected. Pick a group above to print anyway.</p>
+      {groups.ready.length === 0 && groups.waiting.length === 0 && (
+        <p className="text-sm text-fg-muted">No confirmed order here — nothing is selected. Pick a group above to print anyway.</p>
       )}
 
       {(groups.waiting.length > 0 || groups.check.length > 0) && (
@@ -106,13 +121,13 @@ export function PrintStockSplit({
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-fg [&::-webkit-details-marker]:hidden">
             <ChevronDown size={15} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-180" />
             <span className="flex-1">
-              {shortPieces > 0 ? `What's missing — ${shortPieces} piece${shortPieces === 1 ? "" : "s"}` : "Orders not in this print"}
+              {shortPieces > 0 ? `What the stock doesn't show — ${shortPieces} piece${shortPieces === 1 ? "" : "s"}` : "Orders to check"}
             </span>
           </summary>
           <div className="space-y-4 border-t border-line-subtle px-3 py-3">
             {check.data.shortages.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-medium text-fg-muted">Pieces to bring</p>
+                <p className="mb-1.5 text-xs font-medium text-fg-muted">Pieces to find</p>
                 <ul className="divide-y divide-line-subtle">
                   {check.data.shortages.map((s) => (
                     <li key={s.variantId} className="flex flex-wrap items-baseline gap-x-3 py-1.5 text-sm">
@@ -130,7 +145,7 @@ export function PrintStockSplit({
               </div>
             )}
             <div>
-              <p className="mb-1.5 text-xs font-medium text-fg-muted">Orders left out</p>
+              <p className="mb-1.5 text-xs font-medium text-fg-muted">The orders</p>
               <ul className="divide-y divide-line-subtle">
                 {[...groups.waiting, ...groups.check].map((id) => {
                   const o = byId.get(id);

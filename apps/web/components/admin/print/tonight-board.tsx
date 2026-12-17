@@ -47,7 +47,11 @@ export function TonightBoard() {
     );
   }
   const t = q.data;
-  const unbooked = t.toPrint.filter((o) => !o.booked).length;
+  // Stock is often received after the print: an order whose piece the stock doesn't show still prints tonight, flagged
+  // to check on the shelf — leaving it out made six booked orders miss the courier on 2026-12-17.
+  const noStock = t.waiting.filter((o) => !o.printedAt);
+  const toPrint = [...t.toPrint, ...noStock];
+  const unbooked = toPrint.filter((o) => !o.booked).length;
   const goodsInTonight = t.lastStockIn ? new Date(t.lastStockIn.at) >= new Date(t.since) : false;
 
   return (
@@ -65,7 +69,7 @@ export function TonightBoard() {
             )}
           </p>
           {!goodsInTonight && t.waiting.length > 0 && (
-            <p className="mt-1 text-sm text-fg-muted">Goods came today? Receive them first — orders waiting for them then move to Print.</p>
+            <p className="mt-1 text-sm text-fg-muted">Goods came today? Receive them — before or after the print, both work.</p>
           )}
           <StepAction>
             <Link href="/admin/stock" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full sm:w-auto")}>
@@ -74,14 +78,19 @@ export function TonightBoard() {
           </StepAction>
         </Step>
 
-        <Step n={2} done={t.toPrint.length === 0} label="Print">
-          {t.toPrint.length === 0 ? (
+        <Step n={2} done={toPrint.length === 0} label="Print">
+          {toPrint.length === 0 ? (
             <p className="text-fg-muted">Nothing new to print</p>
           ) : (
             <>
               <p className="text-fg">
-                <Big n={t.toPrint.length} /> <span className="text-fg-muted">label{t.toPrint.length === 1 ? "" : "s"} to print — every piece is here</span>
+                <Big n={toPrint.length} /> <span className="text-fg-muted">label{toPrint.length === 1 ? "" : "s"} to print</span>
               </p>
+              {noStock.length > 0 && (
+                <p className="mt-1 text-sm text-warning-fg" data-testid="tonight-no-stock">
+                  {noStock.length} need{noStock.length === 1 ? "s a piece" : " pieces"} the stock doesn&apos;t show — check the shelf while packing.
+                </p>
+              )}
               {unbooked > 0 && (
                 <p className="mt-1 text-sm text-warning-fg">
                   {unbooked} not booked with the courier yet — their label has no parcel number.{" "}
@@ -90,17 +99,17 @@ export function TonightBoard() {
                   </Link>
                 </p>
               )}
-              <OrderList orders={t.toPrint} label="See the orders" />
+              <OrderList orders={toPrint} label="See the orders" />
               <StepAction>
-                <Button size="sm" className="w-full sm:w-auto" onClick={() => print(t.toPrint)} data-testid="tonight-print">
-                  <Printer size={14} /> Print {t.toPrint.length} label{t.toPrint.length === 1 ? "" : "s"}
+                <Button size="sm" className="w-full sm:w-auto" onClick={() => print(toPrint)} data-testid="tonight-print">
+                  <Printer size={14} /> Print {toPrint.length} label{toPrint.length === 1 ? "" : "s"}
                 </Button>
               </StepAction>
             </>
           )}
         </Step>
 
-        <Step n={3} done={t.printedToPack.length === 0 && t.toPrint.length === 0} label="Pack">
+        <Step n={3} done={t.printedToPack.length === 0 && toPrint.length === 0} label="Pack">
           <p className="text-fg">
             <Big n={t.packedTonight} /> <span className="text-fg-muted">packed tonight</span>
           </p>
@@ -215,7 +224,7 @@ function Waiting({ t }: { t: TonightResponse }) {
   if (t.waiting.length === 0) {
     return (
       <p className="flex items-center gap-2 text-sm text-fg-muted">
-        <PackageCheck size={16} className="text-success-fg" aria-hidden="true" /> No order is waiting for stock.
+        <PackageCheck size={16} className="text-success-fg" aria-hidden="true" /> Every piece is in stock.
       </p>
     );
   }
@@ -224,7 +233,7 @@ function Waiting({ t }: { t: TonightResponse }) {
     <section aria-labelledby="waiting-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="waiting-title" className="ui-heading flex items-center gap-2">
-          <Clock size={17} className="text-warning-fg" aria-hidden="true" /> Waiting for stock
+          <Clock size={17} className="text-warning-fg" aria-hidden="true" /> Not in stock yet
         </h2>
         <p className="text-sm text-fg-subtle">
           {t.waiting.length} order{t.waiting.length === 1 ? "" : "s"}
@@ -232,7 +241,7 @@ function Waiting({ t }: { t: TonightResponse }) {
         </p>
       </div>
       <Card className="p-0">
-        <p className="border-b border-line-subtle px-4 py-2 text-xs font-medium text-fg-subtle sm:px-6">Pieces to bring</p>
+        <p className="border-b border-line-subtle px-4 py-2 text-xs font-medium text-fg-subtle sm:px-6">Pieces to find</p>
         <ul className="divide-y divide-line-subtle">
           {t.shortages.map((s) => (
             <li key={s.variantId} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2 text-sm sm:px-6">
@@ -251,7 +260,7 @@ function Waiting({ t }: { t: TonightResponse }) {
           <OrderList orders={t.waiting} label="The orders" showPrinted />
         </div>
       </Card>
-      <p className="text-xs text-fg-subtle">They move to Print by themselves once the goods are received.</p>
+      <p className="text-xs text-fg-subtle">They print with the rest — find these pieces while packing. They leave this list once the goods are received.</p>
     </section>
   );
 }
