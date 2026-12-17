@@ -46,7 +46,7 @@ export function QueueItem({ item }: { item: QueueItemData }) {
           <span className="mt-0.5 block text-xs text-fg-muted line-clamp-2">{item.hint}</span>
         </span>
         <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums", style.count)}>{item.count}</span>
-        <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-300 transition-transform duration-150 ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" />
+        <ChevronRight size={16} aria-hidden className="shrink-0 text-line-strong transition-transform duration-150 ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" />
       </Link>
     </li>
   );

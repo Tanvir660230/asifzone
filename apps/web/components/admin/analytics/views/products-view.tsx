@@ -255,9 +255,9 @@ export default function ProductIntelligencePage() {
                 </thead>
                 <tbody>
                   {risk.products.map((p) => (
-                    <tr key={p.id} className="border-b border-ink-50 last:border-0">
+                    <tr key={p.id} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">
-                        <Link href={productEditHref(p.id)} className="hover:text-brass-600">
+                        <Link href={productEditHref(p.id)} className="hover:text-fg-muted">
                           {p.name}
                         </Link>
                       </td>
@@ -328,7 +328,7 @@ export default function ProductIntelligencePage() {
                 </thead>
                 <tbody>
                   {variants.variants.map((v) => (
-                    <tr key={v.sku} className="border-b border-ink-50 last:border-0">
+                    <tr key={v.sku} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{v.sku}</td>
                       <td className="py-2 pr-4 text-fg">{v.productName}</td>
                       <td className="py-2 pr-4 text-fg-muted">
@@ -445,7 +445,7 @@ export default function ProductIntelligencePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp size={16} className="text-brass-500" /> Trending (views, this week vs. last)
+              <TrendingUp size={16} className="text-fg-muted" /> Trending (views, this week vs. last)
             </CardTitle>
           </CardHeader>
           <CardContent>

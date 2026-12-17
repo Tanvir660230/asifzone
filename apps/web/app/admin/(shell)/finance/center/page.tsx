@@ -122,7 +122,7 @@ function Summary({ onView }: { onView: (v: View) => void }) {
                       <span className="block text-sm font-medium text-fg">{m.title} <span className="tabular-nums font-normal text-fg-muted">· {m.count}</span></span>
                       <span className="block text-xs text-fg-muted">{m.detail}</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-300 transition-transform duration-fast ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" aria-hidden />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-line-strong transition-transform duration-fast ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

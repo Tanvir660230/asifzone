@@ -106,7 +106,7 @@ export function FitProfileEditor({ value, onChange, chartSizes }: FitProfileEdit
           </thead>
           <tbody>
             {fit.bands.map((b, i) => (
-              <tr key={i} className="border-t border-ink-50">
+              <tr key={i} className="border-t border-surface-muted">
                 <td className="p-1.5">
                   <select
                     aria-label={`Band ${i + 1} height`}

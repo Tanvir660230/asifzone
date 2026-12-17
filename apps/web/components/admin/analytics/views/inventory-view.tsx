@@ -90,9 +90,9 @@ export default function InventoryIntelligencePage() {
                 </thead>
                 <tbody>
                   {lowStock.variants.slice(0, 10).map((v) => (
-                    <tr key={v.id} className="border-b border-ink-50 last:border-0">
+                    <tr key={v.id} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4">
-                        <Link href={productEditHref(v.product.id)} className="text-fg hover:text-brass-600">
+                        <Link href={productEditHref(v.product.id)} className="text-fg hover:text-fg-muted">
                           {v.product.name}
                         </Link>
                       </td>
@@ -135,9 +135,9 @@ export default function InventoryIntelligencePage() {
                 </thead>
                 <tbody>
                   {deadStock.variants.map((v) => (
-                    <tr key={v.variantId} className="border-b border-ink-50 last:border-0">
+                    <tr key={v.variantId} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4">
-                        <Link href={productEditHref(v.productId)} className="text-fg hover:text-brass-600">
+                        <Link href={productEditHref(v.productId)} className="text-fg hover:text-fg-muted">
                           {v.name}
                         </Link>
                       </td>
@@ -184,7 +184,7 @@ export default function InventoryIntelligencePage() {
                 </thead>
                 <tbody>
                   {discrepancies.discrepancies.map((d) => (
-                    <tr key={d.variantId} className="border-b border-ink-50 last:border-0">
+                    <tr key={d.variantId} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{d.sku}</td>
                       <td className="py-2 pr-4 text-fg">{d.productName}</td>
                       <td className="py-2 pr-4 text-fg-muted">{d.currentStock}</td>

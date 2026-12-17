@@ -313,7 +313,7 @@ export default function VisitorAnalyticsPage() {
                 </thead>
                 <tbody>
                   {recentSessions.sessions.map((s) => (
-                    <tr key={s.sessionId} className="border-b border-ink-50 last:border-0">
+                    <tr key={s.sessionId} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 text-fg-muted">{timeAgo(s.startedAt)}</td>
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{s.visitorId ? s.visitorId.slice(0, 8) : "—"}</td>
                       <td className="max-w-[180px] truncate py-2 pr-4 text-fg">{s.entryPath}</td>
@@ -339,7 +339,7 @@ export default function VisitorAnalyticsPage() {
       </Card>
 
       <Card className="flex items-start gap-3 p-4 text-sm text-fg-muted">
-        <Flame size={18} className="mt-0.5 shrink-0 text-brass-500" />
+        <Flame size={18} className="mt-0.5 shrink-0 text-fg-muted" />
         {clarityEnabled ? (
           <span>Click/scroll heatmaps and session recordings are active via Microsoft Clarity.</span>
         ) : (

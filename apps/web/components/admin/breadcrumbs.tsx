@@ -26,7 +26,7 @@ export function Breadcrumbs({ className, titleOnLanding = false }: { className?:
       <ol className="flex min-w-0 items-center gap-1 text-sm text-fg-muted">
         {shown.map((crumb, i) => (
           <li key={`${crumb.label}-${i}`} className={cn("flex min-w-0 items-center gap-1", i === shown.length - 1 ? "shrink" : "max-w-[10rem] shrink-[6]")}>
-            {i > 0 && <ChevronRight size={13} className="shrink-0 text-ink-300" aria-hidden />}
+            {i > 0 && <ChevronRight size={13} className="shrink-0 text-line-strong" aria-hidden />}
             {crumb.href ? (
               <Link href={crumb.href} className="truncate hover:text-fg">
                 {crumb.label}

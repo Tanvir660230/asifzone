@@ -87,7 +87,7 @@ export function ProductHistory({ productId }: { productId: string }) {
               <ul className="mt-1.5 space-y-0.5 text-xs text-fg-muted">
                 {item.metadata.changes.map((c, i) => (
                   <li key={i}>
-                    <span className="text-fg-muted">{fieldLabel(c.field)}:</span> {c.field.startsWith("section ") ? describeSection(c.from) : show(c.from)} <span className="text-ink-300">→</span>{" "}
+                    <span className="text-fg-muted">{fieldLabel(c.field)}:</span> {c.field.startsWith("section ") ? describeSection(c.from) : show(c.from)} <span className="text-line-strong">→</span>{" "}
                     <span className="font-medium text-fg">{c.field.startsWith("section ") ? describeSection(c.to) : show(c.to)}</span>
                   </li>
                 ))}

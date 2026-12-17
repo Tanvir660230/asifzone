@@ -634,7 +634,7 @@ export default function NewOrderPage() {
                                 onClick={() => addVariant(p, v)}
                                 className={cn(
                                   "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors",
-                                  !sellable ? "cursor-not-allowed text-ink-300" : "text-fg-muted hover:bg-surface-hover",
+                                  !sellable ? "cursor-not-allowed text-line-strong" : "text-fg-muted hover:bg-surface-hover",
                                 )}
                               >
                                 <span>

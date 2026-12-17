@@ -1,13 +1,42 @@
 {
+  "app/admin/(auth)/layout.tsx": {
+    "handCard": 1
+  },
   "app/admin/(invoice)/finance/payroll/runs/[id]/payslips/page.tsx": {
     "centredColumn": 3
+  },
+  "app/admin/(shell)/categories/page.tsx": {
+    "handCard": 1
+  },
+  "app/admin/(shell)/coupons/page.tsx": {
+    "paletteGrey": 1
+  },
+  "app/admin/(shell)/customers/page.tsx": {
+    "handCard": 1
+  },
+  "app/admin/(shell)/finance/courier-costs/page.tsx": {
+    "handCard": 1
+  },
+  "app/admin/(shell)/finance/spending/page.tsx": {
+    "paletteGrey": 2
+  },
+  "app/admin/(shell)/layout.tsx": {
+    "handCard": 1
+  },
+  "app/admin/(shell)/manufacturing/materials/page.tsx": {
+    "statusStep": 2
   },
   "app/admin/(shell)/marketing/landing-pages/[id]/page.tsx": {
     "centredColumn": 1,
     "backLink": 1
   },
   "app/admin/(shell)/orders/new/page.tsx": {
-    "backLink": 1
+    "backLink": 1,
+    "handCard": 3
+  },
+  "app/admin/(shell)/orders/pick-list/page.tsx": {
+    "paletteGrey": 1,
+    "statusStep": 2
   },
   "app/admin/(shell)/orders/print-labels/page.tsx": {
     "centredColumn": 2
@@ -15,19 +44,206 @@
   "app/admin/(shell)/products/families/[id]/page.tsx": {
     "backLink": 1
   },
+  "app/admin/(shell)/products/import/page.tsx": {
+    "paletteGrey": 2
+  },
+  "components/admin/analytics/views/cancellations-view.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/analytics/views/channels-view.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/analytics/views/deliveries-view.tsx": {
+    "statusStep": 2
+  },
+  "components/admin/analytics/views/overview-view.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/analytics/views/products-view.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/analytics/views/pulse-view.tsx": {
+    "paletteGrey": 2,
+    "statusStep": 2
+  },
+  "components/admin/analytics/views/why-view.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/category-tree.tsx": {
+    "paletteGrey": 1,
+    "handCard": 1
+  },
+  "components/admin/command-palette.tsx": {
+    "paletteGrey": 4,
+    "handCard": 1
+  },
+  "components/admin/finance/glass.tsx": {
+    "statusStep": 1
+  },
   "components/admin/finance/owner-home.tsx": {
-    "centredColumn": 1
+    "centredColumn": 1,
+    "paletteGrey": 3
+  },
+  "components/admin/finance/profit-chart.tsx": {
+    "handCard": 1
+  },
+  "components/admin/finance/profit-dashboard.tsx": {
+    "paletteGrey": 2
+  },
+  "components/admin/fit-profile-editor.tsx": {
+    "handCard": 1
+  },
+  "components/admin/image-upload-field.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/image-uploader.tsx": {
+    "handCard": 1
+  },
+  "components/admin/journey-funnel.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/landing/new-landing-page-dialog.tsx": {
+    "paletteGrey": 2
+  },
+  "components/admin/landing/section-fields.tsx": {
+    "handCard": 1
+  },
+  "components/admin/landing/variant-chooser.tsx": {
+    "paletteGrey": 3,
+    "handCard": 1
+  },
+  "components/admin/manufacturing/product-picker.tsx": {
+    "handCard": 1
+  },
+  "components/admin/notification-bell.tsx": {
+    "paletteGrey": 1,
+    "handCard": 1
+  },
+  "components/admin/order-status-breakdown.tsx": {
+    "paletteGrey": 2
+  },
+  "components/admin/orders/detail/call-panel.tsx": {
+    "handCard": 1
+  },
+  "components/admin/orders/detail/delivery-section.tsx": {
+    "handCard": 1
   },
   "components/admin/orders/detail/detail-header.tsx": {
     "backLink": 1
   },
+  "components/admin/orders/detail/exchange-section.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/orders/detail/order-progress.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/orders/pack-scan-bar.tsx": {
+    "statusStep": 1
+  },
+  "components/admin/parcel-scans/came-instead-picker.tsx": {
+    "handCard": 1
+  },
+  "components/admin/parcel-scans/camera-scanner.tsx": {
+    "statusStep": 6
+  },
+  "components/admin/parcel-scans/receive-station.tsx": {
+    "handCard": 1
+  },
+  "components/admin/period-chip.tsx": {
+    "paletteGrey": 1
+  },
   "components/admin/product-builder/live-preview-frame.tsx": {
-    "centredColumn": 5
+    "centredColumn": 5,
+    "handCard": 2
+  },
+  "components/admin/product-builder/steps.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/product-labels/supplier-lists.tsx": {
+    "statusStep": 1
+  },
+  "components/admin/product-picker.tsx": {
+    "handCard": 1
+  },
+  "components/admin/purchasing/variant-picker.tsx": {
+    "handCard": 1
+  },
+  "components/admin/queue-item.tsx": {
+    "statusStep": 1
+  },
+  "components/admin/revenue-chart.tsx": {
+    "paletteGrey": 2,
+    "handCard": 1
+  },
+  "components/admin/sidebar.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/softphone/call-script.tsx": {
+    "statusStep": 2
+  },
+  "components/admin/softphone/dial-pad.tsx": {
+    "statusStep": 2
+  },
+  "components/admin/softphone/phone-menu.tsx": {
+    "paletteGrey": 1,
+    "statusStep": 3
+  },
+  "components/admin/softphone/softphone-dock.tsx": {
+    "paletteGrey": 1,
+    "statusStep": 5
+  },
+  "components/admin/stock/count/count-add-sheet.tsx": {
+    "handCard": 1
   },
   "components/admin/stock/count/count-screen.tsx": {
-    "centredColumn": 2
+    "centredColumn": 2,
+    "handCard": 1
+  },
+  "components/admin/stock/data-health.tsx": {
+    "statusStep": 2
+  },
+  "components/admin/stock/guided-count.tsx": {
+    "statusStep": 1
+  },
+  "components/admin/stock/item-panel.tsx": {
+    "statusStep": 1
+  },
+  "components/admin/stock/stock-list.tsx": {
+    "statusStep": 4
+  },
+  "components/admin/stock/today-list.tsx": {
+    "statusStep": 1
+  },
+  "components/admin/studio/add-section-gallery.tsx": {
+    "paletteGrey": 22,
+    "handCard": 1
+  },
+  "components/admin/studio/design-panels.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/studio/field-controls.tsx": {
+    "handCard": 2
   },
   "components/admin/studio/homepage-preview-frame.tsx": {
-    "centredColumn": 2
+    "centredColumn": 2,
+    "statusStep": 5
+  },
+  "components/admin/studio/inspector.tsx": {
+    "handCard": 1
+  },
+  "components/admin/studio/outline.tsx": {
+    "paletteGrey": 1
+  },
+  "components/admin/studio/top-bar.tsx": {
+    "paletteGrey": 5
+  },
+  "components/admin/tasks/task-list.tsx": {
+    "statusStep": 2
+  },
+  "components/admin/template-manager-modal.tsx": {
+    "handCard": 1
+  },
+  "components/admin/top-products-chart.tsx": {
+    "paletteGrey": 2
   }
 }

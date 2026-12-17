@@ -57,7 +57,7 @@ export function LowStockTable({ variants }: { variants: LowStockVariant[] }) {
                       aria-hidden
                     />
                   ) : (
-                    <Package size={18} className="text-ink-300" />
+                    <Package size={18} className="text-line-strong" />
                   )}
                 </div>
               )}
@@ -90,7 +90,7 @@ export function LowStockTable({ variants }: { variants: LowStockVariant[] }) {
 
             <Link
               href={editHref}
-              className="shrink-0 rounded-full p-2 text-ink-300 opacity-0 transition-all duration-200 ease-smooth hover:bg-surface-muted hover:text-fg group-hover:opacity-100 focus-visible:opacity-100"
+              className="shrink-0 rounded-full p-2 text-line-strong opacity-0 transition-all duration-200 ease-smooth hover:bg-surface-muted hover:text-fg group-hover:opacity-100 focus-visible:opacity-100"
               aria-label={`Restock ${v.product.name}`}
             >
               <ArrowUpRight size={16} />

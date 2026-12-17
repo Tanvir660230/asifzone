@@ -109,7 +109,7 @@ export default function SalesIntelligencePage() {
                 </thead>
                 <tbody>
                   {returns.byTypeStatus.map((r) => (
-                    <tr key={`${r.type}-${r.status}`} className="border-b border-ink-50 last:border-0">
+                    <tr key={`${r.type}-${r.status}`} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 text-fg">{r.type}</td>
                       <td className="py-2 pr-4 text-fg-muted">{r.status}</td>
                       <td className="py-2 text-fg">{r.count}</td>

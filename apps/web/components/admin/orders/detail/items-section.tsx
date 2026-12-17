@@ -56,7 +56,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
               {item.live?.imageUrl ? (
                 <Thumbnail src={item.live.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
               ) : (
-                <Package size={16} className="text-ink-300" aria-hidden="true" />
+                <Package size={16} className="text-line-strong" aria-hidden="true" />
               )}
             </span>
             <div className="min-w-0 flex-1">

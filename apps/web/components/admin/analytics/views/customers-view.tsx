@@ -136,9 +136,9 @@ export default function CustomerIntelligencePage() {
                 </thead>
                 <tbody>
                   {rfm.customers.map((c) => (
-                    <tr key={c.id} className="border-b border-ink-50 last:border-0">
+                    <tr key={c.id} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">
-                        <Link href={`/admin/customers/${c.id}`} className="hover:text-brass-600">
+                        <Link href={`/admin/customers/${c.id}`} className="hover:text-fg-muted">
                           {c.name}
                         </Link>
                       </td>

@@ -147,7 +147,7 @@ export default function SearchAnalyticsPage() {
                 </thead>
                 <tbody>
                   {noResults.queries.map((row) => (
-                    <tr key={row.query} className="border-b border-ink-50 last:border-0">
+                    <tr key={row.query} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">{row.query}</td>
                       <td className="py-2 pr-4 text-fg-muted">{row.count}</td>
                       <td className="py-2 pr-4 text-fg-muted">{formatDate(row.lastSearchedAt)}</td>

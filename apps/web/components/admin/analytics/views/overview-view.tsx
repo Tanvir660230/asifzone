@@ -563,7 +563,7 @@ export default function ExecutiveOverviewPage() {
             <CardTitle>Recent activity</CardTitle>
           </div>
           {activity && activity.activityUnread > 0 && (
-            <span className="rounded-full bg-brass-50 px-2 py-0.5 text-xs font-semibold text-brass-600">{activity.activityUnread} unread</span>
+            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-fg-muted">{activity.activityUnread} unread</span>
           )}
         </CardHeader>
         <CardContent>
@@ -571,7 +571,7 @@ export default function ExecutiveOverviewPage() {
             <div className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
           ) : recentActivity.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <ListChecks size={22} className="text-ink-300" />
+              <ListChecks size={22} className="text-line-strong" />
               <p className="text-sm text-fg-muted">No recent orders, low-stock alerts, or flagged cancellations.</p>
             </div>
           ) : (
@@ -580,7 +580,7 @@ export default function ExecutiveOverviewPage() {
                 const Icon = ACTIVITY_ICON[item.type] ?? Bell;
                 const row = (
                   <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                    <div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", item.readAt ? "bg-surface-hover text-fg-subtle" : "bg-brass-50 text-brass-600")}>
+                    <div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl", item.readAt ? "bg-surface-hover text-fg-subtle" : "bg-surface-muted text-fg-muted")}>
                       <Icon size={14} />
                     </div>
                     <div className="min-w-0 flex-1">

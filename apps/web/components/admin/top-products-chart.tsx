@@ -14,7 +14,7 @@ export function TopProductsChart({ products }: { products: TopProduct[] }) {
   if (products.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
-        <PackageSearch size={22} className="text-ink-300" />
+        <PackageSearch size={22} className="text-line-strong" />
         <p className="text-sm text-fg-muted">No sales in this period yet.</p>
       </div>
     );
@@ -41,7 +41,7 @@ export function TopProductsChart({ products }: { products: TopProduct[] }) {
                 <Thumbnail src={p.imageUrl} alt="" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
-                  <Package size={16} className="text-ink-300" />
+                  <Package size={16} className="text-line-strong" />
                 </div>
               )}
             </div>

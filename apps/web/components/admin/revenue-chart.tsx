@@ -122,7 +122,7 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
             const y = PADDING.top + innerH * (1 - frac);
             return (
               <g key={frac}>
-                <line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y} y2={y} className="stroke-ink-100" strokeWidth={1} />
+                <line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y} y2={y} className="stroke-line-subtle" strokeWidth={1} />
                 <text
                   x={PADDING.left - 10}
                   y={y}

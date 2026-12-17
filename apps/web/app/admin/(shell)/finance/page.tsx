@@ -90,7 +90,7 @@ function FinanceMap() {
                       <span className="block text-sm text-fg group-hover:text-accent">{page.label}</span>
                       {page.description && <span className="block text-xs text-fg-muted">{page.description}</span>}
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-300 group-hover:text-accent" aria-hidden />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-line-strong group-hover:text-accent" aria-hidden />
                   </Link>
                 </li>
               ))}

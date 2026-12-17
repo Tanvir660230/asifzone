@@ -144,7 +144,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                     {(sg.rows || []).map((row: string[], ri: number) => (
                       <tr key={ri}>
                         {row.map((cell: string, ci: number) => (
-                          <td key={ci} className="border-b border-ink-50 p-2">
+                          <td key={ci} className="border-b border-surface-muted p-2">
                             <Input
                               value={cell}
                               onChange={(e) => {
@@ -157,7 +157,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                             />
                           </td>
                         ))}
-                        <td className="border-b border-ink-50 p-2 text-center">
+                        <td className="border-b border-surface-muted p-2 text-center">
                           {sg.rows.length > 1 && (
                             <button
                               type="button"

@@ -171,7 +171,7 @@ function ChildDropZone({ category, activeId }: { category: Category; activeId: s
       ref={setNodeRef}
       className={cn(
         "ml-6 mt-2 rounded-lg border border-dashed px-3 py-2 text-center text-xs transition-colors duration-150 ease-smooth",
-        isOver ? "border-brass-400 bg-brass-50 text-brass-700" : "border-line text-fg-subtle",
+        isOver ? "border-line-strong bg-surface-muted text-fg" : "border-line text-fg-subtle",
       )}
     >
       Drop here to move into {category.name}
@@ -228,7 +228,7 @@ function CategoryNode({
           isMain
             ? "border-line-subtle bg-surface px-4 py-3 shadow-sm hover:shadow-float"
             : "border-line-subtle/70 bg-canvas/50 px-3 py-2 hover:bg-canvas",
-          isDragging && "shadow-float ring-2 ring-brass-300",
+          isDragging && "shadow-float ring-2 ring-line-strong",
           selectedId === category.id && !isDragging && "ring-2 ring-accent/50",
         )}
       >
@@ -238,7 +238,7 @@ function CategoryNode({
           type="button"
           // Hover-revealed only once there's room for a mouse-driven row (sm+); a touch device below
           // that has no hover at all, so the handle needs to just be visible to be reachable.
-          className="cursor-grab touch-none rounded p-1 text-ink-300 [@media(pointer:coarse)]:p-3.5 opacity-100 transition-opacity duration-150 ease-smooth active:cursor-grabbing sm:opacity-0 sm:group-hover:opacity-100"
+          className="cursor-grab touch-none rounded p-1 text-line-strong [@media(pointer:coarse)]:p-3.5 opacity-100 transition-opacity duration-150 ease-smooth active:cursor-grabbing sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={`Drag to reorder ${category.name}`}
           {...attributes}
           {...listeners}
@@ -269,7 +269,7 @@ function CategoryNode({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={resolveImageUrl(category.imageUrl)} alt="" className="h-full w-full object-cover" />
           ) : (
-            <ImageIcon size={isMain ? 18 : 14} className="text-ink-300" />
+            <ImageIcon size={isMain ? 18 : 14} className="text-line-strong" />
           )}
         </div>
 
@@ -284,7 +284,7 @@ function CategoryNode({
               {category.name}
             </span>
             {category.isFeatured && (
-              <Badge className="gap-1 border-0 bg-brass-100 text-brass-700">
+              <Badge className="gap-1 border-0 bg-brass-100 text-fg">
                 <Star size={10} className="fill-current" /> Featured
               </Badge>
             )}

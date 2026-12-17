@@ -147,7 +147,7 @@ function ProductCell({ summary, compact = false }: { summary: OrderListItemSumma
         {imageUrl ? (
           <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <Package size={14} className="text-ink-300" aria-hidden="true" />
+          <Package size={14} className="text-line-strong" aria-hidden="true" />
         )}
       </span>
       <span className="min-w-0">
@@ -183,7 +183,7 @@ function CardItems({ summary }: { summary: OrderListItemSummary }) {
         {imageUrl ? (
           <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <Package size={13} className="text-ink-300" aria-hidden="true" />
+          <Package size={13} className="text-line-strong" aria-hidden="true" />
         )}
       </span>
       <span className="min-w-0 truncate text-sm text-fg">
@@ -569,7 +569,7 @@ export function OrdersList(props: OrdersListProps) {
             {items.map((order, index) => (
               <TableRow
                 key={order.id}
-                className={cn(selected.has(order.id) && "bg-accent/[0.05]", index === activeIndex && "bg-surface-muted outline outline-1 -outline-offset-1 outline-ink-300")}
+                className={cn(selected.has(order.id) && "bg-accent/[0.05]", index === activeIndex && "bg-surface-muted outline outline-1 -outline-offset-1 outline-line-strong")}
                 data-testid="order-row"
                 data-row-index={index}
                 data-order-id={order.id}

@@ -145,7 +145,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
                                     {badge > 99 ? "99+" : badge}
                                   </span>
                                 )}
-                                <ChevronRight size={18} className="shrink-0 text-ink-300" aria-hidden />
+                                <ChevronRight size={18} className="shrink-0 text-line-strong" aria-hidden />
                               </>
                             );
                             return item.children.length > 0 ? (
@@ -195,7 +195,7 @@ function SheetRow({ href, label, active, onNavigate }: { href: string; label: st
     <Link href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={cn(rowClass, "py-2.5 [&:not(:last-child)]:after:left-3.5", active && "font-semibold")}>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {active && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
-      <ChevronRight size={18} className="shrink-0 text-ink-300" aria-hidden />
+      <ChevronRight size={18} className="shrink-0 text-line-strong" aria-hidden />
     </Link>
   );
 }

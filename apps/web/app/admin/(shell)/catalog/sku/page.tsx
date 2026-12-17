@@ -123,7 +123,7 @@ export default function SkuSettingsPage() {
             <p className="mb-1 text-xs font-medium text-fg-muted">Examples</p>
             {example ? (
               <p className="font-mono text-sm text-fg">
-                {example} <span className="text-ink-300">·</span> {example2}
+                {example} <span className="text-line-strong">·</span> {example2}
               </p>
             ) : (
               <p className="text-sm text-fg-subtle">—</p>

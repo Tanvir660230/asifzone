@@ -86,7 +86,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
           </div>
         ) : carts.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-12 text-center">
-            <ShoppingCart size={22} className="text-ink-300" />
+            <ShoppingCart size={22} className="text-line-strong" />
             <p className="text-sm text-fg-muted">No abandoned carts right now.</p>
           </div>
         ) : (

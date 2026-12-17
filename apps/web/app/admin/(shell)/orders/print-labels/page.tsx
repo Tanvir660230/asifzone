@@ -399,7 +399,7 @@ export default function PrintLabelsPage() {
         <h1 className="text-lg font-semibold text-fg">No orders selected for printing</h1>
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1 text-sm font-medium text-brass-600 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-fg-muted hover:underline"
         >
           <ArrowLeft size={14} /> Back to Orders
         </Link>

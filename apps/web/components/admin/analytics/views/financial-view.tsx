@@ -134,7 +134,7 @@ export default function FinancialAnalyticsPage() {
                 </thead>
                 <tbody>
                   {recentTrend.map((p) => (
-                    <tr key={p.date} className="border-b border-ink-50 last:border-0">
+                    <tr key={p.date} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 text-fg-muted">{formatBusinessDate(p.date)}</td>
                       <td className="py-2 pr-4 text-fg">{formatPrice(p.revenue)}</td>
                       <td className="py-2 pr-4 text-fg-muted">{formatPrice(p.cogs)}</td>

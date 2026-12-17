@@ -639,7 +639,7 @@ function SortableVariantRow({ id, hasError, children }: SortableVariantRowProps)
     >
       <button
         type="button"
-        className="absolute left-1.5 top-3 touch-none rounded-md p-2 text-ink-300 hover:bg-accent/[0.05] hover:text-fg-muted active:cursor-grabbing"
+        className="absolute left-1.5 top-3 touch-none rounded-md p-2 text-line-strong hover:bg-accent/[0.05] hover:text-fg-muted active:cursor-grabbing"
         aria-label="Drag to reorder"
         {...attributes}
         {...listeners}

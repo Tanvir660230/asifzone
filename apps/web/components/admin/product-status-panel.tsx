@@ -28,7 +28,7 @@ function CheckRow({ check, onFix }: { check: CompletenessCheck; onFix: (key: Com
           "mt-0.5 shrink-0",
           check.status === "ok" && "text-success-fg",
           check.status === "missing" && (check.required ? "text-danger-fg" : "text-warning-fg"),
-          check.status === "na" && "text-ink-300",
+          check.status === "na" && "text-line-strong",
         )}
         aria-hidden
       />

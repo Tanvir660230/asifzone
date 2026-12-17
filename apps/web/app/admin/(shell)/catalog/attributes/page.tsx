@@ -155,7 +155,7 @@ export default function AttributesCatalogPage() {
               <Badge key={o.id}>{o.value}</Badge>
             ))}
             {a.options.length > 5 && <span className="text-xs text-fg-subtle">+{a.options.length - 5}</span>}
-            {a.options.length === 0 && <span className="text-ink-300">—</span>}
+            {a.options.length === 0 && <span className="text-line-strong">—</span>}
           </div>
         ),
       },

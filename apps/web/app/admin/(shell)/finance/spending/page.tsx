@@ -293,7 +293,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
         <details className="group">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5 [&::-webkit-details-marker]:hidden">
             {body}
-            <ChevronDown className="h-4 w-4 shrink-0 text-ink-300 transition-transform group-open:rotate-180" aria-hidden />
+            <ChevronDown className="h-4 w-4 shrink-0 text-line-strong transition-transform group-open:rotate-180" aria-hidden />
           </summary>
           <ul className="space-y-1 px-4 pb-3 text-sm sm:px-5">
             {row.lines.map((l) => (
@@ -315,7 +315,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
       <li>
         <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-accent/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5" data-testid="spending-row">
           {body}
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-300" aria-hidden />
+          <ChevronRight className="h-4 w-4 shrink-0 text-line-strong" aria-hidden />
         </button>
         {open && <CostDetail row={row} date={date} onClose={() => setOpen(false)} />}
       </li>
@@ -326,7 +326,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
       {row.href ? (
         <Link href={row.href} className="flex min-h-12 items-center gap-3 px-4 py-2 outline-none hover:bg-accent/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5">
           {body}
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-300" aria-hidden />
+          <ChevronRight className="h-4 w-4 shrink-0 text-line-strong" aria-hidden />
         </Link>
       ) : (
         <div className="flex min-h-12 items-center gap-3 px-4 py-2 sm:px-5">{body}</div>

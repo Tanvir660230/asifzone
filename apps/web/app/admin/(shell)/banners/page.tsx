@@ -169,7 +169,7 @@ function SortableBannerCard({
       style={style}
       className={cn(
         "overflow-hidden rounded-lg border border-line-subtle bg-surface transition-opacity",
-        isDragging && "z-10 shadow-float ring-2 ring-brass-300",
+        isDragging && "z-10 shadow-float ring-2 ring-line-strong",
         !banner.isActive && "opacity-70",
       )}
     >

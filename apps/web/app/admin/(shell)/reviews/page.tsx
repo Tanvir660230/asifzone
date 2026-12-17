@@ -84,7 +84,7 @@ export default function AdminReviewsPage() {
       cell: (r) => (
         <div className="text-fg-muted">
           {r.customerName}
-          {r.isVerifiedPurchase && <div className="text-xs text-brass-600">Verified purchase</div>}
+          {r.isVerifiedPurchase && <div className="text-xs text-fg-muted">Verified purchase</div>}
         </div>
       ),
     },

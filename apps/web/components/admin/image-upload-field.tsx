@@ -117,7 +117,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
           onClick={() => inputRef.current?.click()}
           disabled={mutation.isPending}
           className={cn(
-            "mt-1 flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong text-fg-muted transition-colors hover:border-brass-400 hover:text-brass-500 disabled:opacity-50",
+            "mt-1 flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong text-fg-muted transition-colors hover:border-line-strong hover:text-fg-muted disabled:opacity-50",
             specFrame ? specFrame.className : frame === "logo-dark" ? FRAME_CLASS.logo : FRAME_CLASS[frame],
           )}
           style={specFrame?.style}

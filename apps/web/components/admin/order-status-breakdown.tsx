@@ -31,7 +31,7 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
   if (total === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
-        <ClipboardList size={22} className="text-ink-300" />
+        <ClipboardList size={22} className="text-line-strong" />
         <p className="text-sm text-fg-muted">No orders yet.</p>
       </div>
     );
@@ -45,7 +45,7 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
       {/* Donut — a single-glance read of the mix; the list beside it is where the precision lives. */}
       <div className="relative shrink-0">
         <svg viewBox="0 0 100 100" className="h-32 w-32 -rotate-90" aria-hidden="true">
-          <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="10" className="stroke-ink-100" />
+          <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="10" className="stroke-line-subtle" />
           {active.map((c) => {
             const meta = STATUS_META[c.status] ?? FALLBACK_META;
             const dash = (c.count / total) * CIRCUMFERENCE;

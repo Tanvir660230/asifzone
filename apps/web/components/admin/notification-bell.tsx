@@ -127,7 +127,7 @@ export function NotificationBell() {
               {viewUnread > 0 && (
                 <button
                   onClick={() => markAllMutation.mutate()}
-                  className="text-xs text-brass-600 hover:underline"
+                  className="text-xs text-fg-muted hover:underline"
                   disabled={markAllMutation.isPending}
                 >
                   Mark all read
@@ -149,7 +149,7 @@ export function NotificationBell() {
             {isError && (
               <div className="px-4 py-8 text-center text-sm text-fg-muted">
                 Couldn&rsquo;t load notifications.{" "}
-                <button onClick={() => refetch()} className="text-brass-600 hover:underline">
+                <button onClick={() => refetch()} className="text-fg-muted hover:underline">
                   Try again
                 </button>
               </div>
@@ -160,11 +160,11 @@ export function NotificationBell() {
               const content = (
                 <div
                   className={cn(
-                    "flex gap-3 border-b border-ink-50 px-4 py-3 text-left transition-colors hover:bg-surface-muted",
-                    unreadIds.length > 0 && "bg-brass-50/50",
+                    "flex gap-3 border-b border-surface-muted px-4 py-3 text-left transition-colors hover:bg-surface-muted",
+                    unreadIds.length > 0 && "bg-surface-muted/50",
                   )}
                 >
-                  <Icon size={16} className="mt-0.5 shrink-0 text-brass-500" />
+                  <Icon size={16} className="mt-0.5 shrink-0 text-fg-muted" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-fg">
                       {n.title}

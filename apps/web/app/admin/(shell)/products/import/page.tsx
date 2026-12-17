@@ -235,7 +235,7 @@ export default function ProductImportPage() {
 
           {report.warnings.length > 0 && (
             <details data-testid="import-warnings" className="text-sm">
-              <summary className="cursor-pointer text-brass-700">
+              <summary className="cursor-pointer text-fg">
                 {report.warnings.length} note{report.warnings.length === 1 ? "" : "s"} (won&rsquo;t block the import)
               </summary>
               <ul className="mt-2 space-y-1 text-fg">

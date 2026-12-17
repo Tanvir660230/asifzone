@@ -152,14 +152,14 @@ export default function AiAssistantPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles size={18} className="text-brass-500" />
+            <Sparkles size={18} className="text-fg-muted" />
             AI content generator
           </CardTitle>
         </CardHeader>
         <CardContent>
           {!configured ? (
             <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
-              <Bot size={18} className="shrink-0 text-brass-500" />
+              <Bot size={18} className="shrink-0 text-fg-muted" />
               <span>
                 AI content generation is wired up but not turned on — set{" "}
                 <code className="rounded bg-surface-hover px-1 py-0.5 text-xs">ANTHROPIC_API_KEY</code> on the API server to
@@ -168,7 +168,7 @@ export default function AiAssistantPage() {
             </div>
           ) : !canUseAi ? (
             <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
-              <Bot size={18} className="shrink-0 text-brass-500" />
+              <Bot size={18} className="shrink-0 text-fg-muted" />
               <span>AI generation uses billed API usage, so it&rsquo;s restricted to store owners.</span>
             </div>
           ) : (

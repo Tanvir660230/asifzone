@@ -103,7 +103,7 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {coupons.coupons.map((c) => (
-                    <tr key={c.code} className="border-b border-ink-50 last:border-0">
+                    <tr key={c.code} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-mono text-xs font-medium text-fg">{c.code}</td>
                       <td className="py-2 pr-4 text-fg-muted">{c.orders}</td>
                       <td className="py-2 pr-4 text-fg-muted">{formatPrice(c.discountGiven)}</td>
@@ -134,7 +134,7 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {bundles.bundles.map((b) => (
-                    <tr key={b.name} className="border-b border-ink-50 last:border-0">
+                    <tr key={b.name} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">{b.name}</td>
                       <td className="py-2 pr-4 text-fg-muted">{b.orders}</td>
                       <td className="py-2 pr-4 text-fg-muted">{formatPrice(b.discountGiven)}</td>
@@ -168,7 +168,7 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {flashSales.sales.map((s) => (
-                    <tr key={s.id} className="border-b border-ink-50 last:border-0">
+                    <tr key={s.id} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">{s.name}</td>
                       <td className="py-2 pr-4 text-xs text-fg-muted">
                         {formatStoreDate(s.startsAt, { month: "short", day: "numeric" })} –{" "}
@@ -207,7 +207,7 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {delivery.campaigns.map((c) => (
-                    <tr key={c.id} className="border-b border-ink-50 last:border-0">
+                    <tr key={c.id} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">{c.name}</td>
                       <td className="py-2 pr-4 text-fg-muted">{c.channel}</td>
                       <td className="py-2 pr-4 text-fg-muted">{c.sent}</td>

@@ -99,7 +99,7 @@ export function ViewBar({ listKey, systemViews, activeViewId, search }: { listKe
               {view.label}
             </button>
             {view.mine && (
-              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-ink-300 hover:text-fg-muted">
+              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-line-strong hover:text-fg-muted">
                 <X size={12} />
               </button>
             )}

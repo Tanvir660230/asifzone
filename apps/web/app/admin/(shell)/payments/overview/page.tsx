@@ -89,7 +89,7 @@ export default function PaymentsOverviewPage() {
                       {r.orderNumber ? (
                         <Link
                           href={`/admin/orders?search=${r.orderNumber}`}
-                          className="font-medium text-brass-600 hover:underline"
+                          className="font-medium text-fg-muted hover:underline"
                         >
                           {r.orderNumber}
                         </Link>

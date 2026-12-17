@@ -145,7 +145,7 @@ function SortableHeader({
       )}
     >
       {children}
-      <Icon size={12} className={active ? "text-fg" : "text-ink-300"} />
+      <Icon size={12} className={active ? "text-fg" : "text-line-strong"} />
     </button>
   );
 }

@@ -22,7 +22,7 @@ export function SlowMovingTable({ products }: { products: SlowMovingProduct[] })
           {products.map((p) => (
             <tr key={p.id} className="border-t border-line-subtle">
               <td className="py-2 pr-3">
-                <Link href={productEditHref(p.id)} className="text-fg hover:text-brass-600">
+                <Link href={productEditHref(p.id)} className="text-fg hover:text-fg-muted">
                   {p.name}
                 </Link>
               </td>

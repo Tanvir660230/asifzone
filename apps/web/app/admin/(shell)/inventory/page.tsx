@@ -206,7 +206,7 @@ export default function InventoryPage() {
                   </td>
                   <td className="px-4 py-3">
                     {m.orderId ? (
-                      <Link href={`/admin/orders/${m.orderId}`} className="text-brass-600 hover:underline">
+                      <Link href={`/admin/orders/${m.orderId}`} className="text-fg-muted hover:underline">
                         View
                       </Link>
                     ) : (
@@ -259,7 +259,7 @@ export default function InventoryPage() {
               </div>
               <span className="flex items-center gap-2">
                 {m.orderId && (
-                  <Link href={`/admin/orders/${m.orderId}`} className="text-brass-600 hover:underline">
+                  <Link href={`/admin/orders/${m.orderId}`} className="text-fg-muted hover:underline">
                     View order
                   </Link>
                 )}

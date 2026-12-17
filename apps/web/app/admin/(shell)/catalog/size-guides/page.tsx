@@ -50,7 +50,7 @@ function ChartTable({ columns, rows }: { columns: string[]; rows: string[][] }) 
           {rows.map((row, r) => (
             <tr key={r}>
               {row.map((cell, c) => (
-                <td key={c} className={cn("border-b border-ink-50 px-2 py-1.5 text-fg-muted first:pl-0", c === 0 && "font-medium text-fg")}>
+                <td key={c} className={cn("border-b border-surface-muted px-2 py-1.5 text-fg-muted first:pl-0", c === 0 && "font-medium text-fg")}>
                   {cell}
                 </td>
               ))}
@@ -249,11 +249,11 @@ export default function SizeGuidesPage() {
                   {draft.rows.map((row, r) => (
                     <tr key={r}>
                       {row.map((cell, c) => (
-                        <td key={c} className="border-b border-ink-50 p-1.5">
+                        <td key={c} className="border-b border-surface-muted p-1.5">
                           <Input value={cell} className="h-8 text-xs" aria-label={`Row ${r + 1}, ${draft.columns[c]}`} onChange={(e) => setCell(r, c, e.target.value)} />
                         </td>
                       ))}
-                      <td className="border-b border-ink-50 text-center">
+                      <td className="border-b border-surface-muted text-center">
                         {draft.rows.length > 1 && (
                           <button type="button" className="text-xs font-bold text-danger-fg" aria-label={`Remove row ${r + 1}`} onClick={() => setDraft((d) => ({ ...d, rows: d.rows.filter((_, i) => i !== r) }))}>
                             ×

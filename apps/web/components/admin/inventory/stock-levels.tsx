@@ -163,7 +163,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                         {r.imageUrl ? (
                           <Thumbnail src={r.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
                         ) : (
-                          <Package size={14} className="text-ink-300" aria-hidden />
+                          <Package size={14} className="text-line-strong" aria-hidden />
                         )}
                       </span>
                       <span className="min-w-0">

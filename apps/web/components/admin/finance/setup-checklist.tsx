@@ -32,7 +32,7 @@ export function SetupChecklist({ title, description, steps, testId }: { title: s
           const current = i === next;
           const body = (
             <>
-              {s.done ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-label="Done" /> : <Circle className={cn("mt-0.5 h-5 w-5 shrink-0", current ? "text-accent" : "text-ink-300")} aria-label="To do" />}
+              {s.done ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-label="Done" /> : <Circle className={cn("mt-0.5 h-5 w-5 shrink-0", current ? "text-accent" : "text-line-strong")} aria-label="To do" />}
               <span className="min-w-0 flex-1">
                 <span className={cn("block text-sm font-medium", s.done ? "text-fg-muted" : "text-fg")}>{i + 1}. {s.title}</span>
                 <span className="block text-xs text-fg-muted">{s.detail}</span>

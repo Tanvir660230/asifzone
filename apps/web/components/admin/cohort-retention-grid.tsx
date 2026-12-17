@@ -39,7 +39,7 @@ export function CohortRetentionGrid({ cohorts }: { cohorts: CohortRetention[] })
                 const point = cohort.retention.find((r) => r.monthOffset === offset);
                 if (!point) {
                   return (
-                    <td key={offset} className="py-1 text-center text-ink-300">
+                    <td key={offset} className="py-1 text-center text-line-strong">
                       —
                     </td>
                   );

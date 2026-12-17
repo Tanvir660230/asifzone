@@ -30,7 +30,7 @@ export function RankedBarList({ items, emptyLabel }: { items: RankedBarListItem[
             <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
               <span className="flex min-w-0 items-center gap-1 truncate text-fg">
                 <span className="truncate">{item.label}</span>
-                {item.href && <ChevronRight size={13} className="shrink-0 text-ink-300 opacity-0 transition-opacity duration-150 ease-smooth group-hover:opacity-100" />}
+                {item.href && <ChevronRight size={13} className="shrink-0 text-line-strong opacity-0 transition-opacity duration-150 ease-smooth group-hover:opacity-100" />}
               </span>
               <span className="shrink-0 pl-2 text-fg-muted">{item.valueLabel}</span>
             </div>

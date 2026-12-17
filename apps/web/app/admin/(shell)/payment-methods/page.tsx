@@ -168,7 +168,7 @@ export default function PaymentMethodsPage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={resolveImageUrl(method.logoUrl)} alt="" className="h-full w-full object-contain p-1" />
                   ) : (
-                    <CreditCard size={16} className="text-ink-300" />
+                    <CreditCard size={16} className="text-line-strong" />
                   )}
                 </span>
                 <div className="min-w-0 flex-1">

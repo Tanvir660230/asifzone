@@ -71,7 +71,7 @@ export function PrintStockSplit({
               data-testid={`print-group-${t.key}`}
               onClick={() => onSelectOnly(t.ids)}
               className={`flex min-h-14 items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors disabled:cursor-default disabled:opacity-50 ${
-                active ? "border-brass-400 bg-brass-50" : "border-line hover:bg-surface-muted"
+                active ? "border-line-strong bg-surface-muted" : "border-line hover:bg-surface-muted"
               }`}
             >
               <Icon size={18} className={`shrink-0 ${t.tone}`} />

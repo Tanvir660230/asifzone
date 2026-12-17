@@ -92,7 +92,7 @@ function AlsoShowIn({ state, categories }: StepProps & { categories: Category[] 
                       onClick={() => toggle(c.id)}
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors",
-                        on ? "border-brass-500 bg-brass-50 text-fg" : "border-line text-fg-muted hover:border-line-strong",
+                        on ? "border-brass-500 bg-surface-muted text-fg" : "border-line text-fg-muted hover:border-line-strong",
                       )}
                     >
                       {on && <Check size={12} aria-hidden="true" />}
