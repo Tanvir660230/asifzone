@@ -29,13 +29,22 @@ export const SERVICE_KEY_ROUTES = new Set(["POST /api/orders/admin", "POST /api/
  * a chat order in the app and it stayed CONFIRMED on the website, where a courier could still take it). Only
  * `PATCH /api/orders/:id/status` with `status: "CANCELLED"`, for an order that is PENDING / CONFIRMED / PROCESSING and has
  * no courier consignment; the route's own rules (a cancellation reason, the status flow, stock) still apply.
+ *
+ * And only when the request says on purpose that the customer cancelled (header `X-Cancel-Intent: customer-cancelled`).
+ * Owner, 2026-12-18: a cancel in the app does not always mean the customer backed out. The owner also cancels a chat
+ * order there once it is on the website, to clear the app's list. 3 of the 49 orders cancelled in the app after being
+ * sent were in fact DELIVERED (ORD-20261214-8UGHF1). An app that cancels by itself on every cancel therefore gets a
+ * 403, as before; only the app's own "customer cancelled, cancel on the website too" press sends the header.
  */
+export const CANCEL_INTENT_HEADER = "x-cancel-intent";
+export const CUSTOMER_CANCELLED = "customer-cancelled";
 const KEY_CANCEL_ROUTE = /^PATCH \/api\/orders\/([A-Za-z0-9_-]{8,40})\/status$/;
 const KEY_CANCELLABLE = new Set(["PENDING", "CONFIRMED", "PROCESSING"]);
 
-async function keyMayCancel(route: string, body: unknown): Promise<boolean> {
+async function keyMayCancel(req: Request, route: string): Promise<boolean> {
   const m = KEY_CANCEL_ROUTE.exec(route);
-  if (!m || (body as { status?: unknown } | null)?.status !== "CANCELLED") return false;
+  if (!m || (req.body as { status?: unknown } | null)?.status !== "CANCELLED") return false;
+  if (req.get(CANCEL_INTENT_HEADER) !== CUSTOMER_CANCELLED) return false;
   const order = await prisma.order.findUnique({ where: { id: m[1]! }, select: { status: true, courierConsignmentId: true } });
   return !!order && KEY_CANCELLABLE.has(order.status) && !order.courierConsignmentId;
 }
@@ -72,7 +81,7 @@ export async function authenticateServiceKey(req: Request, key: string): Promise
 
   // The route check comes after the key check, so an unknown key learns nothing about which routes exist.
   const route = `${req.method} ${req.baseUrl}${req.path}`.replace(/\/+$/, "");
-  if (!SERVICE_KEY_ROUTES.has(route) && !(await keyMayCancel(route, req.body))) throw AppError.forbidden();
+  if (!SERVICE_KEY_ROUTES.has(route) && !(await keyMayCancel(req, route))) throw AppError.forbidden();
 
   const minute = Math.floor(Date.now() / 60_000);
   const u = usage.get(row.id);

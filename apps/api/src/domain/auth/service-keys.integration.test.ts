@@ -21,7 +21,7 @@ const owner = (adminId: string) => {
 const withKey = (key: string) => ({
   get: (url: string) => request(app).get(url).set("Authorization", `Bearer ${key}`),
   post: (url: string, body: object = {}, headers: Record<string, string> = {}) => request(app).post(url).set("Authorization", `Bearer ${key}`).set(headers).send(body),
-  patch: (url: string, body: object = {}) => request(app).patch(url).set("Authorization", `Bearer ${key}`).send(body),
+  patch: (url: string, body: object = {}, headers: Record<string, string> = {}) => request(app).patch(url).set("Authorization", `Bearer ${key}`).set(headers).send(body),
 });
 
 let ownerAdmin: string;
@@ -165,18 +165,23 @@ describe("service keys", () => {
     const created = await withKey(key).post("/api/orders/admin", orderBody("01712345687"), { "Idempotency-Key": `vitest-chat-${RUN}-7` });
     trackOrder(created.body.order.id);
     const id = created.body.order.id as string;
+    const customer = { "X-Cancel-Intent": "customer-cancelled" };
     // Another status, even a harmless one, is closed.
-    expect((await withKey(key).patch(`/api/orders/${id}/status`, { status: "PROCESSING" })).status).toBe(403);
+    expect((await withKey(key).patch(`/api/orders/${id}/status`, { status: "PROCESSING" }, customer)).status).toBe(403);
+    // A cancel that doesn't say the customer cancelled is refused (2026-12-18: the owner also cancels in the app once an
+    // order is on the website, and some of those were delivered). The order stays as it was.
+    expect((await withKey(key).patch(`/api/orders/${id}/status`, { status: "CANCELLED", note: "Cancelled in the chat app" })).status).toBe(403);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id }, select: { status: true } })).status).not.toBe("CANCELLED");
     // A cancel needs its reason, like any cancel.
-    expect((await withKey(key).patch(`/api/orders/${id}/status`, { status: "CANCELLED" })).status).toBe(400);
-    const res = await withKey(key).patch(`/api/orders/${id}/status`, { status: "CANCELLED", note: "Customer cancelled in the chat" });
+    expect((await withKey(key).patch(`/api/orders/${id}/status`, { status: "CANCELLED" }, customer)).status).toBe(400);
+    const res = await withKey(key).patch(`/api/orders/${id}/status`, { status: "CANCELLED", note: "Customer cancelled in the chat" }, customer);
     expect(res.status).toBe(200);
     expect((await prisma.order.findUniqueOrThrow({ where: { id }, select: { status: true } })).status).toBe("CANCELLED");
     // A parcel the courier has is not cancelled through the key.
     const booked = await withKey(key).post("/api/orders/admin", orderBody("01712345688"), { "Idempotency-Key": `vitest-chat-${RUN}-8` });
     trackOrder(booked.body.order.id);
     await prisma.order.update({ where: { id: booked.body.order.id }, data: { courierConsignmentId: "123456" } });
-    expect((await withKey(key).patch(`/api/orders/${booked.body.order.id}/status`, { status: "CANCELLED", note: "x" })).status).toBe(403);
+    expect((await withKey(key).patch(`/api/orders/${booked.body.order.id}/status`, { status: "CANCELLED", note: "x" }, customer)).status).toBe(403);
   });
 
   it("every other route is closed to a key", async () => {
