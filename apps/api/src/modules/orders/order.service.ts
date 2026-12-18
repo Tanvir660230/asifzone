@@ -547,14 +547,11 @@ export async function insertOrderRecord(
     }
     // The ad click behind a storefront order, kept for the delivered-order signals (lib/ad-signals/).
     if (opts.metaContext) await recordAttribution(tx, created.id, opts.metaContext);
-    // Meta's Purchase waits for the confirm (lib/meta/confirmed-purchase.ts). An order confirmed in this same
+    // Meta's and TikTok's Purchase wait for the confirm (lib/meta/confirmed-purchase.ts). An order confirmed in this same
     // transaction was confirmed before its attribution existed, so its intent is recorded here instead.
     if (opts.metaContext) {
       const nowStatus = await tx.order.findUniqueOrThrow({ where: { id: created.id }, select: { status: true } });
       if (nowStatus.status !== "PENDING" && nowStatus.status !== "CANCELLED") intents.push(...(await confirmedPurchaseIntents(tx, created.id, new Date())));
-    }
-    if (opts.metaContext && getProviders().tiktokServerEvents.enabled()) {
-      intents.push({ ...placed, consumer: "tiktok-events-purchase", eventKey: `order:${created.id}`, payload: { orderId: created.id, context: { ...opts.metaContext } } });
     }
     // Rules (modules/automation): one intent when an enabled new-order rule could apply.
     intents.push(...(await automationIntents(tx, { orderId: created.id, trigger: "PLACED" })));

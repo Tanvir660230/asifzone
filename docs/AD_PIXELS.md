@@ -33,9 +33,14 @@ lib/pixels/google.ts     → gtag  (Google Ads: purchase conversion + enhanced c
 | AddToCart | `useCartStore.addItem`, **after** the cart changed, with the quantity that actually landed (stock clamp), plus Buy Now | variant id, name, qty, price, value, BDT |
 | InitiateCheckout | Checkout page with a rehydrated, non-empty cart; once per distinct cart per tab | cart lines, value, BDT |
 | AddPaymentInfo | After the API **accepted** the order (COD placed or gateway session opened); once per cart per tab | cart lines only; no payment method or details go to TikTok |
-| Purchase | Order confirmation page, from the order **as the API returns it**: COD not cancelled, or an online payment the gateway marked PAID, created < 24h ago | order number, lines (variant id, name, qty, price), order total, BDT |
+| Purchase (browser: Meta `OrderPlaced`, TikTok `PlaceAnOrder`) | Order confirmation page, from the order **as the API returns it**: COD not cancelled, or an online payment the gateway marked PAID, created < 24h ago | order number, lines (variant id, name, qty, price), order total, BDT |
 | CompleteRegistration / Contact | Email sign-up / contact form, WhatsApp, call | — |
 | Lead | An incomplete order: the shopper typed a valid phone at checkout or on an `/lp` page (`useLeadCapture`, after the lead is saved); once per phone per tab | variant ids being ordered (`content_type: product`); also identifies the shopper, so every later event carries their phone |
+
+**Purchase on confirm.** In a cash-on-delivery shop a placed order is only a promise, so the browser reports a new
+order as placed (Meta custom `OrderPlaced`, TikTok standard `PlaceAnOrder`) and the real **Purchase** is sent only by the
+API when the order is confirmed (leaves Pending for anything but Cancelled): Meta since 2026-12-17, TikTok since
+2026-12-19 (`apps/api/src/lib/meta/confirmed-purchase.ts`). Ads optimise on orders really taken on the call.
 
 TikTok naming follows TikTok's current spec: `Purchase` is the current name for the legacy `CompletePayment`, and Search
 uses `search_string`. Currency comes from store settings (`getStoreConfig()`), never from code.
@@ -67,8 +72,8 @@ API (`lib/meta/browser-event.ts`) and, when the TikTok Events API is configured,
 IP and user agent, the platform cookies (`_fbp`/`_fbc`, `_ttp`/`ttclid`, or the click id from `?fbclid=`/`?ttclid=`
 on the page when the cookie isn't written yet) and the store's visitor id (`az_visitor`) hashed as `external_id`.
 
-Both platforms also get a server-side **Purchase** for every storefront order (COD and settled online payments), written
-as an outbox intent in the order's own transaction and sent with `event_id: metaPurchaseEventId(order.orderNumber)`
+Both platforms also get a server-side **Purchase** for every storefront order (COD and settled online payments) when it is
+confirmed, written as an outbox intent in the confirming transaction (click ids read back from `OrderAttribution`) and sent with `event_id: metaPurchaseEventId(order.orderNumber)`
 (platform-neutral despite the name), so the browser and server copies collapse into one:
 
 | Platform | Code | Outbox consumer | Matching keys sent |

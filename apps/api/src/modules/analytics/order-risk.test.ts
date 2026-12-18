@@ -36,6 +36,37 @@ describe("orderRisk", () => {
     expect(orderRisk({ history: none, orderValue: 90_000, currency: "BDT", courierSuccessRate: null }).level).toBe("low");
   });
 
+  describe("website orders (Tahafi Dec 2026: 80%+ score delivered ~66%, 50–79% ~34%, new number 26%, under 50% 9%)", () => {
+    const web = { history: none, orderValue: 150_000, currency: "BDT", fromWebsite: true } as const;
+
+    it("a courier score under 80 is medium on a website order, but not on a chat order", () => {
+      expect(orderRisk({ ...web, courierSuccessRate: 75, courierParcels: 12 })).toMatchObject({
+        level: "medium",
+        reasons: ["Courier success rate 75% across all shops (website orders under 80% mostly don't arrive)"],
+      });
+      expect(orderRisk({ ...web, fromWebsite: false, courierSuccessRate: 75, courierParcels: 12 }).level).toBe("low");
+      expect(orderRisk({ ...web, courierSuccessRate: 85, courierParcels: 12 }).level).toBe("low");
+    });
+
+    it("a courier score under 50 is high on a website order", () => {
+      expect(orderRisk({ ...web, courierSuccessRate: 40, courierParcels: 10 }).level).toBe("high");
+      expect(orderRisk({ ...web, fromWebsite: false, courierSuccessRate: 40, courierParcels: 10 }).level).toBe("medium");
+    });
+
+    it("a number with no parcels at any courier and none here is medium on a website order only", () => {
+      expect(orderRisk({ ...web, courierSuccessRate: null, courierParcels: 0 })).toMatchObject({
+        level: "medium",
+        reasons: ["New number: no parcels with any courier yet"],
+      });
+      expect(orderRisk({ ...web, fromWebsite: false, courierSuccessRate: null, courierParcels: 0 }).level).toBe("low");
+      expect(orderRisk({ ...web, history: h({ delivered: 1 }), courierSuccessRate: null, courierParcels: 0 }).level).toBe("low");
+    });
+
+    it("an unchecked number stays as it was (nothing known is not a risk)", () => {
+      expect(orderRisk({ ...web, courierSuccessRate: null, courierParcels: null }).level).toBe("low");
+    });
+  });
+
   it("two or more deliveries and no refusal is trusted", () => {
     expect(orderRisk({ history: h({ delivered: 2 }), orderValue: 300_000, currency: "BDT" })).toEqual({ level: "low", reasons: [], trusted: true });
   });

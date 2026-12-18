@@ -2,7 +2,7 @@
  * Order COD risk loader (docs/METRICS_REGISTRY.md §4.8). For each order: the same phone's EARLIER orders at this store
  * (phones compared on their last 11 digits, so +880 / 880 / 01… spellings match), each classified by the §4.7 outcome
  * rule — delivered / partial / refused (CANCELLED at or after booking, or RETURNED) — or cancelled before booking, or
- * still open; plus the customer's cached courier score. Trashed orders and exchange replacements are left out.
+ * still open; plus the customer's cached courier score and parcel count, and whether the order came through the website. Trashed orders and exchange replacements are left out.
  */
 import { Prisma } from "@prisma/client";
 import { fromMajor, money, toMajor } from "@clothing-brand/shared";
@@ -36,7 +36,10 @@ export async function getOrderRisk(orderIds: string[]): Promise<Record<string, O
   const { currency } = await storeContext();
 
   const [orders, rows] = await Promise.all([
-    prisma.order.findMany({ where: { id: { in: ids } }, select: { id: true, total: true, customer: { select: { deliverySuccessRate: true } } } }),
+    prisma.order.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, total: true, sessionId: true, customer: { select: { deliverySuccessRate: true, deliveryTotalParcels: true, deliveryScoreCheckedAt: true } } },
+    }),
     prisma.$queryRaw<HistoryRow[]>`
       WITH target AS (
         SELECT o.id, o."createdAt", ${phoneKey("o")} AS phone FROM "Order" o WHERE o.id = ANY(${ids})
@@ -84,7 +87,16 @@ export async function getOrderRisk(orderIds: string[]): Promise<Record<string, O
       open: Number(r?.open ?? 0),
       refusedCodValue: refusedCodMinor,
     };
-    const risk = orderRisk({ history, orderValue: fromMajor(o.total.toString(), currency).amount, currency, courierSuccessRate: o.customer?.deliverySuccessRate ?? null });
+    const checked = Boolean(o.customer?.deliveryScoreCheckedAt);
+    const risk = orderRisk({
+      history,
+      orderValue: fromMajor(o.total.toString(), currency).amount,
+      currency,
+      courierSuccessRate: o.customer?.deliverySuccessRate ?? null,
+      // Placed through the website checkout (it always carries a visit session); staff-entered orders have none.
+      fromWebsite: Boolean(o.sessionId),
+      courierParcels: checked ? (o.customer?.deliveryTotalParcels ?? 0) : null,
+    });
     out[o.id] = { ...risk, history: { ...history, refusedCodValue: toMajor(money(refusedCodMinor, currency)) } };
   }
   return out;

@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import * as analyticsApi from "@/lib/api/admin-analytics";
+import { formatPrice } from "@/lib/format";
 
 function minutes(m: number | null) {
   if (m === null) return "—";
@@ -29,7 +30,7 @@ export function TeamActivityCard({ days }: { days?: number }) {
     <Card data-testid="team-activity">
       <CardHeader>
         <CardTitle>Team</CardTitle>
-        <p className="text-sm text-fg-muted">Orders each person moved in this period, and how soon after an order came in they confirmed it.</p>
+        <p className="text-sm text-fg-muted">Orders each person moved in this period, how soon after an order came in they confirmed it, and how much price they took off on the orders they confirmed.</p>
       </CardHeader>
       <CardContent>
         {q.isError ? (
@@ -50,6 +51,7 @@ export function TeamActivityCard({ days }: { days?: number }) {
                     </TableHeaderCell>
                   ))}
                   <TableHeaderCell align="right">Time to confirm</TableHeaderCell>
+                  <TableHeaderCell align="right">Price cut</TableHeaderCell>
                 </tr>
               </TableHead>
               <tbody>
@@ -62,6 +64,18 @@ export function TeamActivityCard({ days }: { days?: number }) {
                       </TableCell>
                     ))}
                     <TableCell align="right">{minutes(p.medianMinutesToConfirm)}</TableCell>
+                    <TableCell align="right" className="tabular-nums">
+                      {p.discountGiven ? (
+                        <>
+                          {formatPrice(p.discountGiven)}
+                          <span className="block text-xs text-fg-muted">
+                            {p.discountedOrders} order{p.discountedOrders === 1 ? "" : "s"}
+                          </span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
                 {q.data.automatic.total > 0 && (
@@ -72,6 +86,9 @@ export function TeamActivityCard({ days }: { days?: number }) {
                         {q.data.automatic[c] || "—"}
                       </TableCell>
                     ))}
+                    <TableCell align="right" className="text-fg-muted">
+                      —
+                    </TableCell>
                     <TableCell align="right" className="text-fg-muted">
                       —
                     </TableCell>

@@ -1246,11 +1246,14 @@ export interface TeamMember {
   returned: number;
   total: number;
   medianMinutesToConfirm: number | null;
+  /** Orders they confirmed with a price cut, and the taka taken off in all. */
+  discountedOrders?: number;
+  discountGiven?: number;
 }
 export interface TeamActivity {
   range: { from: string; to: string };
   people: TeamMember[];
-  automatic: Omit<TeamMember, "adminId" | "name" | "medianMinutesToConfirm">;
+  automatic: Omit<TeamMember, "adminId" | "name" | "medianMinutesToConfirm" | "discountedOrders" | "discountGiven">;
 }
 export function getTeamActivity(days?: number) {
   return apiFetch<TeamActivity>(`/api/analytics/team${windowParams({ days })}`);
