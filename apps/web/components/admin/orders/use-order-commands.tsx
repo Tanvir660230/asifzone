@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { COURIER_TRUST_LEVEL_LABEL, PRE_SHIPMENT_STATUSES, courierTrust, type DeliveryScore, type Order, type OrderStatus } from "@clothing-brand/shared";
-import { getOrderRisk } from "@/lib/api/admin-analytics";
+import { getOrderRisk, type OrderRisk } from "@/lib/api/admin-analytics";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
@@ -355,20 +355,34 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
   async function bookCourier(order: OrderRef & Pick<Order, "customerName" | "customerPhone"> & { deliveryScore?: DeliveryScore | null }, codToCollect?: number) {
     // A Risky courier record (2026-12-08) asks once more, with its reasons — a signal for the person, never a block.
     // The same verdict as the row's badge: Steadfast's record and this store's own history with the customer.
-    const history = await getOrderRisk([order.id]).then((r) => r.orders[order.id]?.history ?? null).catch(() => null);
+    const orderRisk = await getOrderRisk([order.id]).then((r) => r.orders[order.id] ?? null).catch(() => null);
+    const history = orderRisk?.history ?? null;
     const trust = order.deliveryScore || history ? courierTrust({ score: order.deliveryScore ?? null, history }) : null;
-    const risky = trust?.level === "RISKY";
+    // High order risk (docs/METRICS_REGISTRY.md §4.8 — weak courier score, refusals here, a new number on a website
+    // order): most of these come back unless someone called first. Asked once more, never blocked.
+    const callFirst = orderRisk?.level === "high" && !orderRisk.trusted ? orderRisk.reasons : null;
+    const risky = trust?.level === "RISKY" || Boolean(callFirst);
     const cod =
       codToCollect === undefined
         ? "The courier collects the order's balance due, as calculated by the server at booking."
         : `COD to collect: ${formatPrice(codToCollect)}.`;
     const ok = await confirm(`Book delivery with ${COURIER_PROVIDER_LABEL} for ${order.customerName} (${order.customerPhone})? ${cod}`, {
-      confirmLabel: risky ? "Book anyway" : "Book courier",
+      confirmLabel: callFirst ? "Called — book" : risky ? "Book anyway" : "Book courier",
       tone: risky ? "danger" : "default",
-      title: risky ? "Risky courier record" : "Book courier",
+      title: callFirst ? "Call before booking" : risky ? "Risky courier record" : "Book courier",
       details: (
         <div className="space-y-2">
-          {risky && trust && (
+          {callFirst && (
+            <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="book-call-first">
+              <p className="font-semibold">High return risk — confirm on a call before it ships.</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
+                {callFirst.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {trust?.level === "RISKY" && (
             <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="book-risky-warning">
               <p className="font-semibold">
                 {COURIER_TRUST_LEVEL_LABEL.RISKY}
@@ -388,10 +402,23 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     if (ok) bookMutation.mutate(order);
   }
   async function bulkBook(orders: OrderRef[]) {
+    // Up to 100 orders per risk call; a failure leaves the warning out rather than the booking.
+    const risks = await getOrderRisk(orders.slice(0, 100).map((o) => o.id)).then((r) => r.orders).catch((): Record<string, OrderRisk> => ({}));
+    const highRisk = orders.filter((o) => risks[o.id]?.level === "high" && !risks[o.id]?.trusted);
     const ok = await confirm(`Book ${ordersWord(orders.length)} with ${COURIER_PROVIDER_LABEL}? Orders already booked, closed or in Trash are skipped and reported.`, {
-      confirmLabel: "Book courier",
-      tone: "default",
+      confirmLabel: highRisk.length ? "Book all anyway" : "Book courier",
+      tone: highRisk.length ? "danger" : "default",
       title: "Book courier",
+      ...(highRisk.length
+        ? {
+            details: (
+              <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="bulk-book-high-risk">
+                <p className="font-semibold">{highRisk.length} high return risk — call before booking:</p>
+                <p className="mt-1 text-xs">{highRisk.map((o) => o.orderNumber).join(", ")}</p>
+              </div>
+            ),
+          }
+        : {}),
     });
     if (ok) bulkBookMutation.mutate(orders);
   }
