@@ -173,13 +173,13 @@ export function restoreSettingsRevision(id: string) {
   return apiFetch<{ settings: StoreSettings; skipped: string[] }>(`/api/settings/history/${id}/restore`, { method: "POST" });
 }
 
-/** Delivery zone history (ERP OS W2): one saved change to one zone (entityId = zone id), only the fields it changed. */
-export type ZoneRevision = SettingsRevision & { entityId: string };
+/** A change in any history (ERP OS W2): entityId is the row (zone, rule) or "singleton" for one settings page. */
+export type ConfigRevision = SettingsRevision & { entityId: string };
 
 export function listZoneHistory(before?: string | null) {
   const qs = new URLSearchParams({ limit: "20" });
   if (before) qs.set("before", before);
-  return apiFetch<{ items: ZoneRevision[]; nextCursor: string | null }>(`/api/settings/shipping-zones/history?${qs}`);
+  return apiFetch<{ items: ConfigRevision[]; nextCursor: string | null }>(`/api/settings/shipping-zones/history?${qs}`);
 }
 
 export function restoreZoneRevision(id: string) {

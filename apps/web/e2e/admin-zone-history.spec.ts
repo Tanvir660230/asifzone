@@ -50,3 +50,25 @@ test("a zone charge change shows in Recent changes and can be put back", async (
   await expect(page.locator("#zone-fee")).toHaveValue(String(original), { timeout: 30_000 });
   expect(crashes).toEqual([]);
 });
+
+test("an SMS setting change shows in Recent changes and can be put back", async ({ page }) => {
+  test.setTimeout(180_000);
+  const crashes: string[] = [];
+  page.on("pageerror", (e) => crashes.push(e.message.split("\n")[0]!));
+  await login(page);
+
+  await page.goto("/admin/sms-notifications", NAV);
+  const toggle = page.getByTestId("review-request-toggle").getByRole("checkbox");
+  await expect(toggle).toBeVisible({ timeout: 60_000 });
+  const was = await toggle.isChecked();
+  await toggle.click();
+  await page.getByRole("button", { name: "Save settings" }).first().click();
+
+  const first = page.getByTestId("sms-history-item").first();
+  await expect(first).toContainText("Review request", { timeout: 30_000 });
+  await first.getByTestId("sms-history-restore").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Put back", exact: true }).click();
+  await expect(page.getByTestId("sms-history-item").first()).toContainText("Restored", { timeout: 30_000 });
+  await expect(toggle).toBeChecked({ checked: was, timeout: 30_000 });
+  expect(crashes).toEqual([]);
+});
