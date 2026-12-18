@@ -1,4 +1,5 @@
 import { apiFetch } from "../api-client";
+import type { ConfigRevision } from "./settings";
 
 /** Rules (ERP redesign 2026-12-17): the owner's "when / if / then" for orders (api modules/automation). */
 export type RuleTrigger = "PLACED" | "STATUS";
@@ -78,4 +79,15 @@ export function listRuleRuns(opts: { ruleId?: string; orderId?: string; take?: n
   if (opts.take) q.set("take", String(opts.take));
   const qs = q.toString();
   return apiFetch<{ runs: RuleRun[] }>(`/api/automation/runs${qs ? `?${qs}` : ""}`);
+}
+
+/** Rule history (ERP OS W2): every rule added, changed or removed (entityId = rule id). */
+export function listRuleHistory(before?: string | null) {
+  const qs = new URLSearchParams({ limit: "20" });
+  if (before) qs.set("before", before);
+  return apiFetch<{ items: ConfigRevision[]; nextCursor: string | null }>(`/api/automation/rules/history?${qs}`);
+}
+
+export function restoreRuleRevision(id: string) {
+  return apiFetch<{ rule: Rule }>(`/api/automation/rules/history/${id}/restore`, { method: "POST" });
 }

@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormSection } from "@/components/admin/form-section";
 import { FormPage } from "@/components/admin/patterns/form-page";
 import { PageHeader } from "@/components/admin/page-header";
+import { SmsHistory } from "@/components/admin/settings/sms-history";
 import { ModuleTabs } from "@/components/admin/module-tabs";
 import { toast } from "@/components/ui/toast";
 import * as smsSettingsApi from "@/lib/api/sms-settings";
@@ -255,6 +256,8 @@ export default function SmsNotificationsPage() {
           Email a receipt when payment is confirmed
         </label>
       </FormSection>
+
+      <SmsHistory />
     </FormPage>
   );
 }

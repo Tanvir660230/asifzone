@@ -9,7 +9,14 @@ import { prisma } from "../../config/prisma";
  * nothing anyone saw is ever rewritten (D28 keeps audit rows forever; this follows it).
  */
 
-export const CONFIG_SCOPES = ["store-settings"] as const;
+/**
+ * store-settings: the StoreSetting singleton (+ TaxSetting.shippingTaxable). sms-settings: the SmsNotificationSetting
+ * singleton. catalog-settings: the CatalogSetting singleton (SKU prefix and pattern). shipping-zones / automation-rules:
+ * one entity per row (entityId = the row's id). Finance business settings are not here: the finance audit log (D28) keeps
+ * their before/after, shown in Money › Activity.
+ */
+export const CONFIG_SCOPES = ["store-settings", "shipping-zones", "sms-settings", "automation-rules", "catalog-settings"] as const;
+const SINGLETON_SCOPES: ReadonlySet<string> = new Set(["store-settings", "sms-settings", "catalog-settings"]);
 export type ConfigScope = (typeof CONFIG_SCOPES)[number];
 
 export type ConfigValue = string | number | boolean | null | ConfigValue[] | { [key: string]: ConfigValue };
@@ -91,7 +98,8 @@ export async function listConfigRevisions(
 ): Promise<{ items: ConfigRevisionView[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
   const rows = await prisma.configRevision.findMany({
-    where: { scope, entityId: opts.entityId ?? "singleton" },
+    // A singleton scope has one entity; a per-row scope (zones) lists every row's changes unless one is asked for.
+    where: { scope, ...(opts.entityId !== undefined ? { entityId: opts.entityId } : SINGLETON_SCOPES.has(scope) ? { entityId: "singleton" } : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
     ...(opts.before ? { cursor: { id: opts.before }, skip: 1 } : {}),

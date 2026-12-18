@@ -21,6 +21,7 @@ import type {
   VariantDimension,
 } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
+import type { ConfigRevision } from "./settings";
 
 export interface ManagedType {
   id: string;
@@ -225,6 +226,14 @@ export interface SkuSettings {
 }
 export const getSkuSettings = () => apiFetch<{ settings: SkuSettings }>("/api/catalog/sku-settings");
 export const updateSkuSettings = (input: SkuSettingsInput) => apiFetch<{ settings: SkuSettings }>("/api/catalog/sku-settings", json("PUT", input));
+/** SKU settings › Recent changes (ERP OS W2). Owner only. */
+export function listSkuSettingsHistory(before?: string | null) {
+  const qs = new URLSearchParams({ limit: "20" });
+  if (before) qs.set("before", before);
+  return apiFetch<{ items: ConfigRevision[]; nextCursor: string | null }>(`/api/catalog/sku-settings/history?${qs}`);
+}
+export const restoreSkuSettingsRevision = (id: string) =>
+  apiFetch<{ settings: SkuSettings }>(`/api/catalog/sku-settings/history/${id}/restore`, { method: "POST" });
 export const generateSku = (input: { typeId: string; color?: string | null; size?: string | null; taken?: string[] }) =>
   apiFetch<{ sku: string }>("/api/catalog/sku/generate", json("POST", input));
 
