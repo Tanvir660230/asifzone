@@ -291,6 +291,13 @@ html:has([data-call-bar]) {
       transform: none;
     }
   }
+  /* "Reduce transparency" (iOS / macOS accessibility setting): glass turns into an opaque surface. */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass-panel {
+      @apply bg-surface;
+    }
+  }
   /* Browsers without backdrop-filter get an opaque surface instead of an unreadable see-through one. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass,
@@ -1578,7 +1585,7 @@ html:has([data-call-bar]) {
   --text-sm: initial;
   --text-sm-lh: initial;
 }
-/* Heritage Green (owner, 2026-12-18): from laptop width the console reads one notch tighter — body 14px, captions 12px,
+/* Reading sizes (owner, 2026-12-18): from laptop width the console reads one notch tighter — body 14px, captions 12px,
    table text 13px — and phones keep 15 / 13 / 14. */
 @media (min-width: 1024px) {
   [data-surface="admin"] {

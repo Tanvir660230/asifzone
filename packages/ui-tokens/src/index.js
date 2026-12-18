@@ -899,53 +899,52 @@ const DEFAULT_THEME = "default";
  * overrides), so nothing a brand theme set on :root leaks in: the admin looks the same in every installation. Semantic
  * roles are re-declared inside the scope, so they resolve against the surface's palette.
  *
- * `admin` — the Store Console: Heritage Green (owner, 2026-12-18) — light only, Inter with Hind Siliguri for Bangla,
- *  green-tinted neutrals and one forest-green primary action.
+ * `admin` — the Store Console (Blueprint V2 §H): Apple-style, light only, system type, one blue primary action.
  * `storefront` — resets a region inside the admin to the store's own look (the homepage builder's inline preview); the
  *  plugin layers the active brand theme on top of it.
  */
 const surfaceDefinitions = {
   admin: {
     palette: {
-      // Heritage Green (owner, 2026-12-18, the brief in docs/DESIGN_SYSTEM.md §6): neutrals with a faint green bias, so
-      // white cards sit on a soft paper canvas. Steps by role: 50 surface-muted, 100 line-subtle / hover, 200 line,
-      // 300 line-strong, 400 fg-subtle, 500 fg-muted, 900 fg. Text steps keep AA (4.5:1) on white and on the canvas.
+      // Owner, 2026-10-31 ("clear, easy to read, beautiful"): warm neutrals, a grey with a faint warm bias instead of the
+      // cool blue-grey, so white cards sit on a soft paper canvas. The text steps keep their measured contrast.
       ink: {
-        50: "#f1f2ec",
-        100: "#eceee8",
-        200: "#dfe2d9",
-        300: "#c5cbc0",
-        400: "#626b63", // tertiary text — 5.6:1 on white, 5.1:1 on the canvas
-        500: "#525d53", // secondary text — 6.8:1 / 6.2:1
-        600: "#3f4a41",
-        700: "#2f3830",
-        800: "#262e27",
-        900: "#202720",
-        950: "#161b16",
+        50: "#fafaf8",
+        100: "#f3f2ef",
+        200: "#e6e4df",
+        300: "#d1cec7",
+        // P9 a11y (WCAG AA 4.5:1 for small text on white, the canvas #f5f5f7 AND the sidebar #efeff2): Apple's #86868b /
+        // #6e6e73 measured 3.2–4.4:1 there, so the two text greys are a step darker.
+        400: "#6a6a6f", // tertiary text — 5.4 / 4.9 / 4.7:1 (placeholders, hints, captions)
+        500: "#5e5e63", // secondary text — 6.5 / 5.9 / 5.6:1
+        600: "#4c4b4d",
+        700: "#363537",
+        800: "#29292a",
+        900: "#1c1c1e",
+        950: "#111112",
       },
-      cream: { 50: "#ffffff", 100: "#f5f4ef", 200: "#eeede6", 300: "#e2e1d8" },
-      success: { 50: "#e8f4ed", 100: "#d2eadc", 200: "#b6d9c5", 500: "#16805f", 600: "#0e6b50", 700: "#14583e" },
-      warning: { 50: "#fff4de", 100: "#fde7bd", 500: "#b7791f", 600: "#96611b", 700: "#754a0b" },
-      danger: { 50: "#fcecec", 100: "#f7d6d6", 500: "#c23d3d", 600: "#a83434", 700: "#922b2b" },
-      info: { 50: "#eaf2f8", 100: "#d3e4f0", 500: "#39749a", 600: "#2f6386", 700: "#285474" },
-      sale: { 500: "#c43c36", 600: "#a8322d" },
+      cream: { 50: "#ffffff", 100: "#f6f5f2", 200: "#efede8", 300: "#e2dfd8" },
+      // One deep emerald for "good" (paid, delivered, profit) instead of a bright teal beside the primary colour.
+      success: { 50: "#ecf6f1", 100: "#d4ecdf", 500: "#16805f", 600: "#0e6b50", 700: "#0a5640" },
+      // Small warning text ("Unpaid", hints): #a66c1f was 4.0:1 on the canvas.
+      warning: { 600: "#96611b" },
     },
     // Roles given a color of their own instead of a palette step. Blueprint V2 DR-3: Apple blue. P9 a11y: Apple's link blue
     // #0066cc (5.6:1 under white text, 5.1:1 as text on the canvas) — #0071e3 was 4.3:1 as link text on the canvas.
     // Owner, 2026-10-31: graphite primary actions replace the system blue. Colour is kept for meaning (good, warning,
     // problem), so the one dark button on a screen is always the next step.
-    // Heritage Green: one forest green for the primary action and selected states (white text 7.2:1).
-    roles: { accent: "#176447", "accent-hover": "#104f37", "accent-fg": "#ffffff" },
+    roles: { accent: "#1c1c1e", "accent-hover": "#3a3a3c", "accent-fg": "#ffffff" },
     fontVariables: {
-      // Inter for Latin and figures, Hind Siliguri for Bangla (next/font, app/layout.tsx); Noto Sans Bengali follows in
-      // the sans stack. No serif titles in the admin.
-      "--font-body-family": "var(--font-sans), var(--font-hind)",
-      "--font-display-family": "var(--font-sans), var(--font-hind)",
+      // San Francisco on Apple devices, the app's sans face everywhere else. No serif titles in the admin.
+      "--font-body-family": "-apple-system, BlinkMacSystemFont, var(--font-sans), var(--font-hind)",
+      "--font-display-family": "-apple-system, BlinkMacSystemFont, var(--font-sans), var(--font-hind)",
       "--font-display-weight": "600",
-      "--font-display-tracking": "-0.018em",
+      "--font-display-tracking": "-0.022em",
     },
     components: {
-      "--gloss": "0", // flat fills: depth comes from shadow and translucency, not a sheen
+      // Owner, 2026-12-18 ("ager black ei shundor, Apple er glossy vibe"): every filled button in the console is a lit
+      // capsule (graphite with a soft top highlight), not only the Money area's.
+      "--gloss": "0.6",
       "--glass-alpha": "0.72",
       "--caps-transform": "none",
       "--caps-spread": "0",
@@ -956,54 +955,56 @@ const surfaceDefinitions = {
       // Money (finance) "Liquid Glass" — owner, 2026-10-31: the finance area alone gets an iPhone-style glossy feel; the
       // rest of the admin stays flat. Recipes .liquid, .liquid-pass, .liquid-key and .liquid-chip (globals.css) read these
       // inside [data-area="finance"], which also turns the shared button gloss on.
-      // Heritage Green: every card is one flat white panel — a 1px line and a minimal shadow, no gloss or gradient.
-      "--finance-gloss": "0",
-      "--liquid-fill": "#ffffff",
-      "--liquid-shadow": "0 0 0 1px rgb(223 226 217), 0 1px 3px rgba(20,30,20,0.05)",
-      "--liquid-shadow-hover": "0 0 0 1px rgb(197 203 192), 0 2px 6px rgba(20,30,20,0.07)",
+      "--finance-gloss": "0.75",
+      // Apple glossy (owner, 2026-12-18): a white card lit from above — a bright top edge, a faint shade at the foot and a
+      // soft floating shadow, so cards read as polished glass panes on the warm canvas. Text sits on near-opaque white.
+      "--liquid-fill": "linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.86) 100%)",
+      "--liquid-shadow": "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,0.025), 0 0 0 0.5px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04), 0 16px 36px -20px rgba(20,24,40,0.30)",
+      "--liquid-shadow-hover": "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,0.03), 0 0 0 0.5px rgba(0,0,0,0.09), 0 2px 4px rgba(0,0,0,0.05), 0 22px 42px -20px rgba(20,24,40,0.36)",
       // The Money palette: neutrals almost everywhere, colour only where it means something. Graphite actions (no
       // system blue) and one deep money green for "up" — RGB channels, so the role variables can take them.
-      "--finance-canvas": "245 244 239",
-      "--finance-accent": "23 100 71",
-      "--finance-accent-hover": "16 79 55",
+      "--finance-canvas": "246 245 242",
+      "--finance-accent": "28 28 30",
+      "--finance-accent-hover": "58 58 60",
       "--finance-money-500": "22 128 95",
       "--finance-money-600": "14 107 80",
-      "--finance-money-700": "20 88 62",
+      "--finance-money-700": "10 86 64",
       // The money card (owner, 2026-11-12: one look for every module): the same white card as the rest of the console.
       // The big figure carries the weight, not a dark fill.
-      "--pass-fill": "#ffffff",
-      "--pass-sheen": "none",
-      "--pass-shadow": "0 0 0 1px rgb(223 226 217), 0 1px 3px rgba(20,30,20,0.05)",
+      "--pass-fill": "linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.86) 100%)",
+      // One still diagonal light streak across the money card, like light on an iPhone's glass back.
+      "--pass-sheen": "linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0) 65%), linear-gradient(180deg, rgba(240,241,245,0) 40%, rgba(232,234,240,0.55) 100%)",
+      "--pass-shadow": "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,0.025), 0 0 0 0.5px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04), 0 16px 36px -20px rgba(20,24,40,0.30)",
       // Text on the money card (RGB channels): the console's own ink and secondary grey.
-      "--pass-fg": "32 39 32",
-      "--pass-fg-muted": "82 93 83",
+      "--pass-fg": "28 28 30",
+      "--pass-fg-muted": "94 94 99",
       // Wallet cards: one white material — the kind shows in a small mark, not a pastel tint.
       "--pass-cash": "#ffffff",
       "--pass-bank": "#ffffff",
       "--pass-wallet": "#ffffff",
       // The small round mark on each wallet card: money green, graphite, and bKash's own pink for mobile wallets.
       "--mark-cash": "#16805f",
-      "--mark-bank": "#202720",
+      "--mark-bank": "#1c1c1e",
       "--mark-wallet": "#e2136e",
       // An action key's icon well (round, glossy).
-      "--key-fill": "#f1f2ec",
-      "--key-shadow": "0 0 0 1px rgb(223 226 217)",
+      "--key-fill": "linear-gradient(180deg, #ffffff 0%, #eef0f4 100%)",
+      "--key-shadow": "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,0.05), 0 0 0 0.5px rgba(0,0,0,0.08), 0 8px 18px -8px rgba(20,24,40,0.30)",
       "--data-missing-bg": "rgb(var(--color-warning-100))",
       "--data-missing-fg": "rgb(var(--color-warning-700))",
     },
-    // Heritage Green corners: 6 small, 9 default (controls), 12 large, 16 for cards — nothing rounder.
-    radii: { sm: "6px", DEFAULT: "9px", md: "9px", lg: "12px", xl: "16px", "2xl": "16px", "3xl": "20px" },
-    // Near-flat content (a 1px line does the separating); real depth only on floating layers. Shadows lean green-black.
+    // Calmer corners: cards 16px, controls 10px.
+    radii: { sm: "6px", DEFAULT: "8px", md: "10px", lg: "12px", xl: "16px", "2xl": "20px", "3xl": "28px" },
+    // Near-flat content (a hairline border does the separating); real depth only on floating layers.
     shadows: {
-      sm: "0 1px 2px 0 rgba(20,30,20,0.04)",
-      DEFAULT: "0 1px 3px 0 rgba(20,30,20,0.05)",
-      lg: "0 12px 32px -12px rgba(20,30,20,0.16), 0 2px 6px -2px rgba(20,30,20,0.05)",
-      float: "0 4px 14px -4px rgba(20,30,20,0.10), 0 1px 3px 0 rgba(20,30,20,0.04)",
-      floatLg: "0 24px 56px -16px rgba(20,30,20,0.22), 0 4px 12px -4px rgba(20,30,20,0.08)",
-      glass: "0 0 0 1px rgba(20,30,20,0.08), 0 12px 32px -12px rgba(20,30,20,0.18)",
-      "glass-lg": "0 0 0 1px rgba(20,30,20,0.10), 0 28px 64px -18px rgba(20,30,20,0.28)",
+      sm: "0 1px 1px 0 rgba(0,0,0,0.03)",
+      DEFAULT: "0 1px 2px 0 rgba(0,0,0,0.04), 0 0 1px 0 rgba(0,0,0,0.03)",
+      lg: "0 12px 32px -12px rgba(0,0,0,0.16), 0 2px 6px -2px rgba(0,0,0,0.05)",
+      float: "0 4px 14px -4px rgba(0,0,0,0.10), 0 1px 3px 0 rgba(0,0,0,0.04)",
+      floatLg: "0 24px 56px -16px rgba(0,0,0,0.24), 0 4px 12px -4px rgba(0,0,0,0.08)",
+      glass: "0 0 0 0.5px rgba(0,0,0,0.08), 0 12px 32px -12px rgba(0,0,0,0.18)",
+      "glass-lg": "0 0 0 0.5px rgba(0,0,0,0.10), 0 28px 64px -18px rgba(0,0,0,0.30)",
       inset: "0 0 #0000", // flat fields (a literal "none" would break Tailwind's composed box-shadow list)
-      glow: "0 0 0 3px rgba(23,100,71,0.22)",
+      glow: "0 0 0 4px rgba(28,28,30,0.16)",
     },
     // Owner, 2026-11-12 ("size efficiency, clear view"): a working tool, not a showroom. The airy 64/48/36 rhythm showed
     // six orders on a laptop screen; these are the compact steps of a desktop app, and a list shows fifteen.
