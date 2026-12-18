@@ -1,13 +1,12 @@
 import { customerStats, positionTotals, realisedAt, returnEvents } from "@clothing-brand/shared";
 import { loadPositionFacts } from "../../domain/metrics/facts.repository";
 import { prisma } from "../../config/prisma";
-import { cacheSwr } from "../../config/redis";
+import { cacheSwr, cacheSwrRefresh } from "../../config/redis";
 import { getCustomerInsights, getLowStockVariants, getDeadStockReport, getBestSellingPrediction } from "../analytics/analytics.service";
-import { loadCustomersWithComputedFields } from "../customers/customer.service";
+import { getCustomerStatsAdmin } from "../customers/customer.service";
 import { computeMetrics, loadFactsForRange } from "../../domain/metrics/metrics.service";
 import { resolveStoreRange, storeContext } from "../../domain/metrics/store-time";
 
-const CACHE_TTL_SECONDS = 60;
 const CACHE_KEY = "bi:executive-overview:v5";
 
 function pctChange(current: number, previous: number): number {
@@ -68,12 +67,14 @@ export interface ExecutiveOverview {
   refundDue: number;
 }
 
-/** Fresh for a minute; for 15 more it is served at once while one background refresh replaces it (admin audit phase 5:
- * every cold read took 2–3 s on the live server, on each of several pages). */
-const STALE_SECONDS = 15 * 60;
+/** Fresh for five minutes; for two hours more it is served at once while one background refresh replaces it (admin
+ * audit phase 5: every cold read took 2–3 s on the live server; owner, 2026-12-18: Home took 10–12 s after a quiet spell).
+ * The dashboard warmer (jobs/dashboard-warm-cron.ts) recomputes it every five minutes while the dashboard is in use. */
+const STALE_SECONDS = 2 * 60 * 60;
+const OVERVIEW_SWR = { freshSeconds: 5 * 60, staleSeconds: STALE_SECONDS };
 
 export function getExecutiveOverview(): Promise<ExecutiveOverview> {
-  return cacheSwr(CACHE_KEY, { freshSeconds: CACHE_TTL_SECONDS, staleSeconds: STALE_SECONDS }, computeExecutiveOverview);
+  return cacheSwr(CACHE_KEY, OVERVIEW_SWR, computeExecutiveOverview);
 }
 
 async function computeExecutiveOverview(): Promise<ExecutiveOverview> {
@@ -207,8 +208,16 @@ export interface AutomatedInsight {
 
 const INSIGHTS_CACHE_KEY = "bi:automated-insights:v5";
 
+const INSIGHTS_SWR = { freshSeconds: 5 * 60, staleSeconds: STALE_SECONDS };
+
 export function getAutomatedInsights(): Promise<AutomatedInsight[]> {
-  return cacheSwr(INSIGHTS_CACHE_KEY, { freshSeconds: 60, staleSeconds: STALE_SECONDS }, computeAutomatedInsights);
+  return cacheSwr(INSIGHTS_CACHE_KEY, INSIGHTS_SWR, computeAutomatedInsights);
+}
+
+/** Recomputes the overview, then the insights built on it — one after the other, for the background warmer. */
+export async function warmBiCaches(): Promise<void> {
+  await cacheSwrRefresh(CACHE_KEY, OVERVIEW_SWR, computeExecutiveOverview);
+  await cacheSwrRefresh(INSIGHTS_CACHE_KEY, INSIGHTS_SWR, computeAutomatedInsights);
 }
 
 async function computeAutomatedInsights(): Promise<AutomatedInsight[]> {
@@ -218,7 +227,9 @@ async function computeAutomatedInsights(): Promise<AutomatedInsight[]> {
     getLowStockVariants(),
     getDeadStockReport(90, 5),
     getBestSellingPrediction(3),
-    loadCustomersWithComputedFields({}),
+    // The suspicious count from the customer read model (the Customers page's own figure), not every customer and all
+    // their orders loaded and tagged in memory — the slowest part of this report on the live server.
+    getCustomerStatsAdmin(),
     storeContext(),
   ]);
 
@@ -277,7 +288,7 @@ async function computeAutomatedInsights(): Promise<AutomatedInsight[]> {
     });
   }
 
-  const suspicious = customers.filter((c) => c.tags.includes("SUSPICIOUS")).length;
+  const suspicious = customers.suspiciousCount;
   if (suspicious > 0) {
     insights.push({
       id: "suspicious-customers",

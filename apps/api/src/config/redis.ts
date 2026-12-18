@@ -78,6 +78,36 @@ interface SwrEnvelope<T> {
 /** Computations in flight in this process, by key — concurrent callers share one. */
 const inFlight = new Map<string, Promise<unknown>>();
 
+/** Computes and stores one SWR value; concurrent calls in this process share the computation. */
+function swrComputeAndStore<T>(key: string, ttlSeconds: number, compute: () => Promise<T>, opts: { redisAvailable?: () => boolean }): Promise<T> {
+  const running = inFlight.get(key) as Promise<T> | undefined;
+  if (running) return running;
+  const p = (async () => {
+    try {
+      const v = await compute();
+      if (opts.redisAvailable?.() !== false) await cacheSet(`swr:${key}`, { v, at: Date.now() } satisfies SwrEnvelope<T>, ttlSeconds);
+      return v;
+    } finally {
+      inFlight.delete(key);
+    }
+  })();
+  inFlight.set(key, p);
+  return p;
+}
+
+/**
+ * Recomputes an SWR value now, fresh or not, and stores it for the next readers (owner, 2026-12-18: the admin Home took
+ * 10–12 s whenever its reports had gone cold, on a one-CPU server). The background warmer calls this one report at a
+ * time, so a visit is served from a copy at most a few minutes old instead of computing everything at once.
+ */
+export function cacheSwrRefresh<T>(
+  key: string,
+  { freshSeconds, staleSeconds }: { freshSeconds: number; staleSeconds: number },
+  compute: () => Promise<T>,
+): Promise<T> {
+  return swrComputeAndStore(key, freshSeconds + staleSeconds, compute, {});
+}
+
 /**
  * Stale-while-revalidate (admin audit phase 5) for heavy, read-only reports. A value younger than `freshSeconds` is
  * served as is; an older one (up to `freshSeconds + staleSeconds`) is served at once while ONE background refresh
@@ -92,21 +122,7 @@ export async function cacheSwr<T>(
   compute: () => Promise<T>,
   opts: { redisAvailable?: () => boolean } = {},
 ): Promise<T> {
-  const computeAndStore = (): Promise<T> => {
-    const running = inFlight.get(key) as Promise<T> | undefined;
-    if (running) return running;
-    const p = (async () => {
-      try {
-        const v = await compute();
-        if (opts.redisAvailable?.() !== false) await cacheSet(`swr:${key}`, { v, at: Date.now() } satisfies SwrEnvelope<T>, freshSeconds + staleSeconds);
-        return v;
-      } finally {
-        inFlight.delete(key);
-      }
-    })();
-    inFlight.set(key, p);
-    return p;
-  };
+  const computeAndStore = () => swrComputeAndStore(key, freshSeconds + staleSeconds, compute, opts);
 
   if (opts.redisAvailable?.() === false) return compute();
   const hit = await cacheGet<SwrEnvelope<T>>(`swr:${key}`);
