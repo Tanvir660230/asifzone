@@ -277,6 +277,7 @@ GET /api/settings/phone-line → orders.read
 GET /api/settings/pricing-config-drift → ops.read
 GET /api/settings/service-keys → settings.manage
 GET /api/settings/shipping-zones → settings.manage
+GET /api/settings/shipping-zones/history → settings.manage
 GET /api/shipments/orders/:orderId → courier_costs.read
 GET /api/shipments/report → courier_costs.read
 GET /api/sms-settings/ → settings.manage
@@ -699,6 +700,7 @@ POST /api/settings/integrations/whatsapp/connect → settings.manage
 POST /api/settings/service-keys → settings.manage
 POST /api/settings/service-keys/:id/revoke → settings.manage
 POST /api/settings/shipping-zones → settings.manage
+POST /api/settings/shipping-zones/history/:id/restore → settings.manage
 POST /api/settings/upload-favicon → settings.manage
 POST /api/settings/upload-logo → settings.manage
 POST /api/settings/upload-payment-methods-image → settings.manage

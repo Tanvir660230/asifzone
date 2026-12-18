@@ -10,7 +10,8 @@ import {
 import { connectWhatsApp } from "./whatsapp-connect.service";
 import { requestPastChatsImport } from "../social-inbox/history-import";
 import { asyncHandler } from "../../lib/async-handler";
-import { createShippingZone, deleteShippingZone, listShippingZones, updateShippingZone } from "./shipping-zones.service";
+import { createShippingZone, deleteShippingZone, listShippingZones, restoreZoneRevision, updateShippingZone } from "./shipping-zones.service";
+import { listConfigRevisions } from "../../domain/config/config-revisions";
 import { validate } from "../../middlewares/validate";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { imageUpload } from "../uploads/upload.middleware";
@@ -133,22 +134,37 @@ settingsRouter.get(
     res.json({ items: await listShippingZones() });
   }),
 );
+// Zone history (ERP OS W2): every zone change with before/after, and putting one back. Registered before /:id routes.
+settingsRouter.get(
+  "/shipping-zones/history", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const before = typeof req.query.before === "string" && req.query.before ? req.query.before : null;
+    res.json(await listConfigRevisions("shipping-zones", { limit: Number(req.query.limit) || undefined, before }));
+  }),
+);
+settingsRouter.post(
+  "/shipping-zones/history/:id/restore", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (req, res) => {
+    res.json(await restoreZoneRevision(req.params.id!, req.admin?.adminId ?? null));
+  }),
+);
 settingsRouter.post(
   "/shipping-zones", requireAdmin, requirePermission("settings.manage"), validate(createShippingZoneSchema),
   asyncHandler(async (req, res) => {
-    res.status(201).json(await createShippingZone(req.body));
+    res.status(201).json(await createShippingZone(req.body, { adminId: req.admin?.adminId ?? null }));
   }),
 );
 settingsRouter.patch(
   "/shipping-zones/:id", requireAdmin, requirePermission("settings.manage"), validate(updateShippingZoneSchema),
   asyncHandler(async (req, res) => {
-    res.json(await updateShippingZone(req.params.id!, req.body));
+    res.json(await updateShippingZone(req.params.id!, req.body, { adminId: req.admin?.adminId ?? null }));
   }),
 );
 settingsRouter.delete(
   "/shipping-zones/:id", requireAdmin, requirePermission("settings.manage"),
   asyncHandler(async (req, res) => {
-    await deleteShippingZone(req.params.id!);
+    await deleteShippingZone(req.params.id!, { adminId: req.admin?.adminId ?? null });
     res.status(204).send();
   }),
 );

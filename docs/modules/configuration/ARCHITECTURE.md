@@ -14,6 +14,7 @@ GET  /api/settings/history?limit&before ─► listConfigRevisions (cursor pagin
 ```
 
 - `domain/config/config-revisions.ts` is generic (`scope`, `entityId`). W2 adds scopes for other settings without new tables.
+- W2 scope `shipping-zones` (2026-12-18): one entityId per zone. Adding, changing and removing a zone each write a revision in the same transaction (fields: name, priority, isActive, matches as `FIELD:value`, fee, freeOverAmount). A put-back goes through `updateShippingZone` / `createShippingZone`, so the default-zone and seeded-zone rules and the legacy fee mirror still apply. A removed zone comes back as a new zone. Undoing the creation of a zone is refused (remove it instead). Routes: `GET /api/settings/shipping-zones/history`, `POST /api/settings/shipping-zones/history/:id/restore` (settings.manage, owner only). UI: Delivery zones › Recent changes.
 - Before and after are read **inside** the save's transaction, so a concurrent save can't produce a wrong diff.
 - Values are stored as plain JSON (Decimal → number, Date → ISO).
 - Secrets never enter ConfigRevision. IntegrationSetting keeps its key-names-only audit.

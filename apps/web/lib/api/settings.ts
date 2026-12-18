@@ -172,3 +172,16 @@ export function listSettingsHistory(before?: string | null) {
 export function restoreSettingsRevision(id: string) {
   return apiFetch<{ settings: StoreSettings; skipped: string[] }>(`/api/settings/history/${id}/restore`, { method: "POST" });
 }
+
+/** Delivery zone history (ERP OS W2): one saved change to one zone (entityId = zone id), only the fields it changed. */
+export type ZoneRevision = SettingsRevision & { entityId: string };
+
+export function listZoneHistory(before?: string | null) {
+  const qs = new URLSearchParams({ limit: "20" });
+  if (before) qs.set("before", before);
+  return apiFetch<{ items: ZoneRevision[]; nextCursor: string | null }>(`/api/settings/shipping-zones/history?${qs}`);
+}
+
+export function restoreZoneRevision(id: string) {
+  return apiFetch<{ zone: ShippingZoneRow }>(`/api/settings/shipping-zones/history/${id}/restore`, { method: "POST" });
+}

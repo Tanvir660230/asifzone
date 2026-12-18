@@ -14,6 +14,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
+import { ZoneHistory } from "@/components/admin/settings/zone-history";
 import { ALL_BD_DISTRICTS } from "@/components/admin/orders/order-filters";
 import { describeApiError } from "@/lib/api-client";
 import * as settingsApi from "@/lib/api/settings";
@@ -269,6 +270,7 @@ export default function DeliveryZonesPage() {
         </ul>
       )}
       <p className="mt-4 text-sm text-fg-muted">A coupon with free shipping, or a cart of only free-delivery products, still makes delivery free.</p>
+      {data && <ZoneHistory zones={zones} />}
 
       <Drawer open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name || "Zone" : "New delivery zone"}>
         {editing && <ZoneEditor key={editing.id ?? "new"} draft={editing} onClose={() => setEditing(null)} />}

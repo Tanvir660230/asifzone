@@ -9,7 +9,8 @@ import { prisma } from "../../config/prisma";
  * nothing anyone saw is ever rewritten (D28 keeps audit rows forever; this follows it).
  */
 
-export const CONFIG_SCOPES = ["store-settings"] as const;
+/** store-settings: the StoreSetting singleton (+ TaxSetting.shippingTaxable). shipping-zones: one row per zone (entityId = zone id). */
+export const CONFIG_SCOPES = ["store-settings", "shipping-zones"] as const;
 export type ConfigScope = (typeof CONFIG_SCOPES)[number];
 
 export type ConfigValue = string | number | boolean | null | ConfigValue[] | { [key: string]: ConfigValue };
@@ -91,7 +92,8 @@ export async function listConfigRevisions(
 ): Promise<{ items: ConfigRevisionView[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
   const rows = await prisma.configRevision.findMany({
-    where: { scope, entityId: opts.entityId ?? "singleton" },
+    // A singleton scope has one entity; a per-row scope (zones) lists every row's changes unless one is asked for.
+    where: { scope, ...(opts.entityId !== undefined ? { entityId: opts.entityId } : scope === "store-settings" ? { entityId: "singleton" } : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
     ...(opts.before ? { cursor: { id: opts.before }, skip: 1 } : {}),
