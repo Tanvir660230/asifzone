@@ -28,10 +28,12 @@ import { loadInventoryFacts } from "../../domain/metrics/facts.repository";
 import { resolveVariantCosts } from "../../domain/finance/cost-resolver";
 
 const CACHE_TTL_SECONDS = 60;
-/** The dashboard's reports: fresh for a minute, then served at once for two hours while one background refresh replaces
- * them; the dashboard warmer (jobs/dashboard-warm-cron.ts) recomputes them every few minutes (owner, 2026-12-18: Home
- * took 10–12 s after a quiet spell on the one-CPU live server). */
-const DASHBOARD_SWR = { freshSeconds: CACHE_TTL_SECONDS, staleSeconds: 2 * 60 * 60 };
+/** The dashboard's reports (owner, 2026-12-18: Home took 10–12 s after a quiet spell on the one-CPU live server): fresh
+ * for five minutes — the dashboard warmer (jobs/dashboard-warm-cron.ts) recomputes them that often while the dashboard is
+ * in use — then served at once for two hours while one background refresh replaces them. */
+export const DASHBOARD_SWR = { freshSeconds: 5 * 60, staleSeconds: 2 * 60 * 60 };
+/** Set on each dashboard visit; the warmer only runs while the dashboard was opened in the last twelve hours. */
+export const DASHBOARD_VISIT_KEY = "analytics:dashboard-visited";
 
 async function cached<T>(key: string, range: BusinessRange | null, fn: () => Promise<T>): Promise<T> {
   const full = `analytics:v5:${key}${range ? `:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}` : ""}`;
@@ -84,9 +86,10 @@ export async function getOrderStatusCounts() {
   return grouped.map((g) => ({ status: g.status, count: g._count._all }));
 }
 
-/** The dashboard's 30-day pulse: served from a minute-old copy while a fresh one computes (it reads every order and page
+/** The dashboard's 30-day pulse: served from a recent copy while a fresh one computes (it reads every order and page
  * view of 60 days — seconds cold, and the dashboard asks on every visit). */
 export function getDashboardSummary() {
+  void cacheSet(DASHBOARD_VISIT_KEY, 1, 12 * 60 * 60);
   return cacheSwr("analytics:dashboard-summary", DASHBOARD_SWR, computeDashboardSummary);
 }
 

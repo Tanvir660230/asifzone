@@ -7,7 +7,6 @@ import { getCustomerStatsAdmin } from "../customers/customer.service";
 import { computeMetrics, loadFactsForRange } from "../../domain/metrics/metrics.service";
 import { resolveStoreRange, storeContext } from "../../domain/metrics/store-time";
 
-const CACHE_TTL_SECONDS = 60;
 const CACHE_KEY = "bi:executive-overview:v5";
 
 function pctChange(current: number, previous: number): number {
@@ -68,11 +67,11 @@ export interface ExecutiveOverview {
   refundDue: number;
 }
 
-/** Fresh for a minute; for two hours more it is served at once while one background refresh replaces it (admin audit
- * phase 5: every cold read took 2–3 s on the live server; owner, 2026-12-18: Home took 10–12 s after a quiet spell). The
- * dashboard warmer (jobs/dashboard-warm-cron.ts) recomputes it every few minutes, so the copy served is never old. */
+/** Fresh for five minutes; for two hours more it is served at once while one background refresh replaces it (admin
+ * audit phase 5: every cold read took 2–3 s on the live server; owner, 2026-12-18: Home took 10–12 s after a quiet spell).
+ * The dashboard warmer (jobs/dashboard-warm-cron.ts) recomputes it every five minutes while the dashboard is in use. */
 const STALE_SECONDS = 2 * 60 * 60;
-const OVERVIEW_SWR = { freshSeconds: CACHE_TTL_SECONDS, staleSeconds: STALE_SECONDS };
+const OVERVIEW_SWR = { freshSeconds: 5 * 60, staleSeconds: STALE_SECONDS };
 
 export function getExecutiveOverview(): Promise<ExecutiveOverview> {
   return cacheSwr(CACHE_KEY, OVERVIEW_SWR, computeExecutiveOverview);
@@ -209,7 +208,7 @@ export interface AutomatedInsight {
 
 const INSIGHTS_CACHE_KEY = "bi:automated-insights:v5";
 
-const INSIGHTS_SWR = { freshSeconds: 60, staleSeconds: STALE_SECONDS };
+const INSIGHTS_SWR = { freshSeconds: 5 * 60, staleSeconds: STALE_SECONDS };
 
 export function getAutomatedInsights(): Promise<AutomatedInsight[]> {
   return cacheSwr(INSIGHTS_CACHE_KEY, INSIGHTS_SWR, computeAutomatedInsights);
