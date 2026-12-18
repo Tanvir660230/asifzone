@@ -288,8 +288,13 @@ with plain reasons — a hint for the confirmation call, never a block (same sta
 
 | Level | When |
 |---|---|
-| high | refused ≥ 2 here, or refused ≥ 1 and never received a parcel here |
-| medium | refused once among deliveries; ≥ 2 cancelled before booking and no delivery; a first order of ৳2,000+ (refused 20% vs 8% overall, §4.7 data); Steadfast success < 60% |
+| high | refused ≥ 2 here, or refused ≥ 1 and never received a parcel here; a website order with Steadfast success < 50% |
+| medium | refused once among deliveries; ≥ 2 cancelled before booking and no delivery; a first order of ৳2,000+ (refused 20% vs 8% overall, §4.7 data); Steadfast success < 60%; **website orders only:** Steadfast success < 80%, or a checked number with no parcels at any courier and none here ("New number") |
+
+**Website orders** (placed through the checkout — they carry a visit session; staff-entered chat/phone orders do not) get
+the stricter line because no one has spoken to the buyer yet. Tahafi, resolved orders 25 Nov – 14 Dec 2026: web orders
+with an 80%+ score were delivered ~66%, 50–79% ~34%, a new number 26%, under 50% 9% (→ **high**); chat orders only
+dropped below 60% (~44%). Constants `WEAK_COURIER_SCORE_WEBSITE` (80) and `BAD_COURIER_SCORE_WEBSITE` (50).
 | low | none of the above; **trusted** when ≥ 2 delivered and none refused |
 
 Shown on the orders list (undecided orders only: pending → packed; courier-score-only reasons are left to the score badge

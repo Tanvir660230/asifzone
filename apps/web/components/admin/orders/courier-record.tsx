@@ -244,7 +244,7 @@ export function CourierRecord({
   const tone = TRUST_TONE[t.level];
   const Icon = TRUST_ICON[t.level];
   // This store's own reasons the courier part does not already say (e.g. a big first order, cancellations).
-  const storeReasons = (risk?.reasons ?? []).filter((r) => !/^Courier success rate|^Refused/.test(r));
+  const storeReasons = (risk?.reasons ?? []).filter((r) => !/^Courier success rate|^Refused|^New number/.test(r));
 
   const recheck = canCheck ? (
     <IconButton variant="ghost" size="sm" aria-label="Check the courier record again" title="Check again" onClick={onCheck} disabled={checking} data-testid="courier-recheck">
