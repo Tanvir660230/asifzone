@@ -30,11 +30,26 @@ export interface OrderRisk {
 export const BIG_FIRST_ORDER = 200_000;
 /** Steadfast's cross-shop success rate below this is worth a call before sending. */
 export const WEAK_COURIER_SCORE = 60;
+/**
+ * Website orders need a stronger score: nobody has talked to the buyer yet. Tahafi Dec 2026 (resolved web orders):
+ * 80%+ delivered ~66%, 50–79% ~34%, a number with no parcels anywhere 26%, under 50% 9%. Chat orders barely move.
+ */
+export const WEAK_COURIER_SCORE_WEBSITE = 80;
+export const BAD_COURIER_SCORE_WEBSITE = 50;
 
 const amount = (minor: number, currency: string) => `${currencySymbol(currency)}${Math.round(minor / 100).toLocaleString("en-US")}`;
 
-export function orderRisk(input: { history: PhoneHistory; orderValue: number; currency: string; courierSuccessRate?: number | null }): OrderRisk {
-  const { history: h, orderValue, currency, courierSuccessRate } = input;
+export function orderRisk(input: {
+  history: PhoneHistory;
+  orderValue: number;
+  currency: string;
+  courierSuccessRate?: number | null;
+  /** Parcels the courier knows for this phone across all shops; null when it was never checked. */
+  courierParcels?: number | null;
+  /** The order was placed on the website (no one has spoken to the buyer yet). */
+  fromWebsite?: boolean;
+}): OrderRisk {
+  const { history: h, orderValue, currency, courierSuccessRate, courierParcels, fromWebsite } = input;
   const reasons: string[] = [];
   let level: RiskLevel = "low";
   const raise = (to: RiskLevel) => {
@@ -54,8 +69,17 @@ export function orderRisk(input: { history: PhoneHistory; orderValue: number; cu
     reasons.push(`First order, ${amount(BIG_FIRST_ORDER, currency)} or more`);
     raise("medium");
   }
-  if (courierSuccessRate !== null && courierSuccessRate !== undefined && courierSuccessRate < WEAK_COURIER_SCORE) {
+  const hasScore = courierSuccessRate !== null && courierSuccessRate !== undefined;
+  if (hasScore && courierSuccessRate < WEAK_COURIER_SCORE) {
     reasons.push(`Courier success rate ${Math.round(courierSuccessRate)}% across all shops`);
+    raise(fromWebsite && courierSuccessRate < BAD_COURIER_SCORE_WEBSITE ? "high" : "medium");
+  } else if (fromWebsite && hasScore && courierSuccessRate < WEAK_COURIER_SCORE_WEBSITE) {
+    reasons.push(`Courier success rate ${Math.round(courierSuccessRate)}% across all shops (website orders under ${WEAK_COURIER_SCORE_WEBSITE}% mostly don't arrive)`);
+    raise("medium");
+  }
+  const knownHere = h.delivered + h.partial + h.refused > 0;
+  if (fromWebsite && courierParcels === 0 && !knownHere) {
+    reasons.push("New number: no parcels with any courier yet");
     raise("medium");
   }
   return { level, reasons, trusted: h.delivered >= 2 && h.refused === 0 };
