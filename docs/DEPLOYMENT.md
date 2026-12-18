@@ -58,3 +58,37 @@ never writes `docker/.env`, which lives on the server.
   their sum.
 - Logs are JSON lines on stdout. Each request line carries its `correlationId`, also returned as the `X-Correlation-Id`
   response header and stored on outbox rows.
+
+## Restore drill (ERP OS W6)
+
+A backup only counts once it has been restored. `docker/restore-drill.sh` restores a backup into a throwaway database
+(`restore_drill_<timestamp>`) next to the live one, checks it, records the result and drops it. The live database is only
+read.
+
+```bash
+bash docker/restore-drill.sh                       # newest local backup (BACKUP_DIR, then ~/backups/predeploy)
+bash docker/restore-drill.sh /var/backups/clothing-brand/clothing_brand-20261218-020000.sql.gz
+BACKUP_AGE_IDENTITY=/root/restore/key.txt bash docker/restore-drill.sh database.sql.gz.age   # encrypted Drive copy
+```
+
+The drill checks the following, and any failure exits 1:
+- **The file:** `EXPECT_SHA256` when given, the age decrypt and `gzip -t`.
+- **The restore:** it runs with `ON_ERROR_STOP`, so any SQL error fails the drill.
+- **Tables:** at least 50.
+- **Admin accounts:** the copy has some.
+- **Books:** posted entries balance (debits = credits).
+- **Migration:** the latest finished one, compared with live. A backup older than the last deploy is reported, not failed.
+- **Row counts:** for orders, products, customers, payments, journals and admins, side by side with live.
+
+Each run appends one JSON line to `$BACKUP_DIR/drills/restore-drills.jsonl`. That file is the record of when restores
+were last proven.
+
+Suggested schedule (owner decision; not installed automatically): monthly, after the nightly backup, e.g.
+`30 3 1 * * bash /opt/<store>/docker/restore-drill.sh >> /var/log/clothing-brand-restore-drill.log 2>&1`. The copy needs
+about as much free disk as the live database while it exists.
+
+Verified locally on 2026-12-19:
+- A real `pg_dump` of a test database restored with 251 tables and the same migration as live, the books balanced,
+  and it passed in 4 s.
+- A non-gzip file and a dump cut short both failed with the reason recorded, and the throwaway database was dropped
+  every time.
