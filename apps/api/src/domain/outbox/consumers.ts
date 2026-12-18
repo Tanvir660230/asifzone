@@ -160,17 +160,20 @@ export const OUTBOX_CONSUMERS = {
     },
   } satisfies OutboxConsumer<{ orderId: string; confirmedAt: Date }>,
 
+  // Website Purchase on TikTok. Since 2026-12-19 recorded when the order is confirmed, like Meta's, with the click ids
+  // read back from OrderAttribution; intents recorded at placement before then still carry their context.
   "tiktok-events-purchase": {
-    eventTypes: ["order.placed.v1"],
-    payload: orderIdPayload.extend({ context: z.record(z.string(), z.unknown()) }),
-    idempotency: "Outbox row claim + TikTok event_id purchase_<orderNumber> (TikTok keeps one event per pixel + event + id for 48 h).",
-    async handle({ orderId, context }) {
+    eventTypes: ["order.placed.v1", "order.status_changed.v1"],
+    payload: orderIdPayload.extend({ context: z.record(z.string(), z.unknown()).optional(), confirmedAt: z.coerce.date().optional() }),
+    idempotency: "One outbox key per order (order:<id>, the same at placement and at confirm) + TikTok event_id purchase_<orderNumber> (TikTok keeps one event per pixel + event + id for 48 h).",
+    async handle({ orderId, context, confirmedAt }) {
       if (!getProviders().tiktokServerEvents.enabled()) return "disabled";
-      await processTikTokPurchase({ orderId, context });
+      const ctx = context ?? contextFromAttribution(await prisma.orderAttribution.findUnique({ where: { orderId } }));
+      await processTikTokPurchase({ orderId, context: ctx, confirmedAt });
       return "sent";
     },
-    scrub: ({ orderId }) => ({ orderId }),
-  } satisfies OutboxConsumer<{ orderId: string; context: Record<string, unknown> }>,
+    scrub: ({ orderId, confirmedAt }) => ({ orderId, ...(confirmedAt ? { confirmedAt } : {}) }),
+  } satisfies OutboxConsumer<{ orderId: string; context?: Record<string, unknown>; confirmedAt?: Date }>,
 
   // Ad signal programme Phase 2 (lib/ad-signals/delivered.ts): the real outcome of a website order, once delivered.
   "meta-capi-delivered": {
