@@ -40,6 +40,7 @@ import * as receipts from "../../domain/manufacturing/production-receipts.servic
 import * as closing from "../../domain/manufacturing/production-close.service";
 import * as reports from "../../domain/manufacturing/production-reports.service";
 import * as stages from "../../domain/manufacturing/production-stages.service";
+import * as producers from "../../domain/manufacturing/producer-accounts.service";
 import { idempotencyKeyOf } from "../orders/order.controller";
 
 /**
@@ -130,5 +131,9 @@ manufacturingRouter.post("/stages", requirePermission("manufacturing.approve"), 
 manufacturingRouter.patch("/stages/:id", requirePermission("manufacturing.approve"), validate(productionStageUpdateSchema), asyncHandler(async (req, res) => res.json(await stages.updateStage(id(req), req.body, await actorOf(req)))));
 manufacturingRouter.get("/production-orders/:id/stages", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await stages.stageProgress(id(req)))));
 manufacturingRouter.post("/production-orders/:id/stages", requirePermission("manufacturing.manage"), validate(productionStageMoveSchema), asyncHandler(async (req, res) => res.json(await stages.moveToStage(id(req), req.body, await actorOf(req)))));
+
+// ── ERP OS W5 P3: tailor / factory accounts — read-only; paying stays in payables ────────────────────────────────────
+manufacturingRouter.get("/producers", requirePermission("manufacturing.read"), asyncHandler(async (_req, res) => res.json(await producers.listProducers())));
+manufacturingRouter.get("/producers/:id", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await producers.producerAccount(id(req), costView(req)))));
 
 manufacturingRouter.get("/overview", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await reports.manufacturingOverview(costView(req)))));

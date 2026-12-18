@@ -420,6 +420,8 @@ GET /api/v1/manufacturing/boms/:id/wastage → manufacturing.read
 GET /api/v1/manufacturing/cost-categories → manufacturing.read
 GET /api/v1/manufacturing/materials → manufacturing.read
 GET /api/v1/manufacturing/overview → manufacturing.read
+GET /api/v1/manufacturing/producers → manufacturing.read
+GET /api/v1/manufacturing/producers/:id → manufacturing.read
 GET /api/v1/manufacturing/production-orders → manufacturing.read
 GET /api/v1/manufacturing/production-orders/:id → manufacturing.read
 GET /api/v1/manufacturing/production-orders/:id/moves → manufacturing.read

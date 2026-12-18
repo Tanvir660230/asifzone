@@ -72,7 +72,7 @@ export default function ProductionOrderPage() {
     <RecordPage
       back={{ href: "/admin/manufacturing/production-orders", label: "Production orders" }}
       title={o.number}
-      subtitle={<>{o.product.name} · {o.inHouse ? "made in-house" : `by ${o.producer?.displayName}`} · ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}</>}
+      subtitle={<>{o.product.name} · {o.inHouse || !o.producer ? "made in-house" : <>by <Link href={`/admin/manufacturing/producers/${o.producer.id}`} className="font-medium text-fg underline-offset-4 hover:underline" data-testid="mo-producer-link">{o.producer.displayName}</Link></>} · ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}</>}
       status={<Badge variant={MO_STATUS_BADGE[o.status]} data-testid="mo-status">{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>}
       actions={
         <>

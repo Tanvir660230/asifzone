@@ -272,3 +272,17 @@ export const createStage = (name: string) => apiFetch<ProductionStage>(`${BASE}/
 export const updateStage = (id: string, body: Partial<Pick<ProductionStage, "name" | "isActive" | "sortOrder">>) => apiFetch<ProductionStage>(`${BASE}/stages/${id}`, { method: "PATCH", body });
 export const getStageProgress = (orderId: string) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`);
 export const moveToStage = (orderId: string, body: { stageId: string; quantity: number; note?: string | null }) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`, { method: "POST", body });
+
+// ── ERP OS W5 P3: tailor / factory accounts (read-only; paying stays in payables) ──────────────────────────────────────
+export interface ProducerSummary { producer: { id: string; code: string; displayName: string; phone: string | null }; openRuns: number; runs: number; piecesDue: number }
+export interface ProducerAccount {
+  producer: { id: string; code: string; displayName: string; phone: string | null };
+  totals: { openRuns: number; piecesDue: number; delivered: number; accepted: number; rejected: number };
+  materialsWithThem: Array<{ variantId: string; name: string; unit: string; quantity: number }>;
+  /** null without costing access */
+  work: { approved: number; notBilled: number; awaitingApproval: number } | null;
+  runs: Array<{ id: string; number: string; status: ProductionOrderStatus; product: { id: string; name: string }; expectedDate: string | null; planned: number; delivered: number; accepted: number; rejected: number; rework: number }>;
+}
+export const producerKeys = { list: () => ["manufacturing", "producers"] as const, account: (id: string) => ["manufacturing", "producers", id] as const };
+export const listProducers = () => apiFetch<{ producers: ProducerSummary[] }>(`${BASE}/producers`);
+export const getProducerAccount = (id: string) => apiFetch<ProducerAccount>(`${BASE}/producers/${id}`);

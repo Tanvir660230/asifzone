@@ -346,6 +346,9 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "inventory.production-orders", label: "Production runs", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/production-orders", capability: "manufacturing.view", order: 1, keywords: ["manufacturing", "factory", "mo", "make", "produce"] },
   { id: "inventory.production-order-detail", label: "Production run", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/manufacturing/production-orders/[id]", capability: "manufacturing.view", order: 3, visibility: "hidden" },
   { id: "inventory.boms", label: "Recipes", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/boms", capability: "manufacturing.view", order: 2, keywords: ["bom", "bill of materials", "recipe", "materials per unit"] },
+  // ERP OS W5 P3: who makes the pieces — runs, pieces due, fabric with them, work not billed; paying stays in payables.
+  { id: "inventory.producers", label: "Tailors & factories", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/producers", capability: "manufacturing.view", order: 4, keywords: ["tailor", "karigor", "darzi", "factory", "producer", "cmt", "fabric with tailor"] },
+  { id: "inventory.producer-detail", label: "Tailor or factory", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/manufacturing/producers/[id]", capability: "manufacturing.view", order: 5, visibility: "hidden" },
   { id: "inventory.materials", label: "Materials", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/materials", capability: "manufacturing.view", order: 3, keywords: ["raw materials", "oil", "bottle", "box", "sticker", "fabric", "trims", "packaging", "purchase unit", "litre", "dozen"] },
 
   // ERP v2 (2026-12-16): the people you sell to and the messages they send, one module — Inbox first, it's the daily one.

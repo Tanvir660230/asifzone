@@ -71,4 +71,10 @@ test("a production run with a new tailor and a rate per piece is planned, approv
   const rows = stages.getByTestId("stage-row");
   await expect(rows.nth(0).getByTestId("stage-count")).toHaveText("0"); // not started
   await expect(rows.nth(1).getByTestId("stage-count")).toHaveText("10"); // first stage
+
+  // W5 P3: the tailor's account lists the run with its 10 pieces still due.
+  await page.getByTestId("mo-producer-link").click();
+  await expect(page.getByRole("heading", { name: tailor })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("producer-run")).toHaveCount(1);
+  await expect(page.getByText("Pieces still due").locator("..")).toContainText("10");
 });
