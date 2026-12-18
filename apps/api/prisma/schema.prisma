@@ -1465,6 +1465,20 @@ model Order {
   doorDecision            String?
   doorDecidedAt           DateTime?
   doorDecidedByAdminId    String?
+  /// Courier bridge (docs/COURIER_BRIDGE.md): what the Steadfast panel must show once staff made the change asked by
+  /// courierUpdateNeeded — { cod?: number, phone?: string, address?: true, name?: true, note?: true, at: ISO }. A
+  /// consignment_update push that matches every part clears the flag by itself. Null = nothing checkable.
+  courierUpdateExpect     Json?
+  /// Courier bridge: Steadfast's return progress for this parcel (return_status push: processing → assigned …) and when.
+  courierReturnStatus     String?
+  courierReturnStatusAt   DateTime?
+  /// Courier bridge: the courier asked to cancel this parcel (cancel_request push) — its id, reason id, the rider's words,
+  /// verify_status (3 = approved) and when. Kept for the Courier desk; the order's status still follows the status API.
+  courierCancelRequestId  String?
+  courierCancelReasonId   Int?
+  courierCancelNote       String?
+  courierCancelVerify     Int?
+  courierCancelRequestAt  DateTime?
   /// Order Operations Phase 0: when the courier-status poll should next re-check this parcel (NULL = due now). Set from the
   /// parcel's age and the poll level (modules/courier/courier-sync-policy.ts); a webhook that verified the status pushes it on.
   courierNextPollAt       DateTime?
@@ -2103,6 +2117,42 @@ model CourierWebhookEvent {
   @@index([consignmentId])
   @@index([orderId])
   @@index([receivedAt])
+}
+
+/// Courier bridge (docs/COURIER_BRIDGE.md): one return list Steadfast marked accepted (return_list_accepted push) — the
+/// parcels it says it handed back. Checked against our own scans (Order.receivedBackAt) so a parcel Steadfast calls
+/// returned but nobody scanned is found.
+model CourierReturnHandover {
+  id         String                        @id @default(cuid())
+  provider   String                        @default("STEADFAST")
+  /// Steadfast's event_id (or the webhook log id when absent): one row per list, however often it is pushed.
+  eventKey   String                        @unique
+  /// Steadfast's own time for the acceptance (Dhaka time, stored as an instant).
+  acceptedAt DateTime
+  itemCount  Int
+  createdAt  DateTime                      @default(now())
+  parcels    CourierReturnHandoverParcel[]
+
+  @@index([acceptedAt])
+}
+
+model CourierReturnHandoverParcel {
+  id                String                @id @default(cuid())
+  handoverId        String
+  handover          CourierReturnHandover @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+  consignmentId     String
+  invoice           String?
+  trackingCode      String?
+  /// The order holding this consignment when the list arrived (no FK: the list outlives a deleted order).
+  orderId           String?
+  /// A person checked a parcel that never got scanned (found / lost / not ours) — what they said, who, when.
+  resolvedAt        DateTime?
+  resolvedNote      String?
+  resolvedByAdminId String?
+
+  @@unique([handoverId, consignmentId])
+  @@index([consignmentId])
+  @@index([orderId])
 }
 
 /// Order Operations Phase 0: a Steadfast webhook call refused at the token check (not_configured | missing_token |
@@ -3140,6 +3190,13 @@ model StoreSetting {
   /// dashboard's "courier cancellation loss" figure, not billed or charged anywhere.
   courierReturnFeeDhaka        Decimal          @default(60) @db.Decimal(10, 2)
   courierReturnFeeOutsideDhaka Decimal          @default(120) @db.Decimal(10, 2)
+  /// Courier bridge: where Steadfast picks parcels up (create_pickup_request) — the address, the phone the rider calls,
+  /// the police station (GET /police_stations) and, when the panel gave one, its saved address id.
+  steadfastPickupAddress       String?
+  steadfastPickupPhone         String?
+  steadfastPickupStationId     Int?
+  steadfastPickupStationName   String?
+  steadfastPickupAddressId     Int?
   taxEnabled                   Boolean          @default(false)
   defaultTaxRate               Decimal?         @db.Decimal(5, 2)
   rewardPointsPerCurrency      Decimal          @default(0) @db.Decimal(10, 4)

@@ -15,6 +15,7 @@ import { buildCourierNotes, effectiveCourierNote } from "./courier-note";
 import { parseSteadfastWebhook } from "./steadfast-webhook";
 import { codChangeOf } from "./cod-fact";
 import { recordCodChange } from "./cod-fact.service";
+import { applyBridgeSignals } from "./courier-bridge.service";
 import { recordCourierCharge } from "../../domain/shipments/courier-charge";
 import { applyDoorCollection } from "../../domain/payments/door-collection.service";
 import { getCurrency } from "../../domain/config/commerce-settings";
@@ -1127,6 +1128,12 @@ export async function handleSteadfastWebhook(payload: unknown, meta: { idempoten
   let verifiedStatus: string | null = null;
   let outcome = "NO_CONSIGNMENT";
   try {
+    // A return list names many parcels and none at the top (courier-bridge.service.ts).
+    if (event.notificationType === "return_list_accepted") {
+      await applyBridgeSignals(event.notificationType, payload, { orderId: null, logKey: idempotencyKey ?? logId ?? `${Date.now()}` });
+      outcome = "APPLIED";
+      return outcome;
+    }
     if (!event.consignmentId) return outcome;
     const orderSelect = { id: true, orderNumber: true, status: true, total: true, courierCollectedAmount: true, courierBookedAt: true, createdAt: true } as const;
     let order = await prisma.order.findFirst({ where: { courierConsignmentId: event.consignmentId }, select: orderSelect });
@@ -1150,6 +1157,8 @@ export async function handleSteadfastWebhook(payload: unknown, meta: { idempoten
     // A changed cash-on-delivery amount (cod-fact.ts): kept first, so it is not lost when the status can't be asked below.
     const codChange = codChangeOf(payload);
     if (codChange) await recordCodChange(order.id, codChange);
+    // Return progress, cancel requests, panel edits (courier-bridge.service.ts) — also before the status call, never throws.
+    await applyBridgeSignals(event.notificationType, payload, { orderId: order.id, logKey: idempotencyKey ?? logId ?? `${Date.now()}` });
 
     const status = await getProviders().courier.statusByConsignment(event.consignmentId);
     // Kept beside the body's own claim (event.status): the health report counts how often the two disagree.

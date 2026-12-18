@@ -56,6 +56,25 @@ export async function writePrintDefaults(defaults: Prisma.InputJsonObject) {
   await invalidateSettingsCache();
 }
 
+/** Courier bridge (docs/COURIER_BRIDGE.md): where Steadfast picks parcels up. */
+export async function readPickupSettings() {
+  return prisma.storeSetting.findUnique({
+    where: { id: SINGLETON_ID },
+    select: { steadfastPickupAddress: true, steadfastPickupPhone: true, steadfastPickupStationId: true, steadfastPickupStationName: true, steadfastPickupAddressId: true },
+  });
+}
+
+export async function writePickupSettings(data: {
+  steadfastPickupAddress: string;
+  steadfastPickupPhone: string;
+  steadfastPickupStationId: number;
+  steadfastPickupStationName: string;
+  steadfastPickupAddressId: number | null;
+}) {
+  await prisma.storeSetting.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, ...data }, update: data });
+  await invalidateSettingsCache();
+}
+
 /** Drops the cached settings (API + the storefront's tagged copy) after a write that changes them. */
 export async function invalidateSettingsCache() {
   await cacheDel(CACHE_KEY);
