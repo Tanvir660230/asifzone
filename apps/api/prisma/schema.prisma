@@ -1916,6 +1916,7 @@ model OrderStatusHistory {
   changedByAdmin   AdminUser?  @relation(fields: [changedByAdminId], references: [id], onDelete: SetNull)
   createdAt        DateTime    @default(now())
 
+  @@index([status, createdAt])
   @@index([orderId])
 }
 
@@ -4762,6 +4763,7 @@ model FinancialEvent {
   @@unique([sourceInstallId, eventKey])
   @@index([status, receivedAt])
   @@index([sourceEntityType, sourceEntityId])
+  @@index([eventKey(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([businessId, eventType])
 }
 
