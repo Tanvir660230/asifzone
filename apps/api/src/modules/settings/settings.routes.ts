@@ -32,6 +32,9 @@ settingsRouter.get("/", settingsController.get);
 // (docs/PRICING_INVARIANTS.md §10). Empty `drift` = consistent.
 settingsRouter.get("/pricing-config-drift", requireAdmin, requirePermission("ops.read"), settingsController.pricingDrift);
 settingsRouter.patch("/", requireAdmin, requirePermission("settings.manage"), validate(updateSettingsSchema), settingsController.update);
+// Change history (docs/modules/configuration): every saved change with its before/after, and putting one back.
+settingsRouter.get("/history", requireAdmin, requirePermission("settings.manage"), settingsController.history);
+settingsRouter.post("/history/:id/restore", requireAdmin, requirePermission("settings.manage"), settingsController.restore);
 
 // The IP Call BD line for the admin's browser softphone (Call buttons). The one place a secret leaves the API: SIP over
 // WebRTC registers from the browser, so it needs the extension password. Staff who call customers (orders.read) only;

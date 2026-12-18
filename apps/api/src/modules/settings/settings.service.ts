@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import type { UpdateSettingsInput } from "@clothing-brand/shared";
+import { updateSettingsSchema, type UpdateSettingsInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { cacheDel, cacheGet, cacheSet } from "../../config/redis";
 import { AppError } from "../../lib/app-error";
@@ -7,6 +7,8 @@ import { deleteSiteImageFile } from "../uploads/upload.service";
 import { applySettingsToPricingConfig } from "../../domain/pricing/pricing-config";
 import { revalidateStorefrontTags, SETTINGS_CACHE_TAG } from "../../lib/storefront-revalidate";
 import { captureError } from "../../lib/observability/error-capture";
+import { diffConfig, getConfigRevision, recordConfigRevision } from "../../domain/config/config-revisions";
+import { TAX_SETTING_ID } from "../../domain/pricing/pricing-config";
 
 const CACHE_KEY = "settings:singleton";
 const CACHE_TTL_SECONDS = 300;
@@ -80,7 +82,23 @@ async function fetchOrCreate() {
   return prisma.storeSetting.findUniqueOrThrow({ where: { id: SINGLETON_ID } });
 }
 
-export async function updateSettings(input: UpdateSettingsInput) {
+/** Who saved, for the change history (docs/modules/configuration). `restoredFromId`: this save puts back that revision. */
+export interface SettingsActor {
+  adminId: string | null;
+  restoredFromId?: string | null;
+}
+
+/** The StoreSetting row plus the one setting stored in TaxSetting, as this transaction sees them — the "before" and
+ * "after" of a revision. */
+async function settingsSnapshot(tx: Prisma.TransactionClient): Promise<Record<string, unknown>> {
+  const [store, tax] = await Promise.all([
+    tx.storeSetting.findUniqueOrThrow({ where: { id: SINGLETON_ID } }),
+    tx.taxSetting.findUnique({ where: { id: TAX_SETTING_ID }, select: { shippingTaxable: true } }),
+  ]);
+  return { ...store, shippingTaxable: tax?.shippingTaxable ?? null };
+}
+
+export async function updateSettings(input: UpdateSettingsInput, actor: SettingsActor = { adminId: null }) {
   const previous = await fetchOrCreate();
 
   const codEnabled = input.codEnabled ?? previous.codEnabled;
@@ -98,6 +116,7 @@ export async function updateSettings(input: UpdateSettingsInput) {
     if (currencyChangeBlocked(input.currency, previous.currency, (await tx.order.count({ take: 1 })) > 0)) {
       throw new AppError(409, "The store currency can't be changed once orders exist — every recorded amount is in it", { code: "CURRENCY_LOCKED" });
     }
+    const before = await settingsSnapshot(tx);
     const updated = await tx.storeSetting.update({ where: { id: SINGLETON_ID }, data: storeFields });
     await applySettingsToPricingConfig(tx, {
       taxEnabled: input.taxEnabled,
@@ -105,6 +124,14 @@ export async function updateSettings(input: UpdateSettingsInput) {
       shippingTaxable,
       shippingFeeDhaka: input.shippingFeeDhaka,
       shippingFeeOutsideDhaka: input.shippingFeeOutsideDhaka,
+    });
+    // Only the fields this save sent can have changed; record each one that did (nothing when none did).
+    const sent = Object.keys(input).filter((k) => (input as Record<string, unknown>)[k] !== undefined);
+    await recordConfigRevision(tx, {
+      scope: "store-settings",
+      changes: diffConfig(before, await settingsSnapshot(tx), sent),
+      adminId: actor.adminId,
+      restoredFromId: actor.restoredFromId ?? null,
     });
     return updated;
   });
@@ -123,4 +150,28 @@ export async function updateSettings(input: UpdateSettingsInput) {
   }
 
   return settings;
+}
+
+/** Image fields can't be put back: the old file is deleted from disk when it is replaced (above). */
+export const NOT_RESTORABLE_SETTINGS: ReadonlySet<string> = new Set(REPLACEABLE_IMAGE_FIELDS);
+
+/**
+ * Puts back the values a store-settings revision replaced, through the same validation and save as a person's edit (the
+ * currency lock, "one payment method stays on", the tax/zone authorities). The history is not rewritten: the put-back is
+ * a new revision naming this one. Image fields are skipped (their old file is gone) and listed in `skipped`.
+ */
+export async function restoreSettingsRevision(revisionId: string, adminId: string | null) {
+  const revision = await getConfigRevision(revisionId);
+  if (!revision || revision.scope !== "store-settings") throw AppError.notFound("That change was not found");
+  const restorable = revision.changes.filter((c) => !NOT_RESTORABLE_SETTINGS.has(c.field));
+  const skipped = revision.changes.filter((c) => NOT_RESTORABLE_SETTINGS.has(c.field)).map((c) => c.field);
+  if (restorable.length === 0) {
+    throw new AppError(409, "Nothing in this change can be put back — upload the old image again instead", { code: "NOTHING_TO_RESTORE" });
+  }
+  const parsed = updateSettingsSchema.safeParse(Object.fromEntries(restorable.map((c) => [c.field, c.before])));
+  if (!parsed.success) {
+    throw new AppError(409, `The old value is no longer allowed: ${parsed.error.issues[0]?.message ?? "invalid"}`, { code: "RESTORE_INVALID" });
+  }
+  const settings = await updateSettings(parsed.data, { adminId, restoredFromId: revision.id });
+  return { settings, skipped };
 }

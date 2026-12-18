@@ -271,6 +271,7 @@ GET /api/redirects/:id → content.manage
 GET /api/return-requests/ → returns.manage
 GET /api/return-requests/:id/exchange-preview → returns.manage
 GET /api/reviews/admin → content.manage
+GET /api/settings/history → settings.manage
 GET /api/settings/integrations → settings.manage
 GET /api/settings/phone-line → orders.read
 GET /api/settings/pricing-config-drift → ops.read
@@ -691,6 +692,7 @@ POST /api/products/import/commit → products.import
 POST /api/products/import/validate → products.import
 POST /api/redirects/ → storefront.configure
 POST /api/reviews/admin/bulk → content.manage
+POST /api/settings/history/:id/restore → settings.manage
 POST /api/settings/integrations/meta/import-history → settings.manage
 POST /api/settings/integrations/webpush/generate-keys → settings.manage
 POST /api/settings/integrations/whatsapp/connect → settings.manage
