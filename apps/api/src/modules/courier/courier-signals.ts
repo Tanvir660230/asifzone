@@ -1,6 +1,6 @@
 /**
  * Courier bridge (docs/COURIER_BRIDGE.md): the Steadfast pushes that were logged but never used — read defensively, pure.
- * Bodies seen live on Asif Zone (December 2026):
+ * Bodies seen live on one of our stores (December 2026):
  *   return_list_accepted  { event_id, item_count, status: 3, updated_at, consignments: [{ consignment_id, invoice, tracking_id }] }
  *   return_status         { consignment_id, return_status: processing | assigned | …, tracking_message, updated_at }
  *   cancel_request        { consignment_id, cancel_request_id, reason_id, verify_status (3 = approved), note, updated_at }

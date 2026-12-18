@@ -106,6 +106,7 @@ const OWNER_ONLY_ROUTES = [
   "PUT /api/catalog/materials/:id",
   "DELETE /api/catalog/materials/:id",
   "PUT /api/catalog/sku-settings",
+  "PUT /api/courier/pickup-settings", // pickup address the rider comes to (settings.manage)
   "PUT /api/catalog/sections",
   "POST /api/products/import/validate",
   "POST /api/products/import/commit",

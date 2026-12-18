@@ -192,6 +192,9 @@ GET /api/checkout-leads/:id → orders.read
 GET /api/checkout-leads/summary → orders.read
 GET /api/coupons/ → promotions.manage
 GET /api/coupons/:id → promotions.manage
+GET /api/courier/desk → orders.read
+GET /api/courier/orders/:id/history → orders.read
+GET /api/courier/police-stations → courier.manage
 GET /api/courier/steadfast/balance → courier.manage
 GET /api/customers/admin → customers.read
 GET /api/customers/admin/:id → customers.read
@@ -584,6 +587,10 @@ POST /api/checkout-leads/:id/actions → orders.manage
 POST /api/checkout-leads/:id/delivery-score → orders.manage
 POST /api/coupons/ → promotions.manage
 POST /api/coupons/:id/restore → promotions.manage
+POST /api/courier/handover-parcels/:id/resolve → parcels.scan
+POST /api/courier/orders/:id/cod-change → courier.manage
+POST /api/courier/orders/:id/return-request → courier.manage
+POST /api/courier/pickup → courier.manage
 POST /api/customers/admin → customers.manage
 POST /api/customers/admin/:id/delivery-score → orders.manage
 POST /api/customers/admin/:id/points → loyalty.adjust
@@ -914,6 +921,7 @@ PUT /api/catalog/search-synonyms/:id → catalog.configure
 PUT /api/catalog/sections → catalog.configure
 PUT /api/catalog/size-guides/:id → catalog.configure
 PUT /api/catalog/sku-settings → catalog.configure
+PUT /api/courier/pickup-settings → settings.manage
 PUT /api/homepage-sections/studio/draft → content.manage
 PUT /api/landing-pages/:id → promotions.manage
 PUT /api/phone-calls/:id/note → orders.read
