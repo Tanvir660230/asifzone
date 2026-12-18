@@ -302,3 +302,11 @@ export const getOrderMakeStatus = (orderId: string) => apiFetch<OrderMakeStatus>
 export const makeOrderItem = (orderId: string, itemId: string, productionOrderId: string | null) => apiFetch<{ demandId: string; productionOrderId: string }>(`${BASE}/orders/${orderId}/items/${itemId}/make`, { method: "POST", body: { productionOrderId } });
 export const releaseDemand = (id: string, reason: string) => apiFetch<unknown>(`${BASE}/demands/${id}/release`, { method: "POST", body: { reason } });
 export const getRunDemands = (runId: string) => apiFetch<{ demands: RunDemand[] }>(`${BASE}/production-orders/${runId}/demands`);
+/** Production home › Made to order: every order line waiting on a run (ready ones first). */
+export interface OpenDemand {
+  id: string; quantity: number; ready: boolean; createdAt: string; product: string; label: string;
+  order: { id: string; number: string; customerName: string; status: string };
+  run: { id: string; number: string; status: ProductionOrderStatus; producer: string | null };
+}
+export const openDemandsKey = ["manufacturing", "open-demands"] as const;
+export const getOpenDemands = () => apiFetch<{ demands: OpenDemand[]; ready: number }>(`${BASE}/demands`);

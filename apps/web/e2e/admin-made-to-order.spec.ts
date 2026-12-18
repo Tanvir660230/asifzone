@@ -49,4 +49,11 @@ test("an order line is made to order and the run lists the order", async ({ page
   await badge.click();
   await expect(page).toHaveURL(/production-orders\//, NAV);
   await expect(page.getByTestId("run-demands")).toContainText("Waiting", { timeout: 30_000 });
+
+  // Production home lists it under Made to order, and the row opens the order.
+  await page.goto("/admin/manufacturing/home", NAV);
+  const row = page.locator(`[data-testid="made-to-order-row"][href="/admin/orders/${orderId}"]`);
+  await expect(row).toContainText("Being made", { timeout: 60_000 });
+  await row.click();
+  await expect(page).toHaveURL(new RegExp(`/admin/orders/${orderId}`), NAV);
 });

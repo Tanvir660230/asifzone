@@ -6,7 +6,7 @@ import { getFinanceContext } from "../finance/finance-context";
 import type { FinanceActor } from "../finance/finance-audit";
 import { ensureManufacturingSetup } from "./manufacturing-setup.service";
 import { approveProductionOrder, createProductionOrder, deleteDraftProductionOrder, getProductionOrder } from "./production-orders.service";
-import { makeForOrderItem, orderMakeStatus, releaseDemand, runDemands } from "./production-demands.service";
+import { makeForOrderItem, openDemands, orderMakeStatus, releaseDemand, runDemands } from "./production-demands.service";
 
 // ERP OS W5 P4: made to order — a customer's order line tied to the run that makes it. Planning only: stock and the
 // order itself are untouched.
@@ -64,6 +64,14 @@ describe("made to order", () => {
     expect(waiting.demands.every((d) => d.order && !d.ready)).toBe(true);
   });
 
+  it("Production home lists every order line waiting on a run, with the run and the customer", async () => {
+    const all = await openDemands();
+    const mine = all.demands.filter((d) => d.order.id === order.id);
+    expect(mine.map((d) => d.quantity).sort()).toEqual([2, 3]);
+    expect(mine.every((d) => !d.ready && d.run.number.startsWith("MO") && d.run.status === "DRAFT" && d.product)).toBe(true);
+    expect(all.ready).toBe(0);
+  });
+
   it("an approved run only gives pieces it plans and nobody has taken", async () => {
     const extra = await placeOrder([{ variantId: product.variants[0]!.id, quantity: 4 }]);
     const extraItem = await prisma.orderItem.findFirstOrThrow({ where: { orderId: extra.id } });
@@ -78,6 +86,7 @@ describe("made to order", () => {
     await releaseDemand(d.id, "customer changed size", OWNER);
     expect((await orderMakeStatus(order.id)).lines.find((l) => l.orderItemId === line(0).id)!.demand).toBeNull();
     expect(await prisma.productionDemand.count({ where: { orderItemId: line(0).id } })).toBe(1);
+    expect((await openDemands()).demands.filter((x) => x.order.id === order.id)).toHaveLength(1);
     await expect(prisma.productionDemand.delete({ where: { id: d.id } })).rejects.toThrow();
     await expect(releaseDemand(d.id, "again", OWNER)).rejects.toMatchObject({ statusCode: 404 });
   });

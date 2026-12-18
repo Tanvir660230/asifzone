@@ -181,3 +181,36 @@ export async function runDemands(productionOrderId: string) {
     }),
   };
 }
+
+/** Production home › Made to order: every order line still waiting on a run, across all runs, oldest first. Only orders
+ * not yet shipped (a shipped or cancelled order no longer waits); ready ones first so they get packed. */
+export async function openDemands() {
+  const { business } = await getFinanceContext();
+  const demands = await prisma.productionDemand.findMany({
+    where: { releasedAt: null, productionOrder: { businessId: business.id } },
+    orderBy: { createdAt: "asc" },
+    take: 200,
+    select: { id: true, orderId: true, orderItemId: true, variantId: true, quantity: true, createdAt: true, productionOrderId: true, productionOrder: { select: { number: true, status: true, producer: { select: { displayName: true } } } } },
+  });
+  const [ready, items] = await Promise.all([
+    readiness(demands),
+    prisma.orderItem.findMany({ where: { id: { in: demands.map((d) => d.orderItemId) } }, select: { id: true, productNameSnapshot: true, sizeSnapshot: true, colorSnapshot: true, order: { select: { id: true, orderNumber: true, customerName: true, status: true } } } }),
+  ]);
+  const itemOf = new Map(items.map((i) => [i.id, i]));
+  const waiting = new Set<string>(PRE_SHIPMENT_STATUSES as readonly string[]);
+  const rows = demands
+    .map((d) => {
+      const i = itemOf.get(d.orderItemId);
+      if (!i || !waiting.has(i.order.status)) return null;
+      return {
+        id: d.id, quantity: d.quantity, ready: ready.get(d.id) ?? false, createdAt: d.createdAt.toISOString(),
+        order: { id: i.order.id, number: i.order.orderNumber, customerName: i.order.customerName, status: i.order.status as OrderStatus },
+        product: i.productNameSnapshot,
+        label: [i.sizeSnapshot, i.colorSnapshot].filter((x) => x && x !== "Default").join(" · "),
+        run: { id: d.productionOrderId, number: moNumber(d.productionOrder.number), status: d.productionOrder.status, producer: d.productionOrder.producer?.displayName ?? null },
+      };
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null);
+  rows.sort((a, b) => Number(b.ready) - Number(a.ready));
+  return { demands: rows, ready: rows.filter((r) => r.ready).length };
+}

@@ -18,6 +18,7 @@ import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 import { ProductionOverview } from "@/components/admin/manufacturing/production-overview";
+import { MadeToOrderList } from "@/components/admin/manufacturing/made-to-order-list";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -71,6 +72,7 @@ export default function ProductionHomePage() {
     >
       {/* stock UI redesign: the section's pages are in its menu, so the shortcuts are one quiet row of buttons, not cards */}
 
+      {q.data && <MadeToOrderList />}
       {!fills && q.data && <ProductionOverview />}
       {q.isLoading && <Skeleton className="h-64 w-full" />}
       {q.isError && <Alert variant="danger" title="Production couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}

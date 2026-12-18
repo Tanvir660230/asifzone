@@ -143,6 +143,7 @@ manufacturingRouter.get("/producers/:id", requirePermission("manufacturing.read"
 manufacturingRouter.get("/orders/:id/make-status", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await demands.orderMakeStatus(id(req)))));
 manufacturingRouter.post("/orders/:id/items/:itemId/make", requirePermission("manufacturing.manage"), validate(productionDemandCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await demands.makeForOrderItem(id(req), req.params.itemId!, req.body, await actorOf(req)))));
 manufacturingRouter.post("/demands/:id/release", requirePermission("manufacturing.manage"), validate(productionDemandReleaseSchema), asyncHandler(async (req, res) => res.json(await demands.releaseDemand(id(req), reason(req), await actorOf(req)))));
+manufacturingRouter.get("/demands", requirePermission("manufacturing.read"), asyncHandler(async (_req, res) => res.json(await demands.openDemands())));
 manufacturingRouter.get("/production-orders/:id/demands", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await demands.runDemands(id(req)))));
 
 manufacturingRouter.get("/overview", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await reports.manufacturingOverview(costView(req)))));

@@ -57,7 +57,7 @@ function MakeModal({ orderId, line, onClose }: { orderId: string; line: OrderMak
   const [choice, setChoice] = useState<string>(line.openRuns[0]?.id ?? "NEW");
   const make = useMutation({
     mutationFn: () => mfg.makeOrderItem(orderId, line.orderItemId, choice === "NEW" ? null : choice),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: mfg.demandKeys.order(orderId) }); toast.success(choice === "NEW" ? "A draft run was started for it" : "Added to the run"); onClose(); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: mfg.demandKeys.order(orderId) }); void queryClient.invalidateQueries({ queryKey: mfg.openDemandsKey }); toast.success(choice === "NEW" ? "A draft run was started for it" : "Added to the run"); onClose(); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't add it to production")),
   });
   return (
@@ -87,7 +87,7 @@ export function RunDemands({ runId, canManage }: { runId: string; canManage: boo
   const [reason, setReason] = useState("");
   const release = useMutation({
     mutationFn: () => mfg.releaseDemand(releasing!, reason.trim()),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: mfg.demandKeys.run(runId) }); setReleasing(null); setReason(""); toast.success("Released"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: mfg.demandKeys.run(runId) }); void queryClient.invalidateQueries({ queryKey: mfg.openDemandsKey }); setReleasing(null); setReason(""); toast.success("Released"); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't release it")),
   });
   if (q.isLoading) return <Skeleton className="h-16 w-full" />;
