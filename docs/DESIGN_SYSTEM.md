@@ -95,7 +95,8 @@ Presentation that differs between brands is a CSS variable in `componentTokens` 
 - **Type:** `font-sans` (Inter), `font-display` for titles (Playfair by default; a theme may swap it via `--font-display-family`). Named sizes: `text-display-sm|md|lg|xl`, `text-caption`.
 - **Radii** (CSS variables `--radius-*`, re-themable): `sm 4` · `DEFAULT 8` · `md 10` · `lg 14` · `xl 20` · `2xl 24` · `3xl 32`.
 - **Shadows:** `sm`, `DEFAULT`, `lg`, `float`, `floatLg`, `glass`, `glass-lg`, `inset`, `glow`.
-- **Layers:** `z-raised 10`, `z-sticky 20`, `z-dock 40` (fixed bottom bars), `z-overlay 50` (dialogs, drawers, popovers), `z-toast 200`.
+- **Layers:** `z-raised 10`, `z-sticky 20` (a page's own pinned bars), `z-chrome 30` (the admin top bar, so its menus open above page bars), `z-dock 40` (fixed bottom bars), `z-overlay 50` (dialogs, drawers, popovers), `z-call 60` (a call in progress), `z-toast 200`.
+- **Admin edges (2026-12-18):** a bar pinned under the top bar carries `data-pinned-top`, and the admin toast drops just below all of them (`lib/toast-position.ts`). At the bottom, a fixed bar adds `--admin-tab-bar-h` + `--call-lift` (bulk actions), a page's sticky footer sits at `bottom-[var(--call-lift,0px)]`, and a drawer footer at `bottom-[var(--call-bar-h,0px)]`, so nothing hides under the tab bar or a floating call (globals.css).
 - **Motion:** `duration-instant|fast|base|slow|slower` (100/150/220/320/480ms) and `ease-smooth|standard|exit`.
 
 ## 3. Glass, used selectively

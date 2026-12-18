@@ -224,7 +224,10 @@ for (const [key, value] of Object.entries(boxShadow)) {
 const zIndex = {
   base: "0",
   raised: "10",
-  sticky: "20",
+  sticky: "20", // a page's own pinned bars (the Orders filters, column titles)
+  // The admin's top bar (owner, 2026-12-18): above every page bar, so what opens from it — the notifications, the period
+  // menu — is never painted under a page's sticky filters; still below bottom bars, drawers, the call and toasts.
+  chrome: "30",
   dock: "40", // fixed bottom bars
   overlay: "50", // modal / drawer / popover
   call: "60", // the phone call in progress (admin softphone): above drawers so a call is never hidden, below toasts

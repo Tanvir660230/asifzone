@@ -515,7 +515,7 @@ export function ShipmentCostDrawer({
           </section>
         </div>
 
-        <div className="sticky bottom-0 space-y-2 border-t border-line-subtle bg-surface px-5 py-3">
+        <div className="sticky bottom-[var(--call-bar-h,0px)] space-y-2 border-t border-line-subtle bg-surface px-5 py-3">
           {!dirty && !shipment.reconciledAt && preview.blocker && p.financialStatus !== "NOT_DUE" && (
             <p className="flex items-start gap-1.5 text-xs text-fg-muted"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />{preview.blocker}</p>
           )}

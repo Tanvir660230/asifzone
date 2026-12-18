@@ -45,8 +45,10 @@ export function NextCallBar({ done, onOpenOrder, onDismiss, variant }: { done: s
       data-hide-on-keyboard=""
       data-testid="next-call-bar"
       className={cn(
-        "sticky bottom-0 z-raised border-t border-line bg-canvas/95 py-3 backdrop-blur print:hidden",
-        variant === "page" ? "-mx-4 mt-6 px-4 md:mx-0 md:rounded-2xl md:border md:px-4 md:shadow-sm" : "-mx-4 px-4 sm:-mx-5 sm:px-5",
+        // Rides above a call in progress: the page column ends at the tab bar (--call-lift); a drawer runs to the screen's
+        // bottom edge, under the tab bar's height as well (--call-bar-h). Both 0 without a call (globals.css).
+        "sticky z-raised border-t border-line bg-canvas/95 py-3 backdrop-blur print:hidden",
+        variant === "page" ? "bottom-[var(--call-lift,0px)] -mx-4 mt-6 px-4 md:mx-0 md:rounded-2xl md:border md:px-4 md:shadow-sm" : "bottom-[var(--call-bar-h,0px)] -mx-4 px-4 sm:-mx-5 sm:px-5",
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
