@@ -7740,3 +7740,49 @@ model AutomationRun {
   @@index([createdAt])
   @@index([orderId])
 }
+
+/// ERP OS W4 — approval policies as configuration (owner only; kept off the public StoreSetting row). Every field null =
+/// the policy is off. Changes are kept in the config history (scope "approval-policy").
+model ApprovalPolicy {
+  id              String   @id @default("singleton")
+  /// A staff price cut (negative price adjustment) above this percent of the items subtotal waits for the owner.
+  priceCutPercent Int?
+  /// A staff price cut above this amount (major units) waits for the owner.
+  priceCutAmount  Decimal? @db.Decimal(10, 2)
+  updatedAt       DateTime @updatedAt
+}
+
+enum PriceApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  /// Replaced by a newer request on the same order, or the order moved on (booked, paid, cancelled) before a decision.
+  WITHDRAWN
+}
+
+/// A staff price cut over the policy's limit, waiting for someone with orders.approve_price_cut. The order is unchanged
+/// until it is approved; approving applies the adjustment through the normal Adjust price path (same locks). Never deleted.
+model PriceApproval {
+  id                  String              @id @default(cuid())
+  /// Plain id: an order permanently deleted leaves its approval history.
+  orderId             String
+  orderNumber         String              @db.VarChar(40)
+  status              PriceApprovalStatus @default(PENDING)
+  /// The price adjustment asked for (negative = a cut), replacing the order's current one if approved.
+  requestedAdjustment Decimal             @db.Decimal(10, 2)
+  previousAdjustment  Decimal             @db.Decimal(10, 2)
+  /// The order's items subtotal and total when asked, for the owner's decision.
+  subtotal            Decimal             @db.Decimal(10, 2)
+  totalBefore         Decimal             @db.Decimal(10, 2)
+  note                String?             @db.VarChar(500)
+  requestedByAdminId  String?
+  requestedByName     String?             @db.VarChar(120)
+  decidedByAdminId    String?
+  decidedByName       String?             @db.VarChar(120)
+  decidedAt           DateTime?
+  decisionNote        String?             @db.VarChar(500)
+  createdAt           DateTime            @default(now())
+
+  @@index([status, createdAt])
+  @@index([orderId, status])
+}

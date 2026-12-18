@@ -94,6 +94,7 @@ export * from "./installation";
 export * from "./media";
 export * from "./runtime-config";
 export * from "./feature-flags";
+export * from "./approval-policy";
 export * from "./web-vitals";
 export * from "./integrations";
 export * from "./phone-calls";

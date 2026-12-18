@@ -223,12 +223,14 @@ GET /api/orders/:id/issues → orders.read
 GET /api/orders/:id/modifications → orders.read
 GET /api/orders/:id/payment → orders.read
 GET /api/orders/:id/payment-links → orders.read
+GET /api/orders/:id/price-approval → orders.read
 GET /api/orders/:id/refunds → orders.read
 GET /api/orders/:id/returns → orders.read
 GET /api/orders/confirmation/my-day → orders.manage
 GET /api/orders/door-shortfalls → orders.read
 GET /api/orders/exceptions → orders.read
 GET /api/orders/export/csv → orders.export
+GET /api/orders/price-approvals → orders.approve_price_cut
 GET /api/orders/scheduled → orders.read
 GET /api/orders/stats → orders.read
 GET /api/parcel-scans/automation → parcels.scan
@@ -273,6 +275,8 @@ GET /api/redirects/:id → content.manage
 GET /api/return-requests/ → returns.manage
 GET /api/return-requests/:id/exchange-preview → returns.manage
 GET /api/reviews/admin → content.manage
+GET /api/settings/approval-policy → settings.manage
+GET /api/settings/approval-policy/history → settings.manage
 GET /api/settings/history → settings.manage
 GET /api/settings/integrations → settings.manage
 GET /api/settings/phone-line → orders.read
@@ -659,6 +663,8 @@ POST /api/orders/bulk/status → orders.manage
 POST /api/orders/confirmation/next → orders.manage
 POST /api/orders/pack-scan → orders.manage
 POST /api/orders/pack-scan/check → orders.manage
+POST /api/orders/price-approvals/:id/approve → orders.approve_price_cut
+POST /api/orders/price-approvals/:id/reject → orders.approve_price_cut
 POST /api/parcel-scans/aliases → returns.manage
 POST /api/parcel-scans/automation/run → courier_costs.record
 POST /api/parcel-scans/batches → parcels.scan
@@ -698,6 +704,7 @@ POST /api/products/import/commit → products.import
 POST /api/products/import/validate → products.import
 POST /api/redirects/ → storefront.configure
 POST /api/reviews/admin/bulk → content.manage
+POST /api/settings/approval-policy/history/:id/restore → settings.manage
 POST /api/settings/history/:id/restore → settings.manage
 POST /api/settings/integrations/meta/import-history → settings.manage
 POST /api/settings/integrations/webpush/generate-keys → settings.manage
@@ -929,6 +936,7 @@ PUT /api/landing-pages/:id → promotions.manage
 PUT /api/phone-calls/:id/note → orders.read
 PUT /api/phone-calls/presence → orders.read
 PUT /api/product-families/:id → catalog.manage
+PUT /api/settings/approval-policy → settings.manage
 PUT /api/targets/:month → settings.manage
 PUT /api/v1/admin/list-preferences/:list → (self)
 PUT /api/v1/admin/print-defaults/:surface → settings.manage
