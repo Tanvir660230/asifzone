@@ -49,11 +49,11 @@ export function FormPage({ title, description, action, tabs = true, onSubmit, di
       <PageHeader title={title} description={description} action={action} />
       {tabs && <ModuleTabs />}
       <form onSubmit={onSubmit} className="max-w-form">
-        <div className="space-y-6">{children}</div>
+        <div className="space-y-6 max-sm:space-y-4">{children}</div>
         <div
           data-form-save-bar=""
           className={cn(
-            "sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-end gap-3 border-t border-line-subtle bg-canvas/90 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0",
+            "sticky bottom-[var(--call-lift,0px)] z-10 -mx-4 mt-6 flex items-center justify-end gap-3 border-t border-line-subtle bg-canvas/90 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0",
           )}
         >
           <p className="mr-auto text-xs text-fg-muted" role="status">

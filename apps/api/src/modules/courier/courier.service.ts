@@ -23,6 +23,8 @@ import { logger } from "../../lib/observability/logger";
 import { captureError } from "../../lib/observability/error-capture";
 import { isUniqueViolation } from "../../domain/stock/hub-entry";
 import { getProviders } from "../../providers/registry";
+import { alternateCouriers } from "../../providers/registry";
+import type { AlternateCourierId, AlternateBookingInput, CourierArea } from "../../providers/capabilities";
 import { CourierOutcomeUnknownError, CourierRateLimitedError } from "../../providers/errors";
 import { currentPollLevel, OPEN_PARCEL_WHERE, TERMINAL_COURIER_STATUSES } from "./courier-health.service";
 import { basePollIntervalMs, pollIntervalMs } from "./courier-sync-policy";
@@ -395,6 +397,127 @@ async function applySwapFacts(orderIds: string[], cod: Map<string, number>, note
 
 const bookedCodFact = (codAmount: number) => ({ courierCodBooked: codAmount, courierCodNow: null, courierCodSource: null, courierCodAt: null });
 
+/** A booked parcel's status, asked of the courier that holds it (the order's `carrier`: Pathao, RedX, else Steadfast). */
+async function parcelStatus(order: { carrier?: string | null; courierConsignmentId: string | null }): Promise<string> {
+  const alternate = alternateCouriers.of(order.carrier);
+  return alternate ? alternateCouriers.status(alternate, order.courierConsignmentId!) : getProviders().courier.statusByConsignment(order.courierConsignmentId!);
+}
+
+export interface AlternatePlaceOptions {
+  courier: AlternateCourierId;
+  configured: boolean;
+  /** Pathao: cities, then zones of the picked city, then areas of the picked zone. RedX: its areas. Best matches first. */
+  cities: CourierArea[];
+  zones: CourierArea[];
+  areas: CourierArea[];
+  suggested: { cityId?: number; zoneId?: number; areaId?: number };
+}
+
+/** What staff pick from to book with Pathao or RedX: the courier's own place lists, with the order's thana / district
+ * matched first (lib: matchAreas). Nothing is booked here. */
+export async function alternatePlaceOptions(orderId: string, courier: AlternateCourierId, pick: { cityId?: number; zoneId?: number } = {}): Promise<AlternatePlaceOptions> {
+  const order = await getOrderById(orderId);
+  const place = { thana: order.shippingArea || null, district: order.shippingDistrict || null };
+  const empty: AlternatePlaceOptions = { courier, configured: alternateCouriers.configured(courier), cities: [], zones: [], areas: [], suggested: {} };
+  if (!empty.configured) return empty;
+  if (courier === "redx") {
+    const all = await alternateCouriers.redxAreas();
+    const best = alternateCouriers.matchAreas(all, place);
+    return { ...empty, areas: [...best, ...all.filter((a) => !best.includes(a))], suggested: { areaId: best[0]?.id } };
+  }
+  const cities = await alternateCouriers.pathaoCities();
+  const bestCities = alternateCouriers.matchAreas(cities, { thana: place.district, district: place.district });
+  const cityId = pick.cityId ?? bestCities[0]?.id;
+  const zones = cityId ? await alternateCouriers.pathaoZones(cityId) : [];
+  const bestZones = alternateCouriers.matchAreas(zones, place);
+  const zoneId = pick.zoneId ?? bestZones[0]?.id;
+  const areas = zoneId ? await alternateCouriers.pathaoAreas(zoneId) : [];
+  const addressWords = order.shippingAddressLine.split(/[,\n]/).map((w) => w.trim()).filter(Boolean);
+  const bestAreas = addressWords.map((w) => alternateCouriers.matchAreas(areas, { thana: w })).find((hits) => hits.length > 0) ?? alternateCouriers.matchAreas(areas, { thana: place.thana });
+  const first = <T extends CourierArea>(best: T[], all: T[]) => [...best, ...all.filter((a) => !best.includes(a))];
+  return { ...empty, cities: first(bestCities, cities), zones: first(bestZones, zones), areas: first(bestAreas, areas), suggested: { cityId, zoneId, areaId: bestAreas[0]?.id } };
+}
+
+/**
+ * Book one order with Pathao or RedX (ERP redesign 2026-12-17). The same guards as a Steadfast booking — never on a held,
+ * trashed or unbookable order, one booking claim, a lost answer keeps the claim — and the same after-booking steps
+ * (Processing/Shipped, shipment leg, attar auto-fill). Staff choose the courier and its place; nothing books by itself.
+ */
+export async function bookOrderWithAlternate(orderId: string, courier: AlternateCourierId, place: AlternateBookingInput["place"]) {
+  const name = alternateCouriers.names[courier].name;
+  if (!alternateCouriers.configured(courier)) throw AppError.badRequest(`${name} is not set up — add its keys in Settings › Integrations`);
+  const order = await getOrderById(orderId);
+  if (order.deletedAt) throw AppError.badRequest("Restore this order before booking a courier");
+  if (order.courierConsignmentId) throw AppError.conflict("This order is already booked with a courier");
+  if (NOT_BOOKABLE_STATUSES.includes(order.status)) {
+    throw AppError.badRequest(`Cannot book a courier for an order that is ${order.status.toLowerCase()}`);
+  }
+  if (order.holdUntil) throw new AppError(409, "This order is on hold — end the hold before booking a courier", { code: "ON_HOLD" });
+  if (!hasUsableAddress(order)) {
+    throw AppError.badRequest("This order is missing customer/address details — edit the order before booking a courier");
+  }
+  // A lost earlier answer (from any courier) stops a second booking until someone checks the courier's panel.
+  if (isCourierOutcomeUnknown(order)) {
+    throw AppError.conflict(`An earlier booking of ${order.orderNumber} got no answer — check the courier's panel, then link or clear it before booking again`);
+  }
+
+  const cods = new Map([[orderId, order.payment.codToCollect]]);
+  const notes = new Map<string, string | null>([[orderId, effectiveCourierNote(order.courierNote, (await buildCourierNotes([orderId])).get(orderId))]]);
+  await applySwapFacts([orderId], cods, notes);
+  const codAmount = cods.get(orderId)!;
+  const courierNote = notes.get(orderId) ?? null;
+  if (!(await claimCourierBooking(orderId))) {
+    throw AppError.conflict("This order is already booked with a courier, or a booking for it is in progress");
+  }
+  const fillPlan = await planAutoFillSafely([orderId]);
+
+  let booking;
+  try {
+    booking = await alternateCouriers.book(courier, {
+      invoice: order.orderNumber,
+      recipientName: order.customerName,
+      recipientPhone: normalizeBdPhone(order.customerPhone),
+      recipientAddress: buildRecipientAddress(order),
+      codAmount,
+      note: courierNote ?? undefined,
+      place,
+    });
+  } catch (err) {
+    if (err instanceof CourierOutcomeUnknownError) await flagCourierOutcomeUnknown(orderId, order.orderNumber, err.message);
+    else await releaseCourierBooking(orderId);
+    throw err;
+  }
+
+  await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      carrier: name,
+      trackingNumber: booking.trackingCode,
+      courierConsignmentId: booking.consignmentId,
+      courierStatus: booking.status,
+      courierTrackingLink: booking.trackingLink,
+      courierBookedAt: new Date(),
+      courierBookingStartedAt: null,
+      courierSyncError: null,
+      courierNoteSent: courierNote,
+      ...bookedCodFact(codAmount),
+    },
+  });
+
+  await moveOnBooking(orderId, order.status);
+  await syncOrderShipmentsSafely(orderId);
+  await fillForBookedOrder(orderId, booking.consignmentId, fillPlan);
+
+  notify({
+    type: "order.courier_booked",
+    title: `Order ${order.orderNumber} booked with ${name}`,
+    body: `Tracking code ${booking.trackingCode}`,
+    link: `/admin/orders/${orderId}`,
+  });
+
+  return getOrderById(orderId);
+}
+
 export async function bookOrderWithSteadfast(orderId: string) {
   const order = await getOrderById(orderId);
   if (order.deletedAt) throw AppError.badRequest("Restore this order before booking a courier");
@@ -656,7 +779,7 @@ export async function refreshSteadfastStatus(orderId: string) {
   if (order.courierExternal) throw AppError.badRequest(EXTERNAL_COURIER_REASON);
 
   try {
-    const status = await getProviders().courier.statusByConsignment(order.courierConsignmentId);
+    const status = await parcelStatus(order);
     await applyCourierStatus(order, status, "ON_DEMAND");
   } catch (err) {
     // A rate limit says nothing about this parcel: no sync error is pinned on it.
@@ -705,7 +828,7 @@ export async function bulkSyncCourierStatuses(orderIds: string[], opts: { budget
       continue;
     }
     try {
-      const status = await getProviders().courier.statusByConsignment(order.courierConsignmentId);
+      const status = await parcelStatus(order);
       await applyCourierStatus(order, status, "ON_DEMAND");
       synced.push({ orderId: order.id, orderNumber: order.orderNumber, courierStatus: status });
     } catch (err) {
@@ -1139,7 +1262,7 @@ export async function syncPendingCourierStatuses(
     prisma.order.count({ where }),
     prisma.order.findMany({
       where,
-      select: { id: true, orderNumber: true, status: true, courierConsignmentId: true, courierStatus: true, courierBookedAt: true, createdAt: true },
+      select: { id: true, orderNumber: true, status: true, carrier: true, courierConsignmentId: true, courierStatus: true, courierBookedAt: true, createdAt: true },
       orderBy: [{ courierNextPollAt: { sort: "asc", nulls: "first" } }, { courierBookedAt: "asc" }],
       take: opts.maxPerRun ?? COURIER_SWEEP_MAX_PER_RUN,
     }),
@@ -1158,7 +1281,7 @@ export async function syncPendingCourierStatuses(
     if (Date.now() - startedAt > budgetMs) break;
     const nextPollAt = new Date(Date.now() + pollIntervalMs(now.getTime() - (order.courierBookedAt ?? order.createdAt).getTime(), level));
     try {
-      const status = await getProviders().courier.statusByConsignment(order.courierConsignmentId!);
+      const status = await parcelStatus(order);
       checked++;
       failedInARow = 0;
       if (status !== order.courierStatus) {

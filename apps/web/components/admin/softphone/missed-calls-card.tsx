@@ -31,13 +31,13 @@ export function MissedCallsCard() {
 
   return (
     <section
-      className="mt-3 rounded-xl border border-warning-200 bg-warning-50/60 px-4 py-3"
+      className="mt-3 rounded-xl border border-warning-line bg-warning-soft/60 px-4 py-3"
       aria-labelledby="missed-calls-title"
       data-testid="missed-calls"
     >
       <h2
         id="missed-calls-title"
-        className="flex items-center gap-1.5 text-sm font-semibold text-warning-700"
+        className="flex items-center gap-1.5 text-sm font-semibold text-warning-fg"
       >
         <PhoneMissed size={15} aria-hidden="true" /> Call back · {items.length}
       </h2>

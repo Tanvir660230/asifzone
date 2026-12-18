@@ -22,11 +22,11 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
   return (
     <Card className="p-3.5 sm:p-4">
       <p className="flex items-center gap-2 text-sm font-medium text-fg-muted">
-        {tone && <span className={cn("h-2 w-2 rounded-full", tone === "danger" ? "bg-danger-500" : "bg-warning-500")} aria-hidden />}
+        {tone && <span className={cn("h-2 w-2 rounded-full", tone === "danger" ? "bg-danger-solid" : "bg-warning-solid")} aria-hidden />}
         {label}
       </p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -39,12 +39,12 @@ function AccuracyBar({ level, parcels, delivered, refused }: { level: CourierTru
       <Badge variant={TRUST_VARIANT[level]} dot className="justify-self-start">
         {COURIER_TRUST_LEVEL_LABEL[level]}
       </Badge>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-ink-100" role="img" aria-label={`${delivered} delivered, ${refused} refused`}>
-        <div className="h-full bg-success-500" style={{ width: `${(delivered / Math.max(1, parcels)) * 100}%` }} />
-        <div className="h-full bg-danger-500" style={{ width: `${(refused / Math.max(1, parcels)) * 100}%` }} />
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-hover" role="img" aria-label={`${delivered} delivered, ${refused} refused`}>
+        <div className="h-full bg-success-solid" style={{ width: `${(delivered / Math.max(1, parcels)) * 100}%` }} />
+        <div className="h-full bg-danger-solid" style={{ width: `${(refused / Math.max(1, parcels)) * 100}%` }} />
       </div>
       <p className="text-right text-xs tabular-nums text-fg-muted">
-        <span className={cn("font-semibold", refusedPct >= 20 ? "text-danger-700" : "text-fg")}>{refusedPct}% refused</span>
+        <span className={cn("font-semibold", refusedPct >= 20 ? "text-danger-fg" : "text-fg")}>{refusedPct}% refused</span>
         <span className="block">
           {formatCount(refused)} of {formatCount(parcels)}
         </span>
@@ -62,10 +62,10 @@ export default function CourierTrustView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }
@@ -84,13 +84,13 @@ export default function CourierTrustView() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ShieldAlert size={16} className="text-danger-600" aria-hidden="true" /> Waiting with a weak courier record
+            <ShieldAlert size={16} className="text-danger-fg" aria-hidden="true" /> Waiting with a weak courier record
           </CardTitle>
         </CardHeader>
         <CardContent>
           {waiting.orders.length === 0 ? (
             <p className="flex items-center gap-2 py-4 text-sm text-fg-muted">
-              <ShieldCheck size={16} className="text-success-600" aria-hidden="true" />
+              <ShieldCheck size={16} className="text-success-fg" aria-hidden="true" />
               No order waiting to be sent has a Risky or Watch record.
             </p>
           ) : (
@@ -99,7 +99,7 @@ export default function CourierTrustView() {
                 <li key={o.id}>
                   <Link
                     href={`/admin/orders/${o.id}`}
-                    className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.03] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
+                    className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 transition-colors duration-fast ease-smooth hover:bg-accent/[0.03] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
                   >
                     {/* Phone: badge and amount on top, the order and its reasons in full below. */}
                     <span className="justify-self-start">
@@ -136,7 +136,7 @@ export default function CourierTrustView() {
             Risky should be refused far more often than Safe.
           </p>
           {finished === 0 ? (
-            <p className="mt-4 rounded-lg bg-ink-900/[0.03] px-3 py-3 text-sm text-fg-muted" data-testid="courier-trust-accuracy-empty">
+            <p className="mt-4 rounded-lg bg-accent/[0.03] px-3 py-3 text-sm text-fg-muted" data-testid="courier-trust-accuracy-empty">
               Nothing to compare yet. Every check is kept from 8 Dec 2026, so this fills in as checked orders are delivered or refused.
             </p>
           ) : (

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Crosshair, Download, FileText, Printer, Ruler } from "lucide-react";
-import type { Order } from "@clothing-brand/shared";
+import type { Order, OrderPrintReadiness } from "@clothing-brand/shared";
+import { READINESS_WORD } from "@/lib/print-readiness";
 import { LABEL_TEMPLATES, getTemplate, type LabelTemplateId } from "@/lib/label-templates";
 import type { CaptureProgress } from "@/lib/label-progress";
 import { MAX_OFFSET_MM, PRINTER_DPIS, type PrinterDpi } from "@/lib/label-print-prefs";
@@ -67,6 +68,8 @@ export interface PackingControls {
   printedIds: Set<string>;
   printedKnown: boolean;
   onSelectOnly: (orderIds: string[]) => void;
+  /** Whether each order's pieces are on the shelf (absent while unknown) — a badge on the orders that aren't ready. */
+  stock?: Record<string, OrderPrintReadiness>;
 }
 
 const A4_TEMPLATES = LABEL_TEMPLATES.filter((t) => t.kind === "a4");
@@ -185,6 +188,9 @@ export function PrintLabelOptions({
             <label key={order.id} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-ink-50">
               <Checkbox checked={options.selectedOrderIds.has(order.id)} onChange={() => onToggleOrder(order.id)} />
               <span className="min-w-0 flex-1 truncate">{order.orderNumber}</span>
+              {packing?.stock?.[order.id] && packing.stock[order.id]!.state !== "READY" && (
+                <span className="shrink-0 rounded bg-warning-50 px-1.5 text-[11px] text-warning-fg">{READINESS_WORD[packing.stock[order.id]!.state]}</span>
+              )}
               {packing?.printedIds.has(order.id) && <span className="shrink-0 rounded bg-ink-100 px-1.5 text-[11px] text-ink-500">Printed</span>}
               <span className="shrink-0 text-xs text-ink-400">{order.customerName}</span>
             </label>

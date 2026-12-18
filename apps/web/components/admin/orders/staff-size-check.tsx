@@ -132,15 +132,15 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
   if (sized.length === 0) return null;
 
   return (
-    <section className="mt-4 rounded-lg border border-ink-100 bg-surface p-4" aria-labelledby={`${ids.weight}-title`} data-testid="staff-size-check">
+    <section className="ui-card mt-4 p-4" aria-labelledby={`${ids.weight}-title`} data-testid="staff-size-check">
       <div className="mb-3">
         <div className="flex items-center gap-2">
-          <Ruler size={15} className="text-ink-400" aria-hidden="true" />
-          <h3 id={`${ids.weight}-title`} className="whitespace-nowrap text-sm font-semibold text-ink-900">
+          <Ruler size={15} className="text-fg-subtle" aria-hidden="true" />
+          <h3 id={`${ids.weight}-title`} className="ui-subheading whitespace-nowrap">
             Size check
           </h3>
         </div>
-        <p className="mt-0.5 text-xs text-ink-500">Ask height and weight on the call. Most returns were sized too small.</p>
+        <p className="mt-0.5 text-xs text-fg-muted">Ask height and weight on the call. Most returns were sized too small.</p>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
@@ -173,7 +173,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-700">
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-fg">
         {asksBelly && (
           <label className="flex min-h-9 items-center gap-2">
             <Checkbox checked={fullerBelly} onChange={(e) => setFullerBelly(e.target.checked)} data-testid="size-check-belly" />
@@ -187,14 +187,14 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
       </div>
 
       <div className="mt-3 space-y-2" aria-live="polite">
-        {!answers && <p className="text-xs text-ink-400">The size appears once height and weight are in.</p>}
+        {!answers && <p className="text-xs text-fg-subtle">The size appears once height and weight are in.</p>}
         {answers &&
           checks.map(({ line, result, want, verdict }) => {
             const key = line.variantId;
-            if (!result || result.status === "invalid") return <p key={key} className="text-xs text-danger-600">Check the height and weight.</p>;
+            if (!result || result.status === "invalid") return <p key={key} className="text-xs text-danger-fg">Check the height and weight.</p>;
             if (result.status === "too-large")
               return (
-                <p key={key} className="rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-800">
+                <p key={key} className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning-fg">
                   {line.productName}: past the largest size — ask the owner before sending.
                 </p>
               );
@@ -205,7 +205,7 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
                 key={key}
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 text-xs",
-                  verdict === "smaller" ? "bg-danger-50 text-danger-700" : verdict === "match" ? "bg-success-50 text-success-700" : "bg-ink-900/[0.04] text-ink-700",
+                  verdict === "smaller" ? "bg-danger-soft text-danger-fg" : verdict === "match" ? "bg-success-soft text-success-fg" : "bg-accent/[0.04] text-fg",
                 )}
                 data-testid="size-check-result"
                 data-verdict={verdict ?? ""}

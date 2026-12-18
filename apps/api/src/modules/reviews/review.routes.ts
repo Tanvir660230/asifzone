@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   createReviewSchema,
   moderateReviewSchema,
+  bulkModerateReviewsSchema,
   reviewListQuerySchema,
   myReviewQuerySchema,
   adminReviewListQuerySchema,
@@ -38,5 +39,6 @@ reviewRouter.post(
 );
 
 reviewRouter.get("/admin", requireAdmin, requirePermission("content.manage"), validate(adminReviewListQuerySchema, "query"), reviewController.listAdmin);
+reviewRouter.post("/admin/bulk", requireAdmin, requirePermission("content.manage"), validate(bulkModerateReviewsSchema), reviewController.bulkModerate);
 reviewRouter.patch("/admin/:id", requireAdmin, requirePermission("content.manage"), validate(moderateReviewSchema), reviewController.moderate);
 reviewRouter.delete("/admin/:id", requireAdmin, requirePermission("content.manage"), reviewController.remove);

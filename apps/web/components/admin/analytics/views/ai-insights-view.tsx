@@ -14,9 +14,9 @@ function toBarItems<T>(rows: T[] | undefined, opts: { key: (r: T) => string; lab
 }
 
 const SEVERITY_STYLE: Record<string, { icon: typeof AlertTriangle; classes: string }> = {
-  critical: { icon: AlertOctagon, classes: "border-danger-100 bg-danger-50/60 text-danger-700" },
-  warning: { icon: AlertTriangle, classes: "border-warning-100 bg-warning-50/60 text-warning-700" },
-  info: { icon: CheckCircle2, classes: "border-info-100 bg-info-50/60 text-info-700" },
+  critical: { icon: AlertOctagon, classes: "border-danger-100 bg-danger-soft/60 text-danger-fg" },
+  warning: { icon: AlertTriangle, classes: "border-warning-100 bg-warning-soft/60 text-warning-fg" },
+  info: { icon: CheckCircle2, classes: "border-info-100 bg-info-soft/60 text-info-fg" },
 };
 
 export default function AiInsightsPage() {
@@ -25,16 +25,16 @@ export default function AiInsightsPage() {
   const { data: demandForecast } = useQuery({ queryKey: ["bi-ai-demand-forecast"], queryFn: () => analyticsApi.getDemandForecast(14, 10) });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-fg">AI Insights</h2>
-        <p className="mt-1 text-sm text-ink-500">Automated, rule-based alerts and sales-velocity predictions surfaced from the rest of the BI system.</p>
+        <h2 className="ui-heading">AI Insights</h2>
+        <p className="mt-1 text-sm text-fg-muted">Automated, rule-based alerts and sales-velocity predictions surfaced from the rest of the BI system.</p>
       </div>
 
       {/* Insight feed */}
       <section className="space-y-3">
         {!insights ? (
-          <p className="py-8 text-center text-sm text-ink-400">Checking for alerts…</p>
+          <p className="py-8 text-center text-sm text-fg-subtle">Checking for alerts…</p>
         ) : (
           insights.insights.map((insight) => {
             const style = SEVERITY_STYLE[insight.severity] ?? SEVERITY_STYLE.info!;
@@ -53,7 +53,7 @@ export default function AiInsightsPage() {
       </section>
 
       {/* Predictions */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Likely best sellers (7d velocity vs. prior 7d)</CardTitle>
@@ -73,9 +73,9 @@ export default function AiInsightsPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Sparkles size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Sparkles size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           <Info size={14} className="mr-1 inline" />
           These are deterministic, threshold-based checks against the store&apos;s own metrics — not a trained machine-learning model.
           Predictions are simple trend/velocity projections, useful as a heads-up, not a guarantee.

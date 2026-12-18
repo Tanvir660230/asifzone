@@ -122,18 +122,18 @@ export default function SupplierInvoicesPage() {
               {list.data.invoices.map((i) => (
                 <TableRow key={i.id} className="align-top" data-testid="invoice-card">
                   <TableCell data-cell="title"><div className="min-w-0 font-normal">
-                    <p className="font-medium text-ink-900">
+                    <p className="font-medium text-fg">
                       {i.number} <span className="font-normal text-fg-muted">· {i.kind === "INVOICE" ? "bill" : "credit note"} {i.supplierRef}</span>
                     </p>
                     <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                       {i.lines.map((l) => (
                         <li key={l.id}>
-                          {INVOICE_LINE_LABEL[l.lineType]}: <span className="text-ink-700">{l.description}</span>
+                          {INVOICE_LINE_LABEL[l.lineType]}: <span className="text-fg">{l.description}</span>
                           {l.goodsReceipt && !l.description.includes(l.goodsReceipt.number) && <> · {l.goodsReceipt.number}</>}
                           {l.purchaseReturn && !l.description.includes(l.purchaseReturn.number) && <> · {l.purchaseReturn.number}</>}
                           {l.productionOrder && <> · <Link href={`/admin/manufacturing/production-orders/${l.productionOrder.id}`} className="underline-offset-4 hover:underline">open order</Link></>}
                           <span className="tabular-nums"> · {l.quantity} × {formatPrice(l.unitPrice)}{l.tax ? ` + tax ${formatPrice(l.tax)}` : ""}</span>
-                          {l.priceDifference ? <span className={l.priceDifference > 0 ? "text-warning-700" : undefined}> · price difference {formatPrice(l.priceDifference)}</span> : null}
+                          {l.priceDifference ? <span className={l.priceDifference > 0 ? "text-warning-fg" : undefined}> · price difference {formatPrice(l.priceDifference)}</span> : null}
                         </li>
                       ))}
                     </ul>
@@ -142,7 +142,7 @@ export default function SupplierInvoicesPage() {
                   <TableCell data-label="Supplier">{i.supplier.displayName}</TableCell>
                   <TableCell data-label="Date" className="whitespace-nowrap text-fg-muted">{formatBookDate(i.invoiceDate)}</TableCell>
                   <TableCell data-label="Due" className="whitespace-nowrap">
-                    {i.kind === "INVOICE" && i.dueDate ? <span className={i.overdue ? "text-danger-700" : "text-fg-muted"}>{formatBookDate(i.dueDate)}{i.overdue ? " (overdue)" : ""}</span> : <span className="text-fg-subtle">—</span>}
+                    {i.kind === "INVOICE" && i.dueDate ? <span className={i.overdue ? "text-danger-fg" : "text-fg-muted"}>{formatBookDate(i.dueDate)}{i.overdue ? " (overdue)" : ""}</span> : <span className="text-fg-subtle">—</span>}
                   </TableCell>
                   <TableCell data-label="Amount" align="right" className="whitespace-nowrap font-medium">
                     {i.kind === "CREDIT_NOTE" ? "−" : ""}{formatPrice(i.total)}

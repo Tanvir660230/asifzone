@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll } from "vitest";
-import { cacheDel, cacheSwr, redis } from "./redis";
+import { cacheDel, cacheSwr, cacheSwrRefresh, redis } from "./redis";
 
 // Admin audit phase 5: heavy report endpoints (analytics, BI) took 2–3 s on every cold cache, and a page fires ten or
 // more of them — the 8–22 s pages seen live. cacheSwr serves a stale answer at once and refreshes it in the background,
@@ -66,6 +66,20 @@ describe("cacheSwr", () => {
     await sleep(250);
     expect(calls).toBe(2);
     expect(await cacheSwr(k, { freshSeconds: 1, staleSeconds: 60 }, slow)).toEqual({ n: 2 });
+  });
+
+  it("a refresh (the background warmer) recomputes even a fresh value, and readers then get it at once", async () => {
+    if (!(await reachable())) return console.log("[swr test] Redis unreachable — skipped");
+    const k = key("refresh");
+    let calls = 0;
+    const compute = async () => ({ n: ++calls });
+    const opts = { freshSeconds: 60, staleSeconds: 60 };
+    await cacheSwr(k, opts, compute);
+    expect(await cacheSwrRefresh(k, opts, compute)).toEqual({ n: 2 });
+    const t0 = Date.now();
+    expect(await cacheSwr(k, opts, compute)).toEqual({ n: 2 });
+    expect(Date.now() - t0).toBeLessThan(100);
+    expect(calls).toBe(2);
   });
 
   it("works without Redis (computes every time, never throws)", async () => {

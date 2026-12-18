@@ -156,6 +156,25 @@ export function leadDeliveryRisk(score: LeadDeliveryScore | null): "good" | "mix
   return score.successRate >= 60 ? "mixed" : "risky";
 }
 
+/**
+ * Who to call first among the incomplete orders that are due (calling mode and the Incomplete list share this order).
+ * Higher is sooner. A shopper who reached the address step is the strongest sign, then how fresh the lead is (most who
+ * come back do so within hours) and what the bag is worth; a good courier record lifts a lead, while a risky number or a
+ * phone that returns more than it keeps sinks below every safe one. Each unanswered try lowers it a little.
+ */
+export function leadCallPriority(
+  lead: Pick<CheckoutLeadDto, "complete" | "value" | "lastActivityAt" | "attempts" | "deliveryScore" | "history">,
+  now: Date,
+): number {
+  const hoursAgo = Math.max(0, (now.getTime() - new Date(lead.lastActivityAt).getTime()) / 3_600_000);
+  const fresh = Math.max(0, 24 - hoursAgo); // 24 → 0 over the first day
+  const worth = Math.min(20, Math.max(0, lead.value) / 250);
+  const risk = leadDeliveryRisk(lead.deliveryScore);
+  const badHistory = lead.history.returned + lead.history.cancelled > lead.history.delivered;
+  const trust = risk === "risky" || badHistory ? -100 : risk === "good" ? 8 : 0;
+  return (lead.complete ? 50 : 0) + fresh + worth + trust - lead.attempts * 6;
+}
+
 export interface CheckoutLeadSummary {
   days: number;
   captured: number;

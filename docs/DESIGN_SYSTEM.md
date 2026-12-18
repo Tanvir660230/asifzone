@@ -88,11 +88,15 @@ Presentation that differs between brands is a CSS variable in `componentTokens` 
 | `surface-muted` | wells, table headers | `fg-subtle` | tertiary / placeholders |
 | `surface-inverse` | dark chrome | `accent` / `accent-fg` | primary actions, active, focus |
 | `line-subtle` / `line` / `line-strong` | borders | | |
+| `surface-hover` | row and menu hover | | |
+
+- **Status roles** (central UI programme, 2026-12-17): each status (`danger`, `warning`, `success`, `info`) has four roles — `-fg` (text, step 700), `-soft` (tinted fill, 50), `-line` (border, 200) and `-solid` (bar, dot, icon fill, 500). Write `text-warning-fg bg-warning-soft border-warning-line`, never a number. Steps that don't exist (`warning-300`, `info-800`…) draw nothing; `tests/architecture/colour-steps.test.ts` fails on them.
 
 - **Type:** `font-sans` (Inter), `font-display` for titles (Playfair by default; a theme may swap it via `--font-display-family`). Named sizes: `text-display-sm|md|lg|xl`, `text-caption`.
 - **Radii** (CSS variables `--radius-*`, re-themable): `sm 4` · `DEFAULT 8` · `md 10` · `lg 14` · `xl 20` · `2xl 24` · `3xl 32`.
 - **Shadows:** `sm`, `DEFAULT`, `lg`, `float`, `floatLg`, `glass`, `glass-lg`, `inset`, `glow`.
-- **Layers:** `z-raised 10`, `z-sticky 20`, `z-dock 40` (fixed bottom bars), `z-overlay 50` (dialogs, drawers, popovers), `z-toast 200`.
+- **Layers:** `z-raised 10`, `z-sticky 20` (a page's own pinned bars), `z-chrome 30` (the admin top bar, so its menus open above page bars), `z-dock 40` (fixed bottom bars), `z-overlay 50` (dialogs, drawers, popovers), `z-call 60` (a call in progress), `z-toast 200`.
+- **Admin edges (2026-12-18):** a bar pinned under the top bar carries `data-pinned-top`, and the admin toast drops just below all of them (`lib/toast-position.ts`). At the bottom, a fixed bar adds `--admin-tab-bar-h` + `--call-lift` (bulk actions), a page's sticky footer sits at `bottom-[var(--call-lift,0px)]`, and a drawer footer at `bottom-[var(--call-bar-h,0px)]`, so nothing hides under the tab bar or a floating call (globals.css).
 - **Motion:** `duration-instant|fast|base|slow|slower` (100/150/220/320/480ms) and `ease-smooth|standard|exit`.
 
 ## 3. Glass, used selectively
@@ -147,20 +151,53 @@ Presentation that differs between brands is a CSS variable in `componentTokens` 
 
 ## 6. Admin patterns (blueprint P2.1, tab 6)
 
-The admin is Apple-calm and light only. These patterns sit on the tokens, recipes and primitives above — never one-off
+The admin is calm and light only. These patterns sit on the tokens, recipes and primitives above — never one-off
 styles.
+
+**Graphite glossy (owner, 2026-12-18).** Heritage Green was tried and rolled back the same day ("ager black ei
+shundor"); the console keeps its graphite look with an Apple glossy finish, all in `surfaces.admin` (ui-tokens) and
+the admin blocks of globals.css — no page carries its own colour:
+
+- Colour: warm neutral greys on a paper canvas, one graphite primary action (#1C1C1E, hover #3A3A3C); colour only
+  for meaning (deep emerald good, amber warning, red problem).
+- Gloss, following Apple's Liquid Glass guidance (glass for the navigation and control layer, content kept legible):
+  the top bar, menus, dialogs and toasts are frosted glass; every filled button is a lit capsule (`--gloss` 0.6);
+  every card is white lit from above — a bright top edge, a faint shade at the foot and a soft floating shadow
+  (`--liquid-fill` / `--liquid-shadow`); the money card adds one still diagonal light streak (`--pass-sheen`).
+  No moving shine; reduced transparency falls back to opaque surfaces.
+- Type: San Francisco on Apple devices, Inter elsewhere, Hind Siliguri for Bangla. Sizes from laptop width (1024 px):
+  body 14, captions 12, table text 13, section heading 17, page title 23; phones keep body 15, captions 13, tables 14,
+  page title 22.
 
 **Principles.** One primary action per page, top right; the rest secondary or under "More". Plain business words — a
 title says what the page is for in two or three words. Every status shows its next step. Money is exact, with a source
 label when estimated. Advanced fields behind "More options", owner-only tools behind "More". Avoid KPI tiles that repeat
-another page, cards around a single table, gradients and glass in the admin, decorative icons, two buttons that do the
+another page, cards around a single table, coloured gradients, decorative icons, two buttons that do the
 same thing.
 
-**Scale (owner, 2026-11-12: "size efficiency").** The console takes no desktop zoom: from 1024 px its root is 15 px
-(`html:has([data-surface="admin"])`, globals.css), so every rem size tightens together. Body 13.5 px, captions 12 px,
-tables 13 px, page title 22.5 px on one row with its actions. Density tokens (`surfaces.admin.density`): toolbar 52,
+**Scale (owner, 2026-11-12: "size efficiency").** The console takes no desktop zoom; the reading sizes are the
+steps above, page title on one row with its actions. Density tokens (`surfaces.admin.density`): toolbar 52,
 section bar 40, row 40, control 34, page gutter 24. A list page shows about fifteen rows on a laptop. Phones and tablets
 keep the larger reading sizes.
+
+**Central recipes (2026-12-17).** Admin pages don't hand-write card or heading classes; they use the recipes in
+globals.css, so a change to one reaches every page:
+
+| Recipe | Is | Use for |
+|---|---|---|
+| `.ui-card` | rounded-xl, `line-subtle` border, surface, shadow | a standalone block of figures or a form section |
+| `.ui-inset` | rounded-lg, `line-subtle` border | a box inside a card (a sub-list, a small summary) |
+| `.ui-heading` | 18 px semibold, `fg` | a section title on a page |
+| `.ui-subheading` | 15 px semibold, `fg` | a card title |
+| `.ui-group-label` | 13 px semibold, `fg-muted` | a label over a group of rows |
+
+The admin's reading sizes come from variables on `[data-surface="admin"]` (`--text-xs` 13 px, `--text-sm` 15 px, with
+their line heights); `text-xs` / `text-sm` read them, and tables reset them to Tailwind's own. Phone spacing is written
+on the element (`max-sm:space-y-4`, `max-sm:px-4`), never by a CSS rule that rewrites another class. Numbers and dates
+format with `DISPLAY_LOCALE` from `@clothing-brand/shared`. A page made of many separate figures shows
+`QueryErrorNotice` (or `ListPage loadErrors`) so a part that failed to load says so and can be retried.
+`tests/architecture/admin-style-drift.test.ts` keeps a baseline of the old forms (palette greys, status steps, hand-built
+cards, locale-less formatting); a count may only go down.
 
 **Navigation — one rule at every width.** The sidebar lists modules only. The bar under the toolbar (`SectionBar`) lists
 the current module's pages. A group's own pages (Catalog setup, Bills to pay, Stock › More) are one row of tabs above the

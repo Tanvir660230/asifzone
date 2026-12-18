@@ -94,7 +94,6 @@ export default function SpendingPage() {
       title="Spending"
       description="Everything the store spent, by day. Goods count on the day you bought them."
       className="max-w-3xl"
-      tabs={false}
       action={
         canRecord ? (
           <Button className="rounded-full" onClick={() => setAdding(true)} data-testid="spending-add-cost">
@@ -125,7 +124,7 @@ export default function SpendingPage() {
         )}
       </div>
 
-      <div className="mt-5 space-y-6">
+      <div className="mt-5 space-y-6 max-sm:space-y-4">
         {q.isError ? (
           <ErrorState description={getErrorMessage(q.error, "The spending didn't load.")} onRetry={() => void q.refetch()} />
         ) : !q.data ? (
@@ -171,10 +170,10 @@ function MonthBars({ months, totals, loading, selected, onPick }: { months: stri
             aria-pressed={on}
             aria-label={`${monthName(m)}: ${money(v)}`}
             onClick={() => onPick(m)}
-            className={cn("group flex min-w-0 flex-col items-center rounded-xl px-1 pb-2 pt-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-surface shadow-sm" : "hover:bg-ink-900/[0.03]")}
+            className={cn("group flex min-w-0 flex-col items-center rounded-xl px-1 pb-2 pt-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-surface shadow-sm" : "hover:bg-accent/[0.03]")}
           >
             <span className="flex h-20 w-full items-end justify-center" aria-hidden="true">
-              {loading ? <Skeleton className="h-10 w-7 rounded-md" /> : <span className={cn("w-7 rounded-md transition-colors sm:w-9", on ? "bg-ink-900" : "bg-ink-300 group-hover:bg-ink-400")} style={{ height: `${Math.max(3, (Math.max(0, v) / max) * 100)}%` }} />}
+              {loading ? <Skeleton className="h-10 w-7 rounded-md" /> : <span className={cn("w-7 rounded-md transition-colors sm:w-9", on ? "bg-accent" : "bg-line-strong group-hover:bg-ink-400")} style={{ height: `${Math.max(3, (Math.max(0, v) / max) * 100)}%` }} />}
             </span>
             <span className={cn("mt-2 text-sm", on ? "font-semibold text-fg" : "text-fg-muted")}>{monthName(m, { month: "short" }).slice(0, 3)}</span>
             <span className="w-full truncate text-center text-xs tabular-nums text-fg-muted">{loading ? " " : short(v)}</span>
@@ -212,12 +211,12 @@ function Summary({ report, label, kind, onKind }: { report: SpendingReport; labe
                   type="button"
                   aria-pressed={on}
                   onClick={() => onKind(on ? null : k.kind)}
-                  className={cn("-mx-2 grid min-h-11 w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-ink-900/[0.06]" : "hover:bg-ink-900/[0.03]", kind && !on && "opacity-60")}
+                  className={cn("-mx-2 grid min-h-11 w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus", on ? "bg-accent/[0.06]" : "hover:bg-accent/[0.03]", kind && !on && "opacity-60")}
                   data-testid={`spending-kind-${k.kind}`}
                 >
                   <span className={cn("truncate text-sm", on ? "font-semibold text-fg" : "text-fg")}>{KIND_LABEL[k.kind]}</span>
                   <span className="text-sm font-medium tabular-nums text-fg">{money(k.total)}</span>
-                  <span className="col-span-2 mt-1 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
+                  <span className="col-span-2 mt-1 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]" aria-hidden="true">
                     <span className="block h-full rounded-full bg-ink-700" style={{ width: `${Math.max(1, (Math.max(0, k.total) / max) * 100)}%` }} />
                   </span>
                 </button>
@@ -249,7 +248,7 @@ function Days({ report, kind, onClear }: { report: SpendingReport; kind: Spendin
   return (
     <section aria-label="By day">
       <div className="mb-2 flex min-h-9 items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-fg">{kind ? KIND_LABEL[kind] : "Day by day"}</h2>
+        <h2 className="ui-heading">{kind ? KIND_LABEL[kind] : "Day by day"}</h2>
         {kind && (
           <Button variant="ghost" size="sm" onClick={onClear}>
             Show everything
@@ -260,7 +259,7 @@ function Days({ report, kind, onClear }: { report: SpendingReport; kind: Spendin
         {days.map((d) => (
           <section key={d.date} className="rounded-2xl bg-surface shadow-sm ring-1 ring-inset ring-line-subtle" data-testid="spending-day">
             <header className="flex items-baseline justify-between gap-3 px-4 pb-1 pt-3 sm:px-5">
-              <h3 className="text-sm font-semibold text-fg">{dayName(d.date)}</h3>
+              <h3 className="ui-subheading">{dayName(d.date)}</h3>
               <span className="text-sm font-semibold tabular-nums text-fg">{money(d.total)}</span>
             </header>
             <ul className="divide-y divide-line-subtle">
@@ -293,7 +292,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
         <details className="group">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5 [&::-webkit-details-marker]:hidden">
             {body}
-            <ChevronDown className="h-4 w-4 shrink-0 text-ink-300 transition-transform group-open:rotate-180" aria-hidden />
+            <ChevronDown className="h-4 w-4 shrink-0 text-line-strong transition-transform group-open:rotate-180" aria-hidden />
           </summary>
           <ul className="space-y-1 px-4 pb-3 text-sm sm:px-5">
             {row.lines.map((l) => (
@@ -313,9 +312,9 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
   if (row.source?.reversible) {
     return (
       <li>
-        <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-ink-900/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5" data-testid="spending-row">
+        <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-accent/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5" data-testid="spending-row">
           {body}
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-300" aria-hidden />
+          <ChevronRight className="h-4 w-4 shrink-0 text-line-strong" aria-hidden />
         </button>
         {open && <CostDetail row={row} date={date} onClose={() => setOpen(false)} />}
       </li>
@@ -324,9 +323,9 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
   return (
     <li>
       {row.href ? (
-        <Link href={row.href} className="flex min-h-12 items-center gap-3 px-4 py-2 outline-none hover:bg-ink-900/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5">
+        <Link href={row.href} className="flex min-h-12 items-center gap-3 px-4 py-2 outline-none hover:bg-accent/[0.02] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-5">
           {body}
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-300" aria-hidden />
+          <ChevronRight className="h-4 w-4 shrink-0 text-line-strong" aria-hidden />
         </Link>
       ) : (
         <div className="flex min-h-12 items-center gap-3 px-4 py-2 sm:px-5">{body}</div>

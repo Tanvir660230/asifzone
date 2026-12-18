@@ -39,7 +39,8 @@ test.describe("provider actions follow provider availability (D-4)", () => {
   test("OWNER: Settings › Integrations shows each provider's status, and a gateway without keys points there", async ({ page }) => {
     await login(page, OWNER);
     await page.goto("/admin/settings?pane=integrations");
-    const steadfast = page.locator("li", { hasText: "Steadfast" });
+    // Pathao and RedX rows mention Steadfast in their description, so match the row by its title.
+    const steadfast = page.locator("li").filter({ has: page.getByText("Steadfast", { exact: true }) });
     await expect(steadfast).toContainText("Not set up");
     await steadfast.getByRole("button", { name: "Set up" }).click();
     await expect(steadfast.getByLabel("API key")).toBeVisible();

@@ -72,6 +72,8 @@ test.describe("customer confirmation calls", () => {
       await expect(panel(page)).toContainText("Not called yet");
 
       // "Will confirm later" needs a time; it schedules a callback and the order stays Pending.
+      // Rare outcomes sit behind "More" (the five used for 99% of calls are always shown).
+      await outcome(page, "More").click();
       await outcome(page, "Will confirm later").click();
       await panel(page).getByRole("button", { name: "Tomorrow 18:00" }).click();
       await panel(page).getByRole("textbox", { name: "Call note" }).fill("will ask her husband");
@@ -124,6 +126,53 @@ test.describe("customer confirmation calls", () => {
       await panel(page).getByRole("textbox", { name: "Call note" }).fill("ordered by mistake");
       await save.click();
       await expect.poll(async () => ((await adminFetch(page, `/api/orders/${order.id}`, "GET")).body?.order as { status: string }).status).toBe("CANCELLED");
+    } finally {
+      await adminFetch(page, `/api/orders/${order.id}`, "DELETE");
+      await adminFetch(page, `/api/orders/${order.id}/permanent`, "DELETE");
+    }
+  });
+
+  test("calling mode: one customer at a time, Skip passes over, Confirmed moves on by itself; the order page offers the next", async ({ page }) => {
+    test.setTimeout(120_000);
+    const name = `Calling ${Date.now().toString(36)}`;
+    const order = await pendingOrder(page, name);
+    try {
+      await page.goto("/admin/orders/calling");
+      const mode = page.getByRole("dialog", { name: "Calling mode" });
+      await expect(mode.getByTestId("calling-my-day")).toBeVisible();
+      // Other suites' orders may wait ahead of ours: Skip until ours is on screen (each skip hands the order back).
+      const card = mode.getByRole("heading", { level: 2 });
+      for (let i = 0; i < 40; i++) {
+        const shown = await card.textContent({ timeout: 15_000 });
+        if (shown === name) break;
+        await mode.getByTestId("calling-skip").click();
+        // Skip clears the card at once; wait for the next customer before reading again.
+        await expect(card).not.toHaveText(shown ?? "", { timeout: 15_000 });
+      }
+      await expect(card).toHaveText(name);
+      await mode.getByRole("group", { name: "What happened on the call?" }).getByRole("button", { name: "Confirmed" }).click();
+      await expect(mode.getByRole("status").filter({ hasText: "Confirmed" })).toBeVisible();
+      await expect.poll(async () => ((await adminFetch(page, `/api/orders/${order.id}`, "GET")).body?.order as { status: string }).status).toBe("CONFIRMED");
+      // It moved on: our customer is no longer on screen.
+      await expect(card.filter({ hasText: name })).toHaveCount(0);
+      await page.getByRole("button", { name: "Close calling mode" }).click();
+      await expect(page).toHaveURL(/\/admin\/orders(\?|$)/);
+    } finally {
+      await adminFetch(page, `/api/orders/${order.id}`, "DELETE");
+      await adminFetch(page, `/api/orders/${order.id}/permanent`, "DELETE");
+    }
+  });
+
+  test("the order page offers the next customer once a pending order is dealt with", async ({ page }) => {
+    const order = await pendingOrder(page, `Bar ${Date.now().toString(36)}`);
+    try {
+      await page.goto(`/admin/orders/${order.id}`);
+      await expect(page.getByTestId("next-call-bar")).toHaveCount(0);
+      await outcome(page, "Confirmed").click();
+      const bar = page.getByTestId("next-call-bar");
+      await expect(bar).toContainText("Confirmed");
+      await bar.getByRole("button", { name: "Hide" }).click();
+      await expect(bar).toHaveCount(0);
     } finally {
       await adminFetch(page, `/api/orders/${order.id}`, "DELETE");
       await adminFetch(page, `/api/orders/${order.id}/permanent`, "DELETE");

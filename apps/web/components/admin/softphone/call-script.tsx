@@ -50,7 +50,7 @@ export function CallScript({ orderId }: { orderId: string }) {
   const all = done.size === steps.length;
 
   return (
-    <div className="mt-3 rounded-xl bg-ink-900/[0.035]">
+    <div className="mt-3 rounded-xl bg-accent/[0.035]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -59,7 +59,7 @@ export function CallScript({ orderId }: { orderId: string }) {
       >
         <span>
           Checklist · {done.size}/{steps.length}
-          {all && <span className="ml-1.5 text-success-700">ready to confirm</span>}
+          {all && <span className="ml-1.5 text-success-fg">ready to confirm</span>}
         </span>
         <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform duration-base", open && "rotate-180")} />
       </button>
@@ -95,11 +95,11 @@ export function CallScript({ orderId }: { orderId: string }) {
                     {ticked && <Check size={11} strokeWidth={3} />}
                   </span>
                   <span className="min-w-0 space-y-0.5">
-                    <span className="block text-sm font-medium leading-snug text-fg">
+                    <span className="block text-sm font-medium text-fg">
                       {s.say}
                     </span>
-                    <span className="block text-xs leading-snug text-fg-muted">{s.detail}</span>
-                    {s.warn && !ticked && <span className="block text-xs text-warning-700">{s.warn}</span>}
+                    <span className="block text-xs text-fg-muted">{s.detail}</span>
+                    {s.warn && !ticked && <span className="block text-xs text-warning-fg">{s.warn}</span>}
                   </span>
                 </button>
               </li>

@@ -100,6 +100,7 @@ test.describe("orders workspace", () => {
 
     // ── ORD-07 confirmation call (phase 3 call panel): a callback on a pending order, then clear it ──
     const followUp = page.getByTestId("order-call-panel");
+    await followUp.getByRole("group", { name: "What happened on the call?" }).getByRole("button", { name: "More" }).click();
     await followUp.getByRole("group", { name: "What happened on the call?" }).getByRole("button", { name: "Call back later" }).click();
     await followUp.getByRole("button", { name: "+1 h" }).click();
     await followUp.getByRole("button", { name: "Save call" }).click();
@@ -124,8 +125,9 @@ test.describe("orders workspace", () => {
     await expect(menu.getByRole("menuitem", { name: "Refunded" })).toHaveCount(0);
     await expect(menu.getByRole("menuitem", { name: "Returned" })).toHaveCount(0);
     await page.keyboard.press("Escape");
-    // A pending order's main button leads to the call; confirming without a call stays under Change status.
-    await expect(detail.getByRole("button", { name: /Call & confirm/ }).first()).toBeVisible();
+    // A pending order's main button leads to the call; confirming without a call stays under Change status. On a phone
+    // the pinned "Call & confirm" steps aside while the call card itself is on screen.
+    await expect(detail.getByRole("button", { name: /Call & confirm/ }).or(detail.getByTestId("order-call-panel")).first()).toBeVisible();
     await detail.getByRole("button", { name: "Change status" }).click();
     await menu.getByRole("menuitem", { name: "Confirmed" }).click();
     await expect(dialog(page).getByText(/order confirmed.*SMS/)).toBeVisible();
@@ -185,7 +187,7 @@ test.describe("orders workspace", () => {
     await expect(bar).toBeVisible();
     await bar.getByRole("button", { name: "Trash" }).click();
     await dialog(page).getByRole("button", { name: "Move to Trash" }).click();
-    await expect(page.getByText(/1 order\(s\) moved to trash/i)).toBeVisible();
+    await expect(page.getByText(/1 order moved to trash/i)).toBeVisible();
 
     await page.getByRole("button", { name: "Trash", exact: true }).first().click();
     const trashed = page.locator('[data-testid="order-row"]:visible', { hasText: orderNumber });
@@ -193,7 +195,7 @@ test.describe("orders workspace", () => {
     await trashed.getByRole("checkbox").check();
     await page.getByRole("region", { name: /Actions for 1 selected/ }).getByRole("button", { name: "Restore" }).click();
     await dialog(page).getByRole("button", { name: "Restore" }).click();
-    await expect(page.getByText(/1 order\(s\) restored/i)).toBeVisible();
+    await expect(page.getByText(/1 order restored/i)).toBeVisible();
 
     // Back to active, trash again from the row menu, then delete permanently from Trash.
     await page.getByRole("button", { name: "Active", exact: true }).click();

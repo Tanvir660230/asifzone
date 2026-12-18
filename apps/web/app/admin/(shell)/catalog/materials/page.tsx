@@ -74,13 +74,13 @@ export default function MaterialsPage() {
         header: "Material",
         card: "title",
         cell: (m) => (
-          <span className={cn("font-medium text-ink-900", m.isArchived && "text-ink-500")}>
+          <span className={cn("font-medium text-fg", m.isArchived && "text-fg-muted")}>
             {m.name} {m.isArchived && <Badge>Archived</Badge>}
           </span>
         ),
       },
-      { id: "description", header: "Description", cell: (m) => <span className="text-ink-500">{m.description ?? "—"}</span> },
-      { id: "products", header: "Products", align: "right", className: "w-28", cell: (m) => <span className="tabular-nums text-ink-600">{m.productCount}</span> },
+      { id: "description", header: "Description", cell: (m) => <span className="text-fg-muted">{m.description ?? "—"}</span> },
+      { id: "products", header: "Products", align: "right", className: "w-28", cell: (m) => <span className="tabular-nums text-fg-muted">{m.productCount}</span> },
     ];
   const rowActions = (row: catalogApi.MaterialRow) => [
     { label: "Edit", icon: Pencil, onSelect: () => openEditor(row) },
@@ -120,7 +120,7 @@ export default function MaterialsPage() {
       />
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add material" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-md">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -138,7 +138,7 @@ export default function MaterialsPage() {
             <Input id="mat-desc" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           </div>
           {editing !== "new" && (
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isArchived} onChange={(e) => setDraft({ ...draft, isArchived: e.target.checked })} />
               Archived — can&rsquo;t be added to more products (existing products keep it)
             </label>

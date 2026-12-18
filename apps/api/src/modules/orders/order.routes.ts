@@ -24,6 +24,7 @@ import {
   ordersByPhoneSchema,
   courierScoreByPhoneSchema,
   confirmationDecisionSchema,
+  takeNextConfirmationSchema,
   recordConfirmationAttemptSchema,
   bulkOrderStatusSchema,
   bulkCourierBookSchema,
@@ -37,6 +38,7 @@ import {
   sendPaymentLinkSchema,
   receiveReturnedParcelSchema,
   linkCourierConsignmentSchema,
+  bookAlternateCourierSchema,
 } from "@clothing-brand/shared";
 import { validate } from "../../middlewares/validate";
 import { createDoorSwapSchema, createOrderIssueSchema } from "@clothing-brand/shared";
@@ -78,7 +80,8 @@ orderRouter.get("/exceptions", requireAdmin, requirePermission("orders.read"), o
 // Orders › Scheduled: every order waiting for its send day (order-schedule.service).
 orderRouter.get("/scheduled", requireAdmin, requirePermission("orders.read"), asyncHandler(async (_req, res) => res.json(await listScheduledOrders())));
 // Customer confirmation (Order Operations phase 3): claim the next order to call — before "/:id" like the others.
-orderRouter.post("/confirmation/next", requireAdmin, requirePermission("orders.manage"), confirmationController.next);
+orderRouter.post("/confirmation/next", requireAdmin, requirePermission("orders.manage"), validate(takeNextConfirmationSchema), confirmationController.next);
+orderRouter.get("/confirmation/my-day", requireAdmin, requirePermission("orders.manage"), confirmationController.myDay);
 // Blueprint P1.5: parcels cancelled after shipping that haven't come back yet (receive them with POST /:id/receive-return)
 orderRouter.get("/export/csv", requireAdmin, requirePermission("orders.export"), validate(orderListQuerySchema, "query"), orderController.exportCsv);
 orderRouter.post("/bulk/status", requireAdmin, requirePermission("orders.manage"), validate(bulkOrderStatusSchema), orderController.bulkStatus);
@@ -210,6 +213,8 @@ orderRouter.post("/:id/payment-links", requireAdmin, requirePermission("payments
 orderRouter.post("/:id/payment-links/:linkId/cancel", requireAdmin, requirePermission("payments.record"), adjustments.adminCancelPaymentLink);
 orderRouter.post("/:id/payment-links/:linkId/send", requireAdmin, requirePermission("payments.record"), validate(sendPaymentLinkSchema), adjustments.adminSendPaymentLink);
 orderRouter.post("/:id/courier/book", requireAdmin, requirePermission("courier.manage"), orderController.bookCourier);
+orderRouter.get("/:id/courier/:courier/places", requireAdmin, requirePermission("courier.manage"), orderController.alternateCourierPlaces);
+orderRouter.post("/:id/courier/:courier/book", requireAdmin, requirePermission("courier.manage"), validate(bookAlternateCourierSchema), orderController.bookAlternateCourier);
 orderRouter.post("/:id/courier/refresh", requireAdmin, requirePermission("courier.manage"), orderController.refreshCourier);
 orderRouter.post("/:id/courier/link", requireAdmin, requirePermission("courier.manage"), validate(linkCourierConsignmentSchema), orderController.linkCourier);
 orderRouter.post("/:id/courier/unlink", requireAdmin, requirePermission("courier.manage"), orderController.unlinkCourier);

@@ -58,13 +58,13 @@ const inboxKeys = {
 function DeliveryState({ message }: { message: ConversationMessageRow }) {
   if (message.delivery === "sent")
     return (
-      <span className="flex items-center gap-1 text-success-700">
+      <span className="flex items-center gap-1 text-success-fg">
         <Check size={13} aria-hidden="true" /> Sent
       </span>
     );
   if (message.delivery === "failed")
     return (
-      <span className="flex items-center gap-1 text-danger-600" title={message.deliveryError ?? undefined}>
+      <span className="flex items-center gap-1 text-danger-fg" title={message.deliveryError ?? undefined}>
         <AlertCircle size={13} aria-hidden="true" /> Not delivered{message.deliveryError ? ` — ${message.deliveryError}` : ""}
       </span>
     );
@@ -86,7 +86,7 @@ function outLabel(message: ConversationMessageRow, thread: ConversationDetail["c
 function MessageBlock({ message, contactName, thread }: { message: ConversationMessageRow; contactName: string; thread: ConversationDetail["channel"] }) {
   const out = message.direction === "OUT";
   return (
-    <li className={cn("rounded-2xl px-4 py-3", out ? "ml-6 bg-accent/[0.06] sm:ml-16" : "mr-6 bg-ink-900/[0.03] sm:mr-16")}>
+    <li className={cn("rounded-2xl px-4 py-3", out ? "ml-6 bg-accent/[0.06] sm:ml-16" : "mr-6 bg-accent/[0.03] sm:mr-16")}>
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
         <span className="flex items-center gap-1 font-medium text-fg">
           {out && message.author === "AI" && <Sparkles size={12} className="text-accent" aria-hidden="true" />}
@@ -130,7 +130,7 @@ function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: 
   const w = thread.replyWindow;
   if (!w.open) {
     return (
-      <p className="flex items-start gap-1.5 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800">
+      <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">
         <Clock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         {channel === "WHATSAPP"
           ? `More than 24 hours since their last message — WhatsApp now allows only an approved template.${thread.phone ? " Or reply by SMS." : ""}`
@@ -193,7 +193,7 @@ function Composer({ thread }: { thread: ConversationDetail }) {
 
   if (!channel) {
     return (
-      <p className="border-t border-line-subtle px-6 py-4 text-sm text-fg-muted">
+      <p className="border-t border-line-subtle px-6 py-4 text-sm text-fg-muted max-sm:px-4">
         {thread.replyChannels.length === 0 ? (
           "This customer left no way to reply."
         ) : (
@@ -221,7 +221,7 @@ function Composer({ thread }: { thread: ConversationDetail }) {
 
   return (
     <form
-      className="space-y-2 border-t border-line-subtle px-6 py-4"
+      className="space-y-2 border-t border-line-subtle px-6 py-4 max-sm:px-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) send.mutate();
@@ -266,7 +266,7 @@ function Composer({ thread }: { thread: ConversationDetail }) {
             placeholder={`Write to ${thread.contactName.split(" ")[0]}…`}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className={cn("text-xs", tooLong ? "text-danger-600" : "text-fg-subtle")}>
+            <p className={cn("text-xs", tooLong ? "text-danger-fg" : "text-fg-subtle")}>
               {tooLong ? `${formatCount(body.trim().length)}/${max} — too long` : deliveryHint(channel, thread, body.trim().length)}
             </p>
             <Button type="submit" size="sm" disabled={!ready}>
@@ -324,7 +324,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
   });
 
   if (isError && !thread) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading || !thread) return <div className="m-6 h-40 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />;
+  if (isLoading || !thread) return <div className="m-6 h-40 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
 
   const me = currentAdmin?.admin.id;
   // Chat to order: the new-order form opens with this chat's name and number, and the order stays linked to the chat.
@@ -334,13 +334,13 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <article className="flex h-full min-h-0 flex-col">
-      <header className="border-b border-line-subtle px-6 py-4">
+      <header className="border-b border-line-subtle px-6 py-4 max-sm:px-4">
         <button type="button" onClick={onBack} className="mb-3 flex items-center gap-1 text-sm font-medium text-accent lg:hidden">
           <ArrowLeft size={14} aria-hidden="true" /> Inbox
         </button>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-fg">
+            <h2 className="ui-heading flex items-center gap-2">
               <ChannelIcon channel={thread.channel} size={17} className="text-fg-muted" />
               {thread.subject}
             </h2>
@@ -369,12 +369,12 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
           </div>
           <div className="flex flex-wrap items-center gap-1">
             {mobile && (
-              <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" title="WhatsApp" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+              <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" title="WhatsApp" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
                 <MessageCircle size={17} aria-hidden="true" />
               </a>
             )}
             {thread.phone && (
-              <CallLink phone={thread.phone} aria-label="Call" title="Call" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-ink-900/[0.05] hover:text-fg">
+              <CallLink phone={thread.phone} aria-label="Call" title="Call" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
                 <Phone size={17} aria-hidden="true" />
               </CallLink>
             )}
@@ -399,7 +399,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
               onClick={async () => {
                 if (await confirm(`Delete the conversation "${thread.subject}"? This can't be undone.`)) remove.mutate();
               }}
-              className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-50 hover:text-danger-600"
+              className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-fg"
             >
               <Trash2 size={16} aria-hidden="true" />
             </button>
@@ -407,7 +407,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
       </header>
       {thread.orders.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle px-6 py-2.5 text-sm" data-testid="chat-orders">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle px-6 py-2.5 text-sm max-sm:px-4" data-testid="chat-orders">
           <span className="flex items-center gap-1.5 text-fg-muted">
             <ShoppingBag size={14} aria-hidden="true" /> {thread.orders.length === 1 ? "Order from this chat:" : `${thread.orders.length} orders from this chat:`}
           </span>
@@ -415,7 +415,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
             <Link
               key={o.id}
               href={`/admin/orders/${o.id}`}
-              className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-xl border border-line bg-surface px-2.5 py-0.5 text-sm text-fg transition-colors duration-fast hover:border-line-strong"
+              className="ui-card inline-flex max-w-full flex-wrap items-center gap-x-1.5 px-2.5 py-0.5 text-sm text-fg transition-colors duration-fast hover:border-line-strong"
             >
               <span className="whitespace-nowrap font-medium tabular-nums">{o.orderNumber}</span>
               <span className="whitespace-nowrap text-fg-muted">
@@ -425,7 +425,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
           ))}
         </div>
       )}
-      <ol className="flex-1 space-y-3 overflow-y-auto px-6 py-5" aria-label="Messages">
+      <ol className="flex-1 space-y-3 overflow-y-auto px-6 py-5 max-sm:px-4" aria-label="Messages">
         {thread.messages.map((m) => (
           <MessageBlock key={m.id} message={m} contactName={thread.contactName} thread={thread.channel} />
         ))}
@@ -485,7 +485,7 @@ export default function InboxPage() {
 
   return (
     <ListPage title="Inbox" description={description} descriptionOnPhone>
-      <div className="grid overflow-hidden rounded-2xl border border-line bg-surface shadow-xs lg:h-[calc(100dvh-15rem)] lg:min-h-[520px] lg:grid-cols-[380px_1fr]">
+      <div className="ui-card grid overflow-hidden lg:h-[calc(100dvh-15rem)] lg:min-h-[520px] lg:grid-cols-[380px_1fr]">
         <section aria-label="Conversations" className={cn("flex min-h-0 flex-col border-line-subtle lg:border-r", openId && "hidden lg:flex")}>
           <div className="space-y-2 border-b border-line-subtle p-3">
             <SegmentedControl
@@ -539,7 +539,7 @@ export default function InboxPage() {
             />
           </div>
           <ul className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto">
-            {isLoading && !data && Array.from({ length: 6 }).map((_, i) => <li key={i} className="m-3 h-14 animate-pulse rounded-lg bg-ink-900/[0.04]" />)}
+            {isLoading && !data && Array.from({ length: 6 }).map((_, i) => <li key={i} className="m-3 h-14 animate-pulse rounded-lg bg-accent/[0.04]" />)}
             {isError && !data && (
               <li>
                 <ErrorState onRetry={() => refetch()} />
@@ -559,7 +559,7 @@ export default function InboxPage() {
                     type="button"
                     onClick={() => setParam({ open: c.id })}
                     aria-current={selected ? "true" : undefined}
-                    className={cn("flex w-full gap-2.5 px-4 py-3 text-left transition-colors duration-fast", selected ? "bg-accent/[0.08]" : "hover:bg-ink-900/[0.02]")}
+                    className={cn("flex w-full gap-2.5 px-4 py-3 text-left transition-colors duration-fast", selected ? "bg-accent/[0.08]" : "hover:bg-accent/[0.02]")}
                   >
                     <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", isNew ? "bg-accent" : "bg-transparent")} aria-label={isNew ? "New" : undefined} />
                     <span className="min-w-0 flex-1">
@@ -570,7 +570,7 @@ export default function InboxPage() {
                       <span className={cn("flex items-center gap-1.5 truncate text-sm", isNew ? "font-medium text-fg" : "text-fg-muted")}>
                         <ChannelIcon channel={c.channel} size={13} className="text-fg-subtle" />
                         <span className="truncate">{c.subject}</span>
-                        {c.messageCount > 1 && <span className="shrink-0 rounded-full bg-ink-900/[0.06] px-1.5 text-xs font-medium tabular-nums text-fg-muted">{c.messageCount}</span>}
+                        {c.messageCount > 1 && <span className="shrink-0 rounded-full bg-accent/[0.06] px-1.5 text-xs font-medium tabular-nums text-fg-muted">{c.messageCount}</span>}
                         {c.hasDraft && (
                           <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-accent/[0.08] px-1.5 text-xs font-medium text-accent">
                             <Sparkles size={10} aria-hidden="true" /> Draft

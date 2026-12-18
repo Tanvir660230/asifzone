@@ -60,7 +60,7 @@ export function PackagingBlock({ productId, sizes }: { productId: string; sizes:
       </div>
       {rules.length === 0 && !adding && <p className="text-sm text-fg-muted">No packaging set for this product. Add the packet, polybag or sticker each one goes out in.</p>}
       {rules.length > 0 && (
-        <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle">
+        <ul className="ui-inset divide-y divide-line-subtle">
           {rules.map((r) => (
             <li key={r.id} className={cn("flex flex-wrap items-center justify-between gap-2 px-4 py-2.5", !r.isActive && "opacity-60")} data-testid="packaging-rule">
               <span className="min-w-0 text-sm">
@@ -76,7 +76,7 @@ export function PackagingBlock({ productId, sizes }: { productId: string; sizes:
         </ul>
       )}
       {adding && (
-        <div className="space-y-3 rounded-xl border border-line-subtle p-3 sm:p-4" data-testid="packaging-form">
+        <div className="ui-inset space-y-3 p-3 sm:p-4" data-testid="packaging-form">
           <Field htmlFor={`pk-m-${productId}`} label="Material">
             <Select id={`pk-m-${productId}`} value={material} onChange={(e) => setMaterial(e.target.value)} disabled={materials.isLoading} data-testid="packaging-material">
               <option value="">{materials.isLoading ? "Loading…" : "Choose…"}</option>

@@ -8,6 +8,7 @@ import { DateRangePicker } from "@/components/admin/date-range-picker";
 import { ReportsSheet } from "@/components/admin/analytics/reports-sheet";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { SegmentedControl } from "@/components/ui/tabs";
+import { QueryErrorNotice } from "@/components/admin/query-error-notice";
 
 export interface AnalyticsView {
   value: string;
@@ -63,6 +64,8 @@ function AnalyticsTabInner({ title, description, views, lead }: AnalyticsTabProp
         </div>
       )}
       {lead}
+      {/* A view is many independent figures; one that fails stays empty, so say so here and offer a retry. */}
+      <QueryErrorNotice className="print:hidden" />
       {/* React.lazy, not next/dynamic: next/dynamic adds a <link rel=preload> without the CSP nonce, which the strict
           policy blocks (a console error, and no preload); lazy chunks load through webpack's runtime under 'strict-dynamic'. */}
       <Suspense fallback={<AnalyticsViewSkeleton />}>
@@ -85,13 +88,13 @@ export function AnalyticsTab(props: AnalyticsTabProps) {
 export function AnalyticsViewSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading">
-      <div className="h-6 w-48 animate-pulse rounded-md bg-ink-900/[0.06]" />
+      <div className="h-6 w-48 animate-pulse rounded-md bg-accent/[0.06]" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+          <div key={i} className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" />
         ))}
       </div>
-      <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+      <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
     </div>
   );
 }

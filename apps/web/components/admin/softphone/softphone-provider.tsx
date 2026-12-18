@@ -13,7 +13,6 @@ import { callPresenceKey, getCallPresence, releaseRing, sendCallHeartbeat, setCa
 import { refreshCallPush } from "@/lib/admin/call-push";
 import { useCapabilities } from "@/hooks/use-capability";
 import { DialPad } from "./dial-pad";
-import { takeNextConfirmation } from "@/lib/api/admin-orders";
 import { dialableNumber } from "@/lib/admin/softphone-number";
 import { getStoreConfig } from "@/lib/store-config";
 import { SoftphoneDock } from "./softphone-dock";
@@ -28,7 +27,7 @@ import { watchCallQuality, type CallQuality } from "./call-quality";
  * so a customer ringing back reaches the browser too. One call at a time.
  *
  * Every call is logged (PhoneCall, modules/phone-calls) and its result is announced to `useCallEnded` listeners — the
- * order's confirmation panel records "No answer" / "Busy" from it. The dialer works the Call now queue back to back.
+ * order's confirmation panel records "No answer" / "Busy" from it. Back-to-back calling lives in calling mode (components/admin/calling).
  */
 
 export type CallPhase = "late" | "connecting" | "ringing" | "incoming" | "active" | "ended";
@@ -84,7 +83,6 @@ interface SoftphoneContextValue {
   busy: boolean;
   /** Subscribe to finished calls; returns the unsubscribe. */
   onCallEnded: (listener: (e: CallEnded) => void) => () => void;
-  dialer: { active: boolean; start: () => void; stop: () => void; next: () => void };
   line: LineStatus;
   /** The dial pad: type or paste any number and call it. */
   openDialPad: (number?: string) => void;
@@ -116,7 +114,6 @@ const BACKGROUND_REGISTER_MS = 2500;
 const ICE_GATHERING_TIMEOUT_MS = 1000;
 /** Store-local hours outside which a call asks first. */
 const CALL_HOURS = { from: 9, until: 21 };
-const DIALER_KEY = "softphone.dialer";
 /** A dropped line tries again after this, doubling up to RECONNECT_MAX_MS. */
 const RECONNECT_MIN_MS = 3_000;
 const RECONNECT_MAX_MS = 60_000;
@@ -151,7 +148,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const refreshLive = useCallback(() => void queryClient.invalidateQueries({ queryKey: ["phone-calls-live"] }), [queryClient]);
   const [call, setCall] = useState<CallState | null>(null);
-  const [dialerActive, setDialerActive] = useState(false);
   const lineRef = useRef<Promise<PhoneLine> | null>(null);
   const sipRef = useRef<Sip | null>(null);
   const uaRef = useRef<UserAgent | null>(null);
@@ -185,11 +181,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: mayCall, staleTime: 30_000, refetchInterval: 60_000, retry: false });
   const available = presence.data?.me.available ?? true;
   availableRef.current = available;
-
-  // The dialer survives a reload (it moves page to page).
-  useEffect(() => {
-    setDialerActive(sessionStorage.getItem(DIALER_KEY) === "1");
-  }, []);
 
   const resolveLine = useCallback(() => {
     if (!lineRef.current) {
@@ -590,38 +581,6 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
     pc?.getSenders().find((s) => s.track?.kind === "audio")?.dtmf?.insertDTMF(tone, 100, 70);
   }, []);
 
-  // Dialer: claim the next Call now order and open it; its confirmation panel starts the call.
-  const dialerNext = useCallback(() => {
-    takeNextConfirmation()
-      .then(({ next }) => {
-        if (!next) {
-          sessionStorage.removeItem(DIALER_KEY);
-          setDialerActive(false);
-          toast.success("Call now is empty — every order has been called.");
-          return;
-        }
-        router.push(`/admin/orders/${next.orderId}?dial=1`);
-      })
-      .catch((err) => toast.error(getErrorMessage(err, "Could not take the next call")));
-  }, [router]);
-
-  const dialer = useMemo(
-    () => ({
-      active: dialerActive,
-      start: () => {
-        sessionStorage.setItem(DIALER_KEY, "1");
-        setDialerActive(true);
-        dialerNext();
-      },
-      stop: () => {
-        sessionStorage.removeItem(DIALER_KEY);
-        setDialerActive(false);
-      },
-      next: dialerNext,
-    }),
-    [dialerActive, dialerNext],
-  );
-
   useEffect(() => {
     const stop = () => {
       // A call still going when the tab closes: hang it up and send its end on a request that outlives the page.
@@ -830,11 +789,10 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       call: startCall,
       busy: Boolean(call && call.phase !== "ended"),
       onCallEnded,
-      dialer,
       line: { state: lineState, error: lineError, available, setAvailable, reconnect },
       openDialPad,
     }),
-    [available, call, dialer, lineError, lineState, onCallEnded, openDialPad, reconnect, resolveLine, setAvailable, startCall],
+    [available, call, lineError, lineState, onCallEnded, openDialPad, reconnect, resolveLine, setAvailable, startCall],
   );
 
   useIncomingAlert(call);

@@ -37,7 +37,7 @@ export function StickerFill({ onFill }: { onFill: (lines: StickerFillLine[], wha
     <Card className="space-y-3 p-4" data-testid="sticker-fill">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-fg">Fill from stock</h2>
+          <h2 className="ui-subheading">Fill from stock</h2>
           <p className="text-xs text-fg-muted">One sticker per piece. Replaces the list below.</p>
         </div>
         {products.length > 1 && (
@@ -59,7 +59,7 @@ export function StickerFill({ onFill }: { onFill: (lines: StickerFillLine[], wha
           <Boxes size={14} /> Everything on the shelf {shelfLines.length ? `· ${formatCount(pieces(shelfLines))} pcs` : ""}
         </Button>
       </div>
-      {(fresh.isError || shelf.isError) && <p className="text-xs text-danger-700">Stock didn&apos;t load. Reopen the page to try again.</p>}
+      {(fresh.isError || shelf.isError) && <p className="text-xs text-danger-fg">Stock didn&apos;t load. Reopen the page to try again.</p>}
       {fresh.isSuccess && !freshLines.length && <p className="text-xs text-fg-muted">No new stock waiting for stickers in the last 14 days.</p>}
     </Card>
   );

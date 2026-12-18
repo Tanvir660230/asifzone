@@ -12,6 +12,7 @@
  * they describe data, they do not couple a caller to an implementation.
  */
 import type { MetaServerEvent } from "../lib/meta/capi";
+import type { MessagingChannel, MessagingEvent } from "./events/meta-messaging";
 import type { TikTokContentItem, TikTokServerEvent } from "./events/tiktok-events";
 import type { GoogleConversionEvent } from "./events/google-data-manager";
 import type { CreateConsignmentInput, SteadfastBulkResultItem, SteadfastConsignment, SteadfastFraudCheck } from "./courier/steadfast";
@@ -73,6 +74,13 @@ export interface ServerEventSink {
   /** Configured and allowed to send from this environment (Meta's own gate, unchanged). */
   enabled(): boolean;
   send(event: MetaServerEvent): Promise<{ eventsReceived: number }>;
+}
+
+/** Meta Conversions API for Business Messaging (providers/events/meta-messaging.ts): a purchase made in a chat. */
+export interface MessagingEventSink {
+  readonly id: "meta-messaging";
+  enabled(channel: MessagingChannel): boolean;
+  send(event: MessagingEvent): Promise<{ eventsReceived: number }>;
 }
 
 export type { TikTokContentItem, TikTokServerEvent };
@@ -197,6 +205,7 @@ export interface Providers {
   push: PushSender;
   courier: CourierProvider;
   serverEvents: ServerEventSink;
+  messagingEvents: MessagingEventSink;
   tiktokServerEvents: TikTokServerEventSink;
   googleConversions: GoogleConversionSink;
   payments: PaymentGateways;
@@ -215,3 +224,5 @@ export interface ProviderStatusEntry {
   /** Names of the credential variables still unset (e.g. "STEADFAST_SECRET_KEY"). */
   missingCredentials: string[];
 }
+
+export type { AlternateCourierId, AlternateBookingInput, CourierArea } from "./courier/alternate-courier";

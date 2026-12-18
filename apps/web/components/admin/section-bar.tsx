@@ -45,7 +45,7 @@ export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "
   }
 
   return (
-    <nav ref={scrollRef} aria-label={`${bar.module.label} pages`} className={cn("border-t border-ink-900/[0.05] print:hidden", mode === "compact" && "lg:hidden")}>
+    <nav ref={scrollRef} aria-label={`${bar.module.label} pages`} className={cn("border-t border-accent/[0.05] print:hidden", mode === "compact" && "lg:hidden")}>
       {/* The tab row itself is the scroller HScrollShadow watches, so a fade shows when tabs run past the edge. */}
       <HScrollShadow edgeFrom="from-surface" className="flex h-section-bar items-stretch gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:px-page-compact lg:px-page [&::-webkit-scrollbar]:hidden">
           {bar.tabs.map(({ node, href }) => {
@@ -63,10 +63,10 @@ export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "
                 )}
               >
                 {/* The hover / focus wash sits inside the bar's height, the selection line on its bottom edge. */}
-                <span className="pointer-events-none absolute inset-x-0 inset-y-2 rounded-lg transition-colors duration-fast ease-smooth group-hover:bg-ink-900/[0.045] group-focus-visible:ring-2 group-focus-visible:ring-accent/60" aria-hidden />
+                <span className="pointer-events-none absolute inset-x-0 inset-y-2 rounded-lg transition-colors duration-fast ease-smooth group-hover:bg-accent/[0.045] group-focus-visible:ring-2 group-focus-visible:ring-accent/60" aria-hidden />
                 <span className="relative">{node.label}</span>
                 {badge > 0 && (
-                  <span className="relative rounded-full bg-ink-900/[0.07] px-1.5 text-xs font-semibold leading-[18px] tabular-nums text-ink-600" aria-label={`${badge} waiting`}>
+                  <span className="relative rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
                     {badge > 99 ? "99+" : badge}
                   </span>
                 )}

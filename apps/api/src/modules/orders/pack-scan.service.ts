@@ -10,6 +10,9 @@ import { applyOrderTransition, runTransitionSideEffects } from "./order.service"
  * or customer SMS effect). */
 const PACKABLE: OrderStatus[] = ["CONFIRMED", "PROCESSING"];
 
+/** Already with the courier: its label was used, so a scan of it at the packing table is a second copy. */
+const SENT: OrderStatus[] = ["SHIPPED", "PARTIALLY_DELIVERED"];
+
 const SELECT = { id: true, orderNumber: true, customerName: true, status: true, deletedAt: true } as const;
 
 /**
@@ -26,6 +29,7 @@ export async function packByScan(rawCode: string, adminId: string, scannedItems?
 
   if (order.deletedAt) return { ...base, result: "INELIGIBLE", message: `${order.orderNumber} is in Trash — don't pack it` };
   if (order.status === "PACKED") return { ...base, result: "ALREADY_PROCESSED", message: `${order.orderNumber} is already packed` };
+  if (SENT.includes(order.status)) return { ...base, result: "ALREADY_PROCESSED", message: `${order.orderNumber} has already gone to the courier` };
   if (order.status === "PENDING") return { ...base, result: "INELIGIBLE", message: `${order.orderNumber} isn't confirmed yet — confirm it first` };
   if (!PACKABLE.includes(order.status)) {
     return { ...base, result: "INELIGIBLE", message: `${order.orderNumber} is ${order.status.toLowerCase().replace(/_/g, " ")} — nothing to pack` };
@@ -126,7 +130,8 @@ export async function checkPack(rawCode: string): Promise<PackCheckResponse> {
   const order = found.order;
   const base = { orderId: order.id, orderNumber: order.orderNumber, customerName: order.customerName };
   if (order.deletedAt) return { ...base, ok: false, message: `${order.orderNumber} is in Trash — don't pack it` };
-  if (order.status === "PACKED") return { ...base, ok: false, message: `${order.orderNumber} is already packed` };
+  if (order.status === "PACKED") return { ...base, ok: false, alreadyPacked: true, message: `${order.orderNumber} is already packed` };
+  if (SENT.includes(order.status)) return { ...base, ok: false, alreadyPacked: true, message: `${order.orderNumber} has already gone to the courier` };
   if (order.status === "PENDING") return { ...base, ok: false, message: `${order.orderNumber} isn't confirmed yet — confirm it first` };
   if (!PACKABLE.includes(order.status)) return { ...base, ok: false, message: `${order.orderNumber} is ${order.status.toLowerCase().replace(/_/g, " ")} — nothing to pack` };
   const items = await packItemsOf(order.id);

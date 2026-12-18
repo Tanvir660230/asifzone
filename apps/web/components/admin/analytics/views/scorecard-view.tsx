@@ -13,10 +13,10 @@ import { formatBookDate, formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const DOT: Record<targetsApi.ScorecardStatus, string> = {
-  good: "bg-success-500",
-  watch: "bg-warning-500",
-  bad: "bg-danger-500",
-  neutral: "bg-ink-300",
+  good: "bg-success-solid",
+  watch: "bg-warning-solid",
+  bad: "bg-danger-solid",
+  neutral: "bg-line-strong",
 };
 const WORD: Record<targetsApi.ScorecardStatus, string> = { good: "Good", watch: "Watch", bad: "Needs attention", neutral: "" };
 
@@ -48,7 +48,7 @@ export default function ScorecardView() {
           <IconButton aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="print:hidden">
             <ChevronLeft size={18} />
           </IconButton>
-          <h2 className="min-w-[10rem] text-center text-base font-semibold text-fg">{monthTitle(month)}</h2>
+          <h2 className="ui-subheading min-w-[10rem] text-center">{monthTitle(month)}</h2>
           <IconButton aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= current} className="print:hidden">
             <ChevronRight size={18} />
           </IconButton>
@@ -123,8 +123,8 @@ function ScorecardBody({ data }: { data: targetsApi.Scorecard }) {
 
       {data.money && (
         <section aria-label="Money now">
-          <h3 className="mb-2 text-sm font-semibold text-fg">Money now</h3>
-          <div tabIndex={0} className="overflow-x-auto rounded-xl border border-line-subtle bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
+          <h3 className="ui-subheading mb-2">Money now</h3>
+          <div tabIndex={0} className="ui-card overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
             <dl className="flex min-w-max divide-x divide-line-subtle">
               {[
                 ["Cash, bank and wallets", data.money.cash],

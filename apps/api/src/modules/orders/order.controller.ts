@@ -1,3 +1,4 @@
+import type { AlternateCourierId } from "../../providers/capabilities";
 import type { Request, Response } from "express";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
@@ -11,6 +12,8 @@ import { metaContextFromRequest } from "../../lib/meta/capi";
 import { completeRefund, getOrderPaymentSummary, reclassifyPayment as reclassifyLedgerPayment, recordManualPayment, voidPayment as voidLedgerPayment } from "../../domain/payments/payment-ledger.service";
 import {
   bookOrderWithSteadfast,
+  bookOrderWithAlternate,
+  alternatePlaceOptions,
   bookOrdersWithSteadfastBulk,
   bulkSyncCourierStatuses,
   checkDeliveryScoresBulk,
@@ -230,6 +233,23 @@ export const bulkPermanentDelete = asyncHandler(async (req: Request, res: Respon
 
 export const bookCourier = asyncHandler(async (req: Request, res: Response) => {
   res.json({ order: await bookOrderWithSteadfast(req.params.id!) });
+});
+
+/** Pathao / RedX (ERP redesign 2026-12-17): the courier's own place lists for this order, best matches first. */
+/** The courier named in the address: Pathao or RedX only (a plain `:courier` param, so the route list reads as one path). */
+function alternateCourierParam(req: Request): AlternateCourierId {
+  const c = req.params.courier;
+  if (c !== "pathao" && c !== "redx") throw AppError.notFound("Unknown courier");
+  return c;
+}
+
+export const alternateCourierPlaces = asyncHandler(async (req: Request, res: Response) => {
+  const num = (v: unknown) => (typeof v === "string" && /^\d+$/.test(v) ? Number(v) : undefined);
+  res.json(await alternatePlaceOptions(req.params.id!, alternateCourierParam(req), { cityId: num(req.query.cityId), zoneId: num(req.query.zoneId) }));
+});
+
+export const bookAlternateCourier = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ order: await bookOrderWithAlternate(req.params.id!, alternateCourierParam(req), req.body) });
 });
 
 export const bulkBookCourier = asyncHandler(async (req: Request, res: Response) => {

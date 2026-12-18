@@ -32,6 +32,7 @@ import type { ProducibleProduct, ProductionOrderStatus } from "@/lib/api/manufac
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 /** Production orders (docs/MANUFACTURING.md §5): what is being made, by whom, in which sizes and colours, from which
  * materials, at what planned cost. */
@@ -59,7 +60,7 @@ export default function ProductionOrdersPage() {
       title="Production runs"
       description="Products you commission from a factory or make in-house — planned by size and colour, with the materials and costs they need."
       action={can("manufacturing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-mo"><Plus className="h-4 w-4" /> New production run</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {setup.data && !setup.data.readiness.ready && <SetupNotice canSetUp={can("finance.configure")} />}
       <div className="flex flex-wrap gap-3">
@@ -91,7 +92,7 @@ export default function ProductionOrdersPage() {
                   <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
                   <TableCell>{o.product.name}</TableCell>
                   <TableCell>{o.inHouse ? "In-house" : o.producer?.displayName}</TableCell>
-                  <TableCell align="right" className="tabular-nums">{o.plannedUnits.toLocaleString()}</TableCell>
+                  <TableCell align="right" className="tabular-nums">{o.plannedUnits.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{o.expectedDate ?? "—"}</TableCell>
                   {showCost && <TableCell align="right" className="tabular-nums">{o.planned ? formatPrice(o.planned.totalCost) : "—"}</TableCell>}
                   <TableCell><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(MO_STATUS_LABEL[o.status])}</Badge></TableCell>
@@ -166,7 +167,7 @@ function ProductionOrderModal({ onClose }: { onClose: () => void }) {
         {product && (
           <>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-ink-900">Quantities by size and colour</p>
+              <p className="text-sm font-medium text-fg">Quantities by size and colour</p>
               <SizeColorGrid product={product} quantities={qty} onChange={(id, n) => setQty((q) => ({ ...q, [id]: n }))} />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -187,7 +188,7 @@ function ProductionOrderModal({ onClose }: { onClose: () => void }) {
             </div>
             <Field htmlFor="mo-terms" label="Agreed rate & terms" hint="As agreed with the producer, e.g. 45 per piece, 50% advance."><Textarea id="mo-terms" rows={2} value={terms} onChange={(e) => setTerms(e.target.value)} /></Field>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-ink-900">Planned costs (besides materials)</p>
+              <p className="text-sm font-medium text-fg">Planned costs (besides materials)</p>
               {costs.map((c) => (
                 <div key={c.key} className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_auto] items-end gap-2">
                   <Select aria-label="Cost category" value={c.categoryId} onChange={(e) => setCosts((cs) => cs.map((x) => (x.key === c.key ? { ...x, categoryId: e.target.value } : x)))}>

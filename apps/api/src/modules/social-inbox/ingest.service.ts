@@ -161,6 +161,9 @@ async function ingestOne(event: InboundEvent): Promise<string | null> {
       }
     }
 
+    // The ad that brought them, newest wins: an order made from this chat reports as that ad's purchase.
+    const adFields = inbound && event.referral ? { adId: event.referral.adId, ctwaClid: event.referral.ctwaClid, adReferredAt: event.at } : {};
+
     let conversationId: string;
     if (existing) {
       conversationId = existing.id;
@@ -171,6 +174,7 @@ async function ingestOne(event: InboundEvent): Promise<string | null> {
           ...(event.at > existing.lastMessageAt ? { lastMessageAt: event.at } : {}),
           ...(inbound && (!existing.lastInboundAt || existing.lastInboundAt < event.at) ? { lastInboundAt: event.at } : {}),
           ...(name && existing.contactName === PLACEHOLDER_NAME[event.channel] ? { contactName: name } : {}),
+          ...adFields,
         },
       });
     } else {
@@ -192,6 +196,7 @@ async function ingestOne(event: InboundEvent): Promise<string | null> {
             lastInboundAt: inbound ? event.at : null,
             postId: event.postId ?? null,
             createdAt: event.at,
+            ...adFields,
           },
           select: { id: true },
         })

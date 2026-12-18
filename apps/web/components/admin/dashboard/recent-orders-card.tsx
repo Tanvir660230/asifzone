@@ -22,10 +22,10 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
   return (
     <Card className="flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="font-display text-lg tracking-tight text-ink-900">Recent orders</h2>
+        <h2 className="ui-heading">Recent orders</h2>
         <Link
           href="/admin/orders"
-          className="flex shrink-0 items-center gap-1 text-sm font-medium text-ink-500 transition-colors duration-150 ease-smooth hover:text-ink-900"
+          className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
           All orders <ArrowUpRight size={14} />
         </Link>
@@ -45,9 +45,9 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
           ))}
         </ul>
       ) : !data || data.items.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-          <ShoppingBag size={22} className="text-ink-300" />
-          <p className="text-sm text-ink-500">No orders yet — they&apos;ll show up here as they come in.</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center max-sm:px-4">
+          <ShoppingBag size={22} className="text-line-strong" />
+          <p className="text-sm text-fg-muted">No orders yet — they&apos;ll show up here as they come in.</p>
         </div>
       ) : (
         <ul className="divide-y divide-line-subtle">
@@ -58,20 +58,20 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
               <li key={order.id}>
                 <Link
                   href={`/admin/orders/${order.id}`}
-                  className="group flex items-center gap-3 px-5 py-3 transition-colors duration-150 ease-smooth hover:bg-ink-50/70 focus-visible:bg-ink-50 focus-visible:outline-none sm:px-6"
+                  className="group flex items-center gap-3 px-5 py-3 transition-colors duration-150 ease-smooth hover:bg-surface-muted/70 focus-visible:bg-surface-muted focus-visible:outline-none sm:px-6"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-100 text-xs font-semibold text-ink-600">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-fg-muted">
                     {initials(order.customerName) || "?"}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink-900">{order.customerName}</span>
-                    <span className="block truncate text-xs text-ink-500">
+                    <span className="block truncate text-sm font-medium text-fg">{order.customerName}</span>
+                    <span className="block truncate text-xs text-fg-muted">
                       {first ? `${first.name}${more > 0 ? ` +${more} more` : ""}` : "—"} · {timeAgo(order.createdAt)}
                     </span>
-                    <span className="block truncate font-mono text-xs text-ink-400">#{order.orderNumber}</span>
+                    <span className="block truncate font-mono text-xs text-fg-subtle">#{order.orderNumber}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-sm font-semibold tabular-nums text-ink-900">{formatPrice(order.total)}</span>
+                    <span className="text-sm font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
                     <Badge className={orderStatusBadgeClass(order.status)}>{orderStatusShortLabel(order.status)}</Badge>
                   </span>
                 </Link>

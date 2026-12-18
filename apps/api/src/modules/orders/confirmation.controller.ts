@@ -14,7 +14,11 @@ export const recordAttempt = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const next = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ next: await confirmation.claimNextConfirmation(req.admin!.adminId) });
+  res.json({ next: await confirmation.claimNextConfirmation(req.admin!.adminId, { skip: req.body?.skip }) });
+});
+
+export const myDay = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await confirmation.getMyCallingDay(req.admin!.adminId));
 });
 
 export const release = asyncHandler(async (req: Request, res: Response) => {

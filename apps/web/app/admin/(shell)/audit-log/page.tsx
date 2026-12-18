@@ -200,7 +200,7 @@ export default function AuditLogPage() {
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title="Audit entry">
         {open && (
-          <div className="space-y-5 px-6 py-5 text-sm">
+          <div className="space-y-5 px-6 py-5 text-sm max-sm:px-4">
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
               <dt className="text-fg-muted">When</dt>
               <dd>{formatStoreDateTime(open.createdAt)}</dd>
@@ -241,7 +241,7 @@ export default function AuditLogPage() {
             {open.metadata && (
               <details open={changes.length === 0}>
                 <summary className="cursor-pointer text-sm font-medium text-fg">{changes.length > 0 ? "Technical details" : "Details"}</summary>
-                <pre className="mt-1.5 max-h-80 overflow-auto rounded-lg bg-ink-900/[0.03] p-3 font-mono text-xs leading-relaxed text-fg">{JSON.stringify(open.metadata, null, 2)}</pre>
+                <pre className="mt-1.5 max-h-80 overflow-auto rounded-lg bg-accent/[0.03] p-3 font-mono text-xs text-fg">{JSON.stringify(open.metadata, null, 2)}</pre>
               </details>
             )}
             {requestId && (

@@ -126,7 +126,7 @@ export default function AdminReturnRequestsPage() {
   const orderLink = (r: ReturnRequest) =>
     r.order ? (
       <span className="flex flex-col">
-        <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-ink-900 hover:text-info-700 hover:underline">
+        <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-fg hover:text-info-fg hover:underline">
           {r.order.orderNumber}
         </Link>
         {r.order.customerPhone && (
@@ -136,19 +136,19 @@ export default function AdminReturnRequestsPage() {
         )}
       </span>
     ) : (
-      <span className="text-ink-400">—</span>
+      <span className="text-fg-subtle">—</span>
     );
 
   const typeCell = (r: ReturnRequest) => (
     <>
       {r.type === "EXCHANGE" ? "Exchange" : "Return"}
       {r.type === "EXCHANGE" && r.originalSizeSnapshot && (
-        <span className="block text-xs text-ink-400">
+        <span className="block text-xs text-fg-subtle">
           {r.originalSizeSnapshot}/{r.originalColorSnapshot} → {r.requestedSizeSnapshot}/{r.requestedColorSnapshot}
         </span>
       )}
       {r.exchangeOrder && (
-        <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="block text-xs text-info-700 hover:underline">
+        <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="block text-xs text-info-fg hover:underline">
           Replacement {r.exchangeOrder.orderNumber}
         </Link>
       )}
@@ -173,7 +173,7 @@ export default function AdminReturnRequestsPage() {
           onChange={(v) => setUrl({ "f.status": v, page: 1 })}
           options={STATUS_FILTERS}
         />
-        {data && <span className="text-xs tabular-nums text-ink-400">{data.total} {data.total === 1 ? "request" : "requests"}</span>}
+        {data && <span className="text-xs tabular-nums text-fg-subtle">{data.total} {data.total === 1 ? "request" : "requests"}</span>}
       </div>
 
       <TableContainer className="hidden md:block">
@@ -203,22 +203,22 @@ export default function AdminReturnRequestsPage() {
                   <td className="px-4 py-3">
                     {orderLink(r)}
                     {r.order && (
-                      <span className="block text-xs text-ink-400">
+                      <span className="block text-xs text-fg-subtle">
                         {formatPrice(r.order.total)} · {orderStatusLabel(r.order.status)}
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-ink-600">
+                  <td className="px-4 py-3 text-fg-muted">
                     {r.customer?.name}
-                    <span className="block text-xs text-ink-400">{r.customer?.email}</span>
+                    <span className="block text-xs text-fg-subtle">{r.customer?.email}</span>
                   </td>
-                  <td className="px-4 py-3 text-ink-600">{typeCell(r)}</td>
-                  <td className="max-w-xs px-4 py-3 text-ink-600">
+                  <td className="px-4 py-3 text-fg-muted">{typeCell(r)}</td>
+                  <td className="max-w-xs px-4 py-3 text-fg-muted">
                     {r.reason}
-                    {r.note && <span className="block text-xs text-ink-400">{r.note}</span>}
-                    {r.adminNote && <span className="block text-xs text-ink-500">Staff: {r.adminNote}</span>}
+                    {r.note && <span className="block text-xs text-fg-subtle">{r.note}</span>}
+                    {r.adminNote && <span className="block text-xs text-fg-muted">Staff: {r.adminNote}</span>}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-ink-500">{formatStoreDate(r.createdAt)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-fg-muted">{formatStoreDate(r.createdAt)}</td>
                   <td className="px-4 py-3">
                     <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
                       {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
@@ -233,20 +233,20 @@ export default function AdminReturnRequestsPage() {
 
       <div className="space-y-3 md:hidden">
         {isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-36 rounded-xl ui-skeleton" aria-hidden="true" />)}
-        {!isLoading && items.length === 0 && <div className="rounded-xl border border-line-subtle bg-surface">{empty}</div>}
+        {!isLoading && items.length === 0 && <div className="ui-card">{empty}</div>}
         {items.map((r) => (
-          <article key={r.id} className="space-y-2 rounded-xl border border-line-subtle bg-surface p-3.5 text-sm shadow-sm" aria-label={`Request on ${r.order?.orderNumber ?? "order"}`}>
+          <article key={r.id} className="ui-card space-y-2 p-3.5 text-sm" aria-label={`Request on ${r.order?.orderNumber ?? "order"}`}>
             <div className="flex items-center justify-between gap-2">
               {orderLink(r)}
               <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
                 {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
               </Badge>
             </div>
-            <p className="text-ink-600">{typeCell(r)}</p>
-            <p className="text-ink-700">{r.reason}</p>
-            {r.note && <p className="text-xs text-ink-500">{r.note}</p>}
-            {r.adminNote && <p className="text-xs text-ink-500">Staff: {r.adminNote}</p>}
-            <p className="text-xs text-ink-400">
+            <p className="text-fg-muted">{typeCell(r)}</p>
+            <p className="text-fg">{r.reason}</p>
+            {r.note && <p className="text-xs text-fg-muted">{r.note}</p>}
+            {r.adminNote && <p className="text-xs text-fg-muted">Staff: {r.adminNote}</p>}
+            <p className="text-xs text-fg-subtle">
               {r.customer?.name} · {formatStoreDate(r.createdAt)}
             </p>
             {actions(r)}
@@ -280,32 +280,32 @@ export default function AdminReturnRequestsPage() {
       >
         {review && (
           <div className="space-y-4">
-            <p className="text-sm text-ink-700">
+            <p className="text-sm text-fg">
               <span className="font-medium">Reason:</span> {review.request.reason}
-              {review.request.note && <span className="block text-ink-500">{review.request.note}</span>}
+              {review.request.note && <span className="block text-fg-muted">{review.request.note}</span>}
             </p>
             {review.decision === "APPROVED" && review.request.type === "EXCHANGE" ? (
               <ExchangeReview request={review.request} compensation={compensation} onCompensation={setCompensation} onReady={setExchangeReady} />
             ) : review.decision === "APPROVED" ? (
               <div className="space-y-3">
-              <div className="rounded-xl border border-line-subtle bg-surface-muted p-3.5">
-                <p className="mb-2 text-xs font-semibold text-ink-500">What happens</p>
-                <ul className="list-disc space-y-1 pl-4 text-sm text-ink-700">
+              <div className="ui-inset bg-surface-muted p-3.5">
+                <p className="mb-2 text-xs font-semibold text-fg-muted">What happens</p>
+                <ul className="list-disc space-y-1 pl-4 text-sm text-fg">
                   {approvalEffects(review.request).map((t) => (
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
               </div>
-              <label className="flex min-h-11 items-start gap-2.5 rounded-xl border border-line-subtle p-3 text-sm text-ink-700">
+              <label className="ui-inset flex min-h-11 items-start gap-2.5 p-3 text-sm text-fg">
                 <input type="checkbox" className="mt-1" checked={compensation === "STORE_CREDIT"} onChange={(e) => setCompensation(e.target.checked ? "STORE_CREDIT" : undefined)} />
                 <span>
                   Give what was paid back as Store Balance now
-                  <span className="block text-xs text-ink-500">Otherwise it stays as a refund due, to record once you&apos;ve sent the money.</span>
+                  <span className="block text-xs text-fg-muted">Otherwise it stays as a refund due, to record once you&apos;ve sent the money.</span>
                 </span>
               </label>
               </div>
             ) : (
-              <p className="text-sm text-ink-600">The order is left unchanged. The customer can see the decision on their order.</p>
+              <p className="text-sm text-fg-muted">The order is left unchanged. The customer can see the decision on their order.</p>
             )}
             <Field
               htmlFor="review-note"

@@ -130,6 +130,12 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/settings/shipping-zones",
   "PATCH /api/settings/shipping-zones/:id",
   "DELETE /api/settings/shipping-zones/:id",
+  // Rules (ERP redesign 2026-12-17): a store setting, like delivery zones.
+  "GET /api/automation/rules",
+  "POST /api/automation/rules",
+  "POST /api/automation/rules/preview",
+  "PATCH /api/automation/rules/:id",
+  "DELETE /api/automation/rules/:id",
   "POST /api/settings/upload-logo",
   "POST /api/settings/upload-favicon",
   "POST /api/settings/upload-payment-methods-image",

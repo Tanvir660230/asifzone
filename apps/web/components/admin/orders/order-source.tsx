@@ -142,7 +142,7 @@ export function SourceLogo({ channel, size = 20, className }: { channel: OrderSo
   const Icon = PLAIN_ICON[channel] ?? HelpCircle;
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-line-subtle", !Brand && "text-ink-500", className)}
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-line-subtle", !Brand && "text-fg-muted", className)}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -210,11 +210,11 @@ export function OrderSourceLine({ source }: { source: OrderSource | null | undef
       ].filter(Boolean) as Array<[string, string, string?]>)
     : [];
   return (
-    <section className="rounded-xl border border-line-subtle bg-surface p-3" aria-label="Order source" data-testid="order-source-line">
+    <section className="ui-card p-3" aria-label="Order source" data-testid="order-source-line">
       <div className="flex items-center gap-3">
         <SourceLogo channel={source?.channel ?? "other"} size={36} />
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink-900">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
             {source ? ORDER_SOURCE_CHANNEL_LABELS[source.channel] : "Source not known"}
             {source?.paid && <AdTag />}
           </p>
@@ -226,7 +226,7 @@ export function OrderSourceLine({ source }: { source: OrderSource | null | undef
           {rows.map(([k, v, raw]) => (
             <div key={k} className="contents">
               <dt className="text-fg-subtle">{k}</dt>
-              <dd className="truncate font-medium text-ink-800" title={raw ?? v}>
+              <dd className="truncate font-medium text-fg" title={raw ?? v}>
                 {v}
               </dd>
             </div>

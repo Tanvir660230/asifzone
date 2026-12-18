@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import * as booksApi from "@/lib/api/finance-books";
 import type { ProductionOrderStatus } from "@/lib/api/manufacturing";
 import { cn } from "@/lib/utils";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const STEPS = [
   { label: "Plan", at: ["DRAFT"] },
@@ -32,17 +33,17 @@ export function ProductionStepper({ status }: { status: ProductionOrderStatus })
         const label = s.label === "Received" && status === "PARTIALLY_RECEIVED" ? "Part received" : s.label;
         return (
           <li key={s.label} className="flex shrink-0 items-center gap-1.5 sm:gap-2" aria-current={here ? "step" : undefined}>
-            {i > 0 && <span aria-hidden className={cn("h-px w-4 sm:w-8", i <= current ? "bg-info-500" : "bg-line")} />}
+            {i > 0 && <span aria-hidden className={cn("h-px w-4 sm:w-8", i <= current ? "bg-info-solid" : "bg-line")} />}
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full py-1 text-xs font-medium",
                 here ? "px-2.5" : "px-1.5 sm:px-2.5",
-                done && "bg-success-100 text-success-700",
-                here && "bg-info-100 text-info-700",
+                done && "bg-success-100 text-success-fg",
+                here && "bg-info-100 text-info-fg",
                 !done && !here && "text-fg-subtle",
               )}
             >
-              {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", here ? "bg-info-500" : "bg-ink-300")} />}
+              {done ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", here ? "bg-info-solid" : "bg-line-strong")} />}
               {/* phones name only the current step; the others stay as marks so all five fit at 375px */}
               <span className={here ? undefined : "sr-only sm:not-sr-only"}>{label}</span>
               {done && <span className="sr-only"> (done)</span>}
@@ -70,7 +71,7 @@ export function ProductPackaging({ productId }: { productId: string }) {
   return (
     <section className="space-y-2" aria-labelledby="mo-packaging" data-testid="mo-packaging">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="mo-packaging" className="text-lg font-semibold text-fg">Packaging</h2>
+        <h2 id="mo-packaging" className="ui-heading">Packaging</h2>
         <Link href="/admin/finance/packaging" className="text-sm font-medium text-accent hover:underline">Packing rules</Link>
       </div>
       {rules.length === 0 ? (
@@ -85,8 +86,8 @@ export function ProductPackaging({ productId }: { productId: string }) {
                   <span className="text-fg">{r.quantity} × {r.material.product.name}{r.material.size && r.material.size !== "Default" ? ` (${r.material.size})` : ""}</span>
                   <span className="text-fg-muted"> {r.per === "UNIT" ? "per item" : "per parcel"} · {r.scope === "EVERY_PARCEL" ? "every parcel" : "this product"}</span>
                 </span>
-                <span className={cn("whitespace-nowrap tabular-nums", m?.low ? "font-medium text-warning-700" : "text-fg-muted")}>
-                  {r.material.stock.toLocaleString()} {r.material.product.stockUnit ?? ""} in stock{m?.low ? " · buy soon" : ""}
+                <span className={cn("whitespace-nowrap tabular-nums", m?.low ? "font-medium text-warning-fg" : "text-fg-muted")}>
+                  {r.material.stock.toLocaleString(DISPLAY_LOCALE)} {r.material.product.stockUnit ?? ""} in stock{m?.low ? " · buy soon" : ""}
                 </span>
               </div>
             );

@@ -79,7 +79,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
             <p className="mb-1.5 text-sm font-medium text-fg">Cover</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Days to cover">
               {COVER.map((d) => (
-                <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={cn("h-9 rounded-full px-3.5 text-sm font-medium transition-colors", days === d ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg hover:bg-ink-900/[0.08]")}>
+                <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={cn("h-9 rounded-full px-3.5 text-sm font-medium transition-colors", days === d ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg hover:bg-accent/[0.08]")}>
                   {d} days
                 </button>
               ))}
@@ -88,16 +88,16 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
           <div>
             <label htmlFor="buy-pieces" className="mb-1.5 block text-sm font-medium text-fg">Bringing (pieces)</label>
             <div className="flex items-center gap-1.5">
-              <button type="button" aria-label="Fewer pieces" onClick={() => setPiecesText(String(Math.max(0, (pieces ?? total) - 1)))} className="grid h-10 w-10 place-items-center rounded-xl bg-ink-900/[0.05]"><Minus className="h-4 w-4" /></button>
-              <input id="buy-pieces" inputMode="numeric" placeholder={String(total || "")} value={piecesText} onChange={(e) => setPiecesText(e.target.value.replace(/\D/g, ""))} className="h-10 w-20 rounded-xl border border-line bg-surface text-center text-base font-semibold tabular-nums text-fg" />
-              <button type="button" aria-label="More pieces" onClick={() => setPiecesText(String((pieces ?? total) + 1))} className="grid h-10 w-10 place-items-center rounded-xl bg-ink-900/[0.05]"><Plus className="h-4 w-4" /></button>
+              <button type="button" aria-label="Fewer pieces" onClick={() => setPiecesText(String(Math.max(0, (pieces ?? total) - 1)))} className="grid h-10 w-10 place-items-center rounded-xl bg-accent/[0.05]"><Minus className="h-4 w-4" /></button>
+              <input id="buy-pieces" inputMode="numeric" placeholder={String(total || "")} value={piecesText} onChange={(e) => setPiecesText(e.target.value.replace(/\D/g, ""))} className="ui-card h-10 w-20 text-center text-base font-semibold tabular-nums text-fg" />
+              <button type="button" aria-label="More pieces" onClick={() => setPiecesText(String((pieces ?? total) + 1))} className="grid h-10 w-10 place-items-center rounded-xl bg-accent/[0.05]"><Plus className="h-4 w-4" /></button>
             </div>
           </div>
         </div>
 
         {/* how the demand was read: ads, orders that usually don't stick, one-off bulk orders left out */}
         {notes.length > 0 && (
-          <ul className="space-y-1 rounded-xl bg-info-50 px-3 py-2 text-sm text-info-700" data-testid="buy-plan-notes">
+          <ul className="space-y-1 rounded-xl bg-info-soft px-3 py-2 text-sm text-info-fg" data-testid="buy-plan-notes">
             {notes.map((n) => (
               <li key={n} className="flex items-start gap-2"><Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{n}</li>
             ))}
@@ -109,16 +109,16 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
         ) : plan.isError ? (
           <p className="text-sm text-fg-muted">{getErrorMessage(plan.error, "The buy list couldn't be worked out.")} <button type="button" className="underline" onClick={() => plan.refetch()}>Try again</button></p>
         ) : lines.length === 0 ? (
-          <p className="rounded-2xl bg-success-50 px-4 py-6 text-center text-sm text-success-700" data-testid="buy-plan-empty">Nothing to buy for {days} days — every item has enough.</p>
+          <p className="rounded-2xl bg-success-soft px-4 py-6 text-center text-sm text-success-fg max-sm:py-5" data-testid="buy-plan-empty">Nothing to buy for {days} days — every item has enough.</p>
         ) : (
           <>
             <dl className="grid grid-cols-3 gap-2" aria-live="polite">
-              <div className="rounded-2xl bg-ink-900/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">Pieces</dt><dd className="text-xl font-semibold tabular-nums text-fg">{num(total)}</dd></div>
-              <div className="rounded-2xl bg-ink-900/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">At buy price</dt><dd className="text-xl font-semibold tabular-nums text-fg">{value > 0 ? formatPriceWhole(value) : "—"}</dd></div>
-              <div className={cn("rounded-2xl px-3 py-2.5", owedLines.length ? "bg-danger-50" : "bg-ink-900/[0.04]")}><dt className={cn("text-xs", owedLines.length ? "text-danger-700" : "text-fg-muted")}>Orders waiting</dt><dd className={cn("text-xl font-semibold tabular-nums", owedLines.length ? "text-danger-700" : "text-fg")}>{num(plan.data!.totals.ordersWaiting)}</dd></div>
+              <div className="rounded-2xl bg-accent/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">Pieces</dt><dd className="text-xl font-semibold tabular-nums text-fg">{num(total)}</dd></div>
+              <div className="rounded-2xl bg-accent/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">At buy price</dt><dd className="text-xl font-semibold tabular-nums text-fg">{value > 0 ? formatPriceWhole(value) : "—"}</dd></div>
+              <div className={cn("rounded-2xl px-3 py-2.5", owedLines.length ? "bg-danger-soft" : "bg-accent/[0.04]")}><dt className={cn("text-xs", owedLines.length ? "text-danger-fg" : "text-fg-muted")}>Orders waiting</dt><dd className={cn("text-xl font-semibold tabular-nums", owedLines.length ? "text-danger-fg" : "text-fg")}>{num(plan.data!.totals.ordersWaiting)}</dd></div>
             </dl>
             {pieces !== null && pieces < plan.data!.totals.owedPieces && (
-              <p className="rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">{num(plan.data!.totals.owedPieces)} pieces are owed to customers — those stay in, even past {num(pieces)}.</p>
+              <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">{num(plan.data!.totals.owedPieces)} pieces are owed to customers — those stay in, even past {num(pieces)}.</p>
             )}
 
             {groups.map((g) => {
@@ -129,7 +129,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
                 <section key={g.id ?? "none"} aria-label={g.name} className="space-y-2" data-testid="buy-plan-group">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-fg">{g.name}</h3>
+                      <h3 className="ui-subheading">{g.name}</h3>
                       <p className="text-xs text-fg-muted">
                         {lead ? `Arrives in ~${num(lead.leadDays)} day${lead.leadDays === 1 ? "" : "s"}${lead.leadLearned ? " (from its deliveries)" : " (setting)"}` : ""}
                         {card?.onTimeShare != null ? ` · on time ${Math.round(card.onTimeShare * 100)}%` : ""}
@@ -138,20 +138,20 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
                     </div>
                     {g.id === null && canEditSettings && <SetSupplier lines={g.lines} onDone={() => qc.invalidateQueries({ queryKey: ["stock-hub"] })} />}
                   </div>
-                  <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl border border-line-subtle">
+                  <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
                     {g.lines.map((l) => (
-                      <li key={l.variantId} className={cn("grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5", l.owed > 0 && "bg-danger-50/40")} data-testid="buy-plan-line">
+                      <li key={l.variantId} className={cn("grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5", l.owed > 0 && "bg-danger-soft/40")} data-testid="buy-plan-line">
                         <ItemThumb imageUrl={l.imageUrl} name={l.productName} unit={l.unit} />
                         <div className="min-w-0">
                           {/* the size is what matters on a phone: its own bold line under the product */}
                           <p className="line-clamp-2 text-xs text-fg-muted">{l.productName}</p>
                           <p className="truncate text-sm font-semibold text-fg">{[l.size, l.color].filter((x) => x && !/^(-|standard|default)$/i.test(x) && !l.productName.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(x.toLowerCase())).join(" · ") || l.name}</p>
-                          <p className={cn("line-clamp-2 text-xs", l.owed > 0 ? "text-danger-700" : "text-fg-muted")}>{l.reason}</p>
+                          <p className={cn("line-clamp-2 text-xs", l.owed > 0 ? "text-danger-fg" : "text-fg-muted")}>{l.reason}</p>
                         </div>
                         <div className="flex items-center gap-1">
-                          <button type="button" aria-label={`One less ${l.name}`} onClick={() => setEdits((m) => new Map(m).set(l.variantId, Math.max(0, qtyOf(l) - 1)))} className="grid h-9 w-9 place-items-center rounded-lg bg-ink-900/[0.05]"><Minus className="h-3.5 w-3.5" /></button>
+                          <button type="button" aria-label={`One less ${l.name}`} onClick={() => setEdits((m) => new Map(m).set(l.variantId, Math.max(0, qtyOf(l) - 1)))} className="grid h-9 w-9 place-items-center rounded-lg bg-accent/[0.05]"><Minus className="h-3.5 w-3.5" /></button>
                           <span className="w-8 text-center text-base font-semibold tabular-nums text-fg" aria-label={`${l.name}: ${qtyOf(l)}`}>{num(qtyOf(l))}</span>
-                          <button type="button" aria-label={`One more ${l.name}`} onClick={() => setEdits((m) => new Map(m).set(l.variantId, qtyOf(l) + 1))} className="grid h-9 w-9 place-items-center rounded-lg bg-ink-900/[0.05]"><Plus className="h-3.5 w-3.5" /></button>
+                          <button type="button" aria-label={`One more ${l.name}`} onClick={() => setEdits((m) => new Map(m).set(l.variantId, qtyOf(l) + 1))} className="grid h-9 w-9 place-items-center rounded-lg bg-accent/[0.05]"><Plus className="h-3.5 w-3.5" /></button>
                         </div>
                       </li>
                     ))}

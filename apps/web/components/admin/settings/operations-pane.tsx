@@ -1,0 +1,173 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
+
+/** Settings › Operations — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
+export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
+  const { register, errors, sectionFooter, currencyCode } = ctx;
+  return (
+    <>
+      <section id="settings-section-policy" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Store policy</h2>
+            <p className="ui-settings-card-desc">
+              Shown on product pages, Shipping &amp; Returns, FAQ, and search metadata. Blank fields make no promise.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Label htmlFor="returnPolicyKind">What you offer</Label>
+            <Select id="returnPolicyKind" {...register("returnPolicyKind")}>
+              <option value="RETURN">Returns within the window below</option>
+              <option value="EXCHANGE">Exchange only — size exchange, defects at our cost, no refunds</option>
+            </Select>
+            <p className="ui-field-hint">
+              Exchange only: storefront and landing pages promise size exchange (customer pays courier) and free defect exchange, never refunds.
+            </p>
+          </div>
+          <div>
+            <Label htmlFor="returnWindowDays">Return window (days)</Label>
+            <Input id="returnWindowDays" type="number" min={1} step={1} placeholder="e.g. 7" {...register("returnWindowDays", { valueAsNumber: true })} />
+            <p className="ui-field-hint">Blank: store states no return window.</p>
+          </div>
+          <div>
+            <Label htmlFor="returnConditions">Return conditions</Label>
+            <Input id="returnConditions" placeholder="e.g. Unused items in their original packaging" {...register("returnConditions")} />
+            <p className="ui-field-hint">Read as “… can be returned or exchanged within N days of delivery.”</p>
+          </div>
+          <div>
+            <Label htmlFor="handlingDaysMin">Dispatch time — from (business days)</Label>
+            <Input id="handlingDaysMin" type="number" min={1} step={1} placeholder="e.g. 1" {...register("handlingDaysMin", { valueAsNumber: true })} />
+          </div>
+          <div>
+            <Label htmlFor="handlingDaysMax">Dispatch time — to (business days)</Label>
+            <Input id="handlingDaysMax" type="number" min={1} step={1} placeholder="e.g. 2" {...register("handlingDaysMax", { valueAsNumber: true })} />
+            {errors.handlingDaysMax && <p className="ui-field-error">{errors.handlingDaysMax.message}</p>}
+          </div>
+        </div>
+        <p className="ui-field-hint mt-4">
+          “Cash on Delivery available” follows your Cash on Delivery switch under Checkout; delivery times follow your delivery zones.
+        </p>
+        {sectionFooter("policy")}
+      </section>
+
+      <section id="settings-section-confirmation" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Confirmation calls</h2>
+            <p className="ui-settings-card-desc">
+              Follow-up cadence for unconfirmed orders. Orders are never auto-cancelled — they move to Escalated calls for a manager to decide.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="confirmationMaxUnreached">Unanswered calls before escalating</Label>
+            <Input id="confirmationMaxUnreached" type="number" min={1} max={10} step={1} {...register("confirmationMaxUnreached", { valueAsNumber: true })} />
+            {errors.confirmationMaxUnreached && <p className="ui-field-error">{errors.confirmationMaxUnreached.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="confirmationEscalateHours">Escalate unconfirmed order after (hours)</Label>
+            <Input id="confirmationEscalateHours" type="number" min={12} max={336} step={1} {...register("confirmationEscalateHours", { valueAsNumber: true })} />
+            {errors.confirmationEscalateHours && <p className="ui-field-error">{errors.confirmationEscalateHours.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="confirmationRetryMinutes">Retry after 1st &amp; 2nd missed call (minutes)</Label>
+            <Input id="confirmationRetryMinutes" type="number" min={15} max={720} step={5} {...register("confirmationRetryMinutes", { valueAsNumber: true })} />
+            {errors.confirmationRetryMinutes && <p className="ui-field-error">{errors.confirmationRetryMinutes.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="confirmationNextDayHour">Later retries: next day at (hour, store time)</Label>
+            <Input id="confirmationNextDayHour" type="number" min={6} max={21} step={1} {...register("confirmationNextDayHour", { valueAsNumber: true })} />
+            {errors.confirmationNextDayHour && <p className="ui-field-error">{errors.confirmationNextDayHour.message}</p>}
+          </div>
+        </div>
+        {sectionFooter("confirmation")}
+      </section>
+
+      <section id="settings-section-dispatch" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Dispatch &amp; courier follow-up</h2>
+            <p className="ui-settings-card-desc">
+              Booking with Steadfast moves an order to Processing. Scanning the parcel out in Dispatch scan marks it Shipped and sends the SMS.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="stuckInTransitDays">Flag stuck in transit after (days)</Label>
+            <Input id="stuckInTransitDays" type="number" min={2} max={30} step={1} {...register("stuckInTransitDays", { valueAsNumber: true })} />
+            {errors.stuckInTransitDays && <p className="ui-field-error">{errors.stuckInTransitDays.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="returnNotBackDays">Flag return overdue after (days)</Label>
+            <Input id="returnNotBackDays" type="number" min={3} max={60} step={1} {...register("returnNotBackDays", { valueAsNumber: true })} />
+            {errors.returnNotBackDays && <p className="ui-field-error">{errors.returnNotBackDays.message}</p>}
+          </div>
+        </div>
+        <p className="ui-field-hint mt-3">
+          A daily courier check surfaces these for human follow-up — it never alters orders, stock, or money automatically.
+        </p>
+        {sectionFooter("dispatch")}
+      </section>
+
+      <section id="settings-section-courierFees" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Delivery zones &amp; courier return fees</h2>
+            <p className="ui-settings-card-desc">Area delivery charges and estimated round-trip return fees for reporting.</p>
+          </div>
+        </div>
+
+        <Link href="/admin/settings/delivery-zones" className="ui-setting-link-row mb-4">
+          <div>
+            <p className="font-medium text-fg">Delivery zones &amp; shipping fees</p>
+            <p className="text-xs text-fg-muted">Set per-area delivery charges and free-delivery thresholds.</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
+            Manage zones
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </Link>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="courierReturnFeeDhaka">Courier return fee — inside Dhaka ({currencyCode})</Label>
+            <Input
+              id="courierReturnFeeDhaka"
+              type="number"
+              step="0.01"
+              {...register("courierReturnFeeDhaka", { valueAsNumber: true })}
+            />
+            {errors.courierReturnFeeDhaka && <p className="ui-field-error">{errors.courierReturnFeeDhaka.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="courierReturnFeeOutsideDhaka">Courier return fee — outside Dhaka ({currencyCode})</Label>
+            <Input
+              id="courierReturnFeeOutsideDhaka"
+              type="number"
+              step="0.01"
+              {...register("courierReturnFeeOutsideDhaka", { valueAsNumber: true })}
+            />
+            {errors.courierReturnFeeOutsideDhaka && <p className="ui-field-error">{errors.courierReturnFeeOutsideDhaka.message}</p>}
+          </div>
+        </div>
+        <p className="ui-field-hint mt-3">
+          Estimated round-trip cost when a booked order is cancelled or partially returned — used for the dashboard&rsquo;s cancellation-loss estimate.
+        </p>
+        {sectionFooter("courierFees")}
+      </section>
+    </>
+  );
+}

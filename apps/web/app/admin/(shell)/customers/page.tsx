@@ -17,7 +17,7 @@ import {
   ArrowUpDown,
   UserX,
 } from "lucide-react";
-import { BD_ALL_DISTRICTS, type CustomerTag, toBdInternationalDigits } from "@clothing-brand/shared";
+import { BD_ALL_DISTRICTS, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { SearchInput } from "@/components/ui/search-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -103,17 +103,17 @@ function waLink(phone: string): string {
  * none delivered shows a dash, not a misleading ৳0. */
 function SpentValue({ customer }: { customer: { totalSpent: number; totalOrders: number } }) {
   if (customer.totalSpent === 0 && customer.totalOrders > 0) {
-    return <span className="font-normal text-ink-400" title="No delivered order yet">—</span>;
+    return <span className="font-normal text-fg-subtle" title="No delivered order yet">—</span>;
   }
   return <>{formatPrice(customer.totalSpent)}</>;
 }
 
 function CustomerCardSkeleton({ first = false }: { first?: boolean }) {
   return (
-    <div className={cn("animate-pulse border-t border-ink-100 p-3.5", first && "border-t-0")}>
-      <div className="h-4 w-32 rounded bg-ink-100" />
-      <div className="mt-3 h-3 w-40 rounded bg-ink-50" />
-      <div className="mt-3 h-4 w-full rounded bg-ink-50" />
+    <div className={cn("animate-pulse border-t border-line-subtle p-3.5", first && "border-t-0")}>
+      <div className="h-4 w-32 rounded bg-surface-hover" />
+      <div className="mt-3 h-3 w-40 rounded bg-surface-muted" />
+      <div className="mt-3 h-4 w-full rounded bg-surface-muted" />
     </div>
   );
 }
@@ -141,11 +141,11 @@ function SortableHeader({
       onClick={() => onSort(column)}
       className={cn(
         "flex items-center gap-1 whitespace-nowrap font-medium transition-colors",
-        active ? "text-ink-900" : "text-ink-500 hover:text-ink-700",
+        active ? "text-fg" : "text-fg-muted hover:text-fg",
       )}
     >
       {children}
-      <Icon size={12} className={active ? "text-ink-900" : "text-ink-300"} />
+      <Icon size={12} className={active ? "text-fg" : "text-line-strong"} />
     </button>
   );
 }
@@ -300,7 +300,7 @@ export default function CustomersPage() {
         <toneMeta.icon size={11} /> {toneMeta.label}
       </span>
     ) : (
-      <span className="text-xs text-ink-400">—</span>
+      <span className="text-xs text-fg-subtle">—</span>
     );
   }
 
@@ -311,7 +311,7 @@ export default function CustomersPage() {
         <button
           hidden={card}
           onClick={() => setDrawer({ id: customer.id })}
-          className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")}
+          className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")}
           aria-label="View customer"
           title="View customer"
         >
@@ -322,7 +322,7 @@ export default function CustomersPage() {
             <button
               hidden={!smsAvailable}
               onClick={() => setDrawer({ id: customer.id, focusSms: true })}
-              className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-info-600")}
+              className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-info-fg")}
               aria-label="Send SMS"
               title="Send SMS"
             >
@@ -332,7 +332,7 @@ export default function CustomersPage() {
               href={waLink(customer.phone)}
               target="_blank"
               rel="noreferrer"
-              className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-success-600")}
+              className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-success-fg")}
               aria-label="WhatsApp"
               title="WhatsApp"
             >
@@ -341,7 +341,7 @@ export default function CustomersPage() {
             <CallLink
               phone={customer.phone}
               name={customer.name}
-              className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900")}
+              className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")}
               aria-label="Call"
               title="Call"
             >
@@ -367,12 +367,12 @@ export default function CustomersPage() {
       <SummaryStrip
         loading={!stats}
         figures={[
-          { label: "Total customers", value: stats?.totalCustomers.toLocaleString() },
-          { label: "New this month", value: stats?.newThisMonth.toLocaleString() },
-          { label: "Repeat customers", value: stats?.repeatCustomers.toLocaleString() },
+          { label: "Total customers", value: stats?.totalCustomers.toLocaleString(DISPLAY_LOCALE) },
+          { label: "New this month", value: stats?.newThisMonth.toLocaleString(DISPLAY_LOCALE) },
+          { label: "Repeat customers", value: stats?.repeatCustomers.toLocaleString(DISPLAY_LOCALE) },
           { label: "Lifetime realised net sales", value: stats ? formatPriceWhole(stats.lifetimeRevenue) : null, tone: "accent" },
-          { label: "VIP customers", value: stats?.vipCustomers.toLocaleString() },
-          { label: "Inactive customers", value: stats?.inactive30.toLocaleString(), tone: stats && stats.inactive30 > 0 ? "warning" : "default" },
+          { label: "VIP customers", value: stats?.vipCustomers.toLocaleString(DISPLAY_LOCALE) },
+          { label: "Inactive customers", value: stats?.inactive30.toLocaleString(DISPLAY_LOCALE), tone: stats && stats.inactive30 > 0 ? "warning" : "default" },
         ]}
       />
 
@@ -396,7 +396,7 @@ export default function CustomersPage() {
             <SlidersHorizontal size={14} /> <span className="sm:hidden">Filters</span>
             <span className="max-sm:hidden">More filters</span>
             {activeMoreFiltersCount > 0 && (
-              <span className="rounded-full bg-accent px-1.5 text-xs font-semibold leading-[18px] text-accent-fg">{activeMoreFiltersCount}</span>
+              <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{activeMoreFiltersCount}</span>
             )}
           </Button>
           {/* Phones keep the default page size; the row stays search + Filters. */}
@@ -460,9 +460,9 @@ export default function CustomersPage() {
         </div>
 
         {showMoreFilters && (
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-ink-100 bg-cream-50 p-4 shadow-sm sm:grid-cols-3">
+          <div className="ui-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-ink-500">District</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted">District</label>
               <Select
                 value={district}
                 onChange={(e) => {
@@ -479,7 +479,7 @@ export default function CustomersPage() {
               </Select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-ink-500">Min. total spend</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted">Min. total spend</label>
               <Input
                 type="number"
                 min={0}
@@ -492,7 +492,7 @@ export default function CustomersPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-ink-500">Min. orders</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted">Min. orders</label>
               <Input
                 type="number"
                 min={0}
@@ -524,9 +524,9 @@ export default function CustomersPage() {
         )}
 
         {selected.size > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-cream-50 px-3.5 py-2.5 text-sm shadow-float animate-fade-in">
-            <span className="flex items-center gap-1.5 font-medium text-ink-800">
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-ink-900 px-1.5 text-xs font-semibold text-cream-50">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm shadow-float animate-fade-in">
+            <span className="flex items-center gap-1.5 font-medium text-fg">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">
                 {selected.size}
               </span>
               selected
@@ -538,7 +538,7 @@ export default function CustomersPage() {
             )}
             <button
               onClick={() => setSelected(new Set())}
-              className={cn(ICON_BUTTON_HIT, "ml-auto text-ink-400 hover:text-ink-700")}
+              className={cn(ICON_BUTTON_HIT, "ml-auto text-fg-subtle hover:text-fg")}
               aria-label="Clear selection"
             >
               <XCircle size={16} />
@@ -606,7 +606,7 @@ export default function CustomersPage() {
                         description="Try adjusting or clearing your search and filters."
                         testId="customers-empty-filtered"
                         action={
-                          <button onClick={clearAllFilters} className="text-sm text-info-600 hover:underline">
+                          <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
                             Clear all filters
                           </button>
                         }
@@ -622,7 +622,7 @@ export default function CustomersPage() {
                   <tr
                     key={customer.id}
                     data-testid="customer-row"
-                    className="group border-t border-ink-100 transition-colors duration-150 ease-smooth hover:bg-ink-50/60"
+                    className="group border-t border-line-subtle transition-colors duration-150 ease-smooth hover:bg-surface-muted/60"
                   >
                     <td className="px-4 py-3.5">
                       <Checkbox
@@ -631,26 +631,26 @@ export default function CustomersPage() {
                         aria-label={`Select ${customer.name}`}
                       />
                     </td>
-                    <td className="sticky left-0 z-[1] bg-surface px-4 py-3.5 group-hover:bg-ink-50">
+                    <td className="sticky left-0 z-[1] bg-surface px-4 py-3.5 group-hover:bg-surface-muted">
                       <button
                         onClick={() => setDrawer({ id: customer.id })}
                         className="flex items-center gap-3 text-left"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-100 text-xs font-semibold text-ink-700">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-fg">
                           {initials(customer.name)}
                         </span>
-                        <span className="max-w-[180px] truncate whitespace-nowrap font-medium text-ink-900 hover:text-info-600 hover:underline" title={customer.name}>{customer.name}</span>
+                        <span className="max-w-[180px] truncate whitespace-nowrap font-medium text-fg hover:text-info-fg hover:underline" title={customer.name}>{customer.name}</span>
                       </button>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-ink-500">{customer.phone ?? "—"}</td>
-                    <td className="hidden max-w-[220px] truncate px-4 py-3.5 text-ink-500 2xl:table-cell" title={customer.email ?? undefined}>{customer.email ?? "—"}</td>
-                    <td className="px-4 py-3.5 text-right tabular-nums text-ink-700">{customer.totalOrders}</td>
-                    <td className="px-4 py-3.5 text-right font-medium tabular-nums text-ink-900"><SpentValue customer={customer} /></td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-ink-500">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">{customer.phone ?? "—"}</td>
+                    <td className="hidden max-w-[220px] truncate px-4 py-3.5 text-fg-muted 2xl:table-cell" title={customer.email ?? undefined}>{customer.email ?? "—"}</td>
+                    <td className="px-4 py-3.5 text-right tabular-nums text-fg">{customer.totalOrders}</td>
+                    <td className="px-4 py-3.5 text-right font-medium tabular-nums text-fg"><SpentValue customer={customer} /></td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">
                       {customer.lastOrderAt ? formatStoreDate(customer.lastOrderAt) : "—"}
                     </td>
                     <td className="px-4 py-3.5">{renderTagBadge(customer)}</td>
-                    <td className="hidden whitespace-nowrap px-4 py-3.5 text-ink-500 2xl:table-cell">
+                    <td className="hidden whitespace-nowrap px-4 py-3.5 text-fg-muted 2xl:table-cell">
                       {customer.lastSmsSentAt ? formatStoreDate(customer.lastSmsSentAt) : "—"}
                     </td>
                     <td className="px-4 py-3.5">
@@ -667,7 +667,7 @@ export default function CustomersPage() {
       {/* Below sm: one continuous bordered list instead of the table above — same card-list pattern
           (and same reasoning: the sticky filter zone scrolls over it, so no floating-card shadow
           gets awkwardly clipped mid-scroll) as the Orders admin page. */}
-      <div className="mt-4 overflow-hidden rounded-xl border border-ink-100 bg-cream-50 shadow-sm sm:hidden">
+      <div className="ui-card mt-4 overflow-hidden sm:hidden">
         {isLoading && Array.from({ length: 4 }).map((_, i) => <CustomerCardSkeleton key={i} first={i === 0} />)}
         {!isLoading && items.length === 0 && (
           hasActiveFilters ? (
@@ -677,7 +677,7 @@ export default function CustomersPage() {
               description="Try adjusting or clearing your search and filters."
               testId="customers-empty-filtered"
               action={
-                <button onClick={clearAllFilters} className="text-sm text-info-600 hover:underline">
+                <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
                   Clear all filters
                 </button>
               }
@@ -687,34 +687,34 @@ export default function CustomersPage() {
           )
         )}
         {!isLoading && items.length > 0 && (
-          <div className="flex items-center gap-2 border-b border-ink-100 px-3.5 py-2 text-xs text-ink-500">
+          <div className="flex items-center gap-2 border-b border-line-subtle px-3.5 py-2 text-xs text-fg-muted">
             <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Select all" />
             Select all on this page
           </div>
         )}
         {items.map((customer) => (
-          <div key={customer.id} data-testid="customer-row" className="border-t border-ink-100 p-3.5 first:border-t-0">
-            <div className="flex items-start gap-2.5">
+          <div key={customer.id} data-testid="customer-row" className="border-t border-line-subtle p-3.5 first:border-t-0">
+            <div className="flex items-center gap-2.5">
               <Checkbox
                 checked={selected.has(customer.id)}
                 onChange={() => toggleOne(customer.id)}
-                className="mt-1"
                 aria-label={`Select ${customer.name}`}
               />
               <button onClick={() => setDrawer({ id: customer.id })} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-100 text-xs font-semibold text-ink-700">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-hover text-xs font-semibold text-fg">
                   {initials(customer.name)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-ink-900">{customer.name}</span>
-                  <span className="block truncate text-xs text-ink-400">{customer.phone ?? customer.email ?? "—"}</span>
+                  <span className="block truncate font-medium text-fg">{customer.name}</span>
+                  <span className="block truncate text-xs text-fg-subtle">{customer.phone ?? customer.email ?? "—"}</span>
                 </span>
               </button>
-              <span className="shrink-0 text-right font-medium tabular-nums text-ink-900"><SpentValue customer={customer} /></span>
+              <span className="shrink-0 text-right font-medium tabular-nums text-fg"><SpentValue customer={customer} /></span>
             </div>
 
-            {/* One line under the name: order history, tag, then the contact buttons — no ruled-off rows. */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[1.875rem] text-xs text-ink-500">
+            {/* One line under the name, starting where the name starts (box 16 + gap + avatar 32 + gap): order history, tag, then
+                the contact buttons — no ruled-off rows. */}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[4.25rem] text-xs text-fg-muted">
               <span className="min-w-0">
                 {customer.totalOrders} order{customer.totalOrders === 1 ? "" : "s"} ·{" "}
                 {customer.lastOrderAt ? `last ${formatStoreDate(customer.lastOrderAt)}` : "no orders yet"}
@@ -776,20 +776,20 @@ export default function CustomersPage() {
         title="Add customer"
       >
         <div className="space-y-4">
-          <p className="text-sm text-ink-500">
+          <p className="text-sm text-fg-muted">
             For someone who messaged you directly instead of ordering through the site — you can place orders for
             them once they&rsquo;re saved here.
           </p>
           <div>
-            <label className="mb-1 block text-xs font-medium text-ink-500">Name</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted">Name</label>
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Full name" autoFocus />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-ink-500">Phone</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted">Phone</label>
             <Input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="01XXXXXXXXX" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-ink-500">Email (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted">Email (optional)</label>
             <Input
               type="email"
               value={newEmail}
@@ -798,7 +798,7 @@ export default function CustomersPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-ink-500">Notes (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted">Notes (optional)</label>
             <Textarea
               value={newNotes}
               onChange={(e) => setNewNotes(e.target.value)}

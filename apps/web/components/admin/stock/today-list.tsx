@@ -18,10 +18,10 @@ import { num, spacedUnit } from "./stock-shared";
 
 type Tone = "info" | "warning" | "success" | "danger";
 const TONE: Record<Tone, string> = {
-  info: "bg-info-100 text-info-700",
-  warning: "bg-warning-100 text-warning-700",
-  success: "bg-success-100 text-success-700",
-  danger: "bg-danger-100 text-danger-700",
+  info: "bg-info-100 text-info-fg",
+  warning: "bg-warning-100 text-warning-fg",
+  success: "bg-success-100 text-success-fg",
+  danger: "bg-danger-100 text-danger-fg",
 };
 
 function Task({ icon: Icon, tone, title, detail, chips, action, testId }: { icon: typeof Droplets; tone: Tone; title: ReactNode; detail?: ReactNode; chips?: ReactNode; action?: ReactNode; testId: string }) {
@@ -39,7 +39,7 @@ function Task({ icon: Icon, tone, title, detail, chips, action, testId }: { icon
 }
 
 const Chip = ({ children, tone }: { children: ReactNode; tone?: "warning" }) => (
-  <span className={cn("rounded-full px-2.5 py-0.5 text-xs tabular-nums", tone === "warning" ? "bg-warning-100 text-warning-700" : "bg-ink-900/[0.05] text-fg")}>{children}</span>
+  <span className={cn("rounded-full px-2.5 py-0.5 text-xs tabular-nums", tone === "warning" ? "bg-warning-100 text-warning-fg" : "bg-accent/[0.05] text-fg")}>{children}</span>
 );
 
 function chipsOf<T>(rows: T[], render: (r: T) => ReactNode, max = 3) {
@@ -68,7 +68,7 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
   return (
     <section aria-labelledby="stock-today" className="space-y-3" data-testid="stock-today">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="stock-today" className="text-lg font-semibold tracking-tight text-fg">Today</h2>
+        <h2 id="stock-today" className="ui-heading">Today</h2>
         {data && (tasks > 0 || doneRows.length > 0) && <p className="text-sm tabular-nums text-fg-muted" data-testid="today-progress">{[doneRows.length ? `${num(doneRows.length)} done` : null, tasks ? `${plural(tasks, "thing")} to do` : null].filter(Boolean).join(" · ")}</p>}
       </div>
       <Card className="overflow-hidden p-0">
@@ -104,7 +104,7 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
                 tone="info"
                 title={data.openCounts.length === 1 ? `Finish the count: ${data.openCounts[0]!.name}` : `Finish ${plural(data.openCounts.length, "count")}`}
                 detail="Stock and the books catch up when a count is made final"
-                chips={chipsOf(data.openCounts, (c) => <Link key={c.id} href={`/admin/stock/count/${c.id}`} className="rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-info-700 hover:bg-info-200" data-testid="today-open-count-continue">{c.name} · {num(c.counted)}/{num(c.lines)}</Link>)}
+                chips={chipsOf(data.openCounts, (c) => <Link key={c.id} href={`/admin/stock/count/${c.id}`} className="rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-info-fg hover:bg-info-200" data-testid="today-open-count-continue">{c.name} · {num(c.counted)}/{num(c.lines)}</Link>)}
               />
             )}
             {data.expiring?.length > 0 && (
@@ -137,7 +137,7 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
                 tone="info"
                 title={`Fill ${plural(data.fill.bottles, "bottle")} for ${plural(data.fill.orders, "order")}`}
                 detail={data.fill.short.length
-                  ? <span className="text-warning-700">Not enough {data.fill.short.map((s) => `${s.name} (need ${num(s.need)} ${spacedUnit(s.unit)}, have ${num(s.have)})`).join(", ")}</span>
+                  ? <span className="text-warning-fg">Not enough {data.fill.short.map((s) => `${s.name} (need ${num(s.need)} ${spacedUnit(s.unit)}, have ${num(s.have)})`).join(", ")}</span>
                   : "Everything needed is in stock"}
                 chips={chipsOf(data.fill.lines, (l) => <Chip key={l.variantId}>{l.name} × {num(l.owed)}</Chip>)}
                 action={actions.onFill && <Button onClick={actions.onFill} data-testid="today-fill-open">Mark filled</Button>}
@@ -216,7 +216,7 @@ function doneRowsOf(done: StockActivity["today"] | undefined): string[] {
 function DoneRow({ text }: { text: string }) {
   return (
     <li className="flex items-center gap-3 px-4 py-2.5 text-sm text-fg-muted sm:px-5" data-testid="today-done">
-      <span className="grid h-10 w-10 place-items-center" aria-hidden="true"><CheckCircle2 className="h-5 w-5 text-success-600" /></span>
+      <span className="grid h-10 w-10 place-items-center" aria-hidden="true"><CheckCircle2 className="h-5 w-5 text-success-fg" /></span>
       <span><span className="sr-only">Done: </span>{text}</span>
     </li>
   );

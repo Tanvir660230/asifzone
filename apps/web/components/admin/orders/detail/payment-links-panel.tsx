@@ -97,18 +97,18 @@ export function PaymentLinksPanel({
   if (!links.length && blocker) return null;
 
   return (
-    <div className="mt-4 space-y-3 rounded-xl border border-line-subtle p-3.5" data-testid="order-payment-links">
-      <p className="flex items-center gap-2 text-sm font-medium text-ink-900">
+    <div className="ui-inset mt-4 space-y-3 p-3.5" data-testid="order-payment-links">
+      <p className="flex items-center gap-2 text-sm font-medium text-fg">
         <Link2 size={14} /> Payment link
       </p>
 
       {active && (
         <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-sm">
-          <p className="text-ink-700">
-            Collects <span className="font-semibold text-ink-900">{formatPrice(active.amount)}</span>
+          <p className="text-fg">
+            Collects <span className="font-semibold text-fg">{formatPrice(active.amount)}</span>
             {active.purpose === "MODIFICATION" ? " for the order change" : active.purpose === "DELIVERY_ADVANCE" ? " (delivery charge, in advance)" : " (balance due)"} · valid until {formatStoreDateTime(active.expiresAt)}
           </p>
-          {active.url && <p className="break-all font-mono text-xs text-ink-600">{active.url}</p>}
+          {active.url && <p className="break-all font-mono text-xs text-fg-muted">{active.url}</p>}
           {canManage && (
             <div className="flex flex-wrap gap-2">
               {active.url && (
@@ -143,7 +143,7 @@ export function PaymentLinksPanel({
               ))}
             </Select>
           </Field>
-          <fieldset className="flex items-center gap-3 pb-2 text-sm text-ink-700">
+          <fieldset className="flex items-center gap-3 pb-2 text-sm text-fg">
             <legend className="sr-only">Send it now</legend>
             <label className="flex items-center gap-1.5">
               <input type="checkbox" checked={channels.includes("SMS")} onChange={() => toggle("SMS")} /> Send by SMS
@@ -159,28 +159,28 @@ export function PaymentLinksPanel({
           </Button>
         </div>
       )}
-      {active && canManage && !blocker && <p className="text-xs text-ink-500">Regenerating cancels the current link.</p>}
+      {active && canManage && !blocker && <p className="text-xs text-fg-muted">Regenerating cancels the current link.</p>}
 
       {links.length > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer select-none text-ink-600">Link history ({links.length})</summary>
+          <summary className="cursor-pointer select-none text-fg-muted">Link history ({links.length})</summary>
           <ul className="mt-2 space-y-2">
             {links.map((l) => (
-              <li key={l.id} className="rounded-lg border border-line-subtle px-3 py-2">
+              <li key={l.id} className="ui-inset px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <span>
                     {formatPrice(l.amount)} · {l.purpose === "MODIFICATION" ? "order change" : l.purpose === "DELIVERY_ADVANCE" ? "delivery advance" : "balance due"}
                   </span>
                   <Badge variant={STATUS_VARIANT[l.status]}>{l.status.toLowerCase()}</Badge>
                 </div>
-                <p className="text-xs text-ink-500">
+                <p className="text-xs text-fg-muted">
                   Created {formatStoreDateTime(l.createdAt)}
                   {l.createdBy ? ` by ${l.createdBy}` : ""}
                   {l.usedAt ? ` · paid ${formatStoreDateTime(l.usedAt)}` : ""}
                   {l.statusReason ? ` · ${l.statusReason}` : ""}
                 </p>
                 {l.attempts.length > 0 && (
-                  <p className="text-xs text-ink-500">
+                  <p className="text-xs text-fg-muted">
                     Attempts: {l.attempts.map((a) => `${a.provider} ${a.status.toLowerCase()}`).join(", ")}
                   </p>
                 )}

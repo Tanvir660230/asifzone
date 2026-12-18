@@ -51,7 +51,7 @@ function ReasonLine({ card }: { card: CallerCard }) {
         (o) => o.id === card.reason.orderId,
       )
     : undefined;
-  const tone = card.reason.kind === "RETURNED" ? "text-warning-700" : "text-fg";
+  const tone = card.reason.kind === "RETURNED" ? "text-warning-fg" : "text-fg";
   return (
     <p
       className={cn("flex items-center gap-1.5 text-sm font-medium", tone)}
@@ -76,7 +76,7 @@ function OrderRow({ order }: { order: CallerOrderSummary }) {
     <li>
       <Link
         href={`/admin/orders/${order.id}`}
-        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-ink-900/[0.04] focus-visible:bg-ink-900/[0.04]"
+        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent/[0.04] focus-visible:bg-accent/[0.04]"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-fg">
@@ -152,7 +152,7 @@ export function CallerCardPanel({
   if (card === null) {
     return (
       <p
-        className="mt-3 flex items-center gap-1.5 rounded-lg bg-ink-900/[0.04] px-3 py-2 text-sm text-fg-muted"
+        className="mt-3 flex items-center gap-1.5 rounded-lg bg-accent/[0.04] px-3 py-2 text-sm text-fg-muted"
         role="status"
       >
         <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />{" "}
@@ -184,7 +184,7 @@ export function CallerCardPanel({
   return (
     <div className="mt-3 space-y-3 text-sm" data-testid="caller-card">
       {card.contact && (
-        <p className="flex items-center gap-1.5 rounded-lg bg-info-50 px-3 py-2 text-info-700">
+        <p className="flex items-center gap-1.5 rounded-lg bg-info-soft px-3 py-2 text-info-fg">
           <UserRound size={14} className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate">
             {CONTACT_LABEL[card.contact.kind]}:{" "}
@@ -221,29 +221,29 @@ export function CallerCardPanel({
           </div>
         )}
         {risky && card.riskSignals.length > 0 && (
-          <p className="text-xs text-danger-600">
+          <p className="text-xs text-danger-fg">
             {card.riskSignals.join(" · ")}
           </p>
         )}
       </div>
 
       {known ? (
-        <dl className="grid grid-cols-4 gap-2 rounded-lg bg-ink-900/[0.04] px-3 py-2">
+        <dl className="grid grid-cols-4 gap-2 rounded-lg bg-accent/[0.04] px-3 py-2">
           <Stat label="Delivered" value={card.stats.delivered} />
           <Stat
             label="Returned"
             value={card.stats.returned}
-            tone={card.stats.returned ? "text-warning-700" : undefined}
+            tone={card.stats.returned ? "text-warning-fg" : undefined}
           />
           <Stat
             label="Cancelled"
             value={card.stats.cancelled}
-            tone={card.stats.cancelled ? "text-warning-700" : undefined}
+            tone={card.stats.cancelled ? "text-warning-fg" : undefined}
           />
           <Stat label="Spent" value={formatPriceWhole(card.stats.spent)} />
         </dl>
       ) : (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-ink-900/[0.04] px-3 py-2">
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-accent/[0.04] px-3 py-2">
           <span className="text-fg-muted">No orders with this number yet</span>
           <Link
             href={newOrderHref}
@@ -389,7 +389,7 @@ export function CallerCardPanel({
         </ul>
 
         {card.note && (
-          <p className="flex gap-1.5 rounded-lg bg-warning-50 px-3 py-2 text-xs text-warning-700">
+          <p className="flex gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-fg">
             <StickyNote
               size={13}
               className="mt-px shrink-0"

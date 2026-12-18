@@ -73,11 +73,11 @@ export function ChangesSection({
       {showModify && modifyBlocker && returnBlocker && !order.deletedAt && <BlockedHint>Items can&apos;t be changed: {lower(modifyBlocker)}.</BlockedHint>}
 
       {waiting && (
-        <div className="mb-3 flex items-start gap-3 rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm" data-testid="waiting-change">
-          <CreditCard size={18} className="mt-0.5 shrink-0 text-warning-700" aria-hidden="true" />
+        <div className="mb-3 flex items-start gap-3 rounded-xl border border-warning-line bg-warning-soft p-3 text-sm" data-testid="waiting-change">
+          <CreditCard size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden="true" />
           <div>
-            <p className="font-medium text-ink-900">Change #{waiting.sequence} is waiting for {formatPrice(waiting.amountDue)}</p>
-            <p className="text-ink-600">
+            <p className="font-medium text-fg">Change #{waiting.sequence} is waiting for {formatPrice(waiting.amountDue)}</p>
+            <p className="text-fg-muted">
               Total {formatPrice(waiting.previousTotal)} → {formatPrice(waiting.newTotal)}. It applies automatically once the customer pays — send a payment link for exactly this
               amount from Payments.
               {waiting.expiresAt && ` Payable until ${formatStoreDateTime(waiting.expiresAt)}.`}
@@ -86,33 +86,32 @@ export function ChangesSection({
         </div>
       )}
 
-      {mods.length === 0 ? (
-        <p className="text-sm text-ink-500">No changes since the order was placed.</p>
-      ) : (
+      {/* Nothing changed yet: no line saying so — the card is just its heading and buttons (DetailSection). */}
+      {mods.length > 0 && (
         <ol className="space-y-2" aria-label="Change history">
           {mods.map((m) => (
-            <li key={m.id} className="rounded-xl border border-line-subtle p-3 text-sm">
+            <li key={m.id} className="ui-inset p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-ink-900">Change #{m.sequence}</span>
+                <span className="font-medium text-fg">Change #{m.sequence}</span>
                 <Badge variant={STATUS[m.status].variant} dot>
                   {STATUS[m.status].label}
                 </Badge>
-                <span className="ml-auto text-xs text-ink-400">{formatStoreDateTime(m.appliedAt ?? m.createdAt)}</span>
+                <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(m.appliedAt ?? m.createdAt)}</span>
               </div>
-              <p className="mt-1 tabular-nums text-ink-700">
+              <p className="mt-1 tabular-nums text-fg">
                 {formatPrice(m.previousTotal)} → {formatPrice(m.newTotal)}
                 {m.amountCredited > 0 && (
-                  <span className="ml-2 inline-flex items-center gap-1 text-success-700">
+                  <span className="ml-2 inline-flex items-center gap-1 text-success-fg">
                     <Wallet size={12} aria-hidden="true" /> +{formatPrice(m.amountCredited)} Store Balance
                   </span>
                 )}
                 {m.amountDue > 0 && (
-                  <span className="ml-2 inline-flex items-center gap-1 text-warning-700">
+                  <span className="ml-2 inline-flex items-center gap-1 text-warning-fg">
                     <CreditCard size={12} aria-hidden="true" /> {formatPrice(m.amountDue)} {m.status === "APPLIED" ? "due" : "to pay"}
                   </span>
                 )}
               </p>
-              <p className="text-xs text-ink-500">
+              <p className="text-xs text-fg-muted">
                 By {m.by ?? (m.initiatedBy === "CUSTOMER" ? "the customer" : "staff")}
                 {m.statusReason ? ` · ${m.statusReason}` : ""}
               </p>

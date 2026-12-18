@@ -1,0 +1,537 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, Plus, Trash2, Workflow } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Drawer } from "@/components/ui/drawer";
+import { EmptyState, ErrorState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toast";
+import { ListPage } from "@/components/admin/patterns/list-page";
+import { describeApiError } from "@/lib/api-client";
+import * as api from "@/lib/api/automation";
+import type { Rule, RuleAction, RuleConditions, RuleInput, RuleStatus, RuleTrigger } from "@/lib/api/automation";
+import { getTaskPeople } from "@/lib/api/tasks";
+import { formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
+
+const rulesKey = ["automation-rules"] as const;
+const runsKey = ["automation-runs"] as const;
+
+const STATUS_LABEL: Record<RuleStatus, string> = {
+  CONFIRMED: "Confirmed",
+  PACKED: "Packed",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+  PARTIALLY_DELIVERED: "Partly delivered",
+  CANCELLED: "Cancelled",
+  RETURNED: "Returned",
+};
+
+const ACTION_LABEL: Record<RuleAction["type"], string> = {
+  task: "Add a task to My work",
+  assign_calls: "Give the calls to",
+  hold: "Hold for a follow-up",
+  note: "Write a note on the order",
+  alert: "Ring the bell",
+};
+
+function whenText(r: Pick<Rule, "trigger" | "statusTo">) {
+  return r.trigger === "PLACED" ? "A new order comes in" : `An order becomes ${STATUS_LABEL[r.statusTo ?? "DELIVERED"].toLowerCase()}`;
+}
+
+function actionText(a: RuleAction, people: Map<string, string>) {
+  switch (a.type) {
+    case "task":
+      return `task "${a.title}"${a.assigneeId ? ` for ${people.get(a.assigneeId) ?? "a teammate"}` : a.role ? ` for ${a.role.toLowerCase()}` : ""}${a.due === "tomorrow" ? ", tomorrow" : ""}`;
+    case "assign_calls":
+      return `calls to ${people.get(a.adminId) ?? "a teammate"}`;
+    case "hold":
+      return `hold ${a.hours} h`;
+    case "note":
+      return `note "${a.text}"`;
+    case "alert":
+      return `bell "${a.title}"`;
+  }
+}
+
+/** Ready-made rules the owner can start from: opened in the editor, saved only when they say so. */
+const STARTERS: Array<{ label: string; hint: string; input: RuleInput }> = [
+  {
+    label: "Big COD outside Dhaka",
+    hint: "Hold it and ask for the delivery charge first",
+    input: {
+      name: "Big COD outside Dhaka",
+      trigger: "PLACED",
+      conditions: { minTotal: 3000, payment: ["COD"], dhaka: "outside" },
+      actions: [
+        { type: "hold", hours: 2, note: "Ask for the delivery charge in advance" },
+        { type: "task", title: "Ask for the delivery charge before confirming", due: "today", role: null, assigneeId: null },
+      ],
+    },
+  },
+  {
+    label: "Risky customer",
+    hint: "A task to call before confirming",
+    input: {
+      name: "Risky customer — call first",
+      trigger: "PLACED",
+      conditions: { risk: "medium" },
+      actions: [{ type: "task", title: "Call before confirming — weak delivery record", due: "today", role: null, assigneeId: null }],
+    },
+  },
+  {
+    label: "Thank after delivery",
+    hint: "Next day, ask how it went",
+    input: {
+      name: "Thank after delivery",
+      trigger: "STATUS",
+      statusTo: "DELIVERED",
+      conditions: {},
+      actions: [{ type: "task", title: "Message the customer: how was it? Ask for a review", due: "tomorrow", role: null, assigneeId: null }],
+    },
+  },
+];
+
+interface Draft extends RuleInput {
+  id: string | null;
+}
+
+const blankAction = (type: RuleAction["type"]): RuleAction =>
+  type === "task"
+    ? { type, title: "", due: "today", assigneeId: null, role: null }
+    : type === "assign_calls"
+      ? { type, adminId: "" }
+      : type === "hold"
+        ? { type, hours: 2 }
+        : type === "note"
+          ? { type, text: "" }
+          : { type, title: "" };
+
+function actionReady(a: RuleAction) {
+  if (a.type === "task") return a.title.trim().length > 0;
+  if (a.type === "assign_calls") return a.adminId.length > 0;
+  if (a.type === "note") return a.text.trim().length > 0;
+  if (a.type === "alert") return a.title.trim().length > 0;
+  return a.hours >= 1 && a.hours <= 72;
+}
+
+function numberOrUndefined(v: string) {
+  const n = Number(v);
+  return v.trim() === "" || !Number.isFinite(n) || n < 0 ? undefined : n;
+}
+
+function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [d, setD] = useState<Draft>(draft);
+  const set = (patch: Partial<Draft>) => setD((cur) => ({ ...cur, ...patch }));
+  const setCond = (patch: Partial<RuleConditions>) =>
+    setD((cur) => {
+      const next = { ...cur.conditions, ...patch } as Record<string, unknown>;
+      for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+      return { ...cur, conditions: next as RuleConditions };
+    });
+  const setAction = (i: number, a: RuleAction) => set({ actions: d.actions.map((x, j) => (j === i ? a : x)) });
+  const people = useQuery({ queryKey: ["task-people"], queryFn: getTaskPeople, staleTime: 5 * 60_000 });
+
+  // Live "how often would this have run" — refreshed shortly after the conditions settle.
+  const [previewInput, setPreviewInput] = useState({ trigger: d.trigger, statusTo: d.statusTo ?? null, conditions: d.conditions });
+  useEffect(() => {
+    const t = setTimeout(() => setPreviewInput({ trigger: d.trigger, statusTo: d.statusTo ?? null, conditions: d.conditions }), 400);
+    return () => clearTimeout(t);
+  }, [d.trigger, d.statusTo, d.conditions]);
+  const preview = useQuery({
+    queryKey: ["automation-preview", previewInput],
+    queryFn: () => api.previewRule(previewInput),
+    placeholderData: keepPreviousData,
+    enabled: previewInput.trigger === "PLACED" || Boolean(previewInput.statusTo),
+  });
+
+  const done = (message: string) => {
+    toast.success(message);
+    queryClient.invalidateQueries({ queryKey: rulesKey });
+    onClose();
+  };
+  const save = useMutation({
+    mutationFn: () => {
+      const body: RuleInput = { name: d.name.trim(), enabled: d.enabled, trigger: d.trigger, statusTo: d.trigger === "STATUS" ? d.statusTo : null, conditions: d.conditions, actions: d.actions };
+      return d.id ? api.updateRule(d.id, body) : api.createRule(body);
+    },
+    onSuccess: () => done(d.id ? "Rule saved" : "Rule added — it runs on the next order"),
+    onError: (err) => toast.error(describeApiError(err, "Couldn't save the rule")),
+  });
+  const remove = useMutation({
+    mutationFn: () => api.deleteRule(d.id!),
+    onSuccess: () => done("Rule deleted"),
+    onError: (err) => toast.error(describeApiError(err, "Couldn't delete the rule")),
+  });
+
+  const forNewOrders = d.trigger === "PLACED";
+  const actionTypes = (Object.keys(ACTION_LABEL) as RuleAction["type"][]).filter((t) => forNewOrders || (t !== "assign_calls" && t !== "hold"));
+  const ready = d.name.trim().length > 0 && d.actions.length > 0 && d.actions.every(actionReady) && (forNewOrders || Boolean(d.statusTo));
+  const c = d.conditions;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (ready) save.mutate();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-6 px-6 py-5 max-sm:px-4">
+      <Field label="Name" htmlFor="rule-name">
+        <Input id="rule-name" value={d.name} onChange={(e) => set({ name: e.target.value })} maxLength={80} placeholder="e.g. Big COD outside Dhaka" required />
+      </Field>
+
+      <fieldset className="space-y-3">
+        <legend className="ui-group-label mb-2">When</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="This happens" htmlFor="rule-when">
+            <Select
+              id="rule-when"
+              value={d.trigger}
+              onChange={(e) => {
+                const trigger = e.target.value as RuleTrigger;
+                set({
+                  trigger,
+                  statusTo: trigger === "STATUS" ? (d.statusTo ?? "DELIVERED") : null,
+                  actions: trigger === "STATUS" ? d.actions.filter((a) => a.type !== "assign_calls" && a.type !== "hold") : d.actions,
+                });
+              }}
+            >
+              <option value="PLACED">A new order comes in</option>
+              <option value="STATUS">An order changes status</option>
+            </Select>
+          </Field>
+          {!forNewOrders && (
+            <Field label="New status" htmlFor="rule-status">
+              <Select id="rule-status" value={d.statusTo ?? ""} onChange={(e) => set({ statusTo: e.target.value as RuleStatus })}>
+                {(Object.keys(STATUS_LABEL) as RuleStatus[]).map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="ui-group-label mb-2">Only if</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={`Total at least (${storeCurrencySymbol()})`} htmlFor="rule-min">
+            <Input id="rule-min" type="number" min={0} inputMode="numeric" value={c.minTotal ?? ""} onChange={(e) => setCond({ minTotal: numberOrUndefined(e.target.value) })} placeholder="Any" />
+          </Field>
+          <Field label={`Total at most (${storeCurrencySymbol()})`} htmlFor="rule-max">
+            <Input id="rule-max" type="number" min={0} inputMode="numeric" value={c.maxTotal ?? ""} onChange={(e) => setCond({ maxTotal: numberOrUndefined(e.target.value) })} placeholder="Any" />
+          </Field>
+          <Field label="Payment" htmlFor="rule-pay">
+            <Select id="rule-pay" value={c.payment?.[0] ?? ""} onChange={(e) => setCond({ payment: e.target.value ? [e.target.value as "COD" | "PREPAID"] : undefined })}>
+              <option value="">Any</option>
+              <option value="COD">Cash on delivery</option>
+              <option value="PREPAID">Paid online</option>
+            </Select>
+          </Field>
+          <Field label="Area" htmlFor="rule-area">
+            <Select id="rule-area" value={c.dhaka ?? ""} onChange={(e) => setCond({ dhaka: (e.target.value || undefined) as RuleConditions["dhaka"] })}>
+              <option value="">Anywhere</option>
+              <option value="inside">Inside Dhaka</option>
+              <option value="outside">Outside Dhaka</option>
+            </Select>
+          </Field>
+          <Field label="Came from" htmlFor="rule-via">
+            <Select
+              id="rule-via"
+              value={c.fromAd ? "ad" : (c.via?.[0] ?? "")}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCond(v === "ad" ? { via: ["website"], fromAd: true } : { via: v ? [v as "website" | "chat" | "told"] : undefined, fromAd: undefined });
+              }}
+            >
+              <option value="">Anywhere</option>
+              <option value="website">The website</option>
+              <option value="ad">An ad (website)</option>
+              <option value="chat">A chat</option>
+              <option value="told">Phone or shop</option>
+            </Select>
+          </Field>
+          <Field label="Customer" htmlFor="rule-customer">
+            <Select id="rule-customer" value={c.customer ?? ""} onChange={(e) => setCond({ customer: (e.target.value || undefined) as RuleConditions["customer"] })}>
+              <option value="">Anyone</option>
+              <option value="new">First order</option>
+              <option value="repeat">Ordered before</option>
+            </Select>
+          </Field>
+          <Field label="Delivery risk" htmlFor="rule-risk">
+            <Select id="rule-risk" value={c.risk ?? ""} onChange={(e) => setCond({ risk: (e.target.value || undefined) as RuleConditions["risk"] })}>
+              <option value="">Any</option>
+              <option value="medium">Medium or high</option>
+              <option value="high">High only</option>
+            </Select>
+          </Field>
+        </div>
+        <p className="text-sm text-fg-muted" aria-live="polite">
+          {preview.isError
+            ? "Couldn't check last month's orders."
+            : preview.data
+              ? `Last 30 days: it would have run on ${preview.data.matched} of ${preview.data.looked} orders.`
+              : "Checking last month's orders…"}
+        </p>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="ui-group-label mb-2">Then</legend>
+        {d.actions.length === 0 && <p className="text-sm text-fg-muted">Add at least one thing for the rule to do.</p>}
+        <ol className="space-y-3">
+          {d.actions.map((a, i) => (
+            <li key={i} className="ui-inset space-y-3 p-3">
+              <div className="flex items-center gap-2">
+                <Select
+                  aria-label={`Action ${i + 1}`}
+                  className="min-w-0 flex-1"
+                  value={a.type}
+                  onChange={(e) => setAction(i, blankAction(e.target.value as RuleAction["type"]))}
+                >
+                  {actionTypes.map((t) => (
+                    <option key={t} value={t}>
+                      {ACTION_LABEL[t]}
+                    </option>
+                  ))}
+                </Select>
+                <Button type="button" variant="ghost" size="icon" aria-label={`Remove action ${i + 1}`} onClick={() => set({ actions: d.actions.filter((_, j) => j !== i) })}>
+                  <Trash2 size={16} aria-hidden="true" />
+                </Button>
+              </div>
+              {a.type === "task" && (
+                <>
+                  <Input aria-label="Task" value={a.title} onChange={(e) => setAction(i, { ...a, title: e.target.value })} maxLength={160} placeholder="e.g. Call before confirming" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Select
+                      aria-label="For whom"
+                      value={a.assigneeId ? `p:${a.assigneeId}` : a.role ? `r:${a.role}` : ""}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setAction(i, { ...a, assigneeId: v.startsWith("p:") ? v.slice(2) : null, role: v.startsWith("r:") ? (v.slice(2) as "OWNER" | "MANAGER" | "STAFF") : null });
+                      }}
+                    >
+                      <option value="">Anyone</option>
+                      <option value="r:STAFF">Any staff</option>
+                      <option value="r:MANAGER">Any manager</option>
+                      {(people.data ?? []).map((p) => (
+                        <option key={p.id} value={`p:${p.id}`}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select aria-label="Due" value={a.due} onChange={(e) => setAction(i, { ...a, due: e.target.value as "today" | "tomorrow" })}>
+                      <option value="today">Due today</option>
+                      <option value="tomorrow">Due tomorrow</option>
+                    </Select>
+                  </div>
+                </>
+              )}
+              {a.type === "assign_calls" && (
+                <Select aria-label="Who calls" value={a.adminId} onChange={(e) => setAction(i, { ...a, adminId: e.target.value })}>
+                  <option value="" disabled>
+                    Choose a person…
+                  </option>
+                  {(people.data ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              {a.type === "hold" && (
+                <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
+                  <Select aria-label="For how long" value={String(a.hours)} onChange={(e) => setAction(i, { ...a, hours: Number(e.target.value) })}>
+                    {[1, 2, 4, 6, 12, 24, 48].map((h) => (
+                      <option key={h} value={h}>
+                        {h} hour{h > 1 ? "s" : ""}
+                      </option>
+                    ))}
+                  </Select>
+                  <Input aria-label="Why" value={a.note ?? ""} onChange={(e) => setAction(i, { ...a, note: e.target.value || undefined })} maxLength={200} placeholder="Why (optional)" />
+                </div>
+              )}
+              {a.type === "note" && <Input aria-label="Note" value={a.text} onChange={(e) => setAction(i, { ...a, text: e.target.value })} maxLength={300} placeholder="e.g. Gift — no price slip" />}
+              {a.type === "alert" && <Input aria-label="Bell message" value={a.title} onChange={(e) => setAction(i, { ...a, title: e.target.value })} maxLength={120} placeholder="e.g. Big order in" />}
+            </li>
+          ))}
+        </ol>
+        {d.actions.length < 5 && (
+          <Button type="button" variant="outline" size="sm" onClick={() => set({ actions: [...d.actions, blankAction("task")] })}>
+            <Plus size={16} aria-hidden="true" /> Add a step
+          </Button>
+        )}
+        <p className="text-sm text-fg-muted">A rule never books a courier, changes a price or cancels an order.</p>
+      </fieldset>
+
+      <div className="flex items-center gap-2 text-sm text-fg-muted">
+        <Switch checked={d.enabled ?? true} onChange={(enabled) => set({ enabled })} aria-label="Rule on" />
+        {(d.enabled ?? true) ? "On — runs on every order that fits" : "Off — saved, not running"}
+      </div>
+
+      <div className="flex items-center justify-between gap-2 border-t border-line-subtle pt-4">
+        {d.id ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-danger-fg"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (window.confirm(`Delete the rule "${d.name}"? Its log goes with it; what it already did stays.`)) remove.mutate();
+            }}
+          >
+            Delete rule
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={save.isPending || !ready}>
+            {d.id ? "Save" : "Add rule"}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function RecentRuns() {
+  const runs = useQuery({ queryKey: runsKey, queryFn: () => api.listRuleRuns({ take: 20 }) });
+  if (runs.isLoading) return <div className="h-32 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
+  if (runs.isError) return <ErrorState onRetry={() => runs.refetch()} />;
+  const items = runs.data?.runs ?? [];
+  if (!items.length) return <p className="text-sm text-fg-muted">Nothing yet. What each rule does shows here, order by order.</p>;
+  return (
+    <ul className="ui-card divide-y divide-line-subtle overflow-hidden">
+      {items.map((r) => (
+        <li key={r.id} className="px-4 py-3 sm:px-5">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <Link href={`/admin/orders/${r.orderId}`} className="font-medium tabular-nums text-fg hover:underline">
+              {r.orderNumber}
+            </Link>
+            <span className="text-fg-muted">· {r.rule.name}</span>
+            {r.outcome !== "DONE" && <Badge variant={r.outcome === "FAILED" ? "danger" : "warning"}>{r.outcome === "FAILED" ? "Didn't run" : "Partly"}</Badge>}
+            <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(r.createdAt)}</span>
+          </p>
+          <p className="mt-0.5 text-sm text-fg-muted">{r.detail.join(" · ")}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Settings › Rules (ERP redesign 2026-12-17): "when an order comes in, do this for me" — tasks, who calls, holds,
+ * notes, bell alerts. Never courier booking, prices or cancelling. */
+export default function RulesPage() {
+  const queryClient = useQueryClient();
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: rulesKey, queryFn: api.listRules });
+  const people = useQuery({ queryKey: ["task-people"], queryFn: getTaskPeople, staleTime: 5 * 60_000 });
+  const names = useMemo(() => new Map((people.data ?? []).map((p) => [p.id, p.name])), [people.data]);
+  const [editing, setEditing] = useState<Draft | null>(null);
+  const rules = data?.rules ?? [];
+
+  const toggle = useMutation({
+    mutationFn: (r: Rule) => api.updateRule(r.id, { enabled: !r.enabled }),
+    onMutate: async (r) => {
+      await queryClient.cancelQueries({ queryKey: rulesKey });
+      const before = queryClient.getQueryData<{ rules: Rule[] }>(rulesKey);
+      queryClient.setQueryData<{ rules: Rule[] }>(rulesKey, (cur) => cur && { rules: cur.rules.map((x) => (x.id === r.id ? { ...x, enabled: !x.enabled } : x)) });
+      return { before };
+    },
+    onError: (err, _r, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(rulesKey, ctx.before);
+      toast.error(describeApiError(err, "Couldn't change the rule"));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: rulesKey }),
+  });
+
+  const open = (input: RuleInput, id: string | null = null) => setEditing({ ...input, id, enabled: input.enabled ?? true });
+
+  return (
+    <ListPage
+      title="Rules"
+      description="When an order comes in or moves on, the store does the routine step for you — a task, a hold, who calls."
+      action={
+        <Button onClick={() => open({ name: "", trigger: "PLACED", conditions: {}, actions: [blankAction("task")] })}>
+          <Plus size={16} aria-hidden="true" /> New rule
+        </Button>
+      }
+    >
+      {isError && !data && <ErrorState onRetry={() => refetch()} />}
+      {isLoading && !data && <div className="h-48 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
+
+      {data && rules.length === 0 && <EmptyState icon={Workflow} title="No rules yet" description="Start from one of these, or make your own." />}
+
+      {rules.length > 0 && (
+        <ul className="ui-card divide-y divide-line-subtle overflow-hidden">
+          {rules.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 px-4 py-4 sm:gap-4 sm:px-5">
+              <button
+                type="button"
+                onClick={() => open(r, r.id)}
+                className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-fg">
+                    {r.name}
+                    {!r.enabled && <Badge>Off</Badge>}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-fg-muted">
+                    {whenText(r)} · {r.summary} → {r.actions.map((a) => actionText(a, names)).join(", ")}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-fg-subtle">{r.runCount === 0 ? "Hasn't run yet" : `Ran ${r.runCount} time${r.runCount > 1 ? "s" : ""}`}</span>
+                </span>
+                <ChevronRight size={16} className="shrink-0 text-fg-subtle" aria-hidden="true" />
+              </button>
+              <Switch checked={r.enabled} onChange={() => toggle.mutate(r)} aria-label={`${r.name} on`} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {data && (
+        <section className="mt-8" aria-labelledby="rule-starters">
+          <h2 id="rule-starters" className="ui-subheading mb-3">
+            Start from
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {STARTERS.map((s) => (
+              <li key={s.label}>
+                <button
+                  type="button"
+                  onClick={() => open(s.input)}
+                  className="ui-card flex h-full w-full flex-col items-start gap-1 p-4 text-left transition-colors duration-fast hover:bg-accent/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <span className="text-sm font-medium text-fg">{s.label}</span>
+                  <span className="text-sm text-fg-muted">{s.hint}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-8" aria-labelledby="rule-log">
+        <h2 id="rule-log" className="ui-subheading mb-3">
+          What rules did
+        </h2>
+        <RecentRuns />
+      </section>
+
+      <Drawer open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name || "Rule" : "New rule"}>
+        {editing && <RuleEditor key={editing.id ?? `new-${editing.name}`} draft={editing} onClose={() => setEditing(null)} />}
+      </Drawer>
+    </ListPage>
+  );
+}

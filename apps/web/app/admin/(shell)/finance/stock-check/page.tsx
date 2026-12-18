@@ -110,7 +110,7 @@ export default function StockCheckPage() {
       title="Stock check"
       description="Where every piece went, from the shop's own orders and stock. Nothing here changes stock or the books — counts sit beside the site's numbers, and differences stay visible."
       action={d && <Button size="sm" variant="outline" onClick={exportCsv} data-testid="stock-check-csv"><Download className="h-4 w-4" /> CSV</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {report.isLoading && <div className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-64 w-full" /></div>}
       {report.isError && <Alert variant="danger" title="The stock check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => report.refetch()}>Retry</Button>}>{getErrorMessage(report.error, "")}</Alert>}
@@ -126,7 +126,7 @@ export default function StockCheckPage() {
           {categories.length > 0 && (
             <Card className="space-y-3 p-5 sm:p-6" data-testid="stock-by-category">
               <div>
-                <h2 className="text-lg font-semibold tracking-tight text-fg">By category</h2>
+                <h2 className="ui-heading">By category</h2>
                 <p className="text-sm text-fg-muted">Pieces that came through the site, all colours and sizes together. Add pieces sent outside the site (straight through the courier) to get what was bought.</p>
               </div>
               <ul className="divide-y divide-line-subtle text-sm">
@@ -135,7 +135,7 @@ export default function StockCheckPage() {
                     <span className="min-w-0 font-medium text-fg">{c.name}<span className="block text-xs font-normal text-fg-muted">{num(c.delivered)} delivered · {num(c.moving)} on the way, waiting or returned · {num(c.stock)} in stock</span></span>
                     <span className="shrink-0 text-right tabular-nums">
                       <span className="block text-lg font-semibold text-fg">{num(c.throughSite)}</span>
-                      {c.countedVariants > 0 && <span className={cn("block text-xs", c.counted === c.stock ? "text-success-700" : "text-warning-700")}>{c.countedVariants === c.variants ? `counted ${num(c.counted)}` : `${c.countedVariants} of ${c.variants} counted`}</span>}
+                      {c.countedVariants > 0 && <span className={cn("block text-xs", c.counted === c.stock ? "text-success-fg" : "text-warning-fg")}>{c.countedVariants === c.variants ? `counted ${num(c.counted)}` : `${c.countedVariants} of ${c.variants} counted`}</span>}
                     </span>
                   </li>
                 ))}
@@ -146,11 +146,11 @@ export default function StockCheckPage() {
           <Card className="overflow-hidden p-0">
             <div className="flex flex-wrap items-end justify-between gap-2 px-4 pt-4 sm:px-5">
               <div>
-                <h2 className="text-lg font-semibold tracking-tight text-fg">Products</h2>
+                <h2 className="ui-heading">Products</h2>
                 <p className="text-sm text-fg-muted">Through the site = still out on orders + in stock. Cancelled pieces put back are not counted twice.</p>
               </div>
             </div>
-            {groups.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted">No products with stock or orders yet.</p> : (
+            {groups.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5">No products with stock or orders yet.</p> : (
               <TableContainer className="mt-3 rounded-none border-x-0 border-b-0">
                 <Table>
                   <TableHead>
@@ -182,7 +182,7 @@ export default function StockCheckPage() {
                                 <span className="min-w-0">
                                   {g.product}
                                   <span className="block text-xs font-normal text-fg-muted">{g.variants.length} variant{g.variants.length === 1 ? "" : "s"}{g.returned ? ` · ${g.returned} returned` : ""}</span>
-                                  {g.edits > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs font-normal text-warning-700"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-500" aria-hidden />{g.edits} stock edit{g.edits === 1 ? "" : "s"} without a reason</span>}
+                                  {g.edits > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs font-normal text-warning-fg"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden />{g.edits} stock edit{g.edits === 1 ? "" : "s"} without a reason</span>}
                                 </span>
                               </button>
                             </TableCell>
@@ -219,13 +219,13 @@ export default function StockCheckPage() {
 
           <Card className="overflow-hidden p-0">
             <div className="px-4 pt-4 sm:px-5">
-              <h2 className="text-lg font-semibold tracking-tight text-fg">Materials</h2>
+              <h2 className="ui-heading">Materials</h2>
               <p className="text-sm text-fg-muted">
                 Used = each product&apos;s approved recipe × its pieces through the site. Bought at least = used + what is left (your count, else the site stock) — before wastage and samples.
                 {d.checks.recipes === 0 && <> No recipe is approved yet — add one in <Link href="/admin/manufacturing/boms" className="text-accent hover:underline">Recipes</Link>.</>}
               </p>
             </div>
-            {materials.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted">No materials yet — add oil, bottles and packaging in <Link href="/admin/manufacturing/materials" className="text-accent hover:underline">Materials</Link>.</p> : (
+            {materials.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5">No materials yet — add oil, bottles and packaging in <Link href="/admin/manufacturing/materials" className="text-accent hover:underline">Materials</Link>.</p> : (
               <TableContainer className="mt-3 rounded-none border-x-0 border-b-0">
                 <Table>
                   <TableHead>
@@ -257,7 +257,7 @@ export default function StockCheckPage() {
 
           <Card className="space-y-3 p-5 sm:p-6">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight text-fg">Parcels sent straight through Steadfast</h2>
+              <h2 className="ui-heading">Parcels sent straight through Steadfast</h2>
               <p className="text-sm text-fg-muted">In Steadfast&apos;s payouts but never an order on the site. Their contents aren&apos;t known — a parcel isn&apos;t a sale until you count it as one on its payout.</p>
             </div>
             {d.directShipments.length === 0 ? <p className="text-sm text-fg-muted">None — every paid parcel matched an order.</p> : (
@@ -286,7 +286,7 @@ function CountValue({ counted, diff }: { counted: number; diff: number }) {
   return (
     <span className="tabular-nums">
       {num(counted)}
-      <span className={cn("block text-xs", diff === 0 ? "text-success-700" : "text-warning-700")}>{diff === 0 ? "matches" : `${diff > 0 ? "+" : ""}${num(diff)} vs site`}</span>
+      <span className={cn("block text-xs", diff === 0 ? "text-success-fg" : "text-warning-fg")}>{diff === 0 ? "matches" : `${diff > 0 ? "+" : ""}${num(diff)} vs site`}</span>
     </span>
   );
 }
@@ -331,7 +331,7 @@ function RollsCard({ rolls, average, loading, materials, canRecord, onDone }: { 
     <Card className="space-y-3 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Rolls</h2>
+          <h2 className="ui-heading">Rolls</h2>
           <p className="text-sm text-fg-muted">Bubble poly and anything else used up over many parcels. A roll&apos;s parcels are the courier bookings between opening and finishing it — the cost per parcel appears once a roll is finished.{average !== null && <> Average so far: <span className="font-medium tabular-nums text-fg">{formatPrice(average)}</span> a parcel.</>}</p>
         </div>
         {canRecord && <Button size="sm" variant="outline" onClick={() => setOpening(true)} disabled={materials.length === 0} data-testid="open-roll">Roll opened</Button>}

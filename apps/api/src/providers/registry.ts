@@ -9,11 +9,13 @@
 import { env } from "../config/env";
 import { installId } from "../config/installation";
 import * as steadfast from "./courier/steadfast";
+import * as alternate from "./courier/alternate-courier";
 import * as metaInsights from "./ads/meta-insights";
 import * as tiktokReport from "./ads/tiktok-report";
 import { integrationSetting } from "../config/integration-overrides";
 import * as resend from "./email/resend";
 import * as metaCapi from "./events/meta-capi";
+import * as metaMessaging from "./events/meta-messaging";
 import * as tiktokEvents from "./events/tiktok-events";
 import * as googleDataManager from "./events/google-data-manager";
 import * as eps from "./payment/eps";
@@ -47,6 +49,7 @@ import type {
   SmsSender,
   SocialMessenger,
   TikTokServerEventSink,
+  MessagingEventSink,
   GoogleConversionSink,
   SslcommerzGateway,
 } from "./capabilities";
@@ -147,6 +150,12 @@ const serverEvents: ServerEventSink = {
   send: (event) => metaCapi.sendMetaEvent(event),
 };
 
+const messagingEvents: MessagingEventSink = {
+  id: "meta-messaging",
+  enabled: (channel) => metaMessaging.isMessagingEventsEnabled(channel),
+  send: (event) => metaMessaging.sendMessagingEvent(event),
+};
+
 const tiktokServerEvents: TikTokServerEventSink = {
   id: "tiktok",
   enabled: () => tiktokEvents.isTikTokEventsEnabled(),
@@ -187,6 +196,7 @@ export function buildProviders(selection: ProviderSelection): Providers {
     push: pushSender(selection.push),
     courier: courierProvider(selection.courier),
     serverEvents,
+    messagingEvents,
     tiktokServerEvents,
     googleConversions,
     payments: buildPayments(selection.paymentGateways),
@@ -365,3 +375,20 @@ export function generatePushKeyPair(): { publicKey: string; privateKey: string }
 export function pushPublicKey(): string {
   return env.webPush.publicKey && env.webPush.privateKey ? env.webPush.publicKey : "";
 }
+
+/**
+ * Pathao and RedX beside Steadfast (providers/courier/alternate-courier.ts): one parcel at a time from an order, status
+ * kept in step. Reached only through here, like every provider.
+ */
+export const alternateCouriers = {
+  names: alternate.ALTERNATE_COURIERS,
+  of: (carrier: string | null | undefined) => alternate.alternateCourierOf(carrier),
+  configured: (id: alternate.AlternateCourierId) => alternate.alternateConfigured(id),
+  book: (id: alternate.AlternateCourierId, input: alternate.AlternateBookingInput) => alternate.bookAlternate(id, input),
+  status: (id: alternate.AlternateCourierId, consignmentId: string) => alternate.alternateStatus(id, consignmentId),
+  matchAreas: alternate.matchAreas,
+  pathaoCities: () => alternate.pathaoAreas.cities(),
+  pathaoZones: (cityId: number) => alternate.pathaoAreas.zones(cityId),
+  pathaoAreas: (zoneId: number) => alternate.pathaoAreas.areas(zoneId),
+  redxAreas: () => alternate.redxAreas(),
+};

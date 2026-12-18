@@ -39,10 +39,10 @@ export function StoreHistory({ orderId, advance = null }: { orderId: string; adv
   ].filter(Boolean);
   if (!parts.length && risk.level === "low") return null;
 
-  const tone = risk.level === "high" ? "border-danger-100 bg-danger-50/60 text-danger-700" : risk.level === "medium" ? "border-warning-100 bg-warning-50/60 text-warning-700" : "border-line bg-ink-900/[0.02] text-fg-muted";
+  const tone = risk.level === "high" ? "border-danger-100 bg-danger-soft/60 text-danger-fg" : risk.level === "medium" ? "border-warning-100 bg-warning-soft/60 text-warning-fg" : "border-line bg-accent/[0.02] text-fg-muted";
   const Icon = risk.level === "low" ? ShieldCheck : AlertTriangle;
   return (
-    <div className={cn("rounded-lg border px-3 py-2 text-sm leading-snug", tone)}>
+    <div className={cn("rounded-lg border px-3 py-2 text-sm", tone)}>
       <p className="flex items-start gap-1.5">
         <Icon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>

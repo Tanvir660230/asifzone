@@ -118,7 +118,7 @@ export function CostSheetField({ productId }: { productId: string }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="overflow-hidden rounded-2xl border border-line-subtle">
+        <div className="ui-inset overflow-hidden">
           <ul>
             {preview.map((l) => {
               const o = ownLines.get(editKey(l.kind));
@@ -141,7 +141,7 @@ export function CostSheetField({ productId }: { productId: string }) {
                       {o && o.mode !== "AUTO" && <Input aria-label={`${l.label}: amount`} inputMode="decimal" className="w-24 tabular-nums" value={o.amount} onChange={(ev) => setLine(l.kind, { amount: ev.target.value })} />}
                     </span>
                   )}
-                  <span className={cn("col-start-2 row-start-1 text-right text-base font-semibold tabular-nums sm:col-start-3", l.fixed === null ? "text-warning-700" : "text-fg")}>{l.fixed === null ? "—" : formatPrice(l.fixed + (l.percent / 100) * price)}</span>
+                  <span className={cn("col-start-2 row-start-1 text-right text-base font-semibold tabular-nums sm:col-start-3", l.fixed === null ? "text-warning-fg" : "text-fg")}>{l.fixed === null ? "—" : formatPrice(l.fixed + (l.percent / 100) * price)}</span>
                 </li>
               );
             })}
@@ -153,10 +153,10 @@ export function CostSheetField({ productId }: { productId: string }) {
         </div>
 
         <div className="space-y-4">
-          <div className="space-y-3 rounded-2xl border border-line-subtle p-4">
+          <div className="ui-inset space-y-3 p-4">
             <div>
               <p className="text-sm text-fg-muted">Profit per sale</p>
-              <p className={cn("text-3xl font-bold tabular-nums tracking-tight", e.profit < 0 ? "text-danger-700" : "text-success-700")} data-testid="cost-profit">{formatPrice(e.profit)}</p>
+              <p className={cn("text-3xl font-bold tabular-nums tracking-tight", e.profit < 0 ? "text-danger-fg" : "text-success-fg")} data-testid="cost-profit">{formatPrice(e.profit)}</p>
               <p className="text-sm text-fg-muted">{e.margin === null ? "—" : `${e.margin.toFixed(1)}% of ${formatPrice(price)}`} · {e.margin !== null && e.margin >= target ? `above your ${target}% target` : `below your ${target}% target`}</p>
             </div>
             {!e.complete && <Alert variant="warning">Some costs are unknown, so profit is shown before them.</Alert>}
@@ -167,7 +167,7 @@ export function CostSheetField({ productId }: { productId: string }) {
             <p className="text-sm text-fg-muted">For {target}% profit: <span className="font-medium tabular-nums text-fg" data-testid="cost-suggested">{e.suggested === null ? "set the unknown costs first" : formatPrice(e.suggested)}</span></p>
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-line-subtle p-4">
+          <div className="ui-inset space-y-3 p-4">
             <p className="text-base font-semibold text-fg">Assumptions</p>
             {ASSUMPTIONS.map((a) => {
               const inherited = sheet.assumptions[a.key];
@@ -219,7 +219,7 @@ function PlannedVsActual({ size, preview, price, days }: { size: api.ProductCost
     { label: "Profit per sale", plan: allCosts === null ? null : price - allCosts, actual: a?.profit ?? null, costly: false },
   ];
   return (
-    <div className="rounded-2xl border border-line-subtle" data-testid="planned-vs-actual">
+    <div className="ui-inset" data-testid="planned-vs-actual">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2 pt-4">
         <p className="text-base font-semibold text-fg">Planned vs actual</p>
         <p className="text-sm text-fg-muted">{a ? `${a.units.toLocaleString("en-US")} sold in the last ${days} days` : `Nothing of ${size.label} sold and booked in the last ${days} days`}</p>
@@ -236,7 +236,7 @@ function PlannedVsActual({ size, preview, price, days }: { size: api.ProductCost
                 <span className={cn("text-fg", r.label === "Profit per sale" && "font-semibold")}>{r.label}</span>
                 <span className="text-right tabular-nums text-fg-muted">{r.plan === null ? "—" : formatPrice(r.plan)}</span>
                 <span className="text-right tabular-nums text-fg">{r.actual === null ? "—" : formatPrice(r.actual)}</span>
-                <span className={cn("text-right tabular-nums", bad ? "text-danger-700" : "text-fg-muted")}>{diff === null ? "" : `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${formatPrice(Math.abs(diff))}`}</span>
+                <span className={cn("text-right tabular-nums", bad ? "text-danger-fg" : "text-fg-muted")}>{diff === null ? "" : `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${formatPrice(Math.abs(diff))}`}</span>
               </li>
             );
           })}

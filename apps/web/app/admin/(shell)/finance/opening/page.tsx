@@ -80,7 +80,7 @@ export default function StartTheBooksPage() {
     <ListPage
       title="Start the books"
       description="Pick the day your books begin and write down what the business had and owed on that day. Everything after it is recorded automatically."
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {loading ? (
         <Skeleton className="h-96 w-full" />
@@ -107,11 +107,11 @@ export default function StartTheBooksPage() {
 function StepHeading({ n, title, detail, done }: { n: number; title: string; detail?: string; done?: boolean }) {
   return (
     <div className="mb-4 flex items-start gap-3">
-      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold", done ? "bg-success-100 text-success-700" : "bg-ink-900/[0.06] text-fg")} aria-hidden>
+      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold", done ? "bg-success-100 text-success-fg" : "bg-accent/[0.06] text-fg")} aria-hidden>
         {done ? <CheckCircle2 className="h-4 w-4" /> : n}
       </span>
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
+        <h2 className="ui-heading">{title}</h2>
         {detail && <p className="mt-0.5 text-sm text-fg-muted">{detail}</p>}
       </div>
     </div>
@@ -265,7 +265,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
                 <label htmlFor={`money-${a.id}`} className="min-w-0 flex-1 text-sm text-fg">
                   {a.name}
                   {CLEARING_HINT[a.kind] && <span className="block text-xs text-fg-muted">{CLEARING_HINT[a.kind]}</span>}
-                  {a.openingBalance > 0 && <span className="block text-xs text-warning-700">Already has an opening balance of {formatPrice(a.openingBalance)} — leave this empty so it isn&apos;t counted twice.</span>}
+                  {a.openingBalance > 0 && <span className="block text-xs text-warning-fg">Already has an opening balance of {formatPrice(a.openingBalance)} — leave this empty so it isn&apos;t counted twice.</span>}
                 </label>
                 <Input id={`money-${a.id}`} inputMode="decimal" placeholder="0" disabled={!canEdit} className="w-full text-right tabular-nums sm:w-40" value={moneyAmounts[a.id] ?? ""} aria-invalid={!amountOk(moneyAmounts[a.id] ?? "")} onChange={(e) => setMoneyAmounts((m) => ({ ...m, [a.id]: e.target.value }))} />
               </li>
@@ -284,7 +284,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
               const meta = otherOf(r.category);
               const choices = (chart.data?.accounts ?? []).filter((c: ChartAccount) => c.isPostable && c.isActive && c.type === meta.type);
               return (
-                <div key={r.key} className="grid gap-2 rounded-lg border border-line-subtle p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1fr)_8rem_auto] sm:items-end" data-testid="opening-other-row">
+                <div key={r.key} className="ui-inset grid gap-2 p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1fr)_8rem_auto] sm:items-end" data-testid="opening-other-row">
                   <Field htmlFor={`oc-${r.key}`} label="What" hint={meta.hint}>
                     <Select id={`oc-${r.key}`} value={r.category} disabled={!canEdit} onChange={(e) => { const category = e.target.value as OpeningBalanceCategory; setOthers((rows) => rows.map((x, i) => (i === idx ? { ...x, category, accountId: category === "PAYABLE" && payablesAccountId ? payablesAccountId : "", supplierId: "" } : x))); }}>
                       {OTHER.map((o) => <option key={o.category} value={o.category}>{o.label}</option>)}
@@ -345,7 +345,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
           {items.length > 0 && (
             <p className="text-sm text-fg-muted">
               {items.length} items · valued at <span className="font-medium tabular-nums text-fg">{formatPrice(stockValue)}</span>
-              {missing.length > 0 && <> · <span className="text-warning-700">{missing.length} without a cost</span></>}
+              {missing.length > 0 && <> · <span className="text-warning-fg">{missing.length} without a cost</span></>}
             </p>
           )}
         </div>
@@ -392,7 +392,7 @@ function SummaryRow({ label, value, hint, strong }: { label: string; value: numb
     <div className="flex items-baseline justify-between gap-3 py-2.5">
       <dt className={strong ? "font-medium text-fg" : "text-fg-muted"}>
         {label}
-        {hint && <span className="ml-2 text-xs text-warning-700">{hint}</span>}
+        {hint && <span className="ml-2 text-xs text-warning-fg">{hint}</span>}
       </dt>
       <dd className={cn("tabular-nums", strong ? "font-semibold text-fg" : "text-fg")}>{formatPrice(value)}</dd>
     </div>
@@ -405,9 +405,9 @@ function PostedSummary({ business, batch }: { business: financeApi.BusinessSetti
     <>
       <Card className="p-5 sm:p-6" data-testid="opening-posted">
         <div className="flex items-start gap-3">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-hidden />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden />
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold tracking-tight text-fg">Your books started on {formatBookDate(batch.openingDate)}</h2>
+            <h2 className="ui-heading">Your books started on {formatBookDate(batch.openingDate)}</h2>
             <p className="mt-1 text-sm text-fg-muted">
               The opening balances are posted and fixed. Financial year starts in {MONTHS[business.business.fiscalYearStartMonth - 1]}. To correct an opening figure, add a correcting entry in{" "}
               <Link href="/admin/finance/journals" className="text-accent hover:underline">Journals</Link>.
@@ -422,7 +422,7 @@ function PostedSummary({ business, batch }: { business: financeApi.BusinessSetti
         </dl>
       </Card>
       <Card className="p-5 sm:p-6">
-        <h2 className="mb-3 text-lg font-semibold tracking-tight text-fg">What comes next</h2>
+        <h2 className="ui-heading mb-3">What comes next</h2>
         <ul className="space-y-2 text-sm">
           {!business.inventoryCostingActivatedAt && (
             <li><Badge variant="warning" className="mr-2">Next</Badge><Link href="/admin/finance/inventory-cutover" className="text-accent hover:underline">Confirm the value of your stock</Link> so every sale&apos;s profit uses real costs.</li>

@@ -21,6 +21,7 @@ import * as mfg from "@/lib/api/manufacturing";
 import type { CostEntry, ProductionOrder } from "@/lib/api/manufacturing";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatPrice } from "@/lib/format";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const STATUS = { DRAFT: { variant: "neutral", label: "awaiting approval" }, APPROVED: { variant: "success", label: "approved" }, VOID: { variant: "neutral", label: "void" } } as const;
 const QTY = /^\d{1,12}(\.\d{1,4})?$/;
@@ -48,7 +49,7 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink-900">Production costs</h2>
+        <h2 className="ui-heading">Production costs</h2>
         {can("manufacturing.manage") && open && <Button size="sm" variant="outline" onClick={() => setEditing("new")} data-testid="add-cost"><Plus className="h-4 w-4" /> {closed ? "Add late cost" : "Add cost"}</Button>}
       </div>
       {cmp && cmp.pendingApproval > 0 && <Alert variant="info" title={`${formatPrice(cmp.pendingApproval)} awaiting approval`}>Costs count once someone other than who entered them approves them.</Alert>}
@@ -57,10 +58,10 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
           {order.costs.map((c) => (
             <div key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className={c.status === "VOID" ? "text-ink-500 line-through" : "text-ink-900"}>{c.description}</p>
-                <p className="text-xs text-ink-500">
+                <p className={c.status === "VOID" ? "text-fg-muted line-through" : "text-fg"}>{c.description}</p>
+                <p className="text-xs text-fg-muted">
                   {c.category.name} · {c.costDate}{c.supplier ? ` · ${c.supplier.displayName}` : ""}{c.reference ? ` · ref ${c.reference}` : ""}
-                  {c.quantity ? ` · ${Number(c.quantity).toLocaleString()} × ${Number(c.unitRate).toLocaleString(undefined, { maximumFractionDigits: 6 })}` : ""}
+                  {c.quantity ? ` · ${Number(c.quantity).toLocaleString(DISPLAY_LOCALE)} × ${Number(c.unitRate).toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 6 })}` : ""}
                   {c.voidReason ? ` · void: ${c.voidReason}` : ""}
                 </p>
               </div>
@@ -76,7 +77,7 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
           ))}
         </Card>
       ) : (
-        <p className="text-sm text-ink-600">No production costs yet — add contract, labour, freight and other costs as their bills arrive.</p>
+        <p className="text-sm text-fg-muted">No production costs yet — add contract, labour, freight and other costs as their bills arrive.</p>
       )}
 
       {cmp && (
@@ -93,24 +94,24 @@ export function ProductionCosts({ order, can, adminId, onChanged }: { order: Pro
               </TableHead>
               <tbody>
                 <TableRow>
-                  <TableCell>Materials (issued, less returns){cmp.materials.plannedIncomplete ? <span className="block text-xs text-ink-500">plan excludes materials with no known cost</span> : null}</TableCell>
+                  <TableCell>Materials (issued, less returns){cmp.materials.plannedIncomplete ? <span className="block text-xs text-fg-muted">plan excludes materials with no known cost</span> : null}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(cmp.materials.planned)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(cmp.materials.actual)}</TableCell>
-                  <TableCell align="right" className={cmp.materials.variance > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{formatPrice(cmp.materials.variance)}</TableCell>
+                  <TableCell align="right" className={cmp.materials.variance > 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{formatPrice(cmp.materials.variance)}</TableCell>
                 </TableRow>
                 {cmp.categories.map((r) => (
                   <TableRow key={r.category.id}>
-                    <TableCell>{r.category.name} <span className="text-xs text-ink-500">· {COST_GROUP_LABEL[r.category.group]}</span></TableCell>
+                    <TableCell>{r.category.name} <span className="text-xs text-fg-muted">· {COST_GROUP_LABEL[r.category.group]}</span></TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(r.planned)}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(r.actual)}</TableCell>
-                    <TableCell align="right" className={r.variance > 0 ? "tabular-nums text-danger-700" : "tabular-nums"}>{formatPrice(r.variance)}</TableCell>
+                    <TableCell align="right" className={r.variance > 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{formatPrice(r.variance)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
                   <TableCell className="font-semibold">Total</TableCell>
                   <TableCell align="right" className="font-semibold tabular-nums">{formatPrice(cmp.total.planned)}</TableCell>
                   <TableCell align="right" className="font-semibold tabular-nums" data-testid="actual-total">{formatPrice(cmp.total.actual)}</TableCell>
-                  <TableCell align="right" className={cmp.total.variance > 0 ? "font-semibold tabular-nums text-danger-700" : "font-semibold tabular-nums"}>{formatPrice(cmp.total.variance)}</TableCell>
+                  <TableCell align="right" className={cmp.total.variance > 0 ? "font-semibold tabular-nums text-danger-fg" : "font-semibold tabular-nums"}>{formatPrice(cmp.total.variance)}</TableCell>
                 </TableRow>
               </tbody>
             </Table>
@@ -151,7 +152,7 @@ function CostModal({ order, entry, onClose, onDone }: { order: ProductionOrder; 
   });
   return (
     <Modal open onClose={onClose} title={entry ? "Edit cost" : "Add production cost"} description="Saved for approval by someone else; once approved it counts in this order's cost." widthClassName="max-w-2xl"
-      footer={<div className="flex w-full flex-wrap items-center justify-between gap-3"><span className="text-sm tabular-nums text-ink-700">{Number.isFinite(preview) && preview > 0 ? formatPrice(Math.round(preview * 100) / 100) : ""}</span><span className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="save-cost">Save</Button></span></div>}>
+      footer={<div className="flex w-full flex-wrap items-center justify-between gap-3"><span className="text-sm tabular-nums text-fg">{Number.isFinite(preview) && preview > 0 ? formatPrice(Math.round(preview * 100) / 100) : ""}</span><span className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="save-cost">Save</Button></span></div>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field htmlFor="cost-cat" label="Category" required>

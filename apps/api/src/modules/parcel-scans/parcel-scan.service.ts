@@ -131,7 +131,7 @@ export async function recordScan(batchId: string, adminId: string, input: Record
         if (taken) {
           const sameBatch = taken.batchId === batchId;
           const message = sameBatch
-            ? `${order.orderNumber} is already in this batch`
+            ? `${order.orderNumber} is already in this batch — a second packet with the same label?`
             : `${order.orderNumber} is already in ${taken.batch.createdBy?.name ? `${taken.batch.createdBy.name}'s` : "another"} ${taken.batch.status === "OPEN" ? "open batch" : "batch"}`;
           return (await write({ orderId: order.id, result: sameBatch ? "DUPLICATE" : "ALREADY_PROCESSED", message })).id;
         }

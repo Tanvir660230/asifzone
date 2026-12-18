@@ -99,10 +99,10 @@ function MonthCalendar({
 
   return (
     <div className="w-[228px]">
-      <p className="mb-2 text-center text-xs font-semibold text-ink-700">
+      <p className="mb-2 text-center text-xs font-semibold text-fg">
         {new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
       </p>
-      <div className="grid grid-cols-7 text-center text-xs text-ink-400">
+      <div className="grid grid-cols-7 text-center text-xs text-fg-subtle">
         {WEEKDAY_LABELS.map((label, i) => (
           <div key={i}>{label}</div>
         ))}
@@ -121,10 +121,10 @@ function MonthCalendar({
               className={cn(
                 "mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs transition-colors duration-100 ease-smooth",
                 isEndpoint
-                  ? "bg-ink-900 font-semibold text-cream-50"
+                  ? "bg-accent font-semibold text-accent-fg"
                   : inRange
-                    ? "bg-ink-100 text-ink-900"
-                    : "text-ink-600 hover:bg-ink-100",
+                    ? "bg-surface-hover text-fg"
+                    : "text-fg-muted hover:bg-surface-hover",
               )}
             >
               {date.getDate()}
@@ -203,13 +203,13 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
 
       <Popover open={open} onClose={closePicker} anchorRef={anchorRef} align="end" sheetOnPhone>
         <div className="flex">
-          <div className="w-40 shrink-0 space-y-0.5 border-r border-ink-100 p-2">
+          <div className="w-40 shrink-0 space-y-0.5 border-r border-line-subtle p-2">
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 type="button"
                 onClick={() => applyPreset(preset.range())}
-                className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-ink-600 transition-colors duration-150 ease-smooth hover:bg-ink-100 hover:text-ink-900"
+                className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:bg-surface-hover hover:text-fg"
               >
                 {preset.label}
               </button>
@@ -219,7 +219,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
               onClick={() => setShowCustom(true)}
               className={cn(
                 "block w-full rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors duration-150 ease-smooth",
-                showCustom ? "bg-ink-900 text-cream-50" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
+                showCustom ? "bg-accent text-accent-fg" : "text-fg-muted hover:bg-surface-hover hover:text-fg",
               )}
             >
               Custom range
@@ -233,18 +233,18 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                   type="button"
                   aria-label="Previous month"
                   onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}
-                  className="rounded-full p-1 text-ink-500 hover:bg-ink-100"
+                  className="rounded-full p-1 text-fg-muted hover:bg-surface-hover"
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <p className="text-xs text-ink-500">
+                <p className="text-xs text-fg-muted">
                   {draftFrom ? formatShort(draftFrom) : "Start date"} – {draftTo ? formatShort(draftTo) : "End date"}
                 </p>
                 <button
                   type="button"
                   aria-label="Next month"
                   onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}
-                  className="rounded-full p-1 text-ink-500 hover:bg-ink-100"
+                  className="rounded-full p-1 text-fg-muted hover:bg-surface-hover"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -269,11 +269,11 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                   onSelectDate={handleSelectDate}
                 />
               </div>
-              <div className="mt-3 flex justify-end gap-2 border-t border-ink-100 pt-3">
+              <div className="mt-3 flex justify-end gap-2 border-t border-line-subtle pt-3">
                 <button
                   type="button"
                   onClick={closePicker}
-                  className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-500 hover:text-ink-900"
+                  className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:text-fg"
                 >
                   Cancel
                 </button>
@@ -281,7 +281,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                   type="button"
                   onClick={applyCustom}
                   disabled={!draftFrom}
-                  className="rounded-full bg-ink-900 px-3.5 py-1.5 text-xs font-semibold text-cream-50 disabled:opacity-40"
+                  className="rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg disabled:opacity-40"
                 >
                   Apply
                 </button>

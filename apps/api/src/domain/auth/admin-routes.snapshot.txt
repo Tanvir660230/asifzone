@@ -2,6 +2,7 @@ DELETE /api/attributes/:id → catalog.manage
 DELETE /api/auth/admin-invites/:id → users.manage
 DELETE /api/auth/admins/:id/2fa → users.manage
 DELETE /api/auth/sessions/:id → (self)
+DELETE /api/automation/rules/:id → settings.manage
 DELETE /api/banners/:id → content.manage
 DELETE /api/bundles/:id → promotions.manage
 DELETE /api/campaigns/:id → campaigns.manage
@@ -37,6 +38,7 @@ DELETE /api/reviews/admin/:id → content.manage
 DELETE /api/settings/shipping-zones/:id → settings.manage
 DELETE /api/sms-templates/:id → campaigns.manage
 DELETE /api/social-links/:id → storefront.configure
+DELETE /api/tasks/:id → (self)
 DELETE /api/v1/admin/conversations/:id → content.manage
 DELETE /api/v1/admin/conversations/:id/draft → customers.message
 DELETE /api/v1/admin/saved-answers/:id → customers.message
@@ -158,6 +160,8 @@ GET /api/auth/admin-invites → users.manage
 GET /api/auth/admins → users.manage
 GET /api/auth/me → (self)
 GET /api/auth/sessions → (self)
+GET /api/automation/rules → settings.manage
+GET /api/automation/runs → orders.read
 GET /api/banners/ → content.manage
 GET /api/bi/automated-insights → analytics.read
 GET /api/bi/overview → analytics.read
@@ -210,6 +214,7 @@ GET /api/orders/ → orders.read
 GET /api/orders/:id → orders.read
 GET /api/orders/:id/confirmation → orders.read
 GET /api/orders/:id/courier-note → orders.read
+GET /api/orders/:id/courier/:courier/places → courier.manage
 GET /api/orders/:id/exchanges → orders.read
 GET /api/orders/:id/fill-status → orders.read
 GET /api/orders/:id/issues → orders.read
@@ -218,6 +223,7 @@ GET /api/orders/:id/payment → orders.read
 GET /api/orders/:id/payment-links → orders.read
 GET /api/orders/:id/refunds → orders.read
 GET /api/orders/:id/returns → orders.read
+GET /api/orders/confirmation/my-day → orders.manage
 GET /api/orders/door-shortfalls → orders.read
 GET /api/orders/exceptions → orders.read
 GET /api/orders/export/csv → orders.export
@@ -279,6 +285,9 @@ GET /api/storage/trash → settings.manage
 GET /api/storage/unused → settings.manage
 GET /api/targets/:month → analytics.read
 GET /api/targets/:month/scorecard → analytics.read
+GET /api/tasks/ → (self)
+GET /api/tasks/due-count → (self)
+GET /api/tasks/people → (self)
 GET /api/v1/admin/attention → (self)
 GET /api/v1/admin/conversations/ → content.manage
 GET /api/v1/admin/conversations/:id → content.manage
@@ -386,6 +395,7 @@ GET /api/v1/finance/stock/count-sessions → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id/catalog → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
+GET /api/v1/finance/stock/goods-in → inventory.adjust
 GET /api/v1/finance/stock/health → inventory.read
 GET /api/v1/finance/stock/insights/shrinkage → inventory.read
 GET /api/v1/finance/stock/insights/suppliers → inventory.read
@@ -453,11 +463,13 @@ GET /api/warehouse/label-batches/:id → orders.read
 GET /api/warehouse/print-runs → orders.read
 GET /api/warehouse/product-labels → orders.read
 GET /api/warehouse/sticker-fill → orders.read
+GET /api/warehouse/tonight → orders.read
 PATCH /api/attributes/:id → catalog.manage
 PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage
 PATCH /api/auth/admins/:id/password → users.manage
 PATCH /api/auth/admins/:id/phone-line → users.manage
+PATCH /api/automation/rules/:id → settings.manage
 PATCH /api/banners/:id → content.manage
 PATCH /api/banners/reorder → content.manage
 PATCH /api/bundles/:id → promotions.manage
@@ -495,6 +507,7 @@ PATCH /api/shipments/:id/costs → courier_costs.record
 PATCH /api/sms-settings/ → settings.manage
 PATCH /api/sms-templates/:id → campaigns.manage
 PATCH /api/social-links/:id → storefront.configure
+PATCH /api/tasks/:id → (self)
 PATCH /api/v1/admin/conversations/:id → content.manage
 PATCH /api/v1/admin/saved-answers/:id → customers.message
 PATCH /api/v1/finance/accounts/:id → finance.configure
@@ -515,6 +528,7 @@ PATCH /api/v1/finance/payroll/runs/:id/payslips/:payslipId → finance.sensitive
 PATCH /api/v1/finance/prepaid/:id → finance.transact
 PATCH /api/v1/finance/stock/count-sessions/:id → inventory.adjust
 PATCH /api/v1/finance/stock/count-sessions/:id/lines/:variantId → inventory.adjust
+PATCH /api/v1/finance/stock/goods-in/:id → purchasing.receive
 PATCH /api/v1/manufacturing/boms/:id → manufacturing.manage
 PATCH /api/v1/manufacturing/cost-categories/:id → manufacturing.approve
 PATCH /api/v1/manufacturing/materials/:id → manufacturing.manage
@@ -539,6 +553,8 @@ POST /api/auth/admin-invites → users.manage
 POST /api/auth/admins/:id/sessions/revoke → users.manage
 POST /api/auth/logout-all → (self)
 POST /api/auth/sessions/revoke-others → (self)
+POST /api/automation/rules → settings.manage
+POST /api/automation/rules/preview → settings.manage
 POST /api/banners/ → content.manage
 POST /api/banners/upload-image → content.manage
 POST /api/bundles/ → promotions.manage
@@ -591,6 +607,7 @@ POST /api/notifications/read-all → (self)
 POST /api/orders/:id/confirmation-attempts → orders.manage
 POST /api/orders/:id/confirmation/release → orders.manage
 POST /api/orders/:id/courier-update-done → orders.manage
+POST /api/orders/:id/courier/:courier/book → courier.manage
 POST /api/orders/:id/courier/book → courier.manage
 POST /api/orders/:id/courier/link → courier.manage
 POST /api/orders/:id/courier/refresh → courier.manage
@@ -673,6 +690,7 @@ POST /api/products/groupings/preview → catalog.manage
 POST /api/products/import/commit → products.import
 POST /api/products/import/validate → products.import
 POST /api/redirects/ → storefront.configure
+POST /api/reviews/admin/bulk → content.manage
 POST /api/settings/integrations/meta/import-history → settings.manage
 POST /api/settings/integrations/webpush/generate-keys → settings.manage
 POST /api/settings/integrations/whatsapp/connect → settings.manage
@@ -693,6 +711,9 @@ POST /api/sms-templates/ → campaigns.manage
 POST /api/social-links/ → storefront.configure
 POST /api/storage/trash/:batch/restore → settings.manage
 POST /api/storage/unused/trash → settings.manage
+POST /api/tasks/ → (self)
+POST /api/tasks/:id/done → (self)
+POST /api/tasks/:id/reopen → (self)
 POST /api/uploads/editor-image → content.manage
 POST /api/v1/admin/conversations/:id/replies → customers.message
 POST /api/v1/admin/print-preferences/:surface/used → (self)
@@ -820,6 +841,8 @@ POST /api/v1/finance/stock/count-sessions/:id/ops → inventory.adjust
 POST /api/v1/finance/stock/count-sessions/:id/unknown-items → inventory.adjust
 POST /api/v1/finance/stock/counts → inventory.adjust
 POST /api/v1/finance/stock/fills → manufacturing.approve
+POST /api/v1/finance/stock/goods-in → purchasing.receive
+POST /api/v1/finance/stock/goods-in/:id/finish → purchasing.receive
 POST /api/v1/finance/stock/health/fix-history → inventory.approve
 POST /api/v1/finance/stock/lots → inventory.adjust
 POST /api/v1/finance/stock/orders → purchasing.manage
@@ -881,6 +904,7 @@ POST /api/v1/purchasing/tax-codes → finance.configure
 POST /api/v1/storefront/read-model/rebuild → ops.repair
 POST /api/warehouse/label-batches → orders.manage
 POST /api/warehouse/pick-list → orders.read
+POST /api/warehouse/print-readiness → orders.read
 POST /api/warehouse/print-runs → orders.manage
 POST /api/warehouse/printed → orders.read
 PUT /api/catalog/care-guides/:id → catalog.configure
@@ -913,6 +937,7 @@ PUT /api/v1/finance/opening-balances/inventory → finance.transact
 PUT /api/v1/finance/opening-balances/lines → finance.transact
 PUT /api/v1/finance/rate-cards/courier → finance.configure
 PUT /api/v1/finance/rate-cards/gateway → finance.configure
+PUT /api/v1/finance/stock/goods-in/:id/lines → purchasing.receive
 PUT /api/v1/finance/stock/items/:id/settings → inventory.adjust
 PUT /api/v1/finance/stock/products/:id/policy → inventory.adjust
 PUT /api/v1/finance/stock/products/:id/stocking → inventory.adjust

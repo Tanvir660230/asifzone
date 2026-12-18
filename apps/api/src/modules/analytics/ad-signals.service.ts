@@ -1,4 +1,4 @@
-import type { AdPlatform, AdSignalStatus } from "@prisma/client";
+import type { AdPlatform, AdSignalKind, AdSignalStatus } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
 import { resolveLegacyWindow, utcInstant } from "../../domain/metrics/store-time";
@@ -33,7 +33,18 @@ export interface AdSignalsReport {
     valueSent: number;
   }>;
   coverage: { websiteOrders: number; consent: number; metaClick: number; metaBrowser: number; tiktokClick: number; googleClick: number };
-  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; status: Exclude<AdSignalStatus, "SENT">; reason: string; at: string }>;
+  /** Chat orders (Messenger / WhatsApp) reported to Meta as a Purchase when confirmed (lib/meta/messaging-purchase.ts). */
+  chatPurchases: {
+    messenger: boolean;
+    whatsapp: boolean;
+    sent: number;
+    skipped: number;
+    failed: number;
+    valueSent: number;
+    /** Chats an ad opened in the period (click-to-Messenger / click-to-WhatsApp). */
+    adChats: number;
+  };
+  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; kind: AdSignalKind; status: Exclude<AdSignalStatus, "SENT">; reason: string; at: string }>;
 }
 
 const PLATFORMS: SignalPlatform[] = ["META", "TIKTOK", "GOOGLE"];
@@ -58,8 +69,8 @@ export async function getAdSignals(days?: number, dateFrom?: Date, dateTo?: Date
   const range = await resolveLegacyWindow(days, dateFrom, dateTo);
   const inRange = { gte: range.startUtc, lt: range.endUtc };
 
-  const [byStatus, [coverage], issues] = await Promise.all([
-    prisma.adSignal.groupBy({ by: ["platform", "status", "test"], where: { createdAt: inRange }, _count: { _all: true }, _sum: { value: true } }),
+  const [byStatus, [coverage], issues, adChats] = await Promise.all([
+    prisma.adSignal.groupBy({ by: ["platform", "kind", "status", "test"], where: { createdAt: inRange }, _count: { _all: true }, _sum: { value: true } }),
     prisma.$queryRaw<CoverageRow[]>`
       SELECT count(*)::bigint "websiteOrders",
              count(*) FILTER (WHERE a.consent = 'GRANTED')::bigint "consent",
@@ -73,13 +84,14 @@ export async function getAdSignals(days?: number, dateFrom?: Date, dateTo?: Date
       where: { status: { in: ["SKIPPED", "FAILED"] }, updatedAt: inRange },
       orderBy: { updatedAt: "desc" },
       take: 12,
-      select: { orderId: true, platform: true, status: true, reason: true, updatedAt: true, order: { select: { orderNumber: true } } },
+      select: { orderId: true, platform: true, kind: true, status: true, reason: true, updatedAt: true, order: { select: { orderNumber: true } } },
     }),
+    prisma.conversation.count({ where: { adReferredAt: inRange } }),
   ]);
 
-  const total = (platform: SignalPlatform, match: (r: (typeof byStatus)[number]) => boolean) =>
+  const total = (platform: SignalPlatform, match: (r: (typeof byStatus)[number]) => boolean, kind: AdSignalKind = "DELIVERED") =>
     byStatus
-      .filter((r) => r.platform === platform && match(r))
+      .filter((r) => r.platform === platform && r.kind === kind && match(r))
       .reduce((acc, r) => ({ n: acc.n + (r._count?._all ?? 0), value: acc.value + Number(r._sum?.value ?? 0) }), { n: 0, value: 0 });
   const count = (key: keyof CoverageRow) => Number(coverage?.[key] ?? 0);
 
@@ -105,10 +117,23 @@ export async function getAdSignals(days?: number, dateFrom?: Date, dateTo?: Date
       tiktokClick: count("tiktokClick"),
       googleClick: count("googleClick"),
     },
+    chatPurchases: (() => {
+      const sent = total("META", (r) => r.status === "SENT" && !r.test, "PURCHASE");
+      return {
+        messenger: getProviders().messagingEvents.enabled("messenger"),
+        whatsapp: getProviders().messagingEvents.enabled("whatsapp"),
+        sent: sent.n,
+        skipped: total("META", (r) => r.status === "SKIPPED", "PURCHASE").n,
+        failed: total("META", (r) => r.status === "FAILED", "PURCHASE").n,
+        valueSent: sent.value,
+        adChats,
+      };
+    })(),
     recentIssues: issues.map((i) => ({
       orderId: i.orderId,
       orderNumber: i.order.orderNumber,
       platform: i.platform,
+      kind: i.kind,
       status: i.status as Exclude<AdSignalStatus, "SENT">,
       reason: i.reason ?? "",
       at: i.updatedAt.toISOString(),

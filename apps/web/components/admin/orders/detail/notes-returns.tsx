@@ -45,7 +45,7 @@ export function NotesSection({ order, detail, perms }: { order: Order; detail: O
           </div>
         </div>
       ) : (
-        <p className="whitespace-pre-line text-sm text-ink-700">{order.adminNotes || <span className="text-ink-400">No internal notes.</span>}</p>
+        <p className="whitespace-pre-line text-sm text-fg">{order.adminNotes || <span className="text-fg-subtle">No internal notes.</span>}</p>
       )}
     </DetailSection>
   );
@@ -63,7 +63,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
       testId="order-returns"
       actions={
         perms.returns && requests.some((r) => r.status === "PENDING") ? (
-          <Link href="/admin/return-requests?status=PENDING" className="inline-flex items-center gap-1 text-sm font-medium text-info-700 hover:underline">
+          <Link href="/admin/return-requests?status=PENDING" className="inline-flex items-center gap-1 text-sm font-medium text-info-fg hover:underline">
             Review <ArrowRight size={13} aria-hidden="true" />
           </Link>
         ) : undefined
@@ -71,23 +71,23 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
     >
       <ul className="space-y-3">
         {requests.map((r) => (
-          <li key={r.id} className="rounded-xl border border-line-subtle p-3 text-sm">
+          <li key={r.id} className="ui-inset p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-ink-900">{r.type === "EXCHANGE" ? "Exchange" : "Return"}</span>
+              <span className="font-medium text-fg">{r.type === "EXCHANGE" ? "Exchange" : "Return"}</span>
               <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
                 {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
               </Badge>
-              <span className="ml-auto text-xs text-ink-400">{formatStoreDate(r.createdAt)}</span>
+              <span className="ml-auto text-xs text-fg-subtle">{formatStoreDate(r.createdAt)}</span>
             </div>
-            <p className="mt-1 text-ink-700">{r.reason}</p>
-            {r.note && <p className="text-xs text-ink-500">{r.note}</p>}
+            <p className="mt-1 text-fg">{r.reason}</p>
+            {r.note && <p className="text-xs text-fg-muted">{r.note}</p>}
             {r.type === "EXCHANGE" && r.originalSizeSnapshot && (
-              <p className="mt-1 text-xs text-ink-500">
+              <p className="mt-1 text-xs text-fg-muted">
                 {r.originalSizeSnapshot}/{r.originalColorSnapshot} → {r.requestedSizeSnapshot}/{r.requestedColorSnapshot}
               </p>
             )}
             {r.lines && r.lines.length > 0 && (
-              <ul className="mt-1.5 space-y-0.5 text-xs text-ink-600" aria-label="Returned units">
+              <ul className="mt-1.5 space-y-0.5 text-xs text-fg-muted" aria-label="Returned units">
                 {r.lines.map((l) => (
                   <li key={l.orderItemId}>
                     {l.productName} {[l.size, l.color].filter(Boolean).join(" / ")} ×{l.quantity}
@@ -97,16 +97,16 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
               </ul>
             )}
             {r.compensation && r.compensation !== "NONE" && Number(r.compensationAmount ?? 0) > 0 && (
-              <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-ink-800">
+              <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-fg">
                 <Wallet size={12} aria-hidden="true" />
                 {r.compensation === "STORE_CREDIT" ? "Store credit" : "Refund owed"} {formatPrice(Number(r.compensationAmount))}
               </p>
             )}
-            {r.adminNote && <p className="mt-1.5 rounded-lg bg-surface-muted px-2.5 py-1.5 text-xs text-ink-700">Staff note: {r.adminNote}</p>}
+            {r.adminNote && <p className="mt-1.5 rounded-lg bg-surface-muted px-2.5 py-1.5 text-xs text-fg">Staff note: {r.adminNote}</p>}
             {r.exchangeOrder && (
               <p className="mt-1.5 text-xs">
                 Replacement order{" "}
-                <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="font-medium text-info-700 hover:underline">
+                <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="font-medium text-info-fg hover:underline">
                   {r.exchangeOrder.orderNumber}
                 </Link>{" "}
                 · {orderStatusLabel(r.exchangeOrder.status)}

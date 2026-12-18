@@ -12,6 +12,7 @@ import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-sc
 import { useScannerSound, type ScannerTone } from "@/components/admin/parcel-scans/scanner-sound";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getErrorMessage } from "@/lib/api-client";
+import { isSameLabelReread, type LastRead } from "@/lib/scan-reread";
 import { orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries } from "./order-domain";
@@ -36,11 +37,11 @@ const CHECK_KEY = "pack-scan:check-items";
 const CAMERA_TONE: Record<ParcelScanResult, CameraFeedback["tone"]> = { ACCEPTED: "ok", ALREADY_PROCESSED: "warn", DUPLICATE: "warn", INVALID: "error", INELIGIBLE: "error" };
 
 const TONE: Record<ParcelScanResult, { sound: ScannerTone; icon: typeof CheckCircle2; className: string }> = {
-  ACCEPTED: { sound: "scan", icon: CheckCircle2, className: "text-success-700" },
-  ALREADY_PROCESSED: { sound: "duplicate", icon: CircleAlert, className: "text-warning-700" },
-  DUPLICATE: { sound: "duplicate", icon: CircleAlert, className: "text-warning-700" },
-  INVALID: { sound: "unknown", icon: XCircle, className: "text-danger-700" },
-  INELIGIBLE: { sound: "invalid", icon: XCircle, className: "text-danger-700" },
+  ACCEPTED: { sound: "scan", icon: CheckCircle2, className: "text-success-fg" },
+  ALREADY_PROCESSED: { sound: "duplicate", icon: CircleAlert, className: "text-warning-fg" },
+  DUPLICATE: { sound: "duplicate", icon: CircleAlert, className: "text-warning-fg" },
+  INVALID: { sound: "unknown", icon: XCircle, className: "text-danger-fg" },
+  INELIGIBLE: { sound: "invalid", icon: XCircle, className: "text-danger-fg" },
 };
 
 /**
@@ -52,6 +53,9 @@ const TONE: Record<ParcelScanResult, { sound: ScannerTone; icon: typeof CheckCir
  * Check items (print & packing phase 4): the label scan opens the parcel and lists what goes in; each piece's sticker is
  * scanned next, and the order is packed only when they are exactly its items. A wrong piece is flagged at once, with
  * "Send this instead" when the price is the same (an order change, logged) — otherwise put it back.
+ *
+ * A label scanned again moments later is the same label (quiet); an order already packed scanned later is a second copy
+ * of its label, maybe on a second packet: that stops the scan (scan-reread.ts).
  */
 export function PackScanBar() {
   const queryClient = useQueryClient();
@@ -67,6 +71,20 @@ export function PackScanBar() {
   const [checkItems, setCheckItems] = useState(false);
   const [parcel, setParcel] = useState<OpenParcel | null>(null);
   const [swapError, setSwapError] = useState<string | null>(null);
+  const lastReadRef = useRef<LastRead | null>(null);
+
+  /** Notes this read of an order; true when it is the same label read again a moment ago. */
+  function sameLabel(orderId: string | undefined, at: number) {
+    if (!orderId) return false;
+    const reread = isSameLabelReread(lastReadRef.current, orderId, at);
+    lastReadRef.current = { orderId, at };
+    return reread;
+  }
+
+  function secondLabel(message: string) {
+    play("invalid");
+    setFeedback({ tone: "error", text: `${message}. A second copy of the label? Don't stick it on another packet — tear it up.`, stop: true });
+  }
 
   useEffect(() => {
     try {
@@ -90,7 +108,15 @@ export function PackScanBar() {
   const addLine = (line: Omit<Line, "id">) => setLines((prev) => [{ ...line, id: ++seq.current }, ...prev].slice(0, 5));
 
   async function openParcel(value: string) {
+    const at = Date.now();
     const res = await adminOrdersApi.checkPack(value);
+    const reread = sameLabel(res.orderId, at);
+    if (!res.ok && reread) return;
+    if (!res.ok && res.alreadyPacked) {
+      secondLabel(res.message);
+      addLine({ result: "ALREADY_PROCESSED", message: res.message, orderId: res.orderId, orderNumber: res.orderNumber });
+      return;
+    }
     if (!res.ok || !res.items || !res.orderId) {
       play("invalid");
       setFeedback({ tone: "error", text: res.message });
@@ -184,7 +210,19 @@ export function PackScanBar() {
     }
     if (scanned !== undefined) setFeedback({ tone: "busy", text: `Packing ${value}…` });
     try {
+      const at = Date.now();
       const res = await adminOrdersApi.packByScan(value);
+      const reread = sameLabel(res.orderId, at);
+      if (res.result === "ALREADY_PROCESSED") {
+        // The label's other code a moment after it was packed: nothing to say. Later: a second copy of the label.
+        if (reread) {
+          setFeedback(null);
+          return;
+        }
+        secondLabel(res.message);
+        setLines((prev) => [{ ...res, id: ++seq.current }, ...prev].slice(0, 5));
+        return;
+      }
       play(TONE[res.result].sound);
       setFeedback({ tone: CAMERA_TONE[res.result], text: res.message });
       setLines((prev) => [{ ...res, id: ++seq.current }, ...prev].slice(0, 5));
@@ -213,7 +251,7 @@ export function PackScanBar() {
   }
 
   return (
-    <section aria-label="Pack scan" className="mt-4 rounded-xl border border-line-subtle bg-surface px-4 py-3" data-testid="pack-scan">
+    <section aria-label="Pack scan" className="ui-card mt-4 px-4 py-3" data-testid="pack-scan">
       <form
         className="flex flex-wrap items-center gap-3"
         onSubmit={(e) => {
@@ -300,7 +338,7 @@ function ParcelCheck({
   const tally = tallyPack(parcel.items, parcel.scanned);
   const missing = parcel.items.filter((i) => (tally.counts[i.variantId] ?? 0) < i.quantity);
   return (
-    <div className="mt-3 rounded-lg border border-line-subtle bg-surface-muted p-3" data-testid="pack-check">
+    <div className="ui-inset mt-3 bg-surface-muted p-3" data-testid="pack-check">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-sm font-semibold text-fg">
           {parcel.orderNumber}
@@ -331,7 +369,7 @@ function ParcelCheck({
         <ul className="mt-3 space-y-2 border-t border-line-subtle pt-3" aria-live="assertive">
           {[...new Set(tally.extra.map((c) => c.toUpperCase()))].map((extra) => (
             <li key={extra} className="text-sm" data-testid="pack-check-extra">
-              <p className="flex items-center gap-2 font-medium text-danger-700">
+              <p className="flex items-center gap-2 font-medium text-danger-fg">
                 <X size={15} className="shrink-0" aria-hidden="true" /> {extra} isn&apos;t in this order
               </p>
               <div className="mt-1.5 flex flex-wrap gap-2 pl-6">
@@ -346,7 +384,7 @@ function ParcelCheck({
               </div>
             </li>
           ))}
-          {error && <li className="pl-6 text-sm text-danger-700" role="alert">{error}</li>}
+          {error && <li className="pl-6 text-sm text-danger-fg" role="alert">{error}</li>}
         </ul>
       )}
     </div>

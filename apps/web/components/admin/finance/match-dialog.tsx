@@ -82,19 +82,19 @@ export function MatchDialog({ line: given, accounts, reconciliationId, onClose }
     <Modal open onClose={onClose} title="Match statement line" description={`${line.transactionDate} · ${line.description}`} widthClassName="max-w-2xl">
       <div className="space-y-5" data-testid="match-dialog">
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className={moneyIn ? "font-semibold tabular-nums text-success-700" : "font-semibold tabular-nums text-ink-900"}>{moneyIn ? "+" : "−"}{formatPrice(Math.abs(line.amount))}</span>
+          <span className={moneyIn ? "font-semibold tabular-nums text-success-fg" : "font-semibold tabular-nums text-fg"}>{moneyIn ? "+" : "−"}{formatPrice(Math.abs(line.amount))}</span>
           <Badge variant={line.status === "MATCHED" || line.status === "RECONCILED" ? "success" : line.status === "ADJUSTMENT_REQUIRED" ? "danger" : "warning"}>{line.status.replace("_", " ").toLowerCase()}</Badge>
-          {line.unmatchedAmount > 0 && <span className="text-ink-600">Unmatched {formatPrice(line.unmatchedAmount)}</span>}
-          {line.reference && <span className="text-ink-500">Ref {line.reference}</span>}
+          {line.unmatchedAmount > 0 && <span className="text-fg-muted">Unmatched {formatPrice(line.unmatchedAmount)}</span>}
+          {line.reference && <span className="text-fg-muted">Ref {line.reference}</span>}
         </div>
 
         {line.matches.length > 0 && (
           <section>
-            <h3 className="mb-2 text-xs font-semibold text-ink-500">Matches</h3>
-            <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm">
+            <h3 className="ui-group-label mb-2">Matches</h3>
+            <ul className="ui-inset divide-y divide-line-subtle text-sm">
               {line.matches.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <span className={m.status === "REMOVED" ? "text-ink-400 line-through" : "text-ink-800"}>
+                  <span className={m.status === "REMOVED" ? "text-fg-subtle line-through" : "text-fg"}>
                     #{m.journalEntry.number} {m.journalEntry.entryDate} · {m.journalEntry.description}
                   </span>
                   <span className="tabular-nums">{formatPrice(m.amount)}</span>
@@ -113,17 +113,17 @@ export function MatchDialog({ line: given, accounts, reconciliationId, onClose }
 
         {!final && line.unmatchedAmount > 0 && (
           <section>
-            <h3 className="mb-2 text-xs font-semibold text-ink-500">In the books ({moneyIn ? "money in" : "money out"}, not yet matched)</h3>
-            {candidates.isLoading && <p className="text-sm text-ink-500">Looking…</p>}
-            {candidates.data?.candidates.length === 0 && <p className="text-sm text-ink-500">Nothing in the books matches. If the bank is right, resolve it with an adjustment below.</p>}
-            <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm" data-testid="match-candidates">
+            <h3 className="ui-group-label mb-2">In the books ({moneyIn ? "money in" : "money out"}, not yet matched)</h3>
+            {candidates.isLoading && <p className="text-sm text-fg-muted">Looking…</p>}
+            {candidates.data?.candidates.length === 0 && <p className="text-sm text-fg-muted">Nothing in the books matches. If the bank is right, resolve it with an adjustment below.</p>}
+            <ul className="ui-inset divide-y divide-line-subtle text-sm" data-testid="match-candidates">
               {candidates.data?.candidates.map((c) => (
                 <li key={c.journalLineId} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                  <span className="flex-1 text-ink-800">
+                  <span className="flex-1 text-fg">
                     #{c.number} {c.entryDate} · {c.description}
                     {c.exactAmount && <Badge variant="success" className="ml-2">same amount</Badge>}
                   </span>
-                  <span className="tabular-nums text-ink-700">{formatPrice(Math.abs(c.remaining))} open</span>
+                  <span className="tabular-nums text-fg">{formatPrice(Math.abs(c.remaining))} open</span>
                   <Input
                     aria-label="Amount to match"
                     className="h-8 w-28"
@@ -142,14 +142,14 @@ export function MatchDialog({ line: given, accounts, reconciliationId, onClose }
         )}
 
         {!final && line.unmatchedAmount > 0 && (
-          <section className="space-y-3 rounded-xl border border-line-subtle p-4">
+          <section className="ui-inset space-y-3 p-4">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-xs font-semibold text-ink-500">Resolve with an adjustment</h3>
+              <h3 className="ui-group-label">Resolve with an adjustment</h3>
               <Button size="sm" variant="ghost" loading={flag.isPending} onClick={() => flag.mutate(!line.adjustmentRequired)}>
                 {line.adjustmentRequired ? "Clear the flag" : "Flag: adjustment required"}
               </Button>
             </div>
-            <p className="text-xs text-ink-500">Posts a journal of {formatPrice(line.unmatchedAmount)} {moneyIn ? "into" : "out of"} this account against the account you choose, and matches it to this line. The original line stays as it is.</p>
+            <p className="text-xs text-fg-muted">Posts a journal of {formatPrice(line.unmatchedAmount)} {moneyIn ? "into" : "out of"} this account against the account you choose, and matches it to this line. The original line stays as it is.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field htmlFor="adj-counter" label="Against" required>
                 <Select id="adj-counter" value={counter} onChange={(e) => setCounter(e.target.value)}>

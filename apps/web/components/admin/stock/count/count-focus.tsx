@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { needsRecount, type CountSessionLineView } from "@clothing-brand/shared";
+import { useCountWords } from "./count-words";
 import { ItemThumb } from "@/components/admin/stock/item-thumb";
 import { cn } from "@/lib/utils";
 import { variantWords, type LineFigures } from "./count-product-card";
@@ -72,10 +73,11 @@ export function CountFocus({
   const minus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: -line.step }), { disabled: !f || f.good <= 0, resetKey: line?.variantId });
   const plus = useHoldRepeat(() => line && onChange(line.variantId, "good", { delta: line.step }), { resetKey: line?.variantId });
 
+  const words = useCountWords();
   if (!line || !f || typeof document === "undefined") return null;
   const expected = seesExpected ? line.expected : null;
   const diff = expected !== null && f.counted ? f.good - expected : null;
-  const recount = expected !== null && f.counted && needsRecount(f.good, expected);
+  const recount = !words.receipt && expected !== null && f.counted && needsRecount(f.good, expected);
   const counted = lines.filter((l) => (figures.get(l.variantId) ?? l).counted).length;
 
   return createPortal(
@@ -96,7 +98,7 @@ export function CountFocus({
       }}
     >
       <header className="flex items-center gap-3 px-4 py-3">
-        <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg">
+        <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/[0.05] text-fg">
           <X size={20} />
         </button>
         <ModeToggle mode="size" onSwitch={onSwitchMode} />
@@ -105,7 +107,7 @@ export function CountFocus({
         </span>
       </header>
       <div className="px-4">
-        <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]">
+        <div className="h-1.5 overflow-hidden rounded-full bg-accent/[0.07]">
           <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-smooth" style={{ width: `${lines.length ? (counted / lines.length) * 100 : 0}%` }} />
         </div>
       </div>
@@ -122,7 +124,7 @@ export function CountFocus({
         <h2 className="mt-4 line-clamp-2 text-balance text-xl font-semibold leading-snug tracking-tight text-fg">{line.productName}</h2>
         <p className="mt-1 text-base font-medium text-fg">{variantWords(line)}</p>
         <p className="text-xs text-fg-muted">{line.sku}{line.categoryName ? ` · ${line.categoryName}` : ""}</p>
-        {line.repeatShort && <p className="mt-2 rounded-full bg-warning-50 px-3 py-1 text-xs font-medium text-warning-700">Often short — count carefully</p>}
+        {line.repeatShort && <p className="mt-2 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning-fg">Often short — count carefully</p>}
 
         {pad ? (
           <div className="mt-5 w-full max-w-xs">
@@ -139,26 +141,26 @@ export function CountFocus({
           </div>
         ) : (
           <>
-            <button type="button" onClick={() => setPad(true)} className="mt-6 rounded-3xl px-6 py-1" aria-label={`Counted ${f.counted ? f.good : "nothing yet"}. Tap to type`}>
+            <button type="button" onClick={() => setPad(true)} className="mt-6 rounded-3xl px-6 py-1 max-sm:px-4" aria-label={`Counted ${f.counted ? f.good : "nothing yet"}. Tap to type`}>
               <span className={cn("block text-7xl font-semibold tabular-nums leading-none tracking-tight", f.counted ? "text-fg" : "text-fg-subtle")}>{f.counted ? f.good : 0}</span>
               <span className="mt-2 block text-xs text-fg-muted">{line.unit === "pcs" ? "tap to type" : `${line.unit} · tap to type`}</span>
             </button>
             <p className="mt-2 h-5 text-sm tabular-nums">
               {expected !== null && (
                 <span className="text-fg-muted">
-                  Books {expected}
-                  {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
+                  {words.expected} {expected}
+                  {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-fg" : "text-success-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
                 </span>
               )}
             </p>
-            {recount && <p className="text-xs text-warning-700">Far from the books — count it once more.</p>}
+            {recount && <p className="text-xs text-warning-fg">Far from the books — count it once more.</p>}
           </>
         )}
       </main>
 
       {!pad && (
         <footer className="space-y-3 px-5 pb-4 pt-2">
-          <div className="flex items-center justify-center gap-6">
+          <div className="flex items-center justify-center gap-6 max-sm:gap-4">
             <button
               type="button"
               {...minus}
@@ -178,7 +180,7 @@ export function CountFocus({
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[5, 10].map((n) => (
-              <button key={n} type="button" onClick={() => onChange(line.variantId, "good", { delta: n * line.step })} className="h-11 rounded-full bg-ink-900/[0.05] text-sm font-semibold tabular-nums text-fg active:scale-95">
+              <button key={n} type="button" onClick={() => onChange(line.variantId, "good", { delta: n * line.step })} className="h-11 rounded-full bg-accent/[0.05] text-sm font-semibold tabular-nums text-fg active:scale-95">
                 +{n * line.step}
               </button>
             ))}
@@ -188,19 +190,19 @@ export function CountFocus({
                 onChange(line.variantId, "good", { setTo: 0 });
                 advanceSoon();
               }}
-              className="h-11 rounded-full bg-ink-900/[0.05] text-sm font-medium text-fg active:scale-95"
+              className="h-11 rounded-full bg-accent/[0.05] text-sm font-medium text-fg active:scale-95"
             >
               None here
             </button>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous item" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+            <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous item" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
               <ChevronLeft size={22} />
             </button>
             <button type="button" onClick={() => (at === lines.length - 1 ? onClose() : go(1))} className="h-12 flex-1 rounded-full bg-fg text-base font-semibold text-surface active:scale-[0.98]">
               {at === lines.length - 1 ? "Done" : "Next item"}
             </button>
-            <button type="button" onClick={() => go(1)} disabled={at === lines.length - 1} aria-label="Skip to the next item" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+            <button type="button" onClick={() => go(1)} disabled={at === lines.length - 1} aria-label="Skip to the next item" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
               <ChevronRight size={22} />
             </button>
           </div>

@@ -59,7 +59,7 @@ export default function PurchaseOrdersPage() {
       title="Purchase orders"
       description="Orders to suppliers: what, how many and at what price. Goods arrive against an order on a goods receipt, which brings the stock and its cost in."
       action={can("purchasing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-po"><Plus className="h-4 w-4" /> New order</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search number, supplier or SKU" wrapperClassName="w-full sm:w-72" />
@@ -165,7 +165,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
       widthClassName="max-w-4xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <span className="text-sm tabular-nums text-ink-700">Total before tax {formatPrice(total)}</span>
+          <span className="text-sm tabular-nums text-fg">Total before tax {formatPrice(total)}</span>
           <span className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={create.isPending} disabled={!valid} onClick={() => create.mutate()} data-testid="save-po">Save draft</Button></span>
         </div>
       }
@@ -190,7 +190,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
           {lines.map((l, i) => (
             <Card key={l.key} className="space-y-3 p-4" data-testid="po-line">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-ink-900">Line {i + 1}</p>
+                <p className="text-sm font-medium text-fg">Line {i + 1}</p>
                 <span className="flex items-center gap-2">
                   <Select aria-label={`Line ${i + 1} type`} value={l.lineType} onChange={(e) => set(l.key, { lineType: e.target.value as DraftLine["lineType"] })} className="w-44">
                     <option value="STOCK">Stock item</option>
@@ -219,7 +219,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
                     {taxCodes.data?.taxCodes.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.rate}%)</option>)}
                   </Select>
                 </Field>
-                <div className="self-end pb-2 text-right text-sm tabular-nums text-ink-700">{formatPrice((Number(l.qty) || 0) * (Number(l.price) || 0))}</div>
+                <div className="self-end pb-2 text-right text-sm tabular-nums text-fg">{formatPrice((Number(l.qty) || 0) * (Number(l.price) || 0))}</div>
               </div>
             </Card>
           ))}

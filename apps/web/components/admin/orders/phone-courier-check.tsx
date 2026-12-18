@@ -36,7 +36,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
   const shell = "mt-2 rounded-lg border border-line-subtle bg-surface px-3 py-2.5";
   if (q.isPending) {
     return (
-      <div className={cn(shell, "flex items-center gap-2 text-xs text-ink-500")} aria-live="polite" data-testid="phone-courier-loading">
+      <div className={cn(shell, "flex items-center gap-2 text-xs text-fg-muted")} aria-live="polite" data-testid="phone-courier-loading">
         <RefreshCw size={13} className="animate-spin" aria-hidden="true" />
         Checking this number with Steadfast…
       </div>
@@ -46,12 +46,12 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
   const s: PhoneCourierScore | null = q.data ?? null;
   if (q.isError || !s || s.status === "ERROR") {
     return (
-      <div className={cn(shell, "flex items-center justify-between gap-2 text-xs text-ink-500")} data-testid="phone-courier-error">
+      <div className={cn(shell, "flex items-center justify-between gap-2 text-xs text-fg-muted")} data-testid="phone-courier-error">
         <span className="flex items-center gap-1.5">
-          <AlertTriangle size={13} className="text-warning-700" aria-hidden="true" />
+          <AlertTriangle size={13} className="text-warning-fg" aria-hidden="true" />
           Couldn&apos;t get the Steadfast record right now.
         </span>
-        <button type="button" className="font-medium text-ink-700 underline-offset-2 hover:underline" onClick={() => void q.refetch()}>
+        <button type="button" className="font-medium text-fg underline-offset-2 hover:underline" onClick={() => void q.refetch()}>
           Try again
         </button>
       </div>
@@ -90,14 +90,14 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-ink-700">
+          <p className="mt-1 text-xs text-fg">
             {t.courier ? (
               <>
                 Steadfast, all shops: {t.courier.exact ? "" : "about "}
                 <span className="tabular-nums">{formatCount(t.courier.delivered)}</span> of{" "}
                 <span className="tabular-nums">{formatCount(t.courier.parcels)}</span> delivered
                 {t.courier.returned > 0 && (
-                  <span className="text-danger-700">
+                  <span className="text-danger-fg">
                     {" "}· <span className="tabular-nums">{formatCount(t.courier.returned)}</span> returned
                   </span>
                 )}
@@ -107,26 +107,26 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
             )}
           </p>
           {(t.store.delivered > 0 || t.store.refused > 0) && (
-            <p className="mt-0.5 text-xs text-ink-700">
+            <p className="mt-0.5 text-xs text-fg">
               This store: <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
               {t.store.refused > 0 && (
-                <span className="text-danger-700">
+                <span className="text-danger-fg">
                   {" "}· <span className="tabular-nums">{formatCount(t.store.refused)}</span> refused
                 </span>
               )}
             </p>
           )}
           {t.reports.count > 0 && (
-            <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-danger-700" data-testid="phone-courier-reports">
+            <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-danger-fg" data-testid="phone-courier-reports">
               <AlertTriangle size={12} aria-hidden="true" />
               {formatCount(t.reports.count)} fraud report{t.reports.count === 1 ? "" : "s"} by other merchants
               {t.reports.doubtful ? " (Steadfast marks them doubtful)" : ""}
             </p>
           )}
-          <p className="mt-1 text-xs font-medium text-ink-900">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
+          <p className="mt-1 text-xs font-medium text-fg">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          {s.checkedAt && <span className="hidden text-caption text-ink-400 sm:inline">{timeAgo(s.checkedAt)}</span>}
+          {s.checkedAt && <span className="hidden text-caption text-fg-subtle sm:inline">{timeAgo(s.checkedAt)}</span>}
           <IconButton
             variant="ghost"
             size="sm"

@@ -76,21 +76,21 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
   }
 
   return (
-    <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-ink-900/[0.04]" data-testid="callback-list">
+    <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-accent/[0.04]" data-testid="callback-list">
       {items.map((m) => {
         const mine = Boolean(meId) && m.claimedBy?.adminId === meId;
         const taken = Boolean(m.claimedBy) && !mine;
         const busy = (callBack.isPending && callBack.variables?.phone === m.phone) || (dismiss.isPending && dismiss.variables === m.phone);
         const isSelected = selected === m.phone;
         return (
-          <li key={m.phone} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors", isSelected && "bg-ink-900/[0.035]")}>
+          <li key={m.phone} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors", isSelected && "bg-accent/[0.035]")}>
             <button
               type="button"
               onClick={() => onSelect({ phone: m.phone, name: m.customerName, orderId: m.orderId })}
               aria-pressed={isSelected}
               className="flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-50 text-danger-600" aria-hidden="true">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger-fg" aria-hidden="true">
                 <PhoneMissed size={16} />
               </span>
               <span className="min-w-0 flex-1">
@@ -103,13 +103,13 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
                 </span>
               </span>
               <span className="shrink-0 text-right text-xs text-fg-muted">
-                <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-warning-700">{waitedFor(m.firstRangAt)}</span>
+                <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-warning-fg">{waitedFor(m.firstRangAt)}</span>
                 waiting
               </span>
             </button>
             <div className="flex shrink-0 items-center gap-1.5">
               {taken ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-info-100 px-2.5 py-1 text-xs font-medium text-info-700" data-testid="callback-taken">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-info-100 px-2.5 py-1 text-xs font-medium text-info-fg" data-testid="callback-taken">
                   <Hand size={12} aria-hidden="true" /> {m.claimedBy!.name.split(" ")[0]} is calling
                 </span>
               ) : (

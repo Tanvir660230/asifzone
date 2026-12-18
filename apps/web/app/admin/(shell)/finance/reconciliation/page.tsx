@@ -53,10 +53,10 @@ export default function ReconciliationPage() {
   const valid = form.financialAccountId && form.periodStart && form.periodEnd && form.openingStatementBalance !== "" && form.closingStatementBalance !== "";
 
   return (
-    <ListPage title="Bank reconciliation" description="Compare a statement period with the books. Differences are matched, left outstanding with a reason, or resolved by an explicit adjustment — the books are never overwritten." className="space-y-6">
+    <ListPage title="Bank reconciliation" description="Compare a statement period with the books. Differences are matched, left outstanding with a reason, or resolved by an explicit adjustment — the books are never overwritten." className="space-y-6 max-sm:space-y-4">
       {can("finance.reconcile") && (
         <Card className="p-4">
-          <h2 className="mb-3 text-xs font-semibold text-ink-500">Start a reconciliation</h2>
+          <h2 className="ui-group-label mb-3">Start a reconciliation</h2>
           <div className="grid gap-3 sm:grid-cols-5">
             <Field htmlFor="rc-account" label="Account" required>
               <Select id="rc-account" value={form.financialAccountId} onChange={set("financialAccountId")}>
@@ -103,7 +103,7 @@ export default function ReconciliationPage() {
               {runs.data?.reconciliations.map((r) => (
                 <TableRow key={r.id} data-testid="reconciliation-row">
                   <TableCell>
-                    <Link href={`/admin/finance/reconciliation/${r.id}`} className="font-medium text-ink-900 hover:underline">{byId.get(r.financialAccountId)?.name ?? "Account"}</Link>
+                    <Link href={`/admin/finance/reconciliation/${r.id}`} className="font-medium text-fg hover:underline">{byId.get(r.financialAccountId)?.name ?? "Account"}</Link>
                   </TableCell>
                   <TableCell>{r.periodStart} → {r.periodEnd}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(r.closingStatementBalance)}</TableCell>

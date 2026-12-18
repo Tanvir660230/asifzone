@@ -79,7 +79,7 @@ export default function SalesAccountingPage() {
           </div>
         )
       }
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {s && !s.readiness.ready && (
         <Alert variant="warning" title="Accounts not mapped">
@@ -96,8 +96,8 @@ export default function SalesAccountingPage() {
             ["Waiting / failed", `${s.events.RECEIVED ?? 0} / ${s.events.FAILED ?? 0}`],
           ].map(([label, value]) => (
             <Card key={label} className="p-4">
-              <p className="text-xs font-semibold text-ink-500">{label}</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums text-ink-900">{value}</p>
+              <p className="text-xs font-semibold text-fg-muted">{label}</p>
+              <p className="mt-1 text-lg font-semibold tabular-nums text-fg">{value}</p>
             </Card>
           ))}
         </div>
@@ -117,8 +117,8 @@ export default function SalesAccountingPage() {
               {s?.eventsByType.map((e) => (
                 <TableRow key={`${e.type}-${e.status}`}>
                   <TableCell>
-                    <span className="block text-ink-900">{financeEventLabel(e.type)}</span>
-                    <span className="block font-mono text-xs text-ink-500">{e.type}</span>
+                    <span className="block text-fg">{financeEventLabel(e.type)}</span>
+                    <span className="block font-mono text-xs text-fg-muted">{e.type}</span>
                   </TableCell>
                   <TableCell><Badge variant={statusOf(e.status).variant}>{statusOf(e.status).label}</Badge></TableCell>
                   <TableCell align="right" className="tabular-nums">{e.count}</TableCell>
@@ -131,7 +131,7 @@ export default function SalesAccountingPage() {
       </Card>
 
       <Card className="space-y-3 p-4">
-        <h2 className="text-xs font-semibold text-ink-500">An order&apos;s accounting trail</h2>
+        <h2 className="ui-group-label">An order&apos;s accounting trail</h2>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -142,7 +142,7 @@ export default function SalesAccountingPage() {
           <Input aria-label="Order number" placeholder="Order number, e.g. 1042" value={orderTerm} onChange={(e) => setOrderTerm(e.target.value)} className="min-w-0 max-w-sm flex-1" />
           <Button type="submit" variant="outline" size="sm" disabled={!orderTerm.trim()} loading={trail.isFetching}>Show</Button>
         </form>
-        {trail.isError && <p className="text-sm text-danger-600">{getErrorMessage(trail.error)}</p>}
+        {trail.isError && <p className="text-sm text-danger-fg">{getErrorMessage(trail.error)}</p>}
         {trail.data && (
           <div className="space-y-2">
             <Link href={`/admin/orders/${trail.data.orderId}`} className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
@@ -152,21 +152,21 @@ export default function SalesAccountingPage() {
             <ul className="divide-y divide-line-subtle text-sm" data-testid="order-trail">
               {trail.data.events.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                  <span className="w-24 whitespace-nowrap tabular-nums text-ink-600">{formatBookDate(e.financialDate)}</span>
+                  <span className="w-24 whitespace-nowrap tabular-nums text-fg-muted">{formatBookDate(e.financialDate)}</span>
                   <span className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
-                    <span className="block text-ink-900">{financeEventLabel(e.eventType)}</span>
-                    <span className="block break-all font-mono text-xs text-ink-500">{e.eventKey}</span>
+                    <span className="block text-fg">{financeEventLabel(e.eventType)}</span>
+                    <span className="block break-all font-mono text-xs text-fg-muted">{e.eventKey}</span>
                   </span>
                   <Badge variant={statusOf(e.status).variant}>{statusOf(e.status).label}</Badge>
                   {e.journalEntry && (
-                    <span className="text-xs text-ink-500">
+                    <span className="text-xs text-fg-muted">
                       journal #{e.journalEntry.number}
                       {e.journalEntry.reversedBy ? ` (reversed by #${e.journalEntry.reversedBy.number})` : ""}
                     </span>
                   )}
                 </li>
               ))}
-              {trail.data.events.length === 0 && <li className="py-2 text-ink-500">Nothing in the books for this order (not realised, or before the opening date).</li>}
+              {trail.data.events.length === 0 && <li className="py-2 text-fg-muted">Nothing in the books for this order (not realised, or before the opening date).</li>}
             </ul>
           </div>
         )}

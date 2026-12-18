@@ -20,11 +20,16 @@ month ended without an order and left nothing to call. Owner decisions of 2026-1
 - A lead appears after **15 quiet minutes** (Asif Zone, 30 days: 94 % of orders came within 15 minutes of opening
   checkout, median 2 — waiting 30 would only add about 1 %), only inside **calling hours 10:00–21:00** store time (a lead from the
   night waits for 10:00), and disappears once **any order from that phone** exists (online, staff-entered, inbox).
-- Order: due to call first, then those who reached the address step, then cart value.
+- Order: due to call first; among those, best first by `leadCallPriority` (reached the address step, then how fresh,
+  then cart value; a good courier record lifts, a risky number or a returner sinks to the end, each unanswered try
+  lowers a little). The first due card is marked **Next up**.
+- **Start calling** opens calling mode on the Incomplete queue (see [CALLING_MODE.md](CALLING_MODE.md)): one shopper at a time, in the same order.
+- The 30-day report is one line above the list (left · ordered after all · brought in); open it for the reasons and sources.
 - Each card: name, phone, source (and landing page), address, items (sold-out ones marked), value, how this phone's earlier orders here ended (delivered / returned / cancelled / in progress), and the Steadfast delivery check (good ≥80%, mixed 60–79%, risky <60% or any fraud report, or new to the courier). The check runs in the background every 10 minutes for new leads (5 at a time, paced for Steadfast's rate limit) and from the card's Check delivery / Recheck button.
 - Search by phone or name; quick filters: Call now, Gave address, Risky (courier risky, or more returned+cancelled than delivered here).
 - Actions: **Call** (tel:), **WhatsApp** (prefilled Bangla message with the resume link; logged on the lead),
   **Create order** (opens New order filled in; saving closes the lead as ordered on the call), **No answer**,
+  **Call later** (in 1 h, in 3 h, tomorrow 10:00 or 18:00 — kept inside calling hours),
   **Not interested** (a reason is required — price, delivery charge, just looking… — or "asked not to call again").
 - Two unanswered calls at most: the first sets the last try for the next day at 10:00, the second closes the lead.
 - No automatic SMS and no automatic discount (owner: decide after 14 days of calls).
@@ -50,5 +55,5 @@ The top of the page: last 30 days — left without ordering, ordered after all, 
 
 - Rules and types: `packages/shared/src/checkout-lead.ts`
 - API: `apps/api/src/modules/checkout-leads/` (service, routes, signed code), cron `jobs/checkout-lead-sweep-cron.ts`
-- Admin page: `apps/web/app/admin/(shell)/orders/incomplete/page.tsx`
+- Admin page: `apps/web/app/admin/(shell)/orders/incomplete/page.tsx`; shared lead pieces `apps/web/components/admin/leads/lead-bits.tsx`; calling mode `apps/web/components/admin/calling/`
 - Tests: `apps/api/src/modules/checkout-leads/checkout-lead.integration.test.ts`

@@ -61,7 +61,7 @@ function RedirectForm({
             <option value={302}>302 (Temporary)</option>
           </Select>
         </div>
-        <label className="flex items-center gap-2 pt-6 text-sm text-ink-700">
+        <label className="flex items-center gap-2 pt-6 text-sm text-fg">
           <Checkbox {...register("isActive")} />
           Active
         </label>
@@ -84,15 +84,15 @@ export default function AdminRedirectsPage() {
   const [editing, setEditing] = useState<Redirect | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: redirectsApi.createRedirect,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-redirects"] }),
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateRedirectInput }) => redirectsApi.updateRedirect(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-redirects"] }),
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: redirectsApi.deleteRedirect,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-redirects"] });
@@ -121,9 +121,9 @@ export default function AdminRedirectsPage() {
   }
 
   const columns: DataTableColumn<Redirect>[] = [
-    { id: "from", header: "From", card: "title", cell: (r) => <span className="break-all font-mono text-xs text-ink-900">{r.fromPath}</span> },
-    { id: "to", header: "To", cell: (r) => <span className="break-all font-mono text-xs text-ink-500">{r.toPath}</span> },
-    { id: "code", header: "Type", className: "w-24", cell: (r) => <span className="tabular-nums text-ink-500">{r.statusCode}</span> },
+    { id: "from", header: "From", card: "title", cell: (r) => <span className="break-all font-mono text-xs text-fg">{r.fromPath}</span> },
+    { id: "to", header: "To", cell: (r) => <span className="break-all font-mono text-xs text-fg-muted">{r.toPath}</span> },
+    { id: "code", header: "Type", className: "w-24", cell: (r) => <span className="tabular-nums text-fg-muted">{r.statusCode}</span> },
     { id: "active", header: "Status", className: "w-28", cell: (r) => <Badge variant={r.isActive ? "success" : "neutral"}>{r.isActive ? "Active" : "Inactive"}</Badge> },
   ];
   const rowActions = (r: Redirect): DataTableRowAction<Redirect>[] => [
@@ -160,7 +160,7 @@ export default function AdminRedirectsPage() {
       />
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add redirect" : "Edit redirect"}>
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         {editing !== null && (
           <RedirectForm initial={editing === "new" ? undefined : editing} onSubmit={handleSubmit} onCancel={() => setEditing(null)} />
         )}

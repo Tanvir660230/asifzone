@@ -99,9 +99,9 @@ export default function FinanceExceptionsPage() {
   // a person may approve an estimate under either estimate policy (an automatic one only fills the ones it can)
   const estimates = current !== "KNOWN_ONLY";
   return (
-    <ListPage title="Missing costs & exceptions" description="Accounting problems the books won't guess about — each names its source record. Missing costs are never invented." className="space-y-6">
+    <ListPage title="Missing costs & exceptions" description="Accounting problems the books won't guess about — each names its source record. Missing costs are never invented." className="space-y-6 max-sm:space-y-4">
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="min-w-0 text-sm text-ink-700">
+        <div className="min-w-0 text-sm text-fg">
           <p>Cost policy: <span className="font-semibold">{POLICY[current].label}</span></p>
           <p className="text-xs text-fg-muted">{POLICY[current].detail}</p>
         </div>
@@ -156,13 +156,13 @@ export default function FinanceExceptionsPage() {
               {list.data?.exceptions.map((e) => (
                 <TableRow key={e.id} data-testid="exception-row">
                   <TableCell><Badge variant={e.kind === "MISSING_COST" ? "warning" : "neutral"}>{KIND_LABEL[e.kind] ?? e.kind}</Badge></TableCell>
-                  <TableCell className="max-w-md">{e.title}{e.resolutionNote && <span className="block text-xs text-ink-500">{e.resolutionNote}</span>}</TableCell>
+                  <TableCell className="max-w-md">{e.title}{e.resolutionNote && <span className="block text-xs text-fg-muted">{e.resolutionNote}</span>}</TableCell>
                   <TableCell>{e.orderNumber ?? "—"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{e.amount === null ? "—" : formatPrice(e.amount)}</TableCell>
                   <TableCell><Badge variant={e.status === "OPEN" ? "warning" : "success"}>{e.status.toLowerCase()}</Badge></TableCell>
                   <TableCell align="right">
                     {e.status !== "RESOLVED" && (
-                      <span className="flex justify-end gap-1">
+                      <span className="flex flex-wrap justify-end gap-1">
                         {e.status === "OPEN" && can("finance.reconcile") && <Button size="sm" variant="ghost" onClick={() => { setNote(""); setActing({ e, mode: "ack" }); }}>Acknowledge</Button>}
                         {ESTIMABLE.has(e.kind) && can("finance.post") && (
                           <Button size="sm" variant="outline" disabled={!estimates} title={estimates ? undefined : "The cost policy books known costs only"} onClick={() => { setNote(""); setUnitCost(String((e.details as { suggestedUnitCost?: number }).suggestedUnitCost ? ((e.details as { suggestedUnitCost: number }).suggestedUnitCost / 100) : "")); setActing({ e, mode: "estimate" }); }}>

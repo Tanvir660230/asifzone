@@ -46,8 +46,8 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
   const today = todayLocal();
   return (
     <section aria-labelledby="expected-title" className="space-y-3" data-testid="expected-orders">
-      <h2 id="expected-title" className="text-base font-semibold text-fg">Expected deliveries <span className="font-normal tabular-nums text-fg-muted">{orders.length}</span></h2>
-      <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle">
+      <h2 id="expected-title" className="ui-subheading">Expected deliveries <span className="font-normal tabular-nums text-fg-muted">{orders.length}</span></h2>
+      <ul className="ui-inset divide-y divide-line-subtle">
         {orders.map((o) => {
           const late = o.expectedDate !== null && o.expectedDate < today;
           const ordered = o.lines.reduce((s, l) => s + l.ordered, 0);
@@ -73,9 +73,9 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={pct}
-                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-900/[0.08]"
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-accent/[0.08]"
                   >
-                    <div className="h-full rounded-full bg-info-500" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-info-solid" style={{ width: `${pct}%` }} />
                   </div>
                   <span className="shrink-0 text-xs tabular-nums text-fg-muted">{num(arrived)} of {num(ordered)} in</span>
                 </div>
@@ -153,11 +153,11 @@ function DeliverySheet({ order, canPay, onClose }: { order: ExpectedOrder; canPa
       widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="delivery-save">Receive</Button></>}
     >
-      <div className="space-y-6">
+      <div className="space-y-6 max-sm:space-y-4">
         <section aria-labelledby="delivery-items" className="space-y-3">
           <h3 id="delivery-items" className="text-sm font-medium text-fg">What arrived</h3>
           {rows.map((r) => (
-            <div key={r.l.variantId} className="rounded-xl border border-line-subtle p-3" data-testid="delivery-line">
+            <div key={r.l.variantId} className="ui-inset p-3" data-testid="delivery-line">
               <p className="text-base font-medium text-fg">{r.l.name}</p>
               <p className="text-xs text-fg-muted tabular-nums">{num(r.l.remaining)} {r.l.unit}{inBought(r.l, r.l.remaining)} still to come</p>
               <div className="mt-2 grid grid-cols-2 gap-3 sm:max-w-sm">
