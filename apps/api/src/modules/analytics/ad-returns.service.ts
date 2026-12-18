@@ -46,6 +46,8 @@ export interface FinanceCampaignSpend {
   id: string;
   name: string;
   externalId: string | null;
+  /** utm_campaign values linked to the campaign by hand (Finance › Ads), beside its id and name. */
+  utmTags?: string[];
   spend: number;
   plannedSpend: number;
 }
@@ -119,7 +121,7 @@ export async function getAdReturns(days?: number, dateFrom?: Date, dateTo?: Date
   if (finance) {
     for (const c of finance) {
       if (!c.spend) continue;
-      const target = [c.externalId, c.name].filter((x): x is string => Boolean(x)).map(norm).map((k) => rows.get(k)).find(Boolean);
+      const target = [c.externalId, c.name, ...(c.utmTags ?? [])].filter((x): x is string => Boolean(x)).map(norm).map((k) => rows.get(k)).find(Boolean);
       if (!target) {
         unmatchedSpend.push({ name: c.name, spend: c.spend });
         continue;

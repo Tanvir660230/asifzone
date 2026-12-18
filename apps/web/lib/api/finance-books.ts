@@ -104,8 +104,10 @@ export const importCourierPayouts = (destinationFinancialAccountId: string) =>
 export interface AdCampaign {
   id: string; name: string; platform: string; externalId: string | null; objective: string | null; adAccount: { id: string; name: string }; isActive: boolean;
   startDate: string; endDate: string | null; budgetType: "DAILY" | "LIFETIME" | null; budget: number | null; landingPath: string | null; notes: string | null;
+  /** utm_campaign values linked to this campaign by hand. */
+  utmTags?: string[];
   period: { from: string; to: string }; spend: number; actualSpend: number; plannedSpend: number; orders: number; delivered: number; revenue: number;
-  costPerOrder: number | null; roas: number | null; lastActualDay: string | null;
+  costPerOrder: number | null; costPerDelivered?: number | null; roas: number | null; lastActualDay: string | null;
   foreignSpend?: Array<{ currency: string; amount: number }>; budgetHistory?: Array<{ from: string; budgetType: "DAILY" | "LIFETIME" | null; budget: number | null }>;
   /** Blueprint P0.7 (Q-E): an archived campaign is out of the month-end ad-spend check. */
   archivedAt?: string | null; archiveReason?: string | null;

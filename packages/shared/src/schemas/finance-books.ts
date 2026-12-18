@@ -123,6 +123,7 @@ const campaignFields = {
   budgetType: z.enum(AD_BUDGET_TYPES).optional().nullable(),
   budget: positive.optional().nullable(),
   landingPath: optionalText(200),
+  utmTags: z.array(z.string().trim().min(1).max(200)).max(30).optional(),
   isActive: z.boolean().optional(),
   notes: optionalText(500),
 };
