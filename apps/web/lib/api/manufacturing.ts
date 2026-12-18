@@ -248,3 +248,7 @@ export interface ManufacturingOverview {
   closed: Array<{ id: string; number: string; product: { id: string; name: string }; producer: { id: string; displayName: string } | null; closedAt: string | null; accepted: number; yieldPct: number | null; rejectionPct: number | null; plannedPerUnit: number | null; finalPerUnit: number | null; plannedTotal: number | null; finalTotal: number | null; abnormalLoss: number | null }>;
 }
 export const manufacturingOverview = () => apiFetch<ManufacturingOverview>(`${BASE}/overview`);
+
+/** Set-up is due while an account mapping is missing or no cost category exists yet (a store that only ever filled
+ * bottles has the accounts but no categories, so cutting, sewing and other costs had nothing to be booked under). */
+export const needsManufacturingSetup = (s: { readiness: { ready: boolean }; costCategories: number }) => !s.readiness.ready || s.costCategories === 0;

@@ -99,6 +99,8 @@ export async function productionHome(viewer: { canSeeCost: boolean }) {
 
   return {
     costingActive: hub.costingActive,
+    /** The store fills bottles to order (attar): Production home shows the filling tools; otherwise it leads with runs. */
+    fillsToOrder: fillProducts.length > 0,
     owed,
     noRecipe: fillProducts.filter((p) => !p.billsOfMaterials.length).map((p) => ({ productId: p.id, name: p.name })),
     lowMaterials,
