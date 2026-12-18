@@ -18,7 +18,7 @@ async function login(page: Page) {
 const PANES: Record<string, string[]> = {
   branding: ["store", "seo", "newsletter"],
   contact: ["contact", "contactOptions", "identity"],
-  operations: ["policy", "confirmation", "dispatch", "courierFees"],
+  operations: ["policy", "confirmation", "dispatch", "courierFees", "production"],
   shipping: ["payments", "tax", "rewards"],
 };
 

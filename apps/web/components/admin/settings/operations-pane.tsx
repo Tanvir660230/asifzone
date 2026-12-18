@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { Controller } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
 
 /** Settings › Operations — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
-  const { register, errors, sectionFooter, currencyCode } = ctx;
+  const { register, control, errors, sectionFooter, currencyCode } = ctx;
   return (
     <>
       <section id="settings-section-policy" className="ui-settings-card">
@@ -167,6 +169,36 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           Estimated round-trip cost when a booked order is cancelled or partially returned — used for the dashboard&rsquo;s cancellation-loss estimate.
         </p>
         {sectionFooter("courierFees")}
+      </section>
+
+      <section id="settings-section-production" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Production</h2>
+            <p className="ui-settings-card-desc">
+              For a store that makes its own products: materials, recipes and production runs under Stock &amp; buying.
+            </p>
+          </div>
+        </div>
+        <Controller
+          control={control}
+          name="productionEnabled"
+          render={({ field }) => (
+            <div className="ui-setting-row" data-enabled={field.value ? "true" : undefined}>
+              <div className="ui-setting-row-head">
+                <div>
+                  <p className="text-sm font-semibold text-fg">We make our own products</p>
+                  <p className="ui-field-hint">
+                    Shows Production before there is anything in it. Turning it off only hides the menu: materials,
+                    recipes and runs stay, and a store that already has them keeps seeing Production.
+                  </p>
+                </div>
+                <Switch ref={field.ref} aria-label="We make our own products" checked={Boolean(field.value)} onChange={field.onChange} />
+              </div>
+            </div>
+          )}
+        />
+        {sectionFooter("production")}
       </section>
     </>
   );

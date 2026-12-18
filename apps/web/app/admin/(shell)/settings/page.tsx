@@ -279,9 +279,9 @@ const TABS: readonly SettingsTabDef[] = [
     value: "operations",
     label: "Orders & delivery",
     shortLabel: "Orders",
-    description: "Return policy, calls & courier",
+    description: "Return policy, calls, courier & production",
     icon: Truck,
-    sections: ["policy", "confirmation", "dispatch", "courierFees"],
+    sections: ["policy", "confirmation", "dispatch", "courierFees", "production"],
   },
   {
     value: "shipping",
@@ -410,6 +410,7 @@ export default function SettingsPage() {
       callEnabled: s.callEnabled,
       callLabel: s.callLabel,
       liveChatEnabled: s.liveChatEnabled,
+      productionEnabled: s.productionEnabled ?? false,
       liveChatLabel: s.liveChatLabel,
       tawkPropertyId: s.tawkPropertyId,
       tawkWidgetId: s.tawkWidgetId,
@@ -446,6 +447,8 @@ export default function SettingsPage() {
       // The response is the whole settings row: the shell (store name, logo) reads it without a refetch.
       queryClient.setQueryData(["settings"], saved);
       void queryClient.invalidateQueries({ queryKey: SETTINGS_HISTORY_KEY });
+      // Production shows in the menu from the switch (store-capabilities reads it).
+      void queryClient.invalidateQueries({ queryKey: ["admin", "store-capabilities"] });
       toast.success("Saved");
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Couldn't save"),

@@ -50,6 +50,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   shippedSmsTrigger: { label: "Shipped SMS goes at", pane: "operations" },
   stuckInTransitDays: { label: "Stuck in transit after", pane: "operations", kind: "days" },
   returnNotBackDays: { label: "Return overdue after", pane: "operations", kind: "days" },
+  productionEnabled: { label: "Production", pane: "operations", kind: "bool" },
   courierReturnFeeDhaka: { label: "Courier return fee, Dhaka", pane: "operations", kind: "money" },
   courierReturnFeeOutsideDhaka: { label: "Courier return fee, outside Dhaka", pane: "operations", kind: "money" },
   shippingFeeDhaka: { label: "Delivery fee, Dhaka", pane: "shipping", kind: "money" },
