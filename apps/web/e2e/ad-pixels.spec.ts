@@ -52,7 +52,7 @@ async function metaTracked(page: Page): Promise<{ name: string; params: Record<s
   return page.evaluate(() => {
     const queue = ((window as unknown as { fbq?: { queue: unknown[][] } }).fbq?.queue ?? []) as unknown[][];
     return queue
-      .filter((args) => args[0] === "track")
+      .filter((args) => args[0] === "track" || args[0] === "trackCustom")
       .map((args) => ({ name: args[1] as string, params: args[2] as Record<string, unknown>, eventID: (args[3] as { eventID?: string } | undefined)?.eventID }));
   });
 }
@@ -177,25 +177,27 @@ test("full funnel: each event exactly once, with real data, shared event ids, no
   expect(count(beacons, "AddPaymentInfo")).toBe(0);
   await page.getByRole("button", { name: /^Place Order/ }).click();
 
-  // Test 6 — Purchase once, from the verified order.
+  // Test 6 — the order reported as placed once (PlaceAnOrder / Meta OrderPlaced); the Purchase itself is sent by the
+  // API when the order is confirmed (apps/api/src/lib/meta/confirmed-purchase.ts).
   await expect(page).toHaveURL(/\/order-confirmation\/.+/, { timeout: 30_000 });
   const orderNumber = decodeURIComponent(new URL(page.url()).pathname.split("/").pop()!);
   await expect(page.getByText(product.name).filter({ visible: true }).first()).toBeVisible();
   await expectExactlyOnce(page, beacons, "AddPaymentInfo");
   const addPaymentInfo = beacons.find((b) => b.event === "AddPaymentInfo")!;
   expect(JSON.stringify(addPaymentInfo.properties)).not.toMatch(/COD|card|cvv|otp|password|phone|0171/i);
-  await expectExactlyOnce(page, beacons, "Purchase");
-  const purchase = beacons.find((b) => b.event === "Purchase")!;
+  await expectExactlyOnce(page, beacons, "PlaceAnOrder");
+  expect(count(beacons, "Purchase")).toBe(0);
+  const purchase = beacons.find((b) => b.event === "PlaceAnOrder")!;
   expect(purchase.event_id).toBe(`purchase_${orderNumber}`);
   expect(purchase.properties).toMatchObject({ order_id: orderNumber, currency: "BDT", content_type: "product" });
   expect(purchase.properties.contents).toEqual([expect.objectContaining({ content_id: variant.id, quantity: 1, content_name: product.name })]);
   expect(typeof purchase.properties.value).toBe("number");
   expect(JSON.stringify(purchase.properties)).not.toMatch(/E2E Pixel Shopper|01712345679|Dhanmondi/);
-  const metaPurchase = (await metaTracked(page)).filter((e) => e.name === "Purchase");
+  const metaPurchase = (await metaTracked(page)).filter((e) => e.name === "OrderPlaced");
   expect(metaPurchase).toHaveLength(1);
   expect(metaPurchase[0]!.eventID).toBe(`purchase_${orderNumber}`);
 
-  // Test 7 — refresh and revisit of the success page: still exactly one Purchase.
+  // Test 7 — refresh and revisit of the success page: still exactly one.
   await page.reload();
   await expect(page.getByText(product.name).filter({ visible: true }).first()).toBeVisible();
   await settle(page);
@@ -204,7 +206,7 @@ test("full funnel: each event exactly once, with real data, shared event ids, no
   await expect(page).toHaveURL(/\/order-confirmation\//);
   await expect(page.getByText(orderNumber).filter({ visible: true }).first()).toBeVisible();
   await settle(page);
-  expect(count(beacons, "Purchase")).toBe(1);
+  expect(count(beacons, "PlaceAnOrder")).toBe(1);
 
   // Nothing fired more than the flow warrants.
   expect(count(beacons, "AddToCart")).toBe(1);

@@ -16,6 +16,7 @@ import { publicRuntimeConfig } from "../runtime-config";
  * `event_id` (third ttq.track argument) is what TikTok deduplicates a browser event against an Events API event with:
  * same pixel + event name + event_id within 48h counts once. Purchase's id is deterministic per order (see
  * purchaseEventId in ./index.ts), which the server-side Events API sender (apps/api lib/tiktok/purchase.ts) reuses.
+ * Since 2026-12-19 the browser sends PlaceAnOrder for a new order and only the server sends Purchase, at the confirm.
  *
  * Advanced matching: `ttq.identify` with the SHA-256 of the shopper's email, E.164 phone and the store's visitor id —
  * hashed here (Web Crypto) before anything leaves the browser, and normalized exactly as the server copies do
@@ -50,7 +51,8 @@ export interface TikTokEventProperties {
   AddToCart: TikTokCommerceProperties;
   InitiateCheckout: TikTokCommerceProperties;
   AddPaymentInfo: TikTokCommerceProperties;
-  Purchase: TikTokCommerceProperties & { order_id: string };
+  /** The order was placed (not yet confirmed on the call) — the Purchase itself goes from the API on confirm. */
+  PlaceAnOrder: TikTokCommerceProperties & { order_id: string };
   CompleteRegistration: Record<string, never>;
   Contact: Record<string, never>;
   Lead: { contents: TikTokContent[]; content_type: "product" };
@@ -244,9 +246,11 @@ function send(event: PixelEvent, ctx: PixelEventContext): void {
     case "AddPaymentInfo":
       // Only which items are being paid for — the payment method/instrument is never sent.
       return trackTikTokEvent("AddPaymentInfo", commerce(event.items, ctx.currency), ctx.eventId);
+    // The browser says the order was placed; the real Purchase goes from the API when the order is confirmed on the
+    // call (apps/api/src/lib/meta/confirmed-purchase.ts), so TikTok's ads learn from orders that were really taken.
     case "Purchase":
       return trackTikTokEvent(
-        "Purchase",
+        "PlaceAnOrder",
         { ...commerce(event.items, ctx.currency), value: event.value, order_id: event.orderId },
         ctx.eventId,
       );

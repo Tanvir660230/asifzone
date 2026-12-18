@@ -94,6 +94,7 @@ export interface CampaignInput {
   budgetType?: AdBudgetType | null;
   budget?: number | null;
   landingPath?: string | null;
+  utmTags?: string[];
   isActive?: boolean;
   notes?: string | null;
   /** On an update that changes the budget: the first day the new budget applies (default today). */
@@ -171,7 +172,7 @@ export async function updateCampaign(id: string, input: Partial<CampaignInput>, 
     const after = await tx.adCampaign.update({
       where: { id },
       data: {
-        name: input.name?.trim(), objective: input.objective, externalId: input.externalId, landingPath: input.landingPath, isActive: input.isActive, notes: input.notes,
+        name: input.name?.trim(), objective: input.objective, externalId: input.externalId, landingPath: input.landingPath, utmTags: input.utmTags ? [...new Set(input.utmTags)] : undefined, isActive: input.isActive, notes: input.notes,
         startDate: dateColumn(merged.startDate), endDate: merged.endDate ? dateColumn(merged.endDate) : null, budgetType: merged.budgetType, budget: merged.budget ? toDecimal(toMinor(merged.budget, cur), cur) : null,
       },
     });
@@ -638,12 +639,13 @@ export async function listCampaigns(q: { from?: string; to?: string }) {
       archivedAt: c.archivedAt, archiveReason: c.archiveReason,
       confirmedZeroDays: c.spendDays.filter((d) => d.confirmedZeroAt).map((d) => businessDateOf(d.date)).filter((d) => d >= from && d <= to),
       startDate: businessDateOf(c.startDate), endDate: c.endDate ? businessDateOf(c.endDate) : null, budgetType: c.budgetType, budget: c.budget ? major(toMinor(c.budget, cur)) : null,
-      landingPath: c.landingPath, notes: c.notes,
+      landingPath: c.landingPath, utmTags: c.utmTags, notes: c.notes,
       period: { from, to }, spend: major(spend), actualSpend: major(actualMinor), plannedSpend: major(plannedMinor),
       foreignSpend: Object.entries(foreign).map(([currency, amount]) => ({ currency, amount: amount / 100 })),
       budgetHistory: c.budgetChanges.map((b) => ({ from: businessDateOf(b.effectiveDate), budgetType: b.budgetType, budget: b.budget ? major(toMinor(b.budget, cur)) : null })),
       orders: attributed.length, delivered: attributed.filter((o) => o.status === "DELIVERED").length, revenue: major(revenue),
       costPerOrder: attributed.length ? major(Math.round(spend / attributed.length)) : null,
+      costPerDelivered: attributed.some((o) => o.status === "DELIVERED") ? major(Math.round(spend / attributed.filter((o) => o.status === "DELIVERED").length)) : null,
       roas: spend > 0 ? Math.round((revenue / spend) * 100) / 100 : null,
       lastActualDay: c.spendDays.length ? businessDateOf(c.spendDays.reduce((m, d) => (d.date > m ? d.date : m), c.spendDays[0]!.date)) : null,
     });
@@ -658,8 +660,8 @@ export async function listCampaigns(q: { from?: string; to?: string }) {
  * campaign's numeric id there, so a campaign typed in by hand without it never gets its orders. Most-visited first, with
  * the orders those sessions placed, so the owner can link each tag to its campaign.
  */
-async function unlinkedCampaignTags(campaigns: Array<{ externalId: string | null; name: string }>, from: string, to: string, tz: string) {
-  const claimed = new Set(campaigns.flatMap((c) => [c.externalId, c.name]).filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase()));
+async function unlinkedCampaignTags(campaigns: Array<{ externalId: string | null; name: string; utmTags: string[] }>, from: string, to: string, tz: string) {
+  const claimed = new Set(campaigns.flatMap((c) => [c.externalId, c.name, ...c.utmTags]).filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase()));
   const start = new Date(`${addDays(from, -1)}T00:00:00Z`);
   const end = new Date(`${addDays(to, 1)}T23:59:59Z`);
   const views = await prisma.pageView.findMany({ where: { utmCampaign: { not: null }, createdAt: { gte: start, lte: end } }, select: { sessionId: true, utmCampaign: true, createdAt: true }, distinct: ["sessionId", "utmCampaign"] });
@@ -680,7 +682,7 @@ async function unlinkedCampaignTags(campaigns: Array<{ externalId: string | null
     .slice(0, 20);
 }
 
-async function attributedOrders(c: { externalId: string | null; name: string; landingPath: string | null }, from: string, to: string, tz: string) {
+async function attributedOrders(c: { externalId: string | null; name: string; landingPath: string | null; utmTags: string[] }, from: string, to: string, tz: string) {
   const start = new Date(`${addDays(from, -1)}T00:00:00Z`);
   const end = new Date(`${addDays(to, 1)}T23:59:59Z`);
   const orders = await prisma.order.findMany({ where: { deletedAt: null, sessionId: { not: null }, createdAt: { gte: start, lte: end } }, select: { id: true, total: true, status: true, sessionId: true, createdAt: true } });
@@ -689,7 +691,7 @@ async function attributedOrders(c: { externalId: string | null; name: string; la
     return d >= from && d <= to;
   });
   if (!inRange.length) return [];
-  const keys = [c.externalId, c.name].filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase());
+  const keys = [c.externalId, c.name, ...c.utmTags].filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase());
   const views = await prisma.pageView.findMany({
     where: { sessionId: { in: inRange.map((o) => o.sessionId!) }, OR: [{ utmCampaign: { not: null } }, ...(c.landingPath ? [{ path: { startsWith: c.landingPath } }] : [])] },
     select: { sessionId: true, utmCampaign: true, path: true },

@@ -17,14 +17,19 @@ import { logger } from "../observability/logger";
  *
  * The request context is the one captured for Meta at checkout (IP, user agent) plus TikTok's own `_ttp` cookie and the
  * `ttclid` click id the storefront keeps from the ad link (apps/web lib/pixels/tiktok.ts). Identifiers are hashed per
- * TikTok's spec: SHA-256 of the trimmed lowercase email and of the E.164 phone. */
+ * TikTok's spec: SHA-256 of the trimmed lowercase email and of the E.164 phone.
+ *
+ * Since 2026-12-19 it is sent when the order is CONFIRMED (lib/meta/confirmed-purchase.ts), dated at the confirm, so
+ * TikTok's ads learn from orders really taken on the call; the browser pixel sends PlaceAnOrder at placement. */
 
 export interface TikTokPurchaseJobData {
   orderId: string;
   context: MetaRequestContext;
+  /** When the order was confirmed; the event is dated then. Absent for an intent recorded at placement. */
+  confirmedAt?: Date;
 }
 
-export async function buildTikTokPurchaseEvent(orderId: string, context: MetaRequestContext): Promise<TikTokServerEvent | null> {
+export async function buildTikTokPurchaseEvent(orderId: string, context: MetaRequestContext, confirmedAt?: Date): Promise<TikTokServerEvent | null> {
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
   if (!order) return null;
   const currency = await getCurrency();
@@ -33,7 +38,7 @@ export async function buildTikTokPurchaseEvent(orderId: string, context: MetaReq
 
   return {
     event: "Purchase",
-    event_time: Math.floor(order.createdAt.getTime() / 1000),
+    event_time: Math.floor((confirmedAt ?? order.createdAt).getTime() / 1000),
     event_id: metaPurchaseEventId(order.orderNumber),
     user,
     page: { url: `${env.webOrigin}/order-confirmation/${encodeURIComponent(order.orderNumber)}` },
@@ -49,8 +54,8 @@ export async function buildTikTokPurchaseEvent(orderId: string, context: MetaReq
 }
 
 /** One send attempt: throws to retry, UnrecoverableError for a permanent rejection. Logs the order number only. */
-export async function processTikTokPurchase({ orderId, context }: TikTokPurchaseJobData): Promise<void> {
-  const event = await buildTikTokPurchaseEvent(orderId, context);
+export async function processTikTokPurchase({ orderId, context, confirmedAt }: TikTokPurchaseJobData): Promise<void> {
+  const event = await buildTikTokPurchaseEvent(orderId, context, confirmedAt);
   if (!event) {
     logger.warn(`[tiktok-events] order ${orderId} no longer exists — Purchase not sent`);
     return;

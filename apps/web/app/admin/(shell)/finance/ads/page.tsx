@@ -63,16 +63,21 @@ function MissingDays({ month, canConfirm, onConfirm }: { month: string; canConfi
 function UnlinkedTags({ tags, campaigns, canLink, onLinked }: { tags: UnlinkedAdTag[]; campaigns: AdCampaign[]; canLink: boolean; onLinked: () => void }) {
   const [choice, setChoice] = useState<Record<string, string>>({});
   const link = useMutation({
-    mutationFn: ({ tag, campaignId }: { tag: string; campaignId: string }) => booksApi.updateCampaign(campaignId, { externalId: tag }),
+    // A campaign without its Meta id takes the tag as its id; one that has it (imported from Meta / TikTok) keeps the
+    // id the spend comes in by and remembers the tag beside it.
+    mutationFn: ({ tag, campaignId }: { tag: string; campaignId: string }) => {
+      const c = campaigns.find((x) => x.id === campaignId);
+      return booksApi.updateCampaign(campaignId, c?.externalId ? { utmTags: [...(c.utmTags ?? []), tag] } : { externalId: tag });
+    },
     onSuccess: () => { toast.success("Linked — its orders now count for the campaign"); onLinked(); },
     onError: (e) => toast.error(getErrorMessage(e, "Couldn't link the tag")),
   });
-  const open = campaigns.filter((c) => !c.externalId);
+  const open = campaigns.filter((c) => !c.archivedAt);
   return (
     <Card className="p-0" data-testid="unlinked-ad-tags">
       <div className="space-y-1 px-5 pt-4 sm:px-6">
         <h2 className="ui-subheading">Ad visits not linked to a campaign</h2>
-        <p className="text-sm text-fg-muted">Meta sends each campaign&rsquo;s id with the visit. Pick the campaign each id belongs to and its orders start counting (find the id in Ads Manager › Campaign ID).</p>
+        <p className="text-sm text-fg-muted">Each ad link carries a campaign tag (utm_campaign). Pick the campaign each tag belongs to and its visits and orders start counting for it.</p>
       </div>
       <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">
         {tags.map((t) => (
@@ -208,7 +213,9 @@ export default function AdSpendPage() {
                     <TableHeaderCell>Campaign</TableHeaderCell>
                     <TableHeaderCell align="right">Spend</TableHeaderCell>
                     <TableHeaderCell align="right">Orders</TableHeaderCell>
+                    <TableHeaderCell align="right">Delivered</TableHeaderCell>
                     <TableHeaderCell align="right">Cost / order</TableHeaderCell>
+                    <TableHeaderCell align="right">Cost / delivered</TableHeaderCell>
                     <TableHeaderCell align="right">Sales ÷ spend</TableHeaderCell>
                     <TableHeaderCell />
                   </tr>
@@ -229,7 +236,9 @@ export default function AdSpendPage() {
                         {c.foreignSpend?.map((f) => <span key={f.currency} className="block text-xs text-fg-muted">{f.currency} {f.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>)}
                       </TableCell>
                       <TableCell align="right" className="tabular-nums">{c.orders}</TableCell>
+                      <TableCell align="right" className="tabular-nums">{c.delivered}</TableCell>
                       <TableCell align="right" className="tabular-nums">{c.costPerOrder === null ? "—" : formatPrice(c.costPerOrder)}</TableCell>
+                      <TableCell align="right" className="tabular-nums">{c.costPerDelivered == null ? "—" : formatPrice(c.costPerDelivered)}</TableCell>
                       <TableCell align="right" className="tabular-nums">{c.roas === null ? "—" : `${c.roas}×`}</TableCell>
                       <TableCell align="right">
                         {can("finance.transact") && (

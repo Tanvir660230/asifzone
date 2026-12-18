@@ -4405,6 +4405,9 @@ model AdCampaign {
   budget             Decimal?         @db.Decimal(18, 2)
   /// The page the ads send people to (a landing page /lp/<slug>, a product) — for profit after ads.
   landingPath        String?
+  /// utm_campaign values the ads send that are neither the campaign's id nor its name (a hand-typed tag such as
+  /// web_purchase_newvideos), linked by the owner in Finance › Ads, so their visits and orders count for this campaign.
+  utmTags            String[]         @default([])
   isActive           Boolean          @default(true)
   /// Owner decision Q-E: an explicit Archive takes the campaign out of the month-end ad-spend check (blueprint P0.7).
   archivedAt         DateTime?
