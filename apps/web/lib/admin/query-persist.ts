@@ -11,6 +11,11 @@ import { dehydrate, hydrate, type DehydratedState, type QueryClient } from "@tan
  *
  * Kept per admin; anything belonging to another admin is deleted on open, everything on sign-out, nothing older than a
  * day is used, and a new deploy (BUILD) throws it all away so a page never meets an answer shaped by older code.
+ *
+ * Restoring happens in an effect, after the console's first render — so the page must hydrate in that same first pass.
+ * Never put a loading.tsx (a Suspense boundary) around admin pages: the page then hydrates a moment later, after this
+ * restore has filled the cache, and draws something the server didn't send (React #418 on phones, ERP v2 2026-12-16;
+ * guarded in tests/architecture/navigation.test.ts).
  */
 const DB = "az-console";
 const STORE = "cache";

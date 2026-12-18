@@ -23,14 +23,14 @@ const STATUS_OPTIONS = [
 function ErrorDetail({ id }: { id: string }) {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: opsApi.errorKeys.detail(id), queryFn: () => opsApi.getError(id) });
   if (isError) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading || !data) return <div className="h-24 animate-pulse rounded-xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />;
+  if (isLoading || !data) return <div className="h-24 animate-pulse rounded-xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
   return (
     <div className="space-y-2">
       <p className="text-sm text-fg-muted">
         First seen {formatStoreDateTime(data.firstSeenAt)} · last seen {formatStoreDateTime(data.lastSeenAt)}
       </p>
       {data.sampleStack && (
-        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-ink-900/[0.035] p-3 font-mono text-xs leading-relaxed text-fg">{data.sampleStack}</pre>
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-accent/[0.035] p-3 font-mono text-xs text-fg">{data.sampleStack}</pre>
       )}
       {data.lastCorrelationId && (
         <p className="text-sm text-fg-muted">
@@ -48,7 +48,7 @@ function ErrorRow({ row, canRepair, onResolve, resolving }: { row: opsApi.ErrorG
   return (
     <li data-testid="error-row">
       <details className="group" onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className="flex cursor-pointer list-none items-start gap-3 px-5 py-4 hover:bg-ink-900/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-start gap-3 px-5 py-4 hover:bg-accent/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden">
           <Icon size={18} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 break-words text-base font-medium text-fg">{row.title}</p>
@@ -97,18 +97,18 @@ export function ErrorsSection() {
     <section id="errors" aria-labelledby="errors-heading" className="scroll-mt-24 space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="errors-heading" className="font-display text-lg tracking-tight text-fg">
+          <h2 id="errors-heading" className="ui-heading">
             Errors
           </h2>
           <p className="text-sm text-fg-muted">Things that broke on the server or in a visitor&apos;s browser. Each row is one kind of error.</p>
         </div>
         <SegmentedControl aria-label="Show errors" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
       </div>
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
+      <div className="ui-card overflow-hidden">
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} className="py-10" />
         ) : isLoading || !data ? (
-          <div className="h-40 animate-pulse bg-ink-900/[0.03]" aria-busy="true" aria-label="Loading" />
+          <div className="h-40 animate-pulse bg-accent/[0.03]" aria-busy="true" aria-label="Loading" />
         ) : data.items.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}

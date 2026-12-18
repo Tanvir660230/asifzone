@@ -1,7 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { NavTabs } from "@/components/ui/tabs";
+import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { NavTabs, navTabClass } from "@/components/ui/tabs";
 import { ancestryOf, moduleOf, navNode, resolveNavNode, sectionTabsFor } from "@/lib/admin/navigation";
 import { useNavAccess } from "@/hooks/use-nav-access";
 
@@ -25,13 +28,47 @@ export function ModuleTabs({ className = "mb-4", "aria-label": ariaLabel }: { cl
   // One row of tabs, at every width, right under the page's title (owner, 2026-12-04: the title sits at the same height
   // on every page, so nothing is drawn above it).
   const group = tabs[0]?.node.parent ? navNode(tabs[0].node.parent) : undefined;
+  // Pages hardly anyone opens fold under "More tools" — except the one you're on, which keeps its tab so you see where you are.
+  const shown = tabs.filter((t) => !t.node.rare || t === active);
+  const folded = tabs.filter((t) => t.node.rare && t !== active);
   return (
     <NavTabs
-      tabs={tabs.map((t) => ({ label: t.node.label, href: t.href }))}
+      tabs={shown.map((t) => ({ label: t.node.label, href: t.href }))}
       activeHref={active?.href}
-      scrollable={tabs.length > 6}
+      scrollable={shown.length > 6}
       className={className}
       aria-label={ariaLabel ?? group?.label}
+      trailing={folded.length > 0 ? <MoreTools items={folded.map((t) => ({ label: t.node.label, href: t.href }))} /> : undefined}
     />
+  );
+}
+
+function MoreTools({ items }: { items: Array<{ label: string; href: string }> }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        data-testid="more-tools"
+        className={navTabClass(false)}
+      >
+        More tools
+        <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+      </button>
+      <DropdownMenu
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={ref}
+        align="start"
+        label="More tools"
+        items={items.map((i) => ({ label: i.label, onClick: () => router.push(i.href) }))}
+      />
+    </>
   );
 }

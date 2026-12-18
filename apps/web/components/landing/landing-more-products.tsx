@@ -6,10 +6,8 @@ import { listStorefrontProducts } from "@/lib/api/storefront";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import { landingPagePath } from "@/lib/landing";
+import { bn } from "@/lib/landing-content";
 import { percentOffLabel, productDisplayPrice } from "@/lib/pricing-display";
-
-const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
-const bn = (value: number | string) => String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
 
 /** Others from the same category first, then the newest, without the product on the page. */
 async function relatedProducts(product: Product, count: number): Promise<Product[]> {

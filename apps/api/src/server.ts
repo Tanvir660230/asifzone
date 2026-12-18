@@ -11,6 +11,7 @@ import { startPaymentReconciliationCron } from "./jobs/payment-reconciliation-cr
 import { startStorageTrashCron } from "./jobs/storage-trash-cron";
 import { startSiteHealthRetentionCron } from "./jobs/site-health-retention-cron";
 import { startCheckoutLeadSweepCron } from "./jobs/checkout-lead-sweep-cron";
+import { startDashboardWarmCron } from "./jobs/dashboard-warm-cron";
 import { startMetaCapiWorker } from "./jobs/meta-capi-worker";
 import { startOutboxWorker } from "./jobs/outbox-worker";
 import { warmCustomerFacts } from "./modules/customers/customer-facts.service";
@@ -28,6 +29,7 @@ import { captureError, registerErrorReporter } from "./lib/observability/error-c
 import { createErrorStoreReporter } from "./lib/observability/error-store-reporter";
 import { validateProviderConfig } from "./providers/registry";
 import { loadIntegrationOverrides, startIntegrationRefresh } from "./modules/settings/integrations.service";
+import { startLineWatch, stopLineWatch } from "./modules/phone-calls/line-watch.runner";
 
 let shuttingDown = false;
 
@@ -95,6 +97,8 @@ async function main() {
   // The customer list's read model (Blueprint V2 PERF-01): built here in the background, so the first list read after a
   // deploy doesn't pay for the whole store. Reads keep it current from then on.
   warmCustomerFacts();
+  // The admin Home's heavy reports, kept warm so opening it never waits for all of them at once.
+  startDashboardWarmCron().catch((err) => captureError(err, { msg: "[dashboard-warm] failed to start:" }));
   startFinanceReconciliationCron().catch((err) => captureError(err, { msg: "[finance-reconciliation-cron] failed to start:" }));
   startFinanceCommerceSyncCron().catch((err) => captureError(err, { msg: "[finance-commerce-sync-cron] failed to start:" }));
   startFinanceAutopilotCron().catch((err) => captureError(err, { msg: "[finance-autopilot-cron] failed to start:" }));
@@ -102,12 +106,16 @@ async function main() {
   startPeriodReportCron().catch((err) => captureError(err, { msg: "[period-report-cron] failed to start:" }));
   startReviewRequestCron().catch((err) => captureError(err, { msg: "[review-request-cron] failed to start:" }));
   startCourierAutomationCron().catch((err) => captureError(err, { msg: "[courier-automation-cron] failed to start:" }));
+  // The store line, heard from the server: logs rings nobody had the admin open for and rings staff phones by notification.
+  startLineWatch();
 
   // Stop accepting new connections and let in-flight requests finish before tearing down Prisma —
   // without this, a deploy's SIGTERM could cut a request off mid-response instead of draining it.
   async function shutdown(signal: string) {
     if (shuttingDown) return;
     shuttingDown = true;
+    // Off the line first, so the next process registers cleanly.
+    stopLineWatch();
     logger.info(`[server] ${signal} received, shutting down...`);
 
     const closeServer = new Promise<void>((resolve) => server.close(() => resolve()));

@@ -50,6 +50,13 @@ export function getCustomer(id: string) {
   return apiFetch<{ customer: AdminCustomerDetail }>(`/api/customers/admin/${id}`);
 }
 
+/** One Steadfast lookup of the customer's phone (the Courier record card). */
+export function checkCustomerDeliveryScore(id: string) {
+  return apiFetch<{ score: { successRate: number | null; totalParcels: number; fraudReports: number | null; checkedAt: string } }>(`/api/customers/admin/${id}/delivery-score`, {
+    method: "POST",
+  });
+}
+
 /** The customer's store balance and its ledger entries (read-only). */
 export function getCustomerStoreCredit(id: string) {
   return apiFetch<{ storeCredit: StoreCreditSummary }>(`/api/customers/admin/${id}/store-credit`);

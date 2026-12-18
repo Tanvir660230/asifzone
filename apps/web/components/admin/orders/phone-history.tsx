@@ -18,6 +18,8 @@ interface Props {
   /** True while staff have typed no name and no address yet — then the latest address goes in by itself. */
   isFormEmpty: () => boolean;
   onUse: (address: PastAddress) => void;
+  /** Told the number's history at this store whenever it is looked up (null while there is none). */
+  onHistory?: (history: PhoneHistory | null) => void;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * latest address go in by themselves; every other address they have used is one tap away. Anything staff already typed
  * is never overwritten without a tap.
  */
-export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Props) {
+export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHistory }: Props) {
   const [history, setHistory] = useState<PhoneHistory | null>(null);
   const [addresses, setAddresses] = useState<PastAddress[]>([]);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -34,14 +36,15 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Prop
   const key = phoneKey(phone ?? "");
   const complete = PHONE_REGEX.test(key);
   // Read the latest callbacks inside the lookup without re-running it on every render.
-  const latest = useRef({ isFormEmpty, onUse });
-  latest.current = { isFormEmpty, onUse };
+  const latest = useRef({ isFormEmpty, onUse, onHistory });
+  latest.current = { isFormEmpty, onUse, onHistory };
 
   useEffect(() => {
     setHistory(null);
     setAddresses([]);
     setChosen(null);
     setAutoFilled(false);
+    latest.current.onHistory?.(null);
     if (!complete && !customerId) return;
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
@@ -53,6 +56,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Prop
       const h = ordersRes ? summarizePhoneHistory(ordersRes.items, key) : null;
       const list = withSavedAddresses(h, customerRes?.customer.addresses ?? []);
       setHistory(h);
+      latest.current.onHistory?.(h);
       setAddresses(list);
       if (list.length && latest.current.isFormEmpty()) {
         latest.current.onUse(list[0]!);
@@ -70,7 +74,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Prop
 
   return (
     <div
-      className={cn("mt-2 rounded-xl border p-3 text-sm", history?.refused ? "border-warning-200 bg-warning-50" : "border-line-subtle bg-surface-muted")}
+      className={cn("mt-2 rounded-xl border p-3 text-sm", history?.refused ? "border-warning-line bg-warning-soft" : "border-line-subtle bg-surface-muted")}
       data-testid="phone-history"
     >
       <p className="flex items-start gap-1.5 font-medium text-fg">
@@ -104,12 +108,12 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Prop
                   aria-pressed={selected}
                   className={cn(
                     "flex w-full items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
-                    selected ? "border-success-300 bg-success-50" : "border-line-subtle bg-surface hover:border-ink-300",
+                    selected ? "border-success-line bg-success-soft" : "border-line-subtle bg-surface hover:border-line-strong",
                   )}
                   data-testid="phone-history-address"
                 >
                   {selected ? (
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-700" aria-hidden="true" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" aria-hidden="true" />
                   ) : (
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
                   )}
@@ -133,7 +137,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse }: Prop
       )}
 
       {chosen !== null && (
-        <p className="mt-2 text-xs font-medium text-success-700" data-testid="phone-history-filled">
+        <p className="mt-2 text-xs font-medium text-success-fg" data-testid="phone-history-filled">
           {autoFilled ? "Filled from the last order" : "Name and address filled in"} — check them with the customer.
         </p>
       )}

@@ -216,6 +216,11 @@ export const getCustomerDetailAdmin = asyncHandler(async (req: Request, res: Res
   res.json({ customer: await customerService.getCustomerDetailAdmin(req.params.id!) });
 });
 
+/** One Steadfast lookup of the customer's phone (the customer page's Courier record). */
+export const checkDeliveryScore = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ score: await customerService.checkCustomerDeliveryScore(req.params.id!) });
+});
+
 export const adjustPoints = asyncHandler(async (req: Request, res: Response) => {
   const customer = await customerService.adjustRewardPoints(req.params.id!, req.body.points, req.body.reason);
   res.json({ customer });

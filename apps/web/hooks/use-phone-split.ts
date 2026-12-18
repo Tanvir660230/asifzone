@@ -3,9 +3,11 @@
 import { useCallback, useRef, useState } from "react";
 import { parseBdPhone, type BdPhoneProblem } from "@clothing-brand/shared";
 import { trackFunnelEvent } from "@/lib/analytics";
+import { tidyPhoneInput } from "@/lib/phone-input";
 
 /**
- * A phone field that may hold two numbers ("017…, 018…", "০১৭… অথবা ০১৮…"): when the shopper leaves it, the first
+ * A phone field, tidied when the shopper leaves it: one number however typed becomes 01XXXXXXXXX (2026-12-09).
+ * It may also hold two numbers ("017…, 018…", "০১৭… অথবা ০১৮…"): when the shopper leaves it, the first
  * number stays and the second moves to the blank other-number field — the same move the API makes
  * (moveSecondPhoneToAlt), done here so the shopper sees it. An other number they typed themselves is never replaced.
  *
@@ -24,7 +26,13 @@ export function usePhoneSplit(read: { getAlt: () => unknown; setPhone: (v: strin
         reported.current.add(problem);
         trackFunnelEvent("PHONE_INVALID", { path: `phone:${problem}` });
       }
-      if (!phone || !alt) return;
+      // One number, however typed (Bangla digits, +880, spaces): the field shows it the way the shop saves it.
+      if (!alt) {
+        const tidy = tidyPhoneInput(raw);
+        if (tidy !== raw) setPhone(tidy);
+        return;
+      }
+      if (!phone) return;
       const current = getAlt();
       const altBlank = current === undefined || current === null || (typeof current === "string" && !current.trim());
       setPhone(phone);

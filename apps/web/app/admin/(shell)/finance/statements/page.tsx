@@ -66,7 +66,7 @@ export default function StatementsPage() {
     );
   }
   return (
-    <ListPage title="Financial statements" description="Profit, financial position and cash — straight from the posted books." className="space-y-6">
+    <ListPage title="Financial statements" description="Profit, financial position and cash — straight from the posted books." className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <SegmentedControl aria-label="Statement" options={VIEWS} value={view} onChange={setView} className="w-full overflow-x-auto sm:w-auto" />
         {view !== "balance" && <Field htmlFor="st-from" label="From" className="w-[calc(50%-6px)] sm:w-40"><Input id="st-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
@@ -123,7 +123,7 @@ export default function StatementsPage() {
                 <tbody>
                   {trial.data.rows.map((r) => (
                     <TableRow key={r.accountId} data-testid="tb-row">
-                      <TableCell className="min-w-56"><span className="font-mono text-xs text-ink-500">{r.code}</span> {r.name}</TableCell>
+                      <TableCell className="min-w-56"><span className="font-mono text-xs text-fg-muted">{r.code}</span> {r.name}</TableCell>
                       <TableCell align="right" className="tabular-nums">{r.opening === null ? "—" : formatPrice(r.opening)}</TableCell>
                       <TableCell align="right" className="tabular-nums">{r.periodDebit === null ? "—" : formatPrice(r.periodDebit)}</TableCell>
                       <TableCell align="right" className="tabular-nums">{r.periodCredit === null ? "—" : formatPrice(r.periodCredit)}</TableCell>
@@ -150,9 +150,9 @@ function Totals({ items }: { items: Array<{ label: string; value: number; hint?:
     <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="statement-totals">
       {items.map((t) => (
         <Card key={t.label} className="p-4">
-          <dt className="text-sm text-ink-600">{t.label}</dt>
-          <dd className={t.strong ? "text-lg font-semibold tabular-nums text-ink-900" : "text-lg tabular-nums text-ink-900"}>{formatPrice(t.value)}</dd>
-          {t.hint && <dd className="text-xs text-ink-500">{t.hint}</dd>}
+          <dt className="text-sm text-fg-muted">{t.label}</dt>
+          <dd className={t.strong ? "text-lg font-semibold tabular-nums text-fg" : "text-lg tabular-nums text-fg"}>{formatPrice(t.value)}</dd>
+          {t.hint && <dd className="text-xs text-fg-muted">{t.hint}</dd>}
         </Card>
       ))}
     </dl>
@@ -161,7 +161,7 @@ function Totals({ items }: { items: Array<{ label: string; value: number; hint?:
 
 function Check({ ok, okText, badText }: { ok: boolean; okText: string; badText: string }) {
   return (
-    <p className={ok ? "flex items-center gap-2 text-sm text-success-700" : "flex items-center gap-2 text-sm text-danger-700"} data-testid="statement-check">
+    <p className={ok ? "flex items-center gap-2 text-sm text-success-fg" : "flex items-center gap-2 text-sm text-danger-fg"} data-testid="statement-check">
       {ok ? <CheckCircle2 aria-hidden className="h-4 w-4" /> : <CircleAlert aria-hidden className="h-4 w-4" />}{ok ? okText : badText}
     </p>
   );
@@ -177,7 +177,7 @@ function StatementTable({ title, compareLabel, sections, prior, subtotals, lead,
   return (
     <Card className="overflow-hidden p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-        <h2 className="text-base font-semibold text-ink-900">{title}</h2>
+        <h2 className="ui-subheading">{title}</h2>
         <Button size="sm" variant="ghost" onClick={() => downloadCsv(csvName, toCsv([{ key: "section", label: "Section" }, { key: "account", label: "Account" }, { key: "amount", label: title }, ...(prior ? [{ key: "prior", label: compareLabel ?? "Prior" }] : [])], csvRows))}><Download className="h-4 w-4" /> CSV</Button>
       </div>
       <HScrollShadow>
@@ -198,17 +198,17 @@ function StatementTable({ title, compareLabel, sections, prior, subtotals, lead,
 function SectionRows({ section, priorTotal, priorOf, subtotal }: { section: StatementSection; priorTotal?: number; priorOf?: (l: StatementSection["lines"][number]) => number; subtotal?: [string, number, number?] }) {
   return (
     <>
-      <TableRow><TableCell className="bg-surface-muted text-xs font-medium text-ink-600">{section.label}</TableCell><TableCell className="bg-surface-muted" />{priorOf && <TableCell className="bg-surface-muted" />}</TableRow>
-      {section.lines.length === 0 && <TableRow><TableCell className="text-sm text-ink-500">Nothing in this period</TableCell><TableCell align="right" className="tabular-nums text-ink-500">—</TableCell>{priorOf && <TableCell />}</TableRow>}
+      <TableRow><TableCell className="bg-surface-muted text-xs font-medium text-fg-muted">{section.label}</TableCell><TableCell className="bg-surface-muted" />{priorOf && <TableCell className="bg-surface-muted" />}</TableRow>
+      {section.lines.length === 0 && <TableRow><TableCell className="text-sm text-fg-muted">Nothing in this period</TableCell><TableCell align="right" className="tabular-nums text-fg-muted">—</TableCell>{priorOf && <TableCell />}</TableRow>}
       {section.lines.map((l) => (
         <TableRow key={`${l.code}-${l.name}`} data-testid="statement-line">
-          <TableCell className="min-w-56"><span className="font-mono text-xs text-ink-500">{l.code}</span> {l.name}</TableCell>
+          <TableCell className="min-w-56"><span className="font-mono text-xs text-fg-muted">{l.code}</span> {l.name}</TableCell>
           <TableCell align="right" className="tabular-nums">{formatPrice(l.amount)}</TableCell>
-          {priorOf && <TableCell align="right" className="tabular-nums text-ink-600">{formatPrice(priorOf(l))}</TableCell>}
+          {priorOf && <TableCell align="right" className="tabular-nums text-fg-muted">{formatPrice(priorOf(l))}</TableCell>}
         </TableRow>
       ))}
-      <TableRow><TableCell className="font-medium">Total {section.label.toLowerCase()}</TableCell><TableCell align="right" className="font-medium tabular-nums">{formatPrice(section.total)}</TableCell>{priorOf && <TableCell align="right" className="font-medium tabular-nums text-ink-600">{formatPrice(priorTotal ?? 0)}</TableCell>}</TableRow>
-      {subtotal && <TableRow><TableCell className="font-semibold text-ink-900">{subtotal[0]}</TableCell><TableCell align="right" className="font-semibold tabular-nums text-ink-900">{formatPrice(subtotal[1])}</TableCell>{priorOf && <TableCell align="right" className="font-semibold tabular-nums text-ink-600">{formatPrice(subtotal[2] ?? 0)}</TableCell>}</TableRow>}
+      <TableRow><TableCell className="font-medium">Total {section.label.toLowerCase()}</TableCell><TableCell align="right" className="font-medium tabular-nums">{formatPrice(section.total)}</TableCell>{priorOf && <TableCell align="right" className="font-medium tabular-nums text-fg-muted">{formatPrice(priorTotal ?? 0)}</TableCell>}</TableRow>
+      {subtotal && <TableRow><TableCell className="font-semibold text-fg">{subtotal[0]}</TableCell><TableCell align="right" className="font-semibold tabular-nums text-fg">{formatPrice(subtotal[1])}</TableCell>{priorOf && <TableCell align="right" className="font-semibold tabular-nums text-fg-muted">{formatPrice(subtotal[2] ?? 0)}</TableCell>}</TableRow>}
     </>
   );
 }

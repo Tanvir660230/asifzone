@@ -248,6 +248,14 @@ export const ordersByPhoneSchema = z.object({
   sinceDays: z.coerce.number().int().min(1).max(730).default(365),
 });
 
+/** The Tahafi chat app's courier check (service key, 2026-12-08): a phone's Steadfast delivery score. Few phones per call:
+ * a fresh check is one Steadfast call each, and Steadfast answers a burst with HTTP 429. */
+export const courierScoreByPhoneSchema = z.object({
+  phones: z.array(bdPhoneSchema()).min(1).max(5),
+  /** A score checked this many days ago or less is returned as it is; older (or none) is asked again. */
+  maxAgeDays: z.coerce.number().int().min(0).max(90).default(7),
+});
+
 /** Owner decision D22 (docs/BUSINESS_DECISIONS.md, 2026-10-08): an admin cancelling an order says why. The reason is the status
  * note, so it lands on the order timeline and in the audit trail. Courier reports and customer self-cancel write their
  * own note and don't come through these schemas. */
@@ -280,6 +288,13 @@ export const bulkOrderStatusSchema = bulkOrderIdsSchema
   .extend({ status: orderStatusEnum, note: nullableString(500) })
   .superRefine(requireCancellationReason);
 export const bulkCourierBookSchema = bulkOrderIdsSchema;
+/** Book one order with Pathao or RedX: the place staff picked from that courier's own lists. */
+export const bookAlternateCourierSchema = z.object({
+  cityId: z.number().int().positive().optional(),
+  zoneId: z.number().int().positive().optional(),
+  areaId: z.number().int().positive().optional(),
+  areaName: z.string().trim().max(120).optional(),
+});
 /** Link a parcel that already exists on Steadfast (its answer to our booking was lost, or it was made in the panel). */
 export const linkCourierConsignmentSchema = z.object({
   consignmentId: z.string().trim().regex(/^\d{4,20}$/, "Consignment ID is the number Steadfast shows, digits only"),

@@ -233,7 +233,7 @@ export function ActivityTimeline({ order }: { order: Order }) {
       actions={<SegmentedControl aria-label="Filter activity" value={filter} onChange={setFilter} options={FILTERS} className="hidden sm:inline-flex" />}
     >
       {events.length === 0 ? (
-        <p className="text-sm text-ink-500">Nothing recorded for this filter.</p>
+        <p className="text-sm text-fg-muted">Nothing recorded for this filter.</p>
       ) : (
         <Timeline>
           {events.map((e, i) => {
@@ -246,7 +246,7 @@ export function ActivityTimeline({ order }: { order: Order }) {
                 icon={"status" in e.icon ? <OrderStatusIcon status={e.icon.status} size={13} /> : <e.icon size={13} />}
                 title={
                   <>
-                    {e.concept && <span className="mr-1.5 rounded-md border border-line px-1.5 py-px text-xs font-medium text-ink-500">{e.concept}</span>}
+                    {e.concept && <span className="mr-1.5 rounded-md border border-line px-1.5 py-px text-xs font-medium text-fg-muted">{e.concept}</span>}
                     {e.title}
                   </>
                 }

@@ -108,7 +108,7 @@ export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: s
                 const qa = quickActionOf(i);
                 return (
                   <li key={i.variantId} id={`${listId}-${k}`} role="option" aria-selected={k === active} onMouseEnter={() => setActive(k)}
-                    className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2", k === active && "bg-ink-900/[0.045]")}>
+                    className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2", k === active && "bg-accent/[0.045]")}>
                     <button type="button" tabIndex={-1} onClick={() => pick(i)} className="flex min-w-0 flex-1 items-center gap-3 text-left" data-testid="stock-search-result">
                       <ItemThumb imageUrl={i.imageUrl} name={i.productName} unit={i.unit} attar={i.group === "FILL_TO_ORDER"} size="sm" />
                       <span className="min-w-0">
@@ -116,7 +116,7 @@ export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: s
                         <span className="block truncate text-xs text-fg-muted">{figureOf(i, true)}</span>
                       </span>
                     </button>
-                    <button type="button" tabIndex={-1} onClick={() => { setOpen(false); onAction(i, qa.action); }} className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-medium text-fg transition-colors duration-fast hover:border-ink-400 hover:bg-surface" data-testid={`stock-search-${qa.action}`}>
+                    <button type="button" tabIndex={-1} onClick={() => { setOpen(false); onAction(i, qa.action); }} className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-medium text-fg transition-colors duration-fast hover:border-line-strong hover:bg-surface" data-testid={`stock-search-${qa.action}`}>
                       {qa.label}
                     </button>
                   </li>

@@ -72,8 +72,10 @@ describe("reviewing from the link", () => {
     expect(view.items.map((i) => i.productId)).toEqual([productA]);
     expect(view.items[0]!.reviewed).toBe(false);
 
+    // 5★ from the link is a verified buyer with no photos, so it goes live on its own; product rating follows.
     const r = await submitReviewFromLink(code, { productId: productA, rating: 5, body: "" });
-    expect(r).toMatchObject({ rating: 5, status: "PENDING", isVerifiedPurchase: true, customerId: o.customerId });
+    expect(r).toMatchObject({ rating: 5, status: "APPROVED", isVerifiedPurchase: true, customerId: o.customerId });
+    expect(await prisma.product.findUnique({ where: { id: productA }, select: { reviewCount: true, avgRating: true } })).toMatchObject({ reviewCount: 1 });
     expect((await getReviewRequestView(code)).items[0]!.reviewed).toBe(true);
     await expect(submitReviewFromLink(code, { productId: productA, rating: 4, body: "" })).rejects.toMatchObject({ statusCode: 409 });
     await expect(submitReviewFromLink(code, { productId: productB, rating: 4, body: "" })).rejects.toMatchObject({ statusCode: 400 });

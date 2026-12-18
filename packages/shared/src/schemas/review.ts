@@ -30,6 +30,12 @@ export const moderateReviewSchema = z.object({
   status: z.enum(["APPROVED", "REJECTED"]),
 });
 
+/** Approve or reject many reviews at once from the admin list (POST /api/reviews/admin/bulk). */
+export const bulkModerateReviewsSchema = z.object({
+  ids: z.array(z.string().min(1).max(40)).min(1).max(200),
+  status: z.enum(["APPROVED", "REJECTED"]),
+});
+
 export const reviewListQuerySchema = paginationQuerySchema.extend({
   productId: z.string().cuid(),
 });
@@ -40,9 +46,13 @@ export const myReviewQuerySchema = z.object({
 
 export const adminReviewListQuerySchema = paginationQuerySchema.extend({
   status: reviewStatusEnum.optional(),
+  /** Star range, both ends included: the "Low ratings" tab reads ratingMax=2, "To check" ratingMin=3. */
+  ratingMin: z.coerce.number().int().min(1).max(5).optional(),
+  ratingMax: z.coerce.number().int().min(1).max(5).optional(),
 });
 
 export type CreateReviewInput = z.infer<typeof createReviewSchema>;
+export type BulkModerateReviewsInput = z.infer<typeof bulkModerateReviewsSchema>;
 export type ModerateReviewInput = z.infer<typeof moderateReviewSchema>;
 export type ReviewListQuery = z.infer<typeof reviewListQuerySchema>;
 export type MyReviewQuery = z.infer<typeof myReviewQuerySchema>;

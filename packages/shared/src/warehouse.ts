@@ -45,6 +45,17 @@ export const printRunListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+/** Stickers from stock (print & packing phase 3): "shelf" = every piece on the shelf (pieces kept for orders not yet
+ * packed included); "new" = pieces restocked or received in the last `days` that have no product sticker printed yet. */
+export const STICKER_FILL_MODES = ["shelf", "new"] as const;
+export type StickerFillMode = (typeof STICKER_FILL_MODES)[number];
+export const stickerFillQuerySchema = z.object({
+  mode: z.enum(STICKER_FILL_MODES),
+  productId: z.string().min(1).optional(),
+  days: z.coerce.number().int().min(1).max(60).default(14),
+});
+export type StickerFillQuery = z.infer<typeof stickerFillQuerySchema>;
+
 export const productLabelQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
   categoryId: z.string().optional(),
@@ -213,4 +224,94 @@ export interface PrintRunView {
   createdAt: string;
   /** Order ids (or variant ids for product labels) this run covered, and which of them were reprints. */
   items: Array<{ orderId: string | null; variantId: string | null; quantity: number; reprint: boolean }>;
+}
+
+export interface StickerFillLine {
+  variant: ProductLabelVariant;
+  quantity: number;
+}
+
+/**
+ * Print readiness (docs/WAREHOUSE_OPERATIONS.md §3.5): before labels are printed, whether each order's pieces are on the
+ * shelf. Derived on read, never stored, never a sold-out mark — stock 0 only means "not here yet" (the supplier may still
+ * bring it). READY prints now; SHORT waits for stock; UNCONFIRMED (still PENDING) and HELD (hold not over) are checked first.
+ */
+export const PRINT_READINESS = ["READY", "SHORT", "UNCONFIRMED", "HELD"] as const;
+export type PrintReadinessState = (typeof PRINT_READINESS)[number];
+
+export interface PrintMissingLine {
+  orderItemId: string;
+  variantId: string;
+  product: string;
+  color: string;
+  size: string;
+  /** Units this order still needs of the line. */
+  want: number;
+  /** Of those, how many the shelf covers after the orders ahead of this one. */
+  have: number;
+}
+
+export interface OrderPrintReadiness {
+  state: PrintReadinessState;
+  /** Lines the shelf does not fully cover (empty when every piece is there). Filled for HELD and UNCONFIRMED too. */
+  missing: PrintMissingLine[];
+}
+
+export interface PrintShortage {
+  variantId: string;
+  product: string;
+  color: string;
+  size: string;
+  /** Pieces short across the asked orders. */
+  short: number;
+  orders: number;
+}
+
+export interface PrintReadinessResponse {
+  orders: Record<string, OrderPrintReadiness>;
+  shortages: PrintShortage[];
+}
+
+/**
+ * Tonight (docs/WAREHOUSE_OPERATIONS.md §3.6): the evening's packing on one screen — goods in, print, pack, hand over. A
+ * work night starts at noon (store time) so packing past midnight is still "tonight". Read-only.
+ */
+export interface TonightOrderItem {
+  product: string;
+  color: string;
+  size: string;
+  quantity: number;
+}
+
+export interface TonightOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  status: OrderStatus;
+  /** When its courier label was first printed (null = never). */
+  printedAt: string | null;
+  /** Booked with the courier (a parcel number on the label). */
+  booked: boolean;
+  items: TonightOrderItem[];
+  /** Pieces not on the shelf (empty when every piece is there). */
+  missing: PrintMissingLine[];
+}
+
+export interface TonightResponse {
+  generatedAt: string;
+  /** Start of this work night (noon, store time). */
+  since: string;
+  /** The last goods taken into stock (bought / received / imported), and how many pieces came in that delivery. */
+  lastStockIn: { at: string; pieces: number } | null;
+  /** Every piece here, label not printed yet — print these. */
+  toPrint: TonightOrder[];
+  /** Label printed before, every piece here, not packed yet — find the label and pack. */
+  printedToPack: TonightOrder[];
+  /** A piece isn't on the shelf (label printed or not). */
+  waiting: TonightOrder[];
+  shortages: PrintShortage[];
+  packedTonight: number;
+  /** Packed, not given to the courier yet. */
+  toHandOver: number;
+  handedOverTonight: number;
 }

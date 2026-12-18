@@ -38,6 +38,9 @@ interface FirstTouch {
   referrer: string | null;
   utmSource: string | null;
   utmMedium: string | null;
+  /** Read by firstTouchOf only — the order source shows which campaign and ad brought the visit. */
+  utmCampaign?: string | null;
+  utmContent?: string | null;
   path: string;
 }
 
@@ -65,7 +68,7 @@ export async function firstTouchOf(sessionIds: string[]): Promise<Map<string, Fi
   for (let i = 0; i < sessionIds.length; i += BATCH) {
     const ids = sessionIds.slice(i, i + BATCH);
     const rows = await prisma.$queryRaw<FirstTouch[]>`
-      SELECT DISTINCT ON ("sessionId") "sessionId", "visitorId", "createdAt" AS at, referrer, "utmSource", "utmMedium", path
+      SELECT DISTINCT ON ("sessionId") "sessionId", "visitorId", "createdAt" AS at, referrer, "utmSource", "utmMedium", "utmCampaign", "utmContent", path
       FROM "PageView" WHERE "sessionId" = ANY(${ids})
       ORDER BY "sessionId", "createdAt" ASC`;
     for (const r of rows) out.set(r.sessionId, r);
@@ -107,8 +110,12 @@ function creditFor(touch: FirstTouch, history: FirstTouch[] | undefined, own: st
   return best ? { cls: best.cls, reattributed: true } : { cls, reattributed: false };
 }
 
-/** The credited channel (last non-direct click) of each storefront session that placed an order. */
-export async function creditedChannels(sessionIds: string[], own: string[] = ownHosts()): Promise<Map<string, { cls: TrafficClass; reattributed: boolean }>> {
+/** The credited channel (last non-direct click) of each storefront session that placed an order, with the session's own
+ * first pageview (`touch`). */
+export async function creditedChannels(
+  sessionIds: string[],
+  own: string[] = ownHosts(),
+): Promise<Map<string, { cls: TrafficClass; reattributed: boolean; touch: FirstTouch }>> {
   const touches = await firstTouchOf(sessionIds);
   const directVisitors = [...touches.values()].filter((t) => t.visitorId && t.at && classify(t, own).channel === "direct");
   const history = directVisitors.length
@@ -118,8 +125,8 @@ export async function creditedChannels(sessionIds: string[], own: string[] = own
         new Date(Math.max(...directVisitors.map((t) => new Date(t.at!).getTime()))),
       )
     : new Map<string, FirstTouch[]>();
-  const credit = new Map<string, { cls: TrafficClass; reattributed: boolean }>();
-  for (const t of touches.values()) credit.set(t.sessionId, creditFor(t, t.visitorId ? history.get(t.visitorId) : undefined, own));
+  const credit = new Map<string, { cls: TrafficClass; reattributed: boolean; touch: FirstTouch }>();
+  for (const t of touches.values()) credit.set(t.sessionId, { ...creditFor(t, t.visitorId ? history.get(t.visitorId) : undefined, own), touch: t });
   return credit;
 }
 

@@ -51,7 +51,7 @@ export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProp
 
       <div>
         <Label>Values</Label>
-        <p className="mb-2 text-xs text-ink-400">
+        <p className="mb-2 text-xs text-fg-subtle">
           The color swatch field only matters for a &ldquo;Color&rdquo; attribute — leave it blank for others.
         </p>
         <div className="space-y-2">
@@ -63,7 +63,7 @@ export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProp
                 <Input placeholder="e.g. Cotton" {...register(`values.${index}.value`)} />
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={cn("h-6 w-6 shrink-0 rounded-full border border-ink-200", !validHex && "bg-cream-100")}
+                    className={cn("h-6 w-6 shrink-0 rounded-full border border-line", !validHex && "bg-canvas")}
                     style={validHex ? { backgroundColor: validHex } : undefined}
                   />
                   <Input placeholder="#000000" className="px-2 text-xs" {...register(`values.${index}.colorHex`)} />
@@ -71,7 +71,7 @@ export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProp
                 <button
                   type="button"
                   onClick={() => remove(index)}
-                  className="text-ink-400 hover:text-danger-600"
+                  className="text-fg-subtle hover:text-danger-fg"
                   aria-label="Remove value"
                   disabled={fields.length === 1}
                 >

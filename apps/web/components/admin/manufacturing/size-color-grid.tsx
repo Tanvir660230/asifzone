@@ -17,7 +17,7 @@ export function SizeColorGrid({ product, quantities, onChange, readOnly = false 
   const colTotal = (size: string) => colors.reduce((n, c) => n + (quantities[cell(size, c)?.id ?? ""] ?? 0), 0);
   const total = Object.values(quantities).reduce((n, q) => n + q, 0);
   return (
-    <div className="overflow-hidden rounded-xl border border-line">
+    <div className="ui-inset overflow-hidden">
       <HScrollShadow>
         <Table>
           <TableHead>
@@ -30,10 +30,10 @@ export function SizeColorGrid({ product, quantities, onChange, readOnly = false 
           <tbody>
             {colors.map((c) => (
               <TableRow key={c}>
-                <TableCell className="font-medium text-ink-900">{c || "—"}</TableCell>
+                <TableCell className="font-medium text-fg">{c || "—"}</TableCell>
                 {sizes.map((s) => {
                   const v = cell(s, c);
-                  if (!v) return <TableCell key={s} align="right" className="text-ink-400">—</TableCell>;
+                  if (!v) return <TableCell key={s} align="right" className="text-fg-subtle">—</TableCell>;
                   const q = quantities[v.id] ?? 0;
                   return (
                     <TableCell key={s} align="right">
@@ -49,7 +49,7 @@ export function SizeColorGrid({ product, quantities, onChange, readOnly = false 
               </TableRow>
             ))}
             <TableRow>
-              <TableCell className="font-medium text-ink-900">Total</TableCell>
+              <TableCell className="font-medium text-fg">Total</TableCell>
               {sizes.map((s) => <TableCell key={s} align="right" className="font-medium tabular-nums">{colTotal(s)}</TableCell>)}
               <TableCell align="right" className="font-semibold tabular-nums" data-testid="grid-total">{total}</TableCell>
             </TableRow>

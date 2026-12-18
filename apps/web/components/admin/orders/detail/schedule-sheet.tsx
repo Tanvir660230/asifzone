@@ -139,7 +139,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
                 onClick={() => setDeliverOn(p.day)}
                 className={cn(
                   "flex min-h-[52px] flex-col items-center justify-center rounded-2xl border px-2 py-1.5 text-center transition-colors",
-                  deliverOn === p.day ? "border-ink-900 bg-ink-900/[0.04]" : "border-line-subtle bg-surface hover:border-line-strong",
+                  deliverOn === p.day ? "border-accent bg-accent/[0.04]" : "border-line-subtle bg-surface hover:border-line-strong",
                 )}
               >
                 <span className="text-sm font-semibold text-fg">{p.label}</span>
@@ -148,20 +148,20 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
             ))}
           </div>
           <Input type="date" aria-label="The day the customer wants it" min={today} max={maxDay} value={deliverOn} onChange={(e) => setDeliverOn(e.target.value)} aria-invalid={Boolean(dateProblem)} />
-          {dateProblem && <p className="mt-1 text-xs text-danger-600">{dateProblem}</p>}
+          {dateProblem && <p className="mt-1 text-xs text-danger-fg">{dateProblem}</p>}
         </fieldset>
 
         {sendDay && (
           <div className="grid grid-cols-2 gap-2" aria-live="polite">
-            <div className="rounded-2xl bg-ink-900/[0.04] px-3.5 py-3">
+            <div className="rounded-2xl bg-accent/[0.04] px-3.5 py-3">
               <p className="text-xs text-fg-muted">Arrives</p>
               <p className="text-lg font-semibold tracking-tight text-fg">{dayWords(deliverOn)}</p>
             </div>
-            <div className={cn("rounded-2xl px-3.5 py-3", sendDay === today ? "bg-warning-50" : "bg-accent/[0.07]")}>
-              <p className={cn("flex items-center gap-1 text-xs", sendDay === today ? "text-warning-700" : "text-fg-muted")}>
+            <div className={cn("rounded-2xl px-3.5 py-3", sendDay === today ? "bg-warning-soft" : "bg-accent/[0.07]")}>
+              <p className={cn("flex items-center gap-1 text-xs", sendDay === today ? "text-warning-fg" : "text-fg-muted")}>
                 <Truck size={12} aria-hidden="true" /> Send
               </p>
-              <p className={cn("text-lg font-semibold tracking-tight", sendDay === today ? "text-warning-700" : "text-fg")}>{sendDay === today ? "Today" : dayWords(sendDay)}</p>
+              <p className={cn("text-lg font-semibold tracking-tight", sendDay === today ? "text-warning-fg" : "text-fg")}>{sendDay === today ? "Today" : dayWords(sendDay)}</p>
             </div>
             <p className="col-span-2 text-xs text-fg-muted">
               {inside ? "Inside Dhaka" : "Outside Dhaka"} — {scheduleLeadDays(order.shippingDistrict)} day{scheduleLeadDays(order.shippingDistrict) === 1 ? "" : "s"} on the road. It comes back at {SCHEDULE_SEND_HOUR} am on the send day to call and send.
@@ -180,7 +180,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
                 onClick={() => setReason(r)}
                 className={cn(
                   "min-h-[36px] rounded-full border px-3 text-sm transition-colors",
-                  reason === r ? "border-ink-900 bg-ink-900 text-surface" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
+                  reason === r ? "border-accent bg-accent text-surface" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
                 )}
               >
                 {ORDER_HOLD_REASON_LABELS[r]}

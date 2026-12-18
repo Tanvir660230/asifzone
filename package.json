@@ -21,7 +21,8 @@
     "overrides": {
       "proxy-addr": "^2.0.8",
       "dompurify": "^3.4.17",
-      "cross-spawn": "^7.1.0"
+      "cross-spawn": "^7.1.0",
+      "vite": "^8.2.6"
     }
   }
 }

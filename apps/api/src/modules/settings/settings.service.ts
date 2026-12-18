@@ -44,6 +44,18 @@ export async function readStorefrontDesign(tx: Prisma.TransactionClient) {
   return row?.storefrontDesign ?? null;
 }
 
+/** The shop's default print settings, as { [print page]: settings } (print preferences, admin-home); null when never set. */
+export async function readPrintDefaults() {
+  const row = await prisma.storeSetting.findUnique({ where: { id: SINGLETON_ID }, select: { printDefaults: true } });
+  return row?.printDefaults ?? null;
+}
+
+/** Saves the shop's default print settings (the caller checks each page's settings) and drops the cached settings. */
+export async function writePrintDefaults(defaults: Prisma.InputJsonObject) {
+  await prisma.storeSetting.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, printDefaults: defaults }, update: { printDefaults: defaults } });
+  await invalidateSettingsCache();
+}
+
 /** Drops the cached settings (API + the storefront's tagged copy) after a write that changes them. */
 export async function invalidateSettingsCache() {
   await cacheDel(CACHE_KEY);

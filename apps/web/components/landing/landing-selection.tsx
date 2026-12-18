@@ -29,6 +29,11 @@ export function colorImage(product: Product, color: string): ProductImage | null
   return product.images.find((i) => i.id === id) ?? null;
 }
 
+/** A colour's swatch colour (#hex) as the admin set it on its variants, or null. */
+export function colorHex(product: Product, color: string): string | null {
+  return product.variants.find((v) => v.color === color && v.colorHex)?.colorHex ?? null;
+}
+
 /**
  * The colour and size the shopper has chosen on a landing page, shared by every part that shows or changes it: the
  * gallery (follows the colour), the colour showcase (sets it), and the order form (sets and submits it). The page's own

@@ -34,7 +34,7 @@ function TypeCodeRow({ type, canManage, onSaved }: { type: catalogApi.ManagedTyp
 
   return (
     <TableRow className="h-row-dense">
-      <TableCell className="py-1.5 text-ink-900">{type.name}</TableCell>
+      <TableCell className="py-1.5 text-fg">{type.name}</TableCell>
       <TableCell className="py-1.5">
         <Input
           value={value}
@@ -82,12 +82,12 @@ export default function SkuSettingsPage() {
 
   return (
     <ListPage title="SKUs">
-      <p data-page-intro="" className="mb-4 text-sm text-ink-500">
+      <p data-page-intro="" className="mb-4 text-sm text-fg-muted">
         SKUs are generated from a pattern when you click <strong>Generate</strong> next to a variant&rsquo;s SKU. Numbers are counted per product type and never
         reused, so two products can&rsquo;t end up with the same SKU. Existing SKUs are never changed.
       </p>
 
-      <div className="space-y-8">
+      <div className="space-y-8 max-sm:space-y-4">
         <FormSection title="Pattern">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[8rem_1fr]">
             <div>
@@ -104,29 +104,29 @@ export default function SkuSettingsPage() {
           {canManage && (
             <div className="flex flex-wrap gap-1.5" aria-label="Insert a token">
               {SKU_TOKEN_HELP.map((t) => (
-                <button key={t.token} type="button" title={t.meaning} onClick={() => setPattern((p) => `${p}${p && !p.endsWith("-") ? "-" : ""}${t.token}`)} className="rounded-full border border-ink-200 px-2.5 py-0.5 font-mono text-xs text-ink-600 hover:border-ink-400 hover:text-ink-900">
+                <button key={t.token} type="button" title={t.meaning} onClick={() => setPattern((p) => `${p}${p && !p.endsWith("-") ? "-" : ""}${t.token}`)} className="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-fg-muted hover:border-line-strong hover:text-fg">
                   {t.token}
                 </button>
               ))}
             </div>
           )}
 
-          <ul className="space-y-0.5 text-xs text-ink-500">
+          <ul className="space-y-0.5 text-xs text-fg-muted">
             {SKU_TOKEN_HELP.map((t) => (
               <li key={t.token}>
-                <span className="font-mono text-ink-700">{t.token}</span> — {t.meaning}
+                <span className="font-mono text-fg">{t.token}</span> — {t.meaning}
               </li>
             ))}
           </ul>
 
-          <div className="rounded-lg border border-ink-100 bg-white p-3" data-testid="sku-example">
-            <p className="mb-1 text-xs font-medium text-ink-500">Examples</p>
+          <div className="ui-card p-3" data-testid="sku-example">
+            <p className="mb-1 text-xs font-medium text-fg-muted">Examples</p>
             {example ? (
-              <p className="font-mono text-sm text-ink-900">
-                {example} <span className="text-ink-300">·</span> {example2}
+              <p className="font-mono text-sm text-fg">
+                {example} <span className="text-line-strong">·</span> {example2}
               </p>
             ) : (
-              <p className="text-sm text-ink-400">—</p>
+              <p className="text-sm text-fg-subtle">—</p>
             )}
           </div>
 
@@ -135,7 +135,7 @@ export default function SkuSettingsPage() {
               {save.isPending ? "Saving…" : "Save"}
             </Button>
           ) : (
-            <p className="text-xs text-ink-400">Only the store owner can change the SKU pattern.</p>
+            <p className="text-xs text-fg-subtle">Only the store owner can change the SKU pattern.</p>
           )}
         </FormSection>
 

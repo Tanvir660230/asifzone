@@ -9,13 +9,17 @@ import { MobileNavBar, useMobileBack } from "@/components/admin/mobile-nav-bar";
 import { MoreSheet } from "@/components/admin/more-sheet";
 import { PhoneTables } from "@/components/admin/phone-tables";
 import { SectionBar } from "@/components/admin/section-bar";
+import { SettingsFrame } from "@/components/admin/settings/settings-frame";
+import { isSettingsPath } from "@/lib/admin/settings-map";
 import { Breadcrumbs } from "@/components/admin/breadcrumbs";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PeriodChip } from "@/components/admin/period-chip";
 import { CommandPalette, useCommandPaletteHotkey, useCreateCommands } from "@/components/admin/command-palette";
 import { NAV_ICONS } from "@/components/admin/nav-icons";
 import { ShortcutHelp } from "@/components/admin/shortcut-help";
+import { CALL_RAIL_SLOT_ID } from "@/components/admin/softphone/softphone-dock";
 import { SoftphoneProvider } from "@/components/admin/softphone/softphone-provider";
+import { PhoneMenu } from "@/components/admin/softphone/phone-menu";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/toast";
@@ -28,6 +32,9 @@ import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse";
 import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
 import { documentTitleFor, goTargets, pageWidthFor, sectionBarFor } from "@/lib/admin/navigation";
 import { cn } from "@/lib/utils";
+
+/** Full class names, so Tailwind sees them (pageWidthFor). */
+const PAGE_WIDTH_CLASS = { form: "max-w-[880px]", settings: "max-w-[1200px]", detail: "max-w-[1440px]", full: "max-w-[2400px]" } as const;
 
 export default function ShellLayout({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -46,7 +53,9 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   const sidebar = useSidebarCollapse();
   useKeyboardFlag();
   // The module's pages under the toolbar whenever the sidebar isn't listing them: under a collapsed rail, and below lg.
-  const sectionBar = access.ready ? sectionBarFor(pathname, access) : null;
+  // Settings draws its own grouped list beside the page (SettingsFrame), so it has no tab row on top.
+  const inSettings = isSettingsPath(pathname);
+  const sectionBar = access.ready && !inSettings ? sectionBarFor(pathname, access) : null;
   // One navigation rule at every width (owner, 2026-11-12): the sidebar lists modules, this bar lists the module's pages.
   const sectionBarMode = "always" as const;
   // The Create menu: the navigation manifest's create commands this admin may run, each with its module's icon.
@@ -135,7 +144,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
           {/* The toolbar (macOS-style): where you are on the left, one search for everything in the middle, actions on the
               right — three columns so the search stays centred whatever the breadcrumb's length. */}
           {/* Toolbar and section bar share one pinned, translucent layer — one material, one bottom edge. */}
-          <div className="sticky top-0 z-20 shrink-0 border-b border-ink-900/[0.07] bg-surface/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 print:hidden">
+          <div data-admin-chrome="" className="sticky top-0 z-chrome shrink-0 border-b border-accent/[0.07] bg-surface/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 print:hidden">
             <MobileNavBar
               scrollRoot={scrollRoot}
               onSearch={() => setPaletteOpen(true)}
@@ -147,11 +156,12 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                       onClick={() => setCreateOpen(true)}
                       aria-label="Create"
                       aria-haspopup="menu"
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-ink-700 active:bg-ink-900/[0.06]"
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-fg active:bg-accent/[0.06]"
                     >
                       <Plus size={23} strokeWidth={2} />
                     </button>
                   )}
+                  <PhoneMenu className="h-11 w-11" />
                   <NotificationBell />
                   <span className="ml-1">
                     <AccountMenu onShowShortcuts={() => setHelpOpen(true)} />
@@ -161,7 +171,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
             />
             <header className="hidden h-header grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 md:grid">
               <div className="flex min-w-0 items-center gap-2">
-                <button onClick={() => setMobileNavOpen(true)} className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-600 hover:bg-ink-900/[0.05] lg:hidden" aria-label="Open menu">
+                <button onClick={() => setMobileNavOpen(true)} className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05] lg:hidden" aria-label="Open menu">
                   <Menu size={20} />
                 </button>
                 <Breadcrumbs titleOnLanding className="hidden min-w-0 md:flex" />
@@ -169,12 +179,12 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
 
               <button
                 onClick={() => setPaletteOpen(true)}
-                className="flex h-10 w-10 items-center justify-center gap-2 rounded-full text-fg-muted transition-[border-color,box-shadow,background-color] duration-fast ease-smooth hover:bg-ink-900/[0.05] sm:w-[min(480px,30vw)] sm:justify-start sm:rounded-xl sm:border sm:border-line sm:bg-canvas sm:px-3 sm:hover:border-line-strong sm:hover:bg-surface sm:hover:shadow-xs"
+                className="flex h-10 w-10 items-center justify-center gap-2 rounded-full text-fg-muted transition-[border-color,box-shadow,background-color] duration-fast ease-smooth hover:bg-accent/[0.05] sm:w-[min(480px,30vw)] sm:justify-start sm:rounded-xl sm:border sm:border-line sm:bg-canvas sm:px-3 sm:hover:border-line-strong sm:hover:bg-surface sm:hover:shadow-xs"
                 aria-label="Search"
               >
                 <Search size={16} className="shrink-0" />
                 <span className="hidden truncate text-sm text-fg-subtle sm:inline">Search orders, products, customers…</span>
-                <kbd className="ml-auto hidden shrink-0 rounded-md border border-line bg-surface px-1.5 py-0.5 font-sans text-xs font-medium leading-none text-fg-subtle sm:inline">
+                <kbd className="ml-auto hidden shrink-0 rounded-md border border-line bg-surface px-1.5 py-0.5 font-sans text-xs font-medium text-fg-subtle sm:inline">
                   {modKey} K
                 </kbd>
               </button>
@@ -189,7 +199,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                       aria-haspopup="menu"
                       aria-expanded={createOpen}
                       title="Create"
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.06] hover:text-fg"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-fg transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
                     >
                       <Plus size={19} />
                     </button>
@@ -204,35 +214,41 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                   rel="noreferrer"
                   aria-label="View store (opens in a new tab)"
                   title="View store"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.06] hover:text-fg"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-fg transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg"
                 >
                   <ExternalLink size={17} />
                 </Link>
                 <PeriodChip className="mr-1" />
+                <PhoneMenu />
                 <NotificationBell />
-                <span className="mx-2 h-5 w-px bg-ink-900/[0.1]" aria-hidden />
+                <span className="mx-2 h-5 w-px bg-accent/[0.1]" aria-hidden />
                 <AccountMenu onShowShortcuts={() => setHelpOpen(true)} />
               </div>
             </header>
             <SectionBar bar={sectionBar} mode={sectionBarMode} />
           </div>
-          <main id="main-content" tabIndex={-1} className="flex-1 outline-none px-4 pb-6 pt-4 sm:px-page sm:pb-8 sm:pt-5 print:p-0">
-            {/* Full screen for data pages; one narrower column for forms (pageWidthFor). Both start at the page's left edge,
+          {/* The page can always scroll its last line clear of a floating call (--call-lift, globals.css). */}
+          <main id="main-content" tabIndex={-1} className="flex-1 outline-none px-4 pb-[calc(1.5rem+var(--call-lift,0px))] pt-4 sm:px-page sm:pb-[calc(2rem+var(--call-lift,0px))] sm:pt-5 print:p-0">
+            {/* Full screen for data pages; one record (order, customer, New order) up to 1440px; one narrower column for
+                forms (pageWidthFor). All start at the page's left edge,
                 so the title, the first field and the first column sit in the same place on every page (owner, 2026-12-04:
                 alignment). The 2400px ceiling only matters on ultra-wide monitors, where a row would be too long to follow. */}
-            <div className={cn("w-full", pageWidthFor(pathname) === "form" ? "max-w-[880px]" : "max-w-[2400px]")}>
-              {children}
+            <div className={cn("w-full", PAGE_WIDTH_CLASS[pageWidthFor(pathname)])}>
+              {inSettings ? <SettingsFrame>{children}</SettingsFrame> : children}
             </div>
           </main>
         </div>
         {/* Phones get the More sheet; tablets (md up to lg) the full sidebar as a drawer. */}
         <MobileBottomNav onOpenMore={() => (window.matchMedia("(min-width: 768px)").matches ? setMobileNavOpen(true) : setMoreOpen(true))} />
       </div>
+      {/* The call in progress, from laptop width up: its own column, so it never covers the page or the order drawer
+          (components/admin/softphone/softphone-dock.tsx). Empty, and zero wide, when there is no call. */}
+      <div id={CALL_RAIL_SLOT_ID} className="hidden shrink-0 lg:flex print:hidden" />
       <PhoneTables />
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} onSearch={() => setPaletteOpen(true)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
-      <Toaster />
+      <Toaster placement="top" />
     </div>
     </SoftphoneProvider>
   );

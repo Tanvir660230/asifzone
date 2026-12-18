@@ -15,6 +15,7 @@ import {
   PackageX,
   PhoneCall,
   RotateCcw,
+  ShieldAlert,
   Star,
   Truck,
   Undo2,
@@ -48,12 +49,14 @@ interface ActionCenterProps {
   stockWaiting?: { countLossesToApprove: number; fillFailures: number };
   /** Parcels cancelled after shipping still out with the courier (P1.5). */
   parcelsToReceive?: { total: number; overdue: number; followUpDays: number; toInspect: number };
+  /** Orders not booked yet whose courier record is Risky (2026-12-08) — only for roles that read orders. */
+  riskyCourierWaiting?: number;
   loading: boolean;
 }
 
 /** Everything waiting on an admin, as a to-do list: only non-zero items show, most urgent first, each one a link straight
  * to the filtered list where it gets done. An empty list is the goal — it renders as an explicit "all clear". */
-export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedback, lowStockCount, financeAlerts, financeAlertList, openErrors, possibleDuplicatePurchases, stockWaiting, parcelsToReceive, loading }: ActionCenterProps) {
+export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedback, lowStockCount, financeAlerts, financeAlertList, openErrors, possibleDuplicatePurchases, stockWaiting, parcelsToReceive, riskyCourierWaiting, loading }: ActionCenterProps) {
   const q = orderStats?.queueCounts;
   // The overview's failure list reaches back weeks; only the last day's are still worth chasing.
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -105,6 +108,16 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
       href: "/admin/system-health#errors",
       severity: "warning",
       icon: Bug,
+    },
+    {
+      // The Courier record (2026-12-08): a parcel to a number that mostly refuses costs the delivery both ways.
+      key: "risky-courier",
+      label: "Risky orders waiting",
+      hint: "Weak courier record — call, or ask the delivery charge in advance before sending",
+      count: riskyCourierWaiting ?? 0,
+      href: "/admin/analytics/operations?view=courier-check",
+      severity: "warning",
+      icon: ShieldAlert,
     },
     {
       // Owner decision Q6: a COD order still unconfirmed after 48 h — reviewed by a person; nothing is released automatically
@@ -252,16 +265,16 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     <Card id="work-queue" className="scroll-mt-20 overflow-hidden" data-testid="work-queue">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <h2 className="font-display text-lg tracking-tight text-ink-900">Needs your attention</h2>
+          <h2 className="ui-heading">Needs your attention</h2>
           {!loading && items.length > 0 && (
-            <span className="rounded-full bg-ink-900 px-2 py-0.5 text-xs font-semibold tabular-nums text-cream-50">{items.length}</span>
+            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-accent-fg">{items.length}</span>
           )}
         </div>
         {!loading && urgent > 0 && (
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-danger-600">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-danger-fg">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger-500 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-danger-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger-solid opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-danger-solid" />
             </span>
             {urgent} urgent
           </span>
@@ -281,13 +294,13 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex items-center gap-4 px-5 py-6 sm:px-6">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-success-50 text-success-600">
+        <div className="flex items-center gap-4 px-5 py-6 sm:px-6 max-sm:py-5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success-fg">
             <CheckCircle2 size={22} />
           </div>
           <div>
-            <p className="font-medium text-ink-900">All clear</p>
-            <p className="text-sm text-ink-500">Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</p>
+            <p className="font-medium text-fg">All clear</p>
+            <p className="text-sm text-fg-muted">Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</p>
           </div>
         </div>
       ) : (

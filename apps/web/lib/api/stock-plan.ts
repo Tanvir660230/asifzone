@@ -23,6 +23,12 @@ export interface BuyPlanLine {
   suggested: number;
   qty: number;
   unitCost: number | null;
+  /** Where unitCost came from: the last purchase, the average cost, or the cost price set on the item. */
+  priceFrom: "LAST_PURCHASE" | "AVERAGE_COST" | "COST_PRICE" | null;
+  /** Pieces in bulk or free orders, left out of the daily pace. */
+  oneOffPieces: number;
+  /** Days with none to sell, left out of the daily pace. */
+  outOfStockDays: number;
   reason: string;
   settings: { preferredSupplierId: string | null; leadTimeDays: number; coverDays: number; reorderPoint: number | null; safetyStock: number | null };
 }
@@ -32,6 +38,10 @@ export interface BuyPlan {
   coverDays: number;
   pieces: number | null;
   ads: { factor: number; note: string | null };
+  /** How the demand was read, in plain words (ads, orders that don't stick, one-off orders left out). */
+  notes: string[];
+  /** The shop's learned rates: share cancelled before sending, share of sent pieces that come back. */
+  learned: { rates: { cancel: number; ret: number }; oneOffPieces: number };
   lines: BuyPlanLine[];
   totals: { pieces: number; value: number; unpriced: number; ordersWaiting: number; owedPieces: number };
   suppliers: Array<{ id: string | null; name: string; leadDays: number | null; receipts: number }>;

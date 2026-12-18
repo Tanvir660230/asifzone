@@ -15,6 +15,7 @@ import { OrderDetailPanel } from "@/components/admin/order-detail-panel";
 import { OrdersFilterBar } from "@/components/admin/orders/orders-filter-bar";
 import { OrdersList } from "@/components/admin/orders/orders-list";
 import { OrdersBulkBar } from "@/components/admin/orders/orders-bulk-bar";
+import { countArrivals } from "@/components/admin/orders/new-arrivals";
 import { PackScanBar } from "@/components/admin/orders/pack-scan-bar";
 import { ScheduledBoard } from "@/components/admin/orders/scheduled-board";
 import { orderKeys, prefetchOrder, useOrderPermissions } from "@/components/admin/orders/order-domain";
@@ -81,13 +82,24 @@ export default function OrdersPage() {
     // and while the rows are held (above).
     refetchInterval: holdRows ? false : 30_000,
   });
+  // Each hold gets its own peek (newest placed first): its first answer is the baseline, later answers count what was
+  // placed after it — so an order leaving the view can't cancel out one that arrived.
+  const [holdEpoch, setHoldEpoch] = useState(0);
+  useEffect(() => {
+    if (holdRows) setHoldEpoch((n) => n + 1);
+  }, [holdRows]);
+  const peekBaseline = useRef<{ epoch: number; newest: string | null } | null>(null);
   const { data: peek } = useQuery({
-    queryKey: [...orderKeys.list, "peek", filterParams],
-    queryFn: ({ signal }) => adminOrdersApi.listOrders({ page: 1, pageSize: 1, ...filterParams }, { signal }),
+    queryKey: [...orderKeys.list, "peek", holdEpoch, filterParams],
+    queryFn: ({ signal }) =>
+      adminOrdersApi.listOrders({ ...filterParams, page: 1, pageSize: 50, sortBy: "createdAt", sortDir: "desc" }, { signal }),
     enabled: holdRows && Boolean(data),
     refetchInterval: 30_000,
   });
-  const newInView = holdRows && peek && data ? Math.max(0, peek.total - data.total) : 0;
+  if (peek && peekBaseline.current?.epoch !== holdEpoch) {
+    peekBaseline.current = { epoch: holdEpoch, newest: peek.items[0]?.createdAt ?? new Date(0).toISOString() };
+  }
+  const newInView = holdRows && peek && data ? countArrivals(peekBaseline.current?.newest, peek.items) : 0;
   function showNew() {
     document.getElementById("main-content")?.parentElement?.scrollTo({ top: 0, behavior: "smooth" });
     void refetch();
@@ -246,14 +258,14 @@ export default function OrdersPage() {
 
       {/* Call now (phase 3): one operator per order — "Take next call" claims the next one for 15 minutes and opens it. */}
       {state.queue === "callNow" && perms.manage && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-subtle bg-surface px-4 py-3">
+        <div className="ui-card mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0 flex-1 basis-64 space-y-2">
             <CallsLiveStrip />
-            <p className="text-sm text-fg-muted">Due callbacks come first, then older and bigger orders. A taken order is yours for 15 minutes.</p>
+            <p className="text-sm text-fg-muted">Calling mode shows one customer at a time and moves on by itself. Due callbacks come first, then older and bigger orders; a taken order is yours for 15 minutes.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <StartCallingButton />
-            <Button loading={takingNext} onClick={takeNext} data-testid="take-next-call" className="min-h-[44px]">
+            <StartCallingButton count={stats?.queueCounts.callNow} />
+            <Button variant="outline" loading={takingNext} onClick={takeNext} data-testid="take-next-call" className="min-h-[44px]">
               {!takingNext && <PhoneCall size={16} />} Take next call
             </Button>
           </div>
@@ -264,9 +276,18 @@ export default function OrdersPage() {
 
       {/* To pack: the packing table scans each label as it goes on, and that order becomes Packed. */}
       {state.queue === "toPack" && perms.manage && <PackScanBar />}
+      {state.queue === "toPack" && (
+        <p className="mt-3 text-sm text-fg-muted">
+          Printing tonight&apos;s labels?{" "}
+          <Link href="/admin/orders/tonight" className="font-medium text-fg underline">
+            Tonight&apos;s packing
+          </Link>{" "}
+          prints only what is in stock and lists the labels printed earlier.
+        </p>
+      )}
 
       {isError && data && (
-        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2.5 text-sm text-warning-700">
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-warning-line bg-warning-soft px-3.5 py-2.5 text-sm text-warning-fg">
           <span>Couldn&apos;t refresh — showing orders as of {formatStoreTime(new Date(dataUpdatedAt))}.</span>
           <Button variant="outline" size="sm" loading={isFetching} onClick={() => void refetch()}>
             {!isFetching && <RefreshCw size={13} />} Retry
@@ -278,7 +299,7 @@ export default function OrdersPage() {
         {data ? `${formatCount(data.total)} ${data.total === 1 ? "order" : "orders"}` : ""}
       </p>
       {movedFrom && (
-        <p role="status" data-testid="orders-page-moved" className="mt-4 rounded-xl border border-line-subtle bg-surface px-3.5 py-2.5 text-sm text-fg-muted">
+        <p role="status" data-testid="orders-page-moved" className="ui-card mt-4 px-3.5 py-2.5 text-sm text-fg-muted">
           Page {movedFrom.from} has no orders left in this view — showing page {movedFrom.to}, the last one.
         </p>
       )}
@@ -361,7 +382,7 @@ export default function OrdersPage() {
         navItemLabel="order"
         announcement={stepAnnouncement}
       >
-        {drawerOrderId && <OrderDetailPanel orderId={drawerOrderId} onClose={() => setDrawerOrderId(null)} variant="drawer" />}
+        {drawerOrderId && <OrderDetailPanel orderId={drawerOrderId} onClose={() => setDrawerOrderId(null)} onOpenOrder={setDrawerOrderId} variant="drawer" />}
       </Drawer>
 
       {commands.dialogs}

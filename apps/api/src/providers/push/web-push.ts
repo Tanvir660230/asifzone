@@ -21,11 +21,16 @@ export interface PushInput {
   title: string;
   body: string;
   url?: string;
+  /** Extra fields for the service worker (public/sw.js), e.g. a call notification's kind and tag. */
+  data?: Record<string, unknown>;
+  /** Drop the message if the device is not reached in this many seconds (a ring is worthless a minute later). */
+  ttlSeconds?: number;
+  urgency?: "very-low" | "low" | "normal" | "high";
 }
 
 // No WEB_PUSH_* VAPID keys configured yet (generate with `npx web-push generate-vapid-keys`):
 // log instead of sending, same fallback spirit as providers/email/resend.ts and providers/sms/bulksmsbd.ts.
-export async function sendPush({ subscription, title, body, url }: PushInput): Promise<void> {
+export async function sendPush({ subscription, title, body, url, data, ttlSeconds, urgency }: PushInput): Promise<void> {
   if (!vapidConfigured()) {
     logger.info(`[push] (dev mode, not actually sent) To: ${subscription.endpoint} | ${title}`);
     return;
@@ -45,9 +50,11 @@ export async function sendPush({ subscription, title, body, url }: PushInput): P
         endpoint: subscription.endpoint,
         keys: { p256dh: subscription.p256dh, auth: subscription.auth },
       },
-      JSON.stringify({ title, body, url }),
+      JSON.stringify({ ...data, title, body, url }),
       {
         timeout: PUSH_TIMEOUT_MS,
+        ...(ttlSeconds !== undefined ? { TTL: ttlSeconds } : {}),
+        ...(urgency ? { urgency } : {}),
         vapidDetails: { subject: `mailto:${env.webPush.contactEmail}`, publicKey: env.webPush.publicKey, privateKey: env.webPush.privateKey },
       },
     ),

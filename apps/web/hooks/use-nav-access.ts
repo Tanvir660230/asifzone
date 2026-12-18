@@ -30,5 +30,7 @@ export function useNavBadges(): Record<NavBadgeSource, number> {
     inbox: attention.unreadFeedback ?? 0,
     reviews: attention.pendingReviews ?? 0,
     finance: attention.financeAlerts ?? 0,
+    calls: attention.callbacksOpen ?? 0,
+    tasks: attention.tasksDue ?? 0,
   };
 }

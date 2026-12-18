@@ -101,7 +101,7 @@ export function BannerForm({ banner, submitLabel, onSubmit, onCancel }: BannerFo
       </div>
       <div>
         <Label htmlFor="altText">Image alt text (optional)</Label>
-        <p className="mb-1 text-xs text-ink-400">
+        <p className="mb-1 text-xs text-fg-subtle">
           Describes the image for screen readers and image search — falls back to the title above if left blank.
         </p>
         <Input id="altText" placeholder="Model wearing a navy panjabi against a beige backdrop" {...register("altText")} />

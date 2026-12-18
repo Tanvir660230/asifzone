@@ -77,8 +77,8 @@ function AlsoShowIn({ state, categories }: StepProps & { categories: Category[] 
         };
         return (
           <fieldset>
-            <legend className="text-sm font-medium text-ink-900">Also show in</legend>
-            <p className="mt-0.5 text-xs text-ink-500">
+            <legend className="text-sm font-medium text-fg">Also show in</legend>
+            <p className="mt-0.5 text-xs text-fg-muted">
               Optional. List the product under more categories too — e.g. a unisex item in Men that should also appear in Women.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -92,7 +92,7 @@ function AlsoShowIn({ state, categories }: StepProps & { categories: Category[] 
                       onClick={() => toggle(c.id)}
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors",
-                        on ? "border-brass-500 bg-brass-50 text-ink-900" : "border-ink-200 text-ink-600 hover:border-ink-400",
+                        on ? "border-brass-500 bg-surface-muted text-fg" : "border-line text-fg-muted hover:border-line-strong",
                       )}
                     >
                       {on && <Check size={12} aria-hidden="true" />}
@@ -182,7 +182,7 @@ export function BasicsStep({ state, categories }: StepProps & { categories: Cate
           <Field htmlFor="sortOrder" label="Sort order" hint="Lower numbers appear first within their category." error={errors.sortOrder?.message}>
             <Input id="sortOrder" type="number" inputMode="numeric" {...register("sortOrder", { valueAsNumber: true })} />
           </Field>
-          <label className="flex items-center gap-2.5 self-start rounded-lg border border-line-subtle px-3 py-2.5 text-sm text-ink-700 sm:mt-6">
+          <label className="ui-inset flex items-center gap-2.5 self-start px-3 py-2.5 text-sm text-fg sm:mt-6">
             <Checkbox {...register("isFeatured")} />
             <span>
               Featured
@@ -258,7 +258,7 @@ function TypeSummary({ state }: StepProps) {
   return (
     <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`What ${selectedConfig.name} includes`}>
       {items.map(({ icon: Icon, text }) => (
-        <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs text-ink-600 ring-1 ring-inset ring-line-subtle">
+        <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs text-fg-muted ring-1 ring-inset ring-line-subtle">
           <Icon size={12} aria-hidden="true" /> {text}
         </li>
       ))}
@@ -402,7 +402,7 @@ export function PricingStep({ state, categories }: StepProps & { categories: Cat
       </FormSection>
 
       <FormSection title="Inventory" description="Stock tracking and the low-stock warning.">
-        <label className="flex items-start gap-2.5 text-sm text-ink-700">
+        <label className="flex items-start gap-2.5 text-sm text-fg">
           <Checkbox className="mt-0.5" {...register("trackInventory")} />
           <span>
             Track inventory for this product
@@ -568,10 +568,10 @@ function LengthMeter({ length, max }: { length: number; max: number }) {
   const over = length > max;
   return (
     <span className="flex items-center gap-2" aria-live="polite">
-      <span className="h-1 w-16 overflow-hidden rounded-full bg-ink-100" aria-hidden="true">
-        <span className={cn("block h-full rounded-full transition-[width] duration-base", over ? "bg-warning-500" : "bg-success-500")} style={{ width: `${Math.min(100, (length / max) * 100)}%` }} />
+      <span className="h-1 w-16 overflow-hidden rounded-full bg-surface-hover" aria-hidden="true">
+        <span className={cn("block h-full rounded-full transition-[width] duration-base", over ? "bg-warning-solid" : "bg-success-solid")} style={{ width: `${Math.min(100, (length / max) * 100)}%` }} />
       </span>
-      <span className={cn("tabular-nums", over && "text-warning-700")}>
+      <span className={cn("tabular-nums", over && "text-warning-fg")}>
         {length}/{max} recommended
       </span>
     </span>
@@ -594,15 +594,15 @@ export function SeoStep({ state, actions }: StepProps & { actions: WizardActions
   return (
     <>
       <FormSection title="Search listing" description="Leave a field blank to use the automatic default shown in grey — nothing here is overwritten for you.">
-        <div className="rounded-xl border border-line-subtle bg-surface p-4 shadow-sm" data-testid="serp-preview">
+        <div className="ui-card p-4" data-testid="serp-preview">
           <p className="mb-3 flex items-center gap-1.5 text-caption font-semibold text-fg-subtle">
             <Search size={12} aria-hidden="true" /> Search result preview
           </p>
-          <p className="truncate text-xs text-ink-600">
+          <p className="truncate text-xs text-fg-muted">
             {host} › product › {slugText || "…"}
           </p>
-          <p className="mt-0.5 truncate text-lg leading-snug text-info-700">{(seoTitleText || "Untitled product").slice(0, 70)}</p>
-          <p className="mt-1 line-clamp-2 text-sm text-ink-600">{metaText || "No description — search engines will pick text from the page."}</p>
+          <p className="mt-0.5 truncate text-lg leading-snug text-info-fg">{(seoTitleText || "Untitled product").slice(0, 70)}</p>
+          <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{metaText || "No description — search engines will pick text from the page."}</p>
         </div>
 
         <Field htmlFor="slug" label="URL slug" error={errors.slug?.message as string | undefined}>
@@ -662,7 +662,7 @@ export function SeoStep({ state, actions }: StepProps & { actions: WizardActions
               ["in the meta description", (metaText || "").toLowerCase().includes(keyword)],
               ["in the URL", (slugText || "").includes(keyword.replace(/\s+/g, "-"))],
             ].map(([label, ok]) => (
-              <li key={label as string} className={cn("flex items-center gap-1.5", ok ? "text-success-700" : "text-fg-muted")}>
+              <li key={label as string} className={cn("flex items-center gap-1.5", ok ? "text-success-fg" : "text-fg-muted")}>
                 {ok ? <Check size={12} aria-hidden="true" /> : <span className="h-3 w-3 rounded-full border border-line-strong" aria-hidden="true" />}
                 Keyword {ok ? "appears" : "not found"} {label as string}
               </li>
@@ -744,7 +744,7 @@ export function PreviewStep({ state }: StepProps) {
     <>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {points.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex gap-3 rounded-xl border border-line-subtle bg-surface-muted/60 p-4 text-sm text-ink-700">
+          <li key={text} className="ui-inset flex gap-3 bg-surface-muted/60 p-4 text-sm text-fg">
             <Icon size={18} className="mt-0.5 shrink-0 text-fg-subtle" aria-hidden="true" />
             {text}
           </li>
@@ -770,10 +770,10 @@ export function ReviewStep({ state, actions }: StepProps & { actions: WizardActi
 
   return (
     <>
-      <div className="flex items-center gap-4 rounded-xl border border-line-subtle bg-surface-muted/60 p-4">
+      <div className="ui-inset flex items-center gap-4 bg-surface-muted/60 p-4">
         <ProgressRing value={completeness.score} tone={blockers.length ? "threshold" : "accent"} size={56} label="Product completeness" />
         <div>
-          <p className={cn("text-sm font-medium", blockers.length ? "text-danger-700" : "text-success-700")} data-testid="review-summary">
+          <p className={cn("text-sm font-medium", blockers.length ? "text-danger-fg" : "text-success-fg")} data-testid="review-summary">
             {blockers.length ? `${blockers.length} ${blockers.length === 1 ? "thing needs" : "things need"} attention before this can go live` : "Everything required is complete"}
             {suggestions.length > 0 && (
               <span className="font-normal text-fg-muted">
@@ -785,15 +785,15 @@ export function ReviewStep({ state, actions }: StepProps & { actions: WizardActi
           <p className="mt-0.5 text-xs text-fg-muted">The same checks the store runs before publishing.</p>
         </div>
       </div>
-      <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle">
+      <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
         {checks.map((c) => (
           <li key={c.key} className="flex items-center gap-3 bg-surface px-4 py-3 text-sm" data-testid={`review-check-${c.key}`} data-status={c.status}>
             {c.status === "ok" ? (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success-50 text-success-600">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-fg">
                 <Check size={14} aria-label="Complete" />
               </span>
             ) : (
-              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", c.required ? "bg-danger-50 text-danger-600" : "bg-warning-50 text-warning-600")}>
+              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", c.required ? "bg-danger-soft text-danger-fg" : "bg-warning-soft text-warning-fg")}>
                 <AlertTriangle size={13} aria-label={c.required ? "Required" : "Suggested"} />
               </span>
             )}
@@ -836,14 +836,14 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
 
   if (live) {
     return (
-      <div className="space-y-4 rounded-2xl border border-success-200 bg-success-50 p-6" role="status" data-testid="publish-live">
-        <p className="flex items-center gap-2 font-display text-xl text-success-700">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-success-500 text-white">
+      <div className="space-y-4 rounded-2xl border border-success-line bg-success-soft p-6 max-sm:px-4 max-sm:py-5" role="status" data-testid="publish-live">
+        <p className="flex items-center gap-2 font-display text-xl text-success-fg">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-success-solid text-white">
             <Check size={18} aria-hidden="true" />
           </span>
           {actions.justPublished ? "Product published" : "This product is live"}
         </p>
-        <p className="text-sm text-ink-700">{actions.justPublished ? "Your product is now live on the store." : `${name} is on the store now. Changes save as you make them.`}</p>
+        <p className="text-sm text-fg">{actions.justPublished ? "Your product is now live on the store." : `${name} is on the store now. Changes save as you make them.`}</p>
         <div className="flex flex-wrap gap-2">
           {viewLink}
           <Button type="button" variant="outline" onClick={() => actions.goTo("basics")}>
@@ -861,13 +861,13 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
 
   if (blockers.length) {
     return (
-      <div className="space-y-4 rounded-2xl border border-danger-200 bg-danger-50 p-6" data-testid="publish-blocked">
-        <p className="font-display text-xl text-danger-700">
+      <div className="space-y-4 rounded-2xl border border-danger-line bg-danger-soft p-6 max-sm:px-4 max-sm:py-5" data-testid="publish-blocked">
+        <p className="font-display text-xl text-danger-fg">
           {blockers.length} {blockers.length === 1 ? "thing needs" : "things need"} attention
         </p>
         <ol className="space-y-2">
           {blockers.map((b, i) => (
-            <li key={b.key} className="flex items-center justify-between gap-3 rounded-lg bg-surface/70 px-3 py-2 text-sm text-ink-800">
+            <li key={b.key} className="flex items-center justify-between gap-3 rounded-lg bg-surface/70 px-3 py-2 text-sm text-fg">
               <span>
                 {i + 1}. {b.detail ?? b.label}
               </span>
@@ -885,9 +885,9 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-line-subtle bg-surface-muted/60 p-6" data-testid="publish-ready">
+    <div className="ui-inset space-y-4 bg-surface-muted/60 p-6 max-sm:px-4 max-sm:py-5" data-testid="publish-ready">
       <p className="font-display text-xl text-fg">Ready to publish?</p>
-      <p className="text-sm text-ink-700">
+      <p className="text-sm text-fg">
         Product: <span className="font-medium text-fg">{name}</span>
       </p>
       <p className="text-sm text-fg-muted">All required information is complete. Publishing puts it on the store straight away.</p>

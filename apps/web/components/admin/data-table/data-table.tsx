@@ -157,7 +157,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
           data-active={index === activeIndex || undefined}
           aria-selected={selectable ? isSelected : undefined}
           onClick={onRowOpen ? () => onRowOpen(row) : undefined}
-          className={cn(density === "dense" ? "h-row-dense" : "h-row", index === activeIndex && "bg-ink-50 outline outline-1 -outline-offset-1 outline-ink-300", isSelected && "bg-info-50/60")}
+          className={cn(density === "dense" ? "h-row-dense" : "h-row", index === activeIndex && "bg-surface-muted outline outline-1 -outline-offset-1 outline-line-strong", isSelected && "bg-info-soft/60")}
         >
           {selectable && (
             <TableCell className="w-10 py-0" onClick={(e) => e.stopPropagation()}>
@@ -199,9 +199,9 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                 <Columns3 size={14} /> Columns
               </Button>
               <Popover open={pickerOpen} onClose={() => setPickerOpen(false)} anchorRef={pickerRef} align="end" sheetOnPhone className="w-56 p-2">
-                <p className="px-2 pb-1 text-xs font-semibold text-ink-400">Show columns</p>
+                <p className="px-2 pb-1 text-xs font-semibold text-fg-subtle">Show columns</p>
                 {columns.map((col, i) => (
-                  <label key={col.id} className={cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm", i === 0 || col.hideable === false ? "opacity-60" : "cursor-pointer hover:bg-ink-50")}>
+                  <label key={col.id} className={cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm", i === 0 || col.hideable === false ? "opacity-60" : "cursor-pointer hover:bg-surface-muted")}>
                     <Checkbox checked={!hidden.has(col.id) || i === 0 || col.hideable === false} disabled={i === 0 || col.hideable === false} onChange={() => toggle(col.id)} />
                     {col.label ?? (typeof col.header === "string" ? col.header : col.id)}
                   </label>
@@ -213,9 +213,9 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       )}
 
       {selectable && selectedRows.length > 0 && (
-        <div role="region" aria-label="Selection" className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
-          <span className="font-medium text-ink-800">{selectedRows.length} selected</span>
-          <button type="button" className="text-xs text-ink-500 underline-offset-2 hover:underline" onClick={() => onSelectionChange?.(new Set())}>
+        <div role="region" aria-label="Selection" className="ui-card flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+          <span className="font-medium text-fg">{selectedRows.length} selected</span>
+          <button type="button" className="text-xs text-fg-muted underline-offset-2 hover:underline" onClick={() => onSelectionChange?.(new Set())}>
             Clear
           </button>
           <div className="ml-auto flex flex-wrap items-center gap-2">{bulkActions?.(selectedRows)}</div>
@@ -244,7 +244,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                   return (
                     <TableHeaderCell key={col.id} align={col.align} className={col.className} aria-sort={col.sortable ? (sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none") : undefined}>
                       {col.sortable && onSortChange ? (
-                        <button type="button" onClick={() => cycleSort(col.id)} className={cn("inline-flex items-center gap-1", sorted ? "text-ink-900" : "hover:text-ink-800")}>
+                        <button type="button" onClick={() => cycleSort(col.id)} className={cn("inline-flex items-center gap-1", sorted ? "text-fg" : "hover:text-fg")}>
                           {col.header}
                           <Icon size={12} aria-hidden />
                         </button>
@@ -265,7 +265,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       {cards && (
         <ul className={cn("space-y-2", cards.cards)} aria-label={caption}>
           {loading && !rows ? (
-            <li className="h-24 animate-pulse rounded-xl bg-ink-50" aria-hidden />
+            <li className="h-24 animate-pulse rounded-xl bg-surface-muted" aria-hidden />
           ) : error ? (
             <li>
               <ErrorState onRetry={onRetry} variant="bordered" />
@@ -276,17 +276,17 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
             list.map((row) => {
               const id = getRowId(row);
               return (
-                <li key={id} className="rounded-xl border border-line bg-surface p-3">
+                <li key={id} className="ui-card p-3">
                   <div className="flex items-start gap-3">
                     {selectable && <Checkbox checked={selected.has(id)} onChange={() => toggleRow(row)} aria-label="Select" className="mt-0.5" />}
                     {/* a card is a button only when it opens something — a plain card may hold its own buttons */}
                     <CardBody open={onRowOpen ? () => onRowOpen(row) : undefined}>
-                      <div className="text-sm font-medium text-ink-900">{titleColumn?.cell(row)}</div>
+                      <div className="text-sm font-medium text-fg">{titleColumn?.cell(row)}</div>
                       <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                         {metaColumns.map((col) => (
-                          <div key={col.id} className="min-w-0">
-                            <dt className="text-ink-400">{col.label ?? (typeof col.header === "string" ? col.header : col.id)}</dt>
-                            <dd className="truncate text-ink-700">{col.cell(row)}</dd>
+                          <div key={col.id} className={col.card === "wide" ? "col-span-2 min-w-0" : "min-w-0"}>
+                            <dt className="text-fg-subtle">{col.label ?? (typeof col.header === "string" ? col.header : col.id)}</dt>
+                            <dd className={col.card === "wide" ? "whitespace-normal text-fg" : "truncate text-fg"}>{col.cell(row)}</dd>
                           </div>
                         ))}
                       </dl>
@@ -301,7 +301,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       )}
 
       {total !== undefined && total > 0 && onPageChange && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
           <span className="tabular-nums">
             {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
           </span>

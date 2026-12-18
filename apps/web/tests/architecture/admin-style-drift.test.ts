@@ -26,6 +26,23 @@ const RULES = {
     fix: "page columns sit on the shell's left edge; drop `mx-auto` (the shell sets the width)",
   },
   backLink: { re: /<BackLink\b/g, fix: "the breadcrumb and the phone navigation bar lead back; pass `back` to RecordPage instead" },
+  // Central UI programme (2026-12-17): colours by role, boxes by recipe, numbers in one locale.
+  paletteGrey: {
+    re: /\b(?:text|bg|border|ring|divide|fill|stroke|outline)-(?:ink|cream|brass)-\d{2,3}\b/g,
+    fix: "use a role: text-fg / text-fg-muted / text-fg-subtle, bg-surface / bg-surface-muted / bg-surface-hover, border-line*",
+  },
+  statusStep: {
+    re: /\b(?:text|bg|border|ring|divide|fill|stroke)-(?:danger|warning|success|info)-(?:50|200|500|600|700|800|900)\b/g,
+    fix: "use the status roles: text-danger-fg, bg-danger-soft, border-danger-line, bg-danger-solid (same for warning, success, info)",
+  },
+  handCard: {
+    re: /className="[^"]*\brounded-(?:lg|xl|2xl)\b[^"]*\bborder\b[^"]*\bborder-line(?:-subtle)?\b[^"]*"/g,
+    fix: "a box is ui-card (a white card) or ui-inset (a box inside a card), or <Card>",
+  },
+  localeLess: {
+    re: /\.toLocale(?:Date|Time)?String\((?:\)|undefined\b)/g,
+    fix: "pass DISPLAY_LOCALE (@clothing-brand/shared) so a phone in another language shows the same digits",
+  },
 } as const;
 type Rule = keyof typeof RULES;
 type Counts = Partial<Record<Rule, number>>;
@@ -64,7 +81,7 @@ describe("admin style drift (ratchet)", () => {
   }
   const baseline = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as Record<string, Counts>;
 
-  it("no admin file gains hand-picked font sizes, capitals, raw colours, centred columns or back links", () => {
+  it("no admin file gains hand-picked font sizes, capitals, raw colours, palette greys, status steps, hand-made cards, locale-less numbers, centred columns or back links", () => {
     const grew: string[] = [];
     for (const [file, counts] of Object.entries(current)) {
       for (const rule of Object.keys(counts) as Rule[]) {

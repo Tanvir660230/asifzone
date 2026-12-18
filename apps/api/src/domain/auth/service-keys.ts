@@ -22,7 +22,7 @@ import { resolveAdminIdentity, type AdminIdentity } from "./authorization";
 export const SERVICE_KEY_PREFIX = "azk_";
 
 /** "METHOD /full/path" a key may call. Nothing else. */
-export const SERVICE_KEY_ROUTES = new Set(["POST /api/orders/admin", "POST /api/orders/bulk/get", "POST /api/orders/bulk/by-phone"]);
+export const SERVICE_KEY_ROUTES = new Set(["POST /api/orders/admin", "POST /api/orders/bulk/get", "POST /api/orders/bulk/by-phone", "POST /api/orders/bulk/courier-score"]);
 const KEY_PERMISSIONS: readonly Permission[] = ["orders.read", "orders.manage", "orders.adjust_price"];
 
 /** At most this many requests per key per minute (a chat shop sends a handful; a leaked key cannot flood). */

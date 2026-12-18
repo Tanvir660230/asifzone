@@ -40,8 +40,8 @@ export default function BannersPage() {
     return queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
   }
 
-  const createMutation = useMutation({ mutationFn: bannersApi.createBanner, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: bannersApi.createBanner, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateBannerInput }) => bannersApi.updateBanner(id, input),
     onSuccess: invalidate,
   });
@@ -49,7 +49,7 @@ export default function BannersPage() {
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => bannersApi.updateBanner(id, { isActive }),
     onSuccess: invalidate,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: bannersApi.deleteBanner,
     onSuccess: () => {
       invalidate();
@@ -113,9 +113,9 @@ export default function BannersPage() {
       }
     >
 
-      {isLoading && <p className="text-ink-400">Loading…</p>}
+      {isLoading && <p className="text-fg-subtle">Loading…</p>}
       {!isLoading && banners.length === 0 && (
-        <p className="text-ink-400">No banners yet — the homepage hero uses a default layout until you add one.</p>
+        <p className="text-fg-subtle">No banners yet — the homepage hero uses a default layout until you add one.</p>
       )}
       {!isLoading && banners.length > 0 && (
         <DndContext id="banners-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -168,8 +168,8 @@ function SortableBannerCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "overflow-hidden rounded-lg border border-ink-100 bg-cream-50 transition-opacity",
-        isDragging && "z-10 shadow-float ring-2 ring-brass-300",
+        "overflow-hidden rounded-lg border border-line-subtle bg-surface transition-opacity",
+        isDragging && "z-10 shadow-float ring-2 ring-line-strong",
         !banner.isActive && "opacity-70",
       )}
     >
@@ -178,7 +178,7 @@ function SortableBannerCard({
         <img src={resolveImageUrl(banner.imageUrl)} alt={banner.altText ?? banner.title ?? ""} className="h-36 w-full object-cover" />
         <button
           type="button"
-          className="absolute left-2 top-2 touch-none rounded-full bg-ink-900/60 p-1.5 text-cream-50 active:cursor-grabbing"
+          className="absolute left-2 top-2 touch-none rounded-full bg-accent/60 p-1.5 text-accent-fg active:cursor-grabbing"
           aria-label="Drag to reorder"
           {...attributes}
           {...listeners}
@@ -193,17 +193,17 @@ function SortableBannerCard({
             {status && <Badge className={status.className}>{status.label}</Badge>}
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => onEdit(banner)} className="text-ink-400 hover:text-ink-900" aria-label="Edit">
+            <button onClick={() => onEdit(banner)} className="text-fg-subtle hover:text-fg" aria-label="Edit">
               <Pencil size={14} />
             </button>
-            <button onClick={() => onDelete(banner)} className="text-ink-400 hover:text-danger-600" aria-label="Delete">
+            <button onClick={() => onDelete(banner)} className="text-fg-subtle hover:text-danger-fg" aria-label="Delete">
               <Trash2 size={14} />
             </button>
           </div>
         </div>
-        {banner.title && <p className="text-sm font-medium text-ink-900">{banner.title}</p>}
-        {banner.subtitle && <p className="text-xs text-ink-500">{banner.subtitle}</p>}
-        <label className="mt-3 flex items-center gap-2 text-xs text-ink-600">
+        {banner.title && <p className="text-sm font-medium text-fg">{banner.title}</p>}
+        {banner.subtitle && <p className="text-xs text-fg-muted">{banner.subtitle}</p>}
+        <label className="mt-3 flex items-center gap-2 text-xs text-fg-muted">
           <Checkbox checked={banner.isActive} onChange={(e) => onToggle(e.target.checked)} />
           Active
         </label>

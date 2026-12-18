@@ -41,14 +41,14 @@ export default function PrepaidPage() {
   const [ending, setEnding] = useState<PrepaidCost | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["finance"] });
 
-  if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={CalendarClock} page="Prepaid costs" /></div>;
+  if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={CalendarClock} page="Paid in advance" /></div>;
   const d = list.data;
   return (
     <ListPage
-      title="Prepaid costs"
+      title="Paid in advance"
       description="A year of hosting, a domain, rent in advance: paid once, then used up month by month — so each month's profit carries its share."
       action={can("finance.transact") && <Button size="sm" onClick={() => setAdding(true)} data-testid="new-prepaid"><Plus className="h-4 w-4" /> Prepaid cost</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {list.isLoading && <Skeleton className="h-40 w-full" />}
       {list.isError && <Alert variant="danger" title="Prepaid costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
@@ -77,7 +77,7 @@ export default function PrepaidPage() {
                     <p className="text-right text-sm tabular-nums text-fg-muted">{p.daysLeft ? `${p.daysLeft} days left` : STATUS[p.status].label}</p>
                   </div>
                   <div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuenow={usedPct} aria-valuemin={0} aria-valuemax={100} aria-label={`${usedPct}% used`}>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover" role="progressbar" aria-valuenow={usedPct} aria-valuemin={0} aria-valuemax={100} aria-label={`${usedPct}% used`}>
                       <div className="h-full min-w-1.5 rounded-full bg-accent" style={{ width: `${usedPct}%` }} />
                     </div>
                     <div className="mt-2 flex items-start justify-between gap-3 text-xs text-fg-muted">

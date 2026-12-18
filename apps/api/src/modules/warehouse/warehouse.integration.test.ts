@@ -2,7 +2,10 @@ import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { prisma } from "../../config/prisma";
 import { asOwner, cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { changeOrderStatus } from "../orders/order.service";
-import { buildPickList, listPrintRuns, listProductLabelVariants, recordPrintRun } from "./warehouse.service";
+import { printReadiness } from "./print-readiness";
+import { tonight } from "./tonight.service";
+import { buildPickList, listPrintRuns, listProductLabelVariants, recordPrintRun, stickerFill } from "./warehouse.service";
+import { adjustVariantStock } from "../inventory/inventory.service";
 
 // Warehouse Operations §3 — picking and printing. Acceptance: units are grouped by variant across orders and split back
 // per order; orders the warehouse mustn't pick are listed as skipped, never dropped; a print is recorded once per
@@ -136,6 +139,30 @@ describe("print log", () => {
   });
 });
 
+describe("stickers from stock (print & packing phase 3)", () => {
+  it("fills from the shelf — pieces kept for orders not yet packed included — for one product", async () => {
+    const { product, variants } = await createStockedProduct({ stocks: [3, 0, 2], basePrice: 450 });
+    await placeOrder([{ variantId: variants[0]!.id, quantity: 1 }]); // pending: the piece is still on the shelf
+    const lines = await stickerFill({ mode: "shelf", productId: product.id });
+    expect(lines.map((l) => [l.variant.variantId, l.quantity])).toEqual([[variants[0]!.id, 3], [variants[2]!.id, 2]]);
+  });
+
+  it("new stock: restocked pieces not stickered yet", async () => {
+    const { product, variants } = await createStockedProduct({ stocks: [0, 0], basePrice: 450 });
+    const [a, b] = [variants[0]!.id, variants[1]!.id];
+    await adjustVariantStock(a, 5, "RESTOCK", owner, "lot");
+    await adjustVariantStock(b, 2, "RESTOCK", owner, "lot");
+    await recordPrintRun(owner, { kind: "PRODUCT_LABEL", clientRunId: runId(), orderIds: [], variants: [{ variantId: a, quantity: 3 }], copies: 1 });
+    const lines = await stickerFill({ mode: "new", productId: product.id });
+    expect(lines.map((l) => [l.variant.variantId, l.quantity])).toEqual([[a, 2], [b, 2]]);
+
+    const api = await asOwner();
+    const res = await api.get(`/api/warehouse/sticker-fill?mode=new&productId=${product.id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.lines).toHaveLength(2);
+  });
+});
+
 describe("product labels", () => {
   it("reads the variant's own barcode, else its SKU, and records labels per variant", async () => {
     const { variants } = await createStockedProduct({ stocks: [5, 5], basePrice: 450 });
@@ -165,6 +192,19 @@ describe("routes", () => {
     expect(replay.status).toBe(200);
     expect(replay.body.run.id).toBe(created.body.run.id);
   });
+
+  it("says which orders' labels were printed before (Start packing: only not printed yet)", async () => {
+    const { variants } = await createStockedProduct({ stocks: [5], basePrice: 450 });
+    const done = await confirmed([{ variantId: variants[0]!.id, quantity: 1 }]);
+    const fresh = await confirmed([{ variantId: variants[0]!.id, quantity: 1 }]);
+    const api = await asOwner();
+    await api.post("/api/warehouse/print-runs", { kind: "COURIER_LABEL", clientRunId: runId(), orderIds: [done.id] });
+    const res = await api.post("/api/warehouse/printed", { orderIds: [done.id, fresh.id] });
+    expect(res.status).toBe(200);
+    expect(res.body.printed[done.id]).toMatchObject({ counts: { COURIER_LABEL: 1 } });
+    expect(res.body.printed[done.id].lastPrintedAt).toEqual(expect.any(String));
+    expect(res.body.printed[fresh.id]).toEqual({ counts: {}, lastPrintedAt: null });
+  });
 });
 
 describe("printing two kinds at once", () => {
@@ -178,5 +218,65 @@ describe("printing two kinds at once", () => {
     ]);
     expect([pick.created, sheets.created]).toEqual([true, true]);
     expect((await buildPickList([ids[0]!])).sheets[0]!.printed.counts).toEqual({ PICK_LIST: 1, PACKING_SHEET: 1 });
+  });
+});
+
+describe("print readiness", () => {
+  it("prints first the orders whose pieces are on the shelf; a printed label keeps its piece; pending and held are checked first", async () => {
+    const { variants } = await createStockedProduct({ stocks: [3, 5], basePrice: 300 });
+    const [a, b] = [variants[0]!.id, variants[1]!.id];
+    const o1 = await confirmed([{ variantId: a, quantity: 1 }]);
+    const o2 = await confirmed([{ variantId: a, quantity: 1 }, { variantId: b, quantity: 1 }]);
+    const o3 = await confirmed([{ variantId: a, quantity: 1 }]);
+    const pending = await placeOrder([{ variantId: b, quantity: 1 }]);
+    const held = await confirmed([{ variantId: b, quantity: 1 }]);
+    await prisma.order.update({ where: { id: held.id }, data: { holdUntil: new Date(Date.now() + 86_400_000) } });
+    // One piece of `a` went missing: 3 ordered, 2 on the shelf.
+    await prisma.productVariant.update({ where: { id: a }, data: { stock: -1 } });
+    const ids = [o1.id, o2.id, o3.id, pending.id, held.id];
+
+    const before = await printReadiness(ids);
+    expect(before.orders[o1.id]).toEqual({ state: "READY", missing: [] });
+    expect(before.orders[o2.id]!.state).toBe("READY");
+    expect(before.orders[o3.id]!.state).toBe("SHORT");
+    expect(before.orders[o3.id]!.missing).toMatchObject([{ variantId: a, want: 1, have: 0 }]);
+    expect(before.orders[pending.id]!.state).toBe("UNCONFIRMED");
+    expect(before.orders[held.id]!.state).toBe("HELD");
+    expect(before.shortages).toMatchObject([{ variantId: a, short: 1, orders: 1 }]);
+
+    // o3's label was printed: that parcel is being made, so the last piece is its — o2 now waits instead.
+    await recordPrintRun(owner, { kind: "COURIER_LABEL", clientRunId: runId(), orderIds: [o3.id], variants: [], copies: 1 });
+    const after = await printReadiness(ids);
+    expect(after.orders[o3.id]!.state).toBe("READY");
+    expect(after.orders[o2.id]!.state).toBe("SHORT");
+    expect(after.orders[o2.id]!.missing.map((m) => m.variantId)).toEqual([a]);
+    expect(await stockOf(a)).toBe(-1);
+  });
+});
+
+describe("tonight", () => {
+  it("splits packing work into print, printed-to-pack and waiting; leaves out pending and held orders", async () => {
+    const { variants } = await createStockedProduct({ stocks: [2, 5], basePrice: 300 });
+    const [a, b] = [variants[0]!.id, variants[1]!.id];
+    const fresh = await confirmed([{ variantId: b, quantity: 1 }]);
+    const printed = await confirmed([{ variantId: b, quantity: 1 }]);
+    const short = await confirmed([{ variantId: a, quantity: 2 }]);
+    const pending = await placeOrder([{ variantId: b, quantity: 1 }]);
+    const held = await confirmed([{ variantId: b, quantity: 1 }]);
+    await prisma.order.update({ where: { id: held.id }, data: { holdUntil: new Date(Date.now() + 86_400_000) } });
+    await prisma.productVariant.update({ where: { id: a }, data: { stock: -1 } }); // 2 ordered, 1 on the shelf
+    await recordPrintRun(owner, { kind: "COURIER_LABEL", clientRunId: runId(), orderIds: [printed.id], variants: [], copies: 1 });
+
+    const t = await tonight();
+    const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
+    expect(ids(t.toPrint)).toContain(fresh.id);
+    expect(ids(t.printedToPack)).toContain(printed.id);
+    expect(t.printedToPack.find((r) => r.id === printed.id)!.printedAt).not.toBeNull();
+    expect(ids(t.waiting)).toContain(short.id);
+    expect(t.waiting.find((r) => r.id === short.id)!.missing).toMatchObject([{ variantId: a, want: 2, have: 1 }]);
+    const all = [...ids(t.toPrint), ...ids(t.printedToPack), ...ids(t.waiting)];
+    expect(all).not.toContain(pending.id);
+    expect(all).not.toContain(held.id);
+    expect(new Date(t.since).getTime()).toBeLessThanOrEqual(Date.now());
   });
 });

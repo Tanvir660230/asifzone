@@ -87,7 +87,7 @@ export function VariantChooser({ variants, value, onChange, defaultColor, defaul
                         title={`${v.sku} · ${v.stock} in stock`}
                         className={cn(
                           "h-8 min-w-[2.5rem] rounded-full border px-3 text-xs font-medium tabular-nums transition-colors duration-base",
-                          sel ? "border-ink-900 bg-ink-900 text-cream-50" : "border-line bg-surface text-fg-muted line-through",
+                          sel ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg-muted line-through",
                           v.stock <= 0 && sel && "border-dashed",
                         )}
                       >

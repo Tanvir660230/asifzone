@@ -42,45 +42,45 @@ export function ExchangeReview({
   const amount = p.amountDue > 0 ? p.amountDue : p.amountOwedBack;
   return (
     <div className="space-y-3" data-testid="exchange-review">
-      <div className="grid grid-cols-1 gap-2 rounded-xl border border-line-subtle p-3 text-sm sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+      <div className="ui-inset grid grid-cols-1 gap-2 p-3 text-sm sm:grid-cols-[1fr_auto_1fr] sm:items-center">
         <div>
-          <p className="text-xs text-ink-500">Customer returns</p>
-          <p className="font-medium text-ink-900">
+          <p className="text-xs text-fg-muted">Customer returns</p>
+          <p className="font-medium text-fg">
             {p.original.productName} · {[p.original.size, p.original.color].filter(Boolean).join(" / ")} ×{p.quantity}
           </p>
-          <p className="text-xs text-ink-500">Paid {formatPrice(p.original.paidValue)}</p>
+          <p className="text-xs text-fg-muted">Paid {formatPrice(p.original.paidValue)}</p>
         </div>
-        <ArrowRight size={16} className="hidden text-ink-400 sm:block" aria-label="exchanged for" />
+        <ArrowRight size={16} className="hidden text-fg-subtle sm:block" aria-label="exchanged for" />
         <div>
-          <p className="text-xs text-ink-500">Customer receives</p>
-          <p className="font-medium text-ink-900">
+          <p className="text-xs text-fg-muted">Customer receives</p>
+          <p className="font-medium text-fg">
             {p.replacement.productName} · {[p.replacement.size, p.replacement.color].filter(Boolean).join(" / ")} ×{p.quantity}
           </p>
-          <p className="text-xs text-ink-500">Today&apos;s price {formatPrice(p.replacement.value)}</p>
+          <p className="text-xs text-fg-muted">Today&apos;s price {formatPrice(p.replacement.value)}</p>
         </div>
       </div>
-      <p className={cn("flex items-center gap-2 text-sm", p.replacement.inStock ? "text-ink-600" : "text-danger-700")}>
+      <p className={cn("flex items-center gap-2 text-sm", p.replacement.inStock ? "text-fg-muted" : "text-danger-fg")}>
         {p.replacement.inStock ? <PackageCheck size={16} aria-hidden="true" /> : <PackageX size={16} aria-hidden="true" />}
         {p.replacement.inStock
           ? `The returned item goes back into stock; ${p.quantity} × the replacement is taken from stock.`
           : "The replacement is out of stock — it can't be approved until it's restocked."}
       </p>
       <MoneyOutcome kind={kind} amount={amount} audience="staff" />
-      {p.amountDue > 0 && <p className="text-xs text-ink-500">A replacement order is created for this difference (or send a payment link for it).</p>}
+      {p.amountDue > 0 && <p className="text-xs text-fg-muted">A replacement order is created for this difference (or send a payment link for it).</p>}
       {p.amountOwedBack > 0 && (
         <fieldset className="space-y-2">
-          <legend className="text-xs font-semibold text-ink-500">Give the difference back as</legend>
+          <legend className="text-xs font-semibold text-fg-muted">Give the difference back as</legend>
           {(
             [
               { value: "STORE_CREDIT", label: "Store Balance", hint: "For the customer's future orders.", allowed: p.canCredit },
               { value: "REFUND", label: "Refund owed", hint: "You pay it out and mark it paid.", allowed: p.canRefund },
             ] as const
           ).map((o) => (
-            <label key={o.value} className={cn("flex min-h-11 items-start gap-3 rounded-xl border p-3 text-sm", compensation === o.value ? "border-ink-900" : "border-line-subtle", !o.allowed && "opacity-50")}>
+            <label key={o.value} className={cn("flex min-h-11 items-start gap-3 rounded-xl border p-3 text-sm", compensation === o.value ? "border-accent" : "border-line-subtle", !o.allowed && "opacity-50")}>
               <input type="radio" name="exchange-compensation" className="mt-1" disabled={!o.allowed} checked={compensation === o.value} onChange={() => onCompensation(o.value)} />
               <span>
-                <span className="font-medium text-ink-900">{o.label}</span>
-                <span className="block text-xs text-ink-500">{o.allowed ? o.hint : "Not available for this order."}</span>
+                <span className="font-medium text-fg">{o.label}</span>
+                <span className="block text-xs text-fg-muted">{o.allowed ? o.hint : "Not available for this order."}</span>
               </span>
             </label>
           ))}

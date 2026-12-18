@@ -52,10 +52,10 @@ function AcceptInviteForm() {
   if (!token) {
     return (
       <div>
-        <h1 className="mb-1 font-display text-2xl text-ink-900">Invalid invite link</h1>
-        <p className="text-sm text-ink-500">
+        <h1 className="mb-1 font-display text-2xl text-fg">Invalid invite link</h1>
+        <p className="text-sm text-fg-muted">
           This link is missing its token. Ask whoever invited you to send a new one from{" "}
-          <Link href="/admin/team" className="text-ink-700 underline hover:text-ink-900">
+          <Link href="/admin/team" className="text-fg underline hover:text-fg">
             Team
           </Link>
           .
@@ -66,8 +66,8 @@ function AcceptInviteForm() {
 
   return (
     <div>
-      <h1 className="mb-1 font-display text-2xl text-ink-900">Set your password</h1>
-      <p className="mb-6 text-sm text-ink-500">You&rsquo;ve been invited to the store console. Choose a password to finish setting up your account.</p>
+      <h1 className="mb-1 font-display text-2xl text-fg">Set your password</h1>
+      <p className="mb-6 text-sm text-fg-muted">You&rsquo;ve been invited to the store console. Choose a password to finish setting up your account.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <input type="hidden" {...register("token")} />
@@ -79,7 +79,7 @@ function AcceptInviteForm() {
           {errors.password && <p className="ui-field-error">{errors.password.message}</p>}
         </div>
 
-        {serverError && <p className="text-sm text-danger-600">{serverError}</p>}
+        {serverError && <p className="text-sm text-danger-fg">{serverError}</p>}
 
         <Button type="submit" variant="brass" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Setting up…" : "Set password & sign in"}

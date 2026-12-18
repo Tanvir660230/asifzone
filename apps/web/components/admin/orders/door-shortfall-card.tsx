@@ -70,7 +70,7 @@ export function DoorShortfallCard({
 
   return (
     <div data-testid="door-shortfall">
-      <dl className="grid grid-cols-3 gap-3 rounded-xl bg-ink-900/[0.03] p-3 text-sm">
+      <dl className="grid grid-cols-3 gap-3 rounded-xl bg-accent/[0.03] p-3 text-sm">
         <div>
           <dt className="text-fg-muted">To collect</dt>
           <dd className="font-medium tabular-nums text-fg">{formatPrice(expected)}</dd>
@@ -109,7 +109,7 @@ export function DoorShortfallCard({
                 key={o.id}
                 className={cn(
                   "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line-subtle p-3 text-sm focus-within:ring-2 focus-within:ring-focus",
-                  choice === o.id && "border-fg bg-ink-900/[0.03]",
+                  choice === o.id && "border-fg bg-accent/[0.03]",
                   o.blocked && "cursor-not-allowed opacity-60",
                 )}
               >

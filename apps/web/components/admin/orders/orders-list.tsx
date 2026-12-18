@@ -36,7 +36,9 @@ import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMess
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
 import { formatCount, formatPrice, formatStoreDate, formatStoreTime, orderStatusBadgeClass, orderStatusLabel, orderStatusShortLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CourierCell, DeliveryScoreBadge, HoldChip, OrderRiskBadge, OrderStatusBadge, PaymentBadges } from "./order-badges";
+import { CourierTrustBadge } from "./courier-record";
+import { CourierCell, HoldChip, OrderRiskBadge, OrderStatusBadge, PaymentBadges } from "./order-badges";
+import { OrderSourceMark } from "./order-source";
 import { useOrderRisk } from "./use-order-risk";
 import type { OrderRisk } from "@/lib/api/admin-analytics";
 import { COURIER_PROVIDER_LABEL, nextStatusesFor, orderAttention, prefetchOrder, type OrderPermissions } from "./order-domain";
@@ -77,10 +79,32 @@ const DENSITY_PAD: Record<ListDensity, string> = {
   standard: "px-3 py-1.5",
   comfortable: "px-3 py-3.5",
 };
+/** The order-source logo's fixed slot before the order number, sized to the row: a compact row stays one text line tall. */
+const SOURCE_SLOT: Record<ListDensity, { size: number; slot: string; gap: string; headerIndent: string }> = {
+  compact: { size: 20, slot: "w-5", gap: "gap-2", headerIndent: "w-5 mr-2" },
+  standard: { size: 28, slot: "w-7", gap: "gap-3", headerIndent: "w-7 mr-3" },
+  comfortable: { size: 28, slot: "w-7", gap: "gap-3", headerIndent: "w-7 mr-3" },
+};
 /** Every column the table can draw: checkbox, order, product, customer, payment, total, status, courier, placed, actions. */
 const ALL_COLUMNS = 10;
 
-function SortableHeader({ column, label, props, align, className }: { column: SortColumn; label: string; props: OrdersListProps; align?: "right"; className?: string }) {
+function SortableHeader({
+  column,
+  label,
+  props,
+  align,
+  className,
+  lead,
+}: {
+  column: SortColumn;
+  label: string;
+  props: OrdersListProps;
+  align?: "right";
+  className?: string;
+  /** Width classes of an empty slot before the label, so it starts where the cells' text does (the Order column's
+   * source logo). */
+  lead?: string;
+}) {
   const active = props.sortBy === column;
   const Icon = active ? (props.sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
   return (
@@ -89,16 +113,17 @@ function SortableHeader({ column, label, props, align, className }: { column: So
       className={cn("px-3 py-2.5", className)}
       aria-sort={active ? (props.sortDir === "asc" ? "ascending" : "descending") : "none"}
     >
+      {lead && <span className={cn("inline-block align-middle", lead)} aria-hidden="true" />}
       <button
         type="button"
         onClick={() => props.onSort(column)}
         className={cn(
           "inline-flex items-center gap-1 whitespace-nowrap font-semibold transition-colors",
-          active ? "text-ink-900" : "text-ink-500 hover:text-ink-800",
+          active ? "text-fg" : "text-fg-muted hover:text-fg",
         )}
       >
         {label}
-        <Icon size={12} className={active ? "text-ink-900" : "text-fg-subtle"} aria-hidden="true" />
+        <Icon size={12} className={active ? "text-fg" : "text-fg-subtle"} aria-hidden="true" />
       </button>
     </TableHeaderCell>
   );
@@ -106,7 +131,7 @@ function SortableHeader({ column, label, props, align, className }: { column: So
 
 /** First line item at a glance; links to the live storefront product (opens a new tab). */
 function ProductCell({ summary, compact = false }: { summary: OrderListItemSummary; compact?: boolean }) {
-  if (!summary.firstItem) return <span className="text-xs text-ink-400">—</span>;
+  if (!summary.firstItem) return <span className="text-xs text-fg-subtle">—</span>;
   const { name, size, color, imageUrl, productSlug } = summary.firstItem;
   const extra = summary.totalItems - 1;
   // Size and colour lead: a page of one product (every row "Haven Sleeveless Jacket – …") differs only there.
@@ -117,16 +142,16 @@ function ProductCell({ summary, compact = false }: { summary: OrderListItemSumma
   const content = (
     <>
       <span
-        className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-ink-50", compact ? "h-6 w-6" : "h-9 w-9")}
+        className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-surface-muted", compact ? "h-6 w-6" : "h-9 w-9")}
       >
         {imageUrl ? (
           <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <Package size={14} className="text-ink-300" aria-hidden="true" />
+          <Package size={14} className="text-line-strong" aria-hidden="true" />
         )}
       </span>
       <span className="min-w-0">
-        <span className={cn("block max-w-[170px] truncate text-ink-800 group-hover/product:text-info-700 group-hover/product:underline", variant && "font-medium")}>{lead}</span>
+        <span className={cn("block max-w-[170px] truncate text-fg group-hover/product:text-info-fg group-hover/product:underline", variant && "font-medium")}>{lead}</span>
         {subtitle && <span className="block max-w-[170px] truncate text-xs text-fg-muted">{subtitle}</span>}
       </span>
     </>
@@ -154,14 +179,14 @@ function CardItems({ summary }: { summary: OrderListItemSummary }) {
   const variant = [size, color].filter(Boolean).join(" · ");
   return (
     <span className="mt-2 flex items-center gap-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-ink-50">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-surface-muted">
         {imageUrl ? (
           <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <Package size={13} className="text-ink-300" aria-hidden="true" />
+          <Package size={13} className="text-line-strong" aria-hidden="true" />
         )}
       </span>
-      <span className="min-w-0 truncate text-sm text-ink-700">
+      <span className="min-w-0 truncate text-sm text-fg">
         {variant && <span className="font-semibold text-fg">{variant} · </span>}
         {name}
         {extra > 0 && <span className="text-fg-subtle"> · +{extra} more</span>}
@@ -186,7 +211,7 @@ function StatusPicker({ order, commands, canManage, canCancel }: { order: AdminO
         aria-expanded={open}
         aria-label={`Status ${orderStatusLabel(order.status)} — change status of ${order.orderNumber}`}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-none transition-opacity duration-fast hover:opacity-85",
+          "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium transition-opacity duration-fast hover:opacity-85",
           orderStatusBadgeClass(order.status),
         )}
       >
@@ -237,7 +262,7 @@ function rowActions(
   }
   const items: DropdownMenuItem[] = [view, page];
   items.push({ label: "Print label", icon: Printer, onClick: () => commands.printLabels([order.id]) });
-  items.push({ label: "Invoice", icon: FileText, onClick: () => window.open(`/admin/orders/${order.id}/invoice`, "_blank") });
+  items.push({ label: "Invoice", icon: FileText, onClick: () => window.open(`/admin/orders/${order.id}/invoice`, "_blank", "noopener") });
   if (readOnly) return items;
   if (perms.courier) {
     if (!courierBookingBlocker(order)) items.push({ label: `Book with ${COURIER_PROVIDER_LABEL}`, icon: Truck, onClick: () => commands.bookCourier(order) });
@@ -311,7 +336,7 @@ function AttentionMarker({ order, hideSyncError = false }: { order: AdminOrderLi
     <span
       className={cn(
         "inline-flex min-w-0 max-w-[210px] items-center gap-1 rounded-md px-1.5 py-px text-xs font-medium",
-        urgent ? "bg-danger-100 text-danger-700" : "bg-warning-100 text-warning-700",
+        urgent ? "bg-danger-100 text-danger-fg" : "bg-warning-100 text-warning-fg",
       )}
       title={text}
       data-testid="order-attention"
@@ -344,7 +369,7 @@ function CustomerCell({ order, commands, perms, risk }: { order: AdminOrderListI
   return (
     <span className="flex items-center">
       <span className="min-w-0">
-        <span className="block max-w-[180px] truncate text-ink-800" title={order.customerName}>
+        <span className="block max-w-[180px] truncate text-fg" title={order.customerName}>
           {order.customerName}
         </span>
         {/* Never wrapped, and tap-to-call: a COD order is confirmed by phoning this number. */}
@@ -358,8 +383,9 @@ function CustomerCell({ order, commands, perms, risk }: { order: AdminOrderListI
           >
             {order.customerPhone}
           </CallLink>
-          <DeliveryScoreBadge
+          <CourierTrustBadge
             score={order.deliveryScore}
+            history={risk?.history}
             onCheck={perms.manage && perms.courierConfigured ? () => commands.checkDeliveryScore([order], true) : undefined}
             checking={commands.pending.scoreOrderId === order.id}
           />
@@ -377,12 +403,29 @@ function courierEchoesStatus(order: AdminOrderListItem): boolean {
   return ["DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"].includes(order.status);
 }
 
+/** Which layout the screen shows: the table from xl (1280px), cards below. Null until the browser has said (the first
+ * render, before any rows exist), when both are drawn and CSS hides one — after that only the one on screen is built, so
+ * a phone isn't also laying out a hidden 10-column table for every order (and the other way round on a desktop). */
+function useOrdersLayout(): "table" | "cards" | null {
+  const [layout, setLayout] = useState<"table" | "cards" | null>(null);
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1280px)");
+    const update = () => setLayout(mql.matches ? "table" : "cards");
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+  return layout;
+}
+
 /** ≥xl: the data table. Below xl: cards — a compressed table on a touch tablet reads worse than fewer, larger cards. */
 export function OrdersList(props: OrdersListProps) {
   const { items, isLoading, selected, onToggle, onToggleAll, onOpen, commands, empty, density = "standard", hiddenColumns, readOnly = false } = props;
   // Read-only (Order history): nothing that changes an order is offered — no status picker, booking or confirm.
   const perms = readOnly ? { ...props.perms, manage: false, cancel: false, courier: false, courierNotConnected: false, trash: false } : props.perms;
   const pad = DENSITY_PAD[density];
+  const layout = useOrdersLayout();
+  const sourceSlot = SOURCE_SLOT[density];
   const shows = (column: OrderOptionalColumn) => !hiddenColumns?.has(column);
   const columnCount = ALL_COLUMNS - (hiddenColumns?.size ?? 0) - (readOnly ? 1 : 0);
   // A row the pointer rests on (120 ms — not one it sweeps across) or that takes keyboard focus has its detail fetched,
@@ -443,7 +486,7 @@ export function OrdersList(props: OrdersListProps) {
   return (
     <>
       {syncProblem && (
-        <p role="status" data-testid="courier-sync-banner" className="mt-3 flex items-start gap-2 rounded-xl border border-warning-200 bg-warning-50 px-3.5 py-2 text-sm text-warning-700">
+        <p role="status" data-testid="courier-sync-banner" className="mt-3 flex items-start gap-2 rounded-xl border border-warning-line bg-warning-soft px-3.5 py-2 text-sm text-warning-fg">
           <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0">
             Courier status isn’t updating for {formatCount(syncProblem.count)} orders — usually the courier key needs checking.{" "}
@@ -470,11 +513,11 @@ export function OrdersList(props: OrdersListProps) {
               type="button"
               aria-expanded={syncDetail}
               onClick={() => setSyncDetail((v) => !v)}
-              className="ui-hit whitespace-nowrap text-xs font-medium text-warning-700 underline-offset-2 hover:underline"
+              className="ui-hit whitespace-nowrap text-xs font-medium text-warning-fg underline-offset-2 hover:underline"
             >
               {syncDetail ? "Hide courier's message" : "Courier's message"}
             </button>
-            {syncDetail && <span className="mt-1 block break-all text-xs text-warning-700">Courier said: {syncProblem.message}</span>}
+            {syncDetail && <span className="mt-1 block break-all text-xs text-warning-fg">Courier said: {syncProblem.message}</span>}
           </span>
         </p>
       )}
@@ -482,6 +525,7 @@ export function OrdersList(props: OrdersListProps) {
           and the column titles pin right under the filter bar, at its measured height (use-sticky-toolbar.ts). The frame
           doesn't clip (overflow visible), or the titles couldn't stick to the page. The 2026-11-19 overlap came from a
           second, inner scroller and a guessed toolbar height. */}
+      {layout !== "cards" && (
       <TableContainer className="mt-3 hidden xl:block xl:overflow-visible" scrollClassName="xl:overflow-visible">
         <Table
           aria-label="Orders"
@@ -498,14 +542,14 @@ export function OrdersList(props: OrdersListProps) {
             setOnTable(false);
           }}
         >
-          <TableHead className="sticky top-[calc(var(--density-chrome)+var(--orders-toolbar-h,0px))] z-raised">
+          <TableHead data-pinned-top="" className="sticky top-[calc(var(--density-chrome)+var(--orders-toolbar-h,0px))] z-raised">
             <tr>
               {!readOnly && (
                 <TableHeaderCell className="w-10 px-3 py-2.5">
                   <Checkbox checked={allSelected} onChange={onToggleAll} aria-label="Select all orders on this page" />
                 </TableHeaderCell>
               )}
-              <SortableHeader column="orderNumber" label="Order" props={props} />
+              <SortableHeader column="orderNumber" label="Order" props={props} lead={sourceSlot.headerIndent} />
               {shows("product") && <TableHeaderCell className="px-3 py-2.5">Product</TableHeaderCell>}
               <SortableHeader column="customerName" label="Customer" props={props} />
               {shows("payment") && <SortableHeader column="paymentStatus" label="Payment" props={props} className="hidden 2xl:table-cell" />}
@@ -525,7 +569,7 @@ export function OrdersList(props: OrdersListProps) {
             {items.map((order, index) => (
               <TableRow
                 key={order.id}
-                className={cn(selected.has(order.id) && "bg-accent/[0.05]", index === activeIndex && "bg-ink-50 outline outline-1 -outline-offset-1 outline-ink-300")}
+                className={cn(selected.has(order.id) && "bg-accent/[0.05]", index === activeIndex && "bg-surface-muted outline outline-1 -outline-offset-1 outline-line-strong")}
                 data-testid="order-row"
                 data-row-index={index}
                 data-order-id={order.id}
@@ -538,23 +582,30 @@ export function OrdersList(props: OrdersListProps) {
                   </TableCell>
                 )}
                 <TableCell className={cn("whitespace-nowrap", pad)}>
-                  <span className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => onOpen(order.id)} className="font-medium text-ink-900 underline-offset-2 hover:text-accent hover:underline">
-                      {order.orderNumber}
-                    </button>
-                  </span>
-                  {/* Below 2xl the Placed column folds in here, so the table fits without sideways scrolling. A row is two
-                      lines at most: once the order has moved, the line says when (its tooltip keeps the placed time). */}
-                  {shows("placed") && density !== "compact" && !hasMoved(order) && (
-                    <span className="mt-0.5 block text-xs text-fg-subtle 2xl:hidden">
-                      {formatStoreDate(order.createdAt)} · {formatStoreTime(order.createdAt)}
+                  {/* Where it came from: the logo alone, in a fixed slot before the order so every row lines up (an unknown
+                      source leaves the slot empty). The order page has the campaign, ad and page. */}
+                  <span className={cn("flex items-center", sourceSlot.gap)}>
+                    <span className={cn("flex shrink-0 justify-center", sourceSlot.slot)}>
+                      <OrderSourceMark source={order.source} size={sourceSlot.size} />
                     </span>
-                  )}
-                  {/* Sorted by latest activity, an order placed days ago can sit at the top — say when it last moved. */}
-                  {density !== "compact" && <MovedLine order={order} />}
-                  {/* A problem gets its own line, so the words never widen the column (rows without one stay two lines). */}
-                  <span className="mt-1 flex empty:hidden">
-                    <AttentionMarker order={order} hideSyncError={hideSync(order)} />
+                    <span className="min-w-0">
+                      <button type="button" onClick={() => onOpen(order.id)} className="block font-medium text-fg underline-offset-2 hover:text-accent hover:underline">
+                        {order.orderNumber}
+                      </button>
+                      {/* Below 2xl the Placed column folds in here, so the table fits without sideways scrolling. A row is two
+                          lines at most: once the order has moved, the line says when (its tooltip keeps the placed time). */}
+                      {shows("placed") && density !== "compact" && !hasMoved(order) && (
+                        <span className="mt-0.5 block text-xs text-fg-subtle 2xl:hidden">
+                          {formatStoreDate(order.createdAt)} · {formatStoreTime(order.createdAt)}
+                        </span>
+                      )}
+                      {/* Sorted by latest activity, an order placed days ago can sit at the top — say when it last moved. */}
+                      {density !== "compact" && <MovedLine order={order} />}
+                      {/* A problem gets its own line, so the words never widen the column (rows without one stay two lines). */}
+                      <span className="mt-1 flex empty:hidden">
+                        <AttentionMarker order={order} hideSyncError={hideSync(order)} />
+                      </span>
+                    </span>
                   </span>
                 </TableCell>
                 {shows("product") && (
@@ -571,7 +622,7 @@ export function OrdersList(props: OrdersListProps) {
                   </TableCell>
                 )}
                 {shows("total") && (
-                  <TableCell align="right" className={cn("font-medium text-ink-900", pad)}>
+                  <TableCell align="right" className={cn("font-medium text-fg", pad)}>
                     {formatPrice(order.total)}
                     {/* On a 1280 laptop how it's paid sits under the amount; the Payment column fits from 2xl. */}
                     {shows("payment") && (
@@ -614,9 +665,9 @@ export function OrdersList(props: OrdersListProps) {
                   </TableCell>
                 )}
                 {shows("placed") && (
-                  <TableCell className={cn("hidden whitespace-nowrap text-ink-500 2xl:table-cell", pad)}>
+                  <TableCell className={cn("hidden whitespace-nowrap text-fg-muted 2xl:table-cell", pad)}>
                     <span className="block">{formatStoreDate(order.createdAt)}</span>
-                    <span className="block text-xs text-ink-400">{formatStoreTime(order.createdAt)}</span>
+                    <span className="block text-xs text-fg-subtle">{formatStoreTime(order.createdAt)}</span>
                   </TableCell>
                 )}
                 <TableCell align="right" className={pad}>
@@ -627,7 +678,9 @@ export function OrdersList(props: OrdersListProps) {
           </tbody>
         </Table>
       </TableContainer>
+      )}
 
+      {layout !== "table" && (
       <div className="mt-3 xl:hidden" aria-busy={props.isFetching || undefined}>
         {!isLoading && items.length > 0 && (
           readOnly ? (
@@ -643,9 +696,9 @@ export function OrdersList(props: OrdersListProps) {
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-3">
           {isLoading &&
             Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-36 rounded-xl border border-line-subtle bg-surface ui-skeleton" aria-hidden="true" />
+              <div key={i} className="ui-card h-36 ui-skeleton" aria-hidden="true" />
             ))}
-          {!isLoading && items.length === 0 && <div className="col-span-full rounded-xl border border-line-subtle bg-surface">{empty}</div>}
+          {!isLoading && items.length === 0 && <div className="ui-card col-span-full">{empty}</div>}
           {items.map((order) => {
             const canBook = (perms.courier || perms.courierNotConnected) && !courierBookingBlocker(order);
             // A pending order's first job is the confirmation call, so Confirm leads the card while it is a legal move.
@@ -671,28 +724,28 @@ export function OrdersList(props: OrdersListProps) {
                       <Checkbox checked={selected.has(order.id)} onChange={() => onToggle(order.id)} aria-label={`Select ${order.orderNumber}`} />
                     </label>
                   )}
-                  <button type="button" onClick={() => onOpen(order.id)} className="min-w-0 flex-1 text-left">
+                  <div className="min-w-0 flex-1">
+                  <button type="button" onClick={() => onOpen(order.id)} className="block w-full text-left">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="truncate text-base font-semibold text-fg">{order.customerName}</span>
                       <span className="shrink-0 text-base font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
                     </span>
-                    <span className="mt-0.5 flex items-center justify-between gap-3 text-xs text-fg-subtle">
-                      <span className="flex min-w-0 items-center gap-1">
-                        <span className="truncate">
-                          {order.orderNumber} · {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}
-                        </span>
-                      </span>
-                      <PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" quiet />
+                    {/* Source, the order number (never cut), when (shortens first), then how it is paid — which drops to its own line rather than cut the number. */}
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-fg-subtle">
+                      <span className="flex empty:hidden"><OrderSourceMark source={order.source} size={16} /></span>
+                      <span className="whitespace-nowrap tabular-nums">{order.orderNumber}</span>
+                      <span className="min-w-[4.5rem] flex-1 basis-0 truncate">· {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}</span>
+                      <span className="ml-auto"><PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" quiet /></span>
                     </span>
                     <CardItems summary={order.itemsSummary} />
                     <span className="mt-1.5 flex empty:hidden">
                       <AttentionMarker order={order} hideSyncError={hideSync(order)} />
                     </span>
                   </button>
-                </div>
 
                 {/* Where it stands, and the single most common next step one tap away; everything else in the ⋯ menu. */}
-                {/* Two groups: where it stands (wraps under itself on a narrow phone) and the actions, which never get cut off. */}
+                {/* Two groups: where it stands (wraps under itself on a narrow phone) and the actions, which never get cut off. Both sit
+                    in the text column, so the name, the items, the status and the buttons share one left edge (Mail-style). */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">
                   <div className="flex min-w-min flex-1 flex-wrap items-center gap-1.5">
                     <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} />
@@ -700,8 +753,9 @@ export function OrdersList(props: OrdersListProps) {
                     {order.courierConsignmentId && !courierEchoesStatus(order) && <CourierCell order={order} compact hideSyncError={hideSync(order)} />}
                     {/* Every card shows the score (or the check); nothing only when no courier is connected and it was never checked. */}
                     {(order.deliveryScore || (perms.manage && perms.courierConfigured)) && (
-                      <DeliveryScoreBadge
+                      <CourierTrustBadge
                         score={order.deliveryScore}
+                        history={risk[order.id]?.history}
                         onCheck={perms.manage && perms.courierConfigured ? () => commands.checkDeliveryScore([order], true) : undefined}
                         checking={commands.pending.scoreOrderId === order.id}
                       />
@@ -750,11 +804,14 @@ export function OrdersList(props: OrdersListProps) {
                   <RowActionsMenu order={order} commands={commands} perms={perms} onOpen={onOpen} readOnly={readOnly} />
                   </div>
                 </div>
+                  </div>
+                </div>
               </article>
             );
           })}
         </div>
       </div>
+      )}
     </>
   );
 }

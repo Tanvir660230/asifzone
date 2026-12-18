@@ -15,8 +15,9 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrder, ProductionSettlement } from "@/lib/api/manufacturing";
 import { formatPrice } from "@/lib/format";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
-const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}%`);
+const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 2 })}%`);
 
 /** Closing a production order and its final cost (docs/MANUFACTURING.md §9): what still blocks the close, the close itself
  * (with an optional approved abnormal loss), and — once closed — the final cost sheet and every settlement it made. */
@@ -27,7 +28,7 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
   if (!inProduction && !closed) return null;
   const c = order.closeChecklist;
   const items = [
-    { ok: !c.materialsAtProducer.length, label: c.materialsAtProducer.length ? `Material still with the producer: ${c.materialsAtProducer.map((m) => `${m.sku} (${m.atProducer.toLocaleString()})`).join(", ")} — return it or record its usage` : "All issued material is returned, used or scrapped" },
+    { ok: !c.materialsAtProducer.length, label: c.materialsAtProducer.length ? `Material still with the producer: ${c.materialsAtProducer.map((m) => `${m.sku} (${m.atProducer.toLocaleString(DISPLAY_LOCALE)})`).join(", ")} — return it or record its usage` : "All issued material is returned, used or scrapped" },
     { ok: !c.draftCosts, label: c.draftCosts ? `${c.draftCosts} production cost${c.draftCosts === 1 ? "" : "s"} waiting for approval — approve or void` : "Every production cost is approved or voided" },
     { ok: !c.draftReceipts, label: c.draftReceipts ? `${c.draftReceipts} draft deliver${c.draftReceipts === 1 ? "y" : "ies"} — post or delete` : "No draft deliveries" },
   ];
@@ -38,22 +39,22 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
   return (
     <section className="space-y-3" data-testid="mo-close-section">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink-900">{closed ? "Final cost" : "Close the order"}</h2>
+        <h2 className="ui-heading">{closed ? "Final cost" : "Close the order"}</h2>
         {inProduction && canClose && <Button size="sm" disabled={!ready} onClick={() => setClosing(true)} data-testid="mo-close">Close order…</Button>}
       </div>
 
       {inProduction && (
         <Card className="space-y-2 p-4 text-sm">
-          <p className="text-ink-600">Closing fixes the order&apos;s final cost: what is left in work in progress moves to the finished goods (units still in stock are revalued, the share already sold goes to cost of sales). Late costs can still be added afterwards.</p>
+          <p className="text-fg-muted">Closing fixes the order&apos;s final cost: what is left in work in progress moves to the finished goods (units still in stock are revalued, the share already sold goes to cost of sales). Late costs can still be added afterwards.</p>
           <ul className="space-y-1.5">
             {items.map((i) => (
               <li key={i.label} className="flex items-start gap-2">
-                {i.ok ? <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success-700" /> : <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" />}
-                <span className={i.ok ? "text-ink-700" : "text-ink-900"}>{i.label}</span>
+                {i.ok ? <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" /> : <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning-fg" />}
+                <span className={i.ok ? "text-fg" : "text-fg"}>{i.label}</span>
               </li>
             ))}
           </ul>
-          {order.wip && <p className="text-ink-600">Left in work in progress: <span className="font-medium tabular-nums text-ink-900">{formatPrice(order.wip.total)}</span></p>}
+          {order.wip && <p className="text-fg-muted">Left in work in progress: <span className="font-medium tabular-nums text-fg">{formatPrice(order.wip.total)}</span></p>}
         </Card>
       )}
 
@@ -85,7 +86,7 @@ export function ProductionClose({ order, canClose, onChanged }: { order: Product
           {f.settlements.map((s) => <SettlementRow key={s.id} s={s} />)}
         </Card>
       )}
-      {closed && order.closedReason && <p className="text-sm text-ink-600">Close note: {order.closedReason}</p>}
+      {closed && order.closedReason && <p className="text-sm text-fg-muted">Close note: {order.closedReason}</p>}
 
       {closing && <CloseModal order={order} onClose={() => setClosing(false)} onDone={() => { setClosing(false); onChanged(); }} />}
     </section>
@@ -97,15 +98,15 @@ function SettlementRow({ s }: { s: ProductionSettlement }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5">
       <div className="min-w-0">
-        <p className="font-medium text-ink-900">{title} <span className="font-normal text-ink-500">· {new Date(s.createdAt).toLocaleString()}</span></p>
+        <p className="font-medium text-fg">{title} <span className="font-normal text-fg-muted">· {new Date(s.createdAt).toLocaleString(DISPLAY_LOCALE)}</span></p>
         {s.transfer !== 0 && (
-          <p className="text-ink-600">
+          <p className="text-fg-muted">
             To the finished goods {formatPrice(s.transfer)} — {formatPrice(s.heldShare)} revalues the units in stock{s.soldShare !== 0 ? `, ${formatPrice(s.soldShare)} to cost of sales for units already sold` : ""}
           </p>
         )}
-        {s.abnormalLoss > 0 && <p className="text-ink-600">Abnormal loss {formatPrice(s.abnormalLoss)}{s.abnormalLossReason ? ` — ${s.abnormalLossReason}` : ""}</p>}
+        {s.abnormalLoss > 0 && <p className="text-fg-muted">Abnormal loss {formatPrice(s.abnormalLoss)}{s.abnormalLossReason ? ` — ${s.abnormalLossReason}` : ""}</p>}
       </div>
-      <span className="whitespace-nowrap tabular-nums text-ink-900">{formatPrice(s.residual)}</span>
+      <span className="whitespace-nowrap tabular-nums text-fg">{formatPrice(s.residual)}</span>
     </div>
   );
 }
@@ -113,10 +114,10 @@ function SettlementRow({ s }: { s: ProductionSettlement }) {
 function Row({ label, value, hint, strong }: { label: string; value: string; hint?: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-4 py-2.5">
-      <span className="text-ink-700">{label}</span>
-      <span className={strong ? "text-right font-semibold tabular-nums text-ink-900" : "text-right tabular-nums text-ink-900"}>
+      <span className="text-fg">{label}</span>
+      <span className={strong ? "text-right font-semibold tabular-nums text-fg" : "text-right tabular-nums text-fg"}>
         {value}
-        {hint && <span className="block text-xs font-normal text-ink-500">{hint}</span>}
+        {hint && <span className="block text-xs font-normal text-fg-muted">{hint}</span>}
       </span>
     </div>
   );

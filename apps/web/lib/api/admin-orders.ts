@@ -1,4 +1,4 @@
-import type { ScheduledOrder } from "@clothing-brand/shared";
+import type { FraudCategory, ScheduledOrder } from "@clothing-brand/shared";
 import type {
   Order,
   OrderPaymentSummary,
@@ -20,7 +20,11 @@ import type {
   ConfirmationDecisionInput,
   ConfirmationOutcome,
   OrderConfirmationState,
+  MyCallingDay,
+  PackCheckResponse,
+  PackItemLine,
   PackScanResponse,
+  PackSwapInput,
 } from "@clothing-brand/shared";
 import { apiDownload, apiFetch, type FetchSignal } from "../api-client";
 
@@ -272,8 +276,18 @@ export function bulkUpdateOrderStatus(ids: string[], status: OrderStatus, note?:
 }
 
 /** Pack scan: the scanned label's confirmed / processing order becomes Packed (pack-scan.service.ts). */
-export function packByScan(code: string) {
-  return apiFetch<PackScanResponse>("/api/orders/pack-scan", { method: "POST", body: { code } });
+export function packByScan(code: string, items?: string[]) {
+  return apiFetch<PackScanResponse>("/api/orders/pack-scan", { method: "POST", body: items ? { code, items } : { code } });
+}
+
+/** Two-scan pack: the label's order and what goes in it (changes nothing). */
+export function checkPack(code: string) {
+  return apiFetch<PackCheckResponse>("/api/orders/pack-scan/check", { method: "POST", body: { code } });
+}
+
+/** "Send this instead": swap one piece for the one in hand, at the same total. */
+export function packSwap(orderId: string, input: PackSwapInput) {
+  return apiFetch<{ ok: boolean; orderId: string; items: PackItemLine[] }>(`/api/orders/${orderId}/pack-swap`, { method: "POST", body: input });
 }
 
 export function bulkDeleteOrders(ids: string[]) {
@@ -290,6 +304,33 @@ export function bulkPermanentlyDeleteOrders(ids: string[]) {
 
 export function bookCourier(id: string) {
   return apiFetch<{ order: Order }>(`/api/orders/${id}/courier/book`, { method: "POST" });
+}
+
+export type AlternateCourierId = "pathao" | "redx";
+export interface CourierPlace {
+  id: number;
+  name: string;
+}
+export interface AlternatePlaceOptions {
+  courier: AlternateCourierId;
+  configured: boolean;
+  cities: CourierPlace[];
+  zones: CourierPlace[];
+  areas: CourierPlace[];
+  suggested: { cityId?: number; zoneId?: number; areaId?: number };
+}
+
+/** Pathao / RedX: that courier's place lists for this order, the order's thana matched first. */
+export function alternateCourierPlaces(id: string, courier: AlternateCourierId, pick: { cityId?: number; zoneId?: number } = {}) {
+  const q = new URLSearchParams();
+  if (pick.cityId) q.set("cityId", String(pick.cityId));
+  if (pick.zoneId) q.set("zoneId", String(pick.zoneId));
+  const qs = q.toString();
+  return apiFetch<AlternatePlaceOptions>(`/api/orders/${id}/courier/${courier}/places${qs ? `?${qs}` : ""}`);
+}
+
+export function bookAlternateCourier(id: string, courier: AlternateCourierId, place: { cityId?: number; zoneId?: number; areaId?: number; areaName?: string }) {
+  return apiFetch<{ order: Order }>(`/api/orders/${id}/courier/${courier}/book`, { method: "POST", body: place });
 }
 
 export function refreshCourierStatus(id: string) {
@@ -381,12 +422,45 @@ export function releaseConfirmation(id: string) {
   return apiFetch<OrderConfirmationState>(`/api/orders/${id}/confirmation/release`, { method: "POST" });
 }
 
-/** Claim the next order to call (null: nobody is waiting). */
-export function takeNextConfirmation() {
-  return apiFetch<{ next: { orderId: string; orderNumber: string } | null }>("/api/orders/confirmation/next", { method: "POST" });
+/** Claim the next order to call (null: nobody is waiting). `skip`: orders passed over in this calling run — never handed
+ * back, and this operator's claim on them is let go. */
+export function takeNextConfirmation(skip: string[] = []) {
+  return apiFetch<{ next: { orderId: string; orderNumber: string } | null }>("/api/orders/confirmation/next", { method: "POST", body: { skip } });
+}
+
+/** This operator's confirmation calls today (calling mode's "your day"). */
+export function getMyCallingDay() {
+  return apiFetch<MyCallingDay>("/api/orders/confirmation/my-day");
 }
 
 /** The Exception Center's counts (Today's Operations); each opens the list with `?f.exception=<id>`. */
 export function getOrderExceptions({ signal }: FetchSignal = {}) {
   return apiFetch<OrderExceptionsBoard>("/api/orders/exceptions", { signal });
+}
+
+/** One phone's Steadfast record as POST /api/orders/bulk/courier-score returns it (the API's PhoneCourierScore). */
+export interface PhoneCourierScore {
+  phone: string;
+  status: "OK" | "ERROR";
+  successRate: number | null;
+  cancellationRate: number | null;
+  returnRate: number | null;
+  totalParcels: number;
+  deliveredCount: number | null;
+  cancelledCount: number | null;
+  volumeRange: string | null;
+  fraudReports: number;
+  doubtfulReports: boolean;
+  fraudCategories: FraudCategory[];
+  checkedAt: string | null;
+  /** A score already stored on the website: no Steadfast call was made. */
+  cached: boolean;
+  error: string | null;
+}
+
+/** A phone's courier record: one checked within `maxAgeDays` is returned as stored, else Steadfast is asked (orders.manage). */
+export function courierScoreByPhone(phone: string, maxAgeDays = 7, { signal }: FetchSignal = {}) {
+  return apiFetch<{ scores: PhoneCourierScore[] }>("/api/orders/bulk/courier-score", { method: "POST", body: { phones: [phone], maxAgeDays }, signal }).then(
+    (r) => r.scores[0] ?? null,
+  );
 }

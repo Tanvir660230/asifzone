@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bdPhoneSchema } from "./schemas/common";
+import type { OrderSource, OrderSourceChannel } from "./order-source";
 
 /**
  * Incomplete orders (docs/INCOMPLETE_ORDERS.md). A shopper who typed a valid phone number at checkout or on a landing
@@ -130,6 +131,9 @@ export interface CheckoutLeadDto {
   history: { delivered: number; returned: number; cancelled: number; open: number };
   /** The signed link that puts this cart back on the shopper's phone. */
   resumeUrl: string;
+  /** Where the shopper came from (Facebook ad, TikTok, Google…), read from their website visit the way an order's source
+   * is. Null: nothing known. Left out when the lookup failed. */
+  trafficSource?: OrderSource | null;
 }
 
 export interface LeadDeliveryScore {
@@ -152,6 +156,25 @@ export function leadDeliveryRisk(score: LeadDeliveryScore | null): "good" | "mix
   return score.successRate >= 60 ? "mixed" : "risky";
 }
 
+/**
+ * Who to call first among the incomplete orders that are due (calling mode and the Incomplete list share this order).
+ * Higher is sooner. A shopper who reached the address step is the strongest sign, then how fresh the lead is (most who
+ * come back do so within hours) and what the bag is worth; a good courier record lifts a lead, while a risky number or a
+ * phone that returns more than it keeps sinks below every safe one. Each unanswered try lowers it a little.
+ */
+export function leadCallPriority(
+  lead: Pick<CheckoutLeadDto, "complete" | "value" | "lastActivityAt" | "attempts" | "deliveryScore" | "history">,
+  now: Date,
+): number {
+  const hoursAgo = Math.max(0, (now.getTime() - new Date(lead.lastActivityAt).getTime()) / 3_600_000);
+  const fresh = Math.max(0, 24 - hoursAgo); // 24 → 0 over the first day
+  const worth = Math.min(20, Math.max(0, lead.value) / 250);
+  const risk = leadDeliveryRisk(lead.deliveryScore);
+  const badHistory = lead.history.returned + lead.history.cancelled > lead.history.delivered;
+  const trust = risk === "risky" || badHistory ? -100 : risk === "good" ? 8 : 0;
+  return (lead.complete ? 50 : 0) + fresh + worth + trust - lead.attempts * 6;
+}
+
 export interface CheckoutLeadSummary {
   days: number;
   captured: number;
@@ -164,6 +187,9 @@ export interface CheckoutLeadSummary {
   reasons: Array<{ reason: CheckoutLeadReason; count: number }>;
   /** Where the leads came from — checkout, or each landing page — and how many of them ordered after all. */
   bySource: Array<{ source: CheckoutLeadSource; landingSlug: string | null; captured: number; ordered: number; orderedValue: number }>;
+  /** The same leads by where the shopper came from (their visit's source, as an order's): Facebook, TikTok, Google…;
+   * "unknown" when no visit is on record. Left out when the lookup failed. */
+  byChannel?: Array<{ channel: OrderSourceChannel | "unknown"; captured: number; ordered: number; orderedValue: number }>;
 }
 
 /** The next moment inside calling hours at or after `at` (store time). Pure, for the server and tests. */

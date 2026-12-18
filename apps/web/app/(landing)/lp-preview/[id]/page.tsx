@@ -36,11 +36,11 @@ export default async function LandingPreviewPage({ params }: Props) {
 
   const banner =
     page.productStatus !== "PUBLISHED" ? (
-      <p className="bg-warning-50 px-4 py-2 text-center text-sm font-medium text-warning-800" role="status" lang="en">
+      <p className="bg-warning-50 px-4 py-2 text-center text-sm font-medium text-warning-fg" role="status" lang="en">
         Preview — this product isn&apos;t published, so the page can&apos;t take orders until it is.
       </p>
     ) : unpublishedExtras.length ? (
-      <p className="bg-warning-50 px-4 py-2 text-center text-sm font-medium text-warning-800" role="status" lang="en">
+      <p className="bg-warning-50 px-4 py-2 text-center text-sm font-medium text-warning-fg" role="status" lang="en">
         Preview — {unpublishedExtras.join(", ")} {unpublishedExtras.length === 1 ? "isn't" : "aren't"} published yet; publish {unpublishedExtras.length === 1 ? "it" : "them"} before publishing this page.
       </p>
     ) : null;

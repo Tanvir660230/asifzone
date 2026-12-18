@@ -28,13 +28,13 @@ export default function SocialLinksPage() {
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin-social-links"] });
 
-  const createMutation = useMutation({ mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: socialLinksApi.createSocialLink, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, ...input }: { id: string } & Parameters<typeof socialLinksApi.updateSocialLink>[1]) =>
       socialLinksApi.updateSocialLink(id, input),
     onSuccess: invalidate,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: socialLinksApi.deleteSocialLink,
     onSuccess: () => {
       invalidate();
@@ -104,33 +104,33 @@ export default function SocialLinksPage() {
         </Button>
       }
     >
-      <p data-page-intro="" className="mb-4 text-sm text-ink-500">
+      <p data-page-intro="" className="mb-4 text-sm text-fg-muted">
         Shown as icons in the storefront footer, in the order below. Only active links appear on the site.
       </p>
 
-      <div className="overflow-hidden rounded-lg border border-ink-100 bg-cream-50">
-        {isLoading && <p className="p-6 text-sm text-ink-400">Loading…</p>}
+      <div className="ui-card overflow-hidden">
+        {isLoading && <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading…</p>}
         {!isLoading && links.length === 0 && (
-          <p className="p-6 text-sm text-ink-400">No social links yet — add one to show its icon in the footer.</p>
+          <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">No social links yet — add one to show its icon in the footer.</p>
         )}
         {links.length > 0 && (
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-line-subtle">
             {links.map((link, index) => {
               const meta = SOCIAL_PLATFORM_META[link.platform];
               return (
                 <li key={link.id} className="flex items-center gap-2.5 px-4 py-3 sm:gap-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink-200 text-ink-700">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-fg">
                     <SocialIcon platform={link.platform} size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-ink-900">{link.platform === "OTHER" ? link.label : meta.label}</p>
-                    <p className="truncate text-xs text-ink-400">{link.url}</p>
+                    <p className="text-sm font-medium text-fg">{link.platform === "OTHER" ? link.label : meta.label}</p>
+                    <p className="truncate text-xs text-fg-subtle">{link.url}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <button
                       onClick={() => move(index, -1)}
                       disabled={index === 0 || reordering}
-                      className="rounded p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-30"
+                      className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
                       aria-label="Move up"
                       title="Move up"
                     >
@@ -139,21 +139,21 @@ export default function SocialLinksPage() {
                     <button
                       onClick={() => move(index, 1)}
                       disabled={index === links.length - 1 || reordering}
-                      className="rounded p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-30"
+                      className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
                       aria-label="Move down"
                       title="Move down"
                     >
                       <ArrowDown size={14} />
                     </button>
                   </div>
-                  <label className="flex shrink-0 items-center gap-2 text-xs text-ink-600">
+                  <label className="flex shrink-0 items-center gap-2 text-xs text-fg-muted">
                     <Checkbox
                       checked={link.isActive}
                       onChange={(e) => updateMutation.mutate({ id: link.id, isActive: e.target.checked })}
                     />
                     <span className="max-sm:sr-only">Active</span>
                   </label>
-                  <button onClick={() => handleDelete(link)} className="shrink-0 text-ink-400 hover:text-danger-600" aria-label="Delete">
+                  <button onClick={() => handleDelete(link)} className="shrink-0 text-fg-subtle hover:text-danger-fg" aria-label="Delete">
                     <Trash2 size={14} />
                   </button>
                 </li>
@@ -164,7 +164,7 @@ export default function SocialLinksPage() {
       </div>
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Add social link">
-        {formError && <p className="mb-3 text-sm text-danger-600">{formError}</p>}
+        {formError && <p className="mb-3 text-sm text-danger-fg">{formError}</p>}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <Label htmlFor="platform">Platform</Label>
@@ -192,7 +192,7 @@ export default function SocialLinksPage() {
             />
             {errors.url && <p className="ui-field-error">{errors.url.message}</p>}
           </div>
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isActive")} defaultChecked />
             Show on storefront
           </label>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isBdMobileLocal, normalizeBdPhone, toAsciiDigits } from "./country/bd";
+import type { DeliveryScore } from "./types";
 
 /** Calls made or taken in the admin's browser softphone (IP Call BD). See apps/api modules/phone-calls. */
 
@@ -49,6 +50,11 @@ export interface MissedCallEntry {
   /** The latest unanswered ring and how many rings since the last contact. */
   lastRangAt: string;
   rings: number;
+  /** The first of those rings: how long the customer has been waiting. */
+  firstRangAt: string;
+  /** Who said "I'm calling them back", while that still holds (it lapses; see the API's CALLBACK_CLAIM_MS). */
+  claimedBy: { adminId: string; name: string } | null;
+  claimedAt: string | null;
   customerName: string | null;
   orderId: string | null;
   orderNumber: string | null;
@@ -66,6 +72,54 @@ export interface PhoneCallEntry {
   startedAt: string;
   durationSec: number | null;
   note: string | null;
+}
+
+/** One row of the Calls page (GET /api/phone-calls/log): a call with who made it and whose number it was. */
+export interface PhoneCallLogEntry extends PhoneCallEntry {
+  /** Who made or took it; null for a ring nobody answered. */
+  adminId: string | null;
+  orderNumber: string | null;
+  /** The call's order's customer, else the latest order's customer on this number. */
+  customerName: string | null;
+}
+
+export interface PhoneCallLogPage {
+  items: PhoneCallLogEntry[];
+  /** Pass back as `cursor` for older calls; null at the end. */
+  nextCursor: string | null;
+}
+
+/** The Calls page's filters. `admin` is an admin id or "me"; `q` matches a phone, a customer name or an order number. */
+export const phoneCallLogQuerySchema = z.object({
+  direction: z.enum(["IN", "OUT"]).optional(),
+  result: z.enum(PHONE_CALL_RESULTS).optional(),
+  admin: z.string().trim().min(1).max(64).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  q: z.string().trim().max(80).optional(),
+  cursor: z.string().min(1).max(64).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type PhoneCallLogQuery = z.infer<typeof phoneCallLogQuerySchema>;
+
+/** GET /api/phone-calls/callback-report?days= — how fast missed calls got called back (owner and managers). */
+export const callbackReportQuerySchema = z.object({ days: z.coerce.number().int().min(1).max(90).default(7) });
+export interface CallbackReport {
+  days: number;
+  /** Numbers that rang unanswered (one case until someone calls back, however often they rang). */
+  missed: number;
+  calledBack: number;
+  /** Called back within 30 minutes. */
+  within30m: number;
+  /** Median wait from the first unanswered ring to the call back, in minutes. Null: no call backs. */
+  medianWaitMinutes: number | null;
+  /** The customer rang again and someone picked up before anyone called back. */
+  theyGotThrough: number;
+  /** Taken off the call-back list without a call. */
+  dismissed: number;
+  /** Still waiting for a call back. */
+  waiting: number;
+  byAdmin: Array<{ adminId: string; name: string; calledBack: number; medianWaitMinutes: number }>;
 }
 
 /** Who is calling: the customer behind a number (incoming caller ID). */
@@ -132,7 +186,7 @@ export interface CallerCard extends CallerLookup {
   riskSignals: string[];
   stats: { delivered: number; returned: number; cancelled: number; open: number; spent: number; firstOrderAt: string | null };
   /** Steadfast's fraud check for this number, as last fetched (never fetched during a call). */
-  courierScore: { successRate: number | null; cancellationRate: number | null; fraudReports: number | null; checkedAt: string } | null;
+  courierScore: DeliveryScore | null;
   storeCredit: number;
   /** Notes staff wrote on the customer (Customer.adminNotes). */
   note: string | null;
@@ -186,7 +240,7 @@ export interface PhoneCallsLive {
   onCall: Array<{ adminId: string | null; name: string; phone: string; customerName: string | null; since: string }>;
   today: { calls: number; answered: number; talkSec: number };
   byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number }>;
-  /** Numbers that rang unanswered in the last 3 days and are not yet called back. */
+  /** Numbers that rang unanswered in the last 30 days and are not yet called back or dismissed. */
   missedOpen: number;
 }
 
@@ -223,4 +277,40 @@ export interface CustomerTimeline {
   events: CustomerTimelineEvent[];
   /** More history exists than was returned. */
   more: boolean;
+}
+
+/**
+ * Taking calls (2026-12-09): each admin turns incoming calls on or off for themselves, and each phone or computer can
+ * be rung by a notification when the admin is closed (the server watches the line, modules/phone-calls/line-watcher).
+ */
+export const phoneCallAvailabilitySchema = z.object({ available: z.boolean() });
+export type PhoneCallAvailabilityInput = z.infer<typeof phoneCallAvailabilitySchema>;
+
+/** A browser with the line: still registered, and whether the admin is looking at it (then it rings in the page). */
+export const phoneCallHeartbeatSchema = z.object({ registered: z.boolean(), onScreen: z.boolean() });
+export type PhoneCallHeartbeatInput = z.infer<typeof phoneCallHeartbeatSchema>;
+
+/** A browser declined a ring: the server's own seat on the line lets it go too (its SIP Call-ID, the same on every phone). */
+export const phoneCallRingReleaseSchema = z.object({ callId: z.string().trim().min(1).max(300) });
+export type PhoneCallRingReleaseInput = z.infer<typeof phoneCallRingReleaseSchema>;
+
+/** A device's push subscription for call notifications (PushSubscription.toJSON()). */
+export const callPushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+export type CallPushSubscriptionInput = z.infer<typeof callPushSubscriptionSchema>;
+export const callPushUnsubscribeSchema = z.object({ endpoint: z.string().url().max(1000) });
+
+/** The server's watch on the store line: off (not set up / switched off), connecting, watching, or why it stopped. */
+export type LineWatchState = "off" | "connecting" | "watching" | "failed" | "single-device";
+
+export interface PhoneCallPresenceView {
+  me: { available: boolean };
+  /** The server's watch on the store line (rings phones by notification, logs calls when nobody has the admin open). */
+  line: { state: LineWatchState; detail: string | null };
+  /** The VAPID public key for call notifications; empty when push is not set up yet (the first subscribe sets it up). */
+  pushKey: string;
+  /** Everyone who can take calls: on or off, and whether a browser of theirs has the line right now. */
+  team: Array<{ adminId: string; name: string; available: boolean; online: boolean; devices: number }>;
 }

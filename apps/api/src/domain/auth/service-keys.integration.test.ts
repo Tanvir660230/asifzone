@@ -7,7 +7,7 @@ import { cleanupFixtures, createStockedProduct, ownerId, RUN, trackOrder } from 
 
 // Service keys (the Tahafi chat app, 2026-11-15): a desktop app sends chat orders the owner confirmed and reads their
 // status back. It cannot hold a staff session (15-minute cookies + CSRF), so it authenticates with a long random key
-// an OWNER creates in Settings → Integrations. A key opens exactly three routes and nothing else (since 2026-12-04 also a phone's past orders); it acts as the owner
+// an OWNER creates in Settings → Integrations. A key opens exactly four routes and nothing else (since 2026-12-04 also a phone's past orders, since 2026-12-08 its courier score); it acts as the owner
 // who created it, with no more than orders.read / orders.manage.
 
 const CSRF = "vitest-csrf";
@@ -116,6 +116,38 @@ describe("service keys", () => {
     // Too many phones, or a number that is not a mobile, is refused.
     expect((await withKey(key).post("/api/orders/bulk/by-phone", { phones: Array.from({ length: 51 }, () => "01712345684") })).status).toBe(400);
     expect((await withKey(key).post("/api/orders/bulk/by-phone", { phones: ["12345"] })).status).toBe(400);
+  });
+
+  it("the key reads a phone's courier score: the stored one, never the address (2026-12-08)", async () => {
+    const created = await withKey(key).post("/api/orders/admin", orderBody("01712345685"), { "Idempotency-Key": `vitest-chat-${RUN}-5` });
+    trackOrder(created.body.order.id);
+    const customerId = (await prisma.order.findUniqueOrThrow({ where: { id: created.body.order.id }, select: { customerId: true } })).customerId!;
+    await prisma.customer.update({
+      where: { id: customerId },
+      data: { deliverySuccessRate: 92, deliveryCancellationRate: 8, deliveryTotalParcels: 25, deliveryVolumeRange: "25+", deliveryFraudReports: 1, deliveryScoreCheckedAt: new Date() },
+    });
+    // The stored check the customer's score came from (a check is kept by phone since 2026-12-08).
+    await prisma.courierScoreCheck.create({ data: { phone: "01712345685", successRate: 92, cancellationRate: 8, totalParcels: 25, volumeRange: "25+", fraudReports: 1, source: "admin" } });
+    const res = await withKey(key).post("/api/orders/bulk/courier-score", { phones: ["+880 1712-345685"] });
+    expect(res.status).toBe(200);
+    expect(res.body.scores).toEqual([
+      expect.objectContaining({ phone: "01712345685", status: "OK", successRate: 92, cancellationRate: 8, totalParcels: 25, volumeRange: "25+", fraudReports: 1, cached: true, error: null }),
+    ]);
+    expect(JSON.stringify(res.body)).not.toContain("House 10");
+    // More than 5 phones, or a number that is not a mobile, is refused.
+    expect((await withKey(key).post("/api/orders/bulk/courier-score", { phones: Array.from({ length: 6 }, () => "01712345685") })).status).toBe(400);
+    expect((await withKey(key).post("/api/orders/bulk/courier-score", { phones: ["12345"] })).status).toBe(400);
+    await prisma.courierScoreCheck.deleteMany({ where: { phone: "01712345685" } });
+  });
+
+  it("a phone checked recently (any source, even with no customer) comes back from the stored checks", async () => {
+    await prisma.courierScoreCheck.create({
+      data: { phone: "01712345686", successRate: 93, cancellationRate: 6, returnRate: 6, deliveredCount: 14, cancelledCount: 1, totalParcels: 15, volumeRange: "10+", fraudReports: 2, doubtfulReports: true, fraudCategories: [{ name: "Fake order", count: 2 }], source: "lead" },
+    });
+    const res = await withKey(key).post("/api/orders/bulk/courier-score", { phones: ["01712345686"] });
+    expect(res.status).toBe(200);
+    expect(res.body.scores[0]).toMatchObject({ phone: "01712345686", status: "OK", cached: true, deliveredCount: 14, cancelledCount: 1, returnRate: 6, fraudReports: 2, doubtfulReports: true, fraudCategories: [{ name: "Fake order", count: 2 }] });
+    await prisma.courierScoreCheck.deleteMany({ where: { phone: "01712345686" } });
   });
 
   it("the key sends the price agreed in the chat (free delivery, agreed total)", async () => {

@@ -87,7 +87,7 @@ export function TwoStepDialog({ open, onClose, enabled }: { open: boolean; onClo
       <Modal open={open} onClose={close} title="Save your recovery codes" widthClassName="max-w-md" footer={<Button onClick={close}>I&rsquo;ve saved them</Button>}>
         <div className="space-y-4" data-testid="two-step-recovery">
           <p className="flex items-start gap-2 text-sm text-fg-muted">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-hidden />
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" aria-hidden />
             2-step sign-in is on. If you lose your phone, each of these codes signs you in once. They won&rsquo;t be shown again.
           </p>
           <ul className="grid grid-cols-2 gap-2 rounded-xl bg-surface-muted p-4 font-mono text-sm tabular-nums text-fg">

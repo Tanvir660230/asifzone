@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import { SECTION_META } from "./section-meta";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 interface OutlineProps {
   sections: StudioSection[];
@@ -111,7 +112,7 @@ function scheduleBadge(section: StudioSection) {
   const now = Date.now();
   if (section.startsAt && new Date(section.startsAt).getTime() > now) return { label: "Scheduled", variant: "info" as const };
   if (section.endsAt && new Date(section.endsAt).getTime() < now) return { label: "Ended", variant: "neutral" as const };
-  if (section.endsAt) return { label: "Until " + new Date(section.endsAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }), variant: "info" as const };
+  if (section.endsAt) return { label: "Until " + new Date(section.endsAt).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "short" }), variant: "info" as const };
   return null;
 }
 
@@ -179,7 +180,7 @@ function OutlineRow({
           <Icon size={15} aria-hidden="true" />
           {level && (
             <span
-              className={cn("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface", level === "error" ? "bg-danger-500" : "bg-warning-500")}
+              className={cn("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface", level === "error" ? "bg-danger-solid" : "bg-warning-solid")}
               aria-label={level === "error" ? "Needs fixing" : "Has a suggestion"}
             />
           )}

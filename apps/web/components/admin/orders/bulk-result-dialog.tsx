@@ -22,8 +22,8 @@ export interface BulkResult {
 export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: BulkResult | null; onClose: () => void; onOpenOrder: (id: string) => void }) {
   if (!result) return null;
   const groups = [
-    { key: "ok", label: result.succeededLabel, rows: result.succeeded, Icon: CheckCircle2, tone: "text-success-600" },
-    { key: "failed", label: "Failed", rows: result.failed, Icon: XCircle, tone: "text-danger-600" },
+    { key: "ok", label: result.succeededLabel, rows: result.succeeded, Icon: CheckCircle2, tone: "text-success-fg" },
+    { key: "failed", label: "Failed", rows: result.failed, Icon: XCircle, tone: "text-danger-fg" },
   ].filter((g) => g.rows.length > 0);
 
   return (
@@ -45,7 +45,7 @@ export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: Bul
             <h3 className={`mb-1.5 flex items-center gap-1.5 text-xs font-semibold ${tone}`}>
               <Icon size={13} aria-hidden="true" /> {label} ({rows.length})
             </h3>
-            <ul className="max-h-48 divide-y divide-line-subtle overflow-y-auto rounded-lg border border-line-subtle text-sm">
+            <ul className="ui-inset max-h-48 divide-y divide-line-subtle overflow-y-auto text-sm">
               {rows.map((row) => (
                 <li key={row.orderId} className="flex items-start justify-between gap-3 px-3 py-2">
                   <button
@@ -54,11 +54,11 @@ export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: Bul
                       onClose();
                       onOpenOrder(row.orderId);
                     }}
-                    className="shrink-0 font-medium text-info-700 hover:underline"
+                    className="shrink-0 font-medium text-info-fg hover:underline"
                   >
                     {row.orderNumber}
                   </button>
-                  {row.detail && <span className="text-right text-ink-500">{row.detail}</span>}
+                  {row.detail && <span className="text-right text-fg-muted">{row.detail}</span>}
                 </li>
               ))}
             </ul>

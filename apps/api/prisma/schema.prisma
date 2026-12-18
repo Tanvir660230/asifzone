@@ -371,6 +371,9 @@ model AdminUser {
   /// Display preferences per list (density, page size, hidden columns), keyed by list key — e.g. { "orders": {...} }.
   /// Shape: listPreferencesSchema in @clothing-brand/shared. Null = every list at its defaults.
   listPreferences        Json?
+  /// Print settings per print page: { [surface]: { last, devices: { [deviceKey]: { prefs, at } }, recent } }.
+  /// Shape: print-preferences.ts in @clothing-brand/shared. Null = nothing remembered yet.
+  printPreferences       Json?
   /// Own IP Call BD extension for the browser softphone (Team page). Both set = this admin calls on their own line;
   /// otherwise the store line (Settings › Integrations) is used. The password is sealed (lib/secret-box.ts).
   sipExtension           String?
@@ -388,6 +391,9 @@ model AdminUser {
   confirmationClaims     Order[]                    @relation("OrderConfirmationClaimedBy")
   confirmationAttempts   OrderConfirmationAttempt[] @relation("OrderConfirmationAttemptBy")
   phoneCalls             PhoneCall[]                @relation("PhoneCallBy")
+  callbackClaims         PhoneCall[]                @relation("PhoneCallCallbackClaim")
+  phoneCallPresence      PhoneCallPresence?
+  callPushSubscriptions  AdminPushSubscription[]
   countSessions          StockCountSession[]        @relation("StockCountSessionBy")
   countSessionsFinalized StockCountSession[]        @relation("StockCountSessionFinalizedBy")
   handedOverOrders       Order[]                    @relation("OrderHandedOverBy")
@@ -411,6 +417,9 @@ model AdminUser {
   assignedConversations  Conversation[]             @relation("ConversationAssignee")
   custodyAccounts        FinancialAccount[]         @relation("FinancialAccountCustodian")
   monthlyTargetsUpdated  MonthlyTarget[]            @relation("MonthlyTargetUpdatedBy")
+  assignedTasks          WorkTask[]                 @relation("WorkTaskAssignee")
+  createdTasks           WorkTask[]                 @relation("WorkTaskCreatedBy")
+  automationRules        AutomationRule[]           @relation("AutomationRuleCreatedBy")
 }
 
 /// A pending admin account — created by an OWNER via the in-panel "invite admin" flow instead of any
@@ -978,8 +987,9 @@ model Customer {
   deliveryTotalParcels     Int?
   deliverySuccessParcels   Int?
   deliveryCancelledParcels Int?
-  /// deliveryTotalParcels is now the lower bound of Steadfast's volume range (exact counts are no longer
-  /// published); the success/cancelled counts stay null for checks made after 2026-09-27.
+  /// deliveryTotalParcels: the exact delivered + cancelled count when Steadfast gives it (its score endpoint does again
+  /// since ~2026-12: delivered_count / cancelled_count), else the lower bound of its volume range. The success/cancelled
+  /// counts are null for checks between 2026-09-27 and 2026-12-08, when only ratios came back.
   /// Percentage (0-100), Steadfast's delivery_ratio. Null when there's no delivery history yet — not
   /// the same as a bad score, so the UI must not treat null as 0%.
   deliverySuccessRate      Float?
@@ -989,6 +999,11 @@ model Customer {
   deliveryCancellationRate Float?
   deliveryVolumeRange      String?
   deliveryFraudReports     Int?
+  /// Steadfast's return_ratio (0-100), whether it calls the reports doubtful, and the report categories it names
+  /// ([{ name, count }]) — 2026-12-08, the Courier record card. Null on checks before that.
+  deliveryReturnRate       Float?
+  deliveryDoubtfulReports  Boolean?
+  deliveryFraudCategories  Json?
   deliveryScoreCheckedAt   DateTime?
   addresses                Address[]
   orders                   Order[]
@@ -1702,31 +1717,66 @@ model OrderConfirmationAttempt {
   @@index([orderId, createdAt])
 }
 
+/// Taking calls (2026-12-09): whether this admin takes incoming calls, and when a browser of theirs last had the line.
+/// No row = available, never seen.
+model PhoneCallPresence {
+  adminId    String    @id
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  available  Boolean   @default(true)
+  /// Last heartbeat from one of their browsers with the line registered.
+  seenAt     DateTime?
+  /// Last heartbeat while that browser was on screen (it rings in the page, so no notification is sent).
+  onScreenAt DateTime?
+  updatedAt  DateTime  @updatedAt
+}
+
+/// A phone or computer that gets a notification when a customer rings and the admin is closed (modules/phone-calls).
+model AdminPushSubscription {
+  id         String    @id @default(cuid())
+  adminId    String
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?   @db.VarChar(300)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([adminId])
+}
+
 /// One call made or taken in the admin browser softphone (IP Call BD). Written by the browser at the start and the end of the
 /// call; feeds the order's call list, automatic confirmation outcomes and the call report.
 model PhoneCall {
-  id          String     @id @default(cuid())
+  id                  String     @id @default(cuid())
   /// OUT | IN
-  direction   String
+  direction           String
   /// The number dialled or calling, local form (01XXXXXXXXX).
-  phone       String
-  orderId     String?
-  order       Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  adminId     String?
-  admin       AdminUser? @relation("PhoneCallBy", fields: [adminId], references: [id], onDelete: SetNull)
+  phone               String
+  orderId             String?
+  order               Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  adminId             String?
+  admin               AdminUser? @relation("PhoneCallBy", fields: [adminId], references: [id], onDelete: SetNull)
   /// RINGING | ANSWERED | NO_ANSWER | BUSY | FAILED | CANCELLED | MISSED | DECLINED
-  result      String     @default("RINGING")
-  sipCode     Int?
-  startedAt   DateTime   @default(now())
-  answeredAt  DateTime?
-  endedAt     DateTime?
+  result              String     @default("RINGING")
+  sipCode             Int?
+  startedAt           DateTime   @default(now())
+  answeredAt          DateTime?
+  endedAt             DateTime?
   /// Talk time (answered to ended), seconds.
-  durationSec Int?
+  durationSec         Int?
   /// When the "we called you" SMS went out after this unanswered call (Settings › Integrations › IP Call BD); one per
   /// order per store day.
-  smsSentAt   DateTime?
+  smsSentAt           DateTime?
   /// What was said, in a line or two, written by the person on the call (shown in the customer's history).
-  note        String?   @db.VarChar(500)
+  note                String?    @db.VarChar(500)
+  /// Call-back list (an unanswered incoming ring): who said "I'm calling them back" and when; the take lapses after
+  /// CALLBACK_CLAIM_MS (call-followups.service).
+  callbackClaimedById String?
+  callbackClaimedBy   AdminUser? @relation("PhoneCallCallbackClaim", fields: [callbackClaimedById], references: [id], onDelete: SetNull)
+  callbackClaimedAt   DateTime?
+  /// Taken off the call-back list without a call ("Dismiss"); a later ring opens it again.
+  callbackClosedAt    DateTime?
 
   @@index([orderId, startedAt])
   @@index([adminId, startedAt])
@@ -1866,6 +1916,7 @@ model OrderStatusHistory {
   changedByAdmin   AdminUser?  @relation(fields: [changedByAdminId], references: [id], onDelete: SetNull)
   createdAt        DateTime    @default(now())
 
+  @@index([status, createdAt])
   @@index([orderId])
 }
 
@@ -2861,6 +2912,11 @@ model Conversation {
   lastInboundAt    DateTime?
   /// FB_COMMENT: the post (or ad post) the comment is on.
   postId           String?
+  /// The ad the customer last came from (click-to-Messenger / click-to-WhatsApp), read from the webhook referral, and
+  /// WhatsApp's click id for it — what lets an order made from this chat be reported to Meta as that ad's purchase.
+  adId             String?
+  ctwaClid         String?
+  adReferredAt     DateTime?
   messages         ConversationMessage[]
   draft            ConversationDraft?
   /// Orders staff made from this chat.
@@ -3065,6 +3121,8 @@ model StoreSetting {
   tagline                      String?
   /// The short line printed beside the logo on product stickers, e.g. "OUTERWEAR". Empty: none.
   labelTagline                 String?          @db.VarChar(40)
+  /// The shop's default print settings per print page ({ [surface]: prefs }) — print-preferences.ts in shared.
+  printDefaults                Json?
   logoUrl                      String?
   logoOnDarkUrl                String?
   faviconUrl                   String?
@@ -4705,6 +4763,7 @@ model FinancialEvent {
   @@unique([sourceInstallId, eventKey])
   @@index([status, receivedAt])
   @@index([sourceEntityType, sourceEntityId])
+  @@index([eventKey(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([businessId, eventType])
 }
 
@@ -7267,8 +7326,11 @@ enum StockCountApprovalStatus {
 model StockCountSession {
   id            String                  @id @default(cuid())
   name          String
-  /// FULL | CYCLE | CUSTOM | CORRECTION
+  /// FULL | CYCLE | CUSTOM | CORRECTION | RECEIPT (goods in: a supplier's delivery counted in — goods-in.service.ts)
   kind          String                  @default("CUSTOM")
+  /// Goods in: who the goods came from (found or created by name when it is done) and their memo / invoice number.
+  supplierName  String?
+  reference     String?
   /// DRAFT | FINAL | CANCELLED
   status        String                  @default("DRAFT")
   /// Staff without inventory.count_finalize do not see what the books expect (no anchoring on the system figure).
@@ -7291,6 +7353,7 @@ model StockCountSession {
   updatedAt     DateTime                @updatedAt
 
   @@index([status, updatedAt])
+  @@index([kind, status])
 }
 
 /// One item of a count session. good + damaged is what is on the shelf; only good stays sellable.
@@ -7314,6 +7377,9 @@ model StockCountSessionLine {
   note            String?
   /// Optional: where it was (shop / store room) — a note, not a location system.
   location        String?
+  /// Goods in: how many were asked for (null = not on the list) and the price per piece agreed with the supplier.
+  ordered         Int?
+  unitCost        Decimal?          @db.Decimal(18, 4)
   updatedAt       DateTime          @updatedAt
 
   @@unique([sessionId, variantId])
@@ -7485,6 +7551,9 @@ enum AdPlatform {
 enum AdSignalKind {
   /// Full or partial delivery; value = what the customer kept.
   DELIVERED
+  /// Confirmed on the call: the Purchase Meta optimises on (website orders via the pixel dataset, chat orders via
+  /// Business Messaging). value = the order total.
+  PURCHASE
 }
 
 enum AdSignalStatus {
@@ -7549,4 +7618,100 @@ model AdSignal {
   @@unique([orderId, platform, kind])
   @@index([createdAt])
   @@index([platform, status])
+}
+
+/// Every Steadfast fraud_check answer, by phone (2026-12-08). The Courier record card's trend ("95% → 86%"), and a
+/// stored score for phones with no Customer row (incomplete orders, the Tahafi chat app). Customer.delivery* keeps the
+/// latest for the order lists. Append-only; nothing reads it to decide anything by itself.
+model CourierScoreCheck {
+  id               String   @id @default(cuid())
+  /// 01XXXXXXXXX (normalizeBdPhone)
+  phone            String
+  successRate      Float?
+  cancellationRate Float?
+  returnRate       Float?
+  deliveredCount   Int?
+  cancelledCount   Int?
+  totalParcels     Int      @default(0)
+  volumeRange      String?
+  fraudReports     Int      @default(0)
+  doubtfulReports  Boolean  @default(false)
+  /// [{ name, count }] as Steadfast names them.
+  fraudCategories  Json?
+  /// checkout | admin | lead | chat_app
+  source           String
+  checkedAt        DateTime @default(now())
+
+  @@index([phone, checkedAt])
+}
+
+/// My work (ERP redesign 2026-12-17, docs/ERP_REDESIGN_BLUEPRINT_2026-12-17.md): a follow-up with an owner and a due day,
+/// on any record (an order, a customer, a supplier) or on nothing. Done tasks stay, marked done, for the record.
+model WorkTask {
+  id           String     @id @default(cuid())
+  title        String
+  note         String?
+  dueAt        DateTime
+  /// One person; when null, `role` (or anyone) picks it up.
+  assigneeId   String?
+  assignee     AdminUser? @relation("WorkTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  role         AdminRole?
+  /// What it is about: ORDER | CUSTOMER | SUPPLIER with that record's id and the label shown (order number, name).
+  subjectType  String?
+  subjectId    String?
+  subjectLabel String?
+  doneAt       DateTime?
+  doneById     String?
+  createdById  String
+  createdBy    AdminUser  @relation("WorkTaskCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([doneAt, dueAt])
+  @@index([assigneeId, doneAt])
+  @@index([subjectType, subjectId])
+}
+
+/// Rules (ERP redesign 2026-12-17, blueprint §6): an owner-made "when / if / then" for orders — run from the outbox after
+/// the order commits, every run logged. Actions are limited to safe ones: a My work task, who calls, a follow-up hold, a
+/// note, a bell alert. A rule never books a courier and never changes a price (owner rules).
+model AutomationRule {
+  id          String          @id @default(cuid())
+  name        String
+  enabled     Boolean         @default(true)
+  /// PLACED (a new order) or STATUS (an order moved to `statusTo`).
+  trigger     String
+  statusTo    String?
+  /// { minTotal?, maxTotal?, payment?: string[], via?: ("website"|"chat"|"told")[], dhaka?: "inside"|"outside",
+  ///   customer?: "new"|"repeat", weakCourierRecord?: true } — every condition given must hold.
+  conditions  Json            @default("{}")
+  /// [{ type: "task" | "assign_calls" | "hold" | "note" | "alert", ... }]
+  actions     Json
+  createdById String
+  createdBy   AdminUser       @relation("AutomationRuleCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  runs        AutomationRun[]
+
+  @@index([enabled, trigger])
+}
+
+/// One rule meeting one order event — the log the owner reads, and the idempotency key that keeps a retried delivery
+/// from acting twice.
+model AutomationRun {
+  id          String         @id @default(cuid())
+  ruleId      String
+  rule        AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  orderId     String
+  orderNumber String
+  eventKey    String
+  /// DONE | PARTLY (some actions could not run, e.g. the order was no longer pending) | FAILED
+  outcome     String
+  /// What each action did, in words: ["Task for Rahim: Call before confirming", "Hold skipped: order is confirmed"].
+  detail      Json
+  createdAt   DateTime       @default(now())
+
+  @@unique([ruleId, eventKey])
+  @@index([createdAt])
+  @@index([orderId])
 }

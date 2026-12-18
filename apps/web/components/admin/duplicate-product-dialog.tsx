@@ -51,14 +51,14 @@ export function DuplicateProductDialog({ product, onClose }: DuplicateProductDia
     <Modal open={product !== null} onClose={onClose} title={result ? "Draft created" : `Duplicate "${product?.name ?? ""}"`} widthClassName="max-w-lg">
       {result ? (
         <div className="space-y-4" data-testid="duplicate-result">
-          <p className="text-sm text-ink-700">
+          <p className="text-sm text-fg">
             <strong>{result.name}</strong> was created as a draft. It has its own SKUs, slug and images, and isn&rsquo;t visible on the store until you publish it.
           </p>
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-fg-muted">
             Brought over: {Object.entries(result.copied).map(([k, n]) => `${n} ${k}`).join(", ") || "the basics"}.
           </p>
           {result.warnings.length > 0 && (
-            <ul className="list-disc space-y-1 rounded-lg border border-warning-200 bg-warning-50 p-3 pl-7 text-sm text-ink-800" data-testid="duplicate-warnings">
+            <ul className="list-disc space-y-1 rounded-lg border border-warning-line bg-warning-soft p-3 pl-7 text-sm text-fg" data-testid="duplicate-warnings">
               {result.warnings.map((w) => (
                 <li key={w}>{w}</li>
               ))}
@@ -90,27 +90,27 @@ export function DuplicateProductDialog({ product, onClose }: DuplicateProductDia
           </div>
 
           <fieldset>
-            <legend className="mb-1 text-sm font-medium text-ink-900">Also copy</legend>
+            <legend className="mb-1 text-sm font-medium text-fg">Also copy</legend>
             <div className="space-y-2.5">
               {DUPLICATE_COPY_OPTIONS.map((o) => (
                 <label key={o.key} className="flex cursor-pointer items-start gap-2.5">
                   <Checkbox className="mt-0.5" checked={copy[o.key]} onChange={(e) => setCopy((c) => ({ ...c, [o.key]: e.target.checked }))} aria-label={o.label} />
                   <span>
-                    <span className="block text-sm text-ink-900">{o.label}</span>
-                    <span className="block text-xs text-ink-500">{o.help}</span>
+                    <span className="block text-sm text-fg">{o.label}</span>
+                    <span className="block text-xs text-fg-muted">{o.help}</span>
                   </span>
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <p className="rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
+          <p className="rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
             Always copied: category, type, prices, descriptions, brand, details and every variant&rsquo;s options and prices. Never copied: SKUs (new ones are generated), barcodes,
             the URL slug, reviews, orders and history. The copy is a draft.
           </p>
 
           {error && (
-            <p className="text-sm text-danger-600" role="alert">
+            <p className="text-sm text-danger-fg" role="alert">
               {error}
             </p>
           )}

@@ -158,10 +158,10 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
 
   return (
     <Modal open={open} onClose={onClose} title={title} widthClassName="max-w-3xl">
-      {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
-      <form onSubmit={handleSubmit(submit)} className="space-y-6">
+      {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      <form onSubmit={handleSubmit(submit)} className="space-y-6 max-sm:space-y-4">
         <section className="space-y-4">
-          <h3 className="text-xs font-semibold text-ink-500">Basics</h3>
+          <h3 className="ui-group-label">Basics</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="code">Code</Label>
@@ -195,12 +195,12 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
             <Textarea id="description" rows={2} placeholder="e.g. Eid campaign, agreed with supplier X" {...register("description")} />
           </div>
           {previewLine && (
-            <p className="rounded-lg bg-success-50 px-3 py-2 text-xs text-success-700">{previewLine}</p>
+            <p className="rounded-lg bg-success-soft px-3 py-2 text-xs text-success-fg">{previewLine}</p>
           )}
         </section>
 
-        <section className="space-y-4 border-t border-ink-100 pt-4">
-          <h3 className="text-xs font-semibold text-ink-500">Discount rules</h3>
+        <section className="space-y-4 border-t border-line-subtle pt-4">
+          <h3 className="ui-group-label">Discount rules</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="minOrderAmount">Min order amount (optional)</Label>
@@ -219,14 +219,14 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
               <Input id="perCustomerLimit" type="number" {...register("perCustomerLimit", { valueAsNumber: true })} />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("firstOrderOnly")} />
             Only valid on a customer&rsquo;s first order
           </label>
         </section>
 
-        <section className="space-y-4 border-t border-ink-100 pt-4">
-          <h3 className="text-xs font-semibold text-ink-500">Scheduling</h3>
+        <section className="space-y-4 border-t border-line-subtle pt-4">
+          <h3 className="ui-group-label">Scheduling</h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="startsAt">Starts (optional)</Label>
@@ -237,11 +237,11 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
               <Input id="expiresAt" type="date" {...register("expiresAt")} />
             </div>
           </div>
-          {errors.expiresAt && <p className="text-xs text-danger-600">{errors.expiresAt.message}</p>}
+          {errors.expiresAt && <p className="text-xs text-danger-fg">{errors.expiresAt.message}</p>}
         </section>
 
-        <section className="space-y-4 border-t border-ink-100 pt-4">
-          <h3 className="text-xs font-semibold text-ink-500">Applies to</h3>
+        <section className="space-y-4 border-t border-line-subtle pt-4">
+          <h3 className="ui-group-label">Applies to</h3>
           <Select
             {...register("scope", {
               // Switching away from a scoped option must drop the now-hidden picker's selection —
@@ -260,11 +260,11 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
           </Select>
           {scope === "SPECIFIC_PRODUCTS" && <ProductPicker selected={products} onChange={setProducts} />}
           {scope === "SPECIFIC_CATEGORIES" && (
-            <div className="max-h-48 overflow-y-auto rounded-lg border border-ink-100 p-3">
+            <div className="ui-inset max-h-48 overflow-y-auto p-3">
               {categoriesData?.categories.length ? (
                 <div className="grid grid-cols-2 gap-2">
                   {categoriesData.categories.map((c) => (
-                    <label key={c.id} className="flex items-center gap-2 text-sm text-ink-700">
+                    <label key={c.id} className="flex items-center gap-2 text-sm text-fg">
                       <Checkbox
                         checked={categoryIds.includes(c.id)}
                         onChange={(e) =>
@@ -276,23 +276,23 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-ink-400">No categories yet.</p>
+                <p className="text-xs text-fg-subtle">No categories yet.</p>
               )}
             </div>
           )}
         </section>
 
-        <section className="space-y-3 border-t border-ink-100 pt-4">
+        <section className="space-y-3 border-t border-line-subtle pt-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-ink-900">Active</p>
-              <p className="text-xs text-ink-500">Inactive coupons can&rsquo;t be redeemed, even if the code is known.</p>
+              <p className="text-sm font-medium text-fg">Active</p>
+              <p className="text-xs text-fg-muted">Inactive coupons can&rsquo;t be redeemed, even if the code is known.</p>
             </div>
             <Switch checked={watch("isActive")} onChange={(checked) => setValue("isActive", checked)} aria-label="Active" />
           </div>
         </section>
 
-        <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-subtle pt-4">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>

@@ -60,7 +60,7 @@ export default function SupplierReturnsPage() {
       title="Supplier returns"
       description="Goods sent back to a supplier. Shipping a return takes the units out of stock at their average cost; what the supplier owes you back is settled on the invoice side."
       action={can("purchasing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-return"><Plus className="h-4 w-4" /> New return</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
         <option value="">Every status</option>
@@ -88,11 +88,11 @@ export default function SupplierReturnsPage() {
                 <TableRow key={r.id} className="align-top" data-testid="return-card">
                   <TableCell data-cell="title">
                     <div className="min-w-0 font-normal">
-                      <p className="font-medium text-ink-900">{r.number} <span className="font-normal text-fg-muted">· {r.reason}</span></p>
+                      <p className="font-medium text-fg">{r.number} <span className="font-normal text-fg-muted">· {r.reason}</span></p>
                       <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                         {r.lines.map((l) => (
                           <li key={l.id}>
-                            {l.sku} <span className="text-ink-700">{l.name}</span>
+                            {l.sku} <span className="text-fg">{l.name}</span>
                             {l.goodsReceipt ? <> · from {l.goodsReceipt.number}</> : null}
                             <span className="tabular-nums"> · {l.quantity}{l.value !== null ? ` · ${formatPrice(l.value)}` : ""}</span>
                           </li>

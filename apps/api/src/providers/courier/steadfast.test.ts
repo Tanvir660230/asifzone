@@ -43,14 +43,39 @@ describe("getSteadfastFraudCheck", () => {
     expect(fetchMock).toHaveBeenCalledWith("https://steadfast.test/api/v1/fraud_check/score/01700000000", expect.anything());
   });
 
-  it("maps ratios and the volume range", async () => {
+  it("maps ratios and the volume range (an answer without counts)", async () => {
     mockFetch(SCORE_WITH_HISTORY);
     await expect(getSteadfastFraudCheck("01700000000")).resolves.toEqual({
       totalParcels: 25,
       volumeRange: "25+",
       successRate: 96,
       cancellationRate: 3,
+      returnRate: 3,
+      deliveredCount: null,
+      cancelledCount: null,
       fraudReports: 0,
+      doubtfulReports: false,
+      fraudCategories: [],
+    });
+  });
+
+  it("reads the exact counts, the return ratio and the reports (live shape, 2026-12-08)", async () => {
+    mockFetch({
+      status: 200, phone: "01700000000", score: null, level: null, reasons: [], scoring_disabled: true, doubtful_reports: true, total_reports: 2,
+      delivery_ratio: 93, cancellation_ratio: 6, volume_band: "medium", volume_range: "10+", delivered_count: 14, cancelled_count: 1,
+      fraud_categories: [{ name: "Fake order", count: 2 }], return_ratio: 6,
+    });
+    await expect(getSteadfastFraudCheck("01700000000")).resolves.toEqual({
+      totalParcels: 15,
+      volumeRange: "10+",
+      successRate: 93,
+      cancellationRate: 6,
+      returnRate: 6,
+      deliveredCount: 14,
+      cancelledCount: 1,
+      fraudReports: 2,
+      doubtfulReports: true,
+      fraudCategories: [{ name: "Fake order", count: 2 }],
     });
   });
 
@@ -61,7 +86,12 @@ describe("getSteadfastFraudCheck", () => {
       volumeRange: null,
       successRate: null,
       cancellationRate: null,
+      returnRate: null,
+      deliveredCount: null,
+      cancelledCount: null,
       fraudReports: 0,
+      doubtfulReports: false,
+      fraudCategories: [],
     });
   });
 

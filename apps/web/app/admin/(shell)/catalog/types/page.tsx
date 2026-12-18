@@ -106,16 +106,16 @@ export default function ProductTypesPage() {
         card: "title",
         cell: (t) => (
           <div className="min-w-0">
-            <div className="font-medium text-ink-900">{t.name}</div>
-            <div className="text-xs text-ink-400">
+            <div className="font-medium text-fg">{t.name}</div>
+            <div className="text-xs text-fg-subtle">
               {t.key}
               {t.parentId && ` · in ${types.find((p) => p.id === t.parentId)?.name ?? "…"}`}
             </div>
           </div>
         ),
       },
-      { id: "template", header: "Template", cell: (t) => <span className="text-ink-600">{t.template.name}</span> },
-      { id: "products", header: "Products", align: "right", className: "w-28", cell: (t) => <span className="tabular-nums text-ink-600">{t.productCount}</span> },
+      { id: "template", header: "Template", cell: (t) => <span className="text-fg-muted">{t.template.name}</span> },
+      { id: "products", header: "Products", align: "right", className: "w-28", cell: (t) => <span className="tabular-nums text-fg-muted">{t.productCount}</span> },
       {
         id: "status",
         header: "Status",
@@ -166,7 +166,7 @@ export default function ProductTypesPage() {
       />
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add product type" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -192,7 +192,7 @@ export default function ProductTypesPage() {
                 </option>
               ))}
             </Select>
-            <p className="mt-1 text-xs text-ink-400">The template decides which fields, size guide and variant options products of this type have.</p>
+            <p className="mt-1 text-xs text-fg-subtle">The template decides which fields, size guide and variant options products of this type have.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -211,7 +211,7 @@ export default function ProductTypesPage() {
               <Input id="type-sort" type="number" value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: Number(e.target.value) || 0 })} />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-ink-700">
+          <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
             Active — offered when creating products (archived types keep their existing products)
           </label>

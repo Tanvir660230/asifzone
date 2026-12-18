@@ -29,6 +29,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import { formatBookDate, formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 /** One production order (docs/MANUFACTURING.md §5): the plan by size and colour, the materials it needs against what is in
  * stock, the planned costs, and the actions its state allows. */
@@ -85,17 +86,17 @@ export default function ProductionOrderPage() {
       }
     >
       <ProductionStepper status={o.status} />
-      {o.cancelledReason && <p className="text-sm text-ink-600">Cancelled: {o.cancelledReason}</p>}
+      {o.cancelledReason && <p className="text-sm text-fg-muted">Cancelled: {o.cancelledReason}</p>}
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Stat label="Units planned" value={o.plannedUnits.toLocaleString()} />
+        <Stat label="Units planned" value={o.plannedUnits.toLocaleString(DISPLAY_LOCALE)} />
         <Stat label="Bill of materials" value={o.bom ? `Version ${o.bom.version}` : "By hand"} />
         {o.planned && <Stat label="Planned cost" value={plannedValue(o.planned.totalCost, o.planned.materialsWithoutCost)} hint={o.planned.materialsWithoutCost ? `Excludes ${o.planned.materialsWithoutCost} material(s) with no known cost yet` : undefined} />}
         {o.planned && <Stat label="Planned cost per unit" value={o.planned.costPerUnit === null ? "—" : plannedValue(o.planned.costPerUnit, o.planned.materialsWithoutCost)} />}
         {o.wip && o.status !== "CLOSED" && (issuedAny || o.wip.costs > 0) && <Stat label="In work in progress" value={formatPrice(o.wip.total)} hint={`Materials ${formatPrice(o.wip.materials)} · costs ${formatPrice(o.wip.costs)}${o.wip.transferred ? ` · to stock −${formatPrice(o.wip.transferred)}` : ""}`} />}
-        {o.finalCost && o.status === "CLOSED" && <Stat label="Final cost per unit" value={o.finalCost.perAcceptedUnit === null ? "—" : formatPrice(o.finalCost.perAcceptedUnit)} hint={`${o.progress.accepted.toLocaleString()} accepted · total ${formatPrice(o.finalCost.goods)}`} />}
+        {o.finalCost && o.status === "CLOSED" && <Stat label="Final cost per unit" value={o.finalCost.perAcceptedUnit === null ? "—" : formatPrice(o.finalCost.perAcceptedUnit)} hint={`${o.progress.accepted.toLocaleString(DISPLAY_LOCALE)} accepted · total ${formatPrice(o.finalCost.goods)}`} />}
       </dl>
-      {o.terms && <Card className="p-4 text-sm"><p className="text-ink-600">Agreed rate & terms</p><p className="whitespace-pre-line text-ink-900">{o.terms}</p></Card>}
+      {o.terms && <Card className="p-4 text-sm"><p className="text-fg-muted">Agreed rate & terms</p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
 
       <RecordSection title="Sizes and colours">
         <SizeColorGrid product={product} quantities={quantities} readOnly />
@@ -107,7 +108,7 @@ export default function ProductionOrderPage() {
             {/* stock UI redesign: name each one and how much, with the way to buy it */}
             <ul className="mt-1 space-y-0.5" data-testid="mo-shortfalls">
               {shortfalls.map((m) => (
-                <li key={m.id}><span className="font-medium">{m.name}</span>: need {m.plannedQty.toLocaleString()} {m.stockUnit}, {m.inStock.toLocaleString()} in stock — {m.shortfall.toLocaleString()} {m.stockUnit} short</li>
+                <li key={m.id}><span className="font-medium">{m.name}</span>: need {m.plannedQty.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}, {m.inStock.toLocaleString(DISPLAY_LOCALE)} in stock — {m.shortfall.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit} short</li>
               ))}
             </ul>
             <Link href="/admin/stock/purchases/new" className="mt-2 inline-block text-sm font-medium underline underline-offset-4">Buy what&apos;s missing</Link>
@@ -133,17 +134,17 @@ export default function ProductionOrderPage() {
                   {o.materials.map((m) => (
                     <TableRow key={m.id} data-testid="mo-material">
                       <TableCell className="min-w-56">
-                        <span className="font-mono text-xs text-ink-600">{m.sku}</span>
+                        <span className="font-mono text-xs text-fg-muted">{m.sku}</span>
                         <span className="block text-sm">{m.name}</span>
-                        <span className="block text-xs text-ink-500">{m.suppliedBy === "PRODUCER" ? "Supplied by the producer" : m.fromBom ? `From BOM${m.qtyPerUnit ? ` · ${Number(m.qtyPerUnit)} ${m.stockUnit} per unit${Number(m.wastagePct) ? ` + ${Number(m.wastagePct)}%` : ""}` : ""}` : "Added by hand"}</span>
+                        <span className="block text-xs text-fg-muted">{m.suppliedBy === "PRODUCER" ? "Supplied by the producer" : m.fromBom ? `From BOM${m.qtyPerUnit ? ` · ${Number(m.qtyPerUnit)} ${m.stockUnit} per unit${Number(m.wastagePct) ? ` + ${Number(m.wastagePct)}%` : ""}` : ""}` : "Added by hand"}</span>
                       </TableCell>
-                      <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedQty.toLocaleString()} {m.stockUnit}</TableCell>
-                      <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : `${m.inStock.toLocaleString()} ${m.stockUnit}`}</TableCell>
-                      <TableCell align="right" className={m.shortfall ? "whitespace-nowrap tabular-nums text-danger-700" : "tabular-nums text-ink-500"}>{m.shortfall ? `${m.shortfall.toLocaleString()} ${m.stockUnit}` : "—"}</TableCell>
-                      {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : <>{m.issuedQty.toLocaleString()} {m.stockUnit}{m.issuedValue !== null && m.issuedQty > 0 ? <span className="block text-xs text-ink-500">{formatPrice(m.issuedValue)}</span> : null}</>}</TableCell>}
-                      {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums text-sm">{m.suppliedBy === "PRODUCER" ? "—" : `${m.consumedQty.toLocaleString()} · ${m.scrappedQty.toLocaleString()} · ${m.returnedQty.toLocaleString()}`}</TableCell>}
-                      {issuedAny && <TableCell align="right" className={m.atProducer > 0 ? "whitespace-nowrap font-medium tabular-nums" : "tabular-nums text-ink-500"}>{m.suppliedBy === "PRODUCER" ? "—" : `${m.atProducer.toLocaleString()} ${m.stockUnit}`}</TableCell>}
-                      {o.planned && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedCost === null ? (m.suppliedBy === "PRODUCER" ? "in producer price" : o.status === "DRAFT" ? "at approval" : "no cost known") : <>{formatPrice(m.plannedCost)}<span className="block text-xs text-ink-500">{formatUnitCost(m.plannedUnitCost!, m.stockUnit)}</span></>}</TableCell>}
+                      <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedQty.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}</TableCell>
+                      <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : `${m.inStock.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}`}</TableCell>
+                      <TableCell align="right" className={m.shortfall ? "whitespace-nowrap tabular-nums text-danger-fg" : "tabular-nums text-fg-muted"}>{m.shortfall ? `${m.shortfall.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}` : "—"}</TableCell>
+                      {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : <>{m.issuedQty.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}{m.issuedValue !== null && m.issuedQty > 0 ? <span className="block text-xs text-fg-muted">{formatPrice(m.issuedValue)}</span> : null}</>}</TableCell>}
+                      {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums text-sm">{m.suppliedBy === "PRODUCER" ? "—" : `${m.consumedQty.toLocaleString(DISPLAY_LOCALE)} · ${m.scrappedQty.toLocaleString(DISPLAY_LOCALE)} · ${m.returnedQty.toLocaleString(DISPLAY_LOCALE)}`}</TableCell>}
+                      {issuedAny && <TableCell align="right" className={m.atProducer > 0 ? "whitespace-nowrap font-medium tabular-nums" : "tabular-nums text-fg-muted"}>{m.suppliedBy === "PRODUCER" ? "—" : `${m.atProducer.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}`}</TableCell>}
+                      {o.planned && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedCost === null ? (m.suppliedBy === "PRODUCER" ? "in producer price" : o.status === "DRAFT" ? "at approval" : "no cost known") : <>{formatPrice(m.plannedCost)}<span className="block text-xs text-fg-muted">{formatUnitCost(m.plannedUnitCost!, m.stockUnit)}</span></>}</TableCell>}
                     </TableRow>
                   ))}
                 </tbody>
@@ -151,7 +152,7 @@ export default function ProductionOrderPage() {
             </HScrollShadow>
           </Card>
         ) : (
-          <p className="text-sm text-ink-600">No materials planned — choose a bill of materials or add materials by hand.</p>
+          <p className="text-sm text-fg-muted">No materials planned — choose a bill of materials or add materials by hand.</p>
         )}
       </RecordSection>
 
@@ -164,7 +165,7 @@ export default function ProductionOrderPage() {
             <div className="flex justify-between gap-3 px-4 py-2.5"><span>Materials (from stock, at average cost)</span><span className="tabular-nums">{plannedValue(o.planned.materialCost, o.planned.materialsWithoutCost)}</span></div>
             {o.plannedCosts.map((c) => (
               <div key={c.id} className="flex justify-between gap-3 px-4 py-2.5">
-                <span>{c.category.name} <span className="text-xs text-ink-500">· {COST_GROUP_LABEL[c.category.group]}{c.basis ? ` · ${c.basis}` : ""}</span></span>
+                <span>{c.category.name} <span className="text-xs text-fg-muted">· {COST_GROUP_LABEL[c.category.group]}{c.basis ? ` · ${c.basis}` : ""}</span></span>
                 <span className="tabular-nums">{c.amount === null ? "—" : formatPrice(c.amount)}</span>
               </div>
             ))}
@@ -184,8 +185,8 @@ export default function ProductionOrderPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="mo-moves">
             {moves.data.moves.map((mv) => (
               <div key={mv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-ink-900" : "font-medium text-ink-700"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-ink-600">{mv.sku}</span> {mv.quantity.toLocaleString()} {mv.stockUnit}{mv.note ? <span className="text-ink-500"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-700"> · over plan: {mv.overIssueReason}</span> : null}</span>
-                <span className="whitespace-nowrap tabular-nums text-ink-600">{o.wip ? `${formatPrice(mv.value)} · ` : ""}{new Date(mv.createdAt).toLocaleString()}</span>
+                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-fg"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-fg-muted">{mv.sku}</span> {mv.quantity.toLocaleString(DISPLAY_LOCALE)} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-fg"> · over plan: {mv.overIssueReason}</span> : null}</span>
+                <span className="whitespace-nowrap tabular-nums text-fg-muted">{o.wip ? `${formatPrice(mv.value)} · ` : ""}{new Date(mv.createdAt).toLocaleString(DISPLAY_LOCALE)}</span>
               </div>
             ))}
           </Card>
@@ -209,9 +210,9 @@ function plannedValue(value: number, missing: number): string {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }

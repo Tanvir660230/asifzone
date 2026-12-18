@@ -5,6 +5,7 @@ import {
   businessDayStartUtc,
   dialableNumber,
   isBdMobileLocal,
+  parseFraudCategories,
   toBdInternationalDigits,
   toMajor,
   type CallerCard,
@@ -134,6 +135,8 @@ export async function callerCard(raw: string): Promise<CallerCard> {
     customersOnNumber(byPhone, {
       id: true, name: true, phone: true, createdAt: true, isBlocked: true, codRisk: true, adminNotes: true,
       deliverySuccessRate: true, deliveryCancellationRate: true, deliveryFraudReports: true, deliveryScoreCheckedAt: true,
+      deliveryTotalParcels: true, deliverySuccessParcels: true, deliveryCancelledParcels: true, deliveryVolumeRange: true,
+      deliveryReturnRate: true, deliveryDoubtfulReports: true, deliveryFraudCategories: true,
       fact: { select: { tags: true, netSpend: true } },
     }).then((found) => found[0] ?? null),
     prisma.employee.findFirst({ where: { phone: byPhone }, select: { name: true } }),
@@ -206,8 +209,15 @@ export async function callerCard(raw: string): Promise<CallerCard> {
     courierScore: customer?.deliveryScoreCheckedAt
       ? {
           successRate: customer.deliverySuccessRate,
+          totalParcels: customer.deliveryTotalParcels ?? 0,
+          successParcels: customer.deliverySuccessParcels,
+          cancelledParcels: customer.deliveryCancelledParcels,
           cancellationRate: customer.deliveryCancellationRate,
+          volumeRange: customer.deliveryVolumeRange,
           fraudReports: customer.deliveryFraudReports,
+          returnRate: customer.deliveryReturnRate,
+          doubtfulReports: customer.deliveryDoubtfulReports,
+          fraudCategories: parseFraudCategories(customer.deliveryFraudCategories),
           checkedAt: customer.deliveryScoreCheckedAt.toISOString(),
         }
       : null,

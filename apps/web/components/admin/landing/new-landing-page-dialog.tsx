@@ -109,7 +109,7 @@ export function NewLandingPageDialog({ open, onClose, initialProduct }: { open: 
           </div>
         </fieldset>
         {error && (
-          <p role="alert" className="rounded-lg bg-danger-50 p-3 text-sm text-danger-700">
+          <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger-fg">
             {error}
           </p>
         )}

@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Boxes,
+  CheckSquare,
   ClipboardList,
   CreditCard,
   Gauge,
@@ -33,4 +34,5 @@ export const NAV_ICONS: Record<NavIconName, LucideIcon> = {
   administration: ShieldCheck,
   books: BookOpen,
   reports: LineChart,
+  tasks: CheckSquare,
 };

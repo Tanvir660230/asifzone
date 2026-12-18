@@ -12,19 +12,20 @@ import {
   Ban,
   ShieldAlert,
   ShoppingBag,
-  Wallet,
   RotateCcw,
   Package,
   Heart,
   History,
   Radar,
+  Plus,
 } from "lucide-react";
-import { toBdInternationalDigits } from "@clothing-brand/shared";
+import { toBdInternationalDigits, type OrderStatus, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StoreBalanceCard } from "@/components/admin/customers/store-balance-card";
 import { CustomerTimelineList } from "@/components/admin/softphone/customer-timeline";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { Badge } from "@/components/ui/badge";
+import { OrderStatusBadge } from "@/components/admin/orders/order-badges";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -38,6 +39,9 @@ import { cn } from "@/lib/utils";
 import { TAG_META } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { CourierRecord } from "@/components/admin/orders/courier-record";
+import { useOrderPermissions } from "@/components/admin/orders/order-domain";
+import { RecordTasks } from "@/components/admin/tasks/record-tasks";
 
 interface CustomerDetailPanelProps {
   customerId: string;
@@ -103,6 +107,17 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Failed to update customer"),
   });
 
+  // The Courier record card (2026-12-08): the same verdict as the order page, with every past check of the phone.
+  const orderPerms = useOrderPermissions();
+  const scoreMutation = useMutation({
+    mutationFn: () => adminCustomersApi.checkCustomerDeliveryScore(id),
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["order-risk"] });
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Couldn't check with the courier"),
+  });
+
   const smsMutation = useMutation({
     mutationFn: () => adminCustomersApi.sendAdHocSms(id, smsBody),
     onSuccess: () => {
@@ -118,7 +133,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   if (isLoading || !data) {
     return (
       <div className={outerClassName}>
-        <p className="py-10 text-center text-sm text-ink-400">Loading…</p>
+        <p className="py-10 text-center text-sm text-fg-subtle">Loading…</p>
       </div>
     );
   }
@@ -149,9 +164,9 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-sans text-2xl font-semibold tracking-tight text-ink-900 sm:leading-10">{customer.name}</h1>
+            <h1 className="font-sans text-2xl font-semibold tracking-tight text-fg sm:leading-10">{customer.name}</h1>
           </div>
-          <p className="text-sm text-ink-500">
+          <p className="text-sm text-fg-muted">
             {customer.email ?? "No email"} · Joined {formatStoreDate(customer.createdAt)}
           </p>
           {customer.tags.length > 0 && (
@@ -172,6 +187,13 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           )}
         </div>
         <div data-phone-row="" className="flex flex-wrap items-center gap-2">
+          {/* The everyday reason to open a customer: they want something again. New order opens with their number, which
+              fills their name and last address — only the product is left to pick. */}
+          {customer.phone && orderPerms.manage && (
+            <Link href={`/admin/orders/new?phone=${encodeURIComponent(customer.phone)}`} className={buttonVariants({ size: "sm" })} data-testid="customer-new-order">
+              <Plus size={14} aria-hidden="true" /> New order
+            </Link>
+          )}
           {customer.phone && (
             <>
               <CallLink phone={customer.phone} name={customer.name} className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -189,7 +211,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             size="sm"
             disabled={fieldsMutation.isPending}
             onClick={toggleCodRisk}
-            className={customer.codRisk ? "border-warning-400 text-warning-700" : undefined}
+            className={customer.codRisk ? "border-warning-line text-warning-fg" : undefined}
           >
             <ShieldAlert size={14} /> {customer.codRisk ? "Unflag COD risk" : "Flag COD risk"}
           </Button>
@@ -208,7 +230,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   const riskSection = (
     <>
       {customer.riskSignals.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+        <div className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger-fg">
           <Radar size={16} className="mt-0.5 shrink-0" />
           <div>
             <p className="font-medium">Auto-flagged as suspicious — not proof, worth a look:</p>
@@ -239,8 +261,8 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
               { label: "Lifetime spend", value: formatPrice(customer.purchaseAnalytics.lifetimeSpend) },
             ].map((stat) => (
               <div key={stat.label}>
-                <p className="text-xs text-ink-400">{stat.label}</p>
-                <p className="mt-0.5 font-sans text-lg font-semibold tabular-nums text-ink-900">{stat.value}</p>
+                <p className="text-xs text-fg-subtle">{stat.label}</p>
+                <p className="mt-0.5 font-sans text-lg font-semibold tabular-nums text-fg">{stat.value}</p>
               </div>
             ))}
           </div>
@@ -259,20 +281,20 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Package size={16} className="text-info-500" /> Favourite products
+              <Package size={16} className="text-info-fg" /> Favourite products
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5 text-sm">
             {customer.favoriteProducts.map((p) => (
               <div key={p.productId ?? p.name} className="flex items-center justify-between">
                 {p.productId ? (
-                  <Link href={`/admin/products/${p.productId}/edit`} className="text-ink-700 hover:text-accent hover:underline">
+                  <Link href={`/admin/products/${p.productId}/edit`} className="text-fg hover:text-accent hover:underline">
                     {p.name}
                   </Link>
                 ) : (
-                  <span className="text-ink-700">{p.name}</span>
+                  <span className="text-fg">{p.name}</span>
                 )}
-                <span className="text-ink-400">×{p.quantity}</span>
+                <span className="text-fg-subtle">×{p.quantity}</span>
               </div>
             ))}
           </CardContent>
@@ -286,7 +308,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Send size={16} className="text-info-500" /> Send SMS
+            <Send size={16} className="text-info-fg" /> Send SMS
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -314,7 +336,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
               </div>
             </>
           ) : (
-            <p className="text-sm text-ink-400">This customer has no phone number on file.</p>
+            <p className="text-sm text-fg-subtle">This customer has no phone number on file.</p>
           )}
         </CardContent>
       </Card>
@@ -327,30 +349,30 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <History size={16} className="text-ink-500" /> SMS History
+              <History size={16} className="text-fg-muted" /> SMS History
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {customer.smsHistory.map((entry) => (
-              <div key={entry.id} className="rounded-lg border border-ink-100 p-3 text-sm">
+              <div key={entry.id} className="ui-inset p-3 text-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-medium text-ink-900">{entry.campaignName}</span>
+                  <span className="font-medium text-fg">{entry.campaignName}</span>
                   <Badge
                     className={
                       entry.status === "SENT"
-                        ? "bg-success-100 text-success-700"
+                        ? "bg-success-100 text-success-fg"
                         : entry.status === "FAILED"
-                          ? "bg-danger-100 text-danger-700"
+                          ? "bg-danger-100 text-danger-fg"
                           : undefined
                     }
                   >
                     {entry.status.charAt(0) + entry.status.slice(1).toLowerCase()}
                   </Badge>
                 </div>
-                <p className="mt-1 text-ink-600">{entry.body}</p>
-                <p className="mt-1 text-xs text-ink-400">
-                  {entry.sentAt ? new Date(entry.sentAt).toLocaleString() : new Date(entry.createdAt).toLocaleString()}
-                  {entry.error && <span className="text-danger-600"> · {entry.error}</span>}
+                <p className="mt-1 text-fg-muted">{entry.body}</p>
+                <p className="mt-1 text-xs text-fg-subtle">
+                  {entry.sentAt ? new Date(entry.sentAt).toLocaleString(DISPLAY_LOCALE) : new Date(entry.createdAt).toLocaleString(DISPLAY_LOCALE)}
+                  {entry.error && <span className="text-danger-fg"> · {entry.error}</span>}
                 </p>
               </div>
             ))}
@@ -392,12 +414,12 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           <CardHeader>
             <CardTitle>Addresses ({customer.addresses.length})</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm text-ink-700">
-            {customer.addresses.length === 0 && <p className="text-ink-400">No saved addresses.</p>}
+          <CardContent className="space-y-3 text-sm text-fg">
+            {customer.addresses.length === 0 && <p className="text-fg-subtle">No saved addresses.</p>}
             {customer.addresses.map((address) => (
-              <div key={address.id} className="rounded border border-ink-100 p-3">
+              <div key={address.id} className="rounded border border-line-subtle p-3">
                 <div className="flex items-center gap-2">
-                  <p className="font-medium text-ink-900">{address.fullName}</p>
+                  <p className="font-medium text-fg">{address.fullName}</p>
                   {address.isDefault && <Badge>Default</Badge>}
                 </div>
                 <p>{address.phone}</p>
@@ -415,11 +437,11 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Gift size={16} className="text-info-500" /> Reward Points
+              <Gift size={16} className="text-info-fg" /> Reward Points
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="font-sans text-2xl font-semibold tracking-tight text-ink-900">{customer.rewardPoints.toLocaleString()}</p>
+            <p className="font-sans text-2xl font-semibold tracking-tight text-fg">{customer.rewardPoints.toLocaleString(DISPLAY_LOCALE)}</p>
             <div className="flex items-center gap-2">
               <Input
                 type="number"
@@ -444,11 +466,11 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
               </Button>
             </div>
             {customer.pointsLedger.length > 0 && (
-              <ul className="max-h-32 space-y-1 overflow-y-auto border-t border-ink-100 pt-2 text-xs text-ink-500">
+              <ul className="max-h-32 space-y-1 overflow-y-auto border-t border-line-subtle pt-2 text-xs text-fg-muted">
                 {customer.pointsLedger.map((entry) => (
                   <li key={entry.id} className="flex justify-between">
                     <span>{entry.reason}</span>
-                    <span className={entry.points >= 0 ? "text-success-600" : "text-danger-600"}>
+                    <span className={entry.points >= 0 ? "text-success-fg" : "text-danger-fg"}>
                       {entry.points >= 0 ? "+" : ""}
                       {entry.points}
                     </span>
@@ -465,26 +487,27 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ShoppingBag size={16} className="text-ink-500" /> Order History ({customer.orders.length})
+            <ShoppingBag size={16} className="text-fg-muted" /> Order history ({customer.orders.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          {customer.orders.length === 0 && <p className="text-ink-400">No orders yet.</p>}
+          {customer.orders.length === 0 && <p className="text-fg-subtle">No orders yet.</p>}
+          {/* The whole row opens the order (one big target on a phone); the number never breaks, the status reads as words. */}
           {customer.orders.map((order) => (
-            <div key={order.id} className="flex items-center justify-between rounded border border-ink-100 p-3">
-              <div>
-                <Link href={`/admin/orders/${order.id}`} className="text-info-600 hover:underline">
-                  {order.orderNumber}
-                </Link>
-                <p className="text-xs text-ink-400">{formatStoreDate(order.createdAt)}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 text-ink-700">
-                  <Wallet size={13} className="text-ink-400" /> {formatPrice(order.total)}
-                </span>
-                <Badge>{order.status}</Badge>
-              </div>
-            </div>
+            <Link
+              key={order.id}
+              href={`/admin/orders/${order.id}`}
+              className="ui-inset flex items-center justify-between gap-3 p-3 transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span className="min-w-0">
+                <span className="block truncate whitespace-nowrap font-medium tabular-nums text-fg">{order.orderNumber}</span>
+                <span className="block text-xs text-fg-subtle">{formatStoreDate(order.createdAt)}</span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                <span className="font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
+                <OrderStatusBadge status={order.status as OrderStatus} short />
+              </span>
+            </Link>
           ))}
         </CardContent>
       </Card>
@@ -496,7 +519,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Heart size={16} className="text-ink-500" /> Wishlist ({customer.wishlistItems.length})
+              <Heart size={16} className="text-fg-muted" /> Wishlist ({customer.wishlistItems.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
@@ -506,7 +529,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                   href={`/product/${item.product.slug}`}
                   prefetch={false}
                   target="_blank"
-                  className="text-info-600 hover:underline"
+                  className="text-info-fg hover:underline"
                 >
                   {item.product.name}
                 </Link>
@@ -523,7 +546,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <PhoneCall size={16} className="text-ink-500" /> Calls, chats and orders
+              <PhoneCall size={16} className="text-fg-muted" /> Calls, chats and orders
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -536,7 +559,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <RotateCcw size={16} className="text-ink-500" /> Timeline
+              <RotateCcw size={16} className="text-fg-muted" /> Timeline
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -559,6 +582,19 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
     </>
   );
 
+  const courierSection = customer.phone ? (
+    <CourierRecord
+      score={customer.deliveryScore ?? null}
+      checks={customer.courierChecks ?? []}
+      riskOrderId={customer.orders[0]?.id ?? null}
+      advanceOrder={null}
+      canCheck={orderPerms.manage && orderPerms.courierConfigured}
+      onCheck={() => scoreMutation.mutate()}
+      checking={scoreMutation.isPending}
+      showHistory
+    />
+  ) : null;
+
   return (
     <div className={outerClassName}>
       {headerSection}
@@ -573,9 +609,11 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             {timelineSection}
           </div>
           <aside className="min-w-0 space-y-5">
+            {courierSection}
             {balanceSection}
             {addressesSection}
             {pointsSection}
+            <RecordTasks type="CUSTOMER" id={customer.id} label={customer.name} />
             {notesSection}
             {favSection}
             {wishlistSection}
@@ -584,13 +622,15 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       ) : (
         <>
           {riskSection}
+          {courierSection}
           {purchasesSection}
           {balanceSection}
           {favSection}
           {smsSection}
           {smsHistorySection}
+          <RecordTasks type="CUSTOMER" id={customer.id} label={customer.name} />
           {notesSection}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 max-sm:gap-4">
             {addressesSection}
             {pointsSection}
           </div>

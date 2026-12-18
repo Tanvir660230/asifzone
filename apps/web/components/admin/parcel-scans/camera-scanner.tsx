@@ -397,7 +397,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                 onClick={() => void toggleTorch()}
                 aria-label={torchOn ? "Turn the light off" : "Turn the light on"}
                 aria-pressed={torchOn}
-                className={cn(round, torchOn ? "bg-warning-500 text-ink-900" : "bg-white/15 text-white hover:bg-white/25")}
+                className={cn(round, torchOn ? "bg-warning-solid text-fg" : "bg-white/15 text-white hover:bg-white/25")}
               >
                 {torchOn ? <Flashlight size={19} /> : <FlashlightOff size={19} />}
               </button>
@@ -407,7 +407,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
               onClick={() => setTyping((v) => !v)}
               aria-label="Type the code"
               aria-pressed={typing}
-              className={cn(round, typing ? "bg-white text-ink-900" : "bg-white/15 text-white hover:bg-white/25")}
+              className={cn(round, typing ? "bg-white text-fg" : "bg-white/15 text-white hover:bg-white/25")}
             >
               <Keyboard size={19} />
             </button>
@@ -441,21 +441,21 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
             <>
               {/* muted + playsInline: required on iPhone so the video plays here, never in the full-screen player. */}
               <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" muted playsInline autoPlay aria-label="Camera preview" />
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 max-sm:px-4">
                 <div
                   ref={boxRef}
                   className={cn(
                     "relative aspect-[16/10] w-full max-w-[340px] rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.48)] transition-colors duration-150",
-                    flashTone === "ok" && "bg-success-500/15",
-                    flashTone === "warn" && "bg-warning-500/15",
-                    flashTone === "error" && "bg-danger-500/15",
+                    flashTone === "ok" && "bg-success-solid/15",
+                    flashTone === "warn" && "bg-warning-solid/15",
+                    flashTone === "error" && "bg-danger-solid/15",
                   )}
                 >
                   <span className={cn("absolute -left-0.5 -top-0.5 h-7 w-7 rounded-tl-2xl border-l-[3.5px] border-t-[3.5px] transition-colors", cornerColor)} />
                   <span className={cn("absolute -right-0.5 -top-0.5 h-7 w-7 rounded-tr-2xl border-r-[3.5px] border-t-[3.5px] transition-colors", cornerColor)} />
                   <span className={cn("absolute -bottom-0.5 -left-0.5 h-7 w-7 rounded-bl-2xl border-b-[3.5px] border-l-[3.5px] transition-colors", cornerColor)} />
                   <span className={cn("absolute -bottom-0.5 -right-0.5 h-7 w-7 rounded-br-2xl border-b-[3.5px] border-r-[3.5px] transition-colors", cornerColor)} />
-                  <div className="absolute inset-x-4 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-danger-500 shadow-[0_0_12px_rgb(var(--color-danger-500)/0.85)]" />
+                  <div className="absolute inset-x-4 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-danger-solid shadow-[0_0_12px_rgb(var(--color-danger-500)/0.85)]" />
                 </div>
               </div>
 
@@ -488,7 +488,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                         {lens ? LENS_NAMES[lens.kind] : "Lens"} <ChevronDown size={13} aria-hidden="true" />
                       </button>
                       {lensMenu && (
-                        <div role="menu" aria-label="Camera lens" className="absolute bottom-11 left-0 w-64 overflow-hidden rounded-2xl bg-ink-900/95 p-1 shadow-2xl ring-1 ring-white/15 backdrop-blur-xl">
+                        <div role="menu" aria-label="Camera lens" className="absolute bottom-11 left-0 w-64 overflow-hidden rounded-2xl bg-accent/95 p-1 shadow-2xl ring-1 ring-white/15 backdrop-blur-xl">
                           {lenses.map((l) => {
                             const on = l.label === lens?.label;
                             return (
@@ -516,7 +516,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                             aria-pressed={on}
                             aria-label={`Zoom ${z}×`}
                             onClick={() => void zoomTo(z)}
-                            className={cn("flex h-8 min-w-8 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums transition-colors", on ? "bg-white text-ink-900" : "text-white")}
+                            className={cn("flex h-8 min-w-8 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums transition-colors", on ? "bg-white text-fg" : "text-white")}
                           >
                             {on ? `${z}×` : z}
                           </button>
@@ -564,7 +564,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                 enterKeyHint="go"
                 className="h-12 min-w-0 flex-1 rounded-2xl bg-white/15 px-4 text-base text-white placeholder:text-white/55 focus:bg-white/20 focus:outline-none"
               />
-              <button type="submit" disabled={!typed.trim()} className="h-12 shrink-0 rounded-2xl bg-white px-4 text-sm font-semibold text-ink-900 disabled:opacity-50">
+              <button type="submit" disabled={!typed.trim()} className="h-12 shrink-0 rounded-2xl bg-white px-4 text-sm font-semibold text-fg disabled:opacity-50">
                 Add
               </button>
             </form>
@@ -576,7 +576,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
               className={cn(
                 "flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium backdrop-blur-md",
                 feedback.tone === "ok" && "bg-success-600/90 text-white",
-                feedback.tone === "warn" && "bg-warning-500/95 text-ink-900",
+                feedback.tone === "warn" && "bg-warning-solid/95 text-fg",
                 feedback.tone === "error" && "bg-danger-600/90 text-white",
                 (feedback.tone === "waiting" || feedback.tone === "busy") && "bg-white/15 text-white",
               )}
@@ -594,7 +594,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                 Not reading? Move back a little until it&apos;s sharp{torchSupported && !torchOn ? ", turn on the light" : ""} — or type the code.
               </span>
               {macro && lens?.kind !== "macro" && lens?.kind !== "auto" && (
-                <button type="button" onClick={() => pickLens(macro)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-ink-900">
+                <button type="button" onClick={() => pickLens(macro)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fg">
                   Try Close-up
                 </button>
               )}
@@ -605,7 +605,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
             </p>
           )}
 
-          <button type="button" onClick={onClose} className="flex h-12 w-full items-center justify-center rounded-2xl bg-white text-base font-semibold text-ink-900 shadow-lg transition active:scale-[0.99]">
+          <button type="button" onClick={onClose} className="flex h-12 w-full items-center justify-center rounded-2xl bg-white text-base font-semibold text-fg shadow-lg transition active:scale-[0.99]">
             {typeof scannedCount === "number" && scannedCount > 0 ? `Done (${scannedCount} scanned)` : "Done"}
           </button>
         </div>
@@ -635,9 +635,9 @@ function BlockedHelp({ phase, onClose, onRetry, onType }: { phase: Phase; onClos
           : { title: "No camera found", body: "This browser or device has no camera we can use. Type the code instead." };
   const ghost = "border-white/25 bg-white/10 text-white hover:bg-white/20";
   return (
-    <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+    <div className="flex h-full flex-col items-center justify-center px-6 text-center max-sm:px-4">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-        <AlertTriangle size={26} className="text-warning-500" />
+        <AlertTriangle size={26} className="text-warning-fg" />
       </div>
       <p className="mt-4 text-base font-semibold">{text.title}</p>
       <p className="mt-1.5 max-w-xs text-sm text-white/75">{text.body}</p>

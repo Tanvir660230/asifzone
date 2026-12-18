@@ -32,7 +32,7 @@ export function ScannerBar({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="scanner-bar">
       <span
-        className={cn("flex items-center gap-1.5 text-xs font-medium", !online ? "text-info-800" : ready ? "text-success-700" : "text-warning-800")}
+        className={cn("flex items-center gap-1.5 text-xs font-medium", !online ? "text-info-fg" : ready ? "text-success-fg" : "text-warning-fg")}
         data-testid="scanner-ready"
         data-ready={ready && online ? "true" : "false"}
       >
@@ -42,7 +42,7 @@ export function ScannerBar({
           </>
         ) : (
           <>
-            <span className={cn("h-2 w-2 rounded-full", ready ? "bg-success-500" : "bg-warning-500")} aria-hidden="true" />
+            <span className={cn("h-2 w-2 rounded-full", ready ? "bg-success-solid" : "bg-warning-solid")} aria-hidden="true" />
             {ready ? "Scanner ready" : "Tap the scan box to scan"}
           </>
         )}

@@ -140,7 +140,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
     mutationFn: (imageId: string) => productsApi.deleteProductImage(productId!, imageId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["product", productId] }),
   });
-  const altTextMutation = useMutation({
+  const altTextMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ imageId, altText }: { imageId: string; altText: string }) =>
       productsApi.updateProductImageAltText(productId!, imageId, altText),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["product", productId] }),
@@ -248,7 +248,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
       <div
         className={cn(
           "mb-4 grid grid-cols-2 gap-3 rounded-2xl border-2 border-dashed p-2 transition-colors duration-base sm:grid-cols-3 lg:grid-cols-4",
-          isDraggingFiles ? "border-accent/40 bg-ink-900/[0.03]" : "border-transparent",
+          isDraggingFiles ? "border-accent/40 bg-accent/[0.03]" : "border-transparent",
         )}
         onDragOver={(e) => {
           e.preventDefault();
@@ -269,7 +269,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
                     <img src={item.previewUrl} alt="" className="h-full w-full object-cover" />
                     <button
                       onClick={() => removeStaged(item.key)}
-                      className="absolute right-1.5 top-1.5 rounded-full bg-ink-900/70 p-1.5 text-cream-50 backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                      className="absolute right-1.5 top-1.5 rounded-full bg-accent/70 p-1.5 text-accent-fg backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                       aria-label="Remove image"
                     >
                       <X size={14} />
@@ -287,7 +287,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
                       />
                       <button
                         onClick={() => deleteMutation.mutate(img.id)}
-                        className="absolute right-1.5 top-1.5 rounded-full bg-ink-900/70 p-1.5 text-cream-50 backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+                        className="absolute right-1.5 top-1.5 rounded-full bg-accent/70 p-1.5 text-accent-fg backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                         aria-label="Remove image"
                       >
                         <X size={14} />
@@ -311,7 +311,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
                           onClick={() => handleGenerateAlt(img)}
                           disabled={generatingId === img.id}
                           aria-label="Generate alt text with AI"
-                          className="shrink-0 rounded-md p-1.5 text-ink-500 hover:bg-ink-900/[0.05] hover:text-fg disabled:opacity-50"
+                          className="shrink-0 rounded-md p-1.5 text-fg-muted hover:bg-accent/[0.05] hover:text-fg disabled:opacity-50"
                         >
                           <Sparkles size={13} />
                         </button>
@@ -336,28 +336,28 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
 
         {!staticMode &&
           queue.map((item) => (
-            <div key={item.key} style={{ aspectRatio: thumbAspect }} className="relative overflow-hidden rounded-xl border border-line-subtle" data-testid="upload-item" data-status={item.status}>
+            <div key={item.key} style={{ aspectRatio: thumbAspect }} className="ui-inset relative overflow-hidden" data-testid="upload-item" data-status={item.status}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.previewUrl} alt="" className={cn("h-full w-full object-cover", item.status !== "failed" && "opacity-50")} />
               {item.status === "failed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-surface/90 p-2 text-center backdrop-blur-sm" role="alert">
-                  <p className="text-xs font-medium text-danger-700">Couldn&rsquo;t upload {item.file.name}</p>
-                  <p className="line-clamp-2 text-xs text-ink-500">{item.error}</p>
+                  <p className="text-xs font-medium text-danger-fg">Couldn&rsquo;t upload {item.file.name}</p>
+                  <p className="line-clamp-2 text-xs text-fg-muted">{item.error}</p>
                   <div className="flex items-center gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => retryItem(item.key)}>
                       <RotateCw size={12} /> Retry
                     </Button>
-                    <button type="button" onClick={() => discardItem(item.key)} className="text-xs text-ink-500 underline hover:text-ink-900">
+                    <button type="button" onClick={() => discardItem(item.key)} className="text-xs text-fg-muted underline hover:text-fg">
                       Remove
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="absolute inset-x-2 bottom-2">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/20" role="progressbar" aria-valuenow={Math.round(item.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${item.file.name}`}>
-                    <div className="h-full rounded-full bg-ink-900 transition-all duration-150" style={{ width: `${Math.round(item.progress * 100)}%` }} />
+                  <div className="h-1.5 overflow-hidden rounded-full bg-accent/20" role="progressbar" aria-valuenow={Math.round(item.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${item.file.name}`}>
+                    <div className="h-full rounded-full bg-accent transition-all duration-150" style={{ width: `${Math.round(item.progress * 100)}%` }} />
                   </div>
-                  <p className="mt-1 text-center text-xs font-medium text-ink-900">{item.status === "queued" ? "Waiting…" : `${Math.round(item.progress * 100)}%`}</p>
+                  <p className="mt-1 text-center text-xs font-medium text-fg">{item.status === "queued" ? "Waiting…" : `${Math.round(item.progress * 100)}%`}</p>
                 </div>
               )}
             </div>
@@ -367,9 +367,9 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface-muted/60 px-4 py-10 text-center transition-colors duration-base hover:border-ink-400 hover:bg-surface-muted sm:col-span-3 lg:col-span-4"
+            className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface-muted/60 px-4 py-10 text-center transition-colors duration-base hover:border-line-strong hover:bg-surface-muted sm:col-span-3 lg:col-span-4"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-600 shadow-sm ring-1 ring-line-subtle">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-fg-muted shadow-sm ring-1 ring-line-subtle">
               <Upload size={18} aria-hidden="true" />
             </span>
             <span className="text-sm font-medium text-fg">Drop photos here, or browse</span>
@@ -395,22 +395,22 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
         </Button>
         {count > 0 && <span className="text-xs text-fg-muted">Drag to reorder · the first photo is the cover</span>}
         {inFlightCount > 0 && (
-          <span className="text-xs text-ink-500" role="status" data-testid="upload-status">
+          <span className="text-xs text-fg-muted" role="status" data-testid="upload-status">
             Uploading {inFlightCount} image{inFlightCount === 1 ? "" : "s"}…
           </span>
         )}
         {failedCount > 0 && (
-          <span className="flex items-center gap-2 text-xs text-danger-700" data-testid="upload-failed-summary">
+          <span className="flex items-center gap-2 text-xs text-danger-fg" data-testid="upload-failed-summary">
             {failedCount} failed
             {failedCount > 1 && (
-              <button type="button" onClick={retryAllFailed} className="underline hover:text-danger-900">
+              <button type="button" onClick={retryAllFailed} className="underline hover:text-danger-fg">
                 Retry all
               </button>
             )}
           </span>
         )}
       </div>
-      {error && <p className="mt-2 text-xs text-danger-600">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger-fg">{error}</p>}
     </div>
   );
 }
@@ -440,7 +440,7 @@ function SortableThumb({ id, aspect, isMain, onSetMain, children }: SortableThum
       {children}
       <button
         type="button"
-        className="absolute left-1.5 top-1.5 touch-none rounded-full bg-ink-900/70 p-1.5 text-cream-50 backdrop-blur-sm active:cursor-grabbing opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+        className="absolute left-1.5 top-1.5 touch-none rounded-full bg-accent/70 p-1.5 text-accent-fg backdrop-blur-sm active:cursor-grabbing opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
         aria-label="Drag to reorder"
         {...attributes}
         {...listeners}
@@ -448,14 +448,14 @@ function SortableThumb({ id, aspect, isMain, onSetMain, children }: SortableThum
         <GripVertical size={14} />
       </button>
       {isMain ? (
-        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-ink-900/80 px-2 py-0.5 text-xs font-medium text-cream-50 backdrop-blur-sm">
+        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-accent/80 px-2 py-0.5 text-xs font-medium text-accent-fg backdrop-blur-sm">
           <Star size={10} className="fill-current" aria-hidden="true" /> Cover
         </span>
       ) : (
         <button
           type="button"
           onClick={onSetMain}
-          className="absolute bottom-1.5 left-1.5 rounded-full bg-ink-900/70 px-2 py-0.5 text-xs font-medium text-cream-50 backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+          className="absolute bottom-1.5 left-1.5 rounded-full bg-accent/70 px-2 py-0.5 text-xs font-medium text-accent-fg backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
         >
           Make cover
         </button>
@@ -470,13 +470,13 @@ function PhotoFit({ spec, width, height }: { spec: ImageSpec; width: number; hei
   if (verdict.kind === "ok") {
     return (
       <p className="flex items-center gap-1 text-xs tabular-nums text-fg-subtle" data-testid="photo-fit" data-fit="ok">
-        <CircleCheck size={11} className="shrink-0 text-success-600" aria-hidden="true" />
+        <CircleCheck size={11} className="shrink-0 text-success-fg" aria-hidden="true" />
         {width} × {height} px
       </p>
     );
   }
   return (
-    <p className="flex items-start gap-1 text-xs leading-snug text-warning-700" data-testid="photo-fit" data-fit={verdict.kind} title={verdict.message}>
+    <p className="flex items-start gap-1 text-xs text-warning-fg" data-testid="photo-fit" data-fit={verdict.kind} title={verdict.message}>
       <TriangleAlert size={11} className="mt-px shrink-0" aria-hidden="true" />
       {verdict.short}
     </p>

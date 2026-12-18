@@ -39,21 +39,21 @@ export default function AccountAddressesPage() {
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: customersApi.createAddress,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-addresses"] });
       toast.success("Address added");
     },
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateAddressInput }) => customersApi.updateAddress(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-addresses"] });
       toast.success("Address updated");
     },
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: customersApi.deleteAddress,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-addresses"] });

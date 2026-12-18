@@ -1,12 +1,10 @@
-import { AlertTriangle, ExternalLink, ShieldCheck } from "lucide-react";
-import type { DeliveryScore, Order, OrderStatus } from "@clothing-brand/shared";
+import { AlertTriangle, ExternalLink } from "lucide-react";
+import type { Order, OrderStatus } from "@clothing-brand/shared";
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
 import {
   courierStatusBadgeClass,
   courierStatusDescription,
   courierStatusLabel,
-  deliveryScoreBadgeClass,
-  deliveryScoreSummary,
   formatStoreDate,
   formatStoreDateTime,
   orderStatusBadgeClass,
@@ -30,7 +28,7 @@ export function HoldChip({ holdUntil }: { holdUntil?: string | null }) {
       title={`On hold until ${formatStoreDateTime(holdUntil)}`}
       className={cn(
         "inline-flex h-6 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium",
-        due ? "bg-warning-100 text-warning-700" : "bg-info-100 text-info-700",
+        due ? "bg-warning-100 text-warning-fg" : "bg-info-100 text-info-fg",
       )}
     >
       {due ? "Hold due" : `On hold · ${formatStoreDate(holdUntil, { day: "numeric", month: "short" })}`}
@@ -42,7 +40,7 @@ export function OrderStatusBadge({ status, short = false, className }: { status:
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium leading-none",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
         orderStatusBadgeClass(status),
         className,
       )}
@@ -79,11 +77,11 @@ export function PaymentBadges({
     );
   }
   return (
-    <span className={cn("flex", layout === "stack" ? "flex-col items-start gap-1" : "items-center gap-1.5")}>
+    <span className={cn("flex", layout === "stack" ? "flex-col items-start gap-1" : "shrink-0 items-center gap-1.5 whitespace-nowrap")}>
       <span
         className={cn(
           "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
-          method === "COD" ? "bg-ink-100 text-ink-700" : "bg-info-100 text-info-700",
+          method === "COD" ? "bg-surface-hover text-fg" : "bg-info-100 text-info-fg",
         )}
         title={method === "COD" ? "Cash on delivery" : `Paid online (${method})`}
       >
@@ -105,7 +103,7 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
     <span className="flex flex-col gap-0.5">
       <span className="flex items-center gap-1.5">
         <span
-          className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", order.courierExternal ? "bg-ink-100 text-ink-700" : courierStatusBadgeClass(order.courierStatus ?? ""))}
+          className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", order.courierExternal ? "bg-surface-hover text-fg" : courierStatusBadgeClass(order.courierStatus ?? ""))}
           title={
             order.courierExternal
               ? "Booked on another courier account — its status isn't checked here; set the order's status by hand"
@@ -121,7 +119,7 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
             href={order.courierTrackingLink}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-400 hover:bg-ink-900/[0.05] hover:text-info-600"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-info-fg"
             aria-label="Track parcel (opens courier site)"
             title="Track parcel"
           >
@@ -129,7 +127,7 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
           </a>
         )}
         {order.courierSyncError && !hideSyncError && (
-          <span className="inline-flex items-center text-danger-600" title={`Sync failed: ${order.courierSyncError}`}>
+          <span className="inline-flex items-center text-danger-fg" title={`Sync failed: ${order.courierSyncError}`}>
             <AlertTriangle size={13} aria-hidden="true" />
             <span className="sr-only">Courier sync failed: {order.courierSyncError}</span>
           </span>
@@ -144,44 +142,6 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
   );
 }
 
-/** Cached courier delivery-success score for the customer — or, when never checked, a button to check it. */
-export function DeliveryScoreBadge({
-  score,
-  onCheck,
-  checking = false,
-}: {
-  score: DeliveryScore | null | undefined;
-  onCheck?: () => void;
-  checking?: boolean;
-}) {
-  // Every order shows its score, good ones included: hiding the 80%+ ones made a checked customer look unchecked.
-  if (!score) {
-    if (!onCheck) return <span className="whitespace-nowrap text-xs text-fg-subtle">No score yet</span>;
-    return (
-      <button
-        type="button"
-        disabled={checking}
-        onClick={onCheck}
-        title="Check this customer's delivery success rate with the courier"
-        className="inline-flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs font-medium text-fg-muted ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:text-fg hover:ring-line-strong disabled:opacity-50"
-      >
-        <ShieldCheck size={12} aria-hidden="true" />
-        {checking ? "Checking…" : "Check score"}
-      </button>
-    );
-  }
-  const { successRate, checkedAt } = score;
-  return (
-    <span
-      className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold tabular-nums", deliveryScoreBadgeClass(successRate))}
-      title={`${deliveryScoreSummary(score)} · checked ${timeAgo(checkedAt)}`}
-    >
-      <span className="sr-only">Delivery success rate: </span>
-      {successRate === null ? "No history" : `${successRate}%`}
-    </span>
-  );
-}
-
 /** The short word on a risk pill — the reasons themselves are in the tooltip and for screen readers. */
 function riskLabel(risk: OrderRisk): string {
   if (risk.history.refused > 0) return `Refused ${risk.history.refused}×`;
@@ -191,7 +151,7 @@ function riskLabel(risk: OrderRisk): string {
 }
 
 /** COD risk from the phone's history at this store (§4.8). Nothing for a low-risk order — only what's worth a look — and
- * nothing when the only reason is the courier's score, which DeliveryScoreBadge already shows beside it. */
+ * nothing when the only reason is the courier's score, which the courier record badge (CourierTrustBadge) already shows beside it. */
 export function OrderRiskBadge({ risk }: { risk: OrderRisk | undefined }) {
   if (!risk || risk.level === "low") return null;
   if (risk.reasons.every((r) => r.startsWith("Courier success rate"))) return null;
@@ -200,7 +160,7 @@ export function OrderRiskBadge({ risk }: { risk: OrderRisk | undefined }) {
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold",
-        risk.level === "high" ? "bg-danger-100 text-danger-700" : "bg-warning-100 text-warning-700",
+        risk.level === "high" ? "bg-danger-100 text-danger-fg" : "bg-warning-100 text-warning-fg",
       )}
       title={why}
     >

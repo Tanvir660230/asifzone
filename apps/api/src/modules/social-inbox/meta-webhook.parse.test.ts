@@ -144,3 +144,24 @@ describe("parseMetaWebhook — anything else", () => {
     },
   );
 });
+
+describe("parseMetaWebhook — the ad behind a chat", () => {
+  it("a click-to-WhatsApp message keeps the ad id and the click id", () => {
+    const body = fx.waText() as unknown as { entry: Array<{ changes: Array<{ value: { messages: Array<Record<string, unknown>> } }> }> };
+    body.entry[0]!.changes[0]!.value.messages[0]!.referral = { source_type: "ad", source_id: "120210000000001", ctwa_clid: "ARAkLkA8rmlFeiCktEJQ" };
+    expect(parse(body)[0]).toMatchObject({ referral: { adId: "120210000000001", ctwaClid: "ARAkLkA8rmlFeiCktEJQ" } });
+  });
+
+  it("a click-to-Messenger message keeps the ad id; an ordinary one has no referral", () => {
+    const body = fx.messengerText() as unknown as { entry: Array<{ messaging: Array<Record<string, unknown>> }> };
+    body.entry[0]!.messaging[0]!.referral = { source: "ADS", type: "OPEN_THREAD", ad_id: "120210000000002" };
+    expect(parse(body)[0]).toMatchObject({ referral: { adId: "120210000000002", ctwaClid: null } });
+    expect(parse(fx.messengerText())[0]).not.toHaveProperty("referral");
+  });
+
+  it("a referral from a shortlink (not an ad) is not an ad", () => {
+    const body = fx.messengerText() as unknown as { entry: Array<{ messaging: Array<Record<string, unknown>> }> };
+    body.entry[0]!.messaging[0]!.referral = { source: "SHORTLINK", ref: "promo" };
+    expect(parse(body)[0]).not.toHaveProperty("referral");
+  });
+});

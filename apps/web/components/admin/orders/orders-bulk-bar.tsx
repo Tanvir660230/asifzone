@@ -2,14 +2,14 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ChevronDown, ClipboardList, MoreHorizontal, Package, PackageCheck, PackageOpen, Printer, RefreshCw, RotateCcw, ShieldCheck, Trash2, Truck, X } from "lucide-react";
-import type { AdminOrderListItem, OrderStatus } from "@clothing-brand/shared";
+import { courierBookingBlocker, type AdminOrderListItem, type OrderStatus } from "@clothing-brand/shared";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Popover } from "@/components/ui/popover";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
-import { orderStatusLabel } from "@/lib/format";
+import { formatPrice, orderStatusLabel } from "@/lib/format";
 import { ORDER_STATUSES, nextStatusesFor, type OrderPermissions } from "./order-domain";
 import { canMarkPacked, type OrderCommands } from "./use-order-commands";
 import { BulkReceiveDialog } from "./bulk-receive-dialog";
@@ -38,6 +38,11 @@ export function OrdersBulkBar({
   const [receiving, setReceiving] = useState<string[] | null>(null);
   const comingBack = orders.filter((o) => o.courierConsignmentId && MAY_COME_BACK.has(o.status));
   const packable = orders.filter(canMarkPacked);
+  // Only what can actually go: booking the rest would open a confirm and come back as a list of refusals.
+  const bookable = orders.filter((o) => !courierBookingBlocker(o));
+  const booked = orders.filter((o) => o.courierConsignmentId);
+  // What the selection is worth — a rider handover or a courier batch is checked against this figure.
+  const total = orders.reduce((s, o) => s + Number(o.total), 0);
   const statusRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
 
@@ -57,6 +62,9 @@ export function OrdersBulkBar({
   return (
     <>
       <BulkActionBar count={orders.length} itemLabel="orders">
+        <span className="text-sm tabular-nums text-fg-muted" data-testid="bulk-total" title="Total of the selected orders">
+          {formatPrice(total)}
+        </span>
         {view === "active" ? (
           <>
             {perms.manage && (
@@ -92,19 +100,22 @@ export function OrdersBulkBar({
                 {packable.length < orders.length && <span className="text-xs tabular-nums text-fg-subtle">{packable.length} of {orders.length}</span>}
               </Button>
             )}
-            {(perms.courier || perms.courierNotConnected) && (
+            {(perms.courier || perms.courierNotConnected) && bookable.length > 0 && (
               <Button
                 variant="outline"
                 size="sm"
                 loading={commands.pending.book}
-                onClick={() => (perms.courier ? commands.bulkBook(orders) : commands.explainCourierNotConnected())}
+                onClick={() => (perms.courier ? commands.bulkBook(bookable) : commands.explainCourierNotConnected())}
+                data-testid="bulk-book"
               >
-                <Truck size={14} /> Book courier
+                {!commands.pending.book && <Truck size={14} />} Book courier
+                {bookable.length < orders.length && <span className="text-xs tabular-nums text-fg-subtle">{bookable.length} of {orders.length}</span>}
               </Button>
             )}
-            {perms.scan && orders.some((o) => o.courierConsignmentId) && (
-              <Button variant="outline" size="sm" loading={commands.pending.handOver} onClick={() => commands.handOver(orders)}>
-                <PackageCheck size={14} /> Rider took these
+            {perms.scan && booked.length > 0 && (
+              <Button variant="outline" size="sm" loading={commands.pending.handOver} onClick={() => commands.handOver(booked)}>
+                {!commands.pending.handOver && <PackageCheck size={14} />} Rider took these
+                {booked.length < orders.length && <span className="text-xs tabular-nums text-fg-subtle">{booked.length} of {orders.length}</span>}
               </Button>
             )}
             <Button variant="outline" size="sm" onClick={() => commands.openPickList(orders.map((o) => o.id))}>

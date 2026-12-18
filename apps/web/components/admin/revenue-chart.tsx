@@ -122,14 +122,14 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
             const y = PADDING.top + innerH * (1 - frac);
             return (
               <g key={frac}>
-                <line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y} y2={y} className="stroke-ink-100" strokeWidth={1} />
+                <line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y} y2={y} className="stroke-line-subtle" strokeWidth={1} />
                 <text
                   x={PADDING.left - 10}
                   y={y}
                   dy={frac === 0 ? -2 : frac === 1 ? 10 : 4}
                   textAnchor="end"
                   fontSize={10.5}
-                  className="fill-ink-400"
+                  className="fill-fg-subtle"
                 >
                   {formatCompactPrice(maxRevenue * frac)}
                 </text>
@@ -143,7 +143,7 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
           {points.map(
             (p, i) =>
               i % labelEvery === 0 && (
-                <text key={p.date} x={p.x} y={HEIGHT - 8} fontSize={10.5} className="fill-ink-400" textAnchor="middle">
+                <text key={p.date} x={p.x} y={HEIGHT - 8} fontSize={10.5} className="fill-fg-subtle" textAnchor="middle">
                   {formatBusinessDate(p.date, { month: "short", day: "numeric" })}
                 </text>
               ),
@@ -167,14 +167,14 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
 
         {hovered && (
           <div
-            className="pointer-events-none absolute top-0 z-10 min-w-[9.5rem] -translate-x-1/2 rounded-2xl border border-ink-100 bg-cream-50 px-4 py-3 shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 min-w-[9.5rem] -translate-x-1/2 rounded-2xl border border-line-subtle bg-surface px-4 py-3 shadow-lg"
             style={{ left: `${(hovered.x / WIDTH) * 100}%` }}
           >
-            <p className="text-xs font-semibold text-ink-400">
+            <p className="text-xs font-semibold text-fg-subtle">
               {formatBusinessDate(hovered.date, { weekday: "short", month: "short", day: "numeric" })}
             </p>
-            <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-ink-900">{formatPrice(hovered.revenue)}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-500">
+            <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-fg">{formatPrice(hovered.revenue)}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-muted">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
               {hovered.orders} order{hovered.orders === 1 ? "" : "s"}
             </p>

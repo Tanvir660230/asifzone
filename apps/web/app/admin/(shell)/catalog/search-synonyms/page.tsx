@@ -32,7 +32,7 @@ function TermChips({ terms }: { terms: readonly string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {terms.map((t) => (
-        <span key={t} className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-ink-700 ring-1 ring-inset ring-line-subtle">
+        <span key={t} className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-fg ring-1 ring-inset ring-line-subtle">
           {t}
         </span>
       ))}
@@ -133,7 +133,7 @@ export default function SearchSynonymsPage() {
       footnote={!canManage && "Only the store owner can change search synonyms."}
     >
       {/* Test a search */}
-      <div className="mb-6 rounded-lg border border-ink-100 bg-cream-50 p-4">
+      <div className="ui-card mb-6 p-4">
         <Label htmlFor="syn-test">Test a search</Label>
         <Input
           id="syn-test"
@@ -154,27 +154,27 @@ export default function SearchSynonymsPage() {
                 {preview.data.total === 0 ? "No products found" : `${preview.data.total} product${preview.data.total === 1 ? "" : "s"} found`}
               </p>
               {preview.data.total === 0 ? (
-                <p className="text-ink-500">
+                <p className="text-fg-muted">
                   Customers searching this see nothing. Add it to a synonym group with a word your products use, or add it as a search tag on the
                   right products.
                 </p>
               ) : (
-                <ul className="divide-y divide-ink-100 rounded-md border border-ink-100 bg-white/60">
+                <ul className="divide-y divide-line-subtle rounded-md border border-line-subtle bg-white/60">
                   {preview.data.products.map((p) => (
                     <li key={p.id} className="flex items-center gap-3 px-3 py-2">
                       {p.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={p.imageUrl} alt="" className="h-8 w-8 rounded object-cover" />
                       ) : (
-                        <span className="h-8 w-8 rounded bg-ink-100" />
+                        <span className="h-8 w-8 rounded bg-surface-hover" />
                       )}
-                      <Link href={`/admin/products/${p.id}/edit`} className="truncate text-ink-800 hover:underline">
+                      <Link href={`/admin/products/${p.id}/edit`} className="truncate text-fg hover:underline">
                         {p.name}
                       </Link>
                     </li>
                   ))}
                   {preview.data.total > preview.data.products.length && (
-                    <li className="px-3 py-2 text-xs text-ink-400">…and {preview.data.total - preview.data.products.length} more</li>
+                    <li className="px-3 py-2 text-xs text-fg-subtle">…and {preview.data.total - preview.data.products.length} more</li>
                   )}
                 </ul>
               )}
@@ -198,9 +198,9 @@ export default function SearchSynonymsPage() {
       />
 
       {data && data.builtIn.length > 0 && (
-        <details className="mt-6 rounded-lg border border-ink-100 bg-cream-50 p-4">
-          <summary className="cursor-pointer text-sm font-medium text-ink-700">Built-in synonyms ({data.builtIn.length} groups) — always on</summary>
-          <p className="mt-2 text-xs text-ink-500">
+        <details className="ui-card mt-6 p-4">
+          <summary className="cursor-pointer text-sm font-medium text-fg">Built-in synonyms ({data.builtIn.length} groups) — always on</summary>
+          <p className="mt-2 text-xs text-fg-muted">
             Search already knows these. A group you add above that uses one of these words covers all of that word&rsquo;s spellings too.
           </p>
           <ul className="mt-3 space-y-2">
@@ -214,7 +214,7 @@ export default function SearchSynonymsPage() {
       )}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add synonym group" : "Edit synonym group"} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -226,10 +226,10 @@ export default function SearchSynonymsPage() {
           <div>
             <Label htmlFor="syn-terms">Words</Label>
             <TagInput id="syn-terms" value={draft.terms} onChange={(terms) => setDraft({ ...draft, terms })} max={30} />
-            <p className="mt-1 text-xs text-ink-500">Press Enter or comma after each word. e.g. ator, attar, আতর, perfume</p>
+            <p className="mt-1 text-xs text-fg-muted">Press Enter or comma after each word. e.g. ator, attar, আতর, perfume</p>
           </div>
           {editing !== "new" && (
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
               Active — turn off to stop using this group without deleting it
             </label>

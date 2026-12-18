@@ -36,3 +36,7 @@ export const remove = asyncHandler(async (req: Request, res: Response) => {
 export const listFeatured = asyncHandler(async (req: Request, res: Response) => {
   res.json({ reviews: await reviewService.listFeaturedReviews(req.query as never) });
 });
+
+export const bulkModerate = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await reviewService.bulkModerateReviews(req.body.ids, req.body.status));
+});

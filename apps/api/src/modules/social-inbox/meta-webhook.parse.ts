@@ -17,6 +17,9 @@ export interface InboundEvent {
   /** An old message imported once (WhatsApp history sync, Messenger/Instagram import) — stored for context only:
    * it neither reopens a thread nor wakes the AI. */
   historical?: true;
+  /** The ad that opened (or re-opened) the chat — click-to-WhatsApp / click-to-Messenger. WhatsApp also gives the click
+   * id (ctwa_clid) Meta matches a later Purchase to. */
+  referral?: { adId: string | null; ctwaClid: string | null };
 }
 
 type Obj = Record<string, unknown>;
@@ -114,7 +117,8 @@ function whatsApp(field: unknown, value: Obj): InboundEvent[] {
       const id = str(m.id);
       const text = whatsAppBody(m);
       if (!from || !id || text === null) continue;
-      events.push({ channel: "WHATSAPP", direction: "IN", threadId: from, externalId: id, name: names.get(from) ?? null, phone: whatsAppPhone(from), body: text, at: seconds(m.timestamp) });
+      const referral = whatsAppReferral(m.referral);
+      events.push({ channel: "WHATSAPP", direction: "IN", threadId: from, externalId: id, name: names.get(from) ?? null, phone: whatsAppPhone(from), body: text, at: seconds(m.timestamp), ...(referral ? { referral } : {}) });
     }
   } else if (field === "smb_message_echoes") {
     for (const m of arr(value.message_echoes)) {
@@ -175,7 +179,9 @@ function directMessage(channel: "MESSENGER" | "INSTAGRAM", item: unknown, ownId:
     else if (isObj(first)) text = PLACEHOLDER[str(first.type) ?? ""] ?? "[Attachment]";
   }
   if (!text) return null;
+  const referral = echo ? null : messengerReferral(item.referral ?? message.referral);
   return {
+    ...(referral ? { referral } : {}),
     channel,
     direction: echo ? "OUT" : "IN",
     threadId: echo ? recipient : sender,
@@ -209,6 +215,21 @@ function feedComment(value: Obj, pageId: string): InboundEvent | null {
     at: seconds(value.created_time),
     postId,
   };
+}
+
+/** WhatsApp Cloud API: messages[].referral on the first message after a click-to-WhatsApp ad. */
+function whatsAppReferral(v: unknown): InboundEvent["referral"] | null {
+  if (!isObj(v)) return null;
+  const ctwaClid = str(v.ctwa_clid);
+  const adId = str(v.source_type) === "ad" ? str(v.source_id) : null;
+  return ctwaClid || adId ? { adId, ctwaClid } : null;
+}
+
+/** Messenger: the referral on a message that came from a click-to-Messenger ad (source ADS). */
+function messengerReferral(v: unknown): InboundEvent["referral"] | null {
+  if (!isObj(v) || str(v.source) !== "ADS") return null;
+  const adId = str(v.ad_id);
+  return adId ? { adId, ctwaClid: null } : null;
 }
 
 function seconds(v: unknown): Date {

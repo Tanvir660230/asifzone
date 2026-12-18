@@ -25,15 +25,15 @@ export function FaqEditor({ value, onChange }: { value: FaqRow[]; onChange: (row
 
   return (
     <div className="space-y-3" data-testid="faq-editor">
-      {value.length === 0 && <p className="text-sm text-ink-400">No questions yet. Answering the things customers ask most (sizing, fabric, delivery) reduces support messages.</p>}
+      {value.length === 0 && <p className="text-sm text-fg-subtle">No questions yet. Answering the things customers ask most (sizing, fabric, delivery) reduces support messages.</p>}
       {value.map((row, i) => (
-        <div key={i} className="rounded-lg border border-ink-100 p-3">
+        <div key={i} className="ui-inset p-3">
           <div className="flex items-start gap-2">
             <div className="flex flex-col">
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded text-ink-400 hover:text-ink-900 disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move question ${i + 1} up`}>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move question ${i + 1} up`}>
                 <ArrowUp size={14} />
               </button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === value.length - 1} className="rounded text-ink-400 hover:text-ink-900 disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move question ${i + 1} down`}>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === value.length - 1} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move question ${i + 1} down`}>
                 <ArrowDown size={14} />
               </button>
             </div>
@@ -41,7 +41,7 @@ export function FaqEditor({ value, onChange }: { value: FaqRow[]; onChange: (row
               <Input value={row.question} onChange={(e) => update(i, { question: e.target.value })} placeholder="Question" maxLength={200} aria-label={`Question ${i + 1}`} />
               <Textarea value={row.answer} onChange={(e) => update(i, { answer: e.target.value })} placeholder="Answer" rows={2} maxLength={2000} aria-label={`Answer ${i + 1}`} />
             </div>
-            <button type="button" onClick={() => onChange(value.filter((_, ri) => ri !== i))} className="p-1 text-ink-400 hover:text-danger-600" aria-label={`Delete question ${i + 1}`}>
+            <button type="button" onClick={() => onChange(value.filter((_, ri) => ri !== i))} className="p-1 text-fg-subtle hover:text-danger-fg" aria-label={`Delete question ${i + 1}`}>
               <Trash2 size={16} />
             </button>
           </div>
@@ -82,8 +82,8 @@ export function RelatedProductsEditor({
         const ids = idsFor(section.relationKind);
         return (
           <div key={section.key}>
-            <p className="text-sm font-medium text-ink-900">{section.label}</p>
-            <p className="mb-2 text-xs text-ink-400">
+            <p className="text-sm font-medium text-fg">{section.label}</p>
+            <p className="mb-2 text-xs text-fg-subtle">
               {ids.length === 0 ? "Using the automatic list. " : `${ids.length} hand-picked (max 12). `}
               {section.help}
             </p>

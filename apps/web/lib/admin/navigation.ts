@@ -32,12 +32,13 @@ export type NavIconName =
   | "settings"
   | "administration"
   | "books"
-  | "reports";
+  | "reports"
+  | "tasks";
 /** Something a store does, read from its own data (owner decision Q-G): GET /api/v1/admin/store-capabilities. */
 export type StoreCapability = "production";
 
 /** Work-queue counts a node may show — resolved by the shell from the dashboard's attention counts. */
-export type NavBadgeSource = "orders" | "messages" | "inbox" | "reviews" | "finance";
+export type NavBadgeSource = "orders" | "messages" | "inbox" | "reviews" | "finance" | "calls" | "tasks";
 
 export interface NavCommand {
   id: string;
@@ -96,6 +97,9 @@ export interface NavNode {
   /** A grouping page whose layout draws its pages as one row of tabs above every page of the group
    * (components/admin/section-frame.tsx), so the row is there from laptop width up whatever the page renders. */
   innerList?: boolean;
+  /** Opened a handful of times a fortnight across the stores (ERP redesign 2026-12-17, blueprint §1): its group's tab row
+   * folds it under "More tools" unless it is the page you are on. Still searchable, linked and at the same URL. */
+  rare?: boolean;
 }
 
 /** The sidebar's groups (ERP UI plan, tab 21 §2): Home; Sell; Make & stock; Grow; Money; Settings in the footer. */
@@ -153,6 +157,21 @@ export const NAV_NODES: readonly NavNode[] = [
     goKey: "h",
     keywords: ["home", "overview"],
   },
+  // My work (ERP redesign 2026-12-17, blueprint §2.4): every follow-up with your name (or your role) on it, overdue first.
+  // Everyone signed in has one — no capability.
+  {
+    id: "tasks",
+    label: "My work",
+    kind: "module",
+    route: "/admin/tasks",
+    domain: "home",
+    icon: "tasks",
+    badge: "tasks",
+    order: 1,
+    goKey: "w",
+    keywords: ["tasks", "to do", "todo", "follow up", "follow-up", "reminder", "call back later", "my work", "assigned"],
+    description: "Follow-ups with your name on them — overdue first, done in one tap.",
+  },
 
   // ── Operate ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -171,34 +190,44 @@ export const NAV_NODES: readonly NavNode[] = [
     commands: [{ id: "create.order", kind: "create", label: "New order", hint: "Manual / phone order", route: "/admin/orders/new", capability: "orders.manage" }],
   },
   { id: "orders.all", label: "All orders", title: term("order"), kind: "page", parent: "orders", domain: "operate", route: "/admin/orders", capability: "orders.view", order: 0 },
-  // Blueprint P1.5 / tab 2 §2: a saved view of All orders — the Order Operations "Ready to book" queue.
+  // One row of tabs in the order the day runs (owner 2026-12-17: the "Work line" second row hid Calls and Incomplete): All
+  // orders, Calls, Incomplete, Packing, Dispatch scan, Today's work — then After delivery (its own tabs, used less) and
+  // the archive. Every URL unchanged; only the menu moved.
+  { id: "orders.after", label: "After delivery", kind: "page", parent: "orders", domain: "operate", index: "/admin/orders/returns-in", order: 6, innerList: true, description: "Returns coming back, exchanges, part deliveries and collected-less settling.", keywords: ["returns", "exchange", "partial", "collected less", "refused"] },
+  // Blueprint P1.5 / tab 2 §2: a saved view of All orders — the Order Operations "Ready to book" queue. ERP v2: hidden from the
+  // Work line tabs — it only redirects to All orders' Ready to book chip, so a tab for it left the Work line.
+  // Calls (2026-12-09 plan): every browser call in one list and the call-back queue, with the numbers still waiting as its badge.
+  { id: "orders.calls", label: "Calls", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/calls", capability: "orders.view", badge: "calls", order: 1, keywords: ["call", "phone", "ip call", "missed call", "call back", "callback", "call history", "call log", "softphone"] },
   // Incomplete orders (docs/INCOMPLETE_ORDERS.md): typed their number at checkout or on a landing page, didn't order.
-  { id: "orders.incomplete", label: "Incomplete", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/incomplete", capability: "orders.view", order: 0.45, keywords: ["abandoned", "incomplete", "left", "didn't order", "lead", "recover", "checkout"] },
-  { id: "orders.ready", label: "Ready to book", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/ready", capability: "orders.view", order: 0.5, keywords: ["packed", "to ship", "to book", "courier pickup"] },
+  { id: "orders.incomplete", label: "Incomplete", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/incomplete", capability: "orders.view", order: 2, keywords: ["abandoned", "incomplete", "left", "didn't order", "lead", "recover", "checkout"] },
+  { id: "orders.ready", label: "Ready to book", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/ready", capability: "orders.view", order: 0.5, visibility: "hidden", keywords: ["packed", "to ship", "to book", "courier pickup"] },
   {
     id: "orders.returns",
     label: term("returnRequest"),
     kind: "page",
-    parent: "orders",
+    parent: "orders.after",
     domain: "operate",
     route: "/admin/return-requests",
     capability: "orders.view",
-    order: 1,
+    order: 1.62,
     keywords: ["exchange", "refund", "returns"],
   },
   // Warehouse Operations (docs/WAREHOUSE_OPERATIONS.md): the day's work in order + the Exception Center; picking and labels.
-  { id: "orders.today", label: "Today", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/today", capability: "orders.view", order: 0.5, keywords: ["today", "operations", "exceptions", "handover", "unknown", "hold"] },
-  { id: "orders.product-labels", label: "Product labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/product-labels", capability: "orders.view", order: 1.8, keywords: ["barcode", "qr", "sticker", "sku", "label", "print"] },
+  { id: "orders.today", label: "Today's work", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/today", capability: "orders.view", order: 5, keywords: ["today", "operations", "exceptions", "handover", "unknown", "hold"] },
+  { id: "orders.tonight", label: "Packing", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/tonight", capability: "orders.view", order: 3, keywords: ["packing", "pack", "print", "labels", "tonight", "night", "printed", "not packed", "ready to print", "waiting"] },
+  { id: "orders.product-labels", label: "Product labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/product-labels", capability: "orders.view", order: 8, keywords: ["barcode", "qr", "sticker", "sku", "label", "print"] },
   { id: "orders.pick-list", label: "Pick list", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/pick-list", capability: "orders.view", order: 3.1, visibility: "hidden" },
   // Order Operations phase 4: scan parcels out to the courier and back in (physical handover / receipt only).
-  { id: "orders.dispatch", label: "Dispatch scan", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/dispatch", capability: "parcels.scan", order: 1.5, keywords: ["scan", "barcode", "handover", "courier", "pickup"] },
-  { id: "orders.returns-in", label: "Returns in", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/returns-in", capability: "parcels.scan", order: 1.6, keywords: ["scan", "barcode", "return", "received", "parcel back"] },
-  { id: "orders.returns-history", label: "Returns history", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/returns-history", capability: "parcels.scan", order: 1.61, keywords: ["return", "returned", "came back", "history", "refused", "parcel back", "return rate", "by date"] },
-  { id: "orders.partials", label: "Settle part deliveries", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/partials", capability: "orders.view", order: 1.65, keywords: ["partial", "part delivery", "partly delivered", "kept", "reconcile", "settle", "came back"] },
-  { id: "orders.collected-less", label: "Collected less", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/collected-less", capability: "orders.view", order: 1.66, keywords: ["collected less", "short", "bargain", "cod changed", "discount at delivery", "steadfast collected"] },
-  { id: "orders.exchanges", label: "Exchanges", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/exchanges", capability: "orders.view", order: 1.67, keywords: ["exchange", "swap", "size change", "replacement", "old item", "kept both", "torn", "damaged"] },
-  { id: "orders.history", label: "Order history", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/history", capability: "orders.view", order: 1.7, keywords: ["history", "archive", "completed", "finished", "delivered", "cancelled", "old orders", "past orders"] },
+  { id: "orders.dispatch", label: "Dispatch scan", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/dispatch", capability: "parcels.scan", order: 4, keywords: ["scan", "barcode", "handover", "courier", "pickup"] },
+  { id: "orders.returns-in", label: "Returns in", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/returns-in", capability: "parcels.scan", order: 1.6, keywords: ["scan", "barcode", "return", "received", "parcel back"] },
+  { id: "orders.returns-history", label: "Returns history", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/returns-history", capability: "parcels.scan", order: 1.7, keywords: ["return", "returned", "came back", "history", "refused", "parcel back", "return rate", "by date"] },
+  { id: "orders.partials", label: "Settle part deliveries", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/partials", capability: "orders.view", order: 1.65, keywords: ["partial", "part delivery", "partly delivered", "kept", "reconcile", "settle", "came back"] },
+  { id: "orders.collected-less", label: "Collected less", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/collected-less", capability: "orders.view", order: 1.66, keywords: ["collected less", "short", "bargain", "cod changed", "discount at delivery", "steadfast collected"] },
+  { id: "orders.exchanges", label: "Exchanges", kind: "page", parent: "orders.after", domain: "operate", route: "/admin/orders/exchanges", capability: "orders.view", order: 1.67, keywords: ["exchange", "swap", "size change", "replacement", "old item", "kept both", "torn", "damaged"] },
+  { id: "orders.history", label: "Order history", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/history", capability: "orders.view", order: 7, keywords: ["history", "archive", "completed", "finished", "delivered", "cancelled", "old orders", "past orders"] },
   { id: "orders.new", label: "New order", kind: "create", parent: "orders", domain: "operate", route: "/admin/orders/new", capability: "orders.manage", order: 2, visibility: "hidden" },
+  // Calling mode (docs/CALLING_MODE.md): one customer at a time — opened from Start calling, so hidden from the tabs but found by search.
+  { id: "orders.calling", label: "Calling mode", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/calling", capability: "orders.manage", order: 0.42, visibility: "hidden", keywords: ["call", "calling", "confirm", "next customer", "dialer", "phone"] },
   { id: "orders.print-labels", label: "Print labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/print-labels", capability: "orders.view", order: 3, visibility: "hidden" },
   { id: "orders.detail", label: term("order", 1), kind: "detail", parent: "orders", domain: "operate", route: "/admin/orders/[id]", capability: "orders.view", order: 4, visibility: "hidden" },
 
@@ -286,23 +315,31 @@ export const NAV_NODES: readonly NavNode[] = [
 
   // Inventory groups stock with production (docs/MANUFACTURING.md): materials, bills of materials and production orders
   // are the stock that is made rather than bought — kept within the 12 primary modules.
-  { id: "inventory", label: "Stock", kind: "module", index: "/admin/stock", activeFor: ["/admin/manufacturing", "/admin/stock", "/admin/inventory"], domain: "stock", icon: "inventory", order: 30, mobile: "primary", goKey: "i", keywords: ["stock", "production", "manufacturing"] },
+  { id: "inventory", label: "Stock & buying", shortLabel: "Stock", kind: "module", index: "/admin/stock", activeFor: ["/admin/manufacturing", "/admin/stock", "/admin/inventory", "/admin/finance/suppliers", "/admin/finance/supplier-invoices", "/admin/finance/payables"], domain: "stock", icon: "inventory", order: 30, mobile: "primary", goKey: "i", keywords: ["stock", "production", "manufacturing"] },
   // The stock hub (docs/STOCK_HUB.md §7): Today, then every item — first, the page the owner works from.
   { id: "inventory.hub", label: "Stock", kind: "page", parent: "inventory", domain: "stock", route: "/admin/stock", capability: "inventory.view", order: 0, deprecatedRoutes: ["/admin/finance/refills?open=filled"], keywords: ["stock", "today", "received goods", "bought", "purchase", "reorder", "filled bottles", "refill", "attar", "count", "counted", "approve", "materials", "oil", "bottle", "caps"] },
   // Blueprint tab 2 §2: every purchase, both paths, in one list (the formal documents stay under More)
-  { id: "inventory.purchases", label: "Purchases", kind: "page", parent: "inventory", domain: "stock", route: "/admin/stock/purchases", capability: "purchasing.view", order: 1, description: "Everything bought, however it was entered, with possible duplicates flagged.", keywords: ["purchases", "bought", "received goods", "duplicate", "grn"] },
+  { id: "inventory.purchases", label: "Purchases", kind: "page", parent: "inventory.buying", domain: "stock", route: "/admin/stock/purchases", capability: "purchasing.view", order: 1, description: "Everything bought, however it was entered, with possible duplicates flagged.", keywords: ["purchases", "bought", "received goods", "duplicate", "grn"] },
+  // Goods in (owner 2026-12-15): a supplier's delivery counted in like a stock count, then Done → stock + bill + stickers.
+  { id: "inventory.goods-in", label: "Goods in", kind: "page", parent: "inventory.buying", domain: "stock", route: "/admin/stock/goods-in", capability: "inventory.adjust", order: 0, description: "Count what the supplier sent, size by size — fix any number until Done, then print the stickers.", keywords: ["goods in", "goods came", "delivery", "receive", "received", "supplier", "yg", "count delivery", "arrived", "stickers"] },
+  { id: "inventory.goods-in-session", label: "Goods in", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/stock/goods-in/[id]", capability: "inventory.adjust", order: 1.5, visibility: "hidden" },
   // Count sessions: count on a phone into a draft (+1 / −1 / typed, scan), the owner or a manager makes it final.
   { id: "inventory.counts", label: "Stock count", kind: "page", parent: "inventory", domain: "stock", route: "/admin/stock/count", capability: "inventory.adjust", order: 2, description: "Count the shelf on your phone — tap + or −, type or scan — save as a draft and finish later.", keywords: ["count", "stock count", "stocktake", "cycle count", "full count", "draft", "shelf", "tally", "audit"] },
   { id: "inventory.count-session", label: "Count", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/stock/count/[id]", capability: "inventory.adjust", order: 2, visibility: "hidden" },
   // docs/MATERIALS_PURCHASING.md §6: where each material went in a month
   // stock UI redesign: the purchase form as a page (one item or a whole bill)
   { id: "inventory.purchase-new", label: "New purchase", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/stock/purchases/new", capability: "purchasing.receive", order: 1, visibility: "hidden" },
-  { id: "inventory.usage", label: "Material usage", kind: "page", parent: "inventory", domain: "stock", route: "/admin/stock/usage", capability: "inventory.view", order: 3, description: "Each material month by month: bought, used, packed, wasted, counted — and what to look into.", keywords: ["usage", "materials", "reconciliation", "wastage", "consumption"] },
-  { id: "inventory.stock", label: "History & adjustments", title: "Stock history & adjustments", kind: "page", parent: "inventory", domain: "stock", route: "/admin/inventory", capability: "inventory.view", order: 4, keywords: ["stock", "adjust", "movements", "levels", "write off"] },
+  { id: "inventory.usage", label: "Material usage", kind: "page", parent: "inventory.records", domain: "stock", route: "/admin/stock/usage", capability: "inventory.view", order: 1, description: "Each material month by month: bought, used, packed, wasted, counted — and what to look into.", keywords: ["usage", "materials", "reconciliation", "wastage", "consumption"] },
+  { id: "inventory.stock", label: "History & adjustments", title: "Stock history & adjustments", description: "Every stock movement, and a hand adjustment with its reason.", kind: "page", parent: "inventory.records", domain: "stock", route: "/admin/inventory", capability: "inventory.view", order: 0, keywords: ["stock", "adjust", "movements", "levels", "write off"] },
   // Stock › More: the formal purchasing path and the books-side stock pages (tab 2 §2) — owners and purchasing roles.
-  { id: "inventory.more", label: "More", title: "More stock pages", kind: "page", parent: "inventory", domain: "stock", index: "/admin/finance/purchase-orders", order: 5, innerList: true, keywords: ["purchase orders", "goods receipts", "supplier returns", "landed costs", "packaging", "stock check"] },
+  // ERP v2 (owner Q2, 2026-12-16): buying ends in a bill — suppliers, their bills and what's owed sit with the buying.
+  { id: "inventory.suppliers", label: "Suppliers & bills", kind: "page", parent: "inventory", domain: "stock", index: "/admin/finance/payables", order: 3, innerList: true, description: "Who you buy from, the bills they sent and what you still owe each one.", keywords: ["supplier", "bills", "dues", "payables", "pay supplier", "yg"] },
+  // ERP v2 wave 5: every way of buying in one place — Goods in first (the daily one), the formal purchase-order path after it.
+  { id: "inventory.buying", label: "Buying", title: "Buying", kind: "page", parent: "inventory", domain: "stock", index: "/admin/stock/goods-in", order: 1, innerList: true, description: "Count a supplier's delivery, see everything bought, or run a purchase order.", keywords: ["buy", "buying", "purchase", "purchase orders", "goods receipts", "supplier returns", "landed costs", "goods in"] },
+  // Records and the rules stock follows: history, material usage, the stock value check and packing rules (all stores).
+  { id: "inventory.records", label: "Records", title: "Stock records & rules", kind: "page", parent: "inventory", domain: "stock", index: "/admin/inventory", order: 5, innerList: true, keywords: ["history", "adjustments", "movements", "usage", "stock check", "packaging", "packing rules"] },
   // Production is one sidebar entry; its pages are tabs on it (the stock page covers day-to-day attar filling).
-  { id: "inventory.production", storeCapability: "production", label: "Production", kind: "page", parent: "inventory", domain: "stock", index: "/admin/manufacturing/home", capability: "manufacturing.view", order: 3, keywords: ["manufacturing", "production"] },
+  { id: "inventory.production", storeCapability: "production", label: "Production", kind: "page", parent: "inventory", domain: "stock", index: "/admin/manufacturing/home", capability: "manufacturing.view", order: 4, keywords: ["manufacturing", "production"] },
   // Production home (docs/STOCK_HUB.md §9): bought, filled, recipes, price & profit — and what the materials can still make.
   // Blueprint P1.8: one Production page — Home absorbed the Overview; its old URL redirects here.
   { id: "inventory.production-home", label: "Home", title: "Production", breadcrumb: "Home", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/home", capability: "manufacturing.view", order: -1, deprecatedRoutes: ["/admin/manufacturing"], keywords: ["production", "can still make", "fill", "owed", "bottles", "low materials", "manufacturing", "wip", "work in progress", "producer performance", "yield"] },
@@ -311,64 +348,57 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "inventory.boms", label: "Recipes", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/boms", capability: "manufacturing.view", order: 2, keywords: ["bom", "bill of materials", "recipe", "materials per unit"] },
   { id: "inventory.materials", label: "Materials", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/materials", capability: "manufacturing.view", order: 3, keywords: ["raw materials", "oil", "bottle", "box", "sticker", "fabric", "trims", "packaging", "purchase unit", "litre", "dozen"] },
 
+  // ERP v2 (2026-12-16): the people you sell to and the messages they send, one module — Inbox first, it's the daily one.
   {
     id: "customers",
-    label: term("customer"),
-    kind: "module",
-    route: "/admin/customers",
-    domain: "operate",
-    icon: "customers",
-    capability: "customers.view",
-    order: 40,
-    goKey: "c",
-    keywords: ["crm"],
-    commands: [{ id: "create.customer", kind: "create", label: "New customer", hint: term("customer"), route: "/admin/customers", capability: "customers.manage" }],
-  },
-  { id: "customers.detail", label: term("customer", 1), kind: "detail", parent: "customers", domain: "operate", route: "/admin/customers/[id]", capability: "customers.view", order: 0, visibility: "hidden" },
-
-  {
-    id: "messages",
-    label: "Inbox",
+    label: "Customers & inbox",
+    shortLabel: "Inbox",
     kind: "module",
     domain: "operate",
     index: "/admin/feedback",
-    activeFor: ["/admin/feedback", "/admin/saved-answers", "/admin/reviews"],
+    activeFor: ["/admin/customers", "/admin/feedback", "/admin/saved-answers", "/admin/reviews"],
     icon: "messages",
     badge: "messages",
     order: 35,
     mobile: "primary",
-    goKey: "e",
-    keywords: ["support", "feedback"],
+    goKey: "c",
+    keywords: ["crm", "support", "feedback", "inbox", "messages"],
+    commands: [{ id: "create.customer", kind: "create", label: "New customer", hint: term("customer"), route: "/admin/customers", capability: "customers.manage" }],
   },
-  { id: "messages.feedback", label: "Conversations", kind: "page", parent: "messages", domain: "operate", route: "/admin/feedback", capability: "content.manage", badge: "inbox", order: 0, keywords: ["support", "messages", "feedback", "contact form", "reply"] },
+  { id: "customers.all", label: term("customer"), kind: "page", parent: "customers", domain: "operate", route: "/admin/customers", capability: "customers.view", order: 1, keywords: ["crm", "buyers", "phone"] },
+  { id: "customers.detail", label: term("customer", 1), kind: "detail", parent: "customers", domain: "operate", route: "/admin/customers/[id]", capability: "customers.view", order: 1.1, visibility: "hidden" },
+
+  { id: "messages.feedback", label: "Conversations", kind: "page", parent: "customers", domain: "operate", route: "/admin/feedback", capability: "content.manage", badge: "inbox", order: 0, keywords: ["support", "messages", "feedback", "contact form", "reply"] },
   {
     id: "messages.answers",
     label: "Saved answers",
     kind: "page",
-    parent: "messages",
+    parent: "customers",
     domain: "operate",
     route: "/admin/saved-answers",
     capability: "content.manage",
-    order: 1,
+    order: 2,
     keywords: ["auto reply", "faq", "learned", "quick reply", "templates"],
   },
-  { id: "messages.reviews", label: "Reviews to approve", kind: "page", parent: "messages", domain: "operate", route: "/admin/reviews", capability: "content.manage", badge: "reviews", order: 2, keywords: ["reviews", "ratings"] },
+  { id: "messages.reviews", label: "Reviews to approve", kind: "page", parent: "customers", domain: "operate", route: "/admin/reviews", capability: "content.manage", badge: "reviews", order: 3, keywords: ["reviews", "ratings"] },
 
   // ── Grow ────────────────────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: "marketing",
-    label: term("marketing"),
+    label: "Marketing & store",
+    shortLabel: term("marketing"),
     kind: "module",
     domain: "grow",
-    index: "/admin/flash-sales",
-    activeFor: ["/admin/flash-sales", "/admin/coupons", "/admin/bundles", "/admin/campaigns", "/admin/finance/ads", "/admin/marketing"],
+    index: "/admin/marketing/landing-pages",
+    activeFor: ["/admin/flash-sales", "/admin/coupons", "/admin/bundles", "/admin/campaigns", "/admin/finance/ads", "/admin/marketing", "/admin/homepage", "/admin/banners", "/admin/social-links", "/admin/redirects"],
     icon: "marketing",
     order: 60,
     goKey: "m",
-    keywords: ["promotions", "discount"],
+    keywords: ["promotions", "discount", "online store", "website", "homepage", "content"],
     commands: [
       { id: "create.coupon", kind: "create", label: "New coupon", hint: term("marketing"), route: "/admin/coupons", capability: "promotions.manage" },
       { id: "create.flash-sale", kind: "create", label: "New flash sale", hint: term("marketing"), route: "/admin/flash-sales", capability: "promotions.manage" },
+      { id: "create.banner", kind: "create", label: "New banner", hint: term("storefront"), route: "/admin/banners", capability: "content.manage" },
     ],
   },
   // Blueprint P2.5: every published product's one-page order form for ads (/lp/<slug>)
@@ -381,19 +411,8 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "marketing.bundles", label: term("bundle"), kind: "page", parent: "marketing.discounts", domain: "grow", route: "/admin/bundles", capability: "promotions.manage", order: 2 },
   { id: "marketing.campaigns", label: "SMS campaigns", kind: "page", parent: "marketing", domain: "grow", route: "/admin/campaigns", capability: "promotions.manage", order: 3, keywords: ["sms"] },
 
-  {
-    id: "storefront",
-    label: "Online store",
-    kind: "module",
-    domain: "grow",
-    index: "/admin/homepage",
-    activeFor: ["/admin/homepage", "/admin/banners", "/admin/social-links", "/admin/redirects"],
-    icon: "storefront",
-    order: 70,
-    goKey: "w",
-    keywords: ["content", "homepage"],
-    commands: [{ id: "create.banner", kind: "create", label: "New banner", hint: term("storefront"), route: "/admin/banners", capability: "content.manage" }],
-  },
+  // ERP v2: the website's own pages are one group of Marketing & store (URLs unchanged).
+  { id: "storefront", label: "Online store", kind: "page", parent: "marketing", domain: "grow", index: "/admin/homepage", order: 4, innerList: true, description: "The website's homepage, banners, social links and redirects.", keywords: ["content", "homepage", "website", "storefront"] },
   { id: "storefront.homepage", label: "Homepage", kind: "page", parent: "storefront", domain: "grow", route: "/admin/homepage", order: 0, keywords: ["sections", "content"] },
   { id: "storefront.banners", label: term("banner"), kind: "page", parent: "storefront", domain: "grow", route: "/admin/banners", order: 1 },
   { id: "storefront.social-links", label: "Social links", kind: "page", parent: "storefront", domain: "grow", route: "/admin/social-links", order: 2 },
@@ -402,7 +421,8 @@ export const NAV_NODES: readonly NavNode[] = [
   // ── Manage ──────────────────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: "finance",
-    label: "Money",
+    label: "Money & books",
+    shortLabel: "Money",
     kind: "module",
     domain: "manage",
     index: "/admin/finance",
@@ -439,6 +459,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.attention",
+    rare: true,
     label: "Needs attention",
     kind: "page",
     parent: "books",
@@ -465,27 +486,40 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.money",
-    label: "Accounts & cash",
+    label: "Cash & accounts",
     kind: "page",
     parent: "finance",
     domain: "manage",
     index: "/admin/finance/accounts",
     order: 1,
     innerList: true,
-    description: "Your cash, bank and bKash/Nagad balances, and the money you spend or borrow.",
+    description: "Your cash, bank and bKash/Nagad balances, the cash you hold, and money you borrowed.",
     keywords: ["cash", "bank", "bkash", "expenses", "loans"],
   },
+  // Money made simple (docs/FINANCE_SIMPLE.md): everything due, on one page — suppliers, staff, loans, renewals, partners.
   {
-    id: "finance.selling",
-    label: "Payments & refunds",
+    id: "finance.bills",
+    label: "Bills to pay",
     kind: "page",
     parent: "finance",
     domain: "manage",
-    index: "/admin/payments/transactions",
-    order: 4,
+    route: "/admin/finance/bills",
+    capability: "finance.view",
+    order: 3,
+    description: "Everything you owe and when: suppliers, staff pay, loan instalments, renewals and partner shares — each with Pay.",
+    keywords: ["bills", "due", "owe", "pay", "payable", "supplier due", "salary due", "instalment", "renewal", "dena", "baki"],
+  },
+  {
+    id: "finance.selling",
+    label: "Money coming in",
+    kind: "page",
+    parent: "finance",
+    domain: "manage",
+    index: "/admin/finance/courier",
+    order: 2,
     innerList: true,
-    description: "Money customers paid, refunds, and what couriers and gateways still owe you.",
-    keywords: ["payments", "cod", "courier", "gateway", "refunds", "settlements"],
+    description: "What Steadfast and payment gateways still owe you, their payouts and charges, what customers paid and refunds.",
+    keywords: ["payments", "cod", "courier", "steadfast", "gateway", "refunds", "settlements", "payouts", "money coming in", "receivable"],
   },
 
   // Money
@@ -505,13 +539,14 @@ export const NAV_NODES: readonly NavNode[] = [
   // How much was spent and when, in one list (docs/FINANCE_SPENDING.md).
   {
     id: "finance.spending",
-    label: "Spending",
+    label: "All spending",
+    title: "Spending",
     kind: "page",
-    parent: "finance",
+    parent: "finance.costs",
     domain: "manage",
     route: "/admin/finance/spending",
     capability: "finance.view",
-    order: 0.5,
+    order: 0,
     description: "How much you spent and when: goods, ads, delivery and every expense, by month and day.",
     keywords: ["spending", "spent", "khoroch", "cost", "how much", "by day", "by month", "total cost"],
   },
@@ -519,31 +554,33 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.expenses",
     label: "Expenses",
     kind: "page",
-    parent: "finance.more",
+    parent: "finance.costs",
     domain: "manage",
     route: "/admin/finance/expenses",
     capability: "finance.view",
-    order: 2,
+    order: 1,
     description: "Rent, bills, ads and other spending, plus fixed monthly costs.",
     keywords: ["expense", "rent", "salary", "subscription", "recurring", "fixed costs", "break-even"],
   },
   {
     id: "finance.loans",
+    rare: true,
     label: "Loans",
     kind: "page",
-    parent: "finance.more",
+    parent: "finance.money",
     domain: "manage",
     route: "/admin/finance/loans",
     capability: "finance.view",
-    order: 6,
+    order: 4,
     description: "Money you borrowed, instalments due and interest.",
     keywords: ["loan", "borrowing", "interest", "emi", "instalment", "repayment"],
   },
   {
     id: "finance.reconciliation",
+    rare: true,
     label: "Bank reconciliation",
     kind: "page",
-    parent: "finance.more",
+    parent: "books",
     domain: "manage",
     route: "/admin/finance/reconciliation",
     capability: "finance.view",
@@ -554,13 +591,13 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "finance.reconciliation-detail", label: "Reconciliation", kind: "detail", parent: "finance", domain: "manage", route: "/admin/finance/reconciliation/[id]", capability: "finance.view", order: 3, visibility: "hidden" },
   {
     id: "finance.prepaid",
-    label: "Prepaid costs",
+    label: "Paid in advance",
     kind: "page",
-    parent: "finance.more",
+    parent: "finance.costs",
     domain: "manage",
     route: "/admin/finance/prepaid",
     capability: "finance.view",
-    order: 7,
+    order: 2,
     description: "Hosting, domain, rent paid in advance — used up month by month, with renewal dates.",
     keywords: ["prepaid", "domain", "hosting", "server", "advance rent", "subscription", "renewal", "amortisation"],
   },
@@ -572,18 +609,14 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "grow",
     route: "/admin/finance/ads",
     capability: "finance.view",
-    order: -1,
+    order: -0.45,
     description: "Every campaign's daily spend from Meta or its budget, the orders it brought and profit after ads.",
     keywords: ["facebook ads", "meta", "boost", "campaign", "budget", "roas", "marketing", "tiktok ads"],
   },
 
   // Money › More: pages used now and then (docs/FINANCE_ADD_COST.md §3) — Add cost records into them.
-  { id: "finance.more", label: "More", title: "More money pages", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/expenses", order: 9, innerList: true, description: "Expenses, prepaid costs, loans and bank reconciliation.", keywords: ["expenses", "prepaid", "loans", "bank reconciliation", "more"] },
-
-  // Bills to pay
-  { id: "finance.bills", label: "Bills to pay", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/supplier-invoices", order: 3, innerList: true, description: "Supplier bills and what you owe each supplier.", keywords: ["supplier bills", "dues", "payables", "pay supplier"] },
-  // Courier & gateway money in one place (tab 2 §6)
-  { id: "finance.courier-gateway", label: "Courier & gateway", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/settlements", order: 5, innerList: true, description: "Steadfast and gateway payouts, the Steadfast check and what each parcel cost.", keywords: ["steadfast", "payouts", "courier costs", "settlements"] },
+  // ERP v2 wave 6: no "More" — the costs that aren't day-to-day spending, and payroll.
+  { id: "finance.costs", label: "Spending", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/spending", order: 4, innerList: true, description: "What you spent and when, every recorded expense, and costs paid in advance.", keywords: ["spending", "expenses", "prepaid", "costs", "khoroch"] },
 
   // Payments & refunds
   {
@@ -594,7 +627,7 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "manage",
     route: "/admin/payments/transactions",
     capability: "payments.view",
-    order: 0,
+    order: 2,
     description: "Every payment customers made — bKash, card, cash on delivery.",
     keywords: ["transactions", "payments received", "bkash", "cod collected", "ledger"],
   },
@@ -606,7 +639,7 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "manage",
     route: "/admin/payments/refunds",
     capability: "payments.view",
-    order: 1,
+    order: 4,
     description: "Money returned to customers.",
     keywords: ["refund", "money back"],
   },
@@ -615,11 +648,11 @@ export const NAV_NODES: readonly NavNode[] = [
     label: "Payouts",
     title: "Courier & gateway payouts",
     kind: "page",
-    parent: "finance.courier-gateway",
+    parent: "finance.selling",
     domain: "manage",
     route: "/admin/finance/settlements",
     capability: "finance.view",
-    order: 2,
+    order: 1,
     description: "Cash-on-delivery money from couriers and payouts from gateways, with their fees.",
     keywords: ["settlements", "cod", "courier", "steadfast", "gateway", "clearing", "payout", "fees"],
   },
@@ -627,11 +660,11 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.courier",
     label: "Steadfast check",
     kind: "page",
-    parent: "finance.courier-gateway",
+    parent: "finance.selling",
     domain: "manage",
     route: "/admin/finance/courier",
     capability: "finance.view",
-    order: 2.5,
+    order: 0,
     description: "What Steadfast owes you vs its own balance, payouts to import, parcels stuck or unpaid.",
     keywords: ["steadfast", "courier balance", "cod receivable", "payout import", "lost parcel", "partial delivery", "courier charges"],
   },
@@ -640,11 +673,11 @@ export const NAV_NODES: readonly NavNode[] = [
     label: "Costs",
     title: "Courier costs",
     kind: "page",
-    parent: "finance.courier-gateway",
+    parent: "finance.selling",
     domain: "manage",
     route: "/admin/finance/courier-costs",
     capability: "courierCosts.view",
-    order: 2.6,
+    order: 3,
     description: "What each parcel really cost, what customers paid riders on returns and exchanges, and what's left uncovered.",
     keywords: ["courier cost", "return charge", "exchange", "refused parcel", "rider", "delivery charge", "uncovered", "partial", "reconcile shipment"],
   },
@@ -656,7 +689,7 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "manage",
     route: "/admin/payments/attempts",
     capability: "payments.view",
-    order: 3,
+    order: 5,
     description: "Every SSLCommerz / EPS checkout — paid, failed or abandoned.",
     keywords: ["online attempts", "payment session", "failed payment", "sslcommerz", "eps", "paid but no order", "gateway"],
   },
@@ -670,7 +703,7 @@ export const NAV_NODES: readonly NavNode[] = [
     // A typed /admin/payments (no page of its own) opens the monitor.
     deprecatedRoutes: ["/admin/payments"],
     capability: "payments.view",
-    order: 4,
+    order: 6,
     description: "Today's gateway success rate, failures and refund risk.",
     keywords: ["payments overview", "success rate", "eps reconciliation", "refund risk"],
   },
@@ -679,7 +712,7 @@ export const NAV_NODES: readonly NavNode[] = [
     label: "Sales",
     title: "Sales accounting",
     kind: "page",
-    parent: "books.statements",
+    parent: "books",
     domain: "manage",
     route: "/admin/finance/sales",
     capability: "finance.view",
@@ -693,7 +726,7 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.suppliers",
     label: "Suppliers",
     kind: "page",
-    parent: "inventory",
+    parent: "inventory.suppliers",
     domain: "stock",
     route: "/admin/finance/suppliers",
     capability: "suppliers.view",
@@ -705,24 +738,25 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.purchase-orders",
     label: "Purchase orders",
     kind: "page",
-    parent: "inventory.more",
+    parent: "inventory.buying",
     domain: "stock",
     route: "/admin/finance/purchase-orders",
     capability: "purchasing.view",
-    order: 0,
+    order: 2,
     description: "What you ordered from a supplier, before it arrives.",
     keywords: ["po", "buy", "order stock", "procurement"],
   },
-  { id: "finance.purchase-order-detail", label: "Purchase order", kind: "detail", parent: "inventory.more", domain: "stock", route: "/admin/finance/purchase-orders/[id]", capability: "purchasing.view", order: 1, visibility: "hidden" },
+  { id: "finance.purchase-order-detail", label: "Purchase order", kind: "detail", parent: "inventory.buying", domain: "stock", route: "/admin/finance/purchase-orders/[id]", capability: "purchasing.view", order: 1, visibility: "hidden" },
   {
     id: "finance.goods-receipts",
+    rare: true,
     label: "Goods receipts",
     kind: "page",
-    parent: "inventory.more",
+    parent: "inventory.buying",
     domain: "stock",
     route: "/admin/finance/goods-receipts",
     capability: "purchasing.view",
-    order: 1,
+    order: 3,
     description: "Stock that actually arrived — receiving it adds it to inventory.",
     keywords: ["grn", "receive", "delivery", "restock"],
   },
@@ -730,11 +764,11 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.supplier-invoices",
     label: "Supplier bills",
     kind: "page",
-    parent: "finance.bills",
-    domain: "manage",
+    parent: "inventory.suppliers",
+    domain: "stock",
     route: "/admin/finance/supplier-invoices",
     capability: "ap.view",
-    order: 0,
+    order: 1,
     description: "Bills and credit notes suppliers send you.",
     keywords: ["supplier invoice", "bill", "credit note", "accounts payable", "ap"],
   },
@@ -742,36 +776,38 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.payables",
     label: "Supplier dues",
     kind: "page",
-    parent: "finance.bills",
-    domain: "manage",
+    parent: "inventory.suppliers",
+    domain: "stock",
     route: "/admin/finance/payables",
     capability: "ap.view",
-    order: 1,
+    order: 0,
     description: "How much you owe each supplier, what's overdue, and paying them.",
     keywords: ["payables", "accounts payable", "ageing", "aging", "owed to suppliers", "creditors", "pay supplier", "supplier payment", "supplier statement"],
   },
-  { id: "finance.supplier-account", label: "Supplier account", kind: "detail", parent: "finance.bills", domain: "manage", route: "/admin/finance/payables/[supplierId]", capability: "ap.view", order: 4, visibility: "hidden" },
+  { id: "finance.supplier-account", label: "Supplier account", kind: "detail", parent: "inventory.suppliers", domain: "stock", route: "/admin/finance/payables/[supplierId]", capability: "ap.view", order: 4, visibility: "hidden" },
   {
     id: "finance.supplier-returns",
+    rare: true,
     label: "Supplier returns",
     kind: "page",
-    parent: "inventory.more",
+    parent: "inventory.buying",
     domain: "stock",
     route: "/admin/finance/supplier-returns",
     capability: "purchasing.view",
-    order: 2,
+    order: 4,
     description: "Stock you sent back to a supplier.",
     keywords: ["return to vendor", "rtv", "send back"],
   },
   {
     id: "finance.landed-costs",
+    rare: true,
     label: "Landed costs",
     kind: "page",
-    parent: "inventory.more",
+    parent: "inventory.buying",
     domain: "stock",
     route: "/admin/finance/landed-costs",
     capability: "finance.view",
-    order: 3,
+    order: 5,
     description: "Transport, labour or customs added to the goods they brought — the true cost per piece.",
     keywords: ["transport", "van", "carriage", "customs", "freight", "per piece cost", "landed cost"],
   },
@@ -779,11 +815,11 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.packaging",
     label: "Packaging",
     kind: "page",
-    parent: "inventory.more",
+    parent: "inventory.records",
     domain: "stock",
     route: "/admin/finance/packaging",
     capability: "finance.view",
-    order: 4,
+    order: 3,
     description: "What each parcel uses (poly, box, sticker), taken from stock automatically, and when it runs out.",
     keywords: ["poly", "box", "sticker", "packet", "packing", "run out", "consumables"],
   },
@@ -801,17 +837,8 @@ export const NAV_NODES: readonly NavNode[] = [
   },
 
   // ── Books: the monthly routine and the accounting record ──────────────────────────────────────────────────────────
-  {
-    id: "books",
-    label: "Books",
-    kind: "module",
-    domain: "manage",
-    index: "/admin/finance/month-end",
-    icon: "books",
-    order: 85,
-    goKey: "b",
-    keywords: ["books", "accounting", "month end", "statements", "ledger", "journals", "partners", "payroll"],
-  },
+  // ERP v2 (2026-12-16): the books are a group of Money & books, opening on Month-end — the monthly routine first.
+  { id: "books", label: "Books", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/month-end", order: 9, innerList: true, description: "For you and your accountant: closing the month, statements, how each order was recorded, ledger, journals, bank reconciliation, assets, budgets and records.", keywords: ["books", "accounting", "statements", "ledger", "journals"] },
   // Blueprint P1.6: the monthly close is a page of its own (it was a tab of Needs attention)
   {
     id: "books.month-end",
@@ -825,8 +852,6 @@ export const NAV_NODES: readonly NavNode[] = [
     description: "Each step a month needs before its figures are Final, then closing it.",
     keywords: ["month end", "close the month", "checklist", "period close", "final", "draft"],
   },
-  { id: "books.statements", label: "Statements", kind: "page", parent: "books", domain: "manage", index: "/admin/finance/statements", order: 3, innerList: true, description: "Profit & loss, balance sheet and cash flow, and how each order was recorded.", keywords: ["statements", "p&l", "sales accounting"] },
-  { id: "books.ledger", label: "Ledger & journals", kind: "page", parent: "books", domain: "manage", index: "/admin/finance/ledger", order: 4, innerList: true, description: "Every account and every entry in the books.", keywords: ["ledger", "journals"] },
 
   // Reports & books
   {
@@ -837,19 +862,20 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "manage",
     route: "/admin/finance/center",
     capability: "finance.view",
-    order: 8,
+    order: 7,
     description: "What you have put in, figures still to confirm, costs to split, renewals and the SMS balance.",
     keywords: ["investment", "invested", "owner", "estimate", "verify", "missing data", "allocate", "split cost", "vehicle", "renewal", "domain", "vps", "sms balance", "usd rate"],
   },
   {
     id: "finance.stock-check",
+    rare: true,
     label: "Stock check",
     kind: "page",
-    parent: "inventory.more",
+    parent: "inventory.records",
     domain: "stock",
     route: "/admin/finance/stock-check",
     capability: "finance.view",
-    order: 5,
+    order: 2,
     description: "Where every piece went — sold, on the way, in stock — what the materials must have been, and your counts beside the site.",
     keywords: ["stock", "reconcile", "count", "physical count", "tupi", "cap", "attar", "ml", "bottle", "box", "bubble poly", "roll", "how many bought", "direct steadfast"],
   },
@@ -897,7 +923,7 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.statements",
     label: "Financial statements",
     kind: "page",
-    parent: "books.statements",
+    parent: "books",
     domain: "manage",
     route: "/admin/finance/statements",
     capability: "finance.view",
@@ -913,7 +939,7 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "manage",
     route: "/admin/finance/budgets",
     capability: "finance.view",
-    order: 6,
+    order: 5,
     description: "Plan vs actual, and how much cash you'll have in the coming weeks.",
     keywords: ["budget", "forecast", "cash flow forecast", "runway", "plan", "variance", "burn"],
   },
@@ -925,7 +951,7 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "manage",
     route: "/admin/finance/fixed-assets",
     capability: "finance.view",
-    order: 5,
+    order: 4,
     description: "Machines, furniture and vehicles you own, and their depreciation.",
     keywords: ["asset register", "depreciation", "equipment", "machine", "vehicle", "disposal", "book value"],
   },
@@ -933,11 +959,11 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.ledger",
     label: "Ledger",
     kind: "page",
-    parent: "books.ledger",
+    parent: "books",
     domain: "manage",
     route: "/admin/finance/ledger",
     capability: "finance.view",
-    order: 0,
+    order: 2,
     description: "Every accounting account and its balance (for your accountant).",
     keywords: ["chart of accounts", "general ledger", "account balance"],
   },
@@ -945,25 +971,26 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.journals",
     label: "Journals",
     kind: "page",
-    parent: "books.ledger",
+    parent: "books",
     domain: "manage",
     route: "/admin/finance/journals",
     capability: "finance.view",
-    order: 1,
+    order: 3,
     description: "Every entry in the books; add or correct a manual entry.",
     keywords: ["journal entry", "manual journal", "reverse", "double entry"],
   },
 
-  // Payroll & partners
+  // Owner, partners & staff: the people the business pays
+  { id: "finance.people", label: "Owner, partners & staff", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/equity", order: 6, innerList: true, description: "What the owner put in and took out, partner profit shares, and staff pay.", keywords: ["owner", "partner", "payroll", "salary", "staff"] },
   {
     id: "finance.payroll",
     label: "Payroll",
     kind: "page",
-    parent: "books",
+    parent: "finance.people",
     domain: "manage",
     route: "/admin/finance/payroll",
     capability: "finance.sensitive",
-    order: 2,
+    order: 1,
     description: "Employees, monthly salary runs and printable payslips.",
     keywords: ["salary", "salaries", "wages", "payslip", "employees", "staff", "provident fund", "pf", "bonus", "tax withheld"],
   },
@@ -971,11 +998,11 @@ export const NAV_NODES: readonly NavNode[] = [
     id: "finance.equity",
     label: "Owner & partners",
     kind: "page",
-    parent: "books",
+    parent: "finance.people",
     domain: "manage",
     route: "/admin/finance/equity",
     capability: "finance.sensitive",
-    order: 1,
+    order: 0,
     description: "What the owner put in and took out, and each partner's monthly profit share — earned, paid and owed.",
     keywords: ["partner", "capital", "owner", "drawings", "equity", "investment", "invest", "withdraw", "share", "profit share", "20%", "pay partner", "current account"],
   },
@@ -1030,7 +1057,7 @@ export const NAV_NODES: readonly NavNode[] = [
     domain: "manage",
     route: "/admin/finance/exceptions",
     capability: "finance.view",
-    order: 7,
+    order: 6,
     description: "Products sold without a cost, and other records the books couldn't post.",
     keywords: ["finance exceptions", "missing cost", "estimate", "unmatched"],
   },
@@ -1096,7 +1123,7 @@ export const NAV_NODES: readonly NavNode[] = [
     goKey: "a",
     keywords: ["business intelligence", "bi", "reports"],
   },
-  { id: "reports.profit", label: "Profit", kind: "page", parent: "analytics", domain: "manage", index: "/admin/finance/profit", order: 6, innerList: true, description: "Book profit by order and product, and month by month.", keywords: ["profit", "month by month"] },
+  { id: "reports.profit", label: "Profit", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/profit", order: 5, innerList: true, description: "Book profit by order and product, and month by month.", keywords: ["profit", "month by month"] },
   ...ANALYTICS_TABS.map(
     ([slug, label, keywords, deprecatedRoutes], i): NavNode => ({
       id: `analytics.${slug}`,
@@ -1148,6 +1175,17 @@ export const NAV_NODES: readonly NavNode[] = [
     capability: "settings.manage",
     order: 2,
     keywords: ["shipping fee", "delivery charge", "free delivery", "zones"],
+  },
+  {
+    id: "settings.rules",
+    label: "Rules",
+    kind: "settings",
+    parent: "settings",
+    domain: "system",
+    route: "/admin/settings/rules",
+    capability: "settings.manage",
+    order: 3,
+    keywords: ["automation", "when then", "auto task", "auto hold", "workflow"],
   },
   {
     id: "settings.sms",
@@ -1413,8 +1451,11 @@ export function goTargets(access: NavAccess): Array<{ key: string; node: NavNode
  * here (exact routes) instead of each page capping itself.
  */
 export const FORM_WIDTH_ROUTES: readonly string[] = [
+  // My work: one column of tasks reads best at form width, not stretched across a wide screen.
+  "/admin/tasks",
   "/admin/settings",
   "/admin/settings/delivery-zones",
+  "/admin/settings/rules",
   "/admin/payment-methods",
   "/admin/sms-notifications",
   "/admin/team",
@@ -1425,8 +1466,26 @@ export const FORM_WIDTH_ROUTES: readonly string[] = [
   "/admin/catalog/spec-groups",
 ];
 
-export function pageWidthFor(pathname: string): "form" | "full" {
-  return FORM_WIDTH_ROUTES.includes(pathname.replace(/\/+$/, "") || "/") ? "form" : "full";
+/**
+ * One record at a time — an order, a customer, the New order form with its summary — in a main column and a side column.
+ * On a laptop they already fill the screen; on a big monitor (1920px) a full-width row put an item's name 1,100px from its
+ * price and made a name field 600px wide (audit 2026-12-17). They stop at 1440px, from the same left edge as every page.
+ */
+export const DETAIL_WIDTH_ROUTES: readonly string[] = ["/admin/orders/[id]", "/admin/customers/[id]", "/admin/orders/new"];
+
+const STATIC_ROUTES = new Set(NAV_NODES.flatMap((n) => (n.route && !n.route.includes("[") ? [n.route] : [])));
+
+export function pageWidthFor(pathname: string): "form" | "settings" | "detail" | "full" {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  // Every settings page: the list of all settings beside a form-width page (components/admin/settings/settings-frame.tsx).
+  const node = resolveNavNode(path);
+  if (node && ancestryOf(node)[0]?.id === "settings") return "settings";
+  if (FORM_WIDTH_ROUTES.includes(path)) return "form";
+  // A named page (Incomplete, Calls…) is never "an order" even though /admin/orders/[id] would match its address.
+  if (!STATIC_ROUTES.has(path) || DETAIL_WIDTH_ROUTES.includes(path)) {
+    if (DETAIL_WIDTH_ROUTES.some((r) => routePattern(r).test(path))) return "detail";
+  }
+  return "full";
 }
 
 export function deprecatedRedirect(pathname: string, search = ""): string | null {

@@ -189,8 +189,8 @@ export default function TemplatesPage() {
 
   function DimensionEditor({ title, dim, onChange }: { title: string; dim: DimensionDraft; onChange: (d: DimensionDraft) => void }) {
     return (
-      <div className="rounded-lg border border-ink-100 p-3">
-        <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+      <div className="ui-inset p-3">
+        <label className="flex items-center gap-2 text-sm font-medium text-fg">
           <Checkbox checked={dim.enabled} onChange={(e) => onChange({ ...dim, enabled: e.target.checked })} />
           {title}
         </label>
@@ -217,19 +217,19 @@ export default function TemplatesPage() {
         card: "title",
         cell: (t) => (
           <div className="min-w-0">
-            <div className={cn("font-medium text-ink-900", t.isArchived && "text-ink-500")}>
+            <div className={cn("font-medium text-fg", t.isArchived && "text-fg-muted")}>
               {t.name} {t.isArchived && <Badge>Archived</Badge>}
             </div>
-            <div className="text-xs text-ink-400">
+            <div className="text-xs text-fg-subtle">
               {SIZE_GUIDE_MODE_LABELS[t.sizeGuideMode]}
               {t.sizeGuidePreset ? ` · ${t.sizeGuidePreset.name}` : ""}
             </div>
           </div>
         ),
       },
-      { id: "variants", header: "Variants", cell: (t) => <span className="text-ink-600">{t.variantDimensions.map((d) => d.label).join(" × ") || "—"}</span> },
-      { id: "attributes", header: "Fields", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-ink-600">{t.attributes.length}</span> },
-      { id: "types", header: "Types", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-ink-600">{t.typeCount}</span> },
+      { id: "variants", header: "Variants", cell: (t) => <span className="text-fg-muted">{t.variantDimensions.map((d) => d.label).join(" × ") || "—"}</span> },
+      { id: "attributes", header: "Fields", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-fg-muted">{t.attributes.length}</span> },
+      { id: "types", header: "Types", align: "right", className: "w-24", cell: (t) => <span className="tabular-nums text-fg-muted">{t.typeCount}</span> },
     ];
   const rowActions = (row: catalogApi.TemplateRow) => [
     { label: "Edit", icon: Pencil, onSelect: () => openEditor(row) },
@@ -269,14 +269,14 @@ export default function TemplatesPage() {
       />
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add template" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-3xl">
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setError(null);
             saveMutation.mutate();
           }}
-          className="space-y-6"
+          className="space-y-6 max-sm:space-y-4"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -343,7 +343,7 @@ export default function TemplatesPage() {
           >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {COMPLETENESS_CHECKS.filter((c) => (OPTIONAL_COMPLETENESS_KEYS as readonly string[]).includes(c.key)).map((c) => (
-                <label key={c.key} className="flex items-start gap-2 text-sm text-ink-700">
+                <label key={c.key} className="flex items-start gap-2 text-sm text-fg">
                   <Checkbox
                     checked={draft.requiredChecks.includes(c.key)}
                     onChange={(e) =>
@@ -353,7 +353,7 @@ export default function TemplatesPage() {
                   />
                   <span>
                     {c.label}
-                    <span className="block text-xs text-ink-400">{c.hint}</span>
+                    <span className="block text-xs text-fg-subtle">{c.hint}</span>
                   </span>
                 </label>
               ))}
@@ -373,26 +373,26 @@ export default function TemplatesPage() {
           </FormSection>
 
           <FormSection title="Attributes" description="The fields products of this type collect, in display order.">
-            {draft.attributes.length === 0 && <p className="text-sm text-ink-400">No attributes yet — add one below.</p>}
+            {draft.attributes.length === 0 && <p className="text-sm text-fg-subtle">No attributes yet — add one below.</p>}
             <div className="space-y-2">
               {draft.attributes.map((a, i) => {
                 const def = defById.get(a.definitionId);
                 return (
-                  <div key={a.definitionId} className="rounded-lg border border-ink-100 p-3">
+                  <div key={a.definitionId} className="ui-inset p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-sm font-medium text-ink-900">{def?.label ?? "Unknown attribute"}</span>
-                        {def && <span className="ml-2 text-xs text-ink-400">{ATTRIBUTE_DATA_TYPE_LABELS[def.dataType]}</span>}
+                        <span className="text-sm font-medium text-fg">{def?.label ?? "Unknown attribute"}</span>
+                        {def && <span className="ml-2 text-xs text-fg-subtle">{ATTRIBUTE_DATA_TYPE_LABELS[def.dataType]}</span>}
                         {def?.isArchived && <Badge className="ml-2">Archived</Badge>}
                       </div>
                       <div className="flex items-center gap-4 pr-2">
-                        <button type="button" onClick={() => moveAttr(i, -1)} disabled={i === 0} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900 disabled:opacity-30")} aria-label={`Move ${def?.label} up`}>
+                        <button type="button" onClick={() => moveAttr(i, -1)} disabled={i === 0} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={`Move ${def?.label} up`}>
                           <ArrowUp size={15} />
                         </button>
-                        <button type="button" onClick={() => moveAttr(i, 1)} disabled={i === draft.attributes.length - 1} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-ink-900 disabled:opacity-30")} aria-label={`Move ${def?.label} down`}>
+                        <button type="button" onClick={() => moveAttr(i, 1)} disabled={i === draft.attributes.length - 1} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={`Move ${def?.label} down`}>
                           <ArrowDown size={15} />
                         </button>
-                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-ink-500 hover:text-danger-600")} aria-label={`Remove ${def?.label}`}>
+                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Remove ${def?.label}`}>
                           <X size={15} />
                         </button>
                       </div>
@@ -414,7 +414,7 @@ export default function TemplatesPage() {
                         <Input value={a.placeholder} onChange={(e) => patchAttr(i, { placeholder: e.target.value })} aria-label={`${def?.label} placeholder`} />
                       </div>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-700">
+                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg">
                       <label className="flex items-center gap-2">
                         <Checkbox checked={a.required} onChange={(e) => patchAttr(i, { required: e.target.checked })} />
                         Required
@@ -452,13 +452,13 @@ export default function TemplatesPage() {
           </FormSection>
 
           {editing !== "new" && (
-            <label className="flex items-center gap-2 text-sm text-ink-700">
+            <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isArchived} onChange={(e) => setDraft({ ...draft, isArchived: e.target.checked })} />
               Archived — can&rsquo;t be chosen for new product types
             </label>
           )}
 
-          <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
+          <div className="flex justify-end gap-2 border-t border-line-subtle pt-4">
             <Button type="button" variant="outline" onClick={() => setEditing(null)}>
               Cancel
             </Button>

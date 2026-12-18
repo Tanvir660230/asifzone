@@ -57,6 +57,8 @@ const OWNER_ONLY_ROUTES = [
   ...PD_10_1_ROUTES,
   // Stock correction (docs/STOCK_HUB.md §10): inventory.approve — it moves stock and the books back
   "POST /api/inventory/movements/:movementId/reverse",
+  // The shop's default print settings (print-preferences): settings.manage
+  "PUT /api/v1/admin/print-defaults/:surface",
   "GET /api/auth/admins",
   "PATCH /api/auth/admins/:id/active",
   "PATCH /api/auth/admins/:id",
@@ -65,6 +67,7 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/v1/finance/stock/count-sessions/:id/finalize",
   "POST /api/v1/finance/stock/count-sessions/:id/correct",
   "GET /api/phone-calls/stats",
+  "GET /api/phone-calls/callback-report",
   "PATCH /api/auth/admins/:id/password",
   "DELETE /api/auth/admins/:id/2fa",
   "POST /api/auth/admins/:id/sessions/revoke",
@@ -127,6 +130,12 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/settings/shipping-zones",
   "PATCH /api/settings/shipping-zones/:id",
   "DELETE /api/settings/shipping-zones/:id",
+  // Rules (ERP redesign 2026-12-17): a store setting, like delivery zones.
+  "GET /api/automation/rules",
+  "POST /api/automation/rules",
+  "POST /api/automation/rules/preview",
+  "PATCH /api/automation/rules/:id",
+  "DELETE /api/automation/rules/:id",
   "POST /api/settings/upload-logo",
   "POST /api/settings/upload-favicon",
   "POST /api/settings/upload-payment-methods-image",

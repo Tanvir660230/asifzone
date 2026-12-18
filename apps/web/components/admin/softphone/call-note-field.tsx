@@ -42,13 +42,13 @@ export function CallNoteField({ callId }: { callId: string }) {
       />
       <div className="flex items-center justify-end gap-2">
         {save.isError && (
-          <span className="mr-auto text-xs text-danger-600">
+          <span className="mr-auto text-xs text-danger-fg">
             Couldn&apos;t save. Try again.
           </span>
         )}
         {!dirty && saved && (
           <span
-            className="mr-auto inline-flex items-center gap-1 text-xs text-success-700"
+            className="mr-auto inline-flex items-center gap-1 text-xs text-success-fg"
             role="status"
           >
             <Check size={13} aria-hidden="true" /> Saved

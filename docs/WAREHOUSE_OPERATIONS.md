@@ -95,6 +95,52 @@ no stock, purchase-order or money effect (Tahafi's products are untracked and ca
 Search → **Add all** adds every size and colour found (one each). The admin shell turns into plain blocks when printing
 (`print:block`), so a multi-page print (stickers, pick lists, packing sheets) gets every page, not one screen's worth.
 
+### 3.5 Print in-stock orders first (2026-12-14)
+
+A courier label printed for an order whose piece is not on the shelf goes wrong after the print (the label sits, gets
+lost, or the parcel goes out short). `POST /api/warehouse/print-readiness {orderIds ≤ 300}` (orders.read,
+`modules/warehouse/print-readiness.ts`) answers per order **READY**, **SHORT** (a piece is not on the shelf),
+**UNCONFIRMED** (still PENDING) or **HELD** (a hold not over), with the missing lines, plus the missing pieces per variant.
+
+- On the shelf = `max(0, stock + units on PENDING…PROCESSING orders)` (variant stock is net of those — count.service).
+- Those pieces go to **every** waiting order of the variant, not only the asked ones, in the order the shop packs:
+  label already printed (that parcel is being made) → PROCESSING → CONFIRMED → on hold → PENDING, oldest first in each.
+  So a new order never shows ready by taking the piece an older confirmed order is owed.
+- Products not stock-tracked are always ready; attar filled to order uses its own fill readiness (fill-status.service).
+  Orders already packed or later are ready (the pieces are in the bag; a reprint).
+- Read-only and derived: nothing reserved, nothing stored, never a sold-out mark. Stock 0 only means "not here yet" —
+  Tahafi still sells it (the supplier brings it).
+
+Print page (`/admin/orders/print-labels`, `components/admin/print/print-stock-split.tsx`): three tiles — **Ready to
+print**, **Not in stock yet**, **Check first** — each selects its group with one tap. The page opens on **every
+confirmed order**, ready and not-in-stock alike (every order if the check fails); only unconfirmed and held orders stay
+out. Changed 2026-12-18: stock is often received after the print, and opening on the ready group alone silently left
+out six booked Tahafi orders on 17 Dec, which then missed the courier. A selected order whose piece the stock doesn't
+show gets a note ("check it's on the shelf") with **Not here — leave it out**; a selected unconfirmed or held order gets
+a warning with **Leave it out**. **What the stock doesn't show** lists the pieces to find (product — colour · size,
+short, orders) and those orders with what they need. The order checklist badges orders that aren't ready. After a print the check is read again
+(a printed label now keeps its piece). Printing tips fold away under one line.
+
+### 3.6 Tonight's packing (2026-12-14)
+
+Read from Tahafi's own nights (25 Nov – 13 Dec): one big label print around 9–10 pm (30–60 labels), packing until about
+1 am, goods from the supplier often taken into stock *after* that print, and labels printed for orders whose piece wasn't
+there left lying until the goods came (13 Dec: 12 of 51). `/admin/orders/tonight` (`GET /api/warehouse/tonight`,
+orders.read, `modules/warehouse/tonight.service.ts`) puts the night on one screen, in order:
+
+1. **Goods in** — when stock was last received (RESTOCK / purchase receipt / import) and how many pieces; if nothing came
+   in tonight and orders wait for stock, a hint that goods can be received before or after the print.
+2. **Print** — CONFIRMED / PROCESSING orders (not on hold) whose label was never printed, including those whose piece
+   the stock doesn't show yet (§3.5; named, "check the shelf while packing"). One button sends them all to Print labels. Unbooked ones are named (their label has no parcel
+   number) with a link to book them; nothing is booked from here.
+3. **Pack** — packed tonight, and the labels printed earlier whose pieces are now here ("find it, or print again").
+4. **Hand over** — packed and not given to the courier; given tonight.
+
+Below: **Not in stock yet** — pieces to find and the orders (with "printed …" when a label already exists); they print
+with the rest and leave this list once the goods are received. A work night runs noon to noon (store time), so 1 am is still
+tonight. Read-only, optional: Orders → select → Print labels works as before. Entry points: Today's Pack step, the To
+pack list, and the Orders tabs.
+
 ## 4. Data changes
 
 Migration `20261208100000_warehouse_print_runs` — additive: tables `PrintRun`, `PrintRunItem`, CHECK constraints, an

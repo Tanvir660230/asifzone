@@ -1,3 +1,4 @@
+import type { CourierTrustLevel } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import { publicApiUrl } from "../runtime-config";
 
@@ -1035,6 +1036,34 @@ export function getOrderRisk(orderIds: string[]) {
   return apiFetch<{ orders: Record<string, OrderRisk> }>(`/api/analytics/order-risk?orders=${orderIds.map(encodeURIComponent).join(",")}`);
 }
 
+// ─── Courier check report (2026-12-08) ─────────────────────────────────────────────────────────────────────────────────
+
+export interface CourierTrustReport {
+  waiting: {
+    scanned: number;
+    risky: number;
+    watch: number;
+    unchecked: number;
+    orders: {
+      id: string;
+      orderNumber: string;
+      customerName: string;
+      customerPhone: string;
+      total: number;
+      createdAt: string;
+      level: CourierTrustLevel;
+      pct: number | null;
+      reasons: string[];
+    }[];
+  };
+  accuracy: { days: number; since: string; rows: { level: CourierTrustLevel; parcels: number; delivered: number; refused: number }[] };
+}
+
+/** Orders not yet booked whose courier record is Risky or Watch, and how earlier verdicts turned out. Stored data only. */
+export function getCourierTrustReport() {
+  return apiFetch<CourierTrustReport>("/api/analytics/courier-trust");
+}
+
 // ─── Anomalies and the daily brief (docs/METRICS_REGISTRY.md §4.9) ───────────────────────────────────────────────────
 
 export interface Anomaly {
@@ -1171,7 +1200,9 @@ export interface AdSignalsReport {
   range: { from: string; to: string };
   platforms: Array<{ platform: SignalPlatform; connected: boolean; mode: "live" | "test" | "validate" | "off"; apiVersion: string; sent: number; test: number; skipped: number; failed: number; valueSent: number }>;
   coverage: { websiteOrders: number; consent: number; metaClick: number; metaBrowser: number; tiktokClick: number; googleClick: number };
-  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; status: "SKIPPED" | "FAILED"; reason: string; at: string }>;
+  /** Chat orders reported to Meta as a Purchase when confirmed. */
+  chatPurchases: { messenger: boolean; whatsapp: boolean; sent: number; skipped: number; failed: number; valueSent: number; adChats: number };
+  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; kind: "DELIVERED" | "PURCHASE"; status: "SKIPPED" | "FAILED"; reason: string; at: string }>;
 }
 
 /** Delivered-purchase reports per platform, match coverage of website orders, and the latest skipped or failed reports. */

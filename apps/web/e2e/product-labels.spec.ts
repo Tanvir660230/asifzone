@@ -180,6 +180,18 @@ test.describe("product stickers", () => {
     expect(codes).toEqual([...Array(5).fill("TH-HVS-BLK-M"), ...Array(3).fill("TH-HVS-BLK-L")]);
   });
 
+  test("fill from stock loads one sticker per piece — new stock, or everything on the shelf of one product", async ({ page }) => {
+    // Print & packing phase 3. The first two sizes came in new (3 + 1); the shelf holds 2 of every size.
+    const fresh = VARIANTS.slice(0, 2).map((variant, i) => ({ variant, quantity: i === 0 ? 3 : 1 }));
+    const shelf = VARIANTS.map((variant) => ({ variant, quantity: 2 }));
+    await page.route("**/api/warehouse/sticker-fill?**", (route) => route.fulfill({ json: { lines: new URL(route.request().url()).searchParams.get("mode") === "new" ? fresh : shelf } }));
+    await page.reload();
+    await page.getByTestId("fill-new").click();
+    await expect(page.getByRole("button", { name: "Print 4 labels" })).toBeEnabled();
+    await page.getByTestId("fill-shelf").click();
+    await expect(page.getByRole("button", { name: `Print ${VARIANTS.length * 2} labels` })).toBeEnabled();
+  });
+
   test("the classic 50 × 30 sticker still prints one page per piece", async ({ page }) => {
     await page.getByRole("searchbox", { name: "Search products to label" }).fill("haven");
     await page.getByRole("button", { name: "Add all" }).click();

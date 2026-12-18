@@ -70,7 +70,7 @@ export function SectionSettingsEditor({ level, base, value, onChange }: SectionS
   return (
     <div className="space-y-2" data-testid="section-settings">
       {hasOrder && (
-        <button type="button" className="text-xs text-ink-500 underline hover:text-ink-900" onClick={() => onChange(value.map((r) => ({ ...r, sortOrder: null })).filter((r) => !isEmptyOverride(r)))}>
+        <button type="button" className="text-xs text-fg-muted underline hover:text-fg" onClick={() => onChange(value.map((r) => ({ ...r, sortOrder: null })).filter((r) => !isEmptyOverride(r)))}>
           Reset the order to {level === "store" ? "the default" : "what it inherits"}
         </button>
       )}
@@ -81,20 +81,20 @@ export function SectionSettingsEditor({ level, base, value, onChange }: SectionS
           const visibility = row?.enabled == null ? "" : String(row.enabled);
           const setHere = row != null && !isEmptyOverride(row);
           return (
-            <li key={s.key} className={cn("rounded-lg border p-3", s.enabled ? "border-ink-100 bg-cream-50" : "border-dashed border-ink-200 bg-ink-50/40")} data-section={s.key}>
+            <li key={s.key} className={cn("rounded-lg border p-3", s.enabled ? "border-line-subtle bg-surface" : "border-dashed border-line bg-surface-muted/40")} data-section={s.key}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="flex flex-col">
-                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded text-ink-400 hover:text-ink-900 disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move ${s.label} up`}>
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move ${s.label} up`}>
                       <ArrowUp size={14} />
                     </button>
-                    <button type="button" onClick={() => move(i, 1)} disabled={i === effective.length - 1} className="rounded text-ink-400 hover:text-ink-900 disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move ${s.label} down`}>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === effective.length - 1} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move ${s.label} down`}>
                       <ArrowDown size={14} />
                     </button>
                   </div>
                   <div>
-                    <p className={cn("text-sm font-medium", s.enabled ? "text-ink-900" : "text-ink-500")}>{s.label}</p>
-                    <p className="text-xs text-ink-400">
+                    <p className={cn("text-sm font-medium", s.enabled ? "text-fg" : "text-fg-muted")}>{s.label}</p>
+                    <p className="text-xs text-fg-subtle">
                       {AREA_LABEL[s.area]}
                       {setHere ? " · set here" : ""}
                       {!setHere && level !== "store" && base.source.enabled !== "default" ? ` · from ${SOURCE_LABEL[base.source.enabled]}` : ""}
@@ -138,7 +138,7 @@ export function SectionSettingsEditor({ level, base, value, onChange }: SectionS
                       aria-label={`${s.label} text`}
                     />
                   )}
-                  <p className="mt-0.5 text-xs text-ink-400">{CONTENT_HELP[s.contentType]}</p>
+                  <p className="mt-0.5 text-xs text-fg-subtle">{CONTENT_HELP[s.contentType]}</p>
                 </div>
               )}
             </li>

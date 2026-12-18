@@ -127,7 +127,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
     >
       {done ? (
         <div className="flex flex-col items-start gap-3 py-2" data-testid="filled-done" role="status">
-          <CheckCircle2 className="h-8 w-8 text-success-600" aria-hidden="true" />
+          <CheckCircle2 className="h-8 w-8 text-success-fg" aria-hidden="true" />
           <p className="text-base text-fg">{num(done.quantity)} × {done.name} {done.replayed ? "were already recorded" : "are in stock"}{done.number && <span className="text-fg-muted"> ({done.number})</span>}</p>
           {(done.date || done.by) && <p className="text-sm text-fg-muted" data-testid="filled-when">Filled {done.date ? formatBookDate(done.date) : ""}{done.by ? ` by ${done.by}` : ""}{done.wasted ? " · waste recorded" : ""}</p>}
           {done.perBottle !== null && <p className="text-sm text-fg-muted">Cost per bottle <span className="text-lg font-semibold tabular-nums text-fg" data-testid="filled-cost">{formatPrice(done.perBottle)}</span></p>}
@@ -149,7 +149,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
                   onClick={() => pick(p.productId)}
                   className={cn(
                     "min-h-10 rounded-full border px-3.5 text-sm transition-colors duration-fast",
-                    p.productId === productId ? "border-accent bg-accent text-accent-fg" : "border-line text-fg hover:border-ink-400",
+                    p.productId === productId ? "border-accent bg-accent text-accent-fg" : "border-line text-fg hover:border-line-strong",
                   )}
                 >
                   {p.name}
@@ -184,16 +184,16 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
             {boms.isLoading ? <Skeleton className="h-24 w-full" /> : boms.isError ? (
               <p className="text-sm text-fg-muted">The recipe couldn&apos;t be loaded, so what it uses can&apos;t be shown. The fill still checks the stock.</p>
             ) : !recipe ? (
-              <p className="text-sm text-danger-700">{product?.name} has no approved recipe, so it can&apos;t be filled. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Add it in Recipes</Link>.</p>
+              <p className="text-sm text-danger-fg">{product?.name} has no approved recipe, so it can&apos;t be filled. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Add it in Recipes</Link>.</p>
             ) : (
-              <ul className="divide-y divide-line-subtle rounded-xl border border-line-subtle text-sm" data-testid="filled-uses-list">
+              <ul className="ui-inset divide-y divide-line-subtle text-sm" data-testid="filled-uses-list">
                 {uses.map((u) => (
                   <li key={u.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-3 py-2.5">
                     <span className="min-w-0 text-fg">{u.name}<span className="block text-xs text-fg-muted">{num(u.each)}{u.unit === "pcs" ? "" : ` ${u.unit}`} a bottle</span></span>
                     <span className="text-right tabular-nums">
                       <span className="text-fg">{n || u.wasted ? `−${num(u.need + u.wasted)}` : "—"} <span className="text-xs text-fg-muted">{u.unit}</span></span>
-                      {u.wasted > 0 && <span className="block text-xs text-warning-700">incl. {num(u.wasted)} wasted</span>}
-                      <span className={cn("block text-xs", u.left !== null && u.left < 0 ? "font-medium text-danger-700" : "text-fg-muted")}>
+                      {u.wasted > 0 && <span className="block text-xs text-warning-fg">incl. {num(u.wasted)} wasted</span>}
+                      <span className={cn("block text-xs", u.left !== null && u.left < 0 ? "font-medium text-danger-fg" : "text-fg-muted")}>
                         {u.stock === null ? "stock not shown" : u.left !== null && u.left < 0 ? `only ${num(u.stock)} in stock` : `${num(u.left ?? u.stock)} left`}
                       </span>
                     </span>
@@ -202,7 +202,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
               </ul>
             )}
             {short.length > 0 && (
-              <p className="text-sm text-danger-700" role="alert" data-testid="filled-short">
+              <p className="text-sm text-danger-fg" role="alert" data-testid="filled-short">
                 Not enough {short.map((s) => `${s.name} (${num(-(s.left ?? 0))} ${s.unit} short)`).join(", ")}. Record what you bought first, or fill fewer.
               </p>
             )}
@@ -222,7 +222,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
                 {wasteOpen ? "Nothing was wasted" : "Something spilt or broke?"}
               </button>
               {wasteOpen && (
-                <div id="filled-waste-panel" className="space-y-3 rounded-xl border border-line-subtle p-3">
+                <div id="filled-waste-panel" className="ui-inset space-y-3 p-3">
                   <p className="text-xs text-fg-muted">Only what was lost on top of the bottles filled. It leaves stock too and is added to these bottles&apos; cost.</p>
                   <ul className="space-y-2">
                     {uses.map((u) => (

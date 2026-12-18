@@ -17,8 +17,9 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrderStatus } from "@/lib/api/manufacturing";
 import { formatPrice, upperFirst } from "@/lib/format";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
-const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`);
+const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 1 })}%`);
 const STATUS_ORDER: ProductionOrderStatus[] = ["DRAFT", "APPROVED", "IN_PRODUCTION", "PARTIALLY_RECEIVED", "RECEIVED", "CLOSED"];
 
 /** Production at a glance (docs/MANUFACTURING.md §9): what is being made and what it holds in work in progress, which orders
@@ -33,9 +34,9 @@ export function ProductionOverview() {
   if (!allowed) return null;
   const d = q.data;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-fg">Production runs</h2>
+        <h2 className="ui-heading">Production runs</h2>
         <Link href="/admin/manufacturing/production-orders"><Button size="sm" variant="outline">All production runs</Button></Link>
       </div>
       {q.isLoading && <Skeleton className="h-64 w-full" />}
@@ -43,10 +44,10 @@ export function ProductionOverview() {
       {d && (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Open orders" value={d.openOrders.toLocaleString()} />
+            <Stat label="Open orders" value={d.openOrders.toLocaleString(DISPLAY_LOCALE)} />
             {d.openWip !== null && <Stat label="In work in progress" value={formatPrice(d.openWip)} />}
-            <Stat label="Late" value={d.open.filter((o) => o.overdue).length.toLocaleString()} hint="Past the expected date with units outstanding" />
-            <Stat label="Ready to close" value={d.open.filter((o) => o.readyToClose).length.toLocaleString()} />
+            <Stat label="Late" value={d.open.filter((o) => o.overdue).length.toLocaleString(DISPLAY_LOCALE)} hint="Past the expected date with units outstanding" />
+            <Stat label="Ready to close" value={d.open.filter((o) => o.readyToClose).length.toLocaleString(DISPLAY_LOCALE)} />
           </dl>
 
           <div className="flex flex-wrap gap-2" role="group" aria-label="Orders by status">
@@ -56,7 +57,7 @@ export function ProductionOverview() {
           </div>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-ink-900">In production</h2>
+            <h2 className="ui-heading">In production</h2>
             {d.open.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -75,11 +76,11 @@ export function ProductionOverview() {
                       {d.open.map((o) => (
                         <TableRow key={o.id} data-testid="overview-open-row">
                           <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
-                          <TableCell className="min-w-48">{o.product.name}<span className="block text-xs text-ink-500">{o.producer?.displayName ?? "In-house"}</span></TableCell>
-                          <TableCell align="right" className="whitespace-nowrap tabular-nums">{o.accepted.toLocaleString()} / {o.planned.toLocaleString()}</TableCell>
-                          <TableCell className={o.overdue ? "whitespace-nowrap tabular-nums text-danger-700" : "whitespace-nowrap tabular-nums"}>{o.expectedDate ?? "—"}{o.overdue ? " · late" : ""}</TableCell>
+                          <TableCell className="min-w-48">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? "In-house"}</span></TableCell>
+                          <TableCell align="right" className="whitespace-nowrap tabular-nums">{o.accepted.toLocaleString(DISPLAY_LOCALE)} / {o.planned.toLocaleString(DISPLAY_LOCALE)}</TableCell>
+                          <TableCell className={o.overdue ? "whitespace-nowrap tabular-nums text-danger-fg" : "whitespace-nowrap tabular-nums"}>{o.expectedDate ?? "—"}{o.overdue ? " · late" : ""}</TableCell>
                           {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.wip === null ? "—" : formatPrice(o.wip)}</TableCell>}
-                          <TableCell className="whitespace-nowrap"><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>{o.readyToClose && <span className="ml-2 text-xs text-success-700">ready to close</span>}</TableCell>
+                          <TableCell className="whitespace-nowrap"><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>{o.readyToClose && <span className="ml-2 text-xs text-success-fg">ready to close</span>}</TableCell>
                         </TableRow>
                       ))}
                     </tbody>
@@ -92,7 +93,7 @@ export function ProductionOverview() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-ink-900">Producers</h2>
+            <h2 className="ui-heading">Producers</h2>
             {d.producers.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -113,7 +114,7 @@ export function ProductionOverview() {
                         <TableRow key={p.producer?.id ?? "in-house"}>
                           <TableCell className="min-w-40">{p.producer?.displayName ?? "In-house"}</TableCell>
                           <TableCell align="right" className="tabular-nums">{p.orders}</TableCell>
-                          <TableCell align="right" className="tabular-nums">{p.delivered.toLocaleString()}</TableCell>
+                          <TableCell align="right" className="tabular-nums">{p.delivered.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                           <TableCell align="right" className="tabular-nums">{pct(p.yieldPct)}</TableCell>
                           <TableCell align="right" className="tabular-nums">{pct(p.rejectionPct)}</TableCell>
                           <TableCell align="right" className="tabular-nums">{pct(p.onTimePct)}</TableCell>
@@ -125,12 +126,12 @@ export function ProductionOverview() {
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-ink-600">No production yet.</p>
+              <p className="text-sm text-fg-muted">No production yet.</p>
             )}
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-ink-900">Recently closed — planned against final</h2>
+            <h2 className="ui-heading">Recently closed — planned against final</h2>
             {d.closed.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -152,11 +153,11 @@ export function ProductionOverview() {
                         return (
                           <TableRow key={o.id} data-testid="overview-closed-row">
                             <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
-                            <TableCell className="min-w-40">{o.product.name}<span className="block text-xs text-ink-500">{o.producer?.displayName ?? "In-house"}</span></TableCell>
-                            <TableCell align="right" className="tabular-nums">{o.accepted.toLocaleString()}</TableCell>
+                            <TableCell className="min-w-40">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? "In-house"}</span></TableCell>
+                            <TableCell align="right" className="tabular-nums">{o.accepted.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                             <TableCell align="right" className="tabular-nums">{pct(o.yieldPct)}</TableCell>
                             {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.plannedPerUnit === null ? "—" : formatPrice(o.plannedPerUnit)}</TableCell>}
-                            {d.canSeeCost && <TableCell align="right" className={over ? "tabular-nums text-danger-700" : "tabular-nums"}>{o.finalPerUnit === null ? "—" : formatPrice(o.finalPerUnit)}</TableCell>}
+                            {d.canSeeCost && <TableCell align="right" className={over ? "tabular-nums text-danger-fg" : "tabular-nums"}>{o.finalPerUnit === null ? "—" : formatPrice(o.finalPerUnit)}</TableCell>}
                             {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.abnormalLoss ? formatPrice(o.abnormalLoss) : "—"}</TableCell>}
                           </TableRow>
                         );
@@ -166,7 +167,7 @@ export function ProductionOverview() {
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-ink-600">No order has been closed yet — closing fixes an order&apos;s final cost.</p>
+              <p className="text-sm text-fg-muted">No order has been closed yet — closing fixes an order&apos;s final cost.</p>
             )}
           </section>
         </>
@@ -178,9 +179,9 @@ export function ProductionOverview() {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </Card>
   );
 }

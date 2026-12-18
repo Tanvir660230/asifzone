@@ -2,6 +2,7 @@ import { Router } from "express";
 import * as orderHoldController from "./order-hold.controller";
 import {
   packScanSchema,
+  packSwapSchema,
   checkoutRequestSchema,
   adminCreateOrderSchema,
   orderListQuerySchema,
@@ -21,7 +22,9 @@ import {
   voidPaymentSchema,
   bulkOrderIdsSchema,
   ordersByPhoneSchema,
+  courierScoreByPhoneSchema,
   confirmationDecisionSchema,
+  takeNextConfirmationSchema,
   recordConfirmationAttemptSchema,
   bulkOrderStatusSchema,
   bulkCourierBookSchema,
@@ -35,6 +38,7 @@ import {
   sendPaymentLinkSchema,
   receiveReturnedParcelSchema,
   linkCourierConsignmentSchema,
+  bookAlternateCourierSchema,
 } from "@clothing-brand/shared";
 import { validate } from "../../middlewares/validate";
 import { createDoorSwapSchema, createOrderIssueSchema } from "@clothing-brand/shared";
@@ -43,7 +47,7 @@ import { requireAdmin, requirePermission } from "../../middlewares/require-admin
 import { attachCustomerIfPresent } from "../../middlewares/require-customer";
 import { orderCreateRateLimit, orderTrackRateLimit, retryPaymentRateLimit } from "../../middlewares/rate-limit";
 import * as orderController from "./order.controller";
-import { packByScan } from "./pack-scan.service";
+import { checkPack, packByScan, packSwap } from "./pack-scan.service";
 import { setCourierExternal } from "../courier/courier.service";
 import { asyncHandler } from "../../lib/async-handler";
 import { listScheduledOrders } from "./order-schedule.service";
@@ -76,7 +80,8 @@ orderRouter.get("/exceptions", requireAdmin, requirePermission("orders.read"), o
 // Orders › Scheduled: every order waiting for its send day (order-schedule.service).
 orderRouter.get("/scheduled", requireAdmin, requirePermission("orders.read"), asyncHandler(async (_req, res) => res.json(await listScheduledOrders())));
 // Customer confirmation (Order Operations phase 3): claim the next order to call — before "/:id" like the others.
-orderRouter.post("/confirmation/next", requireAdmin, requirePermission("orders.manage"), confirmationController.next);
+orderRouter.post("/confirmation/next", requireAdmin, requirePermission("orders.manage"), validate(takeNextConfirmationSchema), confirmationController.next);
+orderRouter.get("/confirmation/my-day", requireAdmin, requirePermission("orders.manage"), confirmationController.myDay);
 // Blueprint P1.5: parcels cancelled after shipping that haven't come back yet (receive them with POST /:id/receive-return)
 orderRouter.get("/export/csv", requireAdmin, requirePermission("orders.export"), validate(orderListQuerySchema, "query"), orderController.exportCsv);
 orderRouter.post("/bulk/status", requireAdmin, requirePermission("orders.manage"), validate(bulkOrderStatusSchema), orderController.bulkStatus);
@@ -84,7 +89,21 @@ orderRouter.post("/bulk/status", requireAdmin, requirePermission("orders.manage"
 orderRouter.post(
   "/pack-scan", requireAdmin, requirePermission("orders.manage"), validate(packScanSchema),
   asyncHandler(async (req, res) => {
-    res.json(await packByScan(req.body.code, req.admin!.adminId));
+    res.json(await packByScan(req.body.code, req.admin!.adminId, req.body.items));
+  }),
+);
+// Two-scan pack (print & packing phase 4): what the label's order holds, before its stickers are scanned. Changes nothing.
+orderRouter.post(
+  "/pack-scan/check", requireAdmin, requirePermission("orders.manage"), validate(packScanSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await checkPack(req.body.code));
+  }),
+);
+// "Send this instead": swap one piece for the one in hand at the same total (an order modification).
+orderRouter.post(
+  "/:id/pack-swap", requireAdmin, requirePermission("orders.manage"), validate(packSwapSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await packSwap(req.params.id!, req.body, req.admin!.adminId));
   }),
 );
 orderRouter.post("/bulk/delete", requireAdmin, requirePermission("orders.delete"), validate(bulkOrderIdsSchema), orderController.bulkDelete);
@@ -130,6 +149,8 @@ orderRouter.post(
 orderRouter.post("/bulk/get", requireAdmin, requirePermission("orders.read"), validate(bulkOrderIdsSchema), orderController.bulkGet);
 // The chat app's "has this phone ordered before?" (service key; minimal fields, see getOrdersByPhones).
 orderRouter.post("/bulk/by-phone", requireAdmin, requirePermission("orders.read"), validate(ordersByPhoneSchema), orderController.byPhone);
+// The chat app's courier check (service key, 2026-12-08): a phone's Steadfast score, stored or asked now (orders.manage, like Check score).
+orderRouter.post("/bulk/courier-score", requireAdmin, requirePermission("orders.manage"), validate(courierScoreByPhoneSchema), orderController.courierScoreByPhone);
 // Collected less (docs/PAYMENT_LEDGER.md §5d): delivered parcels whose courier collected less than the order says.
 orderRouter.get("/door-shortfalls", requireAdmin, requirePermission("orders.read"), orderController.doorShortfalls);
 orderRouter.get("/:id", requireAdmin, requirePermission("orders.read"), orderController.getOne);
@@ -192,6 +213,8 @@ orderRouter.post("/:id/payment-links", requireAdmin, requirePermission("payments
 orderRouter.post("/:id/payment-links/:linkId/cancel", requireAdmin, requirePermission("payments.record"), adjustments.adminCancelPaymentLink);
 orderRouter.post("/:id/payment-links/:linkId/send", requireAdmin, requirePermission("payments.record"), validate(sendPaymentLinkSchema), adjustments.adminSendPaymentLink);
 orderRouter.post("/:id/courier/book", requireAdmin, requirePermission("courier.manage"), orderController.bookCourier);
+orderRouter.get("/:id/courier/:courier/places", requireAdmin, requirePermission("courier.manage"), orderController.alternateCourierPlaces);
+orderRouter.post("/:id/courier/:courier/book", requireAdmin, requirePermission("courier.manage"), validate(bookAlternateCourierSchema), orderController.bookAlternateCourier);
 orderRouter.post("/:id/courier/refresh", requireAdmin, requirePermission("courier.manage"), orderController.refreshCourier);
 orderRouter.post("/:id/courier/link", requireAdmin, requirePermission("courier.manage"), validate(linkCourierConsignmentSchema), orderController.linkCourier);
 orderRouter.post("/:id/courier/unlink", requireAdmin, requirePermission("courier.manage"), orderController.unlinkCourier);

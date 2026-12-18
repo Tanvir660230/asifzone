@@ -28,7 +28,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
   if (sizeGuide.mode === "NOT_APPLICABLE") {
     return (
       <FormSection title="Size chart">
-        <p className="text-sm text-ink-500">Size guide is not applicable for {typeName}.</p>
+        <p className="text-sm text-fg-muted">Size guide is not applicable for {typeName}.</p>
       </FormSection>
     );
   }
@@ -50,7 +50,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
       }
     >
       <div className="space-y-4">
-        <label className="flex items-center gap-2 text-sm font-medium text-ink-800">
+        <label className="flex items-center gap-2 text-sm font-medium text-fg">
           <Checkbox checked={enabled} onChange={(e) => update({ ...sg, enabled: e.target.checked })} />
           Show Size Guide on Storefront
         </label>
@@ -62,7 +62,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
         )}
 
         {enabled && (
-          <div className="mt-4 space-y-4 rounded-xl border border-ink-100 bg-cream-50/50 p-4">
+          <div className="ui-inset mt-4 space-y-4 bg-surface/50 p-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label>Guide Title</Label>
@@ -104,12 +104,12 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-ink-200 bg-white p-2">
+              <div className="ui-card overflow-x-auto p-2">
                 <Table data-no-stack="" className="border-collapse">
                   <thead>
                     <tr>
                       {(sg.columns || []).map((col: string, ci: number) => (
-                        <th key={ci} className="border-b border-ink-100 p-2">
+                        <th key={ci} className="border-b border-line-subtle p-2">
                           <div className="flex items-center gap-1">
                             <Input
                               value={col}
@@ -128,7 +128,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                                   const rows = sg.rows.map((r: string[]) => r.filter((_: any, i: number) => i !== ci));
                                   update({ ...sg, columns: cols, rows });
                                 }}
-                                className="px-1 text-xs text-danger-500"
+                                className="px-1 text-xs text-danger-fg"
                                 aria-label={`Remove column ${col}`}
                               >
                                 ×
@@ -137,14 +137,14 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                           </div>
                         </th>
                       ))}
-                      <th className="w-10 border-b border-ink-100"></th>
+                      <th className="w-10 border-b border-line-subtle"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {(sg.rows || []).map((row: string[], ri: number) => (
                       <tr key={ri}>
                         {row.map((cell: string, ci: number) => (
-                          <td key={ci} className="border-b border-ink-50 p-2">
+                          <td key={ci} className="border-b border-surface-muted p-2">
                             <Input
                               value={cell}
                               onChange={(e) => {
@@ -157,12 +157,12 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
                             />
                           </td>
                         ))}
-                        <td className="border-b border-ink-50 p-2 text-center">
+                        <td className="border-b border-surface-muted p-2 text-center">
                           {sg.rows.length > 1 && (
                             <button
                               type="button"
                               onClick={() => update({ ...sg, rows: sg.rows.filter((_: any, idx: number) => idx !== ri) })}
-                              className="text-xs font-bold text-danger-500"
+                              className="text-xs font-bold text-danger-fg"
                               aria-label={`Remove row ${ri + 1}`}
                             >
                               ×

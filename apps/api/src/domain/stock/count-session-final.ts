@@ -24,6 +24,7 @@ import type { FinanceActor } from "../finance/finance-audit";
 import { businessToday, getFinanceContext } from "../finance/finance-context";
 import { financeError } from "../finance/finance-values";
 import { recordCounts } from "./count.service";
+import { assertNotGoodsIn } from "./goods-in.service";
 import { findEntry, variantLabel } from "./hub-entry";
 import { FINALIZING_STALE_MS, expectedNow, readResult, resultJson, type SessionResult } from "./count-session-shared";
 
@@ -47,6 +48,7 @@ export async function finalizeCountSession(id: string, actor: Admin): Promise<Co
   if (!actor.permissions.includes("inventory.count_finalize")) throw financeError(403, "COUNT_FINALIZE_FORBIDDEN", "The owner or a manager makes a count final");
   const session = await prisma.stockCountSession.findUnique({ where: { id }, select: { status: true, kind: true, result: true } });
   if (!session) throw financeError(404, "COUNT_SESSION_NOT_FOUND", "Count not found");
+  assertNotGoodsIn(session.kind);
   if (session.status === "FINAL") return readResult(session.result).lines ?? [];
   if (session.status === "CANCELLED") throw financeError(409, "COUNT_SESSION_CLOSED", "This count was cancelled");
 

@@ -20,8 +20,8 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
   return (
     <Card className="p-3.5 sm:p-4">
       <p className="text-sm font-medium text-fg-muted">{label}</p>
-      <p className={cn("pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl", tone === "good" ? "text-success-700" : tone === "bad" ? "text-danger-600" : "text-fg")}>{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      <p className={cn("pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl", tone === "good" ? "text-success-fg" : tone === "bad" ? "text-danger-fg" : "text-fg")}>{value}</p>
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -43,10 +43,10 @@ function CampaignRow({ c }: { c: AdReturnRow }) {
       <TableCell align="right" className={cn("whitespace-nowrap", c.spend === null && "text-fg-muted")}>
         {c.spend === null ? "not recorded" : taka(c.spend)}
       </TableCell>
-      <TableCell align="right" className={cn(c.roas !== null && c.roas < 1 && "font-semibold text-danger-600")}>
+      <TableCell align="right" className={cn(c.roas !== null && c.roas < 1 && "font-semibold text-danger-fg")}>
         {roas(c.roas)}
       </TableCell>
-      <TableCell align="right" className={cn("font-semibold", profit === null ? "font-normal text-fg-muted" : profit >= 0 ? "text-success-700" : "text-danger-600")}>
+      <TableCell align="right" className={cn("font-semibold", profit === null ? "font-normal text-fg-muted" : profit >= 0 ? "text-success-fg" : "text-danger-fg")}>
         {profit === null ? "—" : `${profit < 0 ? "−" : ""}${taka(Math.abs(profit))}`}
       </TableCell>
       <TableCell align="right">{c.costPerRealisedOrder === null ? "—" : taka(c.costPerRealisedOrder)}</TableCell>
@@ -68,10 +68,10 @@ export default function AdReturnsView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-80 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-80 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }
@@ -79,9 +79,9 @@ export default function AdReturnsView() {
   const t = data.totals;
   const withSpend = t.spend > 0;
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       {!withSpend && (
-        <div className="flex items-start gap-3 rounded-xl border border-info-100 bg-info-50/60 p-3.5 text-sm text-info-700">
+        <div className="flex items-start gap-3 rounded-xl border border-info-100 bg-info-soft/60 p-3.5 text-sm text-info-fg">
           <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>
             No ad spend recorded for these campaigns yet, so this shows what each one brought but not whether it paid off. Add the campaigns (with their Meta campaign id) in{" "}
@@ -142,12 +142,12 @@ export default function AdReturnsView() {
             </TableContainer>
           )}
           {data.unmatchedSpend.length > 0 && (
-            <p className="mt-3 text-xs leading-relaxed text-warning-700">
+            <p className="mt-3 text-xs text-warning-fg">
               Spend with no visits carrying the campaign&apos;s id or name: {data.unmatchedSpend.map((u) => `${u.name} (${taka(u.spend)})`).join(", ")}. Check the
               campaign id in Finance › Ads matches the ad&apos;s utm_campaign.
             </p>
           )}
-          <p className="mt-3 text-xs leading-relaxed text-fg-muted">
+          <p className="mt-3 text-xs text-fg-muted">
             An order belongs to the campaign its visit came from (the visit&apos;s utm_campaign). Net sales and margin count only delivered COD and
             paid online orders, less refunds — so refused parcels don&apos;t flatter an ad. Margin needs product costs; uncosted items are left out.
           </p>

@@ -23,11 +23,11 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
   return (
     <Card className="p-3.5 sm:p-4">
       <p className="flex items-center gap-2 text-sm font-medium text-fg-muted">
-        {tone === "danger" && <span className="h-2 w-2 rounded-full bg-danger-500" aria-hidden />}
+        {tone === "danger" && <span className="h-2 w-2 rounded-full bg-danger-solid" aria-hidden />}
         {label}
       </p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -40,7 +40,7 @@ function PointsChange({ now, before, goodWhenUp }: { now: number; before: number
   const good = goodWhenUp ? pts > 0 : pts < 0;
   return (
     <span>
-      <span className={cn("font-semibold", good ? "text-success-700" : "text-danger-600")}>
+      <span className={cn("font-semibold", good ? "text-success-fg" : "text-danger-fg")}>
         {pts > 0 ? "+" : "−"}
         {Math.abs(pts)} pts
       </span>{" "}
@@ -51,7 +51,7 @@ function PointsChange({ now, before, goodWhenUp }: { now: number; before: number
 
 /** Success per week as bars, refusals stacked on top — the trend at a glance. */
 function WeeklyBars({ weeks }: { weeks: DeliveryOutcomes["weekly"] }) {
-  if (weeks.length === 0) return <p className="py-6 text-center text-sm text-fg-muted">No parcels finished in this period.</p>;
+  if (weeks.length === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No parcels finished in this period.</p>;
   const max = Math.max(...weeks.map((w) => w.parcels));
   return (
     <figure>
@@ -63,7 +63,7 @@ function WeeklyBars({ weeks }: { weeks: DeliveryOutcomes["weekly"] }) {
           <div key={w.week} className="flex h-full flex-1 flex-col justify-end" title={`Week of ${formatBusinessDate(w.week)}: ${w.parcels} parcels · ${pct(w.successRate)} delivered · ${w.refused} refused`}>
             <div className="w-full rounded-t-[3px] bg-danger-400" style={{ height: `${(w.refused / max) * 100}%` }} />
             <div className="w-full bg-warning-200" style={{ height: `${(w.partial / max) * 100}%` }} />
-            <div className="w-full rounded-b-[2px] bg-success-500" style={{ height: `${(w.delivered / max) * 100}%` }} />
+            <div className="w-full rounded-b-[2px] bg-success-solid" style={{ height: `${(w.delivered / max) * 100}%` }} />
           </div>
         ))}
       </div>
@@ -76,7 +76,7 @@ function WeeklyBars({ weeks }: { weeks: DeliveryOutcomes["weekly"] }) {
       </div>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-success-500" aria-hidden /> Delivered
+          <span className="h-2.5 w-2.5 rounded-sm bg-success-solid" aria-hidden /> Delivered
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-warning-200" aria-hidden /> Part delivered
@@ -112,7 +112,7 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={showDays ? 4 : 3} className="px-4 py-6 text-center text-sm text-fg-muted">
+                  <td colSpan={showDays ? 4 : 3} className="px-4 py-6 text-center text-sm text-fg-muted max-sm:py-5">
                     Not enough finished parcels yet.
                   </td>
                 </tr>
@@ -125,7 +125,7 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
                         {r.key}
                       </TableCell>
                       <TableCell align="right">{formatCount(r.parcels)}</TableCell>
-                      <TableCell align="right" className={cn(hot && "font-semibold text-danger-600")}>
+                      <TableCell align="right" className={cn(hot && "font-semibold text-danger-fg")}>
                         {hot && <span className="sr-only">High: </span>}
                         {pct(r.refusalRate)}
                       </TableCell>
@@ -137,7 +137,7 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
             </tbody>
           </Table>
         </TableContainer>
-        {note && <p className="mt-3 text-xs leading-relaxed text-fg-muted">{note}</p>}
+        {note && <p className="mt-3 text-xs text-fg-muted">{note}</p>}
       </CardContent>
     </Card>
   );
@@ -153,7 +153,7 @@ function RefusalBars({ title, rows, overall }: { title: string; rows: OutcomeRow
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-muted">No parcels finished in this period.</p>
+          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No parcels finished in this period.</p>
         ) : (
           <ul className="space-y-3">
             {rows.map((r) => (
@@ -161,13 +161,13 @@ function RefusalBars({ title, rows, overall }: { title: string; rows: OutcomeRow
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate text-fg">{r.key}</span>
                   <span className="shrink-0 tabular-nums text-fg-muted">
-                    <span className={cn("font-semibold", r.refusalRate > overall * 1.5 && r.refused > 0 ? "text-danger-600" : "text-fg")}>{pct(r.refusalRate)}</span> refused ·{" "}
+                    <span className={cn("font-semibold", r.refusalRate > overall * 1.5 && r.refused > 0 ? "text-danger-fg" : "text-fg")}>{pct(r.refusalRate)}</span> refused ·{" "}
                     {formatCount(r.parcels)}
                   </span>
                 </div>
-                <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]">
+                <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
                   <div className="h-full rounded-full bg-danger-400" style={{ width: `${(r.refusalRate / max) * 100}%` }} />
-                  <div className="absolute inset-y-0 w-[2px] bg-ink-900/50" style={{ left: `${(overall / max) * 100}%` }} title="Store average" />
+                  <div className="absolute inset-y-0 w-[2px] bg-accent/50" style={{ left: `${(overall / max) * 100}%` }} title="Store average" />
                 </div>
               </li>
             ))}
@@ -187,7 +187,7 @@ function RepeatRefusers({ list }: { list: DeliveryOutcomes["repeatRefusers"] }) 
       </CardHeader>
       <CardContent>
         {list.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-muted">No customer refused more than one parcel in this period.</p>
+          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No customer refused more than one parcel in this period.</p>
         ) : (
           <TableContainer>
             <Table>
@@ -209,7 +209,7 @@ function RepeatRefusers({ list }: { list: DeliveryOutcomes["repeatRefusers"] }) 
                       </Link>
                       <span className="block text-xs tabular-nums text-fg-muted">{r.phone}</span>
                     </TableCell>
-                    <TableCell align="right" className="font-semibold text-danger-600">
+                    <TableCell align="right" className="font-semibold text-danger-fg">
                       {formatCount(r.refused)}
                     </TableCell>
                     <TableCell align="right">{formatCount(r.delivered)}</TableCell>
@@ -239,10 +239,10 @@ export default function DeliveriesView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-28 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-72 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-72 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }
@@ -252,7 +252,7 @@ export default function DeliveriesView() {
   const overall = t.refusalRate;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Tile
           label="Delivered in full"
@@ -269,7 +269,7 @@ export default function DeliveriesView() {
         <Tile label="Days to deliver" value={days(t.avgDaysToDeliver)} note={`From booking, over ${formatCount(t.delivered)} delivered parcels`} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Week by week</CardTitle>
@@ -281,7 +281,7 @@ export default function DeliveriesView() {
         <RefusalBars title="By order value" rows={data.byValue} overall={overall} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <OutcomeTable
           title="By district"
           rows={data.byDistrict}
@@ -292,7 +292,7 @@ export default function DeliveriesView() {
         <OutcomeTable title="By product" rows={data.byProduct} overall={overall} minParcels={data.minParcels} showDays={false} note="An order with several products counts for each." />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <RefusalBars title="By where the customer came from" rows={data.byChannel} overall={overall} />
         <RefusalBars title="New or returning customer" rows={data.byCustomer} overall={overall} />
         <RefusalBars title="By division" rows={data.byDivision} overall={overall} />
@@ -300,7 +300,7 @@ export default function DeliveriesView() {
 
       <RepeatRefusers list={data.repeatRefusers} />
 
-      <p className="text-xs leading-relaxed text-fg-muted">
+      <p className="text-xs text-fg-muted">
         A parcel counts in the period it finished: delivered, part delivered, or refused (the courier cancelled it after booking, or it
         came back). A delivered parcel the customer returns later stays a delivery.
       </p>

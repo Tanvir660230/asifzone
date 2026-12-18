@@ -68,7 +68,7 @@ function ModifyOrderDialogBody({ order, onClose }: { order: Order; onClose: () =
         idPrefix={`modify-${order.id}`}
         reviewExtras={
           waiting && order.paymentMethod !== "COD" ? (
-            <label className="flex items-start gap-2.5 rounded-xl border border-line-subtle p-3 text-sm text-ink-700">
+            <label className="ui-inset flex items-start gap-2.5 p-3 text-sm text-fg">
               <input
                 type="checkbox"
                 className="mt-1"
@@ -77,7 +77,7 @@ function ModifyOrderDialogBody({ order, onClose }: { order: Order; onClose: () =
               />
               <span>
                 Apply now and collect the difference later
-                <span className="block text-xs text-ink-500">
+                <span className="block text-xs text-fg-muted">
                   Otherwise the change waits until the customer pays the difference (send them a payment link from Payments).
                 </span>
               </span>

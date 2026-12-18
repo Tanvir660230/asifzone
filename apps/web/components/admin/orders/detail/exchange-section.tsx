@@ -90,6 +90,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
   if (!canReport && rows.length === 0 && problems.length === 0) return null;
 
   return (
+    <>
     <DetailSection
       title="Problems & exchanges"
       icon={ArrowLeftRight}
@@ -110,28 +111,26 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
       }
     >
       {exchanges.isError || issues.isError ? (
-        <p className="text-sm text-danger-700">Couldn&apos;t load problems and exchanges — refresh the page.</p>
+        <p className="text-sm text-danger-fg">Couldn&apos;t load problems and exchanges — refresh the page.</p>
       ) : exchanges.isLoading || issues.isLoading ? (
         <div className="h-12 rounded-xl ui-skeleton" aria-busy="true" />
-      ) : rows.length === 0 && problems.length === 0 ? (
-        <p className="text-sm text-ink-500">Nothing reported. If the customer calls about a torn or wrong item, record it here — the scanner shows it when the item comes back.</p>
-      ) : (
+      ) : rows.length === 0 && problems.length === 0 ? null : (
         <div className="space-y-3">
           {problems.length > 0 && (
             <ul className="space-y-2" aria-label="Reported problems" data-testid="reported-problems">
               {problems.map((p) => (
-                <li key={p.id} className={cn("rounded-xl border p-3 text-sm", p.resolvedAt ? "border-line-subtle" : "border-warning-200 bg-warning-50")}>
+                <li key={p.id} className={cn("rounded-xl border p-3 text-sm", p.resolvedAt ? "border-line-subtle" : "border-warning-line bg-warning-soft")}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <AlertTriangle size={14} className={p.resolvedAt ? "text-ink-400" : "text-warning-700"} aria-hidden="true" />
-                    <span className="font-medium text-ink-900">{p.kindLabel}</span>
-                    {p.itemLabel && <span className="text-ink-600">· {p.itemLabel}</span>}
+                    <AlertTriangle size={14} className={p.resolvedAt ? "text-fg-subtle" : "text-warning-fg"} aria-hidden="true" />
+                    <span className="font-medium text-fg">{p.kindLabel}</span>
+                    {p.itemLabel && <span className="text-fg-muted">· {p.itemLabel}</span>}
                     <Badge variant={p.resolvedAt ? "neutral" : "warning"} dot>
                       {p.resolvedAt ? "Checked" : "Open"}
                     </Badge>
-                    <span className="ml-auto text-xs text-ink-400">{formatStoreDateTime(p.createdAt)}</span>
+                    <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(p.createdAt)}</span>
                   </div>
-                  <p className="mt-1 text-ink-700">&ldquo;{p.note}&rdquo;</p>
-                  <p className="text-xs text-ink-500">
+                  <p className="mt-1 text-fg">&ldquo;{p.note}&rdquo;</p>
+                  <p className="text-xs text-fg-muted">
                     {CHANNEL_LABEL[p.channel as IssueChannelValue] ?? p.channel}
                     {p.reportedByName ? ` · ${p.reportedByName}` : ""}
                     {p.resolution ? ` · ${p.resolution}` : ""}
@@ -148,9 +147,9 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
           {rows.length > 0 && (
             <ol className="space-y-2" aria-label="Exchanges" data-testid="exchange-list">
               {rows.map((r) => (
-                <li key={r.id} className="rounded-xl border border-line-subtle p-3 text-sm">
+                <li key={r.id} className="ui-inset p-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-ink-900">
+                    <span className="font-medium text-fg">
                       {[r.original.size, r.original.color].filter(Boolean).join(" / ")} → {[r.requested.size, r.requested.color].filter(Boolean).join(" / ")}
                     </span>
                     {r.swapStatus && (
@@ -158,9 +157,9 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
                         {SWAP[r.swapStatus].label}
                       </Badge>
                     )}
-                    <span className="ml-auto text-xs text-ink-400">{formatStoreDateTime(r.createdAt)}</span>
+                    <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(r.createdAt)}</span>
                   </div>
-                  <p className="mt-1 text-ink-700">
+                  <p className="mt-1 text-fg">
                     {r.reasonLabel}
                     {r.swap && r.total !== null && r.protectedCod !== null && (
                       <span className="tabular-nums">
@@ -169,13 +168,13 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
                     )}
                   </p>
                   {r.exchangeOrder && (
-                    <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="text-xs font-medium text-ink-900 underline-offset-2 hover:underline" data-testid="exchange-order-link">
+                    <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="text-xs font-medium text-fg underline-offset-2 hover:underline" data-testid="exchange-order-link">
                       Replacement order {r.exchangeOrder.orderNumber}
                     </Link>
                   )}
-                  {r.overrideReason && <p className="text-xs text-ink-500">Past the exchange window: {r.overrideReason}</p>}
+                  {r.overrideReason && <p className="text-xs text-fg-muted">Past the exchange window: {r.overrideReason}</p>}
                   {r.swapNote && (
-                    <p className={cn("mt-1 text-xs", r.swapStatus === "AWAITING_SWAP" ? "font-medium text-warning-700" : "text-ink-500")} data-testid="swap-note">
+                    <p className={cn("mt-1 text-xs", r.swapStatus === "AWAITING_SWAP" ? "font-medium text-warning-fg" : "text-fg-muted")} data-testid="swap-note">
                       {r.swapNote}
                     </p>
                   )}
@@ -187,9 +186,11 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
         </div>
       )}
 
-      <ReportProblemDialog order={order} open={dialog === "issue"} onClose={() => setDialog(null)} />
-      {dialog === "exchange" && <ExchangeDialog order={order} issueId={answering} issues={problems} onClose={() => setDialog(null)} />}
     </DetailSection>
+    {/* Outside the card: a dialog is not content, and an empty card is just its heading and buttons. */}
+    <ReportProblemDialog order={order} open={dialog === "issue"} onClose={() => setDialog(null)} />
+    {dialog === "exchange" && <ExchangeDialog order={order} issueId={answering} issues={problems} onClose={() => setDialog(null)} />}
+    </>
   );
 }
 
@@ -287,7 +288,7 @@ function ReportProblemDialog({ order, open, onClose }: { order: Order; open: boo
           </Field>
         )}
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-ink-900">Problem</legend>
+          <legend className="mb-1.5 text-sm font-medium text-fg">Problem</legend>
           <div className="flex flex-wrap gap-2">
             {ORDER_ISSUE_KINDS.map((k) => (
               <button
@@ -296,7 +297,7 @@ function ReportProblemDialog({ order, open, onClose }: { order: Order; open: boo
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
                 data-testid={`issue-kind-${k}`}
-                className={cn("min-h-11 rounded-xl border px-3 text-sm", kind === k ? "border-ink-900 bg-ink-900 text-cream-50" : "border-line-strong bg-surface hover:border-ink-400")}
+                className={cn("min-h-11 rounded-xl border px-3 text-sm", kind === k ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
               >
                 {ORDER_ISSUE_LABEL[k]}
               </button>
@@ -386,7 +387,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
     >
       <div className="space-y-4">
         {answered && (
-          <p className="rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm text-ink-700">
+          <p className="rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-fg">
             For the reported problem: <span className="font-medium">{answered.kindLabel}</span> — &ldquo;{answered.note}&rdquo;
           </p>
         )}
@@ -404,13 +405,13 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
         )}
         {item && (
           <div data-testid="exchange-variant">
-            <p className="mb-1.5 text-sm font-medium text-ink-900">
-              New size or colour <span className="font-normal text-ink-500">(now {[item.sizeSnapshot, item.colorSnapshot].filter(Boolean).join(" / ")})</span>
+            <p className="mb-1.5 text-sm font-medium text-fg">
+              New size or colour <span className="font-normal text-fg-muted">(now {[item.sizeSnapshot, item.colorSnapshot].filter(Boolean).join(" / ")})</span>
             </p>
             {!slug ? (
-              <p className="text-sm text-ink-500">This product is no longer in the catalogue — create the replacement as a new order.</p>
+              <p className="text-sm text-fg-muted">This product is no longer in the catalogue — create the replacement as a new order.</p>
             ) : product.isError ? (
-              <p className="text-sm text-danger-700">Couldn&apos;t load the sizes — try again.</p>
+              <p className="text-sm text-danger-fg">Couldn&apos;t load the sizes — try again.</p>
             ) : !product.data ? (
               <div className="h-11 rounded-xl ui-skeleton" aria-busy="true" />
             ) : (
@@ -419,7 +420,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
           </div>
         )}
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-ink-900">Why</legend>
+          <legend className="mb-1.5 text-sm font-medium text-fg">Why</legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {EXCHANGE_REASONS.map((r) => (
               <button
@@ -428,10 +429,10 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
                 aria-pressed={reason === r}
                 onClick={() => setReason(r)}
                 data-testid={`exchange-reason-${r}`}
-                className={cn("min-h-11 rounded-xl border px-3 py-2 text-left text-sm", reason === r ? "border-ink-900 bg-ink-900 text-cream-50" : "border-line-strong bg-surface hover:border-ink-400")}
+                className={cn("min-h-11 rounded-xl border px-3 py-2 text-left text-sm", reason === r ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
               >
                 <span className="block font-medium">{EXCHANGE_REASON_LABEL[r]}</span>
-                <span className={cn("block text-xs", reason === r ? "text-cream-100" : "text-ink-500")}>{EXCHANGE_OUR_FAULT.includes(r) ? "Our fault — free" : "Customer pays delivery"}</span>
+                <span className={cn("block text-xs", reason === r ? "text-cream-100" : "text-fg-muted")}>{EXCHANGE_OUR_FAULT.includes(r) ? "Our fault — free" : "Customer pays delivery"}</span>
               </button>
             ))}
           </div>
@@ -452,15 +453,15 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
           </Field>
         )}
         {p && (
-          <div className="rounded-xl border border-line-subtle bg-surface-muted p-3 text-sm" data-testid="exchange-summary">
+          <div className="ui-inset bg-surface-muted p-3 text-sm" data-testid="exchange-summary">
             {!p.replacement.inStock ? (
-              <p className="text-danger-700">That size is out of stock.</p>
+              <p className="text-danger-fg">That size is out of stock.</p>
             ) : (
               <>
-                <p className="font-medium text-ink-900 tabular-nums">
+                <p className="font-medium text-fg tabular-nums">
                   Customer pays {p.total > 0 ? formatPrice(p.total) : "nothing"} when the old item is handed over · {formatPrice(p.protectedCod)} if they keep both
                 </p>
-                <p className="mt-1 text-xs text-ink-500">
+                <p className="mt-1 text-xs text-fg-muted">
                   The courier is booked for {formatPrice(p.protectedCod)}; the rider note tells them to take {p.total > 0 ? `only ${formatPrice(p.total)}` : "nothing"} with the old item.
                   {p.owedBack > 0 && ` The new item is ${formatPrice(p.owedBack)} cheaper — give that back as Store Balance if agreed.`}
                 </p>
@@ -468,7 +469,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
             )}
           </div>
         )}
-        {(create.error || preview.error) && <p className="text-sm text-danger-700">{errorText(create.error ?? preview.error)}</p>}
+        {(create.error || preview.error) && <p className="text-sm text-danger-fg">{errorText(create.error ?? preview.error)}</p>}
       </div>
     </Modal>
   );
