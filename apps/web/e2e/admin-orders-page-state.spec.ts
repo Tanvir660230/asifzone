@@ -143,8 +143,12 @@ test.describe("orders list keeps its place", () => {
       // Refresh and Back/Forward walk the same list states.
       await page.getByRole("navigation", { name: "Pagination" }).getByRole("button", { name: "Page 3" }).click();
       await expect.poll(() => query(page).get("page")).toBe("3");
+      // Each step waits for its page of rows before the next press: a person never presses Back then Forward inside
+      // the router's own update, and pressing that fast let Next write the earlier address back (failed on CI 2026-12-18).
+      await expect(rows(page)).toHaveCount(10);
       await page.goBack();
       await expect.poll(() => query(page).get("page")).toBe("2");
+      await expect(rows(page)).toHaveCount(25);
       await page.goForward();
       await expect.poll(() => query(page).get("page")).toBe("3");
       await page.reload();
