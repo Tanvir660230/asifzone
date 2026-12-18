@@ -125,6 +125,8 @@ const ANALYTICS_TABS: Array<[slug: string, label: string, keywords: string[], de
   ["customers", "Customers", ["cohort", "retention", "rfm", "customer analytics", "behavior", "heatmap"], ["/admin/bi/customers", "/admin/bi/behavior?view=behavior"]],
   ["marketing", "Marketing", ["campaign", "traffic", "marketing analytics", "visitors", "devices", "journey", "funnel", "conversion"], ["/admin/bi/marketing", "/admin/bi/visitors?view=visitors", "/admin/bi/journey?view=journey"]],
   ["operations", "Operations", ["fulfilment", "courier performance"], ["/admin/bi/operations"]],
+  // ERP OS W8: reports built from the metrics registry and saved as views.
+  ["custom", "Custom", ["custom report", "my reports", "saved report", "build a report", "report builder"], []],
 ];
 
 const CATALOG_SETUP: Array<[slug: string, label: string, keywords?: string[]]> = [

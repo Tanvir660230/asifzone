@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarX, Download, FileBarChart, Plus, X } from "lucide-react";
+import { DISPLAY_LOCALE, METRIC_DEFINITIONS, METRIC_PRESETS, metricDefinition, type MetricDefinition, type MetricGrouping } from "@clothing-brand/shared";
+import { useBiDateRange } from "@/components/admin/bi-date-range-context";
+import { ViewBar, type ListView } from "@/components/admin/filters/view-bar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState, ErrorState } from "@/components/ui/empty-state";
+import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
+import * as metricsApi from "@/lib/api/metrics";
+import { formatCount, formatPrice } from "@/lib/format";
+import { URL_STATE_EVENT } from "@/hooks/use-url-state";
+
+/**
+ * Reports › Custom (ERP OS W8): pick figures from the metrics registry, a period and a grouping; save it as a report (a
+ * saved view of this page, yours or shared with the team). A report is only a definition — every number comes from the
+ * server's metrics engine through GET /api/v1/metrics, which validates the keys, period and grouping. No query is ever
+ * written here.
+ *
+ * URL: m=<keys,comma> p=<preset | "page"> g=<grouping> c=1 (compare with the period before).
+ */
+const LIST_KEY = "reports";
+const MAX_FIGURES = 8;
+const ACTIVE = METRIC_DEFINITIONS.filter((d) => d.status === "active");
+
+const PRESET_LABELS: Record<(typeof METRIC_PRESETS)[number], string> = {
+  today: "Today", yesterday: "Yesterday", last_7_days: "Last 7 days", last_30_days: "Last 30 days", last_90_days: "Last 90 days",
+  last_365_days: "Last 365 days", this_week: "This week", this_month: "This month", last_month: "Last month", this_year: "This year", lifetime: "All time",
+};
+const GROUP_LABELS: Record<MetricGrouping, string> = {
+  day: "Day", month: "Month", year: "Year", payment_method: "Payment method", product: "Product", category: "Category", brand: "Brand", customer: "Customer",
+};
+
+/** Starter reports every store has; saved ones sit beside them. */
+const STARTERS: ListView[] = [
+  { id: "starter-sales-month", label: "Sales by month", query: "g=month&m=realised_net_sales,orders_realised,aov&p=this_year" },
+  { id: "starter-top-products", label: "Top products", query: "g=product&m=net_units_sold,net_merchandise_sales&p=last_30_days" },
+  { id: "starter-payments", label: "Payment methods", query: "g=payment_method&m=orders_placed,payments_received&p=last_30_days" },
+  { id: "starter-health", label: "Cancels & returns", query: "c=1&m=orders_placed,orders_cancelled,return_rate,refunds&p=last_30_days" },
+];
+
+function formatValue(def: MetricDefinition | undefined, v: number | null | undefined): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return "—";
+  if (def?.unit === "money") return formatPrice(v);
+  if (def?.unit === "ratio") return `${(v * 100).toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 1 })}%`;
+  return formatCount(v);
+}
+
+/** Groupings every chosen figure supports (the server refuses the rest). */
+function commonGroupings(keys: string[]): MetricGrouping[] {
+  const defs = keys.map(metricDefinition).filter((d): d is MetricDefinition => Boolean(d));
+  if (!defs.length) return [];
+  return (Object.keys(GROUP_LABELS) as MetricGrouping[]).filter((g) => defs.every((d) => d.groupings.includes(g)));
+}
+
+/** The report lives in React state and the address bar mirrors it (so it can be shared and saved as a view). Saved views
+ * and Back change the address bar through the History API (view-bar.tsx); the page follows. Quick changes in a row are
+ * never lost, because each builds on the state, not on an address bar the router may not have written yet. */
+function readSearch() {
+  return typeof window === "undefined" ? "" : window.location.search;
+}
+
+export default function CustomReportView() {
+  // Empty on the first render (server and browser agree), then the address bar once mounted.
+  const [params, setParams] = useState(() => new URLSearchParams());
+  // Controls wait for hydration, so a quick first pick is never dropped before React listens.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const follow = () => setParams((prev) => (prev.toString() === new URLSearchParams(readSearch()).toString() ? prev : new URLSearchParams(readSearch())));
+    follow();
+    setReady(true);
+    window.addEventListener("popstate", follow);
+    window.addEventListener(URL_STATE_EVENT, follow);
+    return () => {
+      window.removeEventListener("popstate", follow);
+      window.removeEventListener(URL_STATE_EVENT, follow);
+    };
+  }, []);
+  const { range } = useBiDateRange();
+
+  const keys = useMemo(() => (params.get("m") ?? "").split(",").filter((k) => metricDefinition(k)?.status === "active").slice(0, MAX_FIGURES), [params]);
+  const presetParam = params.get("p");
+  const preset = presetParam && (METRIC_PRESETS as readonly string[]).includes(presetParam) ? presetParam : null;
+  const groupings = commonGroupings(keys);
+  const groupBy = groupings.find((g) => g === params.get("g")) ?? null;
+  const compare = params.get("c") === "1" && !groupBy;
+
+  function set(next: Record<string, string | null>) {
+    const q = new URLSearchParams(params.toString());
+    q.delete("view");
+    for (const [k, v] of Object.entries(next)) {
+      if (v === null || v === "") q.delete(k);
+      else q.set(k, v);
+    }
+    q.sort();
+    const qs = q.toString();
+    setParams(q);
+    window.history.replaceState(window.history.state, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+  }
+
+  const request: metricsApi.MetricsParams | null = keys.length
+    ? {
+        metrics: keys,
+        ...(preset ? { preset } : { from: metricsApi.pickedDate(range.from), to: metricsApi.pickedDate(range.to) }),
+        ...(groupBy ? { groupBy, limit: 50 } : {}),
+        ...(compare ? { compare: "previous" as const } : {}),
+      }
+    : null;
+  const q = useQuery({ queryKey: ["metrics", "custom", request], queryFn: () => metricsApi.getMetrics(request!), enabled: Boolean(request) });
+
+  const remaining = ACTIVE.filter((d) => !keys.includes(d.key));
+
+  return (
+    <div className="space-y-5 max-sm:space-y-4">
+      <ViewBar listKey={LIST_KEY} systemViews={STARTERS} activeViewId={params.get("view") ?? ""} search={params.toString()} />
+
+      <Card className="space-y-4 p-4" data-testid="custom-report-builder">
+        <div className="space-y-2">
+          <Label htmlFor="add-figure">Figures</Label>
+          {keys.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Chosen figures">
+              {keys.map((k) => (
+                <li key={k}>
+                  <button
+                    type="button"
+                    onClick={() => set({ m: keys.filter((x) => x !== k).join(",") })}
+                    className="flex min-h-[32px] items-center gap-1 rounded-full border border-line px-3 text-sm text-fg hover:border-line-strong"
+                    aria-label={`Remove ${metricDefinition(k)?.label}`}
+                    data-testid="custom-report-figure"
+                  >
+                    {metricDefinition(k)?.label} <X size={12} aria-hidden="true" className="text-fg-subtle" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {keys.length < MAX_FIGURES && (
+            <div className="flex items-center gap-2">
+              <Plus size={16} aria-hidden="true" className="shrink-0 text-fg-subtle" />
+              <Select id="add-figure" value="" disabled={!ready} onChange={(e) => e.target.value && set({ m: [...keys, e.target.value].join(",") })} className="flex-1">
+                <option value="">{keys.length ? "Add another figure…" : "Choose a figure…"}</option>
+                {remaining.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+              </Select>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="report-period">Period</Label>
+            <Select id="report-period" value={preset ?? "page"} disabled={!ready} onChange={(e) => set({ p: e.target.value === "page" ? null : e.target.value })}>
+              <option value="page">The dates at the top</option>
+              {METRIC_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="report-group">Split by</Label>
+            <Select id="report-group" value={groupBy ?? ""} onChange={(e) => set({ g: e.target.value || null })} disabled={!ready || !groupings.length}>
+              <option value="">{groupings.length || !keys.length ? "Nothing — totals only" : "These figures can't be split"}</option>
+              {groupings.map((g) => <option key={g} value={g}>{GROUP_LABELS[g]}</option>)}
+            </Select>
+          </div>
+        </div>
+        {!groupBy && keys.length > 0 && (
+          <label className="flex items-center gap-2 text-sm text-fg">
+            <Checkbox checked={compare} onChange={(e) => set({ c: e.target.checked ? "1" : null })} />
+            Compare with the period before
+          </label>
+        )}
+      </Card>
+
+      {!request ? (
+        <EmptyState icon={FileBarChart} variant="bordered" title="Build a report" description="Choose the figures you want, or start from one of the reports above. Save it to find it here again." />
+      ) : q.isError ? (
+        <ErrorState description="The report couldn't be worked out." onRetry={() => void q.refetch()} />
+      ) : q.isLoading || !q.data ? (
+        <Skeleton className="h-48 w-full" />
+      ) : groupBy ? (
+        <GroupedTable data={q.data} keys={keys} groupLabel={GROUP_LABELS[groupBy]} />
+      ) : (
+        <Totals data={q.data} keys={keys} />
+      )}
+    </div>
+  );
+}
+
+function Totals({ data, keys }: { data: metricsApi.MetricsResponse; keys: string[] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="custom-report-totals">
+      {keys.map((k) => {
+        const def = metricDefinition(k);
+        const change = data.previous?.changePct[k];
+        return (
+          <div key={k} className="ui-card p-4">
+            <dt className="text-xs text-fg-muted">{def?.label}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-fg">{formatValue(def, data.metrics[k]?.value)}</dd>
+            {data.previous && (
+              <dd className="mt-0.5 text-xs tabular-nums text-fg-muted">
+                {change === null || change === undefined ? "No earlier figure" : `${change > 0 ? "+" : ""}${change.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 1 })}% vs before`}
+              </dd>
+            )}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function GroupedTable({ data, keys, groupLabel }: { data: metricsApi.MetricsResponse; keys: string[]; groupLabel: string }) {
+  const rows = data.groups ?? [];
+  function exportCsv() {
+    const cell = (s: string) => `"${s.replace(/"/g, '""')}"`;
+    const head = [groupLabel, ...keys.map((k) => metricDefinition(k)?.label ?? k)].map(cell).join(",");
+    const body = rows.map((r) => [cell(r.label), ...keys.map((k) => String(r.metrics[k] ?? ""))].join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([`${head}\n${body}\n`], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `report-${data.range.from}-${data.range.to}.csv` });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+  if (!rows.length) return <EmptyState icon={CalendarX} variant="bordered" title="Nothing in this period" description="Try a longer period." />;
+  return (
+    <Card className="overflow-hidden p-0" data-testid="custom-report-table">
+      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
+        <p className="text-sm text-fg-muted tabular-nums">{rows.length.toLocaleString(DISPLAY_LOCALE)} rows</p>
+        <Button size="sm" variant="outline" onClick={exportCsv}><Download size={14} aria-hidden="true" /> CSV</Button>
+      </div>
+      <HScrollShadow>
+        <Table>
+          <TableHead>
+            <tr>
+              <TableHeaderCell>{groupLabel}</TableHeaderCell>
+              {keys.map((k) => <TableHeaderCell key={k} align="right">{metricDefinition(k)?.label}</TableHeaderCell>)}
+            </tr>
+          </TableHead>
+          <tbody>
+            {rows.map((r) => (
+              <TableRow key={r.key}>
+                <TableCell className="min-w-36">{r.label}</TableCell>
+                {keys.map((k) => <TableCell key={k} align="right" className="whitespace-nowrap tabular-nums">{formatValue(metricDefinition(k), r.metrics[k])}</TableCell>)}
+              </TableRow>
+            ))}
+          </tbody>
+        </Table>
+      </HScrollShadow>
+    </Card>
+  );
+}
