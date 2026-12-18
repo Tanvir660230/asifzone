@@ -153,30 +153,29 @@ Presentation that differs between brands is a CSS variable in `componentTokens` 
 The admin is calm and light only. These patterns sit on the tokens, recipes and primitives above — never one-off
 styles.
 
-**Heritage Green (owner, 2026-12-18).** The console's look, all in `surfaces.admin` (ui-tokens) and the admin blocks of
-globals.css — no page carries its own colour:
+**Graphite glossy (owner, 2026-12-18).** Heritage Green was tried and rolled back the same day ("ager black ei
+shundor"); the console keeps its graphite look with an Apple glossy finish, all in `surfaces.admin` (ui-tokens) and
+the admin blocks of globals.css — no page carries its own colour:
 
-| Role | Value | Role | Value |
-|---|---|---|---|
-| canvas | #F5F4EF | accent / hover / text | #176447 / #104F37 / #FFFFFF |
-| surface / surface-muted | #FFFFFF / #F1F2EC | success solid / soft / text | #16805F / #E8F4ED / #14583E |
-| line / subtle / strong | #DFE2D9 / #ECEEE8 / #C5CBC0 | warning | #B7791F / #FFF4DE / #754A0B |
-| fg / muted / subtle | #202720 / #525D53 / #626B63 | danger | #C23D3D / #FCECEC / #922B2B |
-| sale | #C43C36 | info | #39749A / #EAF2F8 / #285474 |
-
-Type: Inter for Latin and figures, Hind Siliguri for Bangla, then Noto Sans Bengali. Sizes from laptop width (1024 px):
-body 14, captions 12, table text 13, section heading 17, page title 23; phones keep body 15, captions 13, tables 14,
-page title 22. Corners 6 / 9 / 12 / 16 (cards 16, controls 9). Cards are flat white with a 1 px line and
-`0 1px 3px rgba(20,30,20,.05)` — no gloss or gradient, the Money area included. The focus ring is a 3 px green glow.
+- Colour: warm neutral greys on a paper canvas, one graphite primary action (#1C1C1E, hover #3A3A3C); colour only
+  for meaning (deep emerald good, amber warning, red problem).
+- Gloss, following Apple's Liquid Glass guidance (glass for the navigation and control layer, content kept legible):
+  the top bar, menus, dialogs and toasts are frosted glass; every filled button is a lit capsule (`--gloss` 0.6);
+  every card is white lit from above — a bright top edge, a faint shade at the foot and a soft floating shadow
+  (`--liquid-fill` / `--liquid-shadow`); the money card adds one still diagonal light streak (`--pass-sheen`).
+  No moving shine; reduced transparency falls back to opaque surfaces.
+- Type: San Francisco on Apple devices, Inter elsewhere, Hind Siliguri for Bangla. Sizes from laptop width (1024 px):
+  body 14, captions 12, table text 13, section heading 17, page title 23; phones keep body 15, captions 13, tables 14,
+  page title 22.
 
 **Principles.** One primary action per page, top right; the rest secondary or under "More". Plain business words — a
 title says what the page is for in two or three words. Every status shows its next step. Money is exact, with a source
 label when estimated. Advanced fields behind "More options", owner-only tools behind "More". Avoid KPI tiles that repeat
-another page, cards around a single table, gradients and glass in the admin, decorative icons, two buttons that do the
+another page, cards around a single table, coloured gradients, decorative icons, two buttons that do the
 same thing.
 
-**Scale (owner, 2026-11-12: "size efficiency").** The console takes no desktop zoom; the reading sizes are the Heritage
-Green steps above, page title on one row with its actions. Density tokens (`surfaces.admin.density`): toolbar 52,
+**Scale (owner, 2026-11-12: "size efficiency").** The console takes no desktop zoom; the reading sizes are the
+steps above, page title on one row with its actions. Density tokens (`surfaces.admin.density`): toolbar 52,
 section bar 40, row 40, control 34, page gutter 24. A list page shows about fifteen rows on a laptop. Phones and tablets
 keep the larger reading sizes.
 
