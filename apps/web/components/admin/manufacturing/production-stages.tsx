@@ -9,6 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
+import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
@@ -67,13 +69,14 @@ export function ProductionStages({ orderId, can }: { orderId: string; can: (c: s
           {!p.canMove && p.stages.length > 0 && <p className="border-t border-line-subtle px-4 py-3 text-sm text-fg-muted">Approve the plan to record progress.</p>}
         </Card>
       )}
+      {p && p.bySize && p.stages.length > 0 && <SizeGrid progress={p} />}
       {p && p.moves.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer py-1 text-fg-muted hover:text-fg">Progress history ({num(p.moves.length)})</summary>
           <ul className="mt-1 divide-y divide-line-subtle">
             {p.moves.map((m) => (
               <li key={m.id} className="flex flex-wrap justify-between gap-x-3 py-2">
-                <span className="text-fg"><span className="tabular-nums">{m.quantity > 0 ? "+" : "−"}{num(Math.abs(m.quantity))}</span> {m.stageName}{m.note && <span className="text-fg-muted"> · {m.note}</span>}</span>
+                <span className="text-fg"><span className="tabular-nums">{m.quantity > 0 ? "+" : "−"}{num(Math.abs(m.quantity))}</span>{m.lineLabel && <span className="font-medium"> {m.lineLabel}</span>} {m.stageName}{m.note && <span className="text-fg-muted"> · {m.note}</span>}</span>
                 <span className="text-fg-muted">{m.actorLabel ?? "—"} · {formatBookDate(m.createdAt.slice(0, 10))}</span>
               </li>
             ))}
@@ -107,18 +110,58 @@ function Row({ label, count, detail, action, muted }: { label: string; count: nu
   );
 }
 
+/** Per size, once any move names one: rows are sizes, columns the stages, each cell the pieces there now. */
+function SizeGrid({ progress }: { progress: StageProgress }) {
+  const cols = progress.stages;
+  return (
+    <div className="space-y-2" data-testid="stage-size-grid">
+      <h3 className="ui-group-label">By size</h3>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <tr>
+              <TableHeaderCell>Size</TableHeaderCell>
+              <TableHeaderCell align="right">Not started</TableHeaderCell>
+              {cols.map((s) => <TableHeaderCell key={s.id} align="right">{s.name}</TableHeaderCell>)}
+              <TableHeaderCell align="right">Delivered</TableHeaderCell>
+            </tr>
+          </TableHead>
+          <tbody>
+            {progress.lines.map((l) => (
+              <TableRow key={l.id} data-testid="stage-size-row">
+                <TableCell className="whitespace-nowrap font-medium text-fg">{l.label} <span className="font-normal text-fg-muted">· {num(l.plannedUnits)}</span></TableCell>
+                <TableCell align="right" className="text-fg-muted">{num(l.notStarted)}</TableCell>
+                {cols.map((s) => {
+                  const at = l.stages.find((x) => x.id === s.id)?.atStage ?? 0;
+                  return <TableCell key={s.id} align="right" className={at ? "font-semibold text-fg" : "text-fg-subtle"}>{num(at)}</TableCell>;
+                })}
+                <TableCell align="right" className="text-fg-muted">{num(l.deliveredUnits)}</TableCell>
+              </TableRow>
+            ))}
+          </tbody>
+        </Table>
+      </TableContainer>
+      {progress.wholeRunMoves > 0 && <p className="text-xs text-fg-muted">Some moves were saved for the whole run, without a size; they count in the totals above, not here.</p>}
+    </div>
+  );
+}
+
 function MoveModal({ orderId, progress, index, onClose, onDone }: { orderId: string; progress: StageProgress; index: number; onClose: () => void; onDone: (p: StageProgress) => void }) {
   const active = progress.stages.filter((s) => s.isActive);
   const stage = active[index]!;
   const from = index === 0 ? "Not started" : active[index - 1]!.name;
-  const available = (index === 0 ? progress.plannedUnits : active[index - 1]!.reached) - stage.reached;
+  // Per size (optional): a run of several sizes can count each size on its own; "All sizes" counts the run as one.
+  const [lineId, setLineId] = useState(progress.bySize && progress.lines.length > 1 ? progress.lines[0]!.id : "");
+  const line = progress.lines.find((l) => l.id === lineId) ?? null;
+  const reachedIn = (stageId: string) => (line ? (line.stages.find((x) => x.id === stageId)?.reached ?? 0) : (progress.stages.find((x) => x.id === stageId)?.reached ?? 0));
+  const available = (index === 0 ? (line ? line.plannedUnits : progress.plannedUnits) : reachedIn(active[index - 1]!.id)) - reachedIn(stage.id);
   const [qty, setQty] = useState(available > 0 ? String(available) : "");
   const [note, setNote] = useState("");
   const n = Number(qty.replace(/[^\d-]/g, ""));
   const valid = qty.trim() !== "" && Number.isInteger(n) && n !== 0;
   const move = useMutation({
-    mutationFn: () => mfg.moveToStage(orderId, { stageId: stage.id, quantity: n, note: note.trim() || null }),
-    onSuccess: (p) => { toast.success(n > 0 ? `${num(n)} moved to ${stage.name}` : `${stage.name} corrected`); onDone(p); },
+    mutationFn: () => mfg.moveToStage(orderId, { stageId: stage.id, quantity: n, note: note.trim() || null, lineId: line?.id ?? null }),
+    onSuccess: (p) => { toast.success(n > 0 ? `${num(n)}${line ? ` ${line.label}` : ""} moved to ${stage.name}` : `${stage.name} corrected`); onDone(p); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't record it")),
   });
   return (
@@ -126,10 +169,30 @@ function MoveModal({ orderId, progress, index, onClose, onDone }: { orderId: str
       open
       onClose={onClose}
       title={`Move to ${stage.name}`}
-      description={`From ${from}: ${num(Math.max(0, available))} can move.`}
+      description={`From ${from}: ${num(Math.max(0, available))}${line ? ` of size ${line.label}` : ""} can move.`}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={move.isPending} disabled={!valid} onClick={() => move.mutate()} data-testid="stage-move-save">Save</Button></>}
     >
       <div className="space-y-4">
+        {progress.lines.length > 1 && (
+          <Field htmlFor="stage-size" label="Size" hint={line ? undefined : "Or pick a size to count each size on its own."}>
+            <Select
+              id="stage-size"
+              value={lineId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setLineId(id);
+                const l = progress.lines.find((x) => x.id === id) ?? null;
+                const of = (sid: string) => (l ? (l.stages.find((x) => x.id === sid)?.reached ?? 0) : (progress.stages.find((x) => x.id === sid)?.reached ?? 0));
+                const can = (index === 0 ? (l ? l.plannedUnits : progress.plannedUnits) : of(active[index - 1]!.id)) - of(stage.id);
+                setQty(can > 0 ? String(can) : "");
+              }}
+              data-testid="stage-size"
+            >
+              <option value="">All sizes</option>
+              {progress.lines.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+            </Select>
+          </Field>
+        )}
         <Field htmlFor="stage-qty" label="Pieces" hint="A wrong count? Type a minus to take it back, e.g. -2.">
           <Input id="stage-qty" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} data-testid="stage-qty" />
         </Field>

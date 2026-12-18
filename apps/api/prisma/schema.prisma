@@ -5961,6 +5961,7 @@ model ProductionOrderLine {
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
   receiptLines      ProductionReceiptLine[]
+  stageMoves        ProductionStageMove[]
 
   @@unique([productionOrderId, lineNo])
   @@unique([productionOrderId, variantId])
@@ -6045,20 +6046,24 @@ model ProductionStage {
 /// editing or deleting a row. Pieces at a stage = reached it − reached the next stage (the last stage: − delivered).
 /// Visibility of progress only — stock, value and the books move at delivery (production receipts), never here.
 model ProductionStageMove {
-  id                String          @id @default(cuid())
+  id                String               @id @default(cuid())
   productionOrderId String
-  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Restrict)
+  productionOrder   ProductionOrder      @relation(fields: [productionOrderId], references: [id], onDelete: Restrict)
   stageId           String
-  stage             ProductionStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  stage             ProductionStage      @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  /// ERP OS W5 per size: the run line (one size/colour) the pieces are; null = counted for the run as a whole.
+  lineId            String?
+  line              ProductionOrderLine? @relation(fields: [lineId], references: [id], onDelete: Restrict)
   /// Positive: pieces reached the stage. Negative: a correction.
   quantity          Int
-  note              String?         @db.VarChar(300)
-  actorLabel        String?         @db.VarChar(120)
+  note              String?              @db.VarChar(300)
+  actorLabel        String?              @db.VarChar(120)
   createdByAdminId  String?
-  createdAt         DateTime        @default(now())
+  createdAt         DateTime             @default(now())
 
   @@index([productionOrderId, createdAt])
   @@index([stageId])
+  @@index([lineId])
 }
 
 /// ERP OS W5 P4 — made to order: a customer's order line waiting for pieces from a production run. Released (never
