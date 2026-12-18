@@ -52,6 +52,38 @@ const thread = (channel: "WHATSAPP" | "MESSENGER" | "FB_COMMENT", externalThread
   });
 const assistJobs = (conversationId: string) => prisma.outboxEvent.count({ where: { consumer: "conversation-assist", aggregateId: conversationId } });
 
+describe("Meta webhook — click-to-Messenger ads", () => {
+  it("an ice-breaker tap opens the thread as the customer's message and remembers the ad", async () => {
+    const psid = `71${Date.now()}`;
+    expect((await post(fx.messengerPostback({ psid, mid: uid("m_PB"), adId: "120210000000006" }))).status).toBe(200);
+    const t = await thread("MESSENGER", psid);
+    expect(t).toMatchObject({ status: "OPEN", adId: "120210000000006" });
+    expect(t!.adReferredAt).toBeTruthy();
+    expect(t!.messages.map((m) => [m.direction, m.body])).toEqual([["IN", "দাম কত?"]]);
+    await prisma.conversation.delete({ where: { id: t!.id } });
+  });
+
+  it("a returning customer's ad click updates the thread's ad without adding a message; an unknown thread is left alone", async () => {
+    const psid = `72${Date.now()}`;
+    await post(fx.messengerText({ psid, mid: uid("m_FIRST") }));
+    const before = await thread("MESSENGER", psid);
+    expect(before!.adId).toBeNull();
+
+    const at = Date.now();
+    expect((await post(fx.messengerAdReferral({ psid, adId: "120210000000007", timestamp: at }))).status).toBe(200);
+    const after = await thread("MESSENGER", psid);
+    expect(after).toMatchObject({ adId: "120210000000007" });
+    expect(after!.adReferredAt!.getTime()).toBe(at);
+    expect(after!.messages).toHaveLength(1);
+    expect(after!.status).toBe(before!.status);
+
+    const stranger = `73${Date.now()}`;
+    expect((await post(fx.messengerAdReferral({ psid: stranger }))).status).toBe(200);
+    expect(await thread("MESSENGER", stranger)).toBeNull();
+    await prisma.conversation.delete({ where: { id: after!.id } });
+  });
+});
+
 describe("Meta webhook — subscription handshake", () => {
   it("echoes the challenge for the right verify token", async () => {
     const res = await request(app).get("/api/v1/webhooks/meta").query({ "hub.mode": "subscribe", "hub.verify_token": VERIFY, "hub.challenge": "1158201444" });

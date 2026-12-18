@@ -245,6 +245,19 @@ export async function subscribeAppToWaba(wabaId: string, token: string): Promise
   await graphFetch("POST", `/${wabaId}/subscribed_apps`, token);
 }
 
+/** The Page webhooks the Inbox and the ad signals need. messaging_postbacks (ice-breaker / welcome-message taps) and
+ * messaging_referrals (the ad behind a click-to-Messenger chat) are what tie a chat order to its ad; without them Meta
+ * never says which ad opened the chat. */
+export const PAGE_WEBHOOK_FIELDS = ["messages", "message_echoes", "messaging_postbacks", "messaging_referrals", "feed"] as const;
+
+/** Subscribes this app to the Page's webhooks (all of PAGE_WEBHOOK_FIELDS) and returns the fields Meta now sends. */
+export async function subscribeAppToPage(pageId: string, token: string): Promise<string[]> {
+  if (!liveProvidersEnabled()) return [...PAGE_WEBHOOK_FIELDS];
+  await graphFetch("POST", `/${pageId}/subscribed_apps`, token, { subscribed_fields: PAGE_WEBHOOK_FIELDS.join(",") });
+  const json = (await graphFetch("GET", `/${pageId}/subscribed_apps`, token)) as { data?: Array<{ subscribed_fields?: string[] }> };
+  return [...new Set((json.data ?? []).flatMap((a) => a.subscribed_fields ?? []))];
+}
+
 /** A new number (not on the WhatsApp Business app) must be registered, with a 6-digit two-step PIN. */
 export async function registerPhoneNumber(phoneNumberId: string, token: string, pin: string): Promise<void> {
   if (!liveProvidersEnabled()) return;

@@ -59,6 +59,20 @@ export async function ingestInbound(events: InboundEvent[]): Promise<string[]> {
  * message once (Meta's id). They give staff and the AI the conversation so far, but a thread they create starts as
  * handled, an existing thread keeps its status, and no AI job is queued. Returns how many messages were new.
  */
+/** A returning customer's ad click: the thread's ad is now that one (newest wins), so an order made from the chat is
+ * reported as that ad's purchase. A thread we don't have yet is left alone — its first message carries the ad too. */
+async function recordAdReferral(event: InboundEvent): Promise<void> {
+  if (!event.referral) return;
+  await prisma.conversation.updateMany({
+    where: {
+      channel: event.channel,
+      externalThreadId: event.threadId,
+      OR: [{ adReferredAt: null }, { adReferredAt: { lt: event.at } }],
+    },
+    data: { adId: event.referral.adId, ctwaClid: event.referral.ctwaClid, adReferredAt: event.at },
+  });
+}
+
 export async function ingestHistory(events: InboundEvent[]): Promise<number> {
   const threads = new Map<string, InboundEvent[]>();
   for (const e of events) {
@@ -129,6 +143,10 @@ export async function ingestHistory(events: InboundEvent[]): Promise<number> {
 }
 
 async function ingestOne(event: InboundEvent): Promise<string | null> {
+  if (event.referralOnly) {
+    await recordAdReferral(event);
+    return null;
+  }
   return prisma.$transaction(async (tx) => {
     if (await tx.conversationMessage.findUnique({ where: { externalId: event.externalId }, select: { id: true } })) return null;
 

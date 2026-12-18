@@ -101,3 +101,20 @@ describe("Import past chats", () => {
     }
   });
 });
+
+describe("Messenger Page webhooks", () => {
+  it("the owner subscribes the Page to every field the Inbox and chat-ad purchases need; refuses without a Page", async () => {
+    const owner = await asOwner();
+    const res = await owner.post("/api/settings/integrations/meta/subscribe-page", {});
+    expect(res.status).toBe(200);
+    expect(res.body.fields).toEqual(expect.arrayContaining(["messages", "messaging_postbacks", "messaging_referrals"]));
+    expect(res.body.missing).toEqual([]);
+
+    const undo = overrideIntegrationsForTests({ META_PAGE_ACCESS_TOKEN: "" });
+    try {
+      expect((await owner.post("/api/settings/integrations/meta/subscribe-page", {})).status).toBe(400);
+    } finally {
+      undo();
+    }
+  });
+});
