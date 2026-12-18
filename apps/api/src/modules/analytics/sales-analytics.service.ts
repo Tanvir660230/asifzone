@@ -20,7 +20,7 @@ import {
   type OrderFact,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
-import { cacheGet, cacheSet, cacheSwr } from "../../config/redis";
+import { cacheGet, cacheSet, cacheSwr, cacheSwrRefresh } from "../../config/redis";
 import { computeMetrics, loadFactsForRange, minorToMajor } from "../../domain/metrics/metrics.service";
 import { OPERATIONAL_ORDER_WHERE, SALE_ORDER_WHERE } from "../../domain/metrics/sale-order";
 import { resolveLegacyWindow, resolveStoreRange, storeContext, utcInstant } from "../../domain/metrics/store-time";
@@ -28,6 +28,10 @@ import { loadInventoryFacts } from "../../domain/metrics/facts.repository";
 import { resolveVariantCosts } from "../../domain/finance/cost-resolver";
 
 const CACHE_TTL_SECONDS = 60;
+/** The dashboard's reports: fresh for a minute, then served at once for two hours while one background refresh replaces
+ * them; the dashboard warmer (jobs/dashboard-warm-cron.ts) recomputes them every few minutes (owner, 2026-12-18: Home
+ * took 10–12 s after a quiet spell on the one-CPU live server). */
+const DASHBOARD_SWR = { freshSeconds: CACHE_TTL_SECONDS, staleSeconds: 2 * 60 * 60 };
 
 async function cached<T>(key: string, range: BusinessRange | null, fn: () => Promise<T>): Promise<T> {
   const full = `analytics:v5:${key}${range ? `:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}` : ""}`;
@@ -56,8 +60,22 @@ const productIdOf = (c: { line?: { productId: string | null } }) => c.line?.prod
 /** Daily net sales + orders realised for the last N business days, zero-filled. */
 export async function getRevenueSeries(days = 30) {
   const range = await resolveLegacyWindow(days);
+  // Keyed by the window's first business day, so the copy turns over at the store's midnight.
+  return cacheSwr(revenueSeriesKey(days, range), DASHBOARD_SWR, () => computeRevenueSeries(range));
+}
+
+const revenueSeriesKey = (days: number, range: BusinessRange) => `analytics:v1:revenue-series:${days}:${range.timezone}:${range.startUtc.toISOString()}`;
+
+async function computeRevenueSeries(range: BusinessRange) {
   const m = await computeMetrics({ metrics: ["realised_net_sales", "orders_realised"], range, groupBy: "day" });
   return m.groups!.map((g) => ({ date: g.key, revenue: g.metrics.realised_net_sales!, orders: g.metrics.orders_realised! }));
+}
+
+/** Recomputes the dashboard's 30-day pulse and revenue chart, one after the other, for the background warmer. */
+export async function warmSalesDashboardCaches(): Promise<void> {
+  await cacheSwrRefresh("analytics:dashboard-summary", DASHBOARD_SWR, computeDashboardSummary);
+  const range = await resolveLegacyWindow(30);
+  await cacheSwrRefresh(revenueSeriesKey(30, range), DASHBOARD_SWR, () => computeRevenueSeries(range));
 }
 
 /** Current status breakdown of operational orders (not trashed, not exchange replacements). */
@@ -69,7 +87,7 @@ export async function getOrderStatusCounts() {
 /** The dashboard's 30-day pulse: served from a minute-old copy while a fresh one computes (it reads every order and page
  * view of 60 days — seconds cold, and the dashboard asks on every visit). */
 export function getDashboardSummary() {
-  return cacheSwr("analytics:dashboard-summary", { freshSeconds: CACHE_TTL_SECONDS, staleSeconds: 10 * 60 }, computeDashboardSummary);
+  return cacheSwr("analytics:dashboard-summary", DASHBOARD_SWR, computeDashboardSummary);
 }
 
 async function computeDashboardSummary() {

@@ -11,6 +11,7 @@ import { startPaymentReconciliationCron } from "./jobs/payment-reconciliation-cr
 import { startStorageTrashCron } from "./jobs/storage-trash-cron";
 import { startSiteHealthRetentionCron } from "./jobs/site-health-retention-cron";
 import { startCheckoutLeadSweepCron } from "./jobs/checkout-lead-sweep-cron";
+import { startDashboardWarmCron } from "./jobs/dashboard-warm-cron";
 import { startMetaCapiWorker } from "./jobs/meta-capi-worker";
 import { startOutboxWorker } from "./jobs/outbox-worker";
 import { warmCustomerFacts } from "./modules/customers/customer-facts.service";
@@ -96,6 +97,8 @@ async function main() {
   // The customer list's read model (Blueprint V2 PERF-01): built here in the background, so the first list read after a
   // deploy doesn't pay for the whole store. Reads keep it current from then on.
   warmCustomerFacts();
+  // The admin Home's heavy reports, kept warm so opening it never waits for all of them at once.
+  startDashboardWarmCron().catch((err) => captureError(err, { msg: "[dashboard-warm] failed to start:" }));
   startFinanceReconciliationCron().catch((err) => captureError(err, { msg: "[finance-reconciliation-cron] failed to start:" }));
   startFinanceCommerceSyncCron().catch((err) => captureError(err, { msg: "[finance-commerce-sync-cron] failed to start:" }));
   startFinanceAutopilotCron().catch((err) => captureError(err, { msg: "[finance-autopilot-cron] failed to start:" }));
