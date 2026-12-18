@@ -9,11 +9,58 @@
 import { z } from "zod";
 import { formatMoney } from "@clothing-brand/shared";
 
-export const TRIGGERS = ["PLACED", "STATUS"] as const;
+export const TRIGGERS = ["PLACED", "STATUS", "WAITING"] as const;
 export type RuleTrigger = (typeof TRIGGERS)[number];
 
 /** Statuses a STATUS rule can wait for: the ones people act on next. */
 export const RULE_STATUSES = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"] as const;
+
+/** Statuses a WAITING rule can watch (ERP OS W7): the ones an order should move on from — not confirmed yet, not packed
+ * yet, not sent yet, not delivered yet. */
+export const WAIT_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED"] as const;
+/** Every status any rule may name. */
+export const ANY_RULE_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"] as const;
+/** The longest wait a rule may watch for: two weeks. */
+export const MAX_WAIT_HOURS = 336;
+
+export interface StatusStay {
+  status: string;
+  from: Date;
+  /** When the order moved on; null while it is still there. */
+  to: Date | null;
+}
+
+/**
+ * The order's stays, one per status it was in, from its status history (oldest first or not). A history row that
+ * repeats the status the order is already in — a note, a rule's own follow-up hold — continues the stay instead of
+ * starting a new one, so a wait is measured from when the order entered the status, and a rule that writes a note can
+ * never set its own clock back. An order with no history has stayed in its current status since it was placed.
+ */
+export function statusStays(history: { status: string; createdAt: Date }[], order: { status: string; createdAt: Date }): StatusStay[] {
+  const rows = [...history].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  if (!rows.length) return [{ status: order.status, from: order.createdAt, to: null }];
+  const stays: StatusStay[] = [];
+  for (const r of rows) {
+    const last = stays[stays.length - 1];
+    if (last && last.status === r.status) continue;
+    if (last) last.to = r.createdAt;
+    stays.push({ status: r.status, from: stays.length ? r.createdAt : new Date(Math.min(r.createdAt.getTime(), order.createdAt.getTime())), to: null });
+  }
+  return stays;
+}
+
+/** When each stay in `status` of at least `hours` ran out, within [from, to] — the moments a WAITING rule would act. */
+export function waitsRunOut(stays: StatusStay[], status: string, hours: number, window: { from: Date; to: Date }): Date[] {
+  const out: Date[] = [];
+  for (const s of stays) {
+    if (s.status !== status) continue;
+    const at = new Date(s.from.getTime() + hours * 3_600_000);
+    if (at < window.from || at > window.to) continue;
+    if (s.to && s.to < at) continue;
+    out.push(at);
+  }
+  return out;
+}
 
 export const conditionsSchema = z
   .object({

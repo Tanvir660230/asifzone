@@ -9,10 +9,13 @@ const NAV = { timeout: 90_000, waitUntil: "domcontentloaded" as const };
 
 async function login(page: Page) {
   await page.goto("/admin/login", NAV);
-  await page.getByLabel("Email").fill(adminEmail);
-  await page.getByLabel("Password").fill(adminPassword);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/dashboard/, NAV);
+  // Retried: on a cold dev server the form can be filled before React hydrates it, and the values are dropped.
+  await expect(async () => {
+    await page.getByLabel("Email").fill(adminEmail);
+    await page.getByLabel("Password").fill(adminPassword);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard/, { timeout: 15_000 });
+  }).toPass({ timeout: 120_000 });
 }
 
 test("a rule starts from a ready-made one, shows last month's count, and can be turned off and deleted", async ({ page }) => {
@@ -33,7 +36,7 @@ test("a rule starts from a ready-made one, shows last month's count, and can be 
   await expect(page.getByLabel("Action 1").locator("option", { hasText: "Hold for a follow-up" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add rule" }).click();
 
-  const row = page.getByRole("listitem").filter({ hasText: name });
+  const row = page.getByTestId("rule-list").getByRole("listitem").filter({ hasText: name });
   await expect(row).toBeVisible();
   await expect(row).toContainText("An order becomes delivered");
   await row.getByRole("switch", { name: `${name} on` }).click();
@@ -41,6 +44,41 @@ test("a rule starts from a ready-made one, shows last month's count, and can be 
 
   await row.getByRole("button", { name: new RegExp(name) }).click();
   await page.getByRole("button", { name: "Delete rule" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: name })).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: name }).filter({ has: page.getByRole("switch") })).toHaveCount(0);
+  expect(crashes).toEqual([]);
+});
+
+test("a waiting rule: an order still not confirmed after some hours (ERP OS W7)", async ({ page }) => {
+  test.setTimeout(180_000);
+  const crashes: string[] = [];
+  page.on("pageerror", (e) => crashes.push(e.message.split("\n")[0]!));
+  page.on("dialog", (d) => d.accept());
+  await login(page);
+  await page.goto("/admin/settings/rules", NAV);
+  await expect(page.getByRole("heading", { level: 1, name: "Rules" })).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("button", { name: /Not confirmed in 4 hours/ }).click();
+  const name = `E2E waits ${Date.now()}`;
+  await page.getByLabel("Name", { exact: true }).fill(name);
+  // The editor reads as one flow: When → Only if → Then.
+  await expect(page.getByTestId("rule-flow-step")).toHaveCount(3);
+  await expect(page.getByLabel("This happens")).toHaveValue("WAITING");
+  await expect(page.getByLabel("Still")).toHaveValue("PENDING");
+  await expect(page.getByLabel("After")).toHaveValue("4");
+  await expect(page.getByText(/that waited that long/)).toBeVisible({ timeout: 30_000 });
+  // Not confirmed yet: a hold fits. Once the order is shipped it does not.
+  await expect(page.getByLabel("Action 1").locator("option", { hasText: "Hold for a follow-up" })).toHaveCount(1);
+  await page.getByLabel("Still").selectOption("SHIPPED");
+  await expect(page.getByLabel("Action 1").locator("option", { hasText: "Hold for a follow-up" })).toHaveCount(0);
+  await page.getByLabel("Still").selectOption("PENDING");
+  await page.getByLabel("After").selectOption("6");
+  await page.getByRole("button", { name: "Add rule" }).click();
+
+  const row = page.getByTestId("rule-list").getByRole("listitem").filter({ hasText: name });
+  await expect(row).toContainText("An order is still not confirmed after 6 hours");
+  await row.getByRole("button", { name: new RegExp(name) }).click();
+  await expect(page.getByLabel("After")).toHaveValue("6");
+  await page.getByRole("button", { name: "Delete rule" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: name }).filter({ has: page.getByRole("switch") })).toHaveCount(0);
   expect(crashes).toEqual([]);
 });

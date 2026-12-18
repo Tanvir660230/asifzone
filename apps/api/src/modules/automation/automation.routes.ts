@@ -4,7 +4,7 @@ import { asyncHandler } from "../../lib/async-handler";
 import { recordAudit } from "../../lib/audit";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
-import { actionsSchema, conditionsSchema, RULE_STATUSES, TRIGGERS } from "./automation.rules";
+import { actionsSchema, ANY_RULE_STATUSES, conditionsSchema, MAX_WAIT_HOURS, TRIGGERS } from "./automation.rules";
 import { createRule, deleteRule, listRules, listRuns, previewRule, restoreRuleRevision, updateRule } from "./automation.service";
 import { listConfigRevisions } from "../../domain/config/config-revisions";
 
@@ -18,7 +18,8 @@ const ruleSchema = z
     name: z.string().trim().min(1).max(80),
     enabled: z.boolean().optional(),
     trigger: z.enum(TRIGGERS),
-    statusTo: z.enum(RULE_STATUSES).nullable().optional(),
+    statusTo: z.enum(ANY_RULE_STATUSES).nullable().optional(),
+    afterHours: z.number().int().min(1).max(MAX_WAIT_HOURS).nullable().optional(),
     conditions: conditionsSchema,
     actions: actionsSchema,
   })
@@ -29,13 +30,16 @@ const patchSchema = z
     name: z.string().trim().min(1).max(80).optional(),
     enabled: z.boolean().optional(),
     trigger: z.enum(TRIGGERS).optional(),
-    statusTo: z.enum(RULE_STATUSES).nullable().optional(),
+    statusTo: z.enum(ANY_RULE_STATUSES).nullable().optional(),
+    afterHours: z.number().int().min(1).max(MAX_WAIT_HOURS).nullable().optional(),
     conditions: conditionsSchema.optional(),
     actions: actionsSchema.optional(),
   })
   .strict();
 
-const previewSchema = z.object({ trigger: z.enum(TRIGGERS), statusTo: z.enum(RULE_STATUSES).nullable().optional(), conditions: conditionsSchema }).strict();
+const previewSchema = z
+  .object({ trigger: z.enum(TRIGGERS), statusTo: z.enum(ANY_RULE_STATUSES).nullable().optional(), afterHours: z.number().int().min(1).max(MAX_WAIT_HOURS).nullable().optional(), conditions: conditionsSchema })
+  .strict();
 const idParams = z.object({ id: z.string().min(1).max(64) });
 const runsQuery = z.object({ ruleId: z.string().min(1).max(64).optional(), orderId: z.string().min(1).max(64).optional(), take: z.coerce.number().int().min(1).max(200).optional() });
 

@@ -3,12 +3,13 @@
 import { listRuleHistory, restoreRuleRevision, type Rule } from "@/lib/api/automation";
 import { ChangeHistory, changedName } from "./change-history";
 
-const LABELS: Record<string, string> = { name: "Name", enabled: "On", trigger: "When", statusTo: "Status", conditions: "If", actions: "Then" };
+const LABELS: Record<string, string> = { name: "Name", enabled: "On", trigger: "When", statusTo: "Status", afterHours: "Wait", conditions: "If", actions: "Then" };
 
 function formatRuleValue(field: string, value: unknown): string {
-  if (value === null || value === undefined) return field === "statusTo" ? "—" : "Nothing";
+  if (value === null || value === undefined) return field === "statusTo" || field === "afterHours" ? "—" : "Nothing";
   if (field === "enabled") return value ? "On" : "Off";
-  if (field === "trigger") return value === "PLACED" ? "A new order" : "An order changes status";
+  if (field === "afterHours") return `${String(value)} h`;
+  if (field === "trigger") return value === "PLACED" ? "A new order" : value === "WAITING" ? "An order waits too long" : "An order changes status";
   if (field === "actions" && Array.isArray(value)) {
     return value.map((a: Record<string, unknown>) => [a.type, a.title ?? a.text ?? (a.hours ? `${a.hours}h` : "")].filter(Boolean).join(": ")).join(" · ") || "Nothing";
   }

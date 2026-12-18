@@ -7699,9 +7699,12 @@ model AutomationRule {
   id          String          @id @default(cuid())
   name        String
   enabled     Boolean         @default(true)
-  /// PLACED (a new order) or STATUS (an order moved to `statusTo`).
+  /// PLACED (a new order), STATUS (an order moved to `statusTo`) or WAITING (an order has stayed `statusTo` for
+  /// `afterHours`; jobs/automation-wait-cron.ts checks every 15 minutes — ERP OS W7).
   trigger     String
   statusTo    String?
+  /// WAITING rules only: how long the order sits in `statusTo` before the rule acts.
+  afterHours  Int?
   /// { minTotal?, maxTotal?, payment?: string[], via?: ("website"|"chat"|"told")[], dhaka?: "inside"|"outside",
   ///   customer?: "new"|"repeat", weakCourierRecord?: true } — every condition given must hold.
   conditions  Json            @default("{}")

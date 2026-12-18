@@ -12,6 +12,7 @@ import { startStorageTrashCron } from "./jobs/storage-trash-cron";
 import { startSiteHealthRetentionCron } from "./jobs/site-health-retention-cron";
 import { startCheckoutLeadSweepCron } from "./jobs/checkout-lead-sweep-cron";
 import { startDashboardWarmCron } from "./jobs/dashboard-warm-cron";
+import { startAutomationWaitCron } from "./jobs/automation-wait-cron";
 import { startMetaCapiWorker } from "./jobs/meta-capi-worker";
 import { startOutboxWorker } from "./jobs/outbox-worker";
 import { warmCustomerFacts } from "./modules/customers/customer-facts.service";
@@ -106,6 +107,8 @@ async function main() {
   startPeriodReportCron().catch((err) => captureError(err, { msg: "[period-report-cron] failed to start:" }));
   startReviewRequestCron().catch((err) => captureError(err, { msg: "[review-request-cron] failed to start:" }));
   startCourierAutomationCron().catch((err) => captureError(err, { msg: "[courier-automation-cron] failed to start:" }));
+  // Rules that act when an order has waited too long in one status (ERP OS W7).
+  startAutomationWaitCron().catch((err) => captureError(err, { msg: "[automation-wait-cron] failed to start:" }));
   // The store line, heard from the server: logs rings nobody had the admin open for and rings staff phones by notification.
   startLineWatch();
 
