@@ -87,6 +87,14 @@ describe("ad returns", () => {
     expect(r.financeConnected).toBe(true);
   });
 
+  it("matches a campaign by a visit tag linked to it, when its Meta id is not what the ads carry", async () => {
+    const tagged = async (): Promise<FinanceCampaignSpend[]> => [{ id: "fc3", name: "Website Purchase — new videos", externalId: "120253265061660105", utmTags: [CAMP_B], spend: 900, plannedSpend: 0 }];
+    const r = await getAdReturns(undefined, FROM, TO, { campaignSpend: tagged });
+    const b = r.campaigns.find((c) => c.financeCampaignId === "fc3")!;
+    expect(b).toMatchObject({ name: "Website Purchase — new videos", sessions: 20, realisedOrders: 1, spend: 900, costPerRealisedOrder: 900 });
+    expect(r.unmatchedSpend).toEqual([]);
+  });
+
   it("without Finance campaigns it still reports what each campaign brought", async () => {
     const r = await getAdReturns(undefined, FROM, TO, { campaignSpend: async () => null });
     expect(r.financeConnected).toBe(false);
