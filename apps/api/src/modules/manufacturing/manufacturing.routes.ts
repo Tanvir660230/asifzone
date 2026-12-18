@@ -21,6 +21,8 @@ import {
   productionOrderUpdateSchema,
   productionReceiptCreateSchema,
   productionReceiptPostSchema,
+  productionDemandCreateSchema,
+  productionDemandReleaseSchema,
   productionStageCreateSchema,
   productionStageMoveSchema,
   productionStageUpdateSchema,
@@ -41,6 +43,7 @@ import * as closing from "../../domain/manufacturing/production-close.service";
 import * as reports from "../../domain/manufacturing/production-reports.service";
 import * as stages from "../../domain/manufacturing/production-stages.service";
 import * as producers from "../../domain/manufacturing/producer-accounts.service";
+import * as demands from "../../domain/manufacturing/production-demands.service";
 import { idempotencyKeyOf } from "../orders/order.controller";
 
 /**
@@ -135,5 +138,11 @@ manufacturingRouter.post("/production-orders/:id/stages", requirePermission("man
 // ── ERP OS W5 P3: tailor / factory accounts — read-only; paying stays in payables ────────────────────────────────────
 manufacturingRouter.get("/producers", requirePermission("manufacturing.read"), asyncHandler(async (_req, res) => res.json(await producers.listProducers())));
 manufacturingRouter.get("/producers/:id", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await producers.producerAccount(id(req), costView(req)))));
+
+// ── ERP OS W5 P4: made to order — an order line tied to a run; planning only, stock and courier unchanged ─────────────
+manufacturingRouter.get("/orders/:id/make-status", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await demands.orderMakeStatus(id(req)))));
+manufacturingRouter.post("/orders/:id/items/:itemId/make", requirePermission("manufacturing.manage"), validate(productionDemandCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await demands.makeForOrderItem(id(req), req.params.itemId!, req.body, await actorOf(req)))));
+manufacturingRouter.post("/demands/:id/release", requirePermission("manufacturing.manage"), validate(productionDemandReleaseSchema), asyncHandler(async (req, res) => res.json(await demands.releaseDemand(id(req), reason(req), await actorOf(req)))));
+manufacturingRouter.get("/production-orders/:id/demands", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await demands.runDemands(id(req)))));
 
 manufacturingRouter.get("/overview", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await reports.manufacturingOverview(costView(req)))));

@@ -286,3 +286,19 @@ export interface ProducerAccount {
 export const producerKeys = { list: () => ["manufacturing", "producers"] as const, account: (id: string) => ["manufacturing", "producers", id] as const };
 export const listProducers = () => apiFetch<{ producers: ProducerSummary[] }>(`${BASE}/producers`);
 export const getProducerAccount = (id: string) => apiFetch<ProducerAccount>(`${BASE}/producers/${id}`);
+
+// ── ERP OS W5 P4: made to order ───────────────────────────────────────────────────────────────────────────────────────
+export interface OrderMakeStatus {
+  lines: Array<{
+    orderItemId: string;
+    producible: boolean;
+    demand: { id: string; productionOrderId: string; number: string; status: ProductionOrderStatus; ready: boolean } | null;
+    openRuns: Array<{ id: string; number: string; status: ProductionOrderStatus; producer: string | null }>;
+  }>;
+}
+export interface RunDemand { id: string; quantity: number; ready: boolean; createdAt: string; label: string; order: { id: string; number: string; customerName: string; status: string } | null }
+export const demandKeys = { order: (orderId: string) => ["manufacturing", "make-status", orderId] as const, run: (runId: string) => ["manufacturing", "run-demands", runId] as const };
+export const getOrderMakeStatus = (orderId: string) => apiFetch<OrderMakeStatus>(`${BASE}/orders/${orderId}/make-status`);
+export const makeOrderItem = (orderId: string, itemId: string, productionOrderId: string | null) => apiFetch<{ demandId: string; productionOrderId: string }>(`${BASE}/orders/${orderId}/items/${itemId}/make`, { method: "POST", body: { productionOrderId } });
+export const releaseDemand = (id: string, reason: string) => apiFetch<unknown>(`${BASE}/demands/${id}/release`, { method: "POST", body: { reason } });
+export const getRunDemands = (runId: string) => apiFetch<{ demands: RunDemand[] }>(`${BASE}/production-orders/${runId}/demands`);

@@ -20,6 +20,7 @@ import { ProductionCosts } from "@/components/admin/manufacturing/production-cos
 import { ProductionDeliveries } from "@/components/admin/manufacturing/production-deliveries";
 import { ProductionClose } from "@/components/admin/manufacturing/production-close";
 import { ProductionStages } from "@/components/admin/manufacturing/production-stages";
+import { RunDemands } from "@/components/admin/manufacturing/made-to-order";
 import { ProductPackaging, ProductionStepper } from "@/components/admin/manufacturing/production-stepper";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { SizeColorGrid } from "@/components/admin/manufacturing/size-color-grid";
@@ -100,6 +101,7 @@ export default function ProductionOrderPage() {
       {o.terms && <Card className="p-4 text-sm"><p className="text-fg-muted">Agreed rate & terms</p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
 
       {o.status !== "CANCELLED" && o.status !== "CLOSED" && <ProductionStages orderId={o.id} can={(c) => can(c as never)} />}
+      <RunDemands runId={o.id} canManage={can("manufacturing.manage")} />
 
       <RecordSection title="Sizes and colours">
         <SizeColorGrid product={product} quantities={quantities} readOnly />

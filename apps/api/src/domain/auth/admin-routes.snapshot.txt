@@ -419,11 +419,13 @@ GET /api/v1/manufacturing/boms/:id → manufacturing.read
 GET /api/v1/manufacturing/boms/:id/wastage → manufacturing.read
 GET /api/v1/manufacturing/cost-categories → manufacturing.read
 GET /api/v1/manufacturing/materials → manufacturing.read
+GET /api/v1/manufacturing/orders/:id/make-status → manufacturing.read
 GET /api/v1/manufacturing/overview → manufacturing.read
 GET /api/v1/manufacturing/producers → manufacturing.read
 GET /api/v1/manufacturing/producers/:id → manufacturing.read
 GET /api/v1/manufacturing/production-orders → manufacturing.read
 GET /api/v1/manufacturing/production-orders/:id → manufacturing.read
+GET /api/v1/manufacturing/production-orders/:id/demands → manufacturing.read
 GET /api/v1/manufacturing/production-orders/:id/moves → manufacturing.read
 GET /api/v1/manufacturing/production-orders/:id/stages → manufacturing.read
 GET /api/v1/manufacturing/products → manufacturing.read
@@ -864,9 +866,11 @@ POST /api/v1/manufacturing/boms/:id/approve → manufacturing.approve
 POST /api/v1/manufacturing/boms/:id/archive → manufacturing.approve
 POST /api/v1/manufacturing/boms/:id/copy → manufacturing.manage
 POST /api/v1/manufacturing/cost-categories → manufacturing.approve
+POST /api/v1/manufacturing/demands/:id/release → manufacturing.manage
 POST /api/v1/manufacturing/materials → manufacturing.manage
 POST /api/v1/manufacturing/materials/:id/archive → manufacturing.manage
 POST /api/v1/manufacturing/materials/:id/restore → manufacturing.manage
+POST /api/v1/manufacturing/orders/:id/items/:itemId/make → manufacturing.manage
 POST /api/v1/manufacturing/production-costs/:id/approve → manufacturing.approve
 POST /api/v1/manufacturing/production-costs/:id/void → manufacturing.approve
 POST /api/v1/manufacturing/production-orders → manufacturing.manage

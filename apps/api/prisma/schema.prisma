@@ -5938,6 +5938,7 @@ model ProductionOrder {
   receipts           ProductionReceipt[]
   settlements        ProductionSettlement[]
   stageMoves         ProductionStageMove[]
+  demands            ProductionDemand[]
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -6058,6 +6059,29 @@ model ProductionStageMove {
 
   @@index([productionOrderId, createdAt])
   @@index([stageId])
+}
+
+/// ERP OS W5 P4 — made to order: a customer's order line waiting for pieces from a production run. Released (never
+/// deleted) when the order no longer needs it. Visibility and planning only: stock reservation is unchanged — the pieces
+/// enter stock at delivery and the order is packed as usual.
+model ProductionDemand {
+  id                String          @id @default(cuid())
+  productionOrderId String
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Restrict)
+  /// Plain id (orders keep their own lifecycle; an order line is never deleted while it has a live demand).
+  orderId           String
+  orderItemId       String
+  variantId         String
+  quantity          Int
+  actorLabel        String?         @db.VarChar(120)
+  createdByAdminId  String?
+  createdAt         DateTime        @default(now())
+  releasedAt        DateTime?
+  releasedReason    String?         @db.VarChar(300)
+
+  @@index([productionOrderId, releasedAt])
+  @@index([orderId])
+  @@index([orderItemId])
 }
 
 /// The planned (budgeted) non-material costs of an order, per category — compared with actual costs (M3/M5).

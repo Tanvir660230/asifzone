@@ -112,6 +112,11 @@ export const productionStageMoveSchema = z.object({
   note: z.string().trim().max(300).optional().nullable(),
 });
 
+// ── ERP OS W5 P4: made to order ──────────────────────────────────────────────────────────────────────────────────
+/** Make an order line: join an open run of the same product, or (no id) start a new draft run for it. */
+export const productionDemandCreateSchema = z.object({ productionOrderId: z.string().trim().min(1).max(64).optional().nullable() });
+export const productionDemandReleaseSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+
 // ── M2: materials custody (docs/MANUFACTURING.md §6) ──────────────────────────────────────────────────────────────────
 const moveLines = z
   .array(z.object({ materialLineId: id, quantity: z.coerce.number().int().min(1).max(1_000_000_000) }))
