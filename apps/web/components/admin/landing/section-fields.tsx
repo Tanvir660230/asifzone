@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { LANDING_ICONS, type LandingBackground, type LandingIcon, type LandingSection } from "@clothing-brand/shared";
+import { LANDING_ICONS, toVideoEmbed, type LandingBackground, type LandingIcon, type LandingSection } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -239,6 +239,54 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
         return <p className="text-sm text-fg-muted">Shows the product&apos;s approved reviews. Hidden while there are none.</p>;
       case "moreProducts":
         return <p className="text-sm text-fg-muted">Shows other products from the same category.</p>;
+      case "video": {
+        const linkOk = !s.url || toVideoEmbed(s.url) !== null;
+        return (
+          <>
+            <div>
+              <Label htmlFor={id("url")} className="text-xs">
+                Video link
+              </Label>
+              <Input
+                id={id("url")}
+                type="url"
+                inputMode="url"
+                value={s.url}
+                maxLength={500}
+                placeholder="https://www.youtube.com/shorts/…"
+                aria-invalid={!linkOk}
+                aria-describedby={id("url-hint")}
+                // Pasting a link that plays switches the section on; clearing it switches it off (an empty video can't be on).
+                onChange={(e) => {
+                  const url = e.target.value;
+                  const plays = toVideoEmbed(url) !== null;
+                  const played = toVideoEmbed(s.url) !== null;
+                  onChange({ ...s, url, enabled: !url.trim() ? false : plays && !played ? true : s.enabled });
+                }}
+              />
+              <p id={id("url-hint")} className={linkOk ? "mt-1 text-xs text-fg-muted" : "ui-field-error"}>
+                {linkOk ? "Paste a YouTube or YouTube Shorts link (Vimeo and .mp4 work too). On YouTube: Share → Copy link." : "This link can't be played here. Use a YouTube, Shorts or Vimeo link."}
+              </p>
+            </div>
+            <TextField id={id("title")} label="Title (optional)" value={s.title} max={80} onChange={(title) => onChange({ ...s, title })} />
+            <TextField id={id("caption")} label="Text under the video (optional)" value={s.caption} max={240} multiline onChange={(caption) => onChange({ ...s, caption })} />
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-fg">Shape</p>
+              <SegmentedControl
+                aria-label="Video shape"
+                value={s.orientation}
+                onChange={(orientation) => onChange({ ...s, orientation })}
+                options={[
+                  { value: "auto", label: "Automatic" },
+                  { value: "portrait", label: "Tall (Reels)" },
+                  { value: "landscape", label: "Wide" },
+                ]}
+              />
+              <p className="mt-1 text-xs text-fg-muted">Automatic plays Shorts tall and other videos wide.</p>
+            </div>
+          </>
+        );
+      }
     }
   })();
 

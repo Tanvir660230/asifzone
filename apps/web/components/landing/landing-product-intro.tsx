@@ -1,4 +1,4 @@
-import { MessageCircle, Phone, Star } from "lucide-react";
+import { MessageCircle, Phone, PlayCircle, Star } from "lucide-react";
 import { storePolicy, type Product, type StoreSettings } from "@clothing-brand/shared";
 import { bn, landingPromises } from "@/lib/landing-content";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ export function LandingProductIntro({
   showRating = true,
   showShortDescription = false,
   showPromises = true,
+  videoHref = null,
 }: {
   product: Product;
   settings: StoreSettings;
@@ -28,6 +29,8 @@ export function LandingProductIntro({
   showRating?: boolean;
   showShortDescription?: boolean;
   showPromises?: boolean;
+  /** The page's video section, when it has one: a link under the price jumps to it ("ভিডিওতে দেখুন"). */
+  videoHref?: string | null;
 }) {
   const Name = nameTag;
   const rated = showRating && product.reviewCount > 0;
@@ -44,6 +47,16 @@ export function LandingProductIntro({
         </a>
       )}
       <LandingLivePrice />
+      {videoHref && (
+        <a
+          href={videoHref}
+          className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-fg transition-colors duration-base ease-smooth hover:border-fg"
+          data-testid="landing-video-link"
+        >
+          <PlayCircle size={18} aria-hidden="true" />
+          ভিডিওতে দেখুন
+        </a>
+      )}
       {showShortDescription && product.shortDescription && (
         <p className="mt-3 max-w-prose text-base leading-relaxed text-fg-muted" lang="en">
           {product.shortDescription}
