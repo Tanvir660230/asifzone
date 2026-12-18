@@ -161,11 +161,30 @@ describe("service keys", () => {
     expect(Number(res.body.order.total)).toBe(1350);
   });
 
+  it("the key cancels an order the courier does not have yet, and nothing else (2026-12-14)", async () => {
+    const created = await withKey(key).post("/api/orders/admin", orderBody("01712345687"), { "Idempotency-Key": `vitest-chat-${RUN}-7` });
+    trackOrder(created.body.order.id);
+    const id = created.body.order.id as string;
+    // Another status, even a harmless one, is closed.
+    expect((await withKey(key).patch(`/api/orders/${id}/status`, { status: "PROCESSING" })).status).toBe(403);
+    // A cancel needs its reason, like any cancel.
+    expect((await withKey(key).patch(`/api/orders/${id}/status`, { status: "CANCELLED" })).status).toBe(400);
+    const res = await withKey(key).patch(`/api/orders/${id}/status`, { status: "CANCELLED", note: "Customer cancelled in the chat" });
+    expect(res.status).toBe(200);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id }, select: { status: true } })).status).toBe("CANCELLED");
+    // A parcel the courier has is not cancelled through the key.
+    const booked = await withKey(key).post("/api/orders/admin", orderBody("01712345688"), { "Idempotency-Key": `vitest-chat-${RUN}-8` });
+    trackOrder(booked.body.order.id);
+    await prisma.order.update({ where: { id: booked.body.order.id }, data: { courierConsignmentId: "123456" } });
+    expect((await withKey(key).patch(`/api/orders/${booked.body.order.id}/status`, { status: "CANCELLED", note: "x" })).status).toBe(403);
+  });
+
   it("every other route is closed to a key", async () => {
     expect((await withKey(key).get("/api/orders")).status).toBe(403);
     expect((await withKey(key).get("/api/settings/service-keys")).status).toBe(403);
     expect((await withKey(key).post("/api/settings/service-keys", { name: "vitest x" })).status).toBe(403);
     expect((await withKey(key).patch("/api/orders/anything/status", { status: "CANCELLED" })).status).toBe(403);
+    expect((await withKey(key).patch("/api/orders/anything-longer/status", { status: "CANCELLED", note: "x" })).status).toBe(403);
     expect((await withKey(key).get("/api/products/stock-policy")).status).toBe(403);
   });
 

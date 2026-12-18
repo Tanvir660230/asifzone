@@ -13,17 +13,35 @@ import { resolveAdminIdentity, type AdminIdentity } from "./authorization";
  *
  * - A key is only accepted as `Authorization: Bearer azk_…` on a request WITHOUT a session cookie (a browser
  *   request always goes the cookie + CSRF way). Bearer requests carry no ambient credentials, so CSRF does not apply.
- * - It opens only the routes below; every other route answers 403 before anything runs.
+ * - It opens only the routes below, and cancelling an order the courier does not have yet (keyMayCancel); every other
+ *   route answers 403 before anything runs.
  * - It acts as the admin who created it, never with more than orders.read / orders.manage / orders.adjust_price (a chat
- *   order is often at the price agreed in the chat: free delivery or a lower total), and stops working when that admin
- *   is deactivated or the key is revoked.
+ *   order is often at the price agreed in the chat: free delivery or a lower total) / orders.cancel (only the cancel
+ *   above), and stops working when that admin is deactivated or the key is revoked.
  * - Only sha256(key) is stored; the key is shown once.
  */
 export const SERVICE_KEY_PREFIX = "azk_";
 
 /** "METHOD /full/path" a key may call. Nothing else. */
 export const SERVICE_KEY_ROUTES = new Set(["POST /api/orders/admin", "POST /api/orders/bulk/get", "POST /api/orders/bulk/by-phone", "POST /api/orders/bulk/courier-score"]);
-const KEY_PERMISSIONS: readonly Permission[] = ["orders.read", "orders.manage", "orders.adjust_price"];
+/**
+ * Cancel, and nothing else, of an order the courier does not have yet (the Tahafi chat app, 2026-12-14: the owner cancelled
+ * a chat order in the app and it stayed CONFIRMED on the website, where a courier could still take it). Only
+ * `PATCH /api/orders/:id/status` with `status: "CANCELLED"`, for an order that is PENDING / CONFIRMED / PROCESSING and has
+ * no courier consignment; the route's own rules (a cancellation reason, the status flow, stock) still apply.
+ */
+const KEY_CANCEL_ROUTE = /^PATCH \/api\/orders\/([A-Za-z0-9_-]{8,40})\/status$/;
+const KEY_CANCELLABLE = new Set(["PENDING", "CONFIRMED", "PROCESSING"]);
+
+async function keyMayCancel(route: string, body: unknown): Promise<boolean> {
+  const m = KEY_CANCEL_ROUTE.exec(route);
+  if (!m || (body as { status?: unknown } | null)?.status !== "CANCELLED") return false;
+  const order = await prisma.order.findUnique({ where: { id: m[1]! }, select: { status: true, courierConsignmentId: true } });
+  return !!order && KEY_CANCELLABLE.has(order.status) && !order.courierConsignmentId;
+}
+
+// orders.cancel only ever reaches the one cancel above (every other route is closed to a key).
+const KEY_PERMISSIONS: readonly Permission[] = ["orders.read", "orders.manage", "orders.adjust_price", "orders.cancel"];
 
 /** At most this many requests per key per minute (a chat shop sends a handful; a leaked key cannot flood). */
 const PER_MINUTE = 60;
@@ -54,7 +72,7 @@ export async function authenticateServiceKey(req: Request, key: string): Promise
 
   // The route check comes after the key check, so an unknown key learns nothing about which routes exist.
   const route = `${req.method} ${req.baseUrl}${req.path}`.replace(/\/+$/, "");
-  if (!SERVICE_KEY_ROUTES.has(route)) throw AppError.forbidden();
+  if (!SERVICE_KEY_ROUTES.has(route) && !(await keyMayCancel(route, req.body))) throw AppError.forbidden();
 
   const minute = Math.floor(Date.now() / 60_000);
   const u = usage.get(row.id);
