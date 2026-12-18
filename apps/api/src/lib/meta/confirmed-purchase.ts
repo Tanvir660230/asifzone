@@ -7,6 +7,8 @@
  *
  * - A website order (it has an OrderAttribution row) → the pixel's Conversions API ("meta-capi-purchase", the same
  *   event_id purchase_<orderNumber>, the click ids kept with the order), event_time = the confirm.
+ * - The same website order → TikTok's Events API too ("tiktok-events-purchase", ../tiktok/purchase.ts; 2026-12-19,
+ *   owner: TikTok Purchase on confirm as well). The browser TikTok pixel now sends PlaceAnOrder instead of Purchase.
  * - A chat order (made from, or matched to, a Messenger / WhatsApp conversation) → Conversions API for Business
  *   Messaging ("meta-messaging-purchase", ./messaging-purchase.ts), so click-to-chat ads optimise on purchases.
  *
@@ -28,8 +30,11 @@ export async function confirmedPurchaseIntents(tx: AppTransactionClient, orderId
   const website = await tx.orderAttribution.findUnique({ where: { orderId }, select: { orderId: true } });
   const base = { aggregateType: "Order", aggregateId: orderId, eventType: "order.status_changed.v1" } as const;
   if (website) {
-    if (!providers.serverEvents.enabled()) return [];
-    return [{ ...base, consumer: "meta-capi-purchase", eventKey: `order:${orderId}`, payload: { orderId, confirmedAt: confirmedAt.toISOString() } }];
+    const payload = { orderId, confirmedAt: confirmedAt.toISOString() };
+    const intents: OutboxIntent[] = [];
+    if (providers.serverEvents.enabled()) intents.push({ ...base, consumer: "meta-capi-purchase", eventKey: `order:${orderId}`, payload });
+    if (providers.tiktokServerEvents.enabled()) intents.push({ ...base, consumer: "tiktok-events-purchase", eventKey: `order:${orderId}`, payload });
+    return intents;
   }
   if (!providers.messagingEvents.enabled("messenger") && !providers.messagingEvents.enabled("whatsapp")) return [];
   return [{ ...base, consumer: "meta-messaging-purchase", eventKey: `order:${orderId}`, payload: { orderId, confirmedAt: confirmedAt.toISOString() } }];
