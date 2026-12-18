@@ -106,6 +106,8 @@ const OWNER_ONLY_ROUTES = [
   "PUT /api/catalog/materials/:id",
   "DELETE /api/catalog/materials/:id",
   "PUT /api/catalog/sku-settings",
+  "GET /api/catalog/sku-settings/history",
+  "POST /api/catalog/sku-settings/history/:id/restore",
   "PUT /api/catalog/sections",
   "POST /api/products/import/validate",
   "POST /api/products/import/commit",

@@ -180,6 +180,7 @@ GET /api/catalog/search-synonyms/preview → catalog.read
 GET /api/catalog/sections → catalog.read
 GET /api/catalog/size-guides → catalog.read
 GET /api/catalog/sku-settings → catalog.read
+GET /api/catalog/sku-settings/history → catalog.configure
 GET /api/catalog/spec-groups → catalog.read
 GET /api/catalog/templates → catalog.read
 GET /api/catalog/templates/:id → catalog.read
@@ -575,6 +576,7 @@ POST /api/catalog/materials → catalog.configure
 POST /api/catalog/search-synonyms → catalog.configure
 POST /api/catalog/size-guides → catalog.configure
 POST /api/catalog/size-guides/:id/duplicate → catalog.configure
+POST /api/catalog/sku-settings/history/:id/restore → catalog.configure
 POST /api/catalog/sku/generate → catalog.manage
 POST /api/catalog/spec-groups → catalog.configure
 POST /api/catalog/templates → catalog.configure

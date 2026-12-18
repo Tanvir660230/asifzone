@@ -24,6 +24,7 @@ import * as sections from "./sections.service";
 import * as synonyms from "../products/search-synonyms.service";
 import * as courierNotes from "../courier/courier-note-rules.service";
 import { previewStorefrontSearch } from "../products/product.service";
+import { listConfigRevisions } from "../../domain/config/config-revisions";
 
 export const catalogRouter = Router();
 
@@ -201,7 +202,16 @@ catalogRouter.get("/sku-settings", requirePermission("catalog.read"), asyncHandl
   res.json({ settings: await sku.getSkuSettings() });
 }));
 catalogRouter.put("/sku-settings", requirePermission("catalog.configure"), validate(skuSettingsSchema), asyncHandler(async (req, res) => {
-  res.json({ settings: await sku.updateSkuSettings(req.body) });
+  res.json({ settings: await sku.updateSkuSettings(req.body, { adminId: req.admin?.adminId ?? null }) });
+}));
+// SKU settings history (ERP OS W2): who changed the prefix or pattern, and putting a change back.
+catalogRouter.get("/sku-settings/history", requirePermission("catalog.configure"), asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const before = typeof req.query.before === "string" && req.query.before ? req.query.before : null;
+  res.json(await listConfigRevisions("catalog-settings", { limit: Number(req.query.limit) || undefined, before }));
+}));
+catalogRouter.post("/sku-settings/history/:id/restore", requirePermission("catalog.configure"), asyncHandler(async (req, res) => {
+  res.json({ settings: await sku.restoreSkuSettingsRevision(req.params.id!, req.admin?.adminId ?? null) });
 }));
 // Any admin can generate (staff create products); it only reserves a number, it changes no product.
 catalogRouter.post("/sku/generate", requirePermission("catalog.manage"), validate(generateSkuSchema), asyncHandler(async (req, res) => {

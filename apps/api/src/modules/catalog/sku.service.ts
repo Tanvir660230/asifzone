@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
-import { defaultTypeCode, renderSkuPattern, sanitizeSkuPart, type SkuSettingsInput } from "@clothing-brand/shared";
+import { defaultTypeCode, renderSkuPattern, sanitizeSkuPart, skuSettingsSchema, type SkuSettingsInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
+import { diffConfig, getConfigRevision, recordConfigRevision } from "../../domain/config/config-revisions";
 
 const SINGLETON = "singleton";
 
@@ -10,8 +11,37 @@ export async function getSkuSettings() {
   return prisma.catalogSetting.upsert({ where: { id: SINGLETON }, update: {}, create: { id: SINGLETON } });
 }
 
-export async function updateSkuSettings(input: SkuSettingsInput) {
-  return prisma.catalogSetting.upsert({ where: { id: SINGLETON }, update: input, create: { id: SINGLETON, ...input } });
+const SKU_HISTORY_FIELDS = ["skuPrefix", "skuPattern"] as const;
+
+/** Saves the pattern and records what changed in the settings history (ERP OS W2), in one transaction. */
+export async function updateSkuSettings(input: SkuSettingsInput, actor: { adminId: string | null; restoredFromId?: string | null } = { adminId: null }) {
+  return prisma.$transaction(async (tx) => {
+    await tx.catalogSetting.createMany({ data: [{ id: SINGLETON }], skipDuplicates: true });
+    const before = await tx.catalogSetting.findUniqueOrThrow({ where: { id: SINGLETON } });
+    const after = await tx.catalogSetting.update({ where: { id: SINGLETON }, data: input });
+    await recordConfigRevision(tx, {
+      scope: "catalog-settings",
+      changes: diffConfig(before as unknown as Record<string, unknown>, after as unknown as Record<string, unknown>, SKU_HISTORY_FIELDS),
+      adminId: actor.adminId,
+      restoredFromId: actor.restoredFromId ?? null,
+    });
+    return after;
+  });
+}
+
+/** Puts back what one SKU-settings change replaced, through the normal save and its checks. SKUs already given out
+ * never change; only new ones follow the pattern. */
+export async function restoreSkuSettingsRevision(revisionId: string, adminId: string | null) {
+  const revision = await getConfigRevision(revisionId);
+  if (!revision || revision.scope !== "catalog-settings") throw AppError.notFound("Change not found");
+  const current = await getSkuSettings();
+  const parsed = skuSettingsSchema.safeParse({
+    skuPrefix: current.skuPrefix,
+    skuPattern: current.skuPattern,
+    ...Object.fromEntries(revision.changes.map((c) => [c.field, c.before])),
+  });
+  if (!parsed.success) throw new AppError(409, "Those values can't be put back as they are now", { code: "RESTORE_INVALID" });
+  return updateSkuSettings(parsed.data, { adminId, restoredFromId: revisionId });
 }
 
 /** Takes the next number for a scope. The upsert is a single atomic statement per attempt, so two admins generating

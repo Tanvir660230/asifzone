@@ -72,3 +72,28 @@ test("an SMS setting change shows in Recent changes and can be put back", async 
   await expect(toggle).toBeChecked({ checked: was, timeout: 30_000 });
   expect(crashes).toEqual([]);
 });
+
+test("an SKU prefix change shows in Recent changes and can be put back", async ({ page }) => {
+  test.setTimeout(180_000);
+  const crashes: string[] = [];
+  page.on("pageerror", (e) => crashes.push(e.message.split("\n")[0]!));
+  await login(page);
+
+  await page.goto("/admin/catalog/sku", NAV);
+  await expect(page.getByTestId("sku-history")).toBeVisible({ timeout: 60_000 });
+  const prefix = page.locator("#sku-prefix");
+  await expect(prefix).not.toHaveValue("", { timeout: 30_000 });
+  const was = await prefix.inputValue();
+  const changed = was === "ZTEST" ? "YTEST" : "ZTEST";
+  await prefix.fill(changed);
+  await page.getByRole("button", { name: "Save", exact: true }).first().click();
+
+  const first = page.getByTestId("sku-history-item").first();
+  await expect(first).toContainText(changed, { timeout: 30_000 });
+  await expect(first).toContainText("Prefix");
+  await first.getByTestId("sku-history-restore").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Put back", exact: true }).click();
+  await expect(page.getByTestId("sku-history-item").first()).toContainText("Restored", { timeout: 30_000 });
+  await expect(prefix).toHaveValue(was, { timeout: 30_000 });
+  expect(crashes).toEqual([]);
+});
