@@ -23,7 +23,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (storeSnapshot) {
-    const store = { ...storeSnapshot, storefrontDesign: storeSnapshot.storefrontDesign ?? Prisma.DbNull, printDefaults: storeSnapshot.printDefaults ?? Prisma.DbNull };
+    const store = { ...storeSnapshot, storefrontDesign: storeSnapshot.storefrontDesign ?? Prisma.DbNull, printDefaults: storeSnapshot.printDefaults ?? Prisma.DbNull, featureOverrides: (storeSnapshot.featureOverrides ?? {}) as Prisma.InputJsonValue };
     await prisma.storeSetting.upsert({ where: { id: store.id }, create: store, update: store });
   }
   if (taxSnapshot) await prisma.taxSetting.upsert({ where: { id: taxSnapshot.id }, create: taxSnapshot, update: taxSnapshot });

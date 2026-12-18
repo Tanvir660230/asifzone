@@ -3,7 +3,7 @@
 | Item | Evidence | Impact | Plan |
 |---|---|---|---|
 | Settings changes had no before/after | audit row = method + path only | Mistakes couldn't be traced or undone | W1 fixes store settings; W2 the rest |
-| Feature flags only through env (`ADMIN_FEATURES`) | `apps/web/lib/admin/features.ts` | A redeploy is needed to switch a module | W3 |
+| Feature flags only through env (`ADMIN_FEATURES`) | `apps/web/lib/admin/features.ts` | A redeploy is needed to switch a module | RESOLVED in W3: the owner switches in Settings; env stays the installation default |
 | Two purchase paths (Goods in vs PO→GRN) | project_erp_v2 notes | Purchases recorded two ways | Owner decision pending |
 | Stock check still reads old `StockCount` | project_erp_v2 notes | Two count models | Owner decision pending |
 | Large single-file pages (Customers, New order) | ERP v2 wave 7 | Hard to change safely | Refactor when next touched |

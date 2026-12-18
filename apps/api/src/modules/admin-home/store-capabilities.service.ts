@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma";
+import { resolveFeatureFlags, type FeatureFlag } from "@clothing-brand/shared";
 import { getSettings } from "../settings/settings.service";
 
 /**
@@ -13,6 +14,14 @@ import { getSettings } from "../settings/settings.service";
  */
 export interface StoreCapabilities {
   production: boolean;
+  /** ERP OS W3: the admin features switched on here (installation default, then the owner's choice in Settings). */
+  features: FeatureFlag[];
+}
+
+/** The features switched on for this installation now. The API enforces these with requireFeature. */
+export async function enabledFeatures(): Promise<ReadonlySet<FeatureFlag>> {
+  const setting = await getSettings();
+  return resolveFeatureFlags(process.env.ADMIN_FEATURES ?? "", (setting as { featureOverrides?: unknown }).featureOverrides);
 }
 
 export async function storeCapabilities(): Promise<StoreCapabilities> {
@@ -23,5 +32,8 @@ export async function storeCapabilities(): Promise<StoreCapabilities> {
     prisma.billOfMaterials.findFirst({ select: { id: true } }),
     prisma.productionOrder.findFirst({ select: { id: true } }),
   ]);
-  return { production: Boolean(setting?.productionEnabled || material || fillToOrder || recipe || run) };
+  return {
+    production: Boolean(setting?.productionEnabled || material || fillToOrder || recipe || run),
+    features: [...resolveFeatureFlags(process.env.ADMIN_FEATURES ?? "", (setting as { featureOverrides?: unknown }).featureOverrides)],
+  };
 }

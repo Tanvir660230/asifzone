@@ -1,10 +1,11 @@
+import { FEATURE_FLAGS, type FeatureFlag } from "@clothing-brand/shared";
 import { formatPrice } from "@/lib/format";
 
 /**
  * How Settings › Change history names a stored setting and shows its value. One entry per field the store settings save
  * can change; a field missing here still shows, under its raw name, so a new setting never disappears from the history.
  */
-type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image";
+type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image" | "features";
 
 const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   storeName: { label: "Store name", pane: "branding" },
@@ -51,6 +52,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   stuckInTransitDays: { label: "Stuck in transit after", pane: "operations", kind: "days" },
   returnNotBackDays: { label: "Return overdue after", pane: "operations", kind: "days" },
   productionEnabled: { label: "Production", pane: "operations", kind: "bool" },
+  featureOverrides: { label: "Admin features", pane: "operations", kind: "features" },
   courierReturnFeeDhaka: { label: "Courier return fee, Dhaka", pane: "operations", kind: "money" },
   courierReturnFeeOutsideDhaka: { label: "Courier return fee, outside Dhaka", pane: "operations", kind: "money" },
   shippingFeeDhaka: { label: "Delivery fee, Dhaka", pane: "shipping", kind: "money" },
@@ -93,6 +95,11 @@ export function formatSettingValue(field: string, value: unknown): string {
       return `${n} min`;
     case "image":
       return "An image";
+    case "features": {
+      const entries = typeof value === "object" && value ? Object.entries(value as Record<string, unknown>) : [];
+      if (!entries.length) return "Store defaults";
+      return entries.map(([id, on]) => `${FEATURE_FLAGS[id as FeatureFlag]?.label ?? id} ${on ? "on" : "off"}`).join(", ");
+    }
     default:
       return typeof value === "object" ? JSON.stringify(value) : String(value);
   }

@@ -281,7 +281,7 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Orders",
     description: "Return policy, calls, courier & production",
     icon: Truck,
-    sections: ["policy", "confirmation", "dispatch", "courierFees", "production"],
+    sections: ["policy", "confirmation", "dispatch", "courierFees", "production", "features"],
   },
   {
     value: "shipping",
@@ -411,6 +411,7 @@ export default function SettingsPage() {
       callLabel: s.callLabel,
       liveChatEnabled: s.liveChatEnabled,
       productionEnabled: s.productionEnabled ?? false,
+      featureOverrides: s.featureOverrides ?? {},
       liveChatLabel: s.liveChatLabel,
       tawkPropertyId: s.tawkPropertyId,
       tawkWidgetId: s.tawkWidgetId,

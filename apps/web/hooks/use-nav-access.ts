@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getStoreCapabilities } from "@/lib/api/admin-home";
 import type { NavAccess, NavBadgeSource, StoreCapability } from "@/lib/admin/navigation";
-import { isFeatureEnabled } from "@/lib/admin/features";
+import { isFeatureEnabled, type FeatureFlag } from "@/lib/admin/features";
 import { useCapabilities } from "@/hooks/use-capability";
 import { useAttentionCounts } from "@/hooks/use-attention-counts";
 
@@ -14,9 +14,16 @@ export function useNavAccess(): NavAccess & { ready: boolean } {
   const { can, ready } = useCapabilities();
   const store = useQuery({ queryKey: ["admin", "store-capabilities"], queryFn: getStoreCapabilities, enabled: ready, staleTime: 10 * 60_000 });
   const production = store.data?.production;
+  const features = store.data?.features;
   return useMemo(
-    () => ({ can, flagEnabled: isFeatureEnabled, storeHas: (c: StoreCapability) => (c === "production" ? production === true : false), ready }),
-    [can, ready, production],
+    () => ({
+      can,
+      // The store's answer (the owner's switches included) once it arrives; the installation default until then.
+      flagEnabled: (flag: FeatureFlag) => (features ? features.includes(flag) : isFeatureEnabled(flag)),
+      storeHas: (c: StoreCapability) => (c === "production" ? production === true : false),
+      ready,
+    }),
+    [can, ready, production, features],
   );
 }
 

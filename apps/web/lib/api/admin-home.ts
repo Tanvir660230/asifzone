@@ -24,6 +24,8 @@ export interface AdminAttention {
 /** What the store's own data says it does (owner decision Q-G) — the menu shows Production only where it exists. */
 export interface StoreCapabilities {
   production: boolean;
+  /** ERP OS W3: admin features on for this store (installation default, then the owner's choice). */
+  features?: string[];
 }
 
 export function getStoreCapabilities() {

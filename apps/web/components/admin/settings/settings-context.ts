@@ -17,6 +17,7 @@ export const SECTIONS = {
   dispatch: ["shippedSmsTrigger", "stuckInTransitDays", "returnNotBackDays"],
   courierFees: ["courierReturnFeeDhaka", "courierReturnFeeOutsideDhaka"],
   production: ["productionEnabled"],
+  features: ["featureOverrides"],
   payments: ["codEnabled", "onlinePaymentEnabled", "epsPaymentEnabled"],
   tax: ["taxEnabled", "defaultTaxRate", "shippingTaxable"],
   rewards: ["rewardPointsPerCurrency"],

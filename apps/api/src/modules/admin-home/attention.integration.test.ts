@@ -50,7 +50,8 @@ describe("store capabilities (owner decision Q-G)", () => {
         (await prisma.billOfMaterials.count()) ||
         (await prisma.productionOrder.count()),
     );
-    expect(res.body).toEqual({ production: has });
+    expect(res.body).toMatchObject({ production: has });
+    expect(Array.isArray(res.body.features)).toBe(true);
   });
 
   it("refuses an anonymous caller", async () => {
