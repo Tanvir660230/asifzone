@@ -16,7 +16,7 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/admin\/dashboard/, NAV);
 }
 
-test("a production run with a new tailor and a rate per piece is saved as a draft", async ({ page }) => {
+test("a production run with a new tailor and a rate per piece is planned, approved and its pieces cut", async ({ page }) => {
   test.setTimeout(180_000);
   await login(page);
   await page.goto("/admin/manufacturing/home", NAV);
@@ -57,4 +57,18 @@ test("a production run with a new tailor and a rate per piece is saved as a draf
   await dialog.getByTestId("save-mo").click();
   await expect(page).toHaveURL(/production-orders\/[^/?]+$/, NAV);
   await expect(page.getByText(tailor).first()).toBeVisible({ timeout: 30_000 });
+
+  // W5 P2: approve, then record progress — 10 pieces cut. Stock doesn't change until delivery.
+  const stages = page.getByTestId("production-stages");
+  await expect(stages.getByText("Approve the plan to record progress.")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("mo-approve").click();
+  await expect(page.getByTestId("mo-status")).toHaveText(/approved/i, { timeout: 30_000 });
+  await stages.getByTestId("stage-move-0").click();
+  const move = page.getByRole("dialog", { name: /Move to/ });
+  await expect(move.getByTestId("stage-qty")).toHaveValue("10");
+  await move.getByTestId("stage-move-save").click();
+  await expect(move).toBeHidden({ timeout: 30_000 });
+  const rows = stages.getByTestId("stage-row");
+  await expect(rows.nth(0).getByTestId("stage-count")).toHaveText("0"); // not started
+  await expect(rows.nth(1).getByTestId("stage-count")).toHaveText("10"); // first stage
 });

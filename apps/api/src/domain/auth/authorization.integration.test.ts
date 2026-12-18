@@ -416,6 +416,9 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/v1/manufacturing/setup",
   "POST /api/v1/manufacturing/cost-categories",
   "PATCH /api/v1/manufacturing/cost-categories/:id",
+  // ERP OS W5 P2: production stages are configured like cost categories (manufacturing.approve).
+  "POST /api/v1/manufacturing/stages",
+  "PATCH /api/v1/manufacturing/stages/:id",
   "POST /api/v1/manufacturing/boms/:id/approve",
   "POST /api/v1/manufacturing/boms/:id/archive",
   "POST /api/v1/manufacturing/production-orders/:id/approve",

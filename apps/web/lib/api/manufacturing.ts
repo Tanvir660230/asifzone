@@ -177,7 +177,7 @@ export const manufacturingKeys = {
   products: (q: string) => ["manufacturing", "products", q] as const,
 };
 
-export const manufacturingStatus = () => apiFetch<{ readiness: { ready: boolean; missing: string[] }; costCategories: number; currency: string; costingActive: boolean }>(`${BASE}/status`);
+export const manufacturingStatus = () => apiFetch<{ readiness: { ready: boolean; missing: string[] }; costCategories: number; stages: number; currency: string; costingActive: boolean }>(`${BASE}/status`);
 export const setupManufacturing = () => apiFetch<{ changes: string[]; missing: string[] }>(`${BASE}/setup`, { method: "POST", body: {} });
 export const searchProducts = (q: string) => apiFetch<{ products: ProducibleProduct[] }>(`${BASE}/products${qs({ q, take: 20 })}`);
 
@@ -251,4 +251,24 @@ export const manufacturingOverview = () => apiFetch<ManufacturingOverview>(`${BA
 
 /** Set-up is due while an account mapping is missing or no cost category exists yet (a store that only ever filled
  * bottles has the accounts but no categories, so cutting, sewing and other costs had nothing to be booked under). */
-export const needsManufacturingSetup = (s: { readiness: { ready: boolean }; costCategories: number }) => !s.readiness.ready || s.costCategories === 0;
+export const needsManufacturingSetup = (s: { readiness: { ready: boolean }; costCategories: number; stages?: number }) => !s.readiness.ready || s.costCategories === 0 || s.stages === 0;
+
+// ── ERP OS W5 P2: production stages (Cutting → Sewing → Finishing) ────────────────────────────────────────────────────
+export interface ProductionStage { id: string; name: string; sortOrder: number; isActive: boolean }
+export interface StageProgress {
+  plannedUnits: number;
+  deliveredUnits: number;
+  notStarted: number;
+  canMove: boolean;
+  stages: Array<{ id: string; name: string; isActive: boolean; reached: number; atStage: number }>;
+  moves: Array<{ id: string; stageName: string; quantity: number; note: string | null; actorLabel: string | null; createdAt: string }>;
+}
+export const stageKeys = {
+  list: () => ["manufacturing", "stages"] as const,
+  progress: (orderId: string) => ["manufacturing", "stage-progress", orderId] as const,
+};
+export const listStages = () => apiFetch<{ stages: ProductionStage[] }>(`${BASE}/stages`);
+export const createStage = (name: string) => apiFetch<ProductionStage>(`${BASE}/stages`, { method: "POST", body: { name } });
+export const updateStage = (id: string, body: Partial<Pick<ProductionStage, "name" | "isActive" | "sortOrder">>) => apiFetch<ProductionStage>(`${BASE}/stages/${id}`, { method: "PATCH", body });
+export const getStageProgress = (orderId: string) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`);
+export const moveToStage = (orderId: string, body: { stageId: string; quantity: number; note?: string | null }) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`, { method: "POST", body });
