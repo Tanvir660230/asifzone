@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Search, User, MapPin, Package, X, CheckCircle2 } from "lucide-react";
+import { Search, User, MapPin, Package, X, CheckCircle2, Store } from "lucide-react";
 import {
   adminCreateOrderSchema,
   BD_DIVISION_BY_DISTRICT,
@@ -27,6 +27,8 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/admin/page-header";
 import { Alert } from "@/components/ui/alert";
+import { SegmentedControl } from "@/components/ui/tabs";
+import { useCapability } from "@/hooks/use-capability";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import { PhoneHistoryCard, type PhoneHistory } from "@/components/admin/orders/phone-history";
 import { PhoneCourierCheck } from "@/components/admin/orders/phone-courier-check";
@@ -124,6 +126,14 @@ export default function NewOrderPage() {
   const [confirmNow, setConfirmNow] = useState(true);
   // Staff pricing (orders.adjust_price): deliver free, and/or the amount the customer agreed to pay on the call.
   const [freeDelivery, setFreeDelivery] = useState(false);
+  // Sold in the shop: paid in cash and handed over at the counter — no courier, no delivery charge. The server marks it
+  // paid and delivered and books the cash into the shop cash box, or as an owner drawing when the owner kept it
+  // (docs/SHOP_CASH_SALE.md).
+  const [inShop, setInShop] = useState(false);
+  const [cashTo, setCashTo] = useState<"CASH" | "OWNER">("CASH");
+  const canKeepCash = useCapability("finance.sensitive");
+  // The sale went through but its cash could not be booked (e.g. no cash account yet) — say so instead of moving on.
+  const [cashNotBooked, setCashNotBooked] = useState<{ id: string; orderNumber: string; reason: string } | null>(null);
   const [customerPays, setCustomerPays] = useState("");
   const [pricingNote, setPricingNote] = useState("");
   // "Where did you see us?" — credits a phone / chat order to the ad channel that found the customer (analytics › Channels).
@@ -346,13 +356,23 @@ export default function NewOrderPage() {
   }
 
   // What the order totals before any agreed amount: the quote, less the delivery charge when it is waived here.
-  const waivedHere = freeDelivery && quote?.shipping.resolved && !quote.shipping.waived ? quote.shipping.charged : 0;
+  const waivedHere = (freeDelivery || inShop) && quote?.shipping.resolved && !quote.shipping.waived ? quote.shipping.charged : 0;
   const computedTotal = quote ? quote.total - waivedHere : 0;
   const agreed = customerPays.trim() === "" ? undefined : Number(customerPays);
   const agreedValid = agreed !== undefined && Number.isFinite(agreed) && agreed >= 0;
   const finalTotal = agreedValid ? agreed : computedTotal;
   const agreedDiff = agreedValid ? Math.round((agreed! - computedTotal) * 100) / 100 : 0;
   const staffPricing = perms.adjustPrice && (freeDelivery || agreedValid);
+  // The total staff see is our own figure (not the quote's) whenever something here changed it.
+  const ownTotal = staffPricing || inShop;
+
+  function toggleInShop(on: boolean) {
+    setInShop(on);
+    if (!on) return;
+    // A walk-in has no delivery address: fill in where it happened, without overwriting anything typed.
+    if (!getValues("shippingAddressLine")?.trim()) setValue("shippingAddressLine", "Bought in the shop", { shouldValidate: true });
+    if (!getValues("shippingDistrict")) pickPlace({ district: "Dhaka", area: getValues("shippingArea") ?? "" });
+  }
 
   async function onSubmit(values: FormValues) {
     setSubmitError(null);
@@ -364,9 +384,10 @@ export default function NewOrderPage() {
       ...values,
       customerId: customerId ?? undefined,
       couponCode: quote?.coupon?.code,
-      markPaid,
-      confirmNow,
+      markPaid: markPaid || inShop,
+      confirmNow: confirmNow || inShop,
       items: baseRequest.items,
+      ...(inShop ? { soldInShop: true, shopCashTo: cashTo } : {}),
       // The quote staff are looking at — the server refuses the order (409 QUOTE_CHANGED) if its price moved.
       quoteToken: quote?.token,
       ...(conversationId ? { conversationId } : {}),
@@ -379,6 +400,11 @@ export default function NewOrderPage() {
       // Same payload again (double click, retry after a timeout) = same Idempotency-Key = the same order (Phase 9).
       const { order } = await adminOrdersApi.createManualOrder(payload, idempotencyKeyFor("manual-order", payload));
       settleIdempotencyKey("manual-order");
+      const shopCash = (order as typeof order & { shopCash?: { error?: string } }).shopCash;
+      if (shopCash?.error) {
+        setCashNotBooked({ id: order.id, orderNumber: order.orderNumber, reason: shopCash.error });
+        return;
+      }
       if (returnTo) {
         toast.success(`${order.orderNumber} created`, { action: { label: "Open", onClick: () => router.push(`/admin/orders/${order.id}`) } });
         router.push(returnTo);
@@ -702,9 +728,27 @@ export default function NewOrderPage() {
 
           {submitError && <p className="text-sm text-danger-fg">{submitError}</p>}
 
-          <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting || (perms.ready && !perms.manage)}>
-            {isSubmitting ? "Creating order…" : `Create order — ${staffPricing ? formatPrice(finalTotal) : money(quote?.total)}`}
-          </Button>
+          {cashNotBooked ? (
+            <Alert
+              variant="warning"
+              title={`${cashNotBooked.orderNumber} is sold and handed over, but its cash is not in the books`}
+              action={
+                <Button type="button" variant="outline" size="sm" onClick={() => router.push(`/admin/orders/${cashNotBooked.id}`)}>
+                  Open the order
+                </Button>
+              }
+            >
+              {cashNotBooked.reason} Record the cash from the order&rsquo;s payments, or in Money.
+            </Alert>
+          ) : (
+            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting || (perms.ready && !perms.manage)} data-testid="create-order">
+              {isSubmitting
+                ? inShop
+                  ? "Recording the sale…"
+                  : "Creating order…"
+                : `${inShop ? "Record shop sale" : "Create order"} — ${ownTotal ? formatPrice(finalTotal) : money(quote?.total)}`}
+            </Button>
+          )}
         </form>
 
         {/* Summary */}
@@ -780,9 +824,9 @@ export default function NewOrderPage() {
                   <span>{formatPrice(quote.tax.addedToTotal)}</span>
                 </div>
               )}
-              {staffPricing && waivedHere > 0 && (
+              {ownTotal && waivedHere > 0 && (
                 <div className="flex justify-between text-success-fg">
-                  <span>Free delivery</span>
+                  <span>{inShop ? "No delivery (shop sale)" : "Free delivery"}</span>
                   <span>−{formatPrice(waivedHere)}</span>
                 </div>
               )}
@@ -797,7 +841,7 @@ export default function NewOrderPage() {
               )}
               <div className="flex justify-between border-t border-line-subtle pt-1.5 text-base text-fg">
                 <span>Total</span>
-                <span className="font-medium" data-testid="order-total">{items.length === 0 ? formatPrice(0) : staffPricing ? formatPrice(finalTotal) : money(quote?.total)}</span>
+                <span className="font-medium" data-testid="order-total">{items.length === 0 ? formatPrice(0) : ownTotal ? formatPrice(finalTotal) : money(quote?.total)}</span>
               </div>
               {quote?.warnings
                 .filter((w) => w.code !== "ADDRESS_REQUIRED" && w.code !== "NO_SHIPPING_ZONE")
@@ -810,11 +854,13 @@ export default function NewOrderPage() {
 
             {perms.adjustPrice && items.length > 0 && (
               <div className="space-y-3 border-t border-line-subtle pt-4" data-testid="staff-pricing">
-                <p className="text-sm font-medium text-fg">Price agreed on the call</p>
-                <label className="flex items-center gap-2 text-sm text-fg">
-                  <Checkbox checked={freeDelivery} onChange={(e) => setFreeDelivery(e.target.checked)} data-testid="free-delivery" />
-                  Free delivery
-                </label>
+                <p className="text-sm font-medium text-fg">{inShop ? "Price agreed in the shop" : "Price agreed on the call"}</p>
+                {!inShop && (
+                  <label className="flex items-center gap-2 text-sm text-fg">
+                    <Checkbox checked={freeDelivery} onChange={(e) => setFreeDelivery(e.target.checked)} data-testid="free-delivery" />
+                    Free delivery
+                  </label>
+                )}
                 <div>
                   <Label htmlFor="customerPays">Customer pays (optional)</Label>
                   <Input
@@ -825,7 +871,9 @@ export default function NewOrderPage() {
                     onChange={(e) => setCustomerPays(e.target.value.replace(/[^\d.]/g, ""))}
                     data-testid="customer-pays"
                   />
-                  <p className="mt-1 text-xs text-fg-subtle">The order total becomes exactly this — the courier collects it. Leave empty to keep the price.</p>
+                  <p className="mt-1 text-xs text-fg-subtle">
+                    {inShop ? "The cash taken, if it differs from the price." : "The order total becomes exactly this — the courier collects it."} Leave empty to keep the price.
+                  </p>
                 </div>
                 {staffPricing && (
                   <div>
@@ -836,17 +884,56 @@ export default function NewOrderPage() {
               </div>
             )}
 
-            <label className="flex items-center gap-2 border-t border-line-subtle pt-4 text-sm text-fg">
-              <Checkbox checked={confirmNow} onChange={(e) => setConfirmNow(e.target.checked)} />
-              Customer confirmed on the call — create it Confirmed
-            </label>
-            <label className="flex items-center gap-2 text-sm text-fg">
-              <Checkbox checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
-              Already paid (cash in hand / bKash / Nagad)
-            </label>
-            <p className="text-xs text-fg-subtle">
-              Payment method: Cash on Delivery. Leave unchecked to keep this order Unpaid until collected.
-            </p>
+            <div className="space-y-3 border-t border-line-subtle pt-4" data-testid="shop-sale">
+              <label className="flex items-start gap-2 text-sm text-fg">
+                <Checkbox className="mt-0.5" checked={inShop} onChange={(e) => toggleInShop(e.target.checked)} data-testid="sold-in-shop" />
+                <span>
+                  <span className="flex items-center gap-1.5 font-medium text-fg">
+                    <Store size={14} className="text-fg-subtle" aria-hidden />
+                    Sold in the shop
+                  </span>
+                  <span className="mt-0.5 block text-xs text-fg-subtle">Paid in cash and handed over now. No courier, no delivery charge.</span>
+                </span>
+              </label>
+              {inShop && (
+                <div className="space-y-1.5 pl-6">
+                  <p id="cash-to-label" className="text-xs font-medium text-fg-muted">
+                    Where did the cash go?
+                  </p>
+                  {canKeepCash ? (
+                    <SegmentedControl
+                      aria-label="Where did the cash go?"
+                      value={cashTo}
+                      onChange={setCashTo}
+                      options={[
+                        { value: "CASH", label: "Shop cash box", testId: "cash-to-box" },
+                        { value: "OWNER", label: "Owner kept it", testId: "cash-to-owner" },
+                      ]}
+                    />
+                  ) : (
+                    <p className="text-sm text-fg">Shop cash box</p>
+                  )}
+                  <p className="text-xs text-fg-subtle">
+                    {cashTo === "OWNER" ? "Booked as sale money the owner took home (an owner drawing)." : "The cash box goes up by the total."}
+                  </p>
+                </div>
+              )}
+            </div>
+            {!inShop && (
+              <>
+                <label className="flex items-center gap-2 border-t border-line-subtle pt-4 text-sm text-fg">
+                  <Checkbox checked={confirmNow} onChange={(e) => setConfirmNow(e.target.checked)} />
+                  Customer confirmed on the call — create it Confirmed
+                </label>
+                <label className="flex items-center gap-2 text-sm text-fg">
+                  <Checkbox checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
+                  Already paid (cash in hand / bKash / Nagad)
+                </label>
+                <p className="text-xs text-fg-subtle">
+                  Payment method: Cash on Delivery. Leave unchecked to keep this order Unpaid until collected.
+                </p>
+              </>
+            )}
           </div>
         </aside>
       </div>
