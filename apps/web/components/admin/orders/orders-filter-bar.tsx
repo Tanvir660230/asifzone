@@ -116,7 +116,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
       // Opaque (not glass): it floats over scrolling rows, and translucency let row text bleed through its edge.
       // Sticky from sm up (on a phone the pill rows would pin ~40% of the screen, so there it scrolls away). Its measured
       // height places the table's sticky column titles right under it (use-sticky-toolbar.ts).
-      <div ref={barRef} className="z-sticky -mx-4 space-y-2.5 border-b border-line bg-canvas px-4 pb-3 pt-1 sm:sticky sm:space-y-2 sm:pb-2.5 sm:pt-1 sm:top-chrome sm:-mx-page sm:px-page">
+      <div ref={barRef} data-pinned-top="" className="z-sticky -mx-4 space-y-2.5 border-b border-line bg-canvas px-4 pb-3 pt-1 sm:sticky sm:space-y-2 sm:pb-2.5 sm:pt-1 sm:top-chrome sm:-mx-page sm:px-page">
         <div className="flex flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5">
           {canSeeTrash && (
             <div className="hidden sm:block">

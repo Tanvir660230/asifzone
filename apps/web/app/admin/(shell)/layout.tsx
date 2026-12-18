@@ -144,7 +144,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
           {/* The toolbar (macOS-style): where you are on the left, one search for everything in the middle, actions on the
               right — three columns so the search stays centred whatever the breadcrumb's length. */}
           {/* Toolbar and section bar share one pinned, translucent layer — one material, one bottom edge. */}
-          <div className="sticky top-0 z-20 shrink-0 border-b border-accent/[0.07] bg-surface/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 print:hidden">
+          <div data-admin-chrome="" className="sticky top-0 z-chrome shrink-0 border-b border-accent/[0.07] bg-surface/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 print:hidden">
             <MobileNavBar
               scrollRoot={scrollRoot}
               onSearch={() => setPaletteOpen(true)}
@@ -227,7 +227,8 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
             </header>
             <SectionBar bar={sectionBar} mode={sectionBarMode} />
           </div>
-          <main id="main-content" tabIndex={-1} className="flex-1 outline-none px-4 pb-6 pt-4 sm:px-page sm:pb-8 sm:pt-5 print:p-0">
+          {/* The page can always scroll its last line clear of a floating call (--call-lift, globals.css). */}
+          <main id="main-content" tabIndex={-1} className="flex-1 outline-none px-4 pb-[calc(1.5rem+var(--call-lift,0px))] pt-4 sm:px-page sm:pb-[calc(2rem+var(--call-lift,0px))] sm:pt-5 print:p-0">
             {/* Full screen for data pages; one record (order, customer, New order) up to 1440px; one narrower column for
                 forms (pageWidthFor). All start at the page's left edge,
                 so the title, the first field and the first column sit in the same place on every page (owner, 2026-12-04:

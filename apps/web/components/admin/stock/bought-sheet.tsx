@@ -556,7 +556,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
           {draftNote && <p className="mt-1 text-xs text-fg-subtle" data-testid="purchase-draft-note">{draftNote}</p>}
         </div>
         <div className="max-w-4xl">{content}</div>
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-line-subtle bg-surface px-4 py-3 sm:mx-0 sm:max-w-4xl sm:rounded-xl sm:border">{footer}</div>
+        <div className="sticky bottom-[var(--call-bar-h,0px)] z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-line-subtle bg-surface px-4 py-3 sm:mx-0 sm:max-w-4xl sm:rounded-xl sm:border">{footer}</div>
       </div>
     );
   }

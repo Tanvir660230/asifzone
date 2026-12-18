@@ -542,7 +542,7 @@ export function OrdersList(props: OrdersListProps) {
             setOnTable(false);
           }}
         >
-          <TableHead className="sticky top-[calc(var(--density-chrome)+var(--orders-toolbar-h,0px))] z-raised">
+          <TableHead data-pinned-top="" className="sticky top-[calc(var(--density-chrome)+var(--orders-toolbar-h,0px))] z-raised">
             <tr>
               {!readOnly && (
                 <TableHeaderCell className="w-10 px-3 py-2.5">

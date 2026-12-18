@@ -349,6 +349,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
     <nav
       aria-label="Primary"
       data-hide-on-keyboard=""
+      data-admin-tab-bar=""
       className="glass flex shrink-0 border-t border-accent/[0.1] px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] print:hidden lg:hidden"
     >
       {primary.map(({ node, href }) => {

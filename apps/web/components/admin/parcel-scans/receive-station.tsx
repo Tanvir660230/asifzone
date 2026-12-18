@@ -655,7 +655,7 @@ export function ReceiveStation() {
             <>
               <Textarea placeholder="Note for the timeline (optional)" value={form.note} maxLength={500} rows={2} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} aria-label="Receipt note" />
               {plan.problem && <p className="text-sm text-warning-fg" data-testid="receive-problem">{plan.problem}</p>}
-              <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-line bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-wrap sm:border-0 sm:bg-transparent sm:p-0">
+              <div className="sticky bottom-[var(--call-lift,0px)] -mx-4 flex gap-2 border-t border-line bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-wrap sm:border-0 sm:bg-transparent sm:p-0">
                 <Button className="min-h-[48px] flex-1 gap-1.5 sm:hidden" disabled={!plan.ok || saving || !online} loading={saving} onClick={() => void confirm({ scanNext: true })} data-testid="confirm-and-scan-next">
                   <Camera size={16} aria-hidden="true" />
                   Confirm &amp; next

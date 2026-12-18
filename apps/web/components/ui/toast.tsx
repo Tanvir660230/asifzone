@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { create } from "zustand";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { variants } from "@/lib/motion";
+import { toastTopEdge } from "@/lib/toast-position";
 import { IconButton } from "./icon-button";
 
 type ToastVariant = "success" | "error" | "info" | "warning";
@@ -126,10 +127,26 @@ const fromTop = {
   exit: { opacity: 0, y: -8, scale: 0.97, transition: variants.toast.exit.transition },
 };
 
+/** The admin toast's top edge: just below the top bar and any page bar stuck under it (lib/toast-position.ts). */
+function measureToastTop(): number {
+  const box = (el: Element | null) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom };
+  };
+  // Only bars pinned right now: the Orders filters scroll away on a phone (not sticky there) and must not count.
+  const pinned = Array.from(document.querySelectorAll("[data-pinned-top]"))
+    .filter((el) => ["sticky", "fixed"].includes(getComputedStyle(el).position))
+    .map((el) => box(el)!);
+  return toastTopEdge(box(document.querySelector("[data-admin-chrome]")), pinned, window.innerHeight);
+}
+
 /**
- * `placement="top"` (the admin): a compact pill at the top centre — over the phone top bar, under the computer one — read without covering the work —
- * every bottom bar (Save, Book courier, Next call, bulk actions) and the thumb zone stay clear. Swipe it up or press ✕
- * to close it early; a finger or the pointer on it holds it. The default keeps the store's bottom toasts as they were.
+ * `placement="top"` (the admin): a compact pill at the top centre, dropped just below whatever is pinned at the top —
+ * the top bar with its tabs, and a page's own sticky bar such as the Orders filters (owner, 2026-12-18: over the top bar
+ * it hid the back, search and bell buttons; under it, the page's filters hid it). Every bottom bar (Save, Book courier,
+ * Next call, bulk actions) and the thumb zone stay clear. Swipe it up or press ✕ to close it early; a finger or the
+ * pointer on it holds it. The default keeps the store's bottom toasts as they were.
  */
 export function Toaster({ placement = "bottom" }: { placement?: "bottom" | "top" }) {
   const toasts = useToastStore((s) => s.toasts);
@@ -137,6 +154,25 @@ export function Toaster({ placement = "bottom" }: { placement?: "bottom" | "top"
   const pause = useToastStore((s) => s.pause);
   const resume = useToastStore((s) => s.resume);
   const top = placement === "top";
+  // Measured when a toast shows, and again as the page scrolls or resizes (a filter bar sticks, the tabs collapse).
+  const [topPx, setTopPx] = useState<number | null>(null);
+  const showing = toasts.length > 0;
+  useLayoutEffect(() => {
+    if (!top || !showing) return;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setTopPx(measureToastTop()));
+    };
+    setTopPx(measureToastTop());
+    window.addEventListener("resize", update);
+    document.addEventListener("scroll", update, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", update);
+      document.removeEventListener("scroll", update, true);
+    };
+  }, [top, showing]);
 
   useEffect(() => {
     if (!top) return;
@@ -161,10 +197,12 @@ export function Toaster({ placement = "bottom" }: { placement?: "bottom" | "top"
       onPointerDown={(e) => e.pointerType !== "mouse" && pause()}
       onPointerUp={(e) => e.pointerType !== "mouse" && resume()}
       onPointerCancel={resume}
+      style={top && topPx !== null ? { top: topPx } : undefined}
       className={cn(
         "pointer-events-none fixed z-toast flex flex-col gap-2",
         top
-          ? "inset-x-3 top-[calc(env(safe-area-inset-top,0px)+0.375rem)] items-center md:top-[3.75rem] print:hidden"
+          ? // Before the first measurement: just under the top bar and its tabs (--density-chrome, globals.css).
+            "inset-x-3 top-[calc(var(--density-chrome,3rem)+0.5rem)] items-center print:hidden"
           : "inset-x-4 bottom-[calc(var(--dock-offset)+1rem)] sm:inset-x-auto sm:right-4 sm:w-full sm:max-w-sm",
       )}
     >

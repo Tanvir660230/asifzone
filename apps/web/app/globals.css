@@ -41,9 +41,26 @@
 html:has([data-call-bar]) {
   --call-bar-h: calc(49px + env(safe-area-inset-bottom, 0px) + 4.5rem);
 }
+/* The admin's bottom stack on phones and tablets (owner, 2026-12-18: bars covering each other on the order page). The
+   page column ends above the tab bar; the call bar floats just above that. Two lengths every bottom bar reads:
+   --admin-tab-bar-h — the tab bar's height, for a fixed bar (bulk actions) to sit above it instead of over it;
+   --call-lift — the call bar's height and gaps, for a page's sticky footer (Confirm / Book courier, Next call, Save) to
+   ride above the call instead of under it. From laptop width there is no tab bar, and the call sits in its own column
+   (--call-rail-w); only a call someone set floating (the same bar, bottom right) still lifts what sits under it. */
+@media (max-width: 1023.98px) {
+  html:has([data-admin-tab-bar]) {
+    --admin-tab-bar-h: calc(50px + env(safe-area-inset-bottom, 0px));
+  }
+  html:has([data-call-bar]) {
+    --call-lift: 4.25rem;
+  }
+}
 @media (min-width: 1024px) {
   html:has([data-surface="admin"]) {
     font-size: 16px;
+  }
+  html:has([data-call-bar]) {
+    --call-lift: 4.75rem;
   }
   /* A call open in the admin's call column (softphone-dock.tsx): drawers stop at its edge instead of covering it.
      Matches the panel's width there (w-[22rem], xl:w-[24rem]). */
@@ -786,6 +803,11 @@ html:has([data-call-bar]) {
     }
     body:has([data-surface="admin"], [data-storefront]) .ui-modal-footer > * {
       @apply w-full;
+    }
+    /* A call in progress floats just above the tab bar line, over the bottom of a sheet: the sheet keeps its text and
+       buttons above it (--call-bar-h is only set while the call bar shows, so a sheet without a call is unchanged). */
+    body:has([data-surface="admin"]) .ui-modal-panel {
+      padding-bottom: var(--call-bar-h, 0px);
     }
   }
   @media (max-width: 639px) {

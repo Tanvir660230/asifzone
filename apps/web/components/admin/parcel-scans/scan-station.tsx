@@ -729,7 +729,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         )}
       </section>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-line bg-canvas/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="sticky bottom-[var(--call-lift,0px)] -mx-4 border-t border-line bg-canvas/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         {recount && (
           <div className={cn("mb-3 rounded-xl px-3.5 py-3 text-sm", recount.doubles.length ? "bg-danger-soft text-danger-fg" : "bg-surface-muted text-fg")} data-testid="recount-panel" role="status">
             <p className="font-semibold tabular-nums">
