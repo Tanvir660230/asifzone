@@ -53,10 +53,10 @@ export default function PaymentsOverviewPage() {
   const searchResults = debouncedPhone.trim().length >= 4 ? (searchData?.results ?? []) : [];
 
   return (
-    <ListPage title="Gateway monitor" description="Today's SSLCommerz and EPS checkouts, the EPS reconciliation queue and refund-risk signals — updated roughly every minute." className="space-y-8">
+    <ListPage loadErrors title="Gateway monitor" description="Today's SSLCommerz and EPS checkouts, the EPS reconciliation queue and refund-risk signals — updated roughly every minute." className="space-y-8 max-sm:space-y-4">
       {/* Customer lookup */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">
+        <h2 className="ui-group-label mb-3">
           Look up a customer&apos;s payment attempts
         </h2>
         <Card className="p-4">
@@ -66,39 +66,39 @@ export default function PaymentsOverviewPage() {
             onChange={setPhoneInput}
             placeholder="Phone number, 01XXXXXXXXX"
           />
-          <p className="mt-2 text-xs text-ink-400">
+          <p className="mt-2 text-xs text-fg-subtle">
             Covers attempts that never became an order too — a failed or abandoned gateway checkout still
             leaves a record here, keyed on the phone number entered at checkout.
           </p>
 
           {debouncedPhone.trim().length >= 4 && (
-            <div className="mt-4 divide-y divide-ink-100 border-t border-ink-100">
+            <div className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
               {searching ? (
-                <p className="py-4 text-sm text-ink-400">Searching…</p>
+                <p className="py-4 text-sm text-fg-subtle">Searching…</p>
               ) : searchResults.length === 0 ? (
-                <p className="py-4 text-sm text-ink-400">No payment attempts found for that number.</p>
+                <p className="py-4 text-sm text-fg-subtle">No payment attempts found for that number.</p>
               ) : (
                 searchResults.map((r) => (
                   <div key={r.sessionId} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Badge variant={SESSION_STATUS_BADGE[r.status] ?? "neutral"}>{r.status}</Badge>
-                      <span className="font-medium text-ink-900">{r.customerName || "Unknown customer"}</span>
-                      <span className="text-ink-400">{r.customerPhone}</span>
-                      <span className="text-ink-400">{r.provider}</span>
-                      <span className="text-ink-600">{formatPrice(r.amount)}</span>
+                      <span className="font-medium text-fg">{r.customerName || "Unknown customer"}</span>
+                      <span className="text-fg-subtle">{r.customerPhone}</span>
+                      <span className="text-fg-subtle">{r.provider}</span>
+                      <span className="text-fg-muted">{formatPrice(r.amount)}</span>
                       {r.orderNumber ? (
                         <Link
                           href={`/admin/orders?search=${r.orderNumber}`}
-                          className="font-medium text-brass-600 hover:underline"
+                          className="font-medium text-fg-muted hover:underline"
                         >
                           {r.orderNumber}
                         </Link>
                       ) : (
-                        <span className="text-ink-400">No order created</span>
+                        <span className="text-fg-subtle">No order created</span>
                       )}
-                      {r.lastEventNote && <span className="text-xs text-ink-400">— {r.lastEventNote}</span>}
+                      {r.lastEventNote && <span className="text-xs text-fg-subtle">— {r.lastEventNote}</span>}
                     </div>
-                    <span className="shrink-0 text-xs text-ink-400">{timeAgo(r.createdAt)}</span>
+                    <span className="shrink-0 text-xs text-fg-subtle">{timeAgo(r.createdAt)}</span>
                   </div>
                 ))
               )}
@@ -109,7 +109,7 @@ export default function PaymentsOverviewPage() {
 
       {/* Today */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Today</h2>
+        <h2 className="ui-group-label mb-3">Today</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {isLoading || !overview ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -141,7 +141,7 @@ export default function PaymentsOverviewPage() {
           )}
         </div>
         {overview && (
-          <p className="mt-2 text-xs text-ink-400">
+          <p className="mt-2 text-xs text-fg-subtle">
             {overview.attemptsTodayByProvider.length === 0
               ? "No payment attempts yet today."
               : overview.attemptsTodayByProvider.map((g) => `${g.provider}: ${g.count}`).join(" · ")}
@@ -152,7 +152,7 @@ export default function PaymentsOverviewPage() {
 
       {/* Risk */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Refund risk</h2>
+        <h2 className="ui-group-label mb-3">Refund risk</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {isLoading || !overview ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -178,27 +178,27 @@ export default function PaymentsOverviewPage() {
 
       {/* Recent failures */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Recent failures</h2>
-        <Card className="divide-y divide-ink-100">
+        <h2 className="ui-group-label mb-3">Recent failures</h2>
+        <Card className="divide-y divide-line-subtle">
           {isLoading || !overview ? (
-            <p className="p-5 text-sm text-ink-400">Loading…</p>
+            <p className="p-5 text-sm text-fg-subtle">Loading…</p>
           ) : overview.recentFailures.length === 0 ? (
-            <p className="p-5 text-sm text-ink-400">No failed payments recently.</p>
+            <p className="p-5 text-sm text-fg-subtle">No failed payments recently.</p>
           ) : (
             overview.recentFailures.map((f, i) => (
               <div key={i} className="flex items-center justify-between gap-4 p-4 text-sm">
                 <div className="flex items-center gap-2.5">
-                  <AlertTriangle size={16} className="shrink-0 text-danger-500" />
+                  <AlertTriangle size={16} className="shrink-0 text-danger-fg" />
                   {f.orderNumber ? (
-                    <Link href={`/admin/orders?search=${f.orderNumber}`} className="font-medium text-ink-900 hover:underline">
+                    <Link href={`/admin/orders?search=${f.orderNumber}`} className="font-medium text-fg hover:underline">
                       {f.orderNumber}
                     </Link>
                   ) : (
-                    <span className="font-medium text-ink-400">No order created</span>
+                    <span className="font-medium text-fg-subtle">No order created</span>
                   )}
-                  <span className="text-ink-400">{f.provider}</span>
+                  <span className="text-fg-subtle">{f.provider}</span>
                 </div>
-                <span className="text-xs text-ink-400">{timeAgo(f.failedAt)}</span>
+                <span className="text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
               </div>
             ))
           )}

@@ -74,7 +74,7 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
   const hint = staleHint(answer);
   const others = item.examples.filter((e) => e !== item.title);
   return (
-    <li className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5">
+    <li className="ui-card space-y-3 p-4 sm:p-5">
       {dialog}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -95,7 +95,7 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
       </div>
 
       {item.autoPausedAt && (
-        <p className="flex items-start gap-1.5 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-800">
+        <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">
           <Pause size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           Auto-send paused by itself — staff kept rewriting this answer. Check the wording, then turn it back on.
         </p>
@@ -107,7 +107,7 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
         </label>
         <Textarea id={`answer-${item.id}`} rows={3} value={answer} disabled={!canEdit} onChange={(e) => setAnswer(e.target.value)} />
         {canEdit && <PlaceholderChips onInsert={(t) => setAnswer((a) => `${a.trimEnd()} ${t}`.trim())} />}
-        {hint && <p className="text-xs text-warning-700">{hint}</p>}
+        {hint && <p className="text-xs text-warning-fg">{hint}</p>}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-3">
@@ -142,7 +142,7 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
                 <button
                   type="button"
                   aria-label="Delete answer"
-                  className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-50 hover:text-danger-600"
+                  className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-fg"
                   onClick={async () => {
                     if (await confirm(`Delete the answer to “${item.title}”? The Inbox stops using it.`)) remove.mutate();
                   }}
@@ -186,7 +186,7 @@ function NewAnswer({ onClose }: { onClose: () => void }) {
   return (
     <form
       aria-labelledby="new-answer-heading"
-      className="space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5"
+      className="ui-card space-y-3 p-4 sm:p-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (title.trim() && answer.trim()) create.mutate();
@@ -211,7 +211,7 @@ function NewAnswer({ onClose }: { onClose: () => void }) {
         </label>
         <Textarea id="new-answer" rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="e.g. Amader online shop: {website}" />
         <PlaceholderChips onInsert={(t) => setAnswer((a) => `${a.trimEnd()} ${t}`.trim())} />
-        {hint && <p className="text-xs text-warning-700">{hint}</p>}
+        {hint && <p className="text-xs text-warning-fg">{hint}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-3">
         <label className="flex items-center gap-2 text-sm text-fg">
@@ -251,7 +251,7 @@ export default function SavedAnswersPage() {
         ) : undefined
       }
     >
-      <div className="max-w-3xl space-y-6">
+      <div className="max-w-3xl space-y-6 max-sm:space-y-4">
         {data && (
           <p className="flex items-center gap-2 text-sm text-fg-muted">
             <BookOpenCheck size={15} className="text-accent" aria-hidden="true" />
@@ -264,7 +264,7 @@ export default function SavedAnswersPage() {
         {isLoading && (
           <div className="space-y-3" aria-busy="true" aria-label="Loading saved answers">
             {[0, 1].map((i) => (
-              <div key={i} className="h-40 animate-pulse rounded-2xl bg-ink-900/[0.04]" />
+              <div key={i} className="h-40 animate-pulse rounded-2xl bg-accent/[0.04]" />
             ))}
           </div>
         )}
@@ -280,7 +280,7 @@ export default function SavedAnswersPage() {
         {data && data.suggested.length > 0 && (
           <section aria-labelledby="suggested-heading" className="space-y-3">
             <div>
-              <h2 id="suggested-heading" className="flex items-center gap-1.5 text-base font-semibold text-fg">
+              <h2 id="suggested-heading" className="ui-subheading flex items-center gap-1.5">
                 <Sparkles size={15} className="text-accent" aria-hidden="true" /> Learned — waiting for you
               </h2>
               <p className="text-sm text-fg-muted">Your team gave these answers again and again. Check the wording, then approve.</p>
@@ -294,7 +294,7 @@ export default function SavedAnswersPage() {
         )}
         {data && data.approved.length > 0 && (
           <section aria-labelledby="approved-heading" className={cn("space-y-3", data.suggested.length > 0 && "pt-2")}>
-            <h2 id="approved-heading" className="text-base font-semibold text-fg">
+            <h2 id="approved-heading" className="ui-subheading">
               In use · {formatCount(data.approved.length)}
             </h2>
             <ul className="space-y-3">

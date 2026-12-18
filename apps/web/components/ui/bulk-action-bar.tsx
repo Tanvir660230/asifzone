@@ -29,7 +29,9 @@ export function BulkActionBar({ count, itemLabel = "items", children, className 
           aria-label={`Actions for ${count} selected ${itemLabel}`}
           data-hide-on-keyboard=""
           className={cn(
-            "glass-panel fixed inset-x-0 bottom-4 z-dock mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm",
+            // Above the admin's tab bar and a floating call, and clear of the call's own column on a laptop (--admin-tab-bar-h,
+            // --call-lift, --call-rail-w: globals.css); plain 1rem up from the bottom everywhere else.
+            "glass-panel fixed inset-x-0 right-[var(--call-rail-w,0px)] bottom-[calc(var(--admin-tab-bar-h,0px)+var(--call-lift,0px)+1rem)] z-dock mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm",
             className,
           )}
         >

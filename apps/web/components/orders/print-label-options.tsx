@@ -1,14 +1,18 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Download, FileText, Printer, Ruler } from "lucide-react";
-import type { Order } from "@clothing-brand/shared";
+import { useState } from "react";
+import { AlertTriangle, CheckCircle2, Crosshair, Download, FileText, Printer, Ruler } from "lucide-react";
+import type { Order, OrderPrintReadiness } from "@clothing-brand/shared";
+import { READINESS_WORD } from "@/lib/print-readiness";
 import { LABEL_TEMPLATES, getTemplate, type LabelTemplateId } from "@/lib/label-templates";
 import type { CaptureProgress } from "@/lib/label-progress";
 import { MAX_OFFSET_MM, PRINTER_DPIS, type PrinterDpi } from "@/lib/label-print-prefs";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import type { PackGroup } from "@/lib/packing-order";
 import { Button } from "@/components/ui/button";
+import { CalibrationSheet } from "@/components/admin/print/calibration-sheet";
 
 export interface PrintOptions {
   templateId: LabelTemplateId;
@@ -19,6 +23,8 @@ export interface PrintOptions {
   printerDpi: PrinterDpi;
   offsetXmm: number;
   offsetYmm: number;
+  packingOrder: boolean;
+  separators: boolean;
   selectedOrderIds: Set<string>;
 }
 
@@ -48,7 +54,22 @@ interface PrintLabelOptionsProps {
   onPrintCurrentPage: () => void;
   onDownload: () => void;
   onPrintTestPage: () => void;
+  /** Prints the calibration sticker (lib/label-pdf.ts buildCalibrationPagePdf) with the current offset. */
+  onPrintCalibration: () => void;
   fitReport: FitReport | null;
+  /** Packing order, separators, one group alone and "not printed yet" (packing programme phase 2). */
+  packing?: PackingControls;
+}
+
+export interface PackingControls {
+  /** Every loaded order, grouped for packing. */
+  groups: PackGroup[];
+  /** Orders whose courier label was printed before. */
+  printedIds: Set<string>;
+  printedKnown: boolean;
+  onSelectOnly: (orderIds: string[]) => void;
+  /** Whether each order's pieces are on the shelf (absent while unknown) — a badge on the orders that aren't ready. */
+  stock?: Record<string, OrderPrintReadiness>;
 }
 
 const A4_TEMPLATES = LABEL_TEMPLATES.filter((t) => t.kind === "a4");
@@ -65,7 +86,9 @@ export function PrintLabelOptions({
   onPrintCurrentPage,
   onDownload,
   onPrintTestPage,
+  onPrintCalibration,
   fitReport,
+  packing,
 }: PrintLabelOptionsProps) {
   const template = getTemplate(options.templateId);
   const allSelected = orders.length > 0 && options.selectedOrderIds.size === orders.length;
@@ -133,8 +156,9 @@ export function PrintLabelOptions({
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-ink-500">Copies</label>
+          <label htmlFor="label-copies" className="mb-1 block text-xs font-medium text-ink-500">Copies</label>
           <Input
+            id="label-copies"
             type="number"
             min={1}
             max={20}
@@ -144,7 +168,9 @@ export function PrintLabelOptions({
         </div>
       </div>
 
-      {template.kind === "sticker" && <PrinterSettings options={options} onOptionsChange={onOptionsChange} onPrintTestPage={onPrintTestPage} />}
+      {template.kind === "sticker" && <PrinterSettings options={options} onOptionsChange={onOptionsChange} onPrintTestPage={onPrintTestPage} onPrintCalibration={onPrintCalibration} />}
+
+      {packing && <PackingSettings options={options} onOptionsChange={onOptionsChange} packing={packing} orderCount={orders.length} />}
 
       <div>
         <div className="mb-1.5 flex items-center justify-between">
@@ -162,6 +188,10 @@ export function PrintLabelOptions({
             <label key={order.id} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-ink-50">
               <Checkbox checked={options.selectedOrderIds.has(order.id)} onChange={() => onToggleOrder(order.id)} />
               <span className="min-w-0 flex-1 truncate">{order.orderNumber}</span>
+              {packing?.stock?.[order.id] && packing.stock[order.id]!.state !== "READY" && (
+                <span className="shrink-0 rounded bg-warning-50 px-1.5 text-[11px] text-warning-fg">{READINESS_WORD[packing.stock[order.id]!.state]}</span>
+              )}
+              {packing?.printedIds.has(order.id) && <span className="shrink-0 rounded bg-ink-100 px-1.5 text-[11px] text-ink-500">Printed</span>}
               <span className="shrink-0 text-xs text-ink-400">{order.customerName}</span>
             </label>
           ))}
@@ -209,7 +239,8 @@ export function PrintLabelOptions({
 
 /** Thermal mode, printer resolution, and the position nudge the test page measures. Sticker templates only — an A4
  * sheet goes through an ordinary printer that handles greys and has its own margins. */
-function PrinterSettings({ options, onOptionsChange, onPrintTestPage }: Pick<PrintLabelOptionsProps, "options" | "onOptionsChange" | "onPrintTestPage">) {
+function PrinterSettings({ options, onOptionsChange, onPrintTestPage, onPrintCalibration }: Pick<PrintLabelOptionsProps, "options" | "onOptionsChange" | "onPrintTestPage" | "onPrintCalibration">) {
+  const [calibrating, setCalibrating] = useState(false);
   const clampOffset = (v: string) => Math.round(Math.min(MAX_OFFSET_MM, Math.max(-MAX_OFFSET_MM, Number(v) || 0)) * 2) / 2;
   return (
     <fieldset className="space-y-3 rounded-lg border border-ink-200 p-3">
@@ -249,13 +280,26 @@ function PrinterSettings({ options, onOptionsChange, onPrintTestPage }: Pick<Pri
           <Input id="offset-y" type="number" min={-MAX_OFFSET_MM} max={MAX_OFFSET_MM} step={0.5} value={options.offsetYmm} onChange={(e) => onOptionsChange({ offsetYmm: clampOffset(e.target.value) })} />
         </div>
       </div>
-      <Button variant="outline" size="sm" className="w-full" onClick={onPrintTestPage}>
-        <Ruler size={14} /> Print a test sticker
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" size="sm" onClick={() => setCalibrating(true)} data-testid="calibrate-printer">
+          <Crosshair size={14} /> Calibrate
+        </Button>
+        <Button variant="outline" size="sm" onClick={onPrintTestPage}>
+          <Ruler size={14} /> Test sticker
+        </Button>
+      </div>
       <p className="text-xs leading-relaxed text-ink-500">
         All four edges of the test frame should print. If one side is missing, set the printer&apos;s paper size to this template&apos;s size;
-        if the frame is shifted, read the shift off the ruler and enter it above (negative moves left / up).
+        if the print is shifted, use Calibrate — it works out the move for you.
       </p>
+      <CalibrationSheet
+        open={calibrating}
+        onClose={() => setCalibrating(false)}
+        offsetXmm={options.offsetXmm}
+        offsetYmm={options.offsetYmm}
+        onPrintCalibration={onPrintCalibration}
+        onApply={(offset) => onOptionsChange(offset)}
+      />
     </fieldset>
   );
 }
@@ -292,4 +336,56 @@ function FitSummary({ report }: { report: FitReport }) {
 function orderList(orders: Order[]): string {
   const shown = orders.slice(0, 4).map((o) => o.orderNumber);
   return orders.length > 4 ? `${shown.join(", ")} +${orders.length - 4} more` : shown.join(", ");
+}
+
+/** Packing order, separators, and quick picks: one group, or only labels not printed yet. */
+function PackingSettings({ options, onOptionsChange, packing, orderCount }: Pick<PrintLabelOptionsProps, "options" | "onOptionsChange"> & { packing: PackingControls; orderCount: number }) {
+  const notPrinted = packing.groups.flatMap((g) => g.orderIds).filter((id) => !packing.printedIds.has(id));
+  const selected = options.selectedOrderIds;
+  const isOnly = (ids: string[]) => ids.length > 0 && ids.length === selected.size && ids.every((id) => selected.has(id));
+  const chip = (active: boolean) =>
+    `inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+      active ? "border-brass-400 bg-brass-50 text-brass-700" : "border-ink-200 text-ink-600 hover:bg-ink-50"
+    }`;
+  return (
+    <fieldset className="space-y-3 rounded-lg border border-ink-200 p-3" data-testid="packing-settings">
+      <legend className="px-1 text-xs font-medium text-ink-500">Packing</legend>
+      <label className="flex items-start gap-2 text-sm text-ink-700">
+        <Checkbox checked={options.packingOrder} onChange={(e) => onOptionsChange({ packingOrder: e.target.checked })} data-testid="packing-order" />
+        <span>
+          Packing order
+          <span className="block text-xs text-ink-500">Same product, colour and size together (M → L → XL); orders with mixed items last.</span>
+        </span>
+      </label>
+      {options.packingOrder && (
+        <label className="flex items-start gap-2 text-sm text-ink-700">
+          <Checkbox checked={options.separators} onChange={(e) => onOptionsChange({ separators: e.target.checked })} data-testid="packing-separators" />
+          <span>
+            Separator label before each group
+            <span className="block text-xs text-ink-500">Says what the next labels are, e.g. &ldquo;Black · L — 5 orders&rdquo;.</span>
+          </span>
+        </label>
+      )}
+      <div>
+        <p className="mb-1.5 text-xs font-medium text-ink-500">Quick pick</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick pick">
+          <button type="button" className={chip(selected.size === orderCount)} onClick={() => packing.onSelectOnly(packing.groups.flatMap((g) => g.orderIds))}>
+            All {orderCount}
+          </button>
+          {packing.printedKnown && notPrinted.length > 0 && notPrinted.length < orderCount && (
+            <button type="button" className={chip(isOnly(notPrinted))} onClick={() => packing.onSelectOnly(notPrinted)} data-testid="pick-not-printed">
+              Not printed yet {notPrinted.length}
+            </button>
+          )}
+          {packing.groups.length > 1 &&
+            packing.groups.map((g) => (
+              <button key={g.key} type="button" className={chip(isOnly(g.orderIds))} onClick={() => packing.onSelectOnly(g.orderIds)} title={g.title}>
+                <span className="max-w-[12rem] truncate">{g.mixed ? "Mixed" : [g.color, g.size].filter(Boolean).join(" ") || g.title}</span>
+                <span className="tabular-nums text-ink-400">{g.orderIds.length}</span>
+              </button>
+            ))}
+        </div>
+      </div>
+    </fieldset>
+  );
 }

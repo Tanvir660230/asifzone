@@ -71,7 +71,7 @@ export default function AiAssistantPage() {
   const aiOff = Boolean(aiStatus) && !configured;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <PageHeader title="AI assistant" description="Ask about your store, get alerts, and write store content." />
 
       {aiOff ? (
@@ -83,7 +83,7 @@ export default function AiAssistantPage() {
         canUseAi && <AssistantChat configured={configured} />
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Slow moving products (30d)</CardTitle>
@@ -152,23 +152,23 @@ export default function AiAssistantPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles size={18} className="text-brass-500" />
+            <Sparkles size={18} className="text-fg-muted" />
             AI content generator
           </CardTitle>
         </CardHeader>
         <CardContent>
           {!configured ? (
-            <div className="flex items-center gap-3 rounded-lg border border-ink-100 bg-cream-50 p-4 text-sm text-ink-600">
-              <Bot size={18} className="shrink-0 text-brass-500" />
+            <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
+              <Bot size={18} className="shrink-0 text-fg-muted" />
               <span>
                 AI content generation is wired up but not turned on — set{" "}
-                <code className="rounded bg-ink-100 px-1 py-0.5 text-xs">ANTHROPIC_API_KEY</code> on the API server to
+                <code className="rounded bg-surface-hover px-1 py-0.5 text-xs">ANTHROPIC_API_KEY</code> on the API server to
                 enable product descriptions, SEO copy, marketing copy, emails, and campaign ideas.
               </span>
             </div>
           ) : !canUseAi ? (
-            <div className="flex items-center gap-3 rounded-lg border border-ink-100 bg-cream-50 p-4 text-sm text-ink-600">
-              <Bot size={18} className="shrink-0 text-brass-500" />
+            <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
+              <Bot size={18} className="shrink-0 text-fg-muted" />
               <span>AI generation uses billed API usage, so it&rsquo;s restricted to store owners.</span>
             </div>
           ) : (

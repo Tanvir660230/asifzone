@@ -1,54 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Phone, PhoneOff, ShieldCheck, ShoppingBag, UserX } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarClock, ChevronDown, MessageCircle, Phone, PhoneOff, ShoppingBag, UserX } from "lucide-react";
 import {
   CHECKOUT_LEAD_OUTCOME_LABELS,
   ORDER_SOURCE_CHANNEL_LABELS,
-  CHECKOUT_LEAD_REASONS,
   CHECKOUT_LEAD_REASON_LABELS,
   checkoutLeadWhatsAppText,
   leadDeliveryRisk,
   orderSourceLabel,
   toBdInternationalDigits,
   type CheckoutLeadDto,
-  type CheckoutLeadReason,
+  type CheckoutLeadSummary,
   type RecordCheckoutLeadActionInput,
 } from "@clothing-brand/shared";
 import { SearchInput } from "@/components/ui/search-input";
 import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import * as leadsApi from "@/lib/api/checkout-leads";
 import * as settingsApi from "@/lib/api/settings";
-import { getErrorMessage } from "@/lib/api-client";
 import { formatCount, formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { StartCallingButton } from "@/components/admin/softphone/start-calling-button";
 import { SourceLogo, prettyTag } from "@/components/admin/orders/order-source";
-
-const leadKeys = {
-  list: (view: "open" | "closed") => ["checkout-leads", view] as const,
-  summary: ["checkout-leads", "summary"] as const,
-};
-
+import { LeadDeliveryCheck, LeadOrderHistory, callLaterPicks, leadKeys, useLeadAction, useNotInterested } from "@/components/admin/leads/lead-bits";
 
 /**
  * Incomplete orders (docs/INCOMPLETE_ORDERS.md): shoppers who typed their number at checkout or on a landing page and left
- * without ordering. Call in working hours (a night-time lead waits for 10:00), at most twice; WhatsApp them the link that
- * puts their bag back; or enter the order for them in one step. An order from the same number closes the lead by itself.
+ * without ordering. Start calling opens calling mode — one shopper at a time, best first. The list below is the same
+ * queue in the same order (leadCallPriority), for a quick look or a single call; the 30-day report folds into one line.
  */
 export default function IncompleteOrdersPage() {
   const [view, setView] = useState<"open" | "closed">("open");
@@ -64,14 +56,16 @@ export default function IncompleteOrdersPage() {
   const [show, setShow] = useState<LeadFilter>("all");
   const leads = all.filter((l) => matchesFilter(l, show, now) && matchesSearch(l, search));
   const counts = Object.fromEntries(LEAD_FILTERS.map((f) => [f.id, all.filter((l) => matchesFilter(l, f.id, now)).length])) as Record<LeadFilter, number>;
+  // The server lists due leads best first, so the first due one on screen is who calling mode starts with.
+  const nextUpId = view === "open" ? leads.find((l) => new Date(l.nextCallAt).getTime() <= now)?.id : undefined;
 
   return (
     <ListPage
       title="Incomplete orders"
       description="People who typed their number and left without ordering. Call between 10:00 and 21:00 — two tries at most."
-      descriptionOnPhone
+      action={perms.manage && view === "open" && due.length > 0 ? <StartCallingButton queue="leads" count={due.length} /> : undefined}
       filters={
-        <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-ink-900/[0.05] p-1">
+        <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-accent/[0.05] p-1">
           {(["open", "closed"] as const).map((v) => (
             <button
               key={v}
@@ -87,63 +81,7 @@ export default function IncompleteOrdersPage() {
         </div>
       }
     >
-      {summary.data && (
-        <div className="mb-4">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Last 30 days">
-          {[
-            { label: "Left without ordering", value: formatCount(summary.data.captured) },
-            { label: "Ordered after all", value: formatCount(summary.data.ordered) },
-            { label: "Brought in", value: formatPrice(summary.data.orderedValue) },
-            {
-              label: "Top reason for no",
-              value: summary.data.reasons[0] ? CHECKOUT_LEAD_REASON_LABELS[summary.data.reasons[0].reason] : "—",
-            },
-          ].map((s) => (
-            <div key={s.label} className="rounded-xl bg-surface-muted px-3.5 py-3">
-              <dt className="text-xs font-medium text-fg-muted">{s.label}</dt>
-              <dd className="mt-0.5 truncate text-lg font-semibold tabular-nums text-fg">{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-2 text-xs text-fg-muted">Last 30 days. “Ordered after all” counts orders placed online or entered here.</p>
-        {summary.data.bySource.length > 0 && (
-          <details className="group mt-3 rounded-xl border border-line-subtle bg-surface">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 text-sm font-medium text-fg">
-              Where they came from
-              <span className="hidden text-xs font-normal text-fg-muted group-open:hidden sm:inline">Facebook, TikTok… and each page</span>
-            </summary>
-            <div className="space-y-4 overflow-x-auto px-3.5 pb-3">
-              {summary.data.byChannel && summary.data.byChannel.length > 0 && (
-                <LeadSourceTable
-                  caption="Came from"
-                  rows={summary.data.byChannel.map((c) => ({
-                    key: c.channel,
-                    label:
-                      c.channel === "unknown" ? (
-                        <span className="text-fg-muted">Not known</span>
-                      ) : (
-                        <span className="inline-flex items-center gap-2">
-                          <SourceLogo channel={c.channel} size={20} />
-                          {ORDER_SOURCE_CHANNEL_LABELS[c.channel]}
-                        </span>
-                      ),
-                    ...c,
-                  }))}
-                />
-              )}
-              <LeadSourceTable
-                caption="Left from"
-                rows={summary.data.bySource.map((s) => ({
-                  key: `${s.source}:${s.landingSlug ?? ""}`,
-                  label: s.source === "LANDING" ? `Landing page · ${s.landingSlug ?? "unnamed"}` : "Checkout",
-                  ...s,
-                }))}
-              />
-            </div>
-          </details>
-        )}
-        </div>
-      )}
+      {summary.data && <SummaryStrip summary={summary.data} />}
 
       {all.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -163,7 +101,7 @@ export default function IncompleteOrdersPage() {
                 onClick={() => setShow(f.id)}
                 className={cn(
                   "min-h-[36px] shrink-0 rounded-full border px-3.5 text-sm",
-                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
+                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
                 )}
               >
                 {f.label}
@@ -208,7 +146,7 @@ export default function IncompleteOrdersPage() {
       ) : (
         <ul className="space-y-3">
           {leads.map((lead) => (
-            <LeadCard key={lead.id} lead={lead} storeName={storeName} canAct={perms.manage && view === "open"} />
+            <LeadCard key={lead.id} lead={lead} storeName={storeName} canAct={perms.manage && view === "open"} nextUp={lead.id === nextUpId} />
           ))}
         </ul>
       )}
@@ -216,17 +154,71 @@ export default function IncompleteOrdersPage() {
   );
 }
 
-function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeName: string; canAct: boolean }) {
-  const queryClient = useQueryClient();
-  const [asking, setAsking] = useState<"NOT_INTERESTED" | null>(null);
-  const act = useMutation({
-    mutationFn: (input: RecordCheckoutLeadActionInput) => leadsApi.recordCheckoutLeadAction(lead.id, input),
-    onSuccess: ({ lead: after }) => {
-      void queryClient.invalidateQueries({ queryKey: ["checkout-leads"] });
-      toast.success(after.status === "OPEN" ? "Saved" : CHECKOUT_LEAD_OUTCOME_LABELS[after.outcome!] ?? "Closed");
-    },
-    onError: (err) => toast.error(getErrorMessage(err, "Couldn't save")),
-  });
+/** The 30-day report as one line; open it for the reasons and where the shoppers came from. */
+function SummaryStrip({ summary }: { summary: CheckoutLeadSummary }) {
+  const rate = summary.captured ? Math.round((summary.ordered / summary.captured) * 100) : 0;
+  return (
+    <details className="ui-card group mb-4">
+      <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-3 px-3.5 py-2 text-sm [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1 text-fg-muted">
+          <span className="font-medium text-fg">Last 30 days:</span> <span className="tabular-nums">{formatCount(summary.captured)}</span> left ·{" "}
+          <span className="tabular-nums font-medium text-fg">{formatCount(summary.ordered)}</span> ordered after all <span className="tabular-nums">({rate}%)</span> ·{" "}
+          <span className="tabular-nums font-medium text-fg">{formatPrice(summary.orderedValue)}</span> brought in
+        </span>
+        <ChevronDown size={16} className="shrink-0 text-fg-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="space-y-4 overflow-x-auto border-t border-line-subtle px-3.5 pb-3 pt-3">
+        {summary.reasons.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-fg-muted">Why they said no</p>
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {summary.reasons.map((r) => (
+                <li key={r.reason} className="rounded-full bg-accent/[0.05] px-2.5 py-1 text-xs text-fg">
+                  {CHECKOUT_LEAD_REASON_LABELS[r.reason]} <span className="tabular-nums text-fg-muted">{formatCount(r.count)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {summary.byChannel && summary.byChannel.length > 0 && (
+          <LeadSourceTable
+            caption="Came from"
+            rows={summary.byChannel.map((c) => ({
+              key: c.channel,
+              label:
+                c.channel === "unknown" ? (
+                  <span className="text-fg-muted">Not known</span>
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <SourceLogo channel={c.channel} size={20} />
+                    {ORDER_SOURCE_CHANNEL_LABELS[c.channel]}
+                  </span>
+                ),
+              ...c,
+            }))}
+          />
+        )}
+        {summary.bySource.length > 0 && (
+          <LeadSourceTable
+            caption="Left from"
+            rows={summary.bySource.map((s) => ({
+              key: `${s.source}:${s.landingSlug ?? ""}`,
+              label: s.source === "LANDING" ? `Landing page · ${s.landingSlug ?? "unnamed"}` : "Checkout",
+              ...s,
+            }))}
+          />
+        )}
+        <p className="text-xs text-fg-muted">“Ordered after all” counts orders placed online or entered here.</p>
+      </div>
+    </details>
+  );
+}
+
+function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; storeName: string; canAct: boolean; nextUp: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const [laterOpen, setLaterOpen] = useState(false);
+  const laterRef = useRef<HTMLButtonElement>(null);
+  const act = useLeadAction(lead.id);
   const due = new Date(lead.nextCallAt).getTime() <= Date.now();
   const unavailable = lead.items.filter((i) => !i.available).length;
   const address = [lead.shippingAddressLine, lead.shippingArea, lead.shippingDistrict].filter(Boolean).join(", ");
@@ -234,45 +226,40 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
 
   return (
     <li>
-      <Card className="p-4 sm:p-5" data-testid="lead-card">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <Card className={cn("p-4 sm:p-5", nextUp && "ring-2 ring-accent/40")} data-testid="lead-card">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
-          {lead.trafficSource !== undefined && (
-            <span className="mt-0.5" title={lead.trafficSource ? `Came from ${orderSourceLabel(lead.trafficSource)}` : "Source not known"}>
-              <SourceLogo channel={lead.trafficSource?.channel ?? "other"} size={36} />
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg">
-              {lead.name || "No name given"}
-              {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">Reached the address</span>}
-            </p>
-            <p className="mt-0.5 text-sm tabular-nums text-fg-muted">
-              {lead.phone} · left {timeAgo(lead.lastActivityAt)}
-            </p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
-              {lead.trafficSource !== undefined && (
-                <span className="font-medium text-fg">{lead.trafficSource ? orderSourceLabel(lead.trafficSource) : "Source not known"}</span>
-              )}
-              {lead.trafficSource !== undefined && <span aria-hidden="true">·</span>}
-              <span>{lead.source === "LANDING" ? `Landing page${lead.landingSlug ? ` (${lead.landingSlug})` : ""}` : "Checkout"}</span>
-              {lead.trafficSource?.campaign && (
-                <span className="truncate" title={lead.trafficSource.campaign}>
-                  · {prettyTag(lead.trafficSource.campaign)}
-                </span>
-              )}
-            </p>
-            {address && <p className="mt-0.5 text-sm text-fg-muted">{address}</p>}
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <DeliveryCheck lead={lead} canCheck={canAct} />
-              <OrderHistory lead={lead} />
+            {lead.trafficSource && (
+              <span className="mt-0.5" title={lead.trafficSource ? `Came from ${orderSourceLabel(lead.trafficSource)}` : "Source not known"}>
+                <SourceLogo channel={lead.trafficSource?.channel ?? "other"} size={36} />
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg">
+                {lead.name || "No name given"}
+                {nextUp && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-fg">Next up</span>}
+                {lead.complete && <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-fg">Gave address</span>}
+              </p>
+              <p className="mt-0.5 text-sm tabular-nums text-fg-muted">
+                {lead.phone} · left {timeAgo(lead.lastActivityAt)}
+              </p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
+                {lead.trafficSource && <span className="font-medium text-fg">{orderSourceLabel(lead.trafficSource)}</span>}
+                {lead.trafficSource && <span aria-hidden="true">·</span>}
+                <span>{lead.source === "LANDING" ? `Landing page${lead.landingSlug ? ` (${lead.landingSlug})` : ""}` : "Checkout"}</span>
+                {lead.trafficSource?.campaign && (
+                  <span className="truncate" title={lead.trafficSource.campaign}>
+                    · {prettyTag(lead.trafficSource.campaign)}
+                  </span>
+                )}
+              </p>
+              {address && <p className="mt-0.5 text-sm text-fg-muted">{address}</p>}
             </div>
           </div>
-          </div>
-          <div className="text-right">
+          <div className="shrink-0 text-right">
             <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(lead.value)}</p>
             {lead.status === "OPEN" ? (
-              <p className={cn("text-xs", due ? "font-medium text-warning-700" : "text-fg-muted")}>
+              <p className={cn("text-xs", due ? "font-medium text-warning-fg" : "text-fg-muted")}>
                 {due ? "Call now" : `Call from ${formatStoreDateTime(lead.nextCallAt)}`}
                 {lead.attempts > 0 && ` · ${lead.attempts} unanswered`}
               </p>
@@ -287,7 +274,7 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
 
         <ul className="mt-3 flex flex-wrap gap-2">
           {lead.items.map((item) => (
-            <li key={item.variantId} className={cn("flex items-center gap-2 rounded-xl border border-line-subtle py-1.5 pl-1.5 pr-3", !item.available && "opacity-60")}>
+            <li key={item.variantId} className={cn("ui-inset flex items-center gap-2 py-1.5 pl-1.5 pr-3", !item.available && "opacity-60")}>
               <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
                 {item.imageUrl && <Image src={resolveImageUrl(item.imageUrl)} alt="" fill sizes="36px" className="object-cover" />}
               </span>
@@ -296,7 +283,7 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
                 <span className="text-fg-muted">
                   {[item.size, item.color].filter(Boolean).length ? ` · ${[item.size, item.color].filter(Boolean).join(" / ")}` : ""} × {item.quantity}
                 </span>
-                {!item.available && <span className="ml-1 text-xs text-danger-600">sold out</span>}
+                {!item.available && <span className="ml-1 text-xs text-danger-fg">sold out</span>}
               </span>
             </li>
           ))}
@@ -304,9 +291,14 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
         {unavailable > 0 && lead.status === "OPEN" && <p className="mt-1.5 text-xs text-fg-muted">Offer another size or colour for the sold-out item.</p>}
         {lead.note && <p className="mt-2 whitespace-pre-line text-xs text-fg-subtle">{lead.note}</p>}
 
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <LeadDeliveryCheck lead={lead} canCheck={canAct} />
+          <LeadOrderHistory lead={lead} />
+        </div>
+
         {canAct && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <CallLink phone={lead.phone} name={lead.name || undefined} className={buttonVariants({ size: "sm" })}>
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line-subtle pt-3">
+            <CallLink phone={lead.phone} name={lead.name || undefined} className={cn(buttonVariants({ size: "sm" }), "min-h-[40px]")}>
               <Phone size={14} aria-hidden="true" /> Call
             </CallLink>
             <a
@@ -314,24 +306,35 @@ function LeadCard({ lead, storeName, canAct }: { lead: CheckoutLeadDto; storeNam
               target="_blank"
               rel="noreferrer"
               onClick={() => act.mutate({ action: "WHATSAPP_SENT" })}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[40px]")}
             >
               <MessageCircle size={14} aria-hidden="true" /> WhatsApp
             </a>
-            <Link href={`/admin/orders/new?lead=${lead.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link href={`/admin/orders/new?lead=${lead.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-[40px]")}>
               <ShoppingBag size={14} aria-hidden="true" /> Create order
             </Link>
-            <span className="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
-            <Button variant="ghost" size="sm" disabled={act.isPending} onClick={() => act.mutate({ action: "NO_ANSWER" })}>
-              <PhoneOff size={14} aria-hidden="true" /> No answer
-            </Button>
-            <Button variant="ghost" size="sm" disabled={act.isPending} onClick={() => setAsking("NOT_INTERESTED")}>
-              <UserX size={14} aria-hidden="true" /> Not interested
-            </Button>
+            <span className="flex flex-wrap items-center gap-1 sm:ml-auto">
+              <Button variant="ghost" size="sm" disabled={act.isPending} onClick={() => act.mutate({ action: "NO_ANSWER" })}>
+                <PhoneOff size={14} aria-hidden="true" /> No answer
+              </Button>
+              <Button ref={laterRef} variant="ghost" size="sm" disabled={act.isPending} aria-haspopup="menu" aria-expanded={laterOpen} onClick={() => setLaterOpen(true)}>
+                <CalendarClock size={14} aria-hidden="true" /> Call later
+              </Button>
+              <Button variant="ghost" size="sm" disabled={act.isPending} onClick={() => setAsking(true)}>
+                <UserX size={14} aria-hidden="true" /> Not interested
+              </Button>
+            </span>
+            <DropdownMenu
+              open={laterOpen}
+              onClose={() => setLaterOpen(false)}
+              anchorRef={laterRef}
+              label="Call again"
+              items={callLaterPicks().map((p) => ({ label: p.label, onClick: () => act.mutate({ action: "CALL_LATER", callAt: p.at }) }))}
+            />
           </div>
         )}
       </Card>
-      {asking && <NotInterestedDialog busy={act.isPending} onClose={() => setAsking(null)} onSave={(input) => act.mutate(input, { onSuccess: () => setAsking(null) })} />}
+      {asking && <NotInterestedDialog busy={act.isPending} onClose={() => setAsking(false)} onSave={(input) => act.mutate(input, { onSuccess: () => setAsking(false) })} />}
     </li>
   );
 }
@@ -358,91 +361,8 @@ function matchesSearch(lead: CheckoutLeadDto, search: string): boolean {
   return (lead.name ?? "").toLowerCase().includes(q) || (digits.length >= 3 && lead.phone.replace(/\D/g, "").includes(digits));
 }
 
-const RISK_STYLE = {
-  good: "bg-success-100 text-success-700",
-  mixed: "bg-warning-100 text-warning-700",
-  risky: "bg-danger-50 text-danger-700",
-  new: "bg-ink-900/[0.05] text-fg-muted",
-} as const;
-
-/** Steadfast's delivery check for this phone: the same score an order gets. Not checked yet → a button (it is also run in
- * the background every 10 minutes). */
-function DeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; canCheck: boolean }) {
-  const queryClient = useQueryClient();
-  const check = useMutation({
-    mutationFn: () => leadsApi.checkLeadDeliveryScore(lead.id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["checkout-leads"] }),
-    onError: (err) => toast.error(getErrorMessage(err, "Couldn't check with the courier")),
-  });
-  const score = lead.deliveryScore;
-  const risk = leadDeliveryRisk(score);
-  if (!score || !risk) {
-    return canCheck ? (
-      <Button variant="outline" size="sm" loading={check.isPending} onClick={() => check.mutate()}>
-        <ShieldCheck size={14} aria-hidden="true" /> Check delivery
-      </Button>
-    ) : (
-      <span className="text-xs text-fg-muted">Delivery not checked yet</span>
-    );
-  }
-  const label =
-    risk === "new"
-      ? "New to courier — no parcels yet"
-      : `Delivered ${Math.round(score.successRate ?? 0)}% of ${score.volumeRange ?? score.total} parcels`;
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span
-        className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums", RISK_STYLE[risk])}
-        title={score.checkedAt ? `Checked ${formatStoreDateTime(score.checkedAt)}` : undefined}
-      >
-        <ShieldCheck size={13} aria-hidden="true" />
-        {label}
-      </span>
-      {score.fraudReports > 0 && (
-        <span className="rounded-full bg-danger-50 px-2.5 py-1 text-xs font-medium text-danger-700">
-          {score.fraudReports} fraud report{score.fraudReports === 1 ? "" : "s"}
-        </span>
-      )}
-      {canCheck && (
-        <button
-          type="button"
-          onClick={() => check.mutate()}
-          disabled={check.isPending}
-          className="min-h-[32px] rounded-md px-1.5 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline disabled:opacity-50"
-        >
-          {check.isPending ? "Checking…" : "Recheck"}
-        </button>
-      )}
-    </span>
-  );
-}
-
-/** How this phone's earlier orders in this store ended. */
-function OrderHistory({ lead }: { lead: CheckoutLeadDto }) {
-  if (lead.earlierOrders === 0) return <span className="text-xs text-fg-muted">First time here</span>;
-  const h = lead.history;
-  const parts: Array<{ text: string; bad?: boolean }> = [];
-  if (h.delivered) parts.push({ text: `${h.delivered} delivered` });
-  if (h.returned) parts.push({ text: `${h.returned} returned`, bad: true });
-  if (h.cancelled) parts.push({ text: `${h.cancelled} cancelled`, bad: true });
-  if (h.open) parts.push({ text: `${h.open} in progress` });
-  return (
-    <span className="text-xs tabular-nums text-fg-muted">
-      Here: {lead.earlierOrders} order{lead.earlierOrders === 1 ? "" : "s"} —{" "}
-      {parts.map((p, i) => (
-        <span key={p.text}>
-          {i > 0 && " · "}
-          <span className={cn(p.bad && "font-medium text-danger-700")}>{p.text}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
 function NotInterestedDialog({ busy, onClose, onSave }: { busy: boolean; onClose: () => void; onSave: (input: RecordCheckoutLeadActionInput) => void }) {
-  const [reason, setReason] = useState<CheckoutLeadReason | null>(null);
-  const [note, setNote] = useState("");
-  const [noContact, setNoContact] = useState(false);
+  const no = useNotInterested();
   return (
     <Modal
       open
@@ -455,39 +375,13 @@ function NotInterestedDialog({ busy, onClose, onSave }: { busy: boolean; onClose
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            disabled={!reason && !noContact}
-            loading={busy}
-            onClick={() => onSave(noContact ? { action: "DO_NOT_CONTACT", note: note.trim() || undefined } : { action: "NOT_INTERESTED", reason: reason!, note: note.trim() || undefined })}
-          >
+          <Button disabled={!no.ready} loading={busy} onClick={() => onSave(no.input())}>
             Close lead
           </Button>
         </div>
       }
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {CHECKOUT_LEAD_REASONS.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={reason === r}
-              onClick={() => setReason(r)}
-              className={cn(
-                "min-h-[40px] rounded-full border px-3.5 text-sm",
-                reason === r ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-ink-900/[0.04]",
-              )}
-            >
-              {CHECKOUT_LEAD_REASON_LABELS[r]}
-            </button>
-          ))}
-        </div>
-        <Textarea aria-label="Note" rows={2} maxLength={500} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-        <label className="flex items-center gap-2 text-sm text-fg">
-          <Checkbox checked={noContact} onChange={() => setNoContact((v) => !v)} />
-          They asked us not to call again
-        </label>
-      </div>
+      {no.fields}
     </Modal>
   );
 }

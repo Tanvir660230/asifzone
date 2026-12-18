@@ -94,7 +94,7 @@ export function MobileNavBar({ scrollRoot, onSearch, actions }: { scrollRoot: HT
           type="button"
           onClick={onSearch}
           aria-label="Search"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-700 active:bg-ink-900/[0.06]"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-fg active:bg-accent/[0.06]"
         >
           <Search size={21} strokeWidth={2} />
         </button>

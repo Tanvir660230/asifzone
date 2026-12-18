@@ -34,7 +34,7 @@ export function CourierNotePicker({
   }
   if (isError || !data) {
     return (
-      <p className="text-sm text-danger-600">
+      <p className="text-sm text-danger-fg">
         Couldn&rsquo;t load courier notes.{" "}
         <button type="button" className="underline" onClick={() => refetch()}>
           Try again
@@ -71,7 +71,7 @@ export function CourierNotePicker({
             const id = `${idPrefix}-${rule.id}`;
             return (
               <li key={rule.id}>
-                <label htmlFor={id} className="flex items-start gap-2.5 text-sm text-ink-700">
+                <label htmlFor={id} className="flex items-start gap-2.5 text-sm text-fg">
                   <Checkbox
                     id={id}
                     className="mt-0.5"

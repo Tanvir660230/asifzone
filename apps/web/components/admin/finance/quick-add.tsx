@@ -2,11 +2,17 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, HandCoins, Receipt } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, HandCoins, Receipt, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AddCostSheet } from "./add-cost-sheet";
+import { MoneyMovementDialog } from "./money-movement-dialog";
+import { SupplierPaymentModal } from "@/components/admin/payables/payment-modal";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCapabilities } from "@/hooks/use-capability";
+import * as purchasingApi from "@/lib/api/purchasing";
+import type { SupplierAccount } from "@/lib/api/purchasing";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
@@ -18,7 +24,7 @@ import { idempotencyKeyFor, partnerPaymentScope, settleIdempotencyKey } from "@/
 import { AccountChips, AmountInput, ChoiceChips } from "./glass";
 import { todayLocal } from "@/lib/datetime-local";
 
-export type QuickAddKind = "EXPENSE" | "OWNER_OUT" | "OWNER_IN" | "PAY_PARTNER";
+export type QuickAddKind = "EXPENSE" | "PAY_SUPPLIER" | "TRANSFER" | "OWNER_OUT" | "OWNER_IN" | "PAY_PARTNER";
 
 const today = todayLocal;
 const PAYING = ["CASH", "BANK", "MOBILE_WALLET"];
@@ -27,33 +33,38 @@ const METHOD: Array<{ value: PaymentMethod; label: string }> = [
 ];
 
 /**
- * One place for everyday money entries (docs/FINANCE_OWNER_HOME.md): a cost paid, the owner taking money out or
- * putting it in, paying a partner. Each is the same entry its own page makes — this is just the short way there, in the
+ * One place for everyday money entries (docs/FINANCE_OWNER_HOME.md, docs/FINANCE_SIMPLE.md): a cost paid, a supplier
+ * paid, money moved between your own accounts, the owner taking money out or putting it in, paying a partner. Each is the same entry its own page makes — this is just the short way there, in the
  * Money "Liquid Glass" look: the amount first and large, then every choice a tap (no drop-downs), date and note last.
  */
 export function QuickAdd({ home, initial, partnerId, onClose }: { home: OwnerHome; initial?: QuickAddKind; partnerId?: string; onClose: () => void }) {
   const [kind, setKind] = useState<QuickAddKind | undefined>(initial);
+  const { can } = useCapabilities();
   const owner = home.people?.owner?.name ?? "The owner";
   const partners = home.people?.partners ?? [];
   const choices: Array<{ kind: QuickAddKind; title: string; detail: string; icon: typeof Receipt }> = [
     { kind: "EXPENSE", title: "A cost", detail: "Packaging, bills, ads, equipment — anything you paid for", icon: Receipt },
+    ...(can("ap.manage") ? [{ kind: "PAY_SUPPLIER" as const, title: "Pay a supplier", detail: "Money paid against what you owe for goods", icon: Truck }] : []),
+    ...(can("finance.transact") ? [{ kind: "TRANSFER" as const, title: "Move money", detail: "Between your own cash, bank and bKash — not a cost", icon: ArrowLeftRight }] : []),
     { kind: "OWNER_IN", title: `${owner} put money in`, detail: "Their own money added to the business", icon: ArrowDownLeft },
     { kind: "OWNER_OUT", title: `${owner} took money out`, detail: "Money taken out of the business for personal use", icon: ArrowUpRight },
     ...(partners.length ? [{ kind: "PAY_PARTNER" as const, title: "Pay a partner", detail: partners.map((p) => p.name).join(", "), icon: HandCoins }] : []),
   ];
-  const title = kind ? choices.find((c) => c.kind === kind)!.title : "New";
+  const title = (kind && choices.find((c) => c.kind === kind)?.title) || "New";
   // A cost is Add cost (docs/FINANCE_ADD_COST.md): one form for every kind of cost.
   if (kind === "EXPENSE") return <AddCostSheet onClose={onClose} />;
+  // Moving money is the Transfer every money account page records — the same form, one tap from Money.
+  if (kind === "TRANSFER") return <TransferSheet onClose={onClose} />;
 
   return (
     <Modal open onClose={onClose} title={title} description={kind ? undefined : "What would you like to record?"} widthClassName="max-w-lg">
       <div data-area="finance">
         {!kind ? (
-          <ul className="grid gap-3 sm:grid-cols-2" data-testid="quick-add-choices">
+          <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3" data-testid="quick-add-choices">
             {choices.map((c) => (
               <li key={c.kind}>
-                <button type="button" onClick={() => setKind(c.kind)} className="liquid group flex h-full w-full flex-col items-start gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50" data-testid={`quick-add-${c.kind.toLowerCase()}`}>
-                  <span className="liquid-key h-11 w-11"><c.icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span>
+                <button type="button" onClick={() => setKind(c.kind)} className="liquid group flex h-full w-full items-center gap-3 px-4 py-3 text-left sm:flex-col sm:items-start sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50" data-testid={`quick-add-${c.kind.toLowerCase()}`}>
+                  <span className="liquid-key h-11 w-11 shrink-0"><c.icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span>
                   <span className="min-w-0"><span className="block text-base font-semibold text-fg">{c.title}</span><span className="mt-0.5 block text-sm text-fg-muted">{c.detail}</span></span>
                 </button>
               </li>
@@ -63,6 +74,7 @@ export function QuickAdd({ home, initial, partnerId, onClose }: { home: OwnerHom
           <div className="space-y-5">
             {!initial && <button type="button" onClick={() => setKind(undefined)} className="-mt-1 inline-flex min-h-11 items-center gap-1 text-sm text-fg-muted hover:text-fg"><ChevronLeft className="h-4 w-4" aria-hidden="true" /> Back</button>}
             {(kind === "OWNER_OUT" || kind === "OWNER_IN") && <OwnerMoneyForm into={kind === "OWNER_IN"} onDone={onClose} />}
+            {kind === "PAY_SUPPLIER" && <PickSupplier onClose={onClose} />}
             {kind === "PAY_PARTNER" && <PayPartnerForm partners={partners} initialId={partnerId} onDone={onClose} />}
           </div>
         )}
@@ -122,7 +134,7 @@ function OwnerMoneyForm({ into, onDone }: { into: boolean; onDone: () => void })
     onError: (e) => toast.error(getErrorMessage(e, "That couldn't be recorded")),
   });
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+    <form className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
       <AmountInput id="qo-amount" value={amount} onChange={setAmount} autoFocus />
       <AccountChips
         label={into ? "Put into" : "Taken from"}
@@ -161,7 +173,7 @@ function PayPartnerForm({ partners, initialId, onDone }: { partners: NonNullable
     onError: (e) => toast.error(getErrorMessage(e, "The payment couldn't be recorded")),
   });
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+    <form className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
       {partners.length > 1 && (
         <ChoiceChips
           label="Partner"
@@ -187,5 +199,65 @@ function PayPartnerForm({ partners, initialId, onDone }: { partners: NonNullable
       <DateAndNote idPrefix="qp" date={date} onDate={setDate} note={note} onNote={setNote} noteLabel="Note" notePlaceholder="e.g. October share" />
       <Actions onCancel={onDone} disabled={!valid} loading={save.isPending} label="Pay" />
     </form>
+  );
+}
+
+function TransferSheet({ onClose }: { onClose: () => void }) {
+  const q = useQuery({ queryKey: financeApi.financeKeys.accounts(), queryFn: financeApi.listFinancialAccounts });
+  if (!q.data) {
+    return (
+      <Modal open onClose={onClose} title="Move money" widthClassName="max-w-lg">
+        {q.isError ? <p className="text-sm text-danger-fg">{getErrorMessage(q.error, "Your money accounts couldn't be loaded")}</p> : <Skeleton className="h-40 w-full rounded-2xl" />}
+      </Modal>
+    );
+  }
+  return <MoneyMovementDialog kind="TRANSFER" accounts={q.data.financialAccounts} onClose={onClose} />;
+}
+
+/** Pay a supplier: pick who (most owed first), then the supplier payment form their account page uses. */
+function PickSupplier({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const ageing = useQuery({ queryKey: purchasingApi.payablesKeys.ageing(), queryFn: purchasingApi.payablesAgeing });
+  const [account, setAccount] = useState<SupplierAccount | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const owed = (ageing.data?.suppliers ?? []).filter((s) => s.balance >= 1).sort((a, b) => b.overdue - a.overdue || b.balance - a.balance);
+
+  async function open(id: string) {
+    setOpening(id);
+    try {
+      setAccount(await qc.fetchQuery({ queryKey: purchasingApi.supplierAccountKey(id), queryFn: () => purchasingApi.getSupplierAccount(id), staleTime: 0 }));
+    } catch (e) {
+      toast.error(getErrorMessage(e, "That supplier's bills couldn't be opened"));
+    } finally {
+      setOpening(null);
+    }
+  }
+
+  if (account) {
+    return (
+      <SupplierPaymentModal
+        account={account}
+        onClose={onClose}
+        onDone={() => { void qc.invalidateQueries({ queryKey: purchasingApi.payablesKeys.all }); void qc.invalidateQueries({ queryKey: ["finance"] }); onClose(); }}
+      />
+    );
+  }
+  if (ageing.isError) return <p className="text-sm text-danger-fg">{getErrorMessage(ageing.error, "Suppliers couldn't be loaded")}</p>;
+  if (!ageing.data) return <Skeleton className="h-40 w-full rounded-2xl" />;
+  if (!owed.length) return <p className="liquid px-5 py-4 text-sm text-fg-muted" data-testid="quick-add-no-suppliers">You don&apos;t owe any supplier right now.</p>;
+  return (
+    <ul className="liquid divide-y divide-line-subtle overflow-hidden" data-testid="quick-add-suppliers">
+      {owed.map((s) => (
+        <li key={s.supplier.id}>
+          <button type="button" disabled={opening !== null} onClick={() => void open(s.supplier.id)} className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left text-sm hover:bg-white/60 disabled:opacity-60">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium text-fg">{s.supplier.displayName}</span>
+              <span className={s.overdue >= 1 ? "block text-xs text-danger-fg" : "block text-xs text-fg-muted"}>{s.overdue >= 1 ? `${formatPrice(s.overdue)} overdue` : "Not due yet"}</span>
+            </span>
+            <span className="tabular-nums text-fg">{opening === s.supplier.id ? "Opening…" : formatPrice(s.balance)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

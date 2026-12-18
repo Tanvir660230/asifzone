@@ -49,7 +49,6 @@ export default function ExchangesPage() {
       title="Exchanges"
       description="Size and colour swaps at the customer's door. Open each order to set what happened."
       className="max-w-3xl"
-      tabs={false}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show">
         {(["open", "all"] as const).map((f) => (
@@ -58,7 +57,7 @@ export default function ExchangesPage() {
             type="button"
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
-            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-ink-900 bg-ink-900 text-cream-50" : "border-line-strong bg-surface hover:border-ink-400")}
+            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
           >
             {f === "open" ? "Needs attention" : "All exchanges"}
           </button>
@@ -75,7 +74,7 @@ export default function ExchangesPage() {
       {list.isError ? (
         <ErrorState description="The exchanges didn't load." onRetry={() => void list.refetch()} />
       ) : list.isLoading ? (
-        <div className="h-64 animate-pulse rounded-2xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />
+        <div className="h-64 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={ArrowLeftRight}
@@ -85,7 +84,7 @@ export default function ExchangesPage() {
       ) : (
         <ul className="space-y-2" data-testid="exchange-board">
           {rows.map((r) => (
-            <li key={r.id} className={cn("rounded-2xl bg-surface p-4 ring-1 ring-inset", r.needsCheck || r.swapStatus === "OLD_MISSING" ? "ring-warning-200" : "ring-line-subtle")}>
+            <li key={r.id} className={cn("rounded-2xl bg-surface p-4 ring-1 ring-inset", r.needsCheck || r.swapStatus === "OLD_MISSING" ? "ring-warning-line" : "ring-line-subtle")}>
               <div className="flex flex-wrap items-center gap-2">
                 <Link href={`/admin/orders/${r.order.id}`} className="font-medium text-fg underline-offset-2 hover:underline">
                   {r.order.orderNumber}
@@ -104,7 +103,7 @@ export default function ExchangesPage() {
                 {r.item}: {r.from} → {r.to} · {r.reasonLabel}
                 {r.total !== null && r.protectedCod !== null && <span className="tabular-nums"> · {r.total > 0 ? formatPrice(r.total) : "free"} with the old item, {formatPrice(r.protectedCod)} if kept</span>}
               </p>
-              {r.swapNote && <p className={cn("mt-1 text-xs", r.needsCheck ? "font-medium text-warning-700" : "text-fg-muted")}>{r.swapNote}</p>}
+              {r.swapNote && <p className={cn("mt-1 text-xs", r.needsCheck ? "font-medium text-warning-fg" : "text-fg-muted")}>{r.swapNote}</p>}
               {r.exchangeOrder && (
                 <p className="mt-1 text-xs text-fg-muted">
                   Replacement{" "}

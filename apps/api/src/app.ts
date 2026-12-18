@@ -47,6 +47,8 @@ import { checkoutLeadRouter } from "./modules/checkout-leads/checkout-lead.route
 import { stockAlertRouter } from "./modules/stock-alerts/stock-alert.routes";
 import { analyticsRouter } from "./modules/analytics/analytics.routes";
 import { targetsRouter } from "./modules/targets/targets.routes";
+import { tasksRouter } from "./modules/tasks/tasks.routes";
+import { automationRouter } from "./modules/automation/automation.routes";
 import { biRouter } from "./modules/bi/bi.routes";
 import { inventoryRouter } from "./modules/inventory/inventory.routes";
 import { uploadRouter } from "./modules/uploads/upload.routes";
@@ -150,6 +152,8 @@ app.use("/api/checkout-leads", checkoutLeadRouter);
 app.use("/api/stock-alerts", stockAlertRouter);
 app.use("/api/analytics", analyticsRouter);
 app.use("/api/targets", targetsRouter);
+app.use("/api/tasks", tasksRouter);
+app.use("/api/automation", automationRouter);
 app.use("/api/bi", biRouter);
 app.use("/api/inventory", inventoryRouter);
 app.use("/api/uploads", uploadRouter);

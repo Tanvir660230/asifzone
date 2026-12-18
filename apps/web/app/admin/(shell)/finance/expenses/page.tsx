@@ -78,7 +78,7 @@ export default function ExpensesPage() {
           <Button size="sm" className="order-first sm:order-last" onClick={() => setAddingCost(true)} data-testid="record-expense"><Plus className="h-4 w-4" /> Add cost</Button>
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Spent this period" value={s ? formatPrice(s.totals.total) : "…"} hint={s ? `${formatPrice(s.totals.fixed)} fixed · ${formatPrice(s.totals.variable)} variable` : undefined} />
@@ -88,7 +88,7 @@ export default function ExpensesPage() {
       </dl>
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold text-ink-900">Recurring costs</h2>
+        <h2 className="ui-heading">Recurring costs</h2>
         {commitments.isLoading && <Skeleton className="h-24 w-full" />}
         {commitments.isError && <Alert variant="danger" title="Recurring costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => commitments.refetch()}>Retry</Button>}>{getErrorMessage(commitments.error, "")}</Alert>}
         {commitments.data && (commitments.data.commitments.length ? (
@@ -97,18 +97,18 @@ export default function ExpensesPage() {
               <Card key={c.id} className="space-y-3 p-4" data-testid="commitment-card">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium text-ink-900">{c.name}</p>
-                    <p className="text-xs text-ink-500">{formatPrice(c.amount)} {FREQ_LABEL[c.frequency]} on day {c.dayOfMonth} · {c.expenseAccount.code} {c.expenseAccount.name} · {c.costBehaviour === "FIXED" ? "fixed" : "variable"}{c.payee ? ` · ${c.payee}` : ""}</p>
+                    <p className="font-medium text-fg">{c.name}</p>
+                    <p className="text-xs text-fg-muted">{formatPrice(c.amount)} {FREQ_LABEL[c.frequency]} on day {c.dayOfMonth} · {c.expenseAccount.code} {c.expenseAccount.name} · {c.costBehaviour === "FIXED" ? "fixed" : "variable"}{c.payee ? ` · ${c.payee}` : ""}</p>
                   </div>
                 </div>
                 <ul className="space-y-1.5 text-sm">
                   {c.schedule.map((p) => (
                     <li key={p.periodKey} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="tabular-nums text-ink-700">{p.dueDate}</span>
+                      <span className="tabular-nums text-fg">{p.dueDate}</span>
                       <span className="flex items-center gap-2">
                         <Badge variant={PERIOD_BADGE[p.status].variant}>{PERIOD_BADGE[p.status].label}</Badge>
                         {(p.status === "DUE" || p.status === "OVERDUE") && can("finance.transact") && <Button size="sm" variant="outline" onClick={() => setRecording({ commitment: c, period: p })}>Pay</Button>}
-                        {p.expense && <span className="text-xs text-ink-500">{p.expense.number}</span>}
+                        {p.expense && <span className="text-xs text-fg-muted">{p.expense.number}</span>}
                       </span>
                     </li>
                   ))}
@@ -117,13 +117,13 @@ export default function ExpensesPage() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-ink-600">No recurring costs yet — add rent, salaries or subscriptions to see what is due each month.</p>
+          <p className="text-sm text-fg-muted">No recurring costs yet — add rent, salaries or subscriptions to see what is due each month.</p>
         ))}
       </section>
 
       <section className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-lg font-semibold text-ink-900">Expenses</h2>
+          <h2 className="ui-heading">Expenses</h2>
           <div className="flex gap-3">
             <Field htmlFor="ex-from" label="From" className="w-40"><Input id="ex-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
             <Field htmlFor="ex-to" label="To" className="w-40" error={from && to && from > to ? "Before From" : undefined}><Input id="ex-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
@@ -136,12 +136,12 @@ export default function ExpensesPage() {
             {list.data.expenses.map((e) => (
               <div key={e.id} className="flex items-start justify-between gap-3 px-4 py-3" data-testid="expense-row">
                 <span className="min-w-0 flex-1">
-                  <span className="text-ink-900">{e.description}</span>
-                  <span className="block text-xs text-ink-500">{e.number} · {formatBookDate(e.expenseDate)} · {e.expenseAccount.code} {e.expenseAccount.name}{e.paidFrom ? ` · from ${e.paidFrom.name}` : ""}{e.payee ? ` · ${e.payee}` : ""}</span>
+                  <span className="text-fg">{e.description}</span>
+                  <span className="block text-xs text-fg-muted">{e.number} · {formatBookDate(e.expenseDate)} · {e.expenseAccount.code} {e.expenseAccount.name}{e.paidFrom ? ` · from ${e.paidFrom.name}` : ""}{e.payee ? ` · ${e.payee}` : ""}</span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className={e.status === "POSTED" ? "font-medium tabular-nums text-ink-900" : "tabular-nums text-ink-500 line-through"}>{formatPrice(e.amount)}</span>
-                  <span className="block text-xs text-ink-500">{e.costBehaviour === "FIXED" ? "fixed" : "variable"} · {STATUS_LABEL[e.status] ?? e.status}</span>
+                  <span className={e.status === "POSTED" ? "font-medium tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(e.amount)}</span>
+                  <span className="block text-xs text-fg-muted">{e.costBehaviour === "FIXED" ? "fixed" : "variable"} · {STATUS_LABEL[e.status] ?? e.status}</span>
                 </span>
               </div>
             ))}
@@ -296,9 +296,9 @@ function CommitmentModal({ onClose, onDone }: { onClose: () => void; onDone: () 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="liquid p-4">
-      <dt className="text-sm text-ink-600">{label}</dt>
-      <dd className="text-xl font-semibold tabular-nums tracking-tight text-ink-900">{value}</dd>
-      {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
+      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dd className="text-xl font-semibold tabular-nums tracking-tight text-fg">{value}</dd>
+      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
     </div>
   );
 }

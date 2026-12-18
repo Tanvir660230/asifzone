@@ -242,6 +242,8 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
       setDistrict: (v: string) => set({ "f.district": v }),
       setDateFrom: (v: string) => set({ from: v }),
       setDateTo: (v: string) => set({ to: v }),
+      /** Both ends at once (a one-tap preset): one history entry, one reload. */
+      setDateRange: (from: string, to: string) => set({ from, to }),
       count: moreFiltersCount,
       clear: () => set(clearMorePatch),
     },

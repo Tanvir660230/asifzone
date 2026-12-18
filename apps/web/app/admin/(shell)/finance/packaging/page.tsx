@@ -28,6 +28,7 @@ import type { PackagingOverview, PackingScope } from "@/lib/api/finance-books";
 import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const RULE_GROUPS: Array<{ label: string; scopes: PackingScope[] }> = [
   { label: "Every parcel", scopes: ["EVERY_PARCEL"] },
@@ -64,7 +65,7 @@ export default function PackagingPage() {
           {can("finance.configure") && Boolean(d?.materials.length) && <Button size="sm" onClick={() => setAdding(true)} data-testid="new-packing-rule"><Plus className="h-4 w-4" /> Rule</Button>}
         </div>
       )}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {data.isLoading && <Skeleton className="h-40 w-full" />}
       {data.isError && <Alert variant="danger" title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => data.refetch()}>Retry</Button>}>{getErrorMessage(data.error, "")}</Alert>}
@@ -83,14 +84,14 @@ export default function PackagingPage() {
           )}
           {d.rules.length > 0 && (
           <section className="space-y-4" aria-labelledby="packing-rules-title">
-            <h2 id="packing-rules-title" className="text-lg font-semibold text-fg">What each parcel takes</h2>
+            <h2 id="packing-rules-title" className="ui-heading">What each parcel takes</h2>
             {/* stock UI redesign: the rules grouped by who they apply to, each with its material's stock beside it */}
             {RULE_GROUPS.map((g) => {
               const rules = d.rules.filter((r) => g.scopes.includes(r.scope)).sort((a, b) => Number(b.isActive) - Number(a.isActive) || (a.scopeName ?? "").localeCompare(b.scopeName ?? ""));
               if (!rules.length) return null;
               return (
                 <div key={g.label} className="space-y-1.5" data-testid="packing-rule-group">
-                  <h3 className="text-xs font-semibold text-fg-subtle">{g.label}</h3>
+                  <h3 className="ui-group-label">{g.label}</h3>
                   <Card className="divide-y divide-line p-0 text-sm">
                     {rules.map((r) => {
                       const m = stockOf.get(r.material.id);
@@ -106,7 +107,7 @@ export default function PackagingPage() {
                           </span>
                           <span className="flex items-center gap-3">
                             <span className="text-right text-xs tabular-nums text-fg-muted">
-                              {r.material.stock.toLocaleString()} {r.material.product.stockUnit ?? ""} in stock
+                              {r.material.stock.toLocaleString(DISPLAY_LOCALE)} {r.material.product.stockUnit ?? ""} in stock
                               {out ? <Badge variant="danger" className="ml-2">Out</Badge> : m?.low ? <Badge variant="warning" className="ml-2">Buy soon</Badge> : null}
                             </span>
                             {can("finance.configure") && <Switch checked={r.isActive} onChange={(on) => toggle.mutate({ id: r.id, on })} aria-label={r.isActive ? "Switch the rule off" : "Switch the rule on"} />}
@@ -122,7 +123,7 @@ export default function PackagingPage() {
           )}
           {d.materials.length > 0 && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-fg">Materials and how long they last</h2>
+              <h2 className="ui-heading">Materials and how long they last</h2>
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
                 <Table>
@@ -138,8 +139,8 @@ export default function PackagingPage() {
                     {d.materials.map((m) => (
                       <TableRow key={m.id}>
                         <TableCell className="min-w-40"><span className="block text-fg">{m.name}</span><span className="block text-xs text-fg-muted">{m.sku}</span></TableCell>
-                        <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.stock.toLocaleString()} {m.unit ?? ""}</TableCell>
-                        <TableCell align="right" className="tabular-nums">{m.usedLast30Days.toLocaleString()}</TableCell>
+                        <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.stock.toLocaleString(DISPLAY_LOCALE)} {m.unit ?? ""}</TableCell>
+                        <TableCell align="right" className="tabular-nums">{m.usedLast30Days.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                         <TableCell align="right" className="whitespace-nowrap">
                           {m.stock <= 0 ? <Badge variant="danger">Out</Badge> : m.runsOutOn ? <span className="flex items-center justify-end gap-2">{m.low && <Badge variant="warning">Buy soon</Badge>}{formatBookDate(m.runsOutOn)}</span> : <span className="text-fg-muted">—</span>}
                         </TableCell>

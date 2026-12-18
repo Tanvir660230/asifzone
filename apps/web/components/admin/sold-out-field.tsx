@@ -45,10 +45,10 @@ export function SoldOutField({ form }: { form: UseFormReturn<CreateProductInput>
       <SegmentedControl aria-label="Show as sold out" size="md" value={mode} onChange={apply} options={options} />
 
       {mode === "some" && (
-        <fieldset className="space-y-2 rounded-xl border border-line-subtle p-3" data-testid="sold-out-variants">
+        <fieldset className="ui-inset space-y-2 p-3" data-testid="sold-out-variants">
           <legend className="px-1 text-xs text-fg-muted">Tick the variants to show as sold out</legend>
           {variants.map((v, i) => (
-            <label key={v.id ?? i} className="flex min-h-9 items-center gap-2.5 text-sm text-ink-700">
+            <label key={v.id ?? i} className="flex min-h-9 items-center gap-2.5 text-sm text-fg">
               <Checkbox checked={v.markedSoldOut === true} onChange={(e) => form.setValue(`variants.${i}.markedSoldOut`, e.target.checked, { shouldDirty: true })} />
               <span className="flex-1">{variantName(v, i, differs)}</span>
               {trackInventory && <span className="text-xs tabular-nums text-fg-muted">{v.stock ?? 0} in stock</span>}

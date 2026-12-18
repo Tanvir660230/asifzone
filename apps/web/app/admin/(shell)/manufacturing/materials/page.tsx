@@ -31,13 +31,14 @@ import { listStockItems, type StockListItem } from "@/lib/api/stock-smart";
 import { cn } from "@/lib/utils";
 import { formatUnitCost } from "@/components/admin/manufacturing/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 /** One plain sentence for what a material needs: out, buy some by a date, or how long it lasts — a dot for the first two. */
 function NeedsCell({ item, unit, archived }: { item: StockListItem | undefined; unit: string; archived: boolean }) {
   if (archived || !item) return <span className="text-fg-subtle">—</span>;
   const buy = item.reorder && item.reorder.suggested > 0 ? item.reorder : null;
-  if (item.status === "OUT") return <span className="text-danger-700" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />Out{buy ? ` · buy ${buy.suggested.toLocaleString()} ${unit}` : ""}</span>;
-  if (buy || item.status === "LOW") return <span className="text-warning-700" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? `Buy ${buy.suggested.toLocaleString()} ${unit} by ${formatBookDate(buy.orderBy)}` : "Running low"}</span>;
+  if (item.status === "OUT") return <span className="text-danger-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />Out{buy ? ` · buy ${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit}` : ""}</span>;
+  if (buy || item.status === "LOW") return <span className="text-warning-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? `Buy ${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit} by ${formatBookDate(buy.orderBy)}` : "Running low"}</span>;
   return <span className="text-fg-muted" data-testid="material-needs">{item.daysLeft !== null ? `Lasts about ${Math.round(item.daysLeft)} days` : "Not used lately"}</span>;
 }
 
@@ -90,7 +91,7 @@ export default function MaterialsPage() {
       title="Materials"
       description="What you make products from — oil, bottles, boxes, stickers, fabric, trims, packaging. Bought on Received goods and used by recipes; never sold in the shop."
       action={canManage && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-material"><Plus className="h-4 w-4" /> New material</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -100,7 +101,7 @@ export default function MaterialsPage() {
             {TYPES.map((t) => <option key={t} value={t}>{mfg.MATERIAL_TYPE_LABEL[t]}</option>)}
           </Select>
         </div>
-        <label className="flex min-h-11 items-center gap-2 text-sm text-ink-700">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
           <Checkbox checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} data-testid="show-archived" />
           Show archived
         </label>
@@ -126,17 +127,17 @@ export default function MaterialsPage() {
                   <TableRow key={v.id} data-testid="material-row" className={cn(m.archived && "opacity-60")}>
                     <TableCell>
                       {i === 0 ? (
-                        <span className="flex flex-wrap items-center gap-2 font-medium text-ink-900">
+                        <span className="flex flex-wrap items-center gap-2 font-medium text-fg">
                           {m.name}
                           {m.materialType && <Badge variant="neutral" data-testid="material-type-badge">{mfg.MATERIAL_TYPE_LABEL[m.materialType]}</Badge>}
                           {m.archived && <Badge variant="neutral">Archived</Badge>}
                         </span>
                       ) : <span className="sr-only">{m.name}</span>}
                       {/* stock UI redesign: the SKU under the name, so the row's actions fit beside the side menu */}
-                      <span className="block text-sm text-ink-600">{[v.spec, v.color].filter(Boolean).join(" · ")}</span>
-                      <span className="block break-all font-mono text-xs text-ink-500">{v.sku}</span>
+                      <span className="block text-sm text-fg-muted">{[v.spec, v.color].filter(Boolean).join(" · ")}</span>
+                      <span className="block break-all font-mono text-xs text-fg-muted">{v.sku}</span>
                     </TableCell>
-                    <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.stock.toLocaleString()} {m.stockUnit}</TableCell>
+                    <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.stock.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}</TableCell>
                     <TableCell className="whitespace-nowrap"><NeedsCell item={statusOf.get(v.id)} unit={m.stockUnit ?? "pcs"} archived={m.archived} /></TableCell>
                     {showCost && <TableCell align="right" className="whitespace-nowrap tabular-nums">{v.averageCost === null ? "—" : formatUnitCost(v.averageCost, m.stockUnit)}</TableCell>}
                     {showCost && <TableCell align="right" className="tabular-nums">{v.value === null ? "—" : formatPrice(v.value)}</TableCell>}
@@ -299,7 +300,7 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
       widthClassName="max-w-2xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <Button variant="ghost" onClick={onArchive} loading={archive.isPending} data-testid="material-archive" className={cn(!material.archived && "text-danger-700")}>{material.archived ? "Restore" : "Archive"}</Button>
+          <Button variant="ghost" onClick={onArchive} loading={archive.isPending} data-testid="material-archive" className={cn(!material.archived && "text-danger-fg")}>{material.archived ? "Restore" : "Archive"}</Button>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button loading={save.isPending} disabled={!valid || !dirty} onClick={() => save.mutate()} data-testid="save-material-edit">Save</Button>
@@ -324,22 +325,22 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
         )}
         <Field htmlFor="edit-mat-desc" label="Notes"><Textarea id="edit-mat-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={2} placeholder="Supplier, grade, how it is stored…" /></Field>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-ink-900">Sizes</p>
+          <p className="text-sm font-medium text-fg">Sizes</p>
           <SizeRows rows={rows} onChange={setRows} />
           <Button size="sm" variant="outline" onClick={() => setRows((vs) => [...vs, { key: Math.max(...vs.map((x) => x.key)) + 1, sku: "", spec: "Standard", color: "" }])}><Plus className="h-4 w-4" /> Size</Button>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-ink-900">You buy it as</p>
-          <p className="text-xs text-ink-600">Received goods lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
+          <p className="text-sm font-medium text-fg">You buy it as</p>
+          <p className="text-xs text-fg-muted">Received goods lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
           {units.map((u, i) => (
             <div key={u.key} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-end gap-2" data-testid="purchase-unit-row">
               <Field htmlFor={`pu-label-${u.key}`} label={i === 0 ? "Unit" : undefined}><Input id={`pu-label-${u.key}`} aria-label={`Purchase unit ${i + 1}`} value={u.label} maxLength={24} placeholder="litre" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, label: e.target.value } : x)))} /></Field>
-              <span className="pb-2.5 text-sm text-ink-600">=</span>
+              <span className="pb-2.5 text-sm text-fg-muted">=</span>
               <Field htmlFor={`pu-factor-${u.key}`} label={i === 0 ? `In ${unit || "stock units"}` : undefined}><Input id={`pu-factor-${u.key}`} aria-label={`${u.label || "Unit"} in ${unit || "stock units"}`} inputMode="decimal" value={u.factor} placeholder="1000" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, factor: e.target.value } : x)))} /></Field>
               <IconButton aria-label={`Remove purchase unit ${i + 1}`} onClick={() => setUnits((us) => us.filter((x) => x.key !== u.key))}><Trash2 className="h-4 w-4" /></IconButton>
             </div>
           ))}
-          {!unitsOk && units.length > 0 && <p className="text-sm text-danger-700">Each unit needs a name (not the stock unit itself) and how many {unit || "stock units"} it holds, up to 4 decimals.</p>}
+          {!unitsOk && units.length > 0 && <p className="text-sm text-danger-fg">Each unit needs a name (not the stock unit itself) and how many {unit || "stock units"} it holds, up to 4 decimals.</p>}
           <Button size="sm" variant="outline" disabled={units.length >= 10} onClick={() => setUnits((us) => [...us, { key: Math.max(0, ...us.map((x) => x.key)) + 1, label: "", factor: "" }])}><Plus className="h-4 w-4" /> Unit</Button>
         </div>
         {material.archived && <Alert variant="info">Archived — restore it to buy, count or use it again.</Alert>}

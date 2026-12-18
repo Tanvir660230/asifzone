@@ -272,6 +272,8 @@ export interface ProductReview {
   createdAt: string;
   updatedAt: string;
   product?: { id: string; name: string; slug: string };
+  /** Admin list only: the reviewer's phone, for calling back about a low rating. */
+  customer?: { phone: string | null };
 }
 
 export interface RatingBreakdown {

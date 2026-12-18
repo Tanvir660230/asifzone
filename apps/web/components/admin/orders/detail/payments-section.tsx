@@ -148,7 +148,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
         <Fact label="Received">{formatPrice(ledger.paid)}</Fact>
         <Fact label="Refunded">{formatPrice(ledger.refunded)}</Fact>
         <Fact label="Still due">
-          <span className={ledger.amountDue > 0 ? "font-semibold text-ink-900" : undefined}>{formatPrice(ledger.amountDue)}</span>
+          <span className={ledger.amountDue > 0 ? "font-semibold text-fg" : undefined}>{formatPrice(ledger.amountDue)}</span>
         </Fact>
         {(ledger.credited ?? 0) > 0 && <Fact label="Credited to store balance">{formatPrice(ledger.credited)}</Fact>}
         {(ledger.paidFromStoreCredit ?? 0) > 0 && <Fact label="Paid from store balance">{formatPrice(ledger.paidFromStoreCredit)}</Fact>}
@@ -157,8 +157,8 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
 
       <div className="mt-3 space-y-2">
         {courierCollected !== null && (
-          <p className="text-sm text-ink-600">
-            Steadfast: the rider collected <span className="font-semibold text-ink-900">{formatPrice(courierCollected)}</span>
+          <p className="text-sm text-fg-muted">
+            Steadfast: the rider collected <span className="font-semibold text-fg">{formatPrice(courierCollected)}</span>
             {order.courierCollectedAt ? ` (${formatStoreDateTime(order.courierCollectedAt)})` : ""}.{collectedHint && ` ${collectedHint}`}
           </p>
         )}
@@ -178,13 +178,13 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
           </Alert>
         )}
         {order.courierCodNow != null && !order.doorShortfallAt && order.status === "SHIPPED" && Number(order.courierCodNow) !== Number(order.courierCodBooked ?? order.courierCodNow) && (
-          <p className="text-sm text-ink-600">
-            Steadfast now says the cash on delivery is <span className="font-semibold text-ink-900">{formatPrice(Number(order.courierCodNow))}</span> (booked {formatPrice(Number(order.courierCodBooked))}).
+          <p className="text-sm text-fg-muted">
+            Steadfast now says the cash on delivery is <span className="font-semibold text-fg">{formatPrice(Number(order.courierCodNow))}</span> (booked {formatPrice(Number(order.courierCodBooked))}).
           </p>
         )}
         {ledger.codToCollect > 0 && (
-          <p className="text-sm text-ink-600">
-            The courier collects <span className="font-semibold text-ink-900">{formatPrice(ledger.codToCollect)}</span> on delivery.
+          <p className="text-sm text-fg-muted">
+            The courier collects <span className="font-semibold text-fg">{formatPrice(ledger.codToCollect)}</span> on delivery.
           </p>
         )}
         {ledger.refundDue > 0 && (
@@ -196,35 +196,35 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
       </div>
 
       {(succeeded.length > 0 || voided.length > 0 || ledger.refunds.length > 0 || (ledger.credits ?? []).length > 0) && (
-        <ul className="mt-4 divide-y divide-line-subtle rounded-xl border border-line-subtle" aria-label="Payments and refunds">
+        <ul className="ui-inset mt-4 divide-y divide-line-subtle" aria-label="Payments and refunds">
           {succeeded.map((p) => (
             <li key={p.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-ink-900">
-                  <span className="text-success-700">+{formatPrice(p.amount)}</span> · {PROVIDER_LABEL[p.provider] ?? p.provider}
+                <p className="font-medium text-fg">
+                  <span className="text-success-fg">+{formatPrice(p.amount)}</span> · {PROVIDER_LABEL[p.provider] ?? p.provider}
                   {p.purpose === "RETURN_CHARGE" && (
                     <Badge variant="neutral" className="ml-2 align-middle">
                       Return charge
                     </Badge>
                   )}
                 </p>
-                {p.purpose === "RETURN_CHARGE" && <p className="text-xs text-ink-500">Courier cost recovered — not owed back, not sales</p>}
-                {p.note && <p className="text-xs text-ink-500">{p.note}</p>}
+                {p.purpose === "RETURN_CHARGE" && <p className="text-xs text-fg-muted">Courier cost recovered — not owed back, not sales</p>}
+                {p.note && <p className="text-xs text-fg-muted">{p.note}</p>}
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                   {canMarkReturnCharge(p) && (
-                    <button type="button" className="text-xs font-medium text-info-700 underline-offset-2 hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => markReturnCharge(p)}>
+                    <button type="button" className="text-xs font-medium text-info-fg underline-offset-2 hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => markReturnCharge(p)}>
                       This was the return charge
                     </button>
                   )}
                   {p.purpose === "RETURN_CHARGE" && perms.refunds && !order.deletedAt && (
-                    <button type="button" className="text-xs font-medium text-ink-500 underline-offset-2 hover:text-ink-800 hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => unmarkReturnCharge(p)}>
+                    <button type="button" className="text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => unmarkReturnCharge(p)}>
                       Count as order money
                     </button>
                   )}
                   {canVoid(p) && voiding?.id !== p.id && (
                     <button
                       type="button"
-                      className="text-xs font-medium text-ink-500 underline-offset-2 hover:text-danger-700 hover:underline"
+                      className="text-xs font-medium text-fg-muted underline-offset-2 hover:text-danger-fg hover:underline"
                       onClick={() => setVoiding({ id: p.id, reason: "", payoutWarning: null })}
                       data-testid="void-payment"
                     >
@@ -262,11 +262,11 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
                         Keep it
                       </Button>
                     </div>
-                    <p className="text-xs text-ink-500">It stays on the order, crossed out, and counts nowhere: not in the books, the balance or reports.</p>
+                    <p className="text-xs text-fg-muted">It stays on the order, crossed out, and counts nowhere: not in the books, the balance or reports.</p>
                   </div>
                 )}
               </div>
-              <p className="shrink-0 text-right text-xs text-ink-400">
+              <p className="shrink-0 text-right text-xs text-fg-subtle">
                 {p.recordedBy ?? (p.backfilled ? "Backfilled" : "System")}
                 <br />
                 {formatStoreDateTime(p.settledAt)}
@@ -276,26 +276,26 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
           {voided.map((p) => (
             <li key={p.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm" data-testid="voided-payment">
               <div className="min-w-0">
-                <p className="font-medium text-ink-500">
+                <p className="font-medium text-fg-muted">
                   <span className="line-through">{formatPrice(p.amount)}</span> · {PROVIDER_LABEL[p.provider] ?? p.provider}
                   <Badge variant="neutral" className="ml-2 align-middle">
                     Cancelled
                   </Badge>
                 </p>
-                {p.voidReason && <p className="text-xs text-ink-500">{p.voidReason}</p>}
+                {p.voidReason && <p className="text-xs text-fg-muted">{p.voidReason}</p>}
               </div>
-              <p className="shrink-0 text-right text-xs text-ink-400">{formatStoreDateTime(p.settledAt)}</p>
+              <p className="shrink-0 text-right text-xs text-fg-subtle">{formatStoreDateTime(p.settledAt)}</p>
             </li>
           ))}
           {(ledger.credits ?? []).map((c) => (
             <li key={c.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-ink-900">
-                  <span className="text-info-700">→ {formatPrice(c.amount)}</span> to store balance
+                <p className="font-medium text-fg">
+                  <span className="text-info-fg">→ {formatPrice(c.amount)}</span> to store balance
                 </p>
-                <p className="text-xs text-ink-500">{c.reason}</p>
+                <p className="text-xs text-fg-muted">{c.reason}</p>
               </div>
-              <p className="shrink-0 text-right text-xs text-ink-400">
+              <p className="shrink-0 text-right text-xs text-fg-subtle">
                 {c.createdBy ?? "System"}
                 <br />
                 {formatStoreDateTime(c.createdAt)}
@@ -305,11 +305,11 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
           {ledger.refunds.map((r) => (
             <li key={r.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-ink-900">
-                  <span className="text-danger-700">−{formatPrice(r.amount)}</span> refund{r.method ? ` · ${r.method}` : ""}
-                  {r.status === "REQUESTED" && <span className="ml-2 text-xs font-semibold text-warning-700">Owed — not paid out</span>}
+                <p className="font-medium text-fg">
+                  <span className="text-danger-fg">−{formatPrice(r.amount)}</span> refund{r.method ? ` · ${r.method}` : ""}
+                  {r.status === "REQUESTED" && <span className="ml-2 text-xs font-semibold text-warning-fg">Owed — not paid out</span>}
                 </p>
-                {r.reason && <p className="text-xs text-ink-500">{r.reason}</p>}
+                {r.reason && <p className="text-xs text-fg-muted">{r.reason}</p>}
               </div>
               {r.status === "REQUESTED" && perms.refunds ? (
                 <Button
@@ -325,7 +325,7 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
                   Mark paid out
                 </Button>
               ) : (
-                <p className="shrink-0 text-right text-xs text-ink-400">
+                <p className="shrink-0 text-right text-xs text-fg-subtle">
                   {r.completedBy ?? r.requestedBy ?? "System"}
                   <br />
                   {formatStoreDateTime(r.completedAt ?? r.createdAt)}
@@ -337,11 +337,11 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
       )}
 
       {failed.length > 0 && (
-        <details className="mt-3 rounded-xl border border-line-subtle px-3 py-2 text-sm">
-          <summary className="cursor-pointer select-none font-medium text-ink-700">
+        <details className="ui-inset mt-3 px-3 py-2 text-sm">
+          <summary className="cursor-pointer select-none font-medium text-fg">
             {failed.length} failed payment attempt{failed.length > 1 ? "s" : ""}
           </summary>
-          <ul className="mt-2 space-y-1 text-xs text-ink-500">
+          <ul className="mt-2 space-y-1 text-xs text-fg-muted">
             {failed.map((p) => (
               <li key={p.id}>
                 {formatStoreDateTime(p.settledAt)} · {PROVIDER_LABEL[p.provider] ?? p.provider} · {formatPrice(p.amount)}
@@ -353,10 +353,10 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
       )}
 
       {form === "returnCharge" ? (
-        <div className="mt-4 space-y-3 rounded-xl border border-line-subtle p-3.5" role="group" aria-label="Record a return charge">
+        <div className="ui-inset mt-4 space-y-3 p-3.5" role="group" aria-label="Record a return charge">
           <div>
-            <p className="text-sm font-medium text-ink-900">Record a return charge</p>
-            <p className="mt-0.5 text-xs text-ink-500">
+            <p className="text-sm font-medium text-fg">Record a return charge</p>
+            <p className="mt-0.5 text-xs text-fg-muted">
               What the customer paid toward the delivery charge after refusing the parcel. It offsets the courier cost — it is not sales and is
               never owed back. Leave it if they paid nothing.
             </p>
@@ -390,8 +390,8 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
           </div>
         </div>
       ) : form ? (
-        <div className="mt-4 space-y-3 rounded-xl border border-line-subtle p-3.5" role="group" aria-label={form === "refund" ? "Record a refund" : form === "credit" ? "Move to store balance" : "Record a payment"}>
-          <p className="text-sm font-medium text-ink-900">
+        <div className="ui-inset mt-4 space-y-3 p-3.5" role="group" aria-label={form === "refund" ? "Record a refund" : form === "credit" ? "Move to store balance" : "Record a payment"}>
+          <p className="text-sm font-medium text-fg">
             {form === "refund"
               ? "Record a refund"
               : form === "credit"

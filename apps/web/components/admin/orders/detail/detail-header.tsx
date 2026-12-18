@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Archive, ArrowRight, ChevronDown, ExternalLink, FileText, MoreHorizontal, Printer, RotateCcw, Trash2 } from "lucide-react";
 import { primaryOrderAction, type Order } from "@clothing-brand/shared";
@@ -84,7 +84,7 @@ export function DetailHeader({
             <Heading className="text-2xl font-semibold tracking-tight text-fg sm:leading-10">{order.orderNumber}</Heading>
             <OrderStatusBadge status={order.status} />
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
             <span>Placed {formatStoreDateTime(order.createdAt)}</span>
             <PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" />
             {order.inHistory && (
@@ -95,7 +95,7 @@ export function DetailHeader({
             {order.exchangeOf && (
               <span>
                 Replacement for{" "}
-                <Link href={`/admin/orders/${order.exchangeOf.order.id}`} className="font-medium text-info-700 hover:underline">
+                <Link href={`/admin/orders/${order.exchangeOf.order.id}`} className="font-medium text-info-fg hover:underline">
                   {order.exchangeOf.order.orderNumber}
                 </Link>
               </span>
@@ -103,7 +103,7 @@ export function DetailHeader({
           </div>
         </div>
         {variant === "drawer" && (
-          <span className="hidden items-center gap-1.5 text-xs text-ink-400 sm:flex" aria-hidden="true">
+          <span className="hidden items-center gap-1.5 text-xs text-fg-subtle sm:flex" aria-hidden="true">
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">↑</kbd>
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">↓</kbd> next / previous ·
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">Esc</kbd> close
@@ -133,7 +133,7 @@ export function DetailHeader({
               Change status <ChevronDown size={13} aria-hidden="true" />
             </Button>
             <Popover open={statusOpen} onClose={() => setStatusOpen(false)} anchorRef={statusRef} align="start" className="w-64 p-1.5">
-              <p className="px-2.5 pb-1.5 pt-1 text-xs font-semibold text-ink-400">
+              <p className="px-2.5 pb-1.5 pt-1 text-xs font-semibold text-fg-subtle">
                 From {orderStatusLabel(order.status)} to
               </p>
               <div role="menu" aria-label={`Move ${order.orderNumber} to`}>
@@ -146,14 +146,14 @@ export function DetailHeader({
                       setStatusOpen(false);
                       commands.requestStatusChange([order], s);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink-700 hover:bg-ink-900/[0.04]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg hover:bg-accent/[0.04]"
                   >
-                    <OrderStatusIcon status={s} size={14} className="text-ink-400" />
+                    <OrderStatusIcon status={s} size={14} className="text-fg-subtle" />
                     {orderStatusLabel(s)}
                   </button>
                 ))}
               </div>
-              <p className="border-t border-line-subtle px-2.5 pb-1 pt-2 text-xs text-ink-400">Only moves the order workflow allows are listed.</p>
+              <p className="border-t border-line-subtle px-2.5 pb-1 pt-2 text-xs text-fg-subtle">Only moves the order workflow allows are listed.</p>
             </Popover>
           </>
         )}
@@ -201,22 +201,42 @@ export function usePrimaryOrderAction(order: Order, perms: OrderPermissions, com
     if (!primary) return;
     const callPanel = callFirst ? document.querySelector('[data-testid="order-call-panel"]') : null;
     if (callPanel) {
-      callPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      // An instant jump, then focus on the call button: a smooth scroll here was cancelled or started seconds late
+      // (Chromium, with focus moving during it), which left "Call & confirm" looking like it did nothing.
+      callPanel.scrollIntoView({ block: "start" });
       (callPanel.querySelector("a[href^='tel:'], button") as HTMLElement | null)?.focus({ preventScroll: true });
     } else if (primary.kind === "transition") commands.requestStatusChange([order], primary.to);
     else if (primary.kind === "book_courier") void commands.bookCourier(order);
     else if (primary.kind === "reconcile") goTo("partial-delivery");
     else goTo("order-payments");
   }
-  return { primary, show, run };
+  return { primary, show, run, callFirst };
+}
+
+/** A Pending order opens on its call card. While that card is on screen a pinned "Call & confirm" only repeats the Call
+ * button right above it — two black buttons for one job (audit 2026-12-17); the bar returns once the card scrolls away. */
+function useCallCardInView(watch: boolean) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const card = watch ? document.querySelector('[data-testid="order-call-panel"]') : null;
+    if (!card) {
+      setInView(false);
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)));
+    io.observe(card);
+    return () => io.disconnect();
+  }, [watch]);
+  return inView;
 }
 
 /** Phones (K6): the primary action pinned above the tab bar while the order scrolls. */
 export function OrderPhoneActionBar({ order, perms, commands }: { order: Order; perms: OrderPermissions; commands: OrderCommands }) {
-  const { primary, show, run } = usePrimaryOrderAction(order, perms, commands);
-  if (!primary || !show) return null;
+  const { primary, show, run, callFirst } = usePrimaryOrderAction(order, perms, commands);
+  const callCardInView = useCallCardInView(callFirst);
+  if (!primary || !show || callCardInView) return null;
   return (
-    <div data-hide-on-keyboard="" className="sticky bottom-0 z-raised -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur md:hidden print:hidden">
+    <div data-hide-on-keyboard="" className="sticky bottom-[var(--call-lift,0px)] z-raised -mx-4 mt-6 border-t border-line bg-canvas/90 px-4 py-3 backdrop-blur md:hidden print:hidden">
       <Button className="w-full" onClick={run} loading={primary.kind === "book_courier" && commands.pending.book}>
         {primary.label} <ArrowRight size={16} aria-hidden="true" />
       </Button>

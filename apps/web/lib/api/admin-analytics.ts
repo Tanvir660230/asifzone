@@ -1200,7 +1200,9 @@ export interface AdSignalsReport {
   range: { from: string; to: string };
   platforms: Array<{ platform: SignalPlatform; connected: boolean; mode: "live" | "test" | "validate" | "off"; apiVersion: string; sent: number; test: number; skipped: number; failed: number; valueSent: number }>;
   coverage: { websiteOrders: number; consent: number; metaClick: number; metaBrowser: number; tiktokClick: number; googleClick: number };
-  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; status: "SKIPPED" | "FAILED"; reason: string; at: string }>;
+  /** Chat orders reported to Meta as a Purchase when confirmed. */
+  chatPurchases: { messenger: boolean; whatsapp: boolean; sent: number; skipped: number; failed: number; valueSent: number; adChats: number };
+  recentIssues: Array<{ orderId: string; orderNumber: string; platform: SignalPlatform; kind: "DELIVERED" | "PURCHASE"; status: "SKIPPED" | "FAILED"; reason: string; at: string }>;
 }
 
 /** Delivered-purchase reports per platform, match coverage of website orders, and the latest skipped or failed reports. */

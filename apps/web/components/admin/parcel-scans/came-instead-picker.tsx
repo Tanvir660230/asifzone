@@ -59,7 +59,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
   }
 
   return (
-    <div className="mt-2 space-y-2 rounded-xl bg-warning-50/60 p-3" data-testid="came-instead">
+    <div className="mt-2 space-y-2 rounded-xl bg-warning-soft/60 p-3" data-testid="came-instead">
       <p className="text-xs font-medium text-fg">
         What came back instead of {itemName}? <span className="font-normal text-fg-muted">The ordered piece stays with the customer until it comes back.</span>
       </p>
@@ -76,14 +76,14 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
                 type="button"
                 aria-pressed={c.damaged}
                 onClick={() => onChange(value.map((x, j) => (j === i ? { ...x, damaged: !x.damaged } : x)))}
-                className={cn("min-h-[36px] shrink-0 rounded-full px-3 text-xs font-medium transition-colors", c.damaged ? "bg-danger-100 text-danger-700" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg")}
+                className={cn("min-h-[36px] shrink-0 rounded-full px-3 text-xs font-medium transition-colors", c.damaged ? "bg-danger-100 text-danger-fg" : "bg-accent/[0.05] text-fg-muted hover:text-fg")}
               >
                 {c.damaged ? "Damaged" : "Sellable"}
               </button>
               <button
                 type="button"
                 onClick={() => onChange(value.filter((_, j) => j !== i))}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg-subtle hover:bg-ink-900/[0.05] hover:text-fg"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-fg"
                 aria-label={`Remove ${c.label}`}
               >
                 <X size={15} aria-hidden="true" />
@@ -113,11 +113,11 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
           {q.length >= 2 && (
             <ul role="listbox" aria-label="Items" className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-float">
               {results.isLoading && <li className="px-3 py-2 text-sm text-fg-muted">Searching…</li>}
-              {results.isError && <li className="px-3 py-2 text-sm text-danger-700">Search failed — try again</li>}
+              {results.isError && <li className="px-3 py-2 text-sm text-danger-fg">Search failed — try again</li>}
               {results.data?.variants.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">No item matches — if it isn&apos;t ours, describe it below</li>}
               {results.data?.variants.map((v) => (
                 <li key={v.variantId} role="option" aria-selected={false}>
-                  <button type="button" onClick={() => add(v)} className="w-full px-3 py-2 text-left text-sm hover:bg-ink-900/[0.04] focus-visible:bg-ink-900/[0.06] focus-visible:outline-none" data-testid="came-instead-option">
+                  <button type="button" onClick={() => add(v)} className="w-full px-3 py-2 text-left text-sm hover:bg-accent/[0.04] focus-visible:bg-accent/[0.06] focus-visible:outline-none" data-testid="came-instead-option">
                     <span className="block text-fg">{[v.name, v.size, v.color].filter(Boolean).join(" · ")}</span>
                     <span className="font-mono text-xs text-fg-muted">{v.sku}</span>
                   </button>

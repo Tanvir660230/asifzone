@@ -57,7 +57,7 @@ function Lasts({ item, compact = false }: { item: StockListItem; compact?: boole
   const tone = item.status === "OUT" || item.daysLeft === 0 ? "bg-danger-600" : item.daysLeft <= item.settings.leadTimeDays + 7 ? "bg-warning-600" : "bg-success-600";
   return (
     <span className="inline-flex items-center gap-1.5" title={`${num(item.daysLeft)} days at the last 30 days' pace`}>
-      <span className={cn("h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]", compact ? "w-10" : "w-12")} aria-hidden="true">
+      <span className={cn("h-1.5 overflow-hidden rounded-full bg-accent/[0.07]", compact ? "w-10" : "w-12")} aria-hidden="true">
         <span className={cn("block h-full origin-left rounded-full", tone)} style={{ transform: `scaleX(${share})` }} />
       </span>
       <span className="whitespace-nowrap text-xs tabular-nums text-fg-muted">{item.daysLeft === 0 ? (item.figures.freeToSell > 0 ? "under a day" : "none left") : `${num(item.daysLeft)}d`}</span>
@@ -166,7 +166,7 @@ export function StockList({
   return (
     <section aria-labelledby="stock-all" className="space-y-3" data-testid="stock-list">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="stock-all" className="text-lg font-semibold tracking-tight text-fg">
+        <h2 id="stock-all" className="ui-heading">
           {q ? <>Matches for “{q}”</> : idle ? "Idle stock (30d)" : "All stock"}{" "}
           {counts && <span className="ml-1 text-sm font-normal tabular-nums text-fg-muted">{num(idle ? idleCount : counts.ALL)}</span>}
         </h2>
@@ -204,7 +204,7 @@ export function StockList({
               className={cn(
                 "inline-flex h-control items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-fast",
                 idle
-                  ? "border-warning-500/35 bg-warning-100 text-warning-700"
+                  ? "border-warning-500/35 bg-warning-100 text-warning-fg"
                   : "border-line-subtle bg-surface text-fg-muted hover:border-line hover:text-fg",
               )}
             >
@@ -247,7 +247,7 @@ export function StockList({
             ))}
           </div>
         ) : list.isError ? (
-          <p className="px-4 py-6 text-sm text-fg-muted">
+          <p className="px-4 py-6 text-sm text-fg-muted max-sm:py-5">
             {getErrorMessage(list.error, "The stock list couldn't be loaded.")}{" "}
             <button type="button" onClick={() => list.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button>
           </p>
@@ -285,7 +285,7 @@ export function StockList({
                       </span>
                       <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
                         <span className="truncate"><Highlight text={metaOf(i)} query={q} /></span>
-                        {idleRow && <span className="rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-700">Idle</span>}
+                        {idleRow && <span className="rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-fg">Idle</span>}
                       </span>
                     </span>
 

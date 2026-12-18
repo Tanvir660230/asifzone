@@ -53,20 +53,20 @@ export default function CustomerIntelligencePage() {
   const { data: cohorts } = useQuery({ queryKey: ["bi-customers-cohorts"], queryFn: analyticsApi.getCohortRetention });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Customer insights</h2>
-          <p className="mt-1 text-sm text-ink-500">Who buys, how often, what they prefer, and who needs attention.</p>
+          <h2 className="ui-heading">Customer insights</h2>
+          <p className="mt-1 text-sm text-fg-muted">Who buys, how often, what they prefer, and who needs attention.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -77,7 +77,7 @@ export default function CustomerIntelligencePage() {
 
       {/* Value */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Value</h2>
+        <h2 className="ui-group-label mb-3">Value</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -93,7 +93,7 @@ export default function CustomerIntelligencePage() {
       {/* Segments — reused directly from the customers list's own stats endpoint, so counts here
           always match filtering the customers list by the same tag. */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Segments (lifetime)</h2>
+        <h2 className="ui-group-label mb-3">Segments (lifetime)</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
           {!stats ? (
             Array.from({ length: 10 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -115,14 +115,14 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* RFM & frequency */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>RFM — top customers by lifetime value</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!rfm || rfm.customers.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No customers with orders yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No customers with orders yet.</p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
@@ -136,19 +136,19 @@ export default function CustomerIntelligencePage() {
                 </thead>
                 <tbody>
                   {rfm.customers.map((c) => (
-                    <tr key={c.id} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">
-                        <Link href={`/admin/customers/${c.id}`} className="hover:text-brass-600">
+                    <tr key={c.id} className="border-b border-surface-muted last:border-0">
+                      <td className="py-2 pr-4 font-medium text-fg">
+                        <Link href={`/admin/customers/${c.id}`} className="hover:text-fg-muted">
                           {c.name}
                         </Link>
                       </td>
-                      <td className="py-2 pr-4 text-ink-600">{c.recencyDays === null ? "—" : `${c.recencyDays}d ago`}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.frequency}</td>
-                      <td className="py-2 pr-4 text-ink-800">{formatPrice(c.monetary)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.recencyDays === null ? "—" : `${c.recencyDays}d ago`}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.frequency}</td>
+                      <td className="py-2 pr-4 text-fg">{formatPrice(c.monetary)}</td>
                       <td className="py-2">
                         <div className="flex flex-wrap gap-1">
                           {c.tags.map((t) => (
-                            <span key={t} className="rounded-full bg-ink-50 px-2 py-0.5 text-xs font-medium text-ink-600">
+                            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted">
                               {t}
                             </span>
                           ))}
@@ -180,7 +180,7 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* Preferences */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Preferred category</CardTitle>
@@ -248,7 +248,7 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* Location */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>By division</CardTitle>
@@ -284,7 +284,7 @@ export default function CustomerIntelligencePage() {
       </section>
 
       {/* Timing */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Most purchased hour</CardTitle>
@@ -329,9 +329,9 @@ export default function CustomerIntelligencePage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           Age and gender aren&apos;t shown — nothing collects them today, and adding that would need new profile fields plus a UX to
           collect them, not just a report. Favorite courier isn&apos;t shown either — Steadfast is this store&apos;s only integrated
           courier, so that breakdown would just be a constant, not a real signal. A single customer&apos;s own order history and

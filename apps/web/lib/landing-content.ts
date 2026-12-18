@@ -6,6 +6,9 @@ import type { StorePolicy, StoreSettings } from "@clothing-brand/shared";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 export const bn = (value: number | string) => String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)]!);
+/** A product type's own option word when it is Bangla ("রং"), else the plain Bangla word: a landing page never shows
+ * the English "Color" from the type settings. */
+export const banglaLabel = (label: string | null | undefined, fallback: string) => (label && /[\u0980-\u09FF]/.test(label) ? label : fallback);
 export const bnRange = ([a, b]: readonly [number, number]) => (a === b ? bn(a) : `${bn(a)}-${bn(b)}`);
 
 export function landingPromises(policy: StorePolicy): { icon: LucideIcon; title: string; text: string }[] {

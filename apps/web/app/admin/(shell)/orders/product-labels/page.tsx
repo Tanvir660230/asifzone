@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Minus, Plus, Printer, Tag, X } from "lucide-react";
@@ -17,8 +17,10 @@ import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/admin/page-header";
+import { ModuleTabs } from "@/components/admin/module-tabs";
 import { ClassicLabel } from "@/components/admin/product-labels/classic-label";
 import { SupplierLists } from "@/components/admin/product-labels/supplier-lists";
+import { StickerFill } from "@/components/admin/product-labels/sticker-fill";
 import { useStickerImages } from "@/components/admin/product-labels/use-sticker-images";
 import { useCapability } from "@/hooks/use-capability";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -28,36 +30,17 @@ import { getErrorMessage } from "@/lib/api-client";
 import { formatCount } from "@/lib/format";
 import { STICKER_SIZES, type StickerSize } from "@/lib/product-sticker";
 import type { StickerDpi } from "@/lib/sticker-layout";
+import { DEFAULT_STICKER_SETUP, applyStickerPrefs, clearLegacyStickerPrefs, describeStickerSetup, loadLegacyStickerPrefs, type StickerSetup } from "@/lib/product-sticker-prefs";
+import { usePrintPreferences } from "@/hooks/use-print-preferences";
+import { PrintPrefsBar } from "@/components/admin/print/print-prefs-bar";
 import { cn } from "@/lib/utils";
 
 const MAX_PER_PRODUCT = 500;
 const SEARCH_LIMIT = 60;
-const STICKER_SIZE_KEY = "product-label-size";
-const STICKER_DPI_KEY = "product-label-dpi";
 type Tab = "print" | "lists";
 
 /** The 50 × 25 sticker is drawn dot for dot (lib/sticker-canvas.ts); the other sizes keep the classic layout. */
 const isDotSticker = (s: StickerSize) => s === "50x25";
-
-function useRemembered<T extends string>(key: string, initial: T, valid: (v: string) => boolean): [T, (v: T) => void] {
-  const [value, setValue] = useState<T>(initial);
-  useEffect(() => {
-    const saved = localStorage.getItem(key);
-    if (saved && valid(saved)) setValue(saved as T);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return [
-    value,
-    (v: T) => {
-      setValue(v);
-      try {
-        localStorage.setItem(key, v);
-      } catch {
-        /* private mode: the choice just isn't kept */
-      }
-    },
-  ];
-}
 
 /**
  * Product labels (docs/WAREHOUSE_OPERATIONS.md §3). Print: products from a search, a pick list or a supplier list, one
@@ -71,10 +54,38 @@ export default function ProductLabelsPage() {
   const [picked, setPicked] = useState<Map<string, { variant?: ProductLabelVariant; quantity: number }>>(new Map());
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 250);
-  const [size, setSize] = useRemembered<StickerSize>(STICKER_SIZE_KEY, "50x25", (v) => v in STICKER_SIZES);
-  const [dpiRaw, setDpiRaw] = useRemembered<"203" | "300">(STICKER_DPI_KEY, "203", (v) => v === "203" || v === "300");
-  const dpi = Number(dpiRaw) as StickerDpi;
-  const [showPrice, setShowPrice] = useState(false);
+  // Size, DPI and price follow the person (docs/superpowers/plans/2026-12-11-print-settings-sync.md): this device's
+  // last, else their last anywhere, else the shop default. Applied once when known; after that each change is saved.
+  const [setup, setSetup] = useState<StickerSetup>(DEFAULT_STICKER_SETUP);
+  const { size, dpi, showPrice } = setup;
+  const setSize = (v: StickerSize) => setSetup((s) => ({ ...s, size: v }));
+  const setDpiRaw = (v: "203" | "300") => setSetup((s) => ({ ...s, dpi: Number(v) as StickerDpi }));
+  const setShowPrice = (v: boolean) => setSetup((s) => ({ ...s, showPrice: v }));
+  const dpiRaw = String(dpi) as "203" | "300";
+  const printPrefs = usePrintPreferences("product-stickers", { legacy: loadLegacyStickerPrefs, clearLegacy: clearLegacyStickerPrefs });
+  const setupKey = JSON.stringify(setup);
+  const lastSavedKey = useRef<string | null>(null);
+  const [openedWithKey, setOpenedWithKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!printPrefs.initial || lastSavedKey.current !== null) return;
+    const next = applyStickerPrefs(setup, printPrefs.initial.prefs);
+    lastSavedKey.current = JSON.stringify(next);
+    setOpenedWithKey(lastSavedKey.current);
+    setSetup(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once, when the stored settings are known
+  }, [printPrefs.initial]);
+  useEffect(() => {
+    if (lastSavedKey.current === null || lastSavedKey.current === setupKey) return;
+    lastSavedKey.current = setupKey;
+    printPrefs.save(setup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- save reacts to the settings only
+  }, [setupKey]);
+  const recentSetups = printPrefs.recent
+    .map((r) => applyStickerPrefs(setup, r))
+    .filter((s) => JSON.stringify(s) !== setupKey)
+    .map((s) => ({ summary: describeStickerSetup(s), apply: () => setSetup(s) }));
+  const shopSetup = printPrefs.storeDefault ? applyStickerPrefs(setup, printPrefs.storeDefault) : null;
+  const shopKey = shopSetup ? JSON.stringify(shopSetup) : null;
   const [printing, setPrinting] = useState(false);
   const [handoff, setHandoff] = useState<string[] | null>(null);
   const canSetTagline = useCapability("settings.manage");
@@ -162,6 +173,7 @@ export default function ProductLabelsPage() {
   async function print() {
     if (rows.length === 0) return;
     setPrinting(true);
+    printPrefs.markUsed(setup);
     try {
       await warehouseApi.recordPrintRun({ kind: "PRODUCT_LABEL", clientRunId: warehouseApi.newPrintRunId(), variants: rows.map((r) => ({ variantId: r.id, quantity: r.quantity })) });
     } catch (err) {
@@ -182,7 +194,7 @@ export default function ProductLabelsPage() {
     <div>
       {/* The sticker printer's page is one label; the screen layout is hidden while printing. */}
       <style>{`@media print { @page { size: ${dims.page}; margin: 0; } }`}</style>
-      <div className="space-y-6 print:hidden">
+      <div className="space-y-6 print:hidden max-sm:space-y-4">
         <div>
           <Link href="/admin/orders/today" data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
             <ArrowLeft size={14} /> Today
@@ -198,6 +210,7 @@ export default function ProductLabelsPage() {
               ) : undefined
             }
           />
+          <ModuleTabs className="-mt-4" />
         </div>
 
         <SegmentedControl<Tab>
@@ -211,6 +224,16 @@ export default function ProductLabelsPage() {
           ]}
         />
 
+        {tab === "print" && (
+          <PrintPrefsBar
+            source={!printPrefs.initial ? null : openedWithKey === setupKey ? printPrefs.initial.source : "device"}
+            summary={describeStickerSetup(setup)}
+            recent={recentSetups}
+            onUseShopDefault={shopSetup && shopKey !== setupKey ? () => setSetup(shopSetup) : undefined}
+            onMakeShopDefault={printPrefs.canMakeShopDefault && shopKey !== setupKey ? () => void printPrefs.makeShopDefault(setup) : undefined}
+          />
+        )}
+
         {tab === "lists" ? (
           <SupplierLists
             onPrint={(list) => {
@@ -219,8 +242,14 @@ export default function ProductLabelsPage() {
             }}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] max-sm:gap-4">
             <div className="space-y-4">
+              <StickerFill
+                onFill={(lines, what) => {
+                  setPicked(new Map(lines.map((l) => [l.variant.variantId, { variant: l.variant, quantity: Math.min(MAX_PER_PRODUCT, l.quantity) }])));
+                  toast.success(`Loaded ${formatCount(lines.reduce((n, l) => n + l.quantity, 0))} stickers — ${what}`);
+                }}
+              />
               <SearchInput value={search} onChange={setSearch} placeholder="Add by name, SKU or barcode" aria-label="Search products to label" />
               {q.length >= 2 && (
                 <Card className="divide-y divide-line-subtle overflow-hidden p-0">
@@ -228,7 +257,7 @@ export default function ProductLabelsPage() {
                   {results.isError && <ErrorState variant="plain" description="Search didn't load." onRetry={() => void results.refetch()} />}
                   {results.data?.variants.length === 0 && <p className="p-4 text-sm text-fg-muted">No product matches “{q}”.</p>}
                   {found.length > 1 && (
-                    <div className="flex items-center justify-between gap-3 bg-ink-900/[0.02] px-4 py-2 text-sm">
+                    <div className="flex items-center justify-between gap-3 bg-accent/[0.02] px-4 py-2 text-sm">
                       <span className="text-fg-muted">
                         {formatCount(found.length)} sizes and colours{found.length === SEARCH_LIMIT ? ` (first ${SEARCH_LIMIT})` : ""}
                       </span>
@@ -238,7 +267,7 @@ export default function ProductLabelsPage() {
                     </div>
                   )}
                   {found.map((v) => (
-                    <button key={v.variantId} type="button" onClick={() => add(v)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-ink-900/[0.03]">
+                    <button key={v.variantId} type="button" onClick={() => add(v)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-accent/[0.03]">
                       <span className="min-w-0">
                         <span className="block truncate font-medium text-fg">{v.productName}</span>
                         <span className="block text-fg-muted">
@@ -263,7 +292,7 @@ export default function ProductLabelsPage() {
                         <p className="text-fg-muted">
                           {[r.variant.size, r.variant.color].filter(Boolean).join(" · ")} <span className="font-mono text-xs text-fg-subtle">{r.variant.code}</span>
                         </p>
-                        {dot && images.get(r.id)?.ok === false && <p className="text-danger-600">{(images.get(r.id) as { error: string }).error}</p>}
+                        {dot && images.get(r.id)?.ok === false && <p className="text-danger-fg">{(images.get(r.id) as { error: string }).error}</p>}
                       </div>
                       <div className="flex items-center gap-1">
                         <IconButton variant="outline" size="sm" aria-label={`One label fewer for ${r.variant.productName} ${r.variant.size}`} onClick={() => setQty(r.id, r.quantity - 1)}>
@@ -303,7 +332,7 @@ export default function ProductLabelsPage() {
                         type="button"
                         aria-pressed={size === k}
                         onClick={() => setSize(k)}
-                        className={cn("rounded-full border px-3 py-1.5 text-sm transition-colors duration-fast", size === k ? "border-ink-900 bg-ink-900 text-white" : "border-line text-fg-muted hover:text-fg")}
+                        className={cn("rounded-full border px-3 py-1.5 text-sm transition-colors duration-fast", size === k ? "border-accent bg-accent text-white" : "border-line text-fg-muted hover:text-fg")}
                       >
                         {STICKER_SIZES[k].label}
                       </button>

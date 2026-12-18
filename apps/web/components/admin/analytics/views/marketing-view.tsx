@@ -34,20 +34,20 @@ export default function MarketingIntelligencePage() {
   const { data: loyalty } = useQuery({ queryKey: ["bi-marketing-loyalty"], queryFn: analyticsApi.getLoyaltyPointsOverview });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Marketing insights</h2>
-          <p className="mt-1 text-sm text-ink-500">Where traffic comes from, and what coupons, bundles, sales, and campaigns actually earn.</p>
+          <h2 className="ui-heading">Marketing insights</h2>
+          <p className="mt-1 text-sm text-fg-muted">Where traffic comes from, and what coupons, bundles, sales, and campaigns actually earn.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -57,7 +57,7 @@ export default function MarketingIntelligencePage() {
       </div>
 
       {/* Attribution */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Traffic sources</CardTitle>
@@ -83,14 +83,14 @@ export default function MarketingIntelligencePage() {
       </section>
 
       {/* Promotions */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Coupon effectiveness</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!coupons || coupons.coupons.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No coupon redemptions yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No coupon redemptions yet for this range.</p>
             ) : (
               <Table className="min-w-[420px]">
                 <thead>
@@ -103,11 +103,11 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {coupons.coupons.map((c) => (
-                    <tr key={c.code} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-mono text-xs font-medium text-ink-800">{c.code}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.orders}</td>
-                      <td className="py-2 pr-4 text-ink-600">{formatPrice(c.discountGiven)}</td>
-                      <td className="py-2 text-ink-800">{formatPrice(c.revenue)}</td>
+                    <tr key={c.code} className="border-b border-surface-muted last:border-0">
+                      <td className="py-2 pr-4 font-mono text-xs font-medium text-fg">{c.code}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.orders}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{formatPrice(c.discountGiven)}</td>
+                      <td className="py-2 text-fg">{formatPrice(c.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -121,7 +121,7 @@ export default function MarketingIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!bundles || bundles.bundles.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No bundle redemptions yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No bundle redemptions yet for this range.</p>
             ) : (
               <Table className="min-w-[420px]">
                 <thead>
@@ -134,11 +134,11 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {bundles.bundles.map((b) => (
-                    <tr key={b.name} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">{b.name}</td>
-                      <td className="py-2 pr-4 text-ink-600">{b.orders}</td>
-                      <td className="py-2 pr-4 text-ink-600">{formatPrice(b.discountGiven)}</td>
-                      <td className="py-2 text-ink-800">{formatPrice(b.revenue)}</td>
+                    <tr key={b.name} className="border-b border-surface-muted last:border-0">
+                      <td className="py-2 pr-4 font-medium text-fg">{b.name}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{b.orders}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{formatPrice(b.discountGiven)}</td>
+                      <td className="py-2 text-fg">{formatPrice(b.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -155,7 +155,7 @@ export default function MarketingIntelligencePage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!flashSales || flashSales.sales.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No flash sales scheduled yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No flash sales scheduled yet.</p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
@@ -168,14 +168,14 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {flashSales.sales.map((s) => (
-                    <tr key={s.id} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">{s.name}</td>
-                      <td className="py-2 pr-4 text-xs text-ink-500">
+                    <tr key={s.id} className="border-b border-surface-muted last:border-0">
+                      <td className="py-2 pr-4 font-medium text-fg">{s.name}</td>
+                      <td className="py-2 pr-4 text-xs text-fg-muted">
                         {formatStoreDate(s.startsAt, { month: "short", day: "numeric" })} –{" "}
                         {formatStoreDate(s.endsAt, { month: "short", day: "numeric" })}
                       </td>
-                      <td className="py-2 pr-4 text-ink-600">{s.unitsSold}</td>
-                      <td className="py-2 text-ink-800">{formatPrice(s.revenue)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{s.unitsSold}</td>
+                      <td className="py-2 text-fg">{formatPrice(s.revenue)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -186,14 +186,14 @@ export default function MarketingIntelligencePage() {
       </section>
 
       {/* Sends & loyalty */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Email / SMS / push delivery</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!delivery || delivery.campaigns.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No campaigns sent yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No campaigns sent yet.</p>
             ) : (
               <Table className="min-w-[480px]">
                 <thead>
@@ -207,12 +207,12 @@ export default function MarketingIntelligencePage() {
                 </thead>
                 <tbody>
                   {delivery.campaigns.map((c) => (
-                    <tr key={c.id} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-ink-800">{c.name}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.channel}</td>
-                      <td className="py-2 pr-4 text-ink-600">{c.sent}</td>
-                      <td className={cn("py-2 pr-4", c.failed > 0 ? "font-medium text-danger-600" : "text-ink-600")}>{c.failed}</td>
-                      <td className="py-2 text-ink-800">{c.total > 0 ? `${((c.sent / c.total) * 100).toFixed(0)}%` : "—"}</td>
+                    <tr key={c.id} className="border-b border-surface-muted last:border-0">
+                      <td className="py-2 pr-4 font-medium text-fg">{c.name}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.channel}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{c.sent}</td>
+                      <td className={cn("py-2 pr-4", c.failed > 0 ? "font-medium text-danger-fg" : "text-fg-muted")}>{c.failed}</td>
+                      <td className="py-2 text-fg">{c.total > 0 ? `${((c.sent / c.total) * 100).toFixed(0)}%` : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -241,9 +241,9 @@ export default function MarketingIntelligencePage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           No referral program exists in this store today — nothing to report there. Flash sale figures count sales of a sale&apos;s products
           placed during that sale&apos;s own active window, not all-time sales of those products.
         </p>

@@ -120,7 +120,7 @@ export function DialPad({ open, initialNumber = "", onClose, onCall }: DialPadPr
               data-testid="dial-pad-input"
             />
             {value && (
-              <button type="button" onClick={() => setValue("")} className="rounded-full p-1.5 text-fg-subtle hover:bg-ink-900/[0.05] hover:text-fg" aria-label="Clear">
+              <button type="button" onClick={() => setValue("")} className="rounded-full p-1.5 text-fg-subtle hover:bg-accent/[0.05] hover:text-fg" aria-label="Clear">
                 <X size={18} />
               </button>
             )}
@@ -153,7 +153,7 @@ export function DialPad({ open, initialNumber = "", onClose, onCall }: DialPadPr
               onClick={() => press(key)}
               aria-label={key === "⌫" ? "Delete last digit" : key}
               className={cn(
-                "flex h-14 flex-col items-center justify-center rounded-2xl bg-ink-900/[0.04] text-xl font-medium tabular-nums text-fg transition-colors duration-fast active:bg-ink-900/[0.12] hover:bg-ink-900/[0.07]",
+                "flex h-14 flex-col items-center justify-center rounded-2xl bg-accent/[0.04] text-xl font-medium tabular-nums text-fg transition-colors duration-fast active:bg-accent/[0.12] hover:bg-accent/[0.07]",
                 key === "⌫" && "text-fg-muted",
               )}
             >
@@ -176,7 +176,7 @@ export function DialPad({ open, initialNumber = "", onClose, onCall }: DialPadPr
                   <button
                     type="button"
                     onClick={() => setValue(c.phone)}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-ink-900/[0.04]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-accent/[0.04]"
                   >
                     {c.direction === "IN" ? <PhoneIncoming size={14} className="shrink-0 text-fg-subtle" aria-label="Incoming" /> : <PhoneOutgoing size={14} className="shrink-0 text-fg-subtle" aria-label="Outgoing" />}
                     <span className="min-w-0 flex-1 truncate text-fg">{c.customerName ?? c.phone}</span>

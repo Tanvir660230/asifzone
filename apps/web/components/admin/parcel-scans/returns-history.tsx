@@ -52,10 +52,10 @@ const OUTCOME: Record<ReturnsHistoryOutcome, { label: string; variant: NonNullab
 };
 
 const PIECE_LABELS: Array<{ key: keyof ReturnPieces; label: string; className: string }> = [
-  { key: "good", label: "good", className: "bg-success-50 text-success-700" },
-  { key: "damaged", label: "damaged", className: "bg-danger-50 text-danger-700" },
-  { key: "missing", label: "missing", className: "bg-warning-50 text-warning-800" },
-  { key: "wrong", label: "wrong item", className: "bg-warning-50 text-warning-800" },
+  { key: "good", label: "good", className: "bg-success-soft text-success-fg" },
+  { key: "damaged", label: "damaged", className: "bg-danger-soft text-danger-fg" },
+  { key: "missing", label: "missing", className: "bg-warning-soft text-warning-fg" },
+  { key: "wrong", label: "wrong item", className: "bg-warning-soft text-warning-fg" },
 ];
 
 function rangeOf(preset: Preset, today: string): { from: string; to: string } {
@@ -151,7 +151,7 @@ export function ReturnsHistory() {
                 }}
                 className={cn(
                   "h-control shrink-0 rounded-full px-3.5 whitespace-nowrap max-sm:flex-auto max-sm:px-2 text-sm font-medium transition-colors",
-                  preset === p.id ? "bg-fg text-surface" : "bg-ink-900/[0.05] text-fg-muted hover:text-fg",
+                  preset === p.id ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg-muted hover:text-fg",
                 )}
               >
                 {p.label}
@@ -192,7 +192,7 @@ export function ReturnsHistory() {
             </>
           )}
 
-          {data.truncated && <p className="rounded-xl bg-info-50 px-3 py-2 text-sm text-info-800 lg:col-start-1">Showing the newest 500 parcels. Pick a shorter range to see the rest.</p>}
+          {data.truncated && <p className="rounded-xl bg-info-soft px-3 py-2 text-sm text-info-fg lg:col-start-1">Showing the newest 500 parcels. Pick a shorter range to see the rest.</p>}
 
           <div className={searching ? "lg:col-span-2" : "lg:col-start-1"}>
           {shown.length === 0 ? (
@@ -242,15 +242,15 @@ function DayStrip({ days, selected, onSelect }: { days: ReturnsHistoryDay[]; sel
             onClick={() => onSelect(d.day)}
             className={cn(
               "flex w-11 shrink-0 flex-col items-center gap-1 rounded-2xl px-1 pb-1.5 pt-2 transition-colors",
-              on ? "bg-fg text-surface" : "text-fg-muted hover:bg-ink-900/[0.04]",
+              on ? "bg-fg text-surface" : "text-fg-muted hover:bg-accent/[0.04]",
             )}
           >
             <span className={cn("text-xs font-semibold tabular-nums", on ? "text-surface" : d.parcels ? "text-fg" : "text-fg-subtle")}>{d.parcels}</span>
-            <span className="flex h-12 w-2.5 items-end overflow-hidden rounded-full bg-ink-900/[0.06]" aria-hidden="true">
+            <span className="flex h-12 w-2.5 items-end overflow-hidden rounded-full bg-accent/[0.06]" aria-hidden="true">
               <span className={cn("w-full rounded-full", on ? "bg-surface" : "bg-accent")} style={{ height: d.parcels ? `${Math.max(12, (d.parcels / max) * 100)}%` : 0 }} />
             </span>
-            <span className="text-xs leading-none">{dayLabel(d.day, { weekday: "short" })}</span>
-            <span className={cn("text-xs font-medium leading-none tabular-nums", on ? "text-surface" : "text-fg")}>{dayLabel(d.day, { day: "numeric" })}</span>
+            <span className="text-xs">{dayLabel(d.day, { weekday: "short" })}</span>
+            <span className={cn("text-xs font-medium tabular-nums", on ? "text-surface" : "text-fg")}>{dayLabel(d.day, { day: "numeric" })}</span>
           </button>
         );
       })}
@@ -267,7 +267,7 @@ function Figures({ history, day }: { history: History; day: ReturnsHistoryDay | 
   const rate = !day && history.totals.booked > 0 ? Math.round((history.totals.parcels / history.totals.booked) * 100) : null;
   const notDelivered = day ? null : history.totals.notDelivered;
   return (
-    <section aria-label="Figures" className="rounded-2xl border border-line-subtle bg-surface p-4">
+    <section aria-label="Figures" className="ui-card p-4">
       <p className="text-xs font-medium text-fg-muted">
         {day ? dayLabel(day.day, { weekday: "long", day: "numeric", month: "long" }) : `${dayLabel(history.from, { day: "numeric", month: "short" })} – ${dayLabel(history.to, { day: "numeric", month: "short" })}`}
       </p>
@@ -302,9 +302,9 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
   const shown = all ? waiting : waiting.slice(0, 3);
   const now = Date.now();
   return (
-    <section className="rounded-2xl border border-warning-200 bg-surface p-4" aria-labelledby="returns-waiting" data-testid="returns-waiting">
-      <h2 id="returns-waiting" className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-        <AlertTriangle size={15} className="text-warning-700" aria-hidden="true" />
+    <section className="rounded-2xl border border-warning-line bg-surface p-4" aria-labelledby="returns-waiting" data-testid="returns-waiting">
+      <h2 id="returns-waiting" className="ui-subheading flex items-center gap-1.5">
+        <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
         Our pieces still out · {waiting.length}
       </h2>
       <p className="mt-0.5 text-xs text-fg-muted">A different item came back, or something was missing. Call the customer; receive it on Returns in when it comes back.</p>
@@ -317,7 +317,7 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
                 <Link href={`/admin/orders/${w.orderId}`} className="min-w-0 truncate font-mono text-sm font-medium text-fg underline-offset-2 hover:underline">
                   {w.orderNumber}
                 </Link>
-                <span className={cn("shrink-0 text-xs tabular-nums", days >= 3 ? "font-medium text-warning-800" : "text-fg-muted")}>{days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`}</span>
+                <span className={cn("shrink-0 text-xs tabular-nums", days >= 3 ? "font-medium text-warning-fg" : "text-fg-muted")}>{days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`}</span>
                 <span className="ml-auto flex shrink-0 items-center">
                   <ContactButtons phone={w.customerPhone} name={w.customerName} orderId={w.orderId} />
                 </span>
@@ -331,11 +331,11 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
                       {(i.size || i.color) && <span className="text-fg-muted"> · {[i.size, i.color].filter(Boolean).join(" · ")}</span>}
                     </p>
                     {i.wrong > 0 && (
-                      <p className="text-xs text-warning-800">
+                      <p className="text-xs text-warning-fg">
                         {i.wrong} with the customer · {i.cameInstead.length ? `came instead: ${i.cameInstead.join(", ")}` : "something else came back"}
                       </p>
                     )}
-                    {i.missing > 0 && <p className="text-xs text-warning-800">{i.missing} missing</p>}
+                    {i.missing > 0 && <p className="text-xs text-warning-fg">{i.missing} missing</p>}
                   </li>
                 ))}
               </ul>
@@ -359,8 +359,8 @@ function Insights({ history }: { history: History }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
       {items.length > 0 && (
-        <section className="rounded-2xl border border-line-subtle bg-surface p-4" aria-labelledby="returns-top-items">
-          <h2 id="returns-top-items" className="text-sm font-semibold text-fg">
+        <section className="ui-card p-4" aria-labelledby="returns-top-items">
+          <h2 id="returns-top-items" className="ui-subheading">
             Comes back most
           </h2>
           <ol className="mt-2 space-y-1.5">
@@ -377,9 +377,9 @@ function Insights({ history }: { history: History }) {
         </section>
       )}
       {customers.length > 0 && (
-        <section className="rounded-2xl border border-warning-200 bg-warning-50/50 p-4" aria-labelledby="returns-repeat-customers">
-          <h2 id="returns-repeat-customers" className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-            <AlertTriangle size={15} className="text-warning-700" aria-hidden="true" />
+        <section className="rounded-2xl border border-warning-line bg-warning-soft/50 p-4" aria-labelledby="returns-repeat-customers">
+          <h2 id="returns-repeat-customers" className="ui-subheading flex items-center gap-1.5">
+            <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
             Sent back more than once
           </h2>
           <p className="mt-0.5 text-xs text-fg-muted">In the last 180 days — call before sending them the next one.</p>
@@ -428,7 +428,7 @@ function ParcelList({ parcels }: { parcels: ReturnsHistoryParcel[] }) {
     <div className="space-y-5" data-testid="returns-history-list">
       {groups.map(([day, list]) => (
         <section key={day} aria-label={dayLabel(day, { weekday: "long", day: "numeric", month: "long" })}>
-          <h2 className="mb-2 flex items-baseline justify-between px-1 text-sm font-semibold text-fg">
+          <h2 className="ui-subheading mb-2 flex items-baseline justify-between px-1">
             {dayLabel(day, { weekday: "short", day: "numeric", month: "short" })}
             <span className="text-xs font-normal tabular-nums text-fg-muted">
               {list.length} {list.length === 1 ? "parcel" : "parcels"} · {pcs(list.reduce((s, p) => s + pieceTotal(p.pieces), 0))}
@@ -449,8 +449,8 @@ function ParcelRow({ parcel: p }: { parcel: ReturnsHistoryParcel }) {
   const [open, setOpen] = useState(false);
   const outcome = OUTCOME[p.outcome];
   return (
-    <li className="overflow-hidden rounded-2xl border border-line-subtle bg-surface" data-testid="returns-history-parcel">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="block w-full px-3.5 py-3 text-left transition-colors hover:bg-ink-900/[0.02]">
+    <li className="ui-card overflow-hidden" data-testid="returns-history-parcel">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="block w-full px-3.5 py-3 text-left transition-colors hover:bg-accent/[0.02]">
         <div className="flex items-center gap-2">
           <span className="min-w-0 truncate font-mono text-sm font-medium text-fg">{p.orderNumber}</span>
           <span className="ml-auto shrink-0 text-xs tabular-nums text-fg-muted">{formatStoreTime(p.at)}</span>

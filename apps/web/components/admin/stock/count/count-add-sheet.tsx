@@ -92,14 +92,14 @@ export function CountAddSheet({
           <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. light ash full sleeve" className="pl-9" aria-label="Search the shop" enterKeyHint="search" />
         </div>
         {!online && (
-          <p role="status" className="flex items-center gap-2 rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-700">
+          <p role="status" className="flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">
             <CloudOff size={15} aria-hidden="true" /> No network — adding needs it. Your counted taps are safe on this phone.
           </p>
         )}
 
         <div aria-live="polite" className="space-y-2.5">
           {q.length < 2 ? (
-            <p className="px-1 py-6 text-center text-sm text-fg-muted">Type at least 2 letters. Every word must match — “black full xl” finds that size.</p>
+            <p className="px-1 py-6 text-center text-sm text-fg-muted max-sm:py-5">Type at least 2 letters. Every word must match — “black full xl” finds that size.</p>
           ) : search.isError && !data ? (
             <ErrorState onRetry={() => void search.refetch()} />
           ) : !data ? (
@@ -140,7 +140,7 @@ export function CountAddSheet({
 
 function CategoryRow({ category: c, disabled, onAdd }: { category: CountCatalogCategory; disabled: boolean; onAdd: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-ink-900/[0.035] px-3.5 py-3">
+    <div className="flex items-center gap-3 rounded-2xl bg-accent/[0.035] px-3.5 py-3">
       <FolderPlus size={20} className="shrink-0 text-fg-muted" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-fg">All of {c.name}</p>
@@ -186,12 +186,12 @@ function ProductResult({ product: p, disabled, onAdd, onShow }: { product: Count
       <div className="flex items-start gap-3">
         {p.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-ink-900/[0.04] object-cover" loading="lazy" />
+          <img src={p.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-accent/[0.04] object-cover" loading="lazy" />
         ) : (
-          <div className="h-12 w-12 shrink-0 rounded-xl bg-ink-900/[0.05]" aria-hidden="true" />
+          <div className="h-12 w-12 shrink-0 rounded-xl bg-accent/[0.05]" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold leading-snug text-fg">{p.name}</h3>
+          <h3 className="ui-subheading">{p.name}</h3>
           <p className="mt-0.5 text-xs text-fg-muted">
             {[p.categoryName, p.status !== "PUBLISHED" ? "Not on sale" : null, p.fillToOrder ? "Made to order" : null, onCount > 0 && !allOn ? `${onCount} of ${p.variants.length} on this count` : null]
               .filter(Boolean)
@@ -226,7 +226,7 @@ function ProductResult({ product: p, disabled, onAdd, onShow }: { product: Count
                   className={cn(
                     "flex min-h-[44px] min-w-[52px] flex-col items-center justify-center rounded-xl border px-2.5 py-1 text-sm font-semibold transition-colors",
                     v.onCount
-                      ? "border-transparent bg-success-50 text-success-700"
+                      ? "border-transparent bg-success-soft text-success-fg"
                       : on
                         ? "border-fg bg-fg text-surface"
                         : cn("bg-surface text-fg hover:border-line-strong", v.active ? "border-line" : "border-dashed border-line-strong"),

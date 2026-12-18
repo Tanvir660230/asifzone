@@ -61,11 +61,11 @@ export function useSavedViews(listKey: string) {
   const key = savedViewKeys.list(listKey);
   const { data } = useQuery({ queryKey: key, queryFn: () => adminHomeApi.listSavedViews(listKey), staleTime: 5 * 60_000 });
   const views: ListView[] = (data?.items ?? []).map((v) => ({ id: v.id, label: v.label, query: v.query, mine: v.mine, shared: v.shared, createdBy: v.createdBy }));
-  const create = useMutation({
+  const create = useMutation({ meta: { reportedByCaller: true },
     mutationFn: (input: { label: string; query: string; shared?: boolean }) => adminHomeApi.createSavedView({ listKey, ...input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
-  const del = useMutation({
+  const del = useMutation({ meta: { reportedByCaller: true },
     mutationFn: adminHomeApi.deleteSavedView,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
@@ -94,12 +94,12 @@ export function ViewBar({ listKey, systemViews, activeViewId, search }: { listKe
               role="tab"
               aria-selected={active}
               onClick={() => applyView(view)}
-              className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", active ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-ink-700")}
+              className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", active ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-fg")}
             >
               {view.label}
             </button>
             {view.mine && (
-              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-ink-300 hover:text-ink-600">
+              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-line-strong hover:text-fg-muted">
                 <X size={12} />
               </button>
             )}

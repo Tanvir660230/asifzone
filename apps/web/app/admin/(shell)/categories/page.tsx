@@ -64,16 +64,16 @@ export default function CategoriesPage() {
     queryClient.invalidateQueries({ queryKey: ["categories"] });
   }
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: categoriesApi.createCategory,
     onSuccess: invalidateAll,
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateCategoryInput }) =>
       categoriesApi.updateCategory(id, input),
     onSuccess: invalidateAll,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: categoriesApi.deleteCategory,
     onSuccess: () => {
       invalidateAll();
@@ -87,7 +87,7 @@ export default function CategoriesPage() {
       toast.success("Category restored");
     },
   });
-  const permanentDeleteMutation = useMutation({
+  const permanentDeleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: categoriesApi.permanentlyDeleteCategory,
     onSuccess: () => {
       invalidateAll();
@@ -207,7 +207,7 @@ export default function CategoriesPage() {
   const form =
     editing !== null ? (
       <>
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <CategoryForm
           key={editing === "new" ? `new-${newParentId ?? "root"}` : editing.id}
           categories={categories}
@@ -245,7 +245,7 @@ export default function CategoriesPage() {
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 animate-pulse rounded-xl border border-ink-100 bg-cream-50" />
+            <div key={i} className="ui-card h-16 animate-pulse" />
           ))}
         </div>
       ) : tab === "trash" ? (
@@ -272,7 +272,7 @@ export default function CategoriesPage() {
                     <div className="flex justify-end gap-3">
                       <button
                         onClick={() => restoreMutation.mutate(c.id)}
-                        className="text-ink-500 hover:text-ink-900"
+                        className="text-fg-muted hover:text-fg"
                         aria-label="Restore"
                         title="Restore"
                       >
@@ -281,7 +281,7 @@ export default function CategoriesPage() {
                       {canPurge && (
                         <button
                           onClick={() => handlePermanentDelete(c)}
-                          className="text-ink-500 hover:text-danger-600"
+                          className="text-fg-muted hover:text-danger-fg"
                           aria-label="Delete permanently"
                           title="Delete permanently"
                         >
@@ -296,7 +296,7 @@ export default function CategoriesPage() {
           </Table>
         </TableContainer>
       ) : (
-        <div className={cn(wide && "grid grid-cols-[minmax(420px,1fr)_minmax(400px,520px)] items-start gap-6")}>
+        <div className={cn(wide && "grid grid-cols-[minmax(420px,1fr)_minmax(400px,520px)] items-start gap-6 max-sm:gap-4")}>
         <CategoryTree
           categories={categories}
           stock={stockData?.stock}
@@ -324,7 +324,7 @@ export default function CategoriesPage() {
               <>
                 <div className="mb-4 flex items-start justify-between gap-3 border-b border-line-subtle pb-4">
                   <div className="min-w-0">
-                    <h2 className="truncate text-lg font-semibold tracking-tight text-fg">
+                    <h2 className="ui-heading truncate">
                       {editing === "new" ? "New category" : editing.name}
                     </h2>
                     {editingCategory && (
@@ -336,7 +336,7 @@ export default function CategoriesPage() {
                       </p>
                     )}
                   </div>
-                  <button type="button" onClick={closeModal} className="rounded-full p-1.5 text-fg-subtle hover:bg-ink-900/[0.05] hover:text-fg" aria-label="Close details">
+                  <button type="button" onClick={closeModal} className="rounded-full p-1.5 text-fg-subtle hover:bg-accent/[0.05] hover:text-fg" aria-label="Close details">
                     <X size={16} aria-hidden="true" />
                   </button>
                 </div>

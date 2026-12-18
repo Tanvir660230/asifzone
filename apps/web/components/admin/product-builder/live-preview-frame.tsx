@@ -60,9 +60,9 @@ function ProductPageMode({ product, policy }: { product: Product; policy: StoreP
       {blocks.length > 0 && (
         <div className="mx-auto max-w-7xl space-y-3 px-4 pb-12 sm:px-6 lg:px-8" data-testid="preview-blocks">
           {blocks.map((b) => (
-            <div key={b.key} className="rounded-xl border border-dashed border-ink-200 px-4 py-6 text-center">
-              <p className="font-display text-lg text-ink-700">{b.title}</p>
-              <p className="mt-1 text-xs text-ink-400">Filled in from live store data on the real page</p>
+            <div key={b.key} className="rounded-xl border border-dashed border-line px-4 py-6 text-center max-sm:py-5">
+              <p className="font-display text-lg text-fg">{b.title}</p>
+              <p className="mt-1 text-xs text-fg-subtle">Filled in from live store data on the real page</p>
             </div>
           ))}
         </div>
@@ -74,7 +74,7 @@ function ProductPageMode({ product, policy }: { product: Product; policy: StoreP
 function ListingMode({ product }: { product: Product }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <p className="mb-4 text-xs text-ink-400">{product.category.name} · category page</p>
+      <p className="mb-4 text-xs text-fg-subtle">{product.category.name} · category page</p>
       <ProductGrid products={[product]} />
     </div>
   );
@@ -84,17 +84,17 @@ function SearchMode({ product }: { product: Product }) {
   const image = product.images[0];
   const price = Number(product.activeFlashSale?.flashPrice ?? product.basePrice);
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-ink-100 bg-white shadow-float">
-        <p className="border-b border-ink-100 px-4 py-3 text-sm text-ink-900">{product.name}</p>
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8 max-sm:space-y-4">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-line-subtle bg-white shadow-float">
+        <p className="border-b border-line-subtle px-4 py-3 text-sm text-fg">{product.name}</p>
         <div className="px-2 pb-2 pt-2">
-          <div className="flex items-center gap-3 rounded-xl bg-ink-50 px-2.5 py-2.5">
+          <div className="flex items-center gap-3 rounded-xl bg-surface-muted px-2.5 py-2.5">
             <SearchSuggestionProductContent product={{ id: product.id, name: product.name, slug: product.slug, price, imageUrl: image ? resolveImageUrl(image.url) : null }} highlighted />
           </div>
         </div>
       </div>
       <div>
-        <p className="mb-4 text-sm text-ink-500">Search results</p>
+        <p className="mb-4 text-sm text-fg-muted">Search results</p>
         <ProductGrid products={[product]} />
       </div>
     </div>
@@ -105,16 +105,16 @@ function SocialMode({ product }: { product: Product }) {
   const seo = productSeoFields(product);
   const image = seo.og.images[0];
   return (
-    <div className="flex min-h-screen items-start justify-center bg-ink-50 px-4 py-10">
-      <div className="w-full max-w-[520px] overflow-hidden rounded-lg border border-ink-200 bg-white shadow-sm" data-testid="social-card">
-        <div className="aspect-[1.91/1] w-full bg-ink-100">
+    <div className="flex min-h-screen items-start justify-center bg-surface-muted px-4 py-10">
+      <div className="ui-card w-full max-w-[520px] overflow-hidden" data-testid="social-card">
+        <div className="aspect-[1.91/1] w-full bg-surface-hover">
           {/* eslint-disable-next-line @next/next/no-img-element -- mirrors what a social crawler fetches, not an optimized storefront image */}
           {image && <img src={image} alt="" className="h-full w-full object-cover" />}
         </div>
-        <div className="space-y-0.5 bg-ink-50/60 px-3 py-2.5">
-          <p className="text-xs text-ink-400">{parseUrl(seo.canonical)?.host ?? seo.canonical}</p>
-          <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink-900">{seo.og.title}</p>
-          {seo.og.description && <p className="line-clamp-1 text-sm text-ink-500">{seo.og.description}</p>}
+        <div className="space-y-0.5 bg-surface-muted/60 px-3 py-2.5">
+          <p className="text-xs text-fg-subtle">{parseUrl(seo.canonical)?.host ?? seo.canonical}</p>
+          <p className="line-clamp-2 text-sm font-semibold text-fg">{seo.og.title}</p>
+          {seo.og.description && <p className="line-clamp-1 text-sm text-fg-muted">{seo.og.description}</p>}
         </div>
       </div>
     </div>
@@ -127,10 +127,10 @@ function SerpMode({ product }: { product: Product }) {
   return (
     <div className="min-h-screen bg-white px-4 py-8 font-sans sm:px-10">
       <div className="max-w-[600px]" data-testid="serp-card">
-        <p className="text-sm text-ink-900">{url?.host ?? seo.canonical}</p>
-        <p className="truncate text-xs text-ink-600">{url?.href ?? seo.canonical}</p>
-        <p className="mt-1 line-clamp-1 text-xl text-info-700">{seo.title}</p>
-        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-ink-600">{seo.description ?? "No description — search engines will pick text from the page."}</p>
+        <p className="text-sm text-fg">{url?.host ?? seo.canonical}</p>
+        <p className="truncate text-xs text-fg-muted">{url?.href ?? seo.canonical}</p>
+        <p className="mt-1 line-clamp-1 text-xl text-info-fg">{seo.title}</p>
+        <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{seo.description ?? "No description — search engines will pick text from the page."}</p>
       </div>
     </div>
   );
@@ -154,7 +154,7 @@ export function LivePreviewFrame({ policy }: { policy: StorePolicy }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  if (!message) return <p className="p-6 text-sm text-ink-400">Loading preview…</p>;
+  if (!message) return <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading preview…</p>;
   const { product, mode } = message;
   return (
     <div data-testid={`preview-mode-${mode}`}>

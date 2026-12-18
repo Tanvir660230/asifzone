@@ -47,7 +47,7 @@ export function CallsLiveStrip() {
         {data.missedOpen > 0 && (
           <div className="flex items-baseline gap-1.5 whitespace-nowrap">
             <dt className="text-fg-muted">To call back</dt>
-            <dd className="font-semibold tabular-nums text-warning-700">{data.missedOpen}</dd>
+            <dd className="font-semibold tabular-nums text-warning-fg">{data.missedOpen}</dd>
           </div>
         )}
       </dl>
@@ -56,10 +56,10 @@ export function CallsLiveStrip() {
           {data.onCall.map((c, i) => (
             <li
               key={`${c.adminId}-${i}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-xs text-success-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs text-success-fg"
               title={c.customerName ? `${c.name} with ${c.customerName}` : c.name}
             >
-              <span className={cn("h-1.5 w-1.5 rounded-full bg-success-500", "motion-safe:animate-pulse")} aria-hidden="true" />
+              <span className={cn("h-1.5 w-1.5 rounded-full bg-success-solid", "motion-safe:animate-pulse")} aria-hidden="true" />
               {c.name.split(" ")[0]} · <span className="tabular-nums">{since(c.since, now)}</span>
             </li>
           ))}

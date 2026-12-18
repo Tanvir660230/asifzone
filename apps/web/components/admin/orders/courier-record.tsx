@@ -39,11 +39,11 @@ export const TRUST_ICON = { SAFE: ShieldCheck, WATCH: AlertTriangle, RISKY: Shie
 
 /** Tone of the big figure and the icon tile per level (token colours only). */
 export const TRUST_TONE: Record<CourierTrustLevel, { tile: string; text: string }> = {
-  SAFE: { tile: "bg-success-100 text-success-700", text: "text-success-700" },
-  WATCH: { tile: "bg-warning-100 text-warning-700", text: "text-warning-700" },
-  RISKY: { tile: "bg-danger-100 text-danger-700", text: "text-danger-700" },
-  NEW: { tile: "bg-info-100 text-info-700", text: "text-ink-900" },
-  UNCHECKED: { tile: "bg-ink-100 text-ink-500", text: "text-ink-900" },
+  SAFE: { tile: "bg-success-100 text-success-fg", text: "text-success-fg" },
+  WATCH: { tile: "bg-warning-100 text-warning-fg", text: "text-warning-fg" },
+  RISKY: { tile: "bg-danger-100 text-danger-fg", text: "text-danger-fg" },
+  NEW: { tile: "bg-info-100 text-info-fg", text: "text-fg" },
+  UNCHECKED: { tile: "bg-surface-hover text-fg-muted", text: "text-fg" },
 };
 
 /** The one-line tooltip text of a verdict. */
@@ -85,11 +85,11 @@ export function CourierTrustBadge({
     <span
       className={cn(
         "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold tabular-nums",
-        t.level === "SAFE" && "bg-success-100 text-success-700",
-        t.level === "WATCH" && "bg-warning-100 text-warning-700",
-        t.level === "RISKY" && "bg-danger-100 text-danger-700",
-        t.level === "NEW" && "bg-info-100 text-info-700",
-        t.level === "UNCHECKED" && "bg-ink-100 text-ink-700",
+        t.level === "SAFE" && "bg-success-100 text-success-fg",
+        t.level === "WATCH" && "bg-warning-100 text-warning-fg",
+        t.level === "RISKY" && "bg-danger-100 text-danger-fg",
+        t.level === "NEW" && "bg-info-100 text-info-fg",
+        t.level === "UNCHECKED" && "bg-surface-hover text-fg",
       )}
       title={trustSummary(t, score.checkedAt)}
       data-testid="courier-trust-badge"
@@ -98,7 +98,7 @@ export function CourierTrustBadge({
       <span className="sr-only">Courier record: {COURIER_TRUST_LEVEL_LABEL[t.level]}, </span>
       {label}
       {t.reports.count > 0 && (
-        <span className="ml-0.5 inline-flex h-1.5 w-1.5 rounded-full bg-danger-500" aria-label={`${t.reports.count} fraud report${t.reports.count === 1 ? "" : "s"}`} />
+        <span className="ml-0.5 inline-flex h-1.5 w-1.5 rounded-full bg-danger-solid" aria-label={`${t.reports.count} fraud report${t.reports.count === 1 ? "" : "s"}`} />
       )}
     </span>
   );
@@ -109,18 +109,18 @@ function ParcelBar({ delivered, returned }: { delivered: number; returned: numbe
   const all = delivered + returned;
   if (!all) return null;
   return (
-    <div className="flex h-2 w-full overflow-hidden rounded-full bg-ink-100" role="img" aria-label={`${delivered} delivered, ${returned} returned`}>
-      <div className="h-full bg-success-500 transition-[width] duration-slow ease-smooth" style={{ width: `${(delivered / all) * 100}%` }} />
-      <div className="h-full bg-danger-500 transition-[width] duration-slow ease-smooth" style={{ width: `${(returned / all) * 100}%` }} />
+    <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-hover" role="img" aria-label={`${delivered} delivered, ${returned} returned`}>
+      <div className="h-full bg-success-solid transition-[width] duration-slow ease-smooth" style={{ width: `${(delivered / all) * 100}%` }} />
+      <div className="h-full bg-danger-solid transition-[width] duration-slow ease-smooth" style={{ width: `${(returned / all) * 100}%` }} />
     </div>
   );
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div className="min-w-0 rounded-lg bg-ink-900/[0.03] px-2.5 py-2">
-      <dt className="truncate text-caption font-medium text-ink-500">{label}</dt>
-      <dd className={cn("mt-0.5 text-sm font-semibold tabular-nums text-ink-900", tone)}>{value}</dd>
+    <div className="min-w-0 rounded-lg bg-accent/[0.03] px-2.5 py-2">
+      <dt className="truncate text-caption font-medium text-fg-muted">{label}</dt>
+      <dd className={cn("mt-0.5 text-sm font-semibold tabular-nums text-fg", tone)}>{value}</dd>
     </div>
   );
 }
@@ -142,14 +142,14 @@ function Trend({ checks }: { checks: CourierCheckPoint[] }) {
     .join(" ");
   const Icon = delta < 0 ? TrendingDown : TrendingUp;
   return (
-    <div className="flex items-center justify-between gap-3 text-xs text-ink-500" data-testid="courier-trend">
+    <div className="flex items-center justify-between gap-3 text-xs text-fg-muted" data-testid="courier-trend">
       <span className="flex items-center gap-1.5">
-        <Icon size={13} className={delta < -4 ? "text-danger-600" : delta > 4 ? "text-success-600" : "text-ink-400"} aria-hidden="true" />
+        <Icon size={13} className={delta < -4 ? "text-danger-fg" : delta > 4 ? "text-success-fg" : "text-fg-subtle"} aria-hidden="true" />
         <span className="tabular-nums">
           {Math.round(first.successRate!)}% → {Math.round(last.successRate!)}% since {new Date(first.checkedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
         </span>
       </span>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className={delta < -4 ? "text-danger-500" : "text-ink-400"} aria-hidden="true">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className={delta < -4 ? "text-danger-fg" : "text-fg-subtle"} aria-hidden="true">
         <path d={path} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </div>
@@ -161,21 +161,21 @@ function CheckHistory({ checks }: { checks: CourierCheckPoint[] }) {
   if (checks.length < 2) return null;
   return (
     <details className="group border-t border-line-subtle pt-3" data-testid="courier-history">
-      <summary className="cursor-pointer list-none text-xs font-semibold text-ink-700 marker:hidden">
+      <summary className="cursor-pointer list-none text-xs font-semibold text-fg marker:hidden">
         <span className="underline-offset-2 group-hover:underline">Check history ({checks.length})</span>
       </summary>
       {/* One grid for every row, so the columns line up; each row is a list item laid out by the grid. */}
       <ol className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_auto_auto] text-xs tabular-nums">
         {checks.map((c) => (
           <li key={c.checkedAt} className="contents">
-            <span className="truncate border-t border-line-subtle py-1.5 text-ink-500">
+            <span className="truncate border-t border-line-subtle py-1.5 text-fg-muted">
               {new Date(c.checkedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
             </span>
-            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-ink-700">
+            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-fg">
               {c.successRate === null ? "—" : `${Math.round(c.successRate)}%`}
             </span>
-            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-ink-400">{formatCount(c.totalParcels)} parcels</span>
-            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-danger-700">
+            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-fg-subtle">{formatCount(c.totalParcels)} parcels</span>
+            <span className="whitespace-nowrap border-t border-line-subtle py-1.5 pl-3 text-right text-danger-fg">
               {c.fraudReports > 0 ? `${formatCount(c.fraudReports)} reports` : ""}
             </span>
           </li>
@@ -260,7 +260,7 @@ export function CourierRecord({
       actions={
         score ? (
           <>
-            <span className="text-xs text-ink-400">{timeAgo(score.checkedAt)}</span>
+            <span className="text-xs text-fg-subtle">{timeAgo(score.checkedAt)}</span>
             {recheck}
           </>
         ) : canCheck && t.level !== "UNCHECKED" ? (
@@ -278,8 +278,8 @@ export function CourierRecord({
               <ShieldQuestion size={18} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-ink-900">Not checked yet</p>
-              <p className="text-xs text-ink-500">One Steadfast lookup: parcels across all shops and any fraud reports.</p>
+              <p className="text-sm font-medium text-fg">Not checked yet</p>
+              <p className="text-xs text-fg-muted">One Steadfast lookup: parcels across all shops and any fraud reports.</p>
             </div>
           </div>
           {canCheck ? (
@@ -288,7 +288,7 @@ export function CourierRecord({
               Check courier record
             </Button>
           ) : notConnectedHint ? (
-            <span className="text-xs text-ink-400">Connect Steadfast in Settings › Integrations to check.</span>
+            <span className="text-xs text-fg-subtle">Connect Steadfast in Settings › Integrations to check.</span>
           ) : null}
         </div>
       ) : (
@@ -303,16 +303,16 @@ export function CourierRecord({
                 <Badge variant={TRUST_VARIANT[t.level]} dot>
                   {COURIER_TRUST_LEVEL_LABEL[t.level]}
                 </Badge>
-                {t.lowData && t.pct !== null && <span className="text-xs text-ink-400">Little history</span>}
+                {t.lowData && t.pct !== null && <span className="text-xs text-fg-subtle">Little history</span>}
               </div>
-              <p className="mt-1 text-sm font-medium text-ink-900">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
+              <p className="mt-1 text-sm font-medium text-fg">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
             </div>
             {t.pct !== null && (
               <div className="shrink-0 text-right">
                 <p className={cn("font-display text-3xl leading-none tracking-tight tabular-nums", tone.text)} data-testid="courier-pct">
                   {t.pct}%
                 </p>
-                <p className="mt-1 text-caption text-ink-400">likely delivered</p>
+                <p className="mt-1 text-caption text-fg-subtle">likely delivered</p>
               </div>
             )}
           </div>
@@ -321,40 +321,40 @@ export function CourierRecord({
           {t.courier ? (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="font-semibold text-ink-700">Steadfast · all shops</span>
-                <span className="tabular-nums text-ink-500">
+                <span className="font-semibold text-fg">Steadfast · all shops</span>
+                <span className="tabular-nums text-fg-muted">
                   {t.courier.exact ? "" : "about "}
                   {formatCount(t.courier.delivered)} of {formatCount(t.courier.parcels)} delivered
                 </span>
               </div>
               <ParcelBar delivered={t.courier.delivered} returned={t.courier.returned} />
               <dl className="grid grid-cols-3 gap-2">
-                <Stat label="Delivered" value={formatCount(t.courier.delivered)} tone="text-success-700" />
-                <Stat label="Returned" value={formatCount(t.courier.returned)} tone={t.courier.returned ? "text-danger-700" : undefined} />
+                <Stat label="Delivered" value={formatCount(t.courier.delivered)} tone="text-success-fg" />
+                <Stat label="Returned" value={formatCount(t.courier.returned)} tone={t.courier.returned ? "text-danger-fg" : undefined} />
                 <Stat label="Return rate" value={score?.returnRate !== null && score?.returnRate !== undefined ? `${Math.round(score.returnRate)}%` : `${Math.round((t.courier.returned / Math.max(1, t.courier.parcels)) * 100)}%`} />
               </dl>
             </div>
           ) : score ? (
-            <p className="rounded-lg bg-info-50 px-3 py-2 text-sm text-info-700">No parcels with Steadfast yet — a new buyer.</p>
+            <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">No parcels with Steadfast yet — a new buyer.</p>
           ) : null}
 
           {/* This store */}
           {(t.store.delivered > 0 || t.store.refused > 0 || storeReasons.length > 0) && (
             <div className="space-y-1 border-t border-line-subtle pt-3 text-sm">
-              <p className="text-xs font-semibold text-ink-700">With this store</p>
+              <p className="text-xs font-semibold text-fg">With this store</p>
               {(t.store.delivered > 0 || t.store.refused > 0) && (
-                <p className="text-ink-700">
+                <p className="text-fg">
                   <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
                   {t.store.refused > 0 && (
-                    <span className="text-danger-700">
+                    <span className="text-danger-fg">
                       {" "}· <span className="tabular-nums">{formatCount(t.store.refused)}</span> refused
                     </span>
                   )}
-                  {risk?.trusted && <span className="text-success-700"> · a known good customer</span>}
+                  {risk?.trusted && <span className="text-success-fg"> · a known good customer</span>}
                 </p>
               )}
               {storeReasons.map((r) => (
-                <p key={r} className="text-warning-700">
+                <p key={r} className="text-warning-fg">
                   {r}
                 </p>
               ))}
@@ -364,8 +364,8 @@ export function CourierRecord({
           {/* Reports */}
           {score &&
             (t.reports.count > 0 ? (
-              <div className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2.5" data-testid="courier-reports">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-danger-700">
+              <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2.5" data-testid="courier-reports">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-danger-fg">
                   <AlertTriangle size={14} aria-hidden="true" />
                   {formatCount(t.reports.count)} fraud report{t.reports.count === 1 ? "" : "s"} by other merchants
                 </p>
@@ -381,12 +381,12 @@ export function CourierRecord({
                     ))}
                   </ul>
                 )}
-                <p className="mt-1.5 text-xs text-danger-700/80">
+                <p className="mt-1.5 text-xs text-danger-fg/80">
                   {t.reports.doubtful ? "Steadfast marks these reports as doubtful. " : ""}Steadfast shares the number and kind of reports, not what was written.
                 </p>
               </div>
             ) : (
-              <p className="flex items-center gap-1.5 text-sm text-success-700">
+              <p className="flex items-center gap-1.5 text-sm text-success-fg">
                 <CheckCircle2 size={14} aria-hidden="true" />
                 No fraud reports
               </p>
@@ -396,7 +396,7 @@ export function CourierRecord({
           {showHistory && <CheckHistory checks={checks} />}
 
           {advanceOrder && (t.level === "RISKY" || t.store.refused > 0) && (
-            <AdvanceAsk order={advanceOrder} className="rounded-lg bg-ink-900/[0.03] px-3 py-2.5 text-ink-700" />
+            <AdvanceAsk order={advanceOrder} className="rounded-lg bg-accent/[0.03] px-3 py-2.5 text-fg" />
           )}
         </div>
       )}

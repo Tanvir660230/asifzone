@@ -43,10 +43,10 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
         className,
       )}
     >
-      <div className="flex items-center gap-1.5">
-        {tone === "attention" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-500" aria-hidden />}
-        <p className="truncate text-sm font-medium text-fg-muted">{label}</p>
-        {interactive && <ChevronRight size={14} className="ml-auto shrink-0 text-ink-300 transition-colors group-hover:text-ink-500" aria-hidden />}
+      <div className="flex items-start gap-1.5">
+        {tone === "attention" && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
+        <p className="line-clamp-2 text-sm font-medium text-fg-muted">{label}</p>
+        {interactive && <ChevronRight size={14} className="ml-auto mt-0.5 shrink-0 text-line-strong transition-colors group-hover:text-fg-muted" aria-hidden />}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
         <p title={value} className="min-w-0 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</p>
@@ -55,7 +55,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
       {(hasTrend || detail) && (
         <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           {hasTrend && (
-            <span className={cn("inline-flex items-center gap-0.5 font-semibold", up ? "text-success-700" : "text-danger-600")}>
+            <span className={cn("inline-flex items-center gap-0.5 font-semibold", up ? "text-success-fg" : "text-danger-fg")}>
               {up ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
               {Math.abs(trendPct!).toFixed(0)}%
               <span className="sr-only">{up ? "up" : "down"}</span>
@@ -88,7 +88,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
 /** Same footprint as a MetricCard, so the grid doesn't jump when data arrives. */
 export function MetricCardSkeleton({ className }: { className?: string }) {
   return (
-    <div data-stat-tile="" className={cn("rounded-xl border border-line bg-surface p-4", className)} aria-hidden>
+    <div data-stat-tile="" className={cn("ui-card p-4", className)} aria-hidden>
       <div className="h-3.5 w-24 rounded ui-skeleton" />
       <div className="mt-3 h-7 w-28 rounded ui-skeleton" />
       <div className="mt-3 h-3 w-20 rounded ui-skeleton" />
@@ -99,7 +99,7 @@ export function MetricCardSkeleton({ className }: { className?: string }) {
 /** A row of small live figures inside one card, divided by hairlines — for numbers that don't each deserve a card. */
 export function MetricStrip({ items, className }: { items: { label: string; value: string; href?: string; onClick?: () => void }[]; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-1 divide-y divide-line-subtle rounded-xl border border-line bg-surface shadow sm:grid-cols-3 sm:divide-x sm:divide-y-0", className)}>
+    <div className={cn("ui-card grid grid-cols-1 divide-y divide-line-subtle sm:grid-cols-3 sm:divide-x sm:divide-y-0", className)}>
       {items.map((item) => {
         const inner = (
           <>
@@ -110,14 +110,14 @@ export function MetricStrip({ items, className }: { items: { label: string; valu
         const cls = "flex items-center justify-between gap-3 px-5 py-3.5";
         if (item.onClick) {
           return (
-            <button key={item.label} type="button" onClick={item.onClick} className={cn(cls, "text-left transition-colors hover:bg-ink-900/[0.02]")}>
+            <button key={item.label} type="button" onClick={item.onClick} className={cn(cls, "text-left transition-colors hover:bg-accent/[0.02]")}>
               {inner}
             </button>
           );
         }
         if (item.href) {
           return (
-            <Link key={item.label} href={item.href} className={cn(cls, "transition-colors hover:bg-ink-900/[0.02]")}>
+            <Link key={item.label} href={item.href} className={cn(cls, "transition-colors hover:bg-accent/[0.02]")}>
               {inner}
             </Link>
           );

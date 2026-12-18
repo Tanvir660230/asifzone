@@ -80,22 +80,22 @@ export function SupplierPaymentModal({ account, onClose, onDone }: { account: Su
         {bills.length ? (
           <ul className="space-y-2">
             {bills.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
+              <li key={b.id} className="ui-inset flex flex-wrap items-center justify-between gap-3 p-3">
                 <label className="flex min-w-0 items-start gap-2 text-sm">
                   <Checkbox checked={Boolean(ticked[b.id])} onChange={(e) => setTicked((t) => ({ ...t, [b.id]: e.target.checked }))} aria-label={`Settle ${b.number}`} />
-                  <span><span className="font-mono text-ink-900">{b.number}</span> <span className="text-ink-600">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-700" : undefined}>{b.dueDate}</span></span><span className="block text-xs text-ink-500">{formatPrice(b.allocatable)} open of {formatPrice(b.total)}</span></span>
+                  <span><span className="font-mono text-fg">{b.number}</span> <span className="text-fg-muted">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-fg" : undefined}>{b.dueDate}</span></span><span className="block text-xs text-fg-muted">{formatPrice(b.allocatable)} open of {formatPrice(b.total)}</span></span>
                 </label>
                 {ticked[b.id] && (
                   <div className="w-36">
                     <Input aria-label={`Amount for ${b.number}`} inputMode="decimal" value={picked[b.id] ?? ""} onChange={(e) => setPicked((p) => ({ ...p, [b.id]: e.target.value }))} />
-                    {lineError(b.id) && <p className="mt-1 text-xs text-danger-700">{lineError(b.id)}</p>}
+                    {lineError(b.id) && <p className="mt-1 text-xs text-danger-fg">{lineError(b.id)}</p>}
                   </div>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-600">No open bills — the whole payment is kept as an advance.</p>
+          <p className="text-sm text-fg-muted">No open bills — the whole payment is kept as an advance.</p>
         )}
       </div>
     </Modal>

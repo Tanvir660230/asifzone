@@ -79,7 +79,7 @@ export function CostFigures({
   const cell = (label: string, value: number | null, grey: boolean | undefined, tone?: "attention") => (
     <div className="min-w-0">
       <dt className="text-xs font-medium text-fg-subtle">{label}</dt>
-      <dd className={cn("mt-0.5 text-base font-semibold tracking-tight text-fg", tone === "attention" && value && !grey ? "text-warning-700" : "")}>
+      <dd className={cn("mt-0.5 text-base font-semibold tracking-tight text-fg", tone === "attention" && value && !grey ? "text-warning-fg" : "")}>
         <Amount value={value} provisional={grey} />
       </dd>
     </div>

@@ -62,7 +62,7 @@ export function ModificationSummary({
 }) {
   const { swaps, added, removed } = pairVariantChanges(preview);
   const outcome = modificationOutcome(preview);
-  const rows: Array<{ label: string; prev: number; next: number; diff: number; note?: string }> = [
+  const allRows: Array<{ label: string; prev: number; next: number; diff: number; note?: string }> = [
     { label: "Items", prev: preview.previous.subtotal, next: preview.next.subtotal, diff: preview.difference.merchandise },
     { label: "Discount", prev: -preview.previous.discount, next: -preview.next.discount, diff: -preview.difference.discount },
     {
@@ -73,6 +73,14 @@ export function ModificationSummary({
       note: preview.shippingWaivedReason ? WAIVER[preview.shippingWaivedReason] : undefined,
     },
   ];
+  // The order's negotiated price adjustment (Items › Adjust price) carries over a change unchanged. The preview has no
+  // field for it, so it is what the totals leave over; shown so the total adds up on screen.
+  const adjustmentOf = (t: OrderModificationPreview["previous"]) => Math.round((t.total - (t.subtotal - t.discount + t.shippingCharged)) * 100) / 100;
+  const adjPrev = adjustmentOf(preview.previous);
+  const adjNext = adjustmentOf(preview.next);
+  if (adjPrev !== 0 || adjNext !== 0) allRows.push({ label: "Adjustment", prev: adjPrev, next: adjNext, diff: adjNext - adjPrev });
+  // A discount row of nothing before and after is noise on a phone-sized summary.
+  const rows = allRows.filter((r) => r.label !== "Discount" || r.prev !== 0 || r.next !== 0);
 
   return (
     <div className="space-y-4" data-testid="modification-summary">
@@ -179,10 +187,10 @@ export function ModificationSummary({
                   )}
                 </th>
                 <td className="py-1.5 text-right text-ink-600">
-                  <Money value={r.prev} signed={r.label === "Discount"} />
+                  <Money value={r.prev} signed={r.label !== "Items" && r.label !== "Delivery"} />
                 </td>
                 <td className="py-1.5 text-right text-ink-900">
-                  <Money value={r.next} signed={r.label === "Discount"} />
+                  <Money value={r.next} signed={r.label !== "Items" && r.label !== "Delivery"} />
                 </td>
                 <td className="hidden py-1.5 text-right text-ink-600 sm:table-cell">
                   <Money value={r.diff} signed />

@@ -33,7 +33,7 @@ function CallGlyph({ call }: { call: PhoneCallLogEntry }) {
     <span
       className={cn(
         "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-        missed || failed ? "bg-danger-50 text-danger-600" : call.result === "ANSWERED" ? "bg-success-50 text-success-700" : "bg-ink-900/[0.05] text-fg-muted",
+        missed || failed ? "bg-danger-soft text-danger-fg" : call.result === "ANSWERED" ? "bg-success-soft text-success-fg" : "bg-accent/[0.05] text-fg-muted",
       )}
       aria-hidden="true"
     >
@@ -83,7 +83,7 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
   const today = formatStoreDate(new Date());
   return (
     <div>
-      <ul className={cn("divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-ink-900/[0.04] transition-opacity", query.isPlaceholderData && "opacity-60")} data-testid="call-log">
+      <ul className={cn("divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-accent/[0.04] transition-opacity", query.isPlaceholderData && "opacity-60")} data-testid="call-log">
         {items.map((c) => {
           const isSelected = selected === c.phone;
           const who = c.direction === "IN" && c.result === "MISSED" ? "Nobody picked up" : c.adminName;
@@ -93,7 +93,7 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
                 type="button"
                 onClick={() => onSelect({ phone: c.phone, name: c.customerName, orderId: c.orderId })}
                 aria-pressed={isSelected}
-                className={cn("flex w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-ink-900/[0.025] focus-visible:bg-ink-900/[0.04]", isSelected && "bg-ink-900/[0.035]")}
+                className={cn("flex w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent/[0.025] focus-visible:bg-accent/[0.04]", isSelected && "bg-accent/[0.035]")}
               >
                 <CallGlyph call={c} />
                 <span className="min-w-0 flex-1">

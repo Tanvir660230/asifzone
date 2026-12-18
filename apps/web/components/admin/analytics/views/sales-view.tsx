@@ -40,14 +40,14 @@ export default function SalesIntelligencePage() {
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-fg">Sales insights</h2>
-        <p className="mt-1 text-sm text-ink-500">Order mix, discounts, returns, and how well the courier is actually performing.</p>
+        <h2 className="ui-heading">Sales insights</h2>
+        <p className="mt-1 text-sm text-fg-muted">Order mix, discounts, returns, and how well the courier is actually performing.</p>
       </div>
 
       {/* Order mix */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Orders by status (lifetime)</CardTitle>
@@ -74,7 +74,7 @@ export default function SalesIntelligencePage() {
 
       {/* Discounts */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Discount usage</h2>
+        <h2 className="ui-group-label mb-3">Discount usage</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!discounts ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -90,14 +90,14 @@ export default function SalesIntelligencePage() {
       </section>
 
       {/* Returns & exchanges */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Return / exchange requests</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!returns || returns.byTypeStatus.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink-400">No return or exchange requests yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle">No return or exchange requests yet for this range.</p>
             ) : (
               <Table className="min-w-[380px]">
                 <thead>
@@ -109,10 +109,10 @@ export default function SalesIntelligencePage() {
                 </thead>
                 <tbody>
                   {returns.byTypeStatus.map((r) => (
-                    <tr key={`${r.type}-${r.status}`} className="border-b border-ink-50 last:border-0">
-                      <td className="py-2 pr-4 text-ink-800">{r.type}</td>
-                      <td className="py-2 pr-4 text-ink-600">{r.status}</td>
-                      <td className="py-2 text-ink-800">{r.count}</td>
+                    <tr key={`${r.type}-${r.status}`} className="border-b border-surface-muted last:border-0">
+                      <td className="py-2 pr-4 text-fg">{r.type}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{r.status}</td>
+                      <td className="py-2 text-fg">{r.count}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -129,13 +129,13 @@ export default function SalesIntelligencePage() {
               items={toBarItems(returns?.topReasons, { key: (r) => r.reason, label: (r) => r.reason, value: (r) => r.count, valueLabel: (r) => String(r.count) })}
               emptyLabel="No reasons recorded yet for this range."
             />
-            <p className="mt-3 text-xs text-ink-400">Reasons are free text typed by the customer — only exact repeats group together.</p>
+            <p className="mt-3 text-xs text-fg-subtle">Reasons are free text typed by the customer — only exact repeats group together.</p>
           </CardContent>
         </Card>
       </section>
 
       {/* Courier */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Courier delivery outcomes</CardTitle>
@@ -153,28 +153,28 @@ export default function SalesIntelligencePage() {
           </CardHeader>
           <CardContent>
             <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-warning-50 text-warning-600">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-warning-soft text-warning-fg">
                 <Truck size={18} />
               </div>
               <div>
-                <p className="text-xs font-semibold text-ink-400">Total loss</p>
-                <p className="text-xl font-semibold tabular-nums text-ink-900">{courier ? formatPrice(courier.totalLoss) : "—"}</p>
+                <p className="text-xs font-semibold text-fg-subtle">Total loss</p>
+                <p className="text-xl font-semibold tabular-nums text-fg">{courier ? formatPrice(courier.totalLoss) : "—"}</p>
               </div>
             </div>
             <RankedBarList
               items={toBarItems(courier?.lossByReason, { key: (r) => r.reason, label: (r) => r.reason.replace(/_/g, " "), value: (r) => r.amount, valueLabel: (r) => `${formatPrice(r.amount)} · ${r.count}` })}
               emptyLabel="No courier losses recorded yet for this range."
             />
-            <p className="mt-3 text-xs text-ink-400">
+            <p className="mt-3 text-xs text-fg-subtle">
               An admin-configured estimate (Steadfast exposes no real per-order fee) — see Settings for the rate used.
             </p>
           </CardContent>
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           <ShoppingBag size={14} className="mr-1 inline" />
           Order fulfillment speed (placed → shipped → delivered) lives under Operational Analytics, alongside admin activity — it&apos;s a
           process metric, not a sales one.

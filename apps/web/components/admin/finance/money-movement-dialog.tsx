@@ -19,11 +19,12 @@ import { todayLocal } from "@/lib/datetime-local";
 
 export type MovementDialogKind = Exclude<MovementKind, "OPENING_FUNDING" | "SUPPLIER_PAYMENT" | "SUPPLIER_REFUND">;
 
-const TITLES: Record<MovementDialogKind, { title: string; description: string }> = {
-  DEPOSIT: { title: "Deposit", description: "Money coming into an account from outside it — the owner's capital, a loan, a refund received. Sales arrive from orders, not here." },
-  WITHDRAWAL: { title: "Withdrawal", description: "Money leaving an account to something outside it — drawings, a loan repayment, an expense paid in cash." },
-  TRANSFER: { title: "Transfer", description: "Money moving between two of your own accounts. It is neither income nor an expense." },
-  ADJUSTMENT: { title: "Adjustment", description: "An explicit correction with a reason — a bank charge, interest, a cash count difference. It posts a journal; nothing is overwritten." },
+/** `title` heads the sheet; `noun` names the entry in its button and toast ("Record transfer", "Transfer of ৳500 posted"). */
+const TITLES: Record<MovementDialogKind, { title: string; noun: string; description: string }> = {
+  DEPOSIT: { title: "Deposit", noun: "Deposit", description: "Money coming into an account from outside it — the owner's capital, a loan, a refund received. Sales arrive from orders, not here." },
+  WITHDRAWAL: { title: "Withdrawal", noun: "Withdrawal", description: "Money leaving an account to something outside it — drawings, a loan repayment, an expense paid in cash." },
+  TRANSFER: { title: "Move money", noun: "Transfer", description: "Money moving between two of your own accounts — cash to bank, bKash to cash. It is neither income nor a cost." },
+  ADJUSTMENT: { title: "Adjustment", noun: "Adjustment", description: "An explicit correction with a reason — a bank charge, interest, a cash count difference. It posts a journal; nothing is overwritten." },
 };
 
 /** Ledger accounts a deposit / withdrawal / adjustment may post against: postable, active, not revenue or COGS (orders
@@ -77,7 +78,7 @@ export function MoneyMovementDialog({ kind, accounts, accountId, onClose }: { ki
     onSuccess: ({ movement }) => {
       settleIdempotencyKey(scope);
       void queryClient.invalidateQueries({ queryKey: financeApi.financeKeys.all });
-      toast.success(movement.status === "PENDING_APPROVAL" ? `${TITLES[kind].title} of ${formatPrice(movement.amount)} is waiting for approval` : `${TITLES[kind].title} of ${formatPrice(movement.amount)} posted`);
+      toast.success(movement.status === "PENDING_APPROVAL" ? `${TITLES[kind].noun} of ${formatPrice(movement.amount)} is waiting for approval` : `${TITLES[kind].noun} of ${formatPrice(movement.amount)} posted`);
       onClose();
     },
     onError: (err) => toast.error(getErrorMessage(err, "The movement couldn't be recorded")),
@@ -107,7 +108,7 @@ export function MoneyMovementDialog({ kind, accounts, accountId, onClose }: { ki
             Cancel
           </Button>
           <Button disabled={!valid} loading={submit.isPending} onClick={() => submit.mutate()} data-testid="submit-movement">
-            Record {TITLES[kind].title.toLowerCase()}
+            Record {TITLES[kind].noun.toLowerCase()}
           </Button>
         </>
       }

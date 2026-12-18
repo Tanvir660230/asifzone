@@ -41,9 +41,26 @@
 html:has([data-call-bar]) {
   --call-bar-h: calc(49px + env(safe-area-inset-bottom, 0px) + 4.5rem);
 }
+/* The admin's bottom stack on phones and tablets (owner, 2026-12-18: bars covering each other on the order page). The
+   page column ends above the tab bar; the call bar floats just above that. Two lengths every bottom bar reads:
+   --admin-tab-bar-h — the tab bar's height, for a fixed bar (bulk actions) to sit above it instead of over it;
+   --call-lift — the call bar's height and gaps, for a page's sticky footer (Confirm / Book courier, Next call, Save) to
+   ride above the call instead of under it. From laptop width there is no tab bar, and the call sits in its own column
+   (--call-rail-w); only a call someone set floating (the same bar, bottom right) still lifts what sits under it. */
+@media (max-width: 1023.98px) {
+  html:has([data-admin-tab-bar]) {
+    --admin-tab-bar-h: calc(50px + env(safe-area-inset-bottom, 0px));
+  }
+  html:has([data-call-bar]) {
+    --call-lift: 4.25rem;
+  }
+}
 @media (min-width: 1024px) {
   html:has([data-surface="admin"]) {
     font-size: 16px;
+  }
+  html:has([data-call-bar]) {
+    --call-lift: 4.75rem;
   }
   /* A call open in the admin's call column (softphone-dock.tsx): drawers stop at its edge instead of covering it.
      Matches the panel's width there (w-[22rem], xl:w-[24rem]). */
@@ -226,8 +243,9 @@ html:has([data-call-bar]) {
   }
   [data-surface="admin"] [data-card-title]:not([data-surface="storefront"] *) {
     @apply font-sans font-semibold;
-    font-size: 1rem;
-    line-height: 1.5rem;
+    /* One card-title size (the ui-subheading step): DetailSection and <CardTitle> titles used to differ (15 / 16px). */
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
   }
   [data-surface="admin"] [data-surface="storefront"] {
     --card-px: initial;
@@ -288,6 +306,13 @@ html:has([data-call-bar]) {
     .group:active .liquid-key {
       transition: none;
       transform: none;
+    }
+  }
+  /* "Reduce transparency" (iOS / macOS accessibility setting): glass turns into an opaque surface. */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass-panel {
+      @apply bg-surface;
     }
   }
   /* Browsers without backdrop-filter get an opaque surface instead of an unreadable see-through one. */
@@ -562,6 +587,35 @@ html:has([data-call-bar]) {
     box-shadow: var(--panel-shadow);
   }
 
+  /* The admin's two box looks (central UI programme, wave 3). `ui-card` is a white card on the canvas — the same look as
+     <Card>, for a plain element that can't be one (a <section>, a <form>, a list). `ui-inset` is a box inside a card:
+     a hairline and a smaller corner, so it nests concentrically. Padding and layout stay with the element. */
+  .ui-card {
+    @apply rounded-xl border border-line-subtle bg-surface shadow;
+  }
+  .ui-inset {
+    @apply rounded-lg border border-line-subtle;
+  }
+
+  /* Three heading steps inside a page, so a section title looks the same on every page. Sizes are written out rather
+     than @apply text-sm/text-xs: the console's reading size (end of file) matches those class names, not recipes, and
+     these are the sizes it shows them at. */
+  .ui-heading {
+    @apply font-semibold tracking-tight text-fg;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+  .ui-subheading {
+    @apply font-semibold text-fg;
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+  }
+  .ui-group-label {
+    @apply font-semibold text-fg-muted;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
   /* Dimmed, lightly blurred backdrop behind modal layers (dialogs, drawers, mobile nav). */
   .ui-overlay {
     @apply bg-ink-950/30 backdrop-blur-[6px];
@@ -750,6 +804,11 @@ html:has([data-call-bar]) {
     body:has([data-surface="admin"], [data-storefront]) .ui-modal-footer > * {
       @apply w-full;
     }
+    /* A call in progress floats just above the tab bar line, over the bottom of a sheet: the sheet keeps its text and
+       buttons above it (--call-bar-h is only set while the call bar shows, so a sheet without a call is unchanged). */
+    body:has([data-surface="admin"]) .ui-modal-panel {
+      padding-bottom: var(--call-bar-h, 0px);
+    }
   }
   @media (max-width: 639px) {
 
@@ -770,8 +829,8 @@ html:has([data-call-bar]) {
     }
     [data-surface="admin"] [data-page-header] h1 {
       @apply min-w-0 flex-auto;
-      font-size: 1.625rem;
-      line-height: 2.25rem;
+      font-size: 1.375rem;
+      line-height: 1.875rem;
     }
     [data-surface="admin"] [data-page-eyebrow] {
       @apply order-1 -mt-1 mb-0 basis-full;
@@ -815,25 +874,13 @@ html:has([data-call-bar]) {
       --card-py: initial;
       --card-body-py: initial;
     }
-    [data-surface="admin"] main :is(.space-y-6, .space-y-8):not([data-surface="storefront"] *) > :not([hidden]) ~ :not([hidden]) {
-      margin-top: 1rem;
-    }
-    [data-surface="admin"] main :is(.gap-6, .gap-8):not([data-surface="storefront"] *) {
-      gap: 1rem;
-    }
-    [data-surface="admin"] main .space-y-10:not([data-surface="storefront"] *) > :not([hidden]) ~ :not([hidden]) {
-      margin-top: 1.5rem;
-    }
-    /* Panels written with a flat 24px (p-6 / px-6) pad 16px at the sides on a phone — 16px more line for content on
-       each card. Exact base-class checks (~=) keep explicit phone overrides (px-3, py-12) without being fooled by
-       larger-screen classes like sm:px-8. */
-    [data-surface="admin"] :is(.p-6:not([class~="px-0"], [class~="px-1"], [class~="px-2"], [class~="px-3"], [class~="px-4"], [class~="px-5"], [class~="px-8"]), .px-6):not([data-surface="storefront"] *) {
+    /* Phone spacing is written on the elements themselves (max-sm:space-y-4, max-sm:gap-4, max-sm:px-4, max-sm:py-5 —
+       central UI programme, wave 5), so a class means what it says. The one shared primitive that relied on the old
+       rewrite: a dialog's title row keeps 16px sides on a phone. */
+    [data-surface="admin"] .ui-modal-panel > :first-child,
+    body:has([data-surface="admin"]) .ui-modal-panel > :first-child {
       padding-left: 1rem;
       padding-right: 1rem;
-    }
-    [data-surface="admin"] :is(.p-6:not([class~="py-0"], [class~="py-1"], [class~="py-2"], [class~="py-3"], [class~="py-4"], [class~="py-5"], [class~="py-8"], [class~="py-10"], [class~="py-12"], [class~="pt-0"], [class~="pb-0"]), .py-6):not([data-surface="storefront"] *) {
-      padding-top: 1.25rem;
-      padding-bottom: 1.25rem;
     }
 
     /* Number tiles (StatTile, MetricCard) two to a row, whatever column count the page's grid starts from — a phone
@@ -1098,8 +1145,10 @@ html:has([data-call-bar]) {
   }
   /* Stock's figures draw like the console's one number card (components/admin/metric-card.tsx): label, big number, one
      quiet line, no icon tile; an amber or red dot only when something waits (owner, 2026-12-04: one card). */
+  /* Each tile is label · number · quiet line on the grid's own rows (subgrid), so a label that wraps to two lines
+     keeps every number in that row on one line. */
   .ui-stock-kpi {
-    @apply flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 text-left shadow transition-[border-color,box-shadow,background-color] duration-fast ease-smooth;
+    @apply row-span-3 grid grid-rows-subgrid content-start gap-2 rounded-xl border border-line bg-surface p-4 text-left shadow transition-[border-color,box-shadow,background-color] duration-fast ease-smooth;
   }
   .ui-stock-kpi-interactive {
     @apply cursor-pointer hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40;
@@ -1110,8 +1159,9 @@ html:has([data-call-bar]) {
   .ui-stock-kpi-head {
     @apply flex items-center gap-1.5;
   }
+  /* Labels and the quiet line wrap to two lines on a narrow tile rather than lose their ending ("Reserved for ord…"). */
   .ui-stock-kpi-label {
-    @apply truncate text-sm font-medium text-fg-muted;
+    @apply line-clamp-2 text-sm font-medium text-fg-muted;
   }
   /* The old icon tile is gone; a tinted one (danger / warning) shows as the waiting dot before the label. */
   .ui-stock-kpi-icon {
@@ -1133,7 +1183,7 @@ html:has([data-call-bar]) {
     @apply text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg;
   }
   .ui-stock-kpi-sub {
-    @apply truncate text-xs tabular-nums text-fg-muted;
+    @apply line-clamp-2 text-xs tabular-nums text-fg-muted sm:line-clamp-1;
   }
   .ui-stock-idle-banner {
     @apply flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-500/30 bg-warning-50 px-3.5 py-2.5 text-sm text-fg;
@@ -1265,6 +1315,35 @@ html:has([data-call-bar]) {
      may raise it (`--fine-print-size`; Tahafi 12px); the fallback is the 11px these lines always had. */
   .ui-fine-print {
     font-size: var(--fine-print-size, 0.6875rem);
+  }
+  /* Bangla reading size on ad landing pages, phones only (2026-12-11). Bangla letters carry vowel signs above and below the
+     line, so at the Latin sizes (12px with a 15px line) they crowd and clip on the low-cost Android phones most ad visitors
+     use. Here the small steps grow a little and every line gets room: 13px is the smallest text, 15px the usual body, and
+     lines are 1.5–1.65 tall. From 640px the page's own sizes apply unchanged. */
+  @media (max-width: 639.98px) {
+    [data-landing] main :is(.text-xs, .ui-fine-print) {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+    [data-landing] main .text-sm {
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+    [data-landing] main .text-base {
+      line-height: 1.65;
+    }
+    [data-landing] main .ui-label {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+  }
+  /* A field's text is never under 16px on a phone or touch screen: below that, iPhone Safari zooms the page in when the
+     field is tapped (the thana search box was 14px). Shop and landing pages only; the admin keeps its compact controls.
+     After the landing size steps above, so a field marked text-sm still ends at 16px. */
+  @media (max-width: 639.98px), (pointer: coarse) {
+    :is([data-storefront], [data-landing]) :is(input, textarea, select):is(.ui-control, .text-sm, .text-xs) {
+      font-size: 1rem;
+    }
   }
   /* A bigger touch area without a bigger look: an invisible layer centred on a small control (a gallery dot, a footer link,
      a text link), at least 44px each way. Touch-only so dense desktop rows never intercept clicks on adjacent buttons. */
@@ -1511,18 +1590,79 @@ html:has([data-call-bar]) {
   }
 }
 
-/* Store Console reading size (owner, 2026-10-31: "easy to read"): the two small steps the admin uses most go up one
-   notch: 12→13px captions and 14→15px body. Tables keep their size so every column still fits; a storefront preview
-   inside the admin keeps the store's own scale; elements with explicit responsive sizes (sm:text-base, lg:text-lg …)
-   keep their responsive scale. Attribute selectors on purpose: Tailwind @apply copies any rule naming .text-sm into
-   every recipe that applies text-sm (.ui-table did). */
-[data-surface="admin"] [class~="text-xs"]:not([data-surface="storefront"] *, table *, [class~="sm:text-sm"], [class~="sm:text-base"], [class~="sm:text-lg"], [class~="md:text-sm"], [class~="md:text-base"], [class~="lg:text-sm"], [class~="lg:text-base"]) {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+/* Store Console reading size (owner, 2026-10-31: "easy to read"; 2026-11-19: the same at every width): the two small
+   steps the admin uses most go up one notch, 12→13px captions and 14→15px body. text-xs and text-sm read these variables
+   (ui-tokens fontSize), so the class itself carries the size — no rule rewrites it. Tables keep the compact pair so
+   every column still fits, and a storefront preview inside the admin keeps the store's own scale. */
+[data-surface="admin"] {
+  --text-xs: 0.8125rem;
+  --text-xs-lh: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm-lh: 1.375rem;
 }
-[data-surface="admin"] [class~="text-sm"]:not([data-surface="storefront"] *, table *, [class~="sm:text-base"], [class~="sm:text-lg"], [class~="sm:text-xl"], [class~="md:text-base"], [class~="md:text-lg"], [class~="lg:text-base"], [class~="lg:text-lg"]) {
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
+[data-surface="admin"] table,
+[data-surface="admin"] [data-surface="storefront"] {
+  --text-xs: initial;
+  --text-xs-lh: initial;
+  --text-sm: initial;
+  --text-sm-lh: initial;
 }
-/* The same 13px captions and 15px body at every width (owner, 2026-11-19: the 12 / 13.5px desktop steps were too
-   small to read). */
+/* Reading sizes (owner, 2026-12-18): from laptop width the console reads one notch tighter — body 14px, captions 12px,
+   table text 13px — and phones keep 15 / 13 / 14. */
+@media (min-width: 1024px) {
+  [data-surface="admin"] {
+    --text-xs: 0.75rem;
+    --text-xs-lh: 1.125rem;
+    --text-sm: 0.875rem;
+    --text-sm-lh: 1.3125rem;
+  }
+  [data-surface="admin"] table {
+    --text-xs: 0.75rem;
+    --text-xs-lh: 1rem;
+    --text-sm: 0.8125rem;
+    --text-sm-lh: 1.25rem;
+  }
+  [data-surface="admin"] [data-surface="storefront"] {
+    --text-xs: initial;
+    --text-xs-lh: initial;
+    --text-sm: initial;
+    --text-sm-lh: initial;
+  }
+  [data-surface="admin"] [data-page-header] h1 {
+    font-size: 1.4375rem;
+    line-height: 1.875rem;
+  }
+}
+
+/* Disclosure rows (central UI, 2026-12-17): every admin <details> opens with the same quiet chevron, in place of the
+   browser's black triangle, and turns it a quarter when open. A summary that draws its own control opts out with
+   `list-none`. */
+@layer base {
+  [data-surface="admin"] summary:not(.list-none),
+  body:has([data-surface="admin"]) .ui-modal-panel summary:not(.list-none) {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    list-style: none;
+  }
+  [data-surface="admin"] summary:not(.list-none)::-webkit-details-marker,
+  body:has([data-surface="admin"]) .ui-modal-panel summary:not(.list-none)::-webkit-details-marker {
+    display: none;
+  }
+  [data-surface="admin"] summary:not(.list-none)::before,
+  body:has([data-surface="admin"]) .ui-modal-panel summary:not(.list-none)::before {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    background-color: currentColor;
+    opacity: 0.55;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / 0.875rem no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / 0.875rem no-repeat;
+    transition: transform var(--duration-fast, 150ms) ease;
+  }
+  [data-surface="admin"] details[open] > summary:not(.list-none)::before,
+  body:has([data-surface="admin"]) .ui-modal-panel details[open] > summary:not(.list-none)::before {
+    transform: rotate(90deg);
+  }
+}

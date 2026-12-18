@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 const SEVERITY_RANK: Record<AutomatedInsight["severity"], number> = { critical: 0, warning: 1, info: 2 };
 
 const SEVERITY_STYLE: Record<AutomatedInsight["severity"], { icon: typeof Info; tone: string }> = {
-  critical: { icon: OctagonAlert, tone: "bg-danger-50 text-danger-600" },
-  warning: { icon: AlertTriangle, tone: "bg-warning-50 text-warning-600" },
-  info: { icon: Info, tone: "bg-info-50 text-info-600" },
+  critical: { icon: OctagonAlert, tone: "bg-danger-soft text-danger-fg" },
+  warning: { icon: AlertTriangle, tone: "bg-warning-soft text-warning-fg" },
+  info: { icon: Info, tone: "bg-info-soft text-info-fg" },
 };
 
 const SHOWN = 3;
@@ -29,13 +29,13 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="flex items-center gap-2 font-display text-lg tracking-tight text-ink-900">
-          <Sparkles size={17} className="text-brass-500" />
+        <h2 className="ui-heading flex items-center gap-2">
+          <Sparkles size={17} className="text-fg-muted" />
           Insights
         </h2>
         <Link
           href="/admin/analytics/overview?view=insights"
-          className="ui-hit flex shrink-0 items-center gap-1 text-sm font-medium text-ink-500 transition-colors duration-150 ease-smooth hover:text-ink-900"
+          className="ui-hit flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
           {insights.length > SHOWN ? `All ${insights.length}` : "Business Intelligence"} <ArrowUpRight size={14} />
         </Link>
@@ -50,8 +50,8 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
                 <Icon size={15} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium leading-snug text-ink-900">{insight.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink-500">{insight.detail}</p>
+                <p className="text-sm font-medium text-fg">{insight.title}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{insight.detail}</p>
               </div>
             </li>
           );

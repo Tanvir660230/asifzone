@@ -63,6 +63,10 @@ import {
   countSessionRenameSchema,
   countSessionUnknownItemSchema,
   createCountSessionSchema,
+  createGoodsInSchema,
+  updateGoodsInSchema,
+  goodsInLinesSchema,
+  finishGoodsInSchema,
   stockValueCorrectionSchema,
   stockPolicySchema,
   stockFillSchema,
@@ -105,6 +109,7 @@ import * as stockCounts from "../../domain/stock/count.service";
 import * as countSessions from "../../domain/stock/count-session.service";
 import { finalizeCountSession } from "../../domain/stock/count-session-final";
 import { cycleSuggestions } from "../../domain/stock/cycle-count";
+import * as goodsIn from "../../domain/stock/goods-in.service";
 import type { FinanceActor } from "../../domain/finance/finance-audit";
 import { correctStockValues } from "../../domain/finance/stock-value-correction.service";
 import { setStockPolicy, stockHub } from "../../domain/stock/stock-hub.service";
@@ -323,6 +328,18 @@ ownerBooksRouter.post("/stock/counts", requirePermission("inventory.adjust"), va
 const countViewer = (req: Request) => ({ adminId: req.admin!.adminId, permissions: req.admin!.permissions });
 const countActor = async (req: Request) => (await actorOf(req)) as FinanceActor & { type: "ADMIN" };
 ownerBooksRouter.get("/stock/count-sessions", requirePermission("inventory.adjust"), asyncHandler(async (_req, res) => res.json(await countSessions.listCountSessions())));
+// Goods in (goods-in.service.ts): a supplier's delivery counted in. Counting itself uses the count-session routes below.
+ownerBooksRouter.get("/stock/goods-in", requirePermission("inventory.adjust"), asyncHandler(async (_req, res) => res.json(await goodsIn.listGoodsIn())));
+ownerBooksRouter.post("/stock/goods-in", requirePermission("purchasing.receive"), validate(createGoodsInSchema), asyncHandler(async (req, res) => res.status(201).json(await goodsIn.createGoodsIn(req.body, await countActor(req)))));
+ownerBooksRouter.patch("/stock/goods-in/:id", requirePermission("purchasing.receive"), validate(updateGoodsInSchema), asyncHandler(async (req, res) => {
+  await goodsIn.updateGoodsIn(id(req), req.body);
+  res.status(204).end();
+}));
+ownerBooksRouter.put("/stock/goods-in/:id/lines", requirePermission("purchasing.receive"), validate(goodsInLinesSchema), asyncHandler(async (req, res) => {
+  await goodsIn.setGoodsInLines(id(req), req.body);
+  res.status(204).end();
+}));
+ownerBooksRouter.post("/stock/goods-in/:id/finish", requirePermission("purchasing.receive"), validate(finishGoodsInSchema), asyncHandler(async (req, res) => res.json(await goodsIn.finishGoodsIn(id(req), req.body, await countActor(req)))));
 ownerBooksRouter.get("/stock/count-sessions/suggestions", requirePermission("inventory.adjust"), asyncHandler(async (_req, res) => res.json({ items: await cycleSuggestions() })));
 ownerBooksRouter.post("/stock/count-sessions", requirePermission("inventory.adjust"), validate(createCountSessionSchema), asyncHandler(async (req, res) => res.status(201).json(await countSessions.createCountSession(req.body, await countActor(req)))));
 ownerBooksRouter.get("/stock/count-sessions/:id", requirePermission("inventory.adjust"), asyncHandler(async (req, res) => res.json(await countSessions.getCountSession(id(req), countViewer(req)))));

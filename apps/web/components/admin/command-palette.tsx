@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, ClipboardList, CornerDownLeft, FileText, Plus, Receipt, Search, Settings, Shirt, Truck, User, type LucideIcon } from "lucide-react";
+import { BarChart3, ClipboardList, CornerDownLeft, FileText, Plus, Receipt, Search, Settings, Shirt, Sparkles, Truck, User, type LucideIcon } from "lucide-react";
 import { useCapabilities } from "@/hooks/use-capability";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
@@ -13,6 +13,7 @@ import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import * as productsApi from "@/lib/api/products";
 import * as purchasingApi from "@/lib/api/purchasing";
+import { getAiStatus } from "@/lib/api/ai";
 import { productEditHref } from "@/lib/admin-routes";
 import { createCommands, moduleOf, searchableNodes, type NavCommand, type NavNode, type PaletteGroup } from "@/lib/admin/navigation";
 import { paletteKeys } from "@/lib/query-keys";
@@ -74,6 +75,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const router = useRouter();
   const access = useNavAccess();
   const { can } = useCapabilities();
+  // The Ask row only when the assistant can answer (an API key on the server) — same cache as the assistant page.
+  const aiStatus = useQuery({ queryKey: ["ai-status"], queryFn: getAiStatus, enabled: open && can("ai.use"), staleTime: 10 * 60_000 });
+  const canAsk = can("ai.use") && aiStatus.data?.configured === true;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const panelRef = useFocusTrap<HTMLDivElement>({ active: open, onEscape: onClose });
@@ -198,8 +202,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       for (const e of entries.pages.filter((p) => p.group === group && matches(p, q))) out.push(toRow(e, group));
     }
     for (const e of entries.create.filter((c) => matches(c, q))) out.push(toRow(e, "Create"));
+    // A question rather than a name: hand it to the assistant, which answers from the store's own data.
+    if (canAsk && query.trim().length >= 3) {
+      out.push({ id: "ask", group: "Ask", label: `Ask the assistant: "${query.trim()}"`, href: `/admin/ai-assistant?ask=${encodeURIComponent(query.trim())}`, icon: Sparkles });
+    }
     return out;
-  }, [query, searching, orders.data, customers.data, products.data, suppliers.data, purchaseOrders.data, bills.data, can, entries]);
+  }, [query, searching, orders.data, customers.data, products.data, suppliers.data, purchaseOrders.data, bills.data, can, canAsk, entries]);
 
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
@@ -240,26 +248,26 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         className="relative flex max-h-[70vh] w-full max-w-xl animate-modal-in flex-col overflow-hidden rounded-2xl border border-line-subtle bg-surface shadow-floatLg"
       >
         <div className="flex items-center gap-3 border-b border-line-subtle px-4">
-          <Search size={18} className="shrink-0 text-ink-400" />
+          <Search size={18} className="shrink-0 text-fg-subtle" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Search orders, customers, products — or jump to a page"
-            className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink-900 placeholder:text-ink-400 focus:outline-none"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-subtle focus:outline-none"
             role="combobox"
             aria-expanded="true"
             aria-controls="command-palette-list"
             aria-activedescendant={rows[active] ? `cp-${rows[active].id}` : undefined}
           />
-          {loading && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-ink-200 border-t-ink-600" aria-hidden />}
-          <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 text-2xs font-medium text-ink-400 sm:inline">Esc</kbd>
+          {loading && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-ink-600" aria-hidden />}
+          <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 text-2xs font-medium text-fg-subtle sm:inline">Esc</kbd>
         </div>
 
         <ul ref={listRef} id="command-palette-list" role="listbox" className="flex-1 overflow-y-auto py-2">
           {rows.length === 0 ? (
-            <li className="px-4 py-10 text-center text-sm text-ink-500">{loading ? "Searching…" : `Nothing matches “${query.trim()}”.`}</li>
+            <li className="px-4 py-10 text-center text-sm text-fg-muted">{loading ? "Searching…" : `Nothing matches “${query.trim()}”.`}</li>
           ) : (
             rows.map((row, i) => {
               const showGroup = row.group !== lastGroup;
@@ -267,7 +275,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               const Icon = row.icon;
               return (
                 <li key={`${row.group}-${row.id}`} role="presentation">
-                  {showGroup && <p className="px-4 pb-1 pt-3 text-xs font-semibold text-ink-400 first:pt-1">{row.group}</p>}
+                  {showGroup && <p className="px-4 pb-1 pt-3 text-xs font-semibold text-fg-subtle first:pt-1">{row.group}</p>}
                   <button
                     id={`cp-${row.id}`}
                     data-index={i}
@@ -278,12 +286,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     onClick={() => go(row)}
                     className={cn(
                       "mx-2 flex w-[calc(100%-1rem)] items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors duration-100",
-                      i === active ? "bg-ink-900 text-cream-50" : "text-ink-800",
+                      i === active ? "bg-accent text-accent-fg" : "text-fg",
                     )}
                   >
-                    <Icon size={16} className={cn("shrink-0", i === active ? "text-cream-200" : "text-ink-400")} />
+                    <Icon size={16} className={cn("shrink-0", i === active ? "text-cream-200" : "text-fg-subtle")} />
                     <span className="min-w-0 flex-1 truncate font-medium">{row.label}</span>
-                    {row.meta && <span className={cn("shrink-0 truncate text-xs", i === active ? "text-cream-200" : "text-ink-400")}>{row.meta}</span>}
+                    {row.meta && <span className={cn("shrink-0 truncate text-xs", i === active ? "text-cream-200" : "text-fg-subtle")}>{row.meta}</span>}
                     {i === active && <CornerDownLeft size={14} className="shrink-0 text-cream-200" />}
                   </button>
                 </li>
@@ -292,7 +300,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           )}
         </ul>
 
-        <div className="hidden items-center gap-4 border-t border-line-subtle bg-surface-muted px-4 py-2 text-xs text-ink-400 sm:flex">
+        <div className="hidden items-center gap-4 border-t border-line-subtle bg-surface-muted px-4 py-2 text-xs text-fg-subtle sm:flex">
           <span>
             <kbd className="font-sans">↑↓</kbd> navigate
           </span>

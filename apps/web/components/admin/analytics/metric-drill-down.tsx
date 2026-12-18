@@ -51,7 +51,7 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
   return (
     <Drawer open={Boolean(target)} onClose={onClose} title={def ? def.label : "Breakdown"} widthClassName="max-w-xl">
       {target && def && (
-        <div className="space-y-4 px-6 py-5">
+        <div className="space-y-4 px-6 py-5 max-sm:px-4">
           <div>
             <p className="text-sm text-fg-muted">
               {target.rangeLabel}
@@ -69,7 +69,7 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
           )}
           {groupings.length === 0 && <p className="text-sm text-fg-muted">This number has no breakdown in the registry.</p>}
           {isError && !data && <ErrorState onRetry={() => refetch()} />}
-          {isLoading && <div className="h-48 animate-pulse rounded-xl bg-ink-900/[0.04]" aria-busy="true" aria-label="Loading" />}
+          {isLoading && <div className="h-48 animate-pulse rounded-xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
           {data && rows.length === 0 && <EmptyState icon={BarChart3} title="Nothing in this range" />}
           {rows.length > 0 && (
             <ul className="space-y-2" aria-label={`${def.label} by ${GROUPING_LABEL[active!].toLowerCase()}`}>
@@ -92,7 +92,7 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
                       )}
                       <span className="shrink-0 font-medium tabular-nums text-fg">{fmt(r.value)}</span>
                     </div>
-                    <div className="mt-1 h-1.5 rounded-full bg-ink-900/[0.05]">
+                    <div className="mt-1 h-1.5 rounded-full bg-accent/[0.05]">
                       <div className="h-1.5 rounded-full bg-accent" style={{ width: `${Math.max(2, (Math.abs(r.value) / max) * 100)}%` }} />
                     </div>
                   </li>

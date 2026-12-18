@@ -68,7 +68,7 @@ export function CallbackReportCard({ days = 30 }: { days?: number }) {
               </div>
             </dl>
             <p className="text-sm text-fg-muted">
-              {r.waiting > 0 ? <span className="font-medium text-warning-700">{r.waiting} still waiting</span> : "Nobody is waiting"}
+              {r.waiting > 0 ? <span className="font-medium text-warning-fg">{r.waiting} still waiting</span> : "Nobody is waiting"}
               {r.theyGotThrough > 0 && ` · ${r.theyGotThrough} rang again and got through`}
               {r.dismissed > 0 && ` · ${r.dismissed} marked no call needed`}
             </p>

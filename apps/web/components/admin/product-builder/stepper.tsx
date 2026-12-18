@@ -56,7 +56,7 @@ export function Stepper({ steps, onSelect }: StepperProps) {
                 className={cn(
                   "group flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-xs font-medium transition-[background-color,color,box-shadow] duration-base ease-smooth",
                   isCurrent && "bg-accent text-accent-fg shadow-float",
-                  !isCurrent && step.reachable && "text-ink-700 hover:bg-ink-900/[0.05]",
+                  !isCurrent && step.reachable && "text-fg hover:bg-accent/[0.05]",
                   !step.reachable && "cursor-not-allowed text-fg-subtle",
                 )}
               >
@@ -64,9 +64,9 @@ export function Stepper({ steps, onSelect }: StepperProps) {
                   className={cn(
                     "flex h-6 w-6 items-center justify-center rounded-full text-xs tabular-nums ring-1 ring-inset transition-colors duration-base",
                     isCurrent && "bg-accent-fg/15 text-accent-fg ring-accent-fg/25",
-                    step.status === "complete" && "bg-success-50 text-success-700 ring-success-200",
-                    step.status === "attention" && "bg-warning-50 text-warning-700 ring-warning-200",
-                    step.status === "error" && "bg-danger-50 text-danger-600 ring-danger-200",
+                    step.status === "complete" && "bg-success-soft text-success-fg ring-success-line",
+                    step.status === "attention" && "bg-warning-soft text-warning-fg ring-warning-line",
+                    step.status === "error" && "bg-danger-soft text-danger-fg ring-danger-line",
                     step.status === "upcoming" && "bg-surface text-fg-subtle ring-line",
                   )}
                   aria-hidden="true"

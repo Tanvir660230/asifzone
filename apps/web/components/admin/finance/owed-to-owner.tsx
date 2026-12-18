@@ -57,7 +57,7 @@ export function OwedToOwner({ canRepay }: { canRepay: boolean }) {
     <Card className="space-y-4 p-5 sm:p-6" data-testid="owed-to-owner">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Owed back to the owner</h2>
+          <h2 className="ui-heading">Owed back to the owner</h2>
           <p className="text-sm text-fg-muted">What the owner paid from their own pocket, to be repaid, line by line.</p>
         </div>
         <div className="flex items-center gap-3">
@@ -144,7 +144,7 @@ function RepayDialog({ lines, onClose }: { lines: OwnerAdvanceLine[]; onClose: (
             const on = chosen[l.id] !== undefined;
             const error = tried ? errorOf(l) : null;
             return (
-              <div key={l.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-line-subtle p-3" data-testid="repay-line">
+              <div key={l.id} className="ui-inset flex flex-wrap items-start gap-3 p-3" data-testid="repay-line">
                 <label className="flex min-w-0 flex-1 items-start gap-2.5 text-sm">
                   <Checkbox className="mt-0.5" checked={on} onChange={(e) => setChosen((c) => { const n = { ...c }; if (e.target.checked) n[l.id] = String(l.outstanding); else delete n[l.id]; return n; })} />
                   <span className="min-w-0">
@@ -160,7 +160,7 @@ function RepayDialog({ lines, onClose }: { lines: OwnerAdvanceLine[]; onClose: (
               </div>
             );
           })}
-          {tried && !picked.length && <p className="text-sm text-danger-600" role="alert">Tick at least one line</p>}
+          {tried && !picked.length && <p className="text-sm text-danger-fg" role="alert">Tick at least one line</p>}
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field htmlFor="repay-from" label="Paid from" required error={tried && !from ? "Choose the account" : undefined}>

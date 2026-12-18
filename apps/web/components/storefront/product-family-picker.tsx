@@ -15,12 +15,15 @@ export function ProductFamilyPicker({
   currentProductId,
   hrefFor,
   title,
+  tick = true,
 }: {
   family: PublicProductFamily;
   currentProductId: string;
   hrefFor?: (slug: string) => string;
   /** The heading instead of the family's own name (a Bangla landing page says "কালার", never the English name). */
   title?: string;
+  /** The tick on the current tile (PhotoTileBody); landing pages leave the photo clear. */
+  tick?: boolean;
 }) {
   const tiles = familyTiles(family, currentProductId, hrefFor);
   if (!tiles) return null;
@@ -32,7 +35,7 @@ export function ProductFamilyPicker({
       </h2>
       <ScrollCurrentIntoView className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
         {tiles.map((t) => {
-          const body = <PhotoTileBody imageUrl={t.imageUrl} label={t.label} selected={t.current} unavailable={t.unavailable} unavailableText={BUY.familySoldOut} />;
+          const body = <PhotoTileBody imageUrl={t.imageUrl} label={t.label} selected={t.current} unavailable={t.unavailable} unavailableText={BUY.familySoldOut} tick={tick} />;
           return (
             <li key={t.productId} className={PHOTO_TILE_WIDTH}>
               {t.href ? (

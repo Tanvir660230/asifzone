@@ -12,20 +12,17 @@ import { cn } from "@/lib/utils";
 import { draftLineFromVariant, ProductPicker, VariantChooser } from "./product-picker";
 import { MAX_LINE_QUANTITY, type DraftLine } from "./use-modification-flow";
 
+/** Tapping a size swaps it straight away (the change is still only a draft until Review → Apply). */
 function SizeSwap({ line, onSwap, onCancel, exclude }: { line: DraftLine; onSwap: (next: DraftLine) => void; onCancel: () => void; exclude: string[] }) {
-  const [selected, setSelected] = useState<string | null>(null);
   const { data } = useQuery({ queryKey: ["product-slug", line.productSlug], queryFn: () => getProductBySlug(line.productSlug!), enabled: Boolean(line.productSlug) });
   const product = data?.product;
   return (
     <div className="mt-2 space-y-2 rounded-xl border border-line-subtle bg-surface-muted p-3">
       <p className="text-sm font-medium text-ink-900">Choose another size or colour</p>
-      {!product ? <p className="text-sm text-ink-500">Loading…</p> : <VariantChooser product={product} exclude={[line.variantId, ...exclude]} selected={selected} onSelect={setSelected} />}
-      <div className="flex justify-end gap-2">
+      {!product ? <p className="text-sm text-ink-500">Loading…</p> : <VariantChooser product={product} exclude={[line.variantId, ...exclude]} selected={null} onSelect={(id) => onSwap({ ...draftLineFromVariant(product, id), quantity: line.quantity })} />}
+      <div className="flex justify-end">
         <Button variant="outline" size="sm" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button size="sm" disabled={!product || !selected} onClick={() => product && selected && onSwap({ ...draftLineFromVariant(product, selected), quantity: line.quantity })}>
-          Use this option
+          Keep this size
         </Button>
       </div>
     </div>

@@ -28,14 +28,14 @@ import type { StockMovement } from "@clothing-brand/shared";
 const REASONS = ["ORDER", "CANCELLATION", "RETURN", "RESTOCK", "ADJUSTMENT", "IMPORT", "DAMAGED", "LOST"] as const;
 
 const REASON_BADGE: Partial<Record<StockMovement["reason"], string>> = {
-  ORDER: "bg-ink-100 text-ink-700",
-  RESTOCK: "bg-success-100 text-success-700",
-  ADJUSTMENT: "bg-warning-100 text-warning-700",
-  RETURN: "bg-info-100 text-info-700",
-  CANCELLATION: "bg-info-100 text-info-700",
-  IMPORT: "bg-ink-100 text-ink-700",
-  DAMAGED: "bg-danger-100 text-danger-700",
-  LOST: "bg-danger-100 text-danger-700",
+  ORDER: "bg-surface-hover text-fg",
+  RESTOCK: "bg-success-100 text-success-fg",
+  ADJUSTMENT: "bg-warning-100 text-warning-fg",
+  RETURN: "bg-info-100 text-info-fg",
+  CANCELLATION: "bg-info-100 text-info-fg",
+  IMPORT: "bg-surface-hover text-fg",
+  DAMAGED: "bg-danger-100 text-danger-fg",
+  LOST: "bg-danger-100 text-danger-fg",
 };
 
 export default function InventoryPage() {
@@ -89,7 +89,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <ListPage
+    <ListPage loadErrors
       title="Stock history & adjustments"
       action={
         <div className="flex gap-2">
@@ -125,7 +125,7 @@ export default function InventoryPage() {
       {tab === "movements" && (
       <>
       {(variantId || productId) && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg-muted">
+        <div className="ui-card mb-4 flex items-center gap-2 px-3 py-2 text-sm text-fg-muted">
           <span>Filtered to a specific {variantId ? "variant" : "product"}.</span>
           <button onClick={() => router.replace("/admin/inventory?tab=movements")} className="text-accent underline">
             Clear filter
@@ -178,19 +178,19 @@ export default function InventoryPage() {
               {isLoading && <TableSkeleton rows={8} cols={8} />}
               {!isLoading && data?.items.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-ink-400">
+                  <td colSpan={8} className="px-4 py-10 text-center text-fg-subtle">
                     No stock movements yet.
                   </td>
                 </tr>
               )}
               {data?.items.map((m) => (
                 <tr key={m.id} className="ui-table-row">
-                  <td className="px-4 py-3 text-ink-500">{formatStoreDateTime(m.createdAt)}</td>
+                  <td className="px-4 py-3 text-fg-muted">{formatStoreDateTime(m.createdAt)}</td>
                   <td className="px-4 py-3">
                     {m.variant ? (
                       <>
                         <div>{m.variant.product.name}</div>
-                        <div className="text-xs text-ink-400">
+                        <div className="text-xs text-fg-subtle">
                           {[m.variant.sku, formatVariantLabel(m.variant.size, m.variant.color, "/")].filter(Boolean).join(" · ")}
                         </div>
                       </>
@@ -199,22 +199,22 @@ export default function InventoryPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge className={REASON_BADGE[m.reason] ?? "bg-ink-100 text-ink-700"}>{m.reason}</Badge>
+                    <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}>{m.reason}</Badge>
                   </td>
-                  <td className={`px-4 py-3 text-right font-medium ${m.change > 0 ? "text-success-600" : "text-danger-600"}`}>
+                  <td className={`px-4 py-3 text-right font-medium ${m.change > 0 ? "text-success-fg" : "text-danger-fg"}`}>
                     {m.change > 0 ? `+${m.change}` : m.change}
                   </td>
                   <td className="px-4 py-3">
                     {m.orderId ? (
-                      <Link href={`/admin/orders/${m.orderId}`} className="text-brass-600 hover:underline">
+                      <Link href={`/admin/orders/${m.orderId}`} className="text-fg-muted hover:underline">
                         View
                       </Link>
                     ) : (
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-3 text-ink-500">{m.admin?.name ?? "System"}</td>
-                  <td className="px-4 py-3 text-ink-500">{m.note ?? "—"}</td>
+                  <td className="px-4 py-3 text-fg-muted">{m.admin?.name ?? "System"}</td>
+                  <td className="px-4 py-3 text-fg-muted">{m.note ?? "—"}</td>
                   <td className="px-4 py-3 text-right"><ReverseMovement movement={m} /></td>
                 </tr>
               ))}
@@ -222,44 +222,44 @@ export default function InventoryPage() {
         </Table>
       </TableContainer>
 
-      <div className="overflow-hidden rounded-lg border border-ink-100 bg-cream-50 sm:hidden">
+      <div className="ui-card overflow-hidden sm:hidden">
         {isLoading &&
           Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className={cn("animate-pulse border-t border-ink-100 p-3.5", i === 0 && "border-t-0")}>
-              <div className="h-3.5 w-2/3 rounded bg-ink-100" />
-              <div className="mt-3 h-3 w-1/3 rounded bg-ink-50" />
+            <div key={i} className={cn("animate-pulse border-t border-line-subtle p-3.5", i === 0 && "border-t-0")}>
+              <div className="h-3.5 w-2/3 rounded bg-surface-hover" />
+              <div className="mt-3 h-3 w-1/3 rounded bg-surface-muted" />
             </div>
           ))}
         {!isLoading && data?.items.length === 0 && (
-          <p className="px-4 py-10 text-center text-ink-400">No stock movements yet.</p>
+          <p className="px-4 py-10 text-center text-fg-subtle">No stock movements yet.</p>
         )}
         {data?.items.map((m) => (
-          <div key={m.id} className="border-t border-ink-100 p-3.5 first:border-t-0">
+          <div key={m.id} className="border-t border-line-subtle p-3.5 first:border-t-0">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 {m.variant ? (
                   <>
-                    <p className="truncate font-medium text-ink-900">{m.variant.product.name}</p>
-                    <p className="truncate text-xs text-ink-400">
+                    <p className="truncate font-medium text-fg">{m.variant.product.name}</p>
+                    <p className="truncate text-xs text-fg-subtle">
                       {[m.variant.sku, formatVariantLabel(m.variant.size, m.variant.color, "/")].filter(Boolean).join(" · ")}
                     </p>
                   </>
                 ) : (
-                  <p className="text-ink-400">—</p>
+                  <p className="text-fg-subtle">—</p>
                 )}
               </div>
-              <span className={cn("shrink-0 font-medium", m.change > 0 ? "text-success-600" : "text-danger-600")}>
+              <span className={cn("shrink-0 font-medium", m.change > 0 ? "text-success-fg" : "text-danger-fg")}>
                 {m.change > 0 ? `+${m.change}` : m.change}
               </span>
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-2.5 text-xs text-ink-500">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5 text-xs text-fg-muted">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className={REASON_BADGE[m.reason] ?? "bg-ink-100 text-ink-700"}>{m.reason}</Badge>
+                <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}>{m.reason}</Badge>
                 <span>{formatStoreDateTime(m.createdAt)}</span>
               </div>
               <span className="flex items-center gap-2">
                 {m.orderId && (
-                  <Link href={`/admin/orders/${m.orderId}`} className="text-brass-600 hover:underline">
+                  <Link href={`/admin/orders/${m.orderId}`} className="text-fg-muted hover:underline">
                     View order
                   </Link>
                 )}
@@ -267,7 +267,7 @@ export default function InventoryPage() {
               </span>
             </div>
             {(m.admin?.name || m.note) && (
-              <div className="mt-2 text-xs text-ink-500">
+              <div className="mt-2 text-xs text-fg-muted">
                 {m.admin?.name ?? "System"}
                 {m.note ? ` — ${m.note}` : ""}
               </div>
@@ -290,22 +290,22 @@ export default function InventoryPage() {
       />
 
       <Modal open={showReconciliation} onClose={() => setShowReconciliation(false)} title="Stock integrity check">
-        {reconciliationQuery.isFetching && <p className="text-sm text-ink-500">Checking every variant against its ledger…</p>}
+        {reconciliationQuery.isFetching && <p className="text-sm text-fg-muted">Checking every variant against its ledger…</p>}
         {!reconciliationQuery.isFetching && reconciliationQuery.data && (
           reconciliationQuery.data.discrepancies.length === 0 ? (
-            <p className="text-sm text-success-700">Everything matches — no drift found.</p>
+            <p className="text-sm text-success-fg">Everything matches — no drift found.</p>
           ) : (
             <ul className="space-y-2">
               {reconciliationQuery.data.discrepancies.map((d) => (
                 <li
                   key={d.variantId}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-warning-200 bg-warning-50/60 px-3 py-2 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-warning-line bg-warning-soft/60 px-3 py-2 text-sm"
                 >
                   <div>
-                    <div className="font-medium text-ink-900">
+                    <div className="font-medium text-fg">
                       {d.productName} — {d.sku}
                     </div>
-                    <div className="text-ink-500">
+                    <div className="text-fg-muted">
                       Stock shows {d.currentStock}, ledger says {d.ledgerSum}
                     </div>
                   </div>

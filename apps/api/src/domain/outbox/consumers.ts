@@ -8,6 +8,8 @@ import { prisma } from "../../config/prisma";
 import { deliverAdminOrderAlertSms, deliverCustomerOrderSms } from "../../lib/order-sms";
 import { deliverPaymentConfirmationEmail } from "../../lib/order-mailer";
 import { processMetaPurchase } from "../../lib/meta/purchase";
+import { processMessagingPurchase } from "../../lib/meta/messaging-purchase";
+import { contextFromAttribution } from "../../lib/ad-signals/attribution";
 import { processTikTokPurchase } from "../../lib/tiktok/purchase";
 import { reportGoogleDelivered, reportMetaDelivered, reportTikTokDelivered, type DeliveredJob } from "../../lib/ad-signals/delivered";
 import { getProviders } from "../../providers/registry";
@@ -17,6 +19,7 @@ import { assistInboundMessage } from "../../modules/social-inbox/assist/assist.c
 import { importPastChats } from "../../modules/social-inbox/history-import";
 import { learnFromReply } from "../../modules/social-inbox/answers/saved-answers.service";
 import { processFinancialEvent } from "../finance/events.service";
+import { runRulesForEvent } from "../../modules/automation/automation.service";
 
 export type ConsumerResult = "sent" | "disabled" | "skipped";
 
@@ -131,18 +134,31 @@ export const OUTBOX_CONSUMERS = {
     },
   } satisfies OutboxConsumer<{ messageId: string }>,
 
+  // Website Purchase. Since 2026-12-17 recorded when the order is confirmed (lib/meta/confirmed-purchase.ts), with the
+  // click ids read back from OrderAttribution; intents recorded at placement before then still carry their context.
   "meta-capi-purchase": {
-    eventTypes: ["order.placed.v1"],
-    payload: orderIdPayload.extend({ context: z.record(z.string(), z.unknown()) }),
-    idempotency: "Outbox row claim + Meta event_id purchase_<orderNumber> (Meta keeps one event per id for 48 h).",
-    async handle({ orderId, context }) {
+    eventTypes: ["order.placed.v1", "order.status_changed.v1"],
+    payload: orderIdPayload.extend({ context: z.record(z.string(), z.unknown()).optional(), confirmedAt: z.coerce.date().optional() }),
+    idempotency: "One outbox key per order (order:<id>, the same at placement and at confirm) + Meta event_id purchase_<orderNumber> (Meta keeps one event per id for 48 h).",
+    async handle({ orderId, context, confirmedAt }) {
       if (!getProviders().serverEvents.enabled()) return "disabled";
-      await processMetaPurchase({ orderId, context });
+      const ctx = context ?? contextFromAttribution(await prisma.orderAttribution.findUnique({ where: { orderId } }));
+      await processMetaPurchase({ orderId, context: ctx, confirmedAt });
       return "sent";
     },
     // The shopper's IP / user agent / click ids are only needed for the send.
-    scrub: ({ orderId }) => ({ orderId }),
-  } satisfies OutboxConsumer<{ orderId: string; context: Record<string, unknown> }>,
+    scrub: ({ orderId, confirmedAt }) => ({ orderId, ...(confirmedAt ? { confirmedAt } : {}) }),
+  } satisfies OutboxConsumer<{ orderId: string; context?: Record<string, unknown>; confirmedAt?: Date }>,
+
+  // Chat order Purchase (Messenger / WhatsApp), on confirm, via Conversions API for Business Messaging.
+  "meta-messaging-purchase": {
+    eventTypes: ["order.status_changed.v1"],
+    payload: orderIdPayload.extend({ confirmedAt: z.coerce.date() }),
+    idempotency: "One outbox key per order + the AdSignal ledger (META/PURCHASE): a SENT row is final, Meta does not de-duplicate these.",
+    async handle({ orderId, confirmedAt }) {
+      return processMessagingPurchase({ orderId, confirmedAt });
+    },
+  } satisfies OutboxConsumer<{ orderId: string; confirmedAt: Date }>,
 
   "tiktok-events-purchase": {
     eventTypes: ["order.placed.v1"],
@@ -200,6 +216,18 @@ export const OUTBOX_CONSUMERS = {
       return outcome === "posted" ? "sent" : "skipped";
     },
   } satisfies OutboxConsumer<{ financialEventId: string }>,
+
+  // Rules (ERP redesign 2026-12-17, modules/automation): the owner's "when / if / then" for an order, after it commits.
+  // Not an external send — its actions go through the same services a person uses — but it needs the same durable,
+  // retried delivery after the order transaction, which is what the outbox gives.
+  "automation-rules": {
+    eventTypes: ["order.placed.v1", "order.status_changed.v1"],
+    payload: z.object({ orderId: z.string().min(1), trigger: z.enum(["PLACED", "STATUS"]), statusTo: z.string().nullable(), eventKey: z.string().min(1) }),
+    idempotency: "Each matching rule first claims an AutomationRun row unique on (rule, eventKey); a repeated delivery finds the row and does nothing again.",
+    async handle(job) {
+      return runRulesForEvent(job);
+    },
+  } satisfies OutboxConsumer<{ orderId: string; trigger: "PLACED" | "STATUS"; statusTo: string | null; eventKey: string }>,
 } as const;
 
 export type OutboxConsumerName = keyof typeof OUTBOX_CONSUMERS;

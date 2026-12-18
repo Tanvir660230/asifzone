@@ -11,6 +11,7 @@ import type { LineFigures } from "./count-product-card";
 import { NumberPad } from "./number-pad";
 import type { CountField } from "./use-count-ops";
 import { useHoldRepeat } from "./use-hold-repeat";
+import { useCountWords } from "./count-words";
 
 export type FocusMode = "size" | "product";
 
@@ -117,7 +118,7 @@ export function CountProductFocus({
     >
       <header className="space-y-3 px-4 pb-2 pt-3">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg">
+          <button type="button" onClick={onClose} aria-label="Back to the list" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/[0.05] text-fg">
             <X size={20} />
           </button>
           <ModeToggle mode="product" onSwitch={onSwitchMode} />
@@ -125,7 +126,7 @@ export function CountProductFocus({
             {at + 1} / {products.length}
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-ink-900/[0.07]">
+        <div className="h-1.5 overflow-hidden rounded-full bg-accent/[0.07]">
           <div className="h-full rounded-full bg-accent transition-[width] duration-slow ease-smooth" style={{ width: `${products.length ? (doneProducts / products.length) * 100 : 0}%` }} />
         </div>
       </header>
@@ -134,7 +135,7 @@ export function CountProductFocus({
         <div className="flex items-center gap-3 py-2">
           <ItemThumb imageUrl={first.imageUrl} name={first.productName} unit={first.unit} size="lg" className="shrink-0" />
           <div className="min-w-0">
-            <h2 className="line-clamp-2 text-balance text-lg font-semibold leading-snug tracking-tight text-fg">{first.productName}</h2>
+            <h2 className="ui-heading line-clamp-2 text-balance">{first.productName}</h2>
             <p className="text-sm text-fg-muted">
               {product.lines.length} {product.lines.length === 1 ? "size" : "sizes"}
               {first.categoryName ? ` · ${first.categoryName}` : ""}
@@ -159,7 +160,7 @@ export function CountProductFocus({
               {g.title && (
                 <div className="flex items-center gap-3 border-b border-line-subtle px-3.5 py-2">
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold text-fg">{g.title}</h3>
+                    <h3 className="ui-subheading truncate">{g.title}</h3>
                     <PileStatus sum={sumOf(g.lines)} pile={pileOf(g.title).n} />
                   </div>
                   <label className="sr-only" htmlFor={`pile-${pileKey(g.title)}`}>{g.title} pile</label>
@@ -180,7 +181,7 @@ export function CountProductFocus({
             <button
               type="button"
               onClick={() => product.lines.filter((l) => !figure(l).counted).forEach((l) => onChange(l.variantId, "good", { setTo: 0 }))}
-              className="h-10 rounded-full bg-ink-900/[0.05] px-4 text-sm font-medium text-fg active:scale-95"
+              className="h-10 rounded-full bg-accent/[0.05] px-4 text-sm font-medium text-fg active:scale-95"
             >
               Rest are 0 ({stats.left})
             </button>
@@ -197,7 +198,7 @@ export function CountProductFocus({
                   setAdding(false);
                 }
               }}
-              className="h-10 rounded-full bg-ink-900/[0.05] px-4 text-sm font-medium text-fg active:scale-95 disabled:opacity-50"
+              className="h-10 rounded-full bg-accent/[0.05] px-4 text-sm font-medium text-fg active:scale-95 disabled:opacity-50"
             >
               {adding ? "Adding…" : `Add the other ${more} ${more === 1 ? "size" : "sizes"}`}
             </button>
@@ -216,20 +217,20 @@ export function CountProductFocus({
           <span className="tabular-nums">
             <span className="text-lg font-semibold text-fg">{stats.sum}</span>
             {wholePile !== null && (
-              <span className={cn("ml-1.5 font-medium", wholePile === stats.sum ? "text-success-700" : "text-warning-700")}>
+              <span className={cn("ml-1.5 font-medium", wholePile === stats.sum ? "text-success-fg" : "text-warning-fg")}>
                 {wholePile === stats.sum ? "= pile ✓" : `pile ${wholePile} · ${wholePile - stats.sum > 0 ? `${wholePile - stats.sum} to place` : `${stats.sum - wholePile} too many`}`}
               </span>
             )}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous product" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+          <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label="Previous product" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
             <ChevronLeft size={22} />
           </button>
           <button type="button" onClick={() => (at === products.length - 1 ? onClose() : go(1))} className="h-12 flex-1 rounded-full bg-fg text-base font-semibold text-surface active:scale-[0.98]">
             {at === products.length - 1 ? "Done" : "Next product"}
           </button>
-          <button type="button" onClick={() => go(1)} disabled={at === products.length - 1} aria-label="Skip to the next product" className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900/[0.05] text-fg disabled:opacity-30">
+          <button type="button" onClick={() => go(1)} disabled={at === products.length - 1} aria-label="Skip to the next product" className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/[0.05] text-fg disabled:opacity-30">
             <ChevronRight size={22} />
           </button>
         </div>
@@ -254,6 +255,7 @@ export function CountProductFocus({
 }
 
 function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: CountSessionLineView; label: string; f: LineFigures; seesExpected: boolean; onChange: (variantId: string, field: CountField, change: { delta?: number }) => void; onType: () => void }) {
+  const words = useCountWords();
   const minus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: -line.step }), { disabled: f.good <= 0, resetKey: line.variantId });
   const plus = useHoldRepeat(() => onChange(line.variantId, "good", { delta: line.step }), { resetKey: line.variantId });
   const diff = seesExpected && f.counted && line.expected !== null ? f.good - line.expected : null;
@@ -262,9 +264,9 @@ function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: Cou
       <div className="min-w-0 flex-1">
         <p className="truncate text-base font-semibold text-fg">{label}</p>
         <p className="truncate text-xs tabular-nums text-fg-muted">
-          {seesExpected && line.expected !== null ? `Books ${line.expected}` : f.counted ? "Counted" : "Not counted"}
-          {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-600" : "text-success-700")}>{diff > 0 ? `+${diff}` : diff}</span>}
-          {line.repeatShort && <span className="ml-1.5 text-warning-700">· often short</span>}
+          {seesExpected && line.expected !== null ? `${words.expected} ${line.expected}` : f.counted ? "Counted" : "Not counted"}
+          {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-fg" : "text-success-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
+          {line.repeatShort && <span className="ml-1.5 text-warning-fg">· often short</span>}
         </p>
       </div>
       <button type="button" {...minus} aria-label={`${label} minus ${line.step}`} className="flex h-12 w-12 shrink-0 touch-manipulation select-none items-center justify-center rounded-full border border-line-strong bg-surface text-fg active:scale-90 disabled:opacity-30">
@@ -283,7 +285,7 @@ function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: Cou
 /** Switch between counting size by size and product by product. */
 export function ModeToggle({ mode, onSwitch }: { mode: FocusMode; onSwitch: () => void }) {
   return (
-    <div role="radiogroup" aria-label="Count" className="flex rounded-full bg-ink-900/[0.05] p-1">
+    <div role="radiogroup" aria-label="Count" className="flex rounded-full bg-accent/[0.05] p-1">
       {(["size", "product"] as const).map((m) => (
         <button
           key={m}
@@ -318,7 +320,7 @@ function PileInput({ id, value, onChange, placeholder = "—" }: { id: string; v
 function PileStatus({ sum, pile }: { sum: number; pile: number | null }) {
   if (pile === null) return <p className="text-xs tabular-nums text-fg-muted">{sum} counted</p>;
   return (
-    <p className={cn("text-xs font-medium tabular-nums", pile === sum ? "text-success-700" : "text-warning-700")}>
+    <p className={cn("text-xs font-medium tabular-nums", pile === sum ? "text-success-fg" : "text-warning-fg")}>
       {pile === sum ? `${sum} = pile ✓` : `${sum} of pile ${pile} · ${pile - sum > 0 ? `${pile - sum} to place` : `${sum - pile} too many`}`}
     </p>
   );

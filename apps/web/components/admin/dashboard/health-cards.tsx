@@ -17,13 +17,13 @@ function HealthCardShell({ title, icon, href, linkLabel, children }: { title: st
   return (
     <Card className="flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="flex items-center gap-2 font-display text-lg tracking-tight text-ink-900">
-          <span className="text-ink-400">{icon}</span>
+        <h2 className="ui-heading flex items-center gap-2">
+          <span className="text-fg-subtle">{icon}</span>
           {title}
         </h2>
         <Link
           href={href}
-          className="flex shrink-0 items-center gap-1 text-sm font-medium text-ink-500 transition-colors duration-150 ease-smooth hover:text-ink-900"
+          className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
           {linkLabel} <ArrowUpRight size={14} />
         </Link>
@@ -36,8 +36,8 @@ function HealthCardShell({ title, icon, href, linkLabel, children }: { title: st
 function MiniStat({ label, value, tone = "default" }: { label: string; value: string; tone?: "default" | "warning" }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs font-semibold text-ink-400">{label}</p>
-      <p className={cn("mt-1 truncate text-lg font-semibold tabular-nums tracking-tight", tone === "warning" ? "text-warning-600" : "text-ink-900")}>
+      <p className="text-xs font-semibold text-fg-subtle">{label}</p>
+      <p className={cn("mt-1 truncate text-lg font-semibold tabular-nums tracking-tight", tone === "warning" ? "text-warning-fg" : "text-fg")}>
         {value}
       </p>
     </div>
@@ -73,24 +73,24 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
           <div className="flex items-center gap-4">
             {data.attemptsToday > 0 ? (
               <ProgressRing value={data.successRateTodayPct} size={64} strokeWidth={6} tone="threshold" label="Payment success rate today">
-                <span className="text-sm font-semibold tabular-nums text-ink-900">{Math.round(data.successRateTodayPct)}%</span>
+                <span className="text-sm font-semibold tabular-nums text-fg">{Math.round(data.successRateTodayPct)}%</span>
               </ProgressRing>
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[6px] border-ink-100 text-xs font-semibold text-ink-400">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[6px] border-line-subtle text-xs font-semibold text-fg-subtle">
                 —
               </div>
             )}
             <div className="min-w-0">
-              <p className="font-medium text-ink-900">
+              <p className="font-medium text-fg">
                 {data.attemptsToday > 0 ? "Success rate" : "No online payments yet today"}
               </p>
-              <p className="text-sm text-ink-500">
+              <p className="text-sm text-fg-muted">
                 {data.attemptsToday} attempt{data.attemptsToday === 1 ? "" : "s"} · {data.activeSessionsCount} in progress
               </p>
               {data.attemptsTodayByProvider.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {data.attemptsTodayByProvider.map((p) => (
-                    <span key={p.provider} className="rounded-full bg-ink-50 px-2 py-0.5 text-xs font-medium text-ink-600">
+                    <span key={p.provider} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted">
                       {providerLabel(p.provider)} · {p.count}
                     </span>
                   ))}
@@ -110,14 +110,14 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
 
           {data.recentFailures.length > 0 && (
             <div className="border-t border-line-subtle pt-4">
-              <p className="mb-2 text-xs font-semibold text-ink-400">Recent failures</p>
+              <p className="mb-2 text-xs font-semibold text-fg-subtle">Recent failures</p>
               <ul className="space-y-1.5">
                 {data.recentFailures.slice(0, 3).map((f, i) => (
                   <li key={`${f.orderNumber}-${f.failedAt}-${i}`} className="flex items-center gap-2 text-sm">
-                    <XCircle size={14} className="shrink-0 text-danger-500" />
-                    <span className="truncate text-ink-700">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
-                    <span className="text-ink-400">· {providerLabel(f.provider)}</span>
-                    <span className="ml-auto shrink-0 text-xs text-ink-400">{timeAgo(f.failedAt)}</span>
+                    <XCircle size={14} className="shrink-0 text-danger-fg" />
+                    <span className="truncate text-fg">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
+                    <span className="text-fg-subtle">· {providerLabel(f.provider)}</span>
+                    <span className="ml-auto shrink-0 text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
                   </li>
                 ))}
               </ul>
@@ -135,10 +135,10 @@ const FAILED = new Set(["cancelled", "cancelled_approval_pending"]);
 const HOLD = new Set(["hold"]);
 
 const SEGMENTS = [
-  { key: "delivered", label: "Delivered", bar: "bg-success-500", dot: "bg-success-500" },
-  { key: "transit", label: "In transit", bar: "bg-info-500", dot: "bg-info-500" },
-  { key: "hold", label: "On hold", bar: "bg-warning-500", dot: "bg-warning-500" },
-  { key: "failed", label: "Cancelled", bar: "bg-danger-500", dot: "bg-danger-500" },
+  { key: "delivered", label: "Delivered", bar: "bg-success-solid", dot: "bg-success-solid" },
+  { key: "transit", label: "In transit", bar: "bg-info-solid", dot: "bg-info-solid" },
+  { key: "hold", label: "On hold", bar: "bg-warning-solid", dot: "bg-warning-solid" },
+  { key: "failed", label: "Cancelled", bar: "bg-danger-solid", dot: "bg-danger-solid" },
 ] as const;
 
 /** Courier side of fulfilment over 30 days: how many booked parcels actually arrive, plus the Steadfast wallet. */
@@ -180,16 +180,16 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
           <div className="flex items-center gap-4">
             {successPct !== null ? (
               <ProgressRing value={successPct} size={64} strokeWidth={6} tone="threshold" label="Delivery success rate, last 30 days">
-                <span className="text-sm font-semibold tabular-nums text-ink-900">{Math.round(successPct)}%</span>
+                <span className="text-sm font-semibold tabular-nums text-fg">{Math.round(successPct)}%</span>
               </ProgressRing>
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[6px] border-ink-100 text-xs font-semibold text-ink-400">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[6px] border-line-subtle text-xs font-semibold text-fg-subtle">
                 —
               </div>
             )}
             <div className="min-w-0">
-              <p className="font-medium text-ink-900">{successPct !== null ? "Delivery success" : "No settled deliveries yet"}</p>
-              <p className="text-sm text-ink-500">
+              <p className="font-medium text-fg">{successPct !== null ? "Delivery success" : "No settled deliveries yet"}</p>
+              <p className="text-sm text-fg-muted">
                 {total} parcel{total === 1 ? "" : "s"} booked · {buckets.transit} on the way
               </p>
             </div>
@@ -197,7 +197,7 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
 
           {total > 0 && (
             <div>
-              <div className="flex h-2 overflow-hidden rounded-full bg-ink-100" role="img" aria-label="Courier outcomes">
+              <div className="flex h-2 overflow-hidden rounded-full bg-surface-hover" role="img" aria-label="Courier outcomes">
                 {SEGMENTS.map((seg) =>
                   buckets[seg.key] > 0 ? (
                     <div key={seg.key} className={seg.bar} style={{ width: `${(buckets[seg.key] / total) * 100}%` }} />
@@ -206,9 +206,9 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
               </div>
               <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
                 {SEGMENTS.map((seg) => (
-                  <span key={seg.key} className="flex items-center gap-1.5 text-xs text-ink-500">
+                  <span key={seg.key} className="flex items-center gap-1.5 text-xs text-fg-muted">
                     <span className={cn("h-2 w-2 rounded-full", seg.dot)} />
-                    {seg.label} <span className="font-semibold tabular-nums text-ink-700">{buckets[seg.key]}</span>
+                    {seg.label} <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
                   </span>
                 ))}
               </div>

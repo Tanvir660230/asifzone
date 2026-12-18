@@ -60,7 +60,7 @@ export default function AccountMappingPage() {
     <ListPage
       title="Account mapping"
       description="Which account in the books each automatic entry uses — sales, cost of goods, courier fees, supplier bills. The defaults work for most shops; change one only if your accountant asks."
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {mappings.isLoading || chart.isLoading ? (
         <Skeleton className="h-96 w-full" />
@@ -76,7 +76,7 @@ export default function AccountMappingPage() {
             if (!rows.length) return null;
             return (
               <section key={sec.prefix} aria-labelledby={`map-${sec.prefix}`}>
-                <h2 id={`map-${sec.prefix}`} className="mb-2 text-base font-semibold text-fg">{sec.title}</h2>
+                <h2 id={`map-${sec.prefix}`} className="ui-subheading mb-2">{sec.title}</h2>
                 <Card className="divide-y divide-line-subtle p-0">
                   {rows.map((m) => <MappingRow key={m.key} mapping={m} type={sec.type} isGroup={sec.prefix === "group"} accounts={chart.data?.accounts ?? []} canEdit={can("finance.configure")} />)}
                 </Card>

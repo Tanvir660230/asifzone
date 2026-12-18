@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CalendarCheck, CheckCircle2, ChevronRight, FileText, HandCoins, Landmark, Plus, Receipt, Smartphone, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, CalendarCheck, CheckCircle2, ChevronRight, FileText, HandCoins, Landmark, Plus, Receipt, Smartphone, type LucideIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -13,6 +13,7 @@ import { alertKeys, getFinanceAlerts, type FinanceAlert } from "@/lib/api/financ
 import * as booksApi from "@/lib/api/finance-books";
 import type { OwnerHome as Home, OwnerMonth } from "@/lib/api/finance-books";
 import { formatPrice as formatExact } from "@/lib/format";
+import { useCapabilities } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { QuickAdd, type QuickAddKind } from "./quick-add";
 
@@ -62,14 +63,14 @@ export function OwnerHome() {
           <Select aria-label="Month" className="min-w-0 flex-1 sm:w-auto sm:flex-none" value={month ?? d.month.month} onChange={(e) => setMonth(e.target.value)}>
             {lastMonths(d.today, 6).map((m, i) => <option key={m} value={m}>{i === 0 ? `This month (${monthName(m)})` : monthName(m, { month: "long", year: "numeric" })}</option>)}
           </Select>
-          <Button className="shrink-0 rounded-full" onClick={() => setAdding({})} data-testid="owner-add"><Plus className="h-4 w-4" /> New</Button>
+          <Button size="sm" className="shrink-0 rounded-full" onClick={() => setAdding({})} data-testid="owner-add"><Plus className="h-4 w-4" /> New</Button>
         </div>
       )}
 
       {notStarted && (
-        <div className="rounded-2xl border border-line-subtle bg-surface p-6 text-center shadow-sm" data-testid="owner-home-not-started">
+        <div className="ui-card p-6 text-center max-sm:px-4 max-sm:py-5" data-testid="owner-home-not-started">
           <CalendarCheck className="mx-auto h-8 w-8 text-fg-muted" aria-hidden="true" />
-          <h2 className="mt-3 text-lg font-semibold text-fg">Your books haven&apos;t started yet</h2>
+          <h2 className="ui-heading mt-3">Your books haven&apos;t started yet</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-fg-muted">Choose the day your books start and what you had that day. From then on every sale, cost and payment is added up here by itself.</p>
           <Link href="/admin/finance/opening" className={buttonVariants({ className: "mt-4 rounded-full" })} data-testid="owner-home-start">
             Start the books
@@ -120,7 +121,7 @@ const SHARES: Array<{ key: keyof Pick<OwnerMonth, "goods" | "delivery" | "ads" |
   { key: "goods", label: "Goods", color: "bg-ink-700", href: "/admin/finance/profit" },
   { key: "delivery", label: "Delivery", color: "bg-ink-500", href: "/admin/finance/courier" },
   { key: "ads", label: "Ads", color: "bg-ink-400", href: "/admin/finance/ads" },
-  { key: "other", label: "Other costs", color: "bg-ink-300", href: "/admin/finance/expenses" },
+  { key: "other", label: "Other costs", color: "bg-line-strong", href: "/admin/finance/expenses" },
 ];
 
 function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; last: OwnerMonth; current: boolean; stockGain?: FinanceAlert }) {
@@ -132,10 +133,10 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
 
   return (
     <section className="liquid-pass p-5 sm:p-6" aria-label={`${label}: ${loss ? "loss" : "profit"}`} data-testid="owner-month">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end max-sm:gap-4">
         <div>
           <p className="text-base font-medium text-fg-muted">{label}</p>
-          <p className={cn("mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-figure-lg", loss ? "text-danger-600" : "text-fg")}>
+          <p className={cn("mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-figure-lg", loss ? "text-danger-fg" : "text-fg")}>
             {loss ? `−${formatPrice(-month.profit)}` : formatPrice(month.profit)}
           </p>
           <p className="mt-2 text-base text-fg-muted">
@@ -151,7 +152,7 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
             <p className="text-sm font-medium text-fg">Every {formatPrice(100)} you sold</p>
             <div className="mt-3 flex h-2.5 w-full gap-[3px] overflow-hidden rounded-full" aria-hidden="true">
               {SHARES.map((s) => per100(month[s.key]) > 0 && <span key={s.key} className={cn("rounded-full", s.color)} style={{ width: `${per100(month[s.key])}%` }} />)}
-              {!loss && profitPer100 > 0 && <span className="rounded-full bg-success-500" style={{ width: `${profitPer100}%` }} />}
+              {!loss && profitPer100 > 0 && <span className="rounded-full bg-success-solid" style={{ width: `${profitPer100}%` }} />}
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3">
               {SHARES.map((s) => (
@@ -164,9 +165,9 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
                 </li>
               ))}
               <li className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                <span className={cn("h-2 w-2 shrink-0 rounded-full", loss ? "bg-danger-500" : "bg-success-500")} aria-hidden="true" />
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", loss ? "bg-danger-solid" : "bg-success-solid")} aria-hidden="true" />
                 <span className="flex-1 text-fg">{loss ? "Lost" : "You keep"}</span>
-                <span className={cn("tabular-nums", loss ? "text-danger-600" : "text-success-700")}>{loss ? `−${formatPrice(-profitPer100)}` : formatPrice(profitPer100)}</span>
+                <span className={cn("tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>{loss ? `−${formatPrice(-profitPer100)}` : formatPrice(profitPer100)}</span>
               </li>
             </ul>
           </div>
@@ -176,7 +177,7 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
       </div>
 
       {stockGain && (
-        <Link href={stockGain.href} className="mt-6 flex items-start gap-2 rounded-2xl bg-warning-50/90 px-4 py-3 text-sm text-warning-700 hover:bg-warning-100" data-testid="owner-month-stock-gain">
+        <Link href={stockGain.href} className="mt-6 flex items-start gap-2 rounded-2xl bg-warning-soft/90 px-4 py-3 text-sm text-warning-fg hover:bg-warning-100" data-testid="owner-month-stock-gain">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             This profit includes <span className="font-medium tabular-nums">{formatPrice(stockGain.amount ?? 0)}</span> of stock added without a purchase or a fill. The real profit is lower until that stock is counted again or its purchase is recorded.
@@ -191,12 +192,14 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
 // ── one tap for each everyday entry ───────────────────────────────────────────────────────────────────────────────────
 
 function ActionKeys({ hasPartners, onAdd }: { hasPartners: boolean; onAdd: (a: Adding) => void }) {
+  const { can } = useCapabilities();
   const keys: Array<{ label: string; icon: LucideIcon; kind?: QuickAddKind; href?: string; testId: string }> = [
     { label: "Add cost", icon: Receipt, kind: "EXPENSE", testId: "key-expense" },
+    { label: "Bills to pay", icon: FileText, href: "/admin/finance/bills", testId: "key-bills" },
+    ...(can("finance.transact") ? [{ label: "Move money", icon: ArrowLeftRight, kind: "TRANSFER" as const, testId: "key-transfer" }] : []),
     { label: "Put money in", icon: ArrowDownLeft, kind: "OWNER_IN", testId: "key-owner-in" },
     { label: "Take money out", icon: ArrowUpRight, kind: "OWNER_OUT", testId: "key-owner-out" },
     ...(hasPartners ? [{ label: "Pay partner", icon: HandCoins, kind: "PAY_PARTNER" as const, testId: "key-pay-partner" }] : []),
-    { label: "Pay a bill", icon: FileText, href: "/admin/finance/supplier-invoices", testId: "key-bills" },
     { label: "Close month", icon: CalendarCheck, href: "/admin/finance/month-end", testId: "key-month-end" },
   ];
   return (
@@ -206,7 +209,7 @@ function ActionKeys({ hasPartners, onAdd }: { hasPartners: boolean; onAdd: (a: A
           const inner = (
             <>
               <span className="liquid-key"><k.icon className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" /></span>
-              <span className="mt-2 block w-[5.5rem] text-center text-sm leading-tight text-fg">{k.label}</span>
+              <span className="mt-2 block min-w-[5.5rem] whitespace-nowrap text-center text-sm text-fg">{k.label}</span>
             </>
           );
           return (
@@ -235,7 +238,7 @@ function Wallet({ money }: { money: Home["money"] }) {
   return (
     <section aria-labelledby="wallet-title">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="wallet-title" className="text-lg font-semibold tracking-tight text-fg">Money you hold</h2>
+        <h2 id="wallet-title" className="ui-heading">Money you hold</h2>
         <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(money.withUs.total)}</p>
       </div>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -270,19 +273,19 @@ function Todo({ items: all, critical, onPay }: { items: Home["todo"]; critical: 
   if (!items.length && !critical.length) {
     return (
       <p className="liquid flex items-start gap-3 px-5 py-4 text-sm text-fg-muted" data-testid="owner-todo-empty">
-        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-hidden="true" />
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden="true" />
         <span><span className="block font-medium text-fg">Nothing needs you right now</span>Sales, Steadfast payouts and partner shares are kept up to date automatically.</span>
       </p>
     );
   }
   return (
     <section aria-labelledby="todo-title" data-testid="owner-todo">
-      <h2 id="todo-title" className="mb-3 text-lg font-semibold tracking-tight text-fg">Needs you</h2>
+      <h2 id="todo-title" className="ui-heading mb-3">Needs you</h2>
       <ul className="liquid divide-y divide-line-subtle overflow-hidden">
         {critical.map((a) => (
           <li key={a.key}>
             <Link href={a.href} className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm hover:bg-white/60" data-testid="owner-todo-critical">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-danger-solid" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block font-medium text-fg">{a.title}{a.amount ? <> · <span className="tabular-nums">{formatPrice(a.amount)}</span></> : null}</span>
                 <span className="block text-xs text-fg-muted">{a.action}</span>
@@ -295,13 +298,13 @@ function Todo({ items: all, critical, onPay }: { items: Home["todo"]; critical: 
           <li key={`${t.kind}-${i}`}>
             {t.kind === "PAY_PARTNER" ? (
               <div className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-500" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-solid" aria-hidden="true" />
                 <span className="flex-1 text-fg">{todoText(t)}</span>
                 <Button size="sm" className="rounded-full" onClick={() => onPay(t.partnerId ?? "")}>Pay</Button>
               </div>
             ) : (
               <Link href={t.href} className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm hover:bg-white/60">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-500" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-solid" aria-hidden="true" />
                 <span className="flex-1 text-fg">{todoText(t)}</span>
                 <ChevronRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
               </Link>
@@ -329,7 +332,7 @@ function Money({ money }: { money: Home["money"] }) {
   return (
     <section aria-labelledby="money-title" data-testid="owner-money">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="money-title" className="text-lg font-semibold tracking-tight text-fg">Where your money is</h2>
+        <h2 id="money-title" className="ui-heading">Where your money is</h2>
         <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(total)}</p>
       </div>
       <ul className="liquid divide-y divide-line-subtle overflow-hidden">
@@ -342,7 +345,14 @@ function Money({ money }: { money: Home["money"] }) {
             </Link>
           </li>
         ))}
-        {owes >= 1 && <li className="px-5 py-3 text-sm text-fg-muted">You owe <span className="tabular-nums text-fg">{formatPrice(owes)}</span> to suppliers, the owner or lenders.</li>}
+        {owes >= 1 && (
+          <li>
+            <Link href="/admin/finance/bills" className="flex min-h-12 items-center gap-3 px-5 py-2.5 text-sm text-fg-muted hover:bg-white/60" data-testid="owner-money-owes">
+              <span className="flex-1">You owe <span className="tabular-nums text-fg">{formatPrice(owes)}</span> to suppliers, the owner or lenders — see Bills to pay</span>
+              <ChevronRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );
@@ -354,7 +364,7 @@ function People({ people, onAdd }: { people: NonNullable<Home["people"]>; onAdd:
   const o = people.owner;
   return (
     <section aria-labelledby="people-title" data-testid="owner-people">
-      <h2 id="people-title" className="mb-3 text-lg font-semibold tracking-tight text-fg">Owner &amp; partners</h2>
+      <h2 id="people-title" className="ui-heading mb-3">Owner &amp; partners</h2>
       <div className="liquid overflow-hidden">
         {o && (
           <Link href="/admin/finance/equity" className="block px-5 py-4 hover:bg-white/60">

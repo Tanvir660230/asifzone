@@ -119,7 +119,7 @@ export function CategoryTree({ categories, stock, onToggleActive, onEdit, onDele
 
   if (categories.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-ink-200 bg-cream-50 px-6 py-12 text-center text-ink-400">
+      <div className="rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center text-fg-subtle max-sm:px-4">
         No categories yet — add your first one.
       </div>
     );
@@ -171,7 +171,7 @@ function ChildDropZone({ category, activeId }: { category: Category; activeId: s
       ref={setNodeRef}
       className={cn(
         "ml-6 mt-2 rounded-lg border border-dashed px-3 py-2 text-center text-xs transition-colors duration-150 ease-smooth",
-        isOver ? "border-brass-400 bg-brass-50 text-brass-700" : "border-ink-200 text-ink-400",
+        isOver ? "border-line-strong bg-surface-muted text-fg" : "border-line text-fg-subtle",
       )}
     >
       Drop here to move into {category.name}
@@ -226,9 +226,9 @@ function CategoryNode({
         className={cn(
           "group flex flex-wrap items-center gap-2 rounded-xl border transition-all duration-200 ease-smooth sm:flex-nowrap",
           isMain
-            ? "border-ink-100 bg-cream-50 px-4 py-3 shadow-sm hover:shadow-float"
-            : "border-ink-100/70 bg-cream-100/50 px-3 py-2 hover:bg-cream-100",
-          isDragging && "shadow-float ring-2 ring-brass-300",
+            ? "border-line-subtle bg-surface px-4 py-3 shadow-sm hover:shadow-float"
+            : "border-line-subtle/70 bg-canvas/50 px-3 py-2 hover:bg-canvas",
+          isDragging && "shadow-float ring-2 ring-line-strong",
           selectedId === category.id && !isDragging && "ring-2 ring-accent/50",
         )}
       >
@@ -238,7 +238,7 @@ function CategoryNode({
           type="button"
           // Hover-revealed only once there's room for a mouse-driven row (sm+); a touch device below
           // that has no hover at all, so the handle needs to just be visible to be reachable.
-          className="cursor-grab touch-none rounded p-1 text-ink-300 [@media(pointer:coarse)]:p-3.5 opacity-100 transition-opacity duration-150 ease-smooth active:cursor-grabbing sm:opacity-0 sm:group-hover:opacity-100"
+          className="cursor-grab touch-none rounded p-1 text-line-strong [@media(pointer:coarse)]:p-3.5 opacity-100 transition-opacity duration-150 ease-smooth active:cursor-grabbing sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={`Drag to reorder ${category.name}`}
           {...attributes}
           {...listeners}
@@ -250,8 +250,8 @@ function CategoryNode({
           type="button"
           onClick={() => hasChildren && onToggleExpanded(category.id)}
           className={cn(
-            "flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-400 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 transition-transform duration-200 ease-smooth",
-            hasChildren ? "hover:bg-ink-100 hover:text-ink-700" : "invisible",
+            "flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-subtle [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 transition-transform duration-200 ease-smooth",
+            hasChildren ? "hover:bg-surface-hover hover:text-fg" : "invisible",
             isOpen && "rotate-90",
           )}
           aria-label={isOpen ? `Collapse ${category.name}` : `Expand ${category.name}`}
@@ -261,7 +261,7 @@ function CategoryNode({
 
         <div
           className={cn(
-            "flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink-50",
+            "flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted",
             isMain ? "h-10 w-10" : "h-8 w-8",
           )}
         >
@@ -269,7 +269,7 @@ function CategoryNode({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={resolveImageUrl(category.imageUrl)} alt="" className="h-full w-full object-cover" />
           ) : (
-            <ImageIcon size={isMain ? 18 : 14} className="text-ink-300" />
+            <ImageIcon size={isMain ? 18 : 14} className="text-line-strong" />
           )}
         </div>
 
@@ -278,13 +278,13 @@ function CategoryNode({
             <span
               className={cn(
                 "truncate",
-                isMain ? "font-display text-base text-ink-900" : "text-sm font-medium text-ink-800",
+                isMain ? "font-display text-base text-fg" : "text-sm font-medium text-fg",
               )}
             >
               {category.name}
             </span>
             {category.isFeatured && (
-              <Badge className="gap-1 border-0 bg-brass-100 text-brass-700">
+              <Badge className="gap-1 border-0 bg-brass-100 text-fg">
                 <Star size={10} className="fill-current" /> Featured
               </Badge>
             )}
@@ -293,7 +293,7 @@ function CategoryNode({
                 variant={stock[category.id]!.totalStock > 0 ? "success" : "neutral"}
                 className={cn(
                   "gap-1 border-0 tabular-nums",
-                  stock[category.id]!.totalStock === 0 && "bg-ink-50 text-fg-subtle",
+                  stock[category.id]!.totalStock === 0 && "bg-surface-muted text-fg-subtle",
                 )}
                 title={`${stock[category.id]!.inStockProducts} of ${stock[category.id]!.totalProducts} products in stock, including subcategories`}
               >
@@ -302,7 +302,7 @@ function CategoryNode({
               </Badge>
             )}
           </div>
-          <p className="truncate text-xs text-ink-400">/{category.slug}</p>
+          <p className="truncate text-xs text-fg-subtle">/{category.slug}</p>
         </div>
 
         {/* Action cluster: below sm this drops to its own full-width, right-aligned row instead of
@@ -314,7 +314,7 @@ function CategoryNode({
             onClick={() => onAddChild(category.id)}
             className={cn(
               ICON_BUTTON_HIT,
-              "rounded-full text-ink-400 opacity-100 hover:text-ink-700 sm:opacity-0 sm:group-hover:opacity-100",
+              "rounded-full text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover:opacity-100",
             )}
             aria-label={`Add sub-category under ${category.name}`}
             title="Add sub-category"
@@ -335,7 +335,7 @@ function CategoryNode({
             <button
               type="button"
               onClick={() => onEdit(category)}
-              className={cn(ICON_BUTTON_HIT, "rounded-full text-ink-400 hover:text-ink-900")}
+              className={cn(ICON_BUTTON_HIT, "rounded-full text-fg-subtle hover:text-fg")}
               aria-label={`Edit ${category.name}`}
             >
               <Pencil size={15} />
@@ -343,7 +343,7 @@ function CategoryNode({
             <button
               type="button"
               onClick={() => onDelete(category)}
-              className={cn(ICON_BUTTON_HIT, "rounded-full text-ink-400 hover:text-danger-600")}
+              className={cn(ICON_BUTTON_HIT, "rounded-full text-fg-subtle hover:text-danger-fg")}
               aria-label={`Delete ${category.name}`}
             >
               <Trash2 size={15} />
@@ -363,7 +363,7 @@ function CategoryNode({
             transition={{ duration: 0.2, ease: "easeInOut" }}
             className="overflow-hidden"
           >
-            <div className="ml-6 mt-2 space-y-2 border-l border-dashed border-ink-200 pl-4">
+            <div className="ml-6 mt-2 space-y-2 border-l border-dashed border-line pl-4">
               <SortableContext items={children.map((c) => c.id)} strategy={verticalListSortingStrategy}>
                 {children.map((child) => (
                   <CategoryNode

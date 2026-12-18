@@ -41,15 +41,15 @@ function targetLabel(c: Coupon): string {
 }
 
 function UsageCell({ used, limit }: { used: number; limit: number | null }) {
-  if (limit === null) return <span className="text-ink-500">{used}</span>;
+  if (limit === null) return <span className="text-fg-muted">{used}</span>;
   const pct = Math.min(100, Math.round((used / limit) * 100));
-  const barColor = pct >= 100 ? "bg-danger-500" : pct >= 75 ? "bg-brass-500" : "bg-success-500";
+  const barColor = pct >= 100 ? "bg-danger-solid" : pct >= 75 ? "bg-brass-500" : "bg-success-solid";
   return (
     <div className="w-24">
-      <span className="text-xs text-ink-500">
+      <span className="text-xs text-fg-muted">
         {used}/{limit}
       </span>
-      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-ink-100">
+      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
         <div className={cn("h-full rounded-full", barColor)} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -76,21 +76,21 @@ export default function CouponsPage() {
     queryClient.invalidateQueries({ queryKey: ["admin-coupons"] });
   }
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: couponsApi.createCoupon,
     onSuccess: () => {
       invalidateAll();
       toast.success("Coupon created");
     },
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateCouponInput }) => couponsApi.updateCoupon(id, input),
     onSuccess: () => {
       invalidateAll();
       toast.success("Coupon updated");
     },
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: couponsApi.deleteCoupon,
     onSuccess: () => {
       invalidateAll();
@@ -104,7 +104,7 @@ export default function CouponsPage() {
       toast.success("Coupon restored");
     },
   });
-  const permanentDeleteMutation = useMutation({
+  const permanentDeleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: couponsApi.permanentlyDeleteCoupon,
     onSuccess: () => {
       invalidateAll();
@@ -168,12 +168,12 @@ export default function CouponsPage() {
       header: "Code",
       card: "title",
       // plain text: on a phone the whole card is a button, so the copy action lives in the row menu
-      cell: (c) => <span className="font-medium text-ink-900">{c.code}</span>,
+      cell: (c) => <span className="font-medium text-fg">{c.code}</span>,
     },
     { id: "discount", header: "Discount", cell: (c) => discountLabel(c) },
-    { id: "target", header: "Applies to", cell: (c) => <span className="text-ink-500">{targetLabel(c)}</span> },
+    { id: "target", header: "Applies to", cell: (c) => <span className="text-fg-muted">{targetLabel(c)}</span> },
     { id: "usage", header: "Usage", cell: (c) => <UsageCell used={c.usedCount} limit={c.usageLimit} /> },
-    { id: "expires", header: "Expires", cell: (c) => <span className="text-ink-500">{c.expiresAt ? formatStoreDate(c.expiresAt) : "—"}</span> },
+    { id: "expires", header: "Expires", cell: (c) => <span className="text-fg-muted">{c.expiresAt ? formatStoreDate(c.expiresAt) : "—"}</span> },
     {
       id: "status",
       header: "Status",

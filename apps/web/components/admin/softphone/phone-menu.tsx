@@ -28,7 +28,7 @@ function statusOf(line: LineStatus): { label: string; tone: "ok" | "off" | "wait
   }
 }
 
-const DOT = { ok: "bg-success-600", off: "bg-ink-300", wait: "bg-warning-500", bad: "bg-danger-600" } as const;
+const DOT = { ok: "bg-success-600", off: "bg-line-strong", wait: "bg-warning-solid", bad: "bg-danger-600" } as const;
 
 const SUPPORT_HINT: Record<Exclude<CallPushSupport, "ready">, string> = {
   "needs-home-screen": "On iPhone and iPad: open this site in Safari, tap Share › Add to Home Screen, open the admin from the Home Screen, then turn this on there.",
@@ -110,7 +110,7 @@ export function PhoneMenu({ className }: { className?: string }) {
         aria-expanded={open}
         title={`Phone · ${status.label}`}
         data-testid="phone-menu"
-        className={cn("relative flex h-10 w-10 items-center justify-center rounded-full text-ink-700 transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.06] hover:text-fg", className)}
+        className={cn("relative flex h-10 w-10 items-center justify-center rounded-full text-fg transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg", className)}
       >
         {line.available ? <Phone size={18} strokeWidth={1.9} /> : <PhoneOff size={18} strokeWidth={1.9} />}
         <span aria-hidden="true" className={cn("absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full ring-2 ring-surface", DOT[status.tone], status.tone === "wait" && "motion-safe:animate-pulse")} />
@@ -179,7 +179,7 @@ export function PhoneMenu({ className }: { className?: string }) {
               <ul className="space-y-1">
                 {team.map((t) => (
                   <li key={t.adminId} className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", !t.available ? "bg-ink-300" : t.online ? "bg-success-600" : "bg-ink-900/[0.15] ring-1 ring-inset ring-ink-400")} aria-hidden="true" />
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full", !t.available ? "bg-line-strong" : t.online ? "bg-success-600" : "bg-accent/[0.15] ring-1 ring-inset ring-ink-400")} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-fg">{t.name}</span>
                     <span className="shrink-0 text-xs text-fg-muted">
                       {!t.available ? "Calls off" : t.online ? "Taking calls" : t.devices > 0 ? "Notified on phone" : "Not online"}

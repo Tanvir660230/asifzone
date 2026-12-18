@@ -35,8 +35,8 @@ export function ReportedIssues({ parcel }: { parcel: ParcelView }) {
   const issues = parcel.reportedIssues ?? [];
   if (issues.length === 0) return null;
   return (
-    <div role="alert" className="rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm" data-testid="parcel-reported-issues">
-      <p className="flex items-center gap-2 font-semibold text-warning-700">
+    <div role="alert" className="rounded-xl border border-warning-line bg-warning-soft p-3 text-sm" data-testid="parcel-reported-issues">
+      <p className="flex items-center gap-2 font-semibold text-warning-fg">
         <AlertTriangle size={16} aria-hidden="true" /> Customer reported a problem — check it before it goes back on the shelf
       </p>
       <ul className="mt-1.5 space-y-1">
@@ -114,7 +114,7 @@ export function ParcelHeader({ parcel, compact = false }: { parcel: ParcelView; 
 
 function Count({ label, value, tone }: { label: string; value: number; tone?: "warn" | "muted" }) {
   return (
-    <span className={cn("whitespace-nowrap", tone === "warn" && value > 0 ? "font-medium text-warning-700" : tone === "muted" || value === 0 ? "text-fg-subtle" : "text-fg-muted")}>
+    <span className={cn("whitespace-nowrap", tone === "warn" && value > 0 ? "font-medium text-warning-fg" : tone === "muted" || value === 0 ? "text-fg-subtle" : "text-fg-muted")}>
       {label} <span className="tabular-nums">{value}</span>
     </span>
   );
@@ -137,7 +137,7 @@ export function ParcelLinesList({ parcel, checked }: { parcel: ParcelView; check
                 </p>
               </div>
               {checked ? (
-                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", done >= l.ordered ? "bg-success-100 text-success-800" : "bg-ink-100 text-ink-700")} data-testid="content-check-count">
+                <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", done >= l.ordered ? "bg-success-100 text-success-fg" : "bg-surface-hover text-fg")} data-testid="content-check-count">
                   {done} / {l.ordered}
                 </span>
               ) : (

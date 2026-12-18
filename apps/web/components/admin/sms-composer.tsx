@@ -96,7 +96,7 @@ export function SmsComposer({
         <button
           type="button"
           onClick={() => setManageOpen(true)}
-          className="flex items-center gap-1 text-xs text-ink-500 hover:text-ink-900"
+          className="flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
         >
           <Settings2 size={12} /> Manage templates
         </button>
@@ -109,7 +109,7 @@ export function SmsComposer({
             type="button"
             onClick={() => insertToken(v.token)}
             title={`Insert ${v.label}`}
-            className="rounded-full border border-ink-200 px-2 py-0.5 text-xs text-ink-500 transition-colors hover:border-ink-400 hover:text-ink-900"
+            className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
           >
             {v.token}
           </button>
@@ -124,13 +124,13 @@ export function SmsComposer({
         maxLength={maxLength}
         placeholder="Type a message, or pick a template above…"
       />
-      <div className="text-right text-xs text-ink-400">
+      <div className="text-right text-xs text-fg-subtle">
         {value.length}/{maxLength}
       </div>
 
       {preview && (
-        <div className="rounded-lg border border-info-200 bg-info-50 p-3 text-sm text-ink-700">
-          <p className="mb-1 text-xs font-medium text-info-600">
+        <div className="rounded-lg border border-info-line bg-info-soft p-3 text-sm text-fg">
+          <p className="mb-1 text-xs font-medium text-info-fg">
             Preview{previewLabel ? ` — ${previewLabel}` : ""}
           </p>
           {preview}

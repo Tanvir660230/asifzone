@@ -64,12 +64,12 @@ export default function CampaignsPage() {
     return queryClient.invalidateQueries({ queryKey: ["admin-campaigns"] });
   }
 
-  const createMutation = useMutation({ mutationFn: campaignsApi.createCampaign, onSuccess: invalidate });
-  const updateMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true }, mutationFn: campaignsApi.createCampaign, onSuccess: invalidate });
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateCampaignInput }) => campaignsApi.updateCampaign(id, input),
     onSuccess: invalidate,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: campaignsApi.deleteCampaign,
     onSuccess: () => {
       invalidate();
@@ -84,7 +84,7 @@ export default function CampaignsPage() {
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Failed to send campaign"),
   });
-  const cancelScheduleMutation = useMutation({
+  const cancelScheduleMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: campaignsApi.cancelCampaignSchedule,
     onSuccess: () => {
       invalidate();
@@ -159,12 +159,12 @@ export default function CampaignsPage() {
   }
 
   const columns: DataTableColumn<Campaign>[] = [
-    { id: "name", header: "Name", card: "title", cell: (c) => <span className="font-medium text-ink-900">{c.name}</span> },
-    { id: "channel", header: "Channel", cell: (c) => <span className="text-ink-500">{c.channel}</span> },
-    { id: "audience", header: "Audience", cell: (c) => <span className="text-ink-500">{c.segment?.name.split(" — ")[1] ?? "—"}</span> },
-    { id: "recipients", header: "Recipients", align: "right", className: "w-28", cell: (c) => <span className="tabular-nums text-ink-600">{c.recipientCount}</span> },
+    { id: "name", header: "Name", card: "title", cell: (c) => <span className="font-medium text-fg">{c.name}</span> },
+    { id: "channel", header: "Channel", cell: (c) => <span className="text-fg-muted">{c.channel}</span> },
+    { id: "audience", header: "Audience", cell: (c) => <span className="text-fg-muted">{c.segment?.name.split(" — ")[1] ?? "—"}</span> },
+    { id: "recipients", header: "Recipients", align: "right", className: "w-28", cell: (c) => <span className="tabular-nums text-fg-muted">{c.recipientCount}</span> },
     { id: "status", header: "Status", cell: (c) => <Badge variant={STATUS_VARIANT[c.status]}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge> },
-    { id: "scheduled", header: "Scheduled", cell: (c) => <span className="text-ink-500">{c.scheduledAt ? formatStoreDateTime(c.scheduledAt) : "—"}</span> },
+    { id: "scheduled", header: "Scheduled", cell: (c) => <span className="text-fg-muted">{c.scheduledAt ? formatStoreDateTime(c.scheduledAt) : "—"}</span> },
   ];
   const rowActions = (c: Campaign): DataTableRowAction<Campaign>[] => [
     ...(c.status === "DRAFT" || c.status === "SCHEDULED" ? [{ label: "Send now", icon: Send, onSelect: () => void handleSendNow(c) }] : []),
@@ -198,7 +198,7 @@ export default function CampaignsPage() {
       />
 
       <Modal open={showCompose} onClose={() => setShowCompose(false)} title={editing ? "Edit campaign" : "New campaign"}>
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <Label htmlFor="name">Name</Label>
@@ -268,7 +268,7 @@ export default function CampaignsPage() {
             <div>
               <Label htmlFor="scheduledAt">Schedule for (optional)</Label>
               <Input id="scheduledAt" type="datetime-local" {...register("scheduledAt")} />
-              <p className="mt-1 text-xs text-ink-400">Leave blank to save as a draft you can send later.</p>
+              <p className="mt-1 text-xs text-fg-subtle">Leave blank to save as a draft you can send later.</p>
             </div>
           )}
 

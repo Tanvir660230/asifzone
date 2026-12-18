@@ -26,6 +26,7 @@ import { CallbackList } from "./callback-list";
 import { CallLogList } from "./call-log-list";
 import { CustomerPane } from "./customer-pane";
 import { storeDayStartIso, type SelectedNumber } from "./call-format";
+import { cn } from "@/lib/utils";
 
 type Tab = "callback" | "today" | "all" | "mine";
 const TABS: readonly Tab[] = ["callback", "today", "all", "mine"];
@@ -101,7 +102,7 @@ export function CallsCenter() {
 
   const waiting = live.data?.missedOpen ?? 0;
   const tabOptions = [
-    { value: "callback" as const, label: waiting > 0 ? <>Call back <span className="tabular-nums text-warning-700">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
+    { value: "callback" as const, label: waiting > 0 ? <>Call back <span className="tabular-nums text-warning-fg">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
     { value: "today" as const, label: "Today", testId: "calls-tab-today" },
     { value: "all" as const, label: "All calls", testId: "calls-tab-all" },
     { value: "mine" as const, label: "My calls", testId: "calls-tab-mine" },
@@ -115,7 +116,7 @@ export function CallsCenter() {
     );
 
   return (
-    <ListPage
+    <ListPage loadErrors
       title="Calls"
       description="Who is waiting for a call back, and every call made or taken in the browser."
       action={
@@ -164,11 +165,18 @@ export function CallsCenter() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="min-w-0">{list}</div>
         {desktop && (
-          <aside aria-label="Customer" className="self-start rounded-2xl bg-surface p-5 shadow-float ring-1 ring-ink-900/[0.04] lg:sticky lg:top-[calc(var(--density-chrome)+1rem)] lg:max-h-[calc(100dvh-var(--density-chrome)-2rem)] lg:overflow-y-auto">
+          <aside
+            aria-label="Customer"
+            className={cn(
+              "self-start lg:sticky lg:top-[calc(var(--density-chrome)+1rem)] lg:max-h-[calc(100dvh-var(--density-chrome)-2rem)] lg:overflow-y-auto",
+              // Nothing picked: the same quiet empty box as the list beside it, not a raised card holding nothing.
+              selected && "rounded-2xl bg-surface p-5 shadow-float ring-1 ring-accent/[0.04]",
+            )}
+          >
             {selected ? (
               <CustomerPane number={selected} />
             ) : (
-              <EmptyState icon={History} title="Pick a call" description="Their orders, earlier calls, notes and chats show here." />
+              <EmptyState variant="bordered" icon={History} title="Pick a call" description="Their orders, earlier calls, notes and chats show here." />
             )}
           </aside>
         )}

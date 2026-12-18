@@ -24,12 +24,12 @@ export function ProductSalesHeatmap({ data }: { data: ProductSalesHeatmapData })
   }, [data]);
 
   if (data.products.length === 0) {
-    return <p className="py-8 text-center text-sm text-ink-400">No sales recorded yet for this window.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle">No sales recorded yet for this window.</p>;
   }
 
   return (
     <div>
-      <p className="mb-3 h-4 text-xs text-ink-500">
+      <p className="mb-3 h-4 text-xs text-fg-muted">
         {hovered ? `${hovered.productName} · ${formatDayLabel(hovered.day)} — ${hovered.qty} sold` : "Hover a cell for the exact count."}
       </p>
       <div className="overflow-x-auto">
@@ -40,7 +40,7 @@ export function ProductSalesHeatmap({ data }: { data: ProductSalesHeatmapData })
           >
             <div />
             {data.days.map((day, i) => (
-              <div key={day} className="text-center text-xs text-ink-400">
+              <div key={day} className="text-center text-xs text-fg-subtle">
                 {i % 2 === 0 ? formatDayLabel(day) : ""}
               </div>
             ))}
@@ -51,7 +51,7 @@ export function ProductSalesHeatmap({ data }: { data: ProductSalesHeatmapData })
               className="mb-[2px] grid gap-[2px]"
               style={{ gridTemplateColumns: `140px repeat(${data.days.length}, 1fr)` }}
             >
-              <div className="truncate pr-2 text-xs text-ink-500" title={product.name}>
+              <div className="truncate pr-2 text-xs text-fg-muted" title={product.name}>
                 {product.name}
               </div>
               {data.days.map((day) => {
@@ -72,7 +72,7 @@ export function ProductSalesHeatmap({ data }: { data: ProductSalesHeatmapData })
           ))}
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-2 text-xs text-ink-400">
+      <div className="mt-3 flex items-center justify-end gap-2 text-xs text-fg-subtle">
         <span>Less</span>
         {[0.05, 0.2, 0.4, 0.6, 0.9].map((alpha) => (
           <span key={alpha} className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: `rgb(var(--color-ink-900) / ${alpha})` }} />

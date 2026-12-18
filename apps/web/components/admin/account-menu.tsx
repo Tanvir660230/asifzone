@@ -62,7 +62,7 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
         aria-label={admin ? `Account: ${admin.name}` : "Account"}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-200 text-xs font-semibold text-ink-700 transition-shadow duration-fast ease-smooth hover:ring-4 hover:ring-ink-900/[0.06]"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-line text-xs font-semibold text-fg transition-shadow duration-fast ease-smooth hover:ring-4 hover:ring-accent/[0.06]"
       >
         {isLoading || !admin ? "…" : getInitials(admin.name)}
       </button>
@@ -109,7 +109,7 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
         >
           <ShieldCheck size={15} aria-hidden />
           <span className="flex-1">2-step sign-in</span>
-          <span className={admin?.twoStepEnabled ? "text-xs text-success-700" : "text-xs text-fg-muted"}>{admin?.twoStepEnabled ? "On" : "Off"}</span>
+          <span className={admin?.twoStepEnabled ? "text-xs text-success-fg" : "text-xs text-fg-muted"}>{admin?.twoStepEnabled ? "On" : "Off"}</span>
         </button>
         <div className="my-1 border-t border-line-subtle" />
         <button type="button" className="ui-menu-item" onClick={handleLogout}>

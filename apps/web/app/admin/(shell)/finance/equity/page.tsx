@@ -73,7 +73,7 @@ export default function EquityPage() {
       title="Owner & partners"
       description="What the owner has put in and taken out, and each partner's share of the profit — earned, paid and still owed."
       action={can("finance.configure") && d && <Button size="sm" variant="outline" onClick={() => setEditing("new")} data-testid="new-partner"><Plus className="h-4 w-4" /> Add partner</Button>}
-      className="space-y-6"
+      className="space-y-6 max-sm:space-y-4"
     >
       {(overview.isLoading || shares.isLoading) && <div className="space-y-3"><Skeleton className="h-56 w-full" /><Skeleton className="h-56 w-full" /></div>}
       {overview.isError && <Alert variant="danger" title="Couldn't load the owner and partners" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}
@@ -86,7 +86,7 @@ export default function EquityPage() {
           {owner ? <OwnerSection owner={owner} canAct={can("finance.transact")} onEdit={() => setEditing(owner)} /> : (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
               <div className="min-w-0">
-                <h2 className="text-lg font-semibold tracking-tight text-fg">Who owns the business?</h2>
+                <h2 className="ui-heading">Who owns the business?</h2>
                 <p className="text-sm text-fg-muted">Add the owner to see everything they have put in and taken out, in one place.</p>
               </div>
               {can("finance.configure") && <Button size="sm" onClick={() => setEditing("owner")} data-testid="add-owner"><Crown className="h-4 w-4" /> Add the owner</Button>}
@@ -192,14 +192,14 @@ function OwnerSection({ owner, canAct, onEdit }: { owner: Partner; canAct: boole
 
 /** Figures as one grouped panel: side by side from `sm`, a label/value list on a phone so no amount is cut short. */
 function Figures({ children, cols = 3 }: { children: ReactNode; cols?: 2 | 3 }) {
-  return <dl className={cn("grid overflow-hidden rounded-xl border border-line-subtle max-sm:divide-y max-sm:divide-line-subtle sm:divide-x sm:divide-line-subtle", cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>{children}</dl>;
+  return <dl className={cn("ui-inset grid overflow-hidden max-sm:divide-y max-sm:divide-line-subtle sm:divide-x sm:divide-line-subtle", cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>{children}</dl>;
 }
 
 function Figure({ label, value, tone, strong, loading, hint }: { label: string; value: number | undefined; tone?: "in"; strong?: boolean; loading?: boolean; hint?: string }) {
   return (
     <div className={cn("flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:block sm:p-4", strong && "bg-surface-muted")}>
       <dt className="text-sm font-medium text-fg-muted sm:text-sm">{label}</dt>
-      <dd className={cn("text-lg font-semibold tabular-nums tracking-tight sm:mt-1 sm:text-xl", tone === "in" ? "text-success-700" : "text-fg")}>
+      <dd className={cn("text-lg font-semibold tabular-nums tracking-tight sm:mt-1 sm:text-xl", tone === "in" ? "text-success-fg" : "text-fg")}>
         {loading || value === undefined ? <Skeleton className="h-6 w-24 sm:h-7 sm:w-28" /> : `${value < 0 ? "−" : ""}${formatPrice(Math.abs(value))}`}
       </dd>
       {hint && <dd className="mt-0.5 hidden text-xs text-fg-subtle sm:block">{hint}</dd>}
@@ -243,7 +243,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
                   return (
                     <li key={i.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
                       <span className="flex min-w-0 items-start gap-2.5">
-                        <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", i.amount >= 0 ? "bg-success-50 text-success-700" : "bg-surface-muted text-fg-muted")}>
+                        <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", i.amount >= 0 ? "bg-success-soft text-success-fg" : "bg-surface-muted text-fg-muted")}>
                           {i.amount >= 0 ? <ArrowDownLeft className="h-3.5 w-3.5" /> : <ArrowUpRight className="h-3.5 w-3.5" />}
                         </span>
                         <span className="min-w-0">
@@ -251,7 +251,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
                           <span className="text-xs text-fg-muted">{KIND_LABEL[i.kind]} · {line.approxDay ? `${monthLabel(i.date.slice(0, 7))}, day not recorded` : formatBookDate(i.date)}</span>
                         </span>
                       </span>
-                      <span className={cn("shrink-0 tabular-nums font-medium", i.amount >= 0 ? "text-success-700" : "text-fg")}>{i.amount >= 0 ? "+" : "−"}{formatPrice(Math.abs(i.amount))}</span>
+                      <span className={cn("shrink-0 tabular-nums font-medium", i.amount >= 0 ? "text-success-fg" : "text-fg")}>{i.amount >= 0 ? "+" : "−"}{formatPrice(Math.abs(i.amount))}</span>
                     </li>
                   );
                 })}

@@ -8,6 +8,7 @@ import { constantTimeEqual, signPayload } from "../../lib/token-hash";
 import { getProviders } from "../../providers/registry";
 import { getSettings } from "../settings/settings.service";
 import { getSmsSettings } from "../sms-settings/sms-settings.service";
+import { initialReviewStatus, recomputeProductRating } from "./review.service";
 
 /**
  * Reviews from customers who never made an account (order-outcomes programme, PR 3). Two days after delivery one SMS
@@ -89,18 +90,13 @@ export async function submitReviewFromLink(code: string, input: LinkReviewInput)
   const order = await orderFor(code);
   if (!REVIEWABLE.includes(order.status)) throw AppError.conflict("This order hasn't been delivered yet");
   if (!order.items.some((i) => i.productIdSnapshot === input.productId)) throw AppError.badRequest("That product isn't in this order");
+  const draft = { rating: input.rating, title: null, body: (input.body ?? "").trim(), images: [] as string[], isVerifiedPurchase: true };
   try {
-    return await prisma.productReview.create({
-      data: {
-        productId: input.productId,
-        customerId: order.customerId!,
-        customerName: order.customerName,
-        rating: input.rating,
-        title: null,
-        body: (input.body ?? "").trim(),
-        isVerifiedPurchase: true,
-      },
+    const review = await prisma.productReview.create({
+      data: { ...draft, productId: input.productId, customerId: order.customerId!, customerName: order.customerName, status: initialReviewStatus(draft) },
     });
+    if (review.status === "APPROVED") await recomputeProductRating(review.productId);
+    return review;
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") throw AppError.conflict("You've already reviewed this product");
     throw err;

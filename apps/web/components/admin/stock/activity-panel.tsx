@@ -27,13 +27,13 @@ const FILTER_KINDS: Record<Filter, StockEventKind[] | null> = {
 };
 
 const LOOK: Record<StockEventKind, { icon: LucideIcon; tone: string }> = {
-  BOUGHT: { icon: PackagePlus, tone: "bg-info-100 text-info-700" },
+  BOUGHT: { icon: PackagePlus, tone: "bg-info-100 text-info-fg" },
   FILLED: { icon: Droplets, tone: "bg-accent/10 text-accent" },
   AUTO_FILLED: { icon: Truck, tone: "bg-accent/10 text-accent" },
-  COUNTED: { icon: ClipboardCheck, tone: "bg-success-100 text-success-700" },
-  APPROVED: { icon: CheckCircle2, tone: "bg-success-100 text-success-700" },
-  REJECTED: { icon: XCircle, tone: "bg-ink-900/[0.06] text-fg-muted" },
-  FILL_PROBLEM: { icon: AlertTriangle, tone: "bg-danger-100 text-danger-700" },
+  COUNTED: { icon: ClipboardCheck, tone: "bg-success-100 text-success-fg" },
+  APPROVED: { icon: CheckCircle2, tone: "bg-success-100 text-success-fg" },
+  REJECTED: { icon: XCircle, tone: "bg-accent/[0.06] text-fg-muted" },
+  FILL_PROBLEM: { icon: AlertTriangle, tone: "bg-danger-100 text-danger-fg" },
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
@@ -83,14 +83,14 @@ function Event({ e }: { e: StockEvent }) {
     <li className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-3 py-3" data-testid="activity-event" data-kind={e.kind}>
       <span className={cn("relative z-[1] grid h-8 w-8 place-items-center rounded-full", look.tone)} aria-hidden="true"><Icon className="h-4 w-4" /></span>
       <div className="min-w-0 space-y-1.5">
-        <p className="text-sm leading-snug text-fg">{titleOf(e)}</p>
+        <p className="text-sm text-fg">{titleOf(e)}</p>
         <p className="text-xs text-fg-muted">
           {whenOf(e.at)} · {e.kind === "AUTO_FILLED" ? "courier booking" : e.by ?? "—"}
-          {e.pending && <span className="ml-1.5 rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-700">{e.kind === "COUNTED" ? "loss waits for approval" : e.kind === "FILL_PROBLEM" ? "needs Try again" : "not finished"}</span>}
+          {e.pending && <span className="ml-1.5 rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-fg">{e.kind === "COUNTED" ? "loss waits for approval" : e.kind === "FILL_PROBLEM" ? "needs Try again" : "not finished"}</span>}
         </p>
         {counted && (
           <ul className="space-y-0.5 text-xs">
-            {e.items.slice(0, 3).map((i) => <li key={i.variantId} className="flex justify-between gap-2"><span className="truncate text-fg-muted">{i.name}</span><span className={cn("tabular-nums", (i.change ?? 0) < 0 ? "text-danger-700" : "text-success-700")}>{(i.change ?? 0) > 0 ? "+" : ""}{num(i.change ?? 0)}</span></li>)}
+            {e.items.slice(0, 3).map((i) => <li key={i.variantId} className="flex justify-between gap-2"><span className="truncate text-fg-muted">{i.name}</span><span className={cn("tabular-nums", (i.change ?? 0) < 0 ? "text-danger-fg" : "text-success-fg")}>{(i.change ?? 0) > 0 ? "+" : ""}{num(i.change ?? 0)}</span></li>)}
           </ul>
         )}
         {!counted && e.items.length > 1 && <ThumbStack items={e.items} />}
@@ -129,7 +129,7 @@ export function ActivityPanel({ className }: { className?: string }) {
   return (
     <section aria-labelledby="stock-activity" className={cn("space-y-3", className)} data-testid="activity-panel">
       <div className="space-y-1">
-        <h2 id="stock-activity" className="text-lg font-semibold tracking-tight text-fg">Activity</h2>
+        <h2 id="stock-activity" className="ui-heading">Activity</h2>
         <DoneToday today={q.data?.today} />
       </div>
       <SegmentedControl aria-label="Show activity" value={filter} onChange={setFilter} options={[
@@ -140,7 +140,7 @@ export function ActivityPanel({ className }: { className?: string }) {
       ) : q.isError ? (
         <p className="text-sm text-fg-muted">{getErrorMessage(q.error, "The activity couldn't be loaded.")} <button type="button" onClick={() => q.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button></p>
       ) : events.length === 0 ? (
-        <p className="py-6 text-sm text-fg-muted" data-testid="activity-empty">{filter === "ALL" ? "Nothing has been recorded here yet. Purchases, fills and counts appear as they happen." : "Nothing of this kind yet."}</p>
+        <p className="py-6 text-sm text-fg-muted max-sm:py-5" data-testid="activity-empty">{filter === "ALL" ? "Nothing has been recorded here yet. Purchases, fills and counts appear as they happen." : "Nothing of this kind yet."}</p>
       ) : (
         <div className="space-y-4">
           {days.map((d) => (

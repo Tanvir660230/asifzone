@@ -56,7 +56,7 @@ export default function FinanceActivityPage() {
     );
   }
   return (
-    <ListPage title="Activity log" description="Every change made in Finance — who did it, when and why — and the accounting events orders send to the books." className="space-y-6">
+    <ListPage title="Activity log" description="Every change made in Finance — who did it, when and why — and the accounting events orders send to the books." className="space-y-6 max-sm:space-y-4">
       <SegmentedControl aria-label="Show" options={[{ value: "changes" as const, label: "Changes" }, { value: "events" as const, label: "Accounting events" }]} value={view} onChange={setView} />
       {view === "changes" ? <Changes /> : <Events />}
     </ListPage>
@@ -149,7 +149,7 @@ function Events() {
                       <TableCell className="min-w-[240px]">
                         <span className="block text-sm text-fg">{words(e.eventType)}</span>
                         <span className="block font-mono text-xs text-fg-subtle">{e.sourceEntityType} {e.sourceEntityId.slice(-8)}</span>
-                        {e.lastError && <span className="mt-1 block text-xs text-danger-700">{e.lastError}</span>}
+                        {e.lastError && <span className="mt-1 block text-xs text-danger-fg">{e.lastError}</span>}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">{formatBookDate(e.financialDate)}</TableCell>
                       <TableCell><Badge variant={EVENT_STATUS[e.status].variant}>{EVENT_STATUS[e.status].label}</Badge>{e.attempts > 1 && <span className="ml-2 text-xs text-fg-subtle">{e.attempts} tries</span>}</TableCell>

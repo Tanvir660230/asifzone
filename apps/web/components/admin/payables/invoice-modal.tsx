@@ -152,7 +152,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         {supplierId && open.isLoading && <Skeleton className="h-24 w-full" />}
         {open.isError && <Alert variant="danger" title="The supplier's open items couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => open.refetch()}>Retry</Button>}>{getErrorMessage(open.error, "")}</Alert>}
         {open.data && rows.filter((r) => r.hint).length === 0 && (
-          <p className="text-sm text-ink-600">{credit ? "Nothing returned to this supplier waits for a credit." : "Nothing received, ordered or produced by this supplier waits for a bill."} You can still add expense lines.</p>
+          <p className="text-sm text-fg-muted">{credit ? "Nothing returned to this supplier waits for a credit." : "Nothing received, ordered or produced by this supplier waits for a bill."} You can still add expense lines.</p>
         )}
 
         {rows.length > 0 && (
@@ -160,15 +160,15 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
             {rows.map((r) => {
               const err = r.include ? rowError(r) : null;
               return (
-                <li key={r.key} className="space-y-2 rounded-xl border border-line p-3" data-testid="invoice-row">
+                <li key={r.key} className="ui-inset space-y-2 p-3" data-testid="invoice-row">
                   <div className="flex items-start justify-between gap-3">
                     {r.hint ? (
                       <label className="flex min-w-0 items-start gap-2 text-sm">
                         <Checkbox checked={r.include} onChange={(e) => set(r.key, { include: e.target.checked })} aria-label={`Bill ${r.label}`} />
-                        <span className="min-w-0"><span className="block text-ink-900">{r.label}</span><span className="block text-xs text-ink-500">{r.hint}</span></span>
+                        <span className="min-w-0"><span className="block text-fg">{r.label}</span><span className="block text-xs text-fg-muted">{r.hint}</span></span>
                       </label>
                     ) : (
-                      <span className="text-sm font-medium text-ink-900">Expense line</span>
+                      <span className="text-sm font-medium text-fg">Expense line</span>
                     )}
                     {!r.hint && <IconButton aria-label="Remove expense line" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></IconButton>}
                   </div>
@@ -193,7 +193,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
                           {(taxCodes.data?.taxCodes ?? []).map((t: TaxCode) => <option key={t.id} value={t.id}>{t.code} — {t.name}</option>)}
                         </Select>
                       </Field>
-                      {err && <p className="text-xs text-danger-700 sm:col-span-4">{err}</p>}
+                      {err && <p className="text-xs text-danger-fg sm:col-span-4">{err}</p>}
                     </div>
                   )}
                 </li>
@@ -203,7 +203,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         )}
         {supplierId && open.data && <Button size="sm" variant="outline" onClick={addExpense}><Plus className="h-4 w-4" /> Expense line</Button>}
         <Field htmlFor="inv-notes" label="Notes"><Textarea id="inv-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        {chosen.length > 0 && <p className="text-sm text-ink-700">Net {formatPrice(Math.round(net * 100) / 100)} — tax is added per line when saved.</p>}
+        {chosen.length > 0 && <p className="text-sm text-fg">Net {formatPrice(Math.round(net * 100) / 100)} — tax is added per line when saved.</p>}
       </div>
     </Modal>
   );

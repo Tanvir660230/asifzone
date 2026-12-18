@@ -27,15 +27,15 @@ export default function BundlesPage() {
 
   const categories = categoryData?.categories ?? [];
 
-  const createMutation = useMutation({
+  const createMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: bundlesApi.createBundle,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-bundles"] }),
   });
-  const updateMutation = useMutation({
+  const updateMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: ({ id, input }: { id: string; input: CreateBundleInput }) => bundlesApi.updateBundle(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-bundles"] }),
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation({ meta: { reportedByCaller: true },
     mutationFn: bundlesApi.deleteBundle,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-bundles"] });
@@ -69,9 +69,9 @@ export default function BundlesPage() {
 
 
   const columns: DataTableColumn<Bundle>[] = [
-    { id: "name", header: "Name", card: "title", cell: (b) => <span className="font-medium text-ink-900">{b.name}</span> },
-    { id: "anchor", header: "Anchor", cell: (b) => <span className="text-ink-500">{b.anchorCategory.name}</span> },
-    { id: "suggests", header: "Suggests", cell: (b) => <span className="text-ink-500">{b.suggestions.map((x) => x.category.name).join(", ")}</span> },
+    { id: "name", header: "Name", card: "title", cell: (b) => <span className="font-medium text-fg">{b.name}</span> },
+    { id: "anchor", header: "Anchor", cell: (b) => <span className="text-fg-muted">{b.anchorCategory.name}</span> },
+    { id: "suggests", header: "Suggests", cell: (b) => <span className="text-fg-muted">{b.suggestions.map((x) => x.category.name).join(", ")}</span> },
     { id: "discount", header: "Discount", align: "right", cell: (b) => (b.discountType === "PERCENTAGE" ? `${b.discountValue}%` : formatPrice(b.discountValue)) },
     { id: "status", header: "Status", className: "w-28", cell: (b) => <Badge variant={b.isActive ? "success" : "neutral"}>{b.isActive ? "Active" : "Inactive"}</Badge> },
   ];
@@ -114,7 +114,7 @@ export default function BundlesPage() {
         onClose={() => setEditing(null)}
         title={editing === "new" ? "Add bundle" : `Edit ${editing ? editing.name : ""}`}
       >
-        {error && <p className="mb-3 text-sm text-danger-600">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
         {editing !== null && (
           <BundleForm
             categories={categories}

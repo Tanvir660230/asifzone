@@ -9,7 +9,22 @@ import { cn } from "@/lib/utils";
  * and a tick when chosen, struck through and faded when it can't be ordered now. The product page's family picker and the
  * landing page's colour picker both draw this, so a choice looks the same everywhere.
  */
-export function PhotoTileBody({ imageUrl, label, selected, unavailable, unavailableText }: { imageUrl: string | null; label: string; selected: boolean; unavailable?: boolean; unavailableText?: string }) {
+export function PhotoTileBody({
+  imageUrl,
+  label,
+  selected,
+  unavailable,
+  unavailableText,
+  tick = true,
+}: {
+  imageUrl: string | null;
+  label: string;
+  selected: boolean;
+  unavailable?: boolean;
+  unavailableText?: string;
+  /** The small tick on the chosen photo; false keeps the photo clear (the ring and the bold name already say it). */
+  tick?: boolean;
+}) {
   return (
     <>
       <span
@@ -26,7 +41,7 @@ export function PhotoTileBody({ imageUrl, label, selected, unavailable, unavaila
             {label}
           </span>
         )}
-        {selected && (
+        {selected && tick && (
           <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink-900 text-cream-50" aria-hidden="true">
             <Check size={12} strokeWidth={3} />
           </span>

@@ -37,20 +37,20 @@ export default function OperationalAnalyticsPage() {
   const { data: activity } = useQuery({ queryKey: ["bi-ops-activity", apiDays], queryFn: () => analyticsApi.getAdminActivitySummary(apiDays, 10) });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-fg">Operations analytics</h2>
-          <p className="mt-1 text-sm text-ink-500">How fast orders move through fulfillment, and who&apos;s doing what in the admin panel.</p>
+          <h2 className="ui-heading">Operations analytics</h2>
+          <p className="mt-1 text-sm text-fg-muted">How fast orders move through fulfillment, and who&apos;s doing what in the admin panel.</p>
         </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-ink-100 bg-ink-50/60 p-1">
+        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt}
               onClick={() => setRange(opt)}
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-ink-900 text-cream-50 shadow-sm" : "text-ink-500 hover:text-ink-900",
+                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
               {opt === "all" ? "All" : `${opt}D`}
@@ -61,7 +61,7 @@ export default function OperationalAnalyticsPage() {
 
       {/* Fulfillment speed */}
       <section>
-        <h2 className="mb-3 text-xs font-semibold text-ink-500">Fulfillment speed</h2>
+        <h2 className="ui-group-label mb-3">Fulfillment speed</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!fulfillment ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -83,7 +83,7 @@ export default function OperationalAnalyticsPage() {
       {canSeeTeam && <CallbackReportCard days={apiDays ?? 30} />}
 
       {/* Admin activity */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Most active admins</CardTitle>
@@ -108,9 +108,9 @@ export default function OperationalAnalyticsPage() {
         </Card>
       </section>
 
-      <Card className="flex items-start gap-3 border-info-100 bg-info-50/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-600" />
-        <p className="text-sm text-info-700">
+      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
+        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
+        <p className="text-sm text-info-fg">
           API error rate and request-performance monitoring aren&apos;t shown — no request or error log exists in the database today;
           that needs new server instrumentation (e.g. an APM tool), not a query against existing data.
         </p>

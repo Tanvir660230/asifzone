@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { ModuleTabs } from "@/components/admin/module-tabs";
+import { QueryErrorNotice } from "@/components/admin/query-error-notice";
 
 interface ListPageProps {
   title: string;
@@ -30,6 +31,8 @@ interface ListPageProps {
   children: ReactNode;
   /** Small print under the list ("Only the store owner can change catalog setup."). */
   footnote?: ReactNode;
+  /** A page of several independent figures: say when one of them failed to load, with a retry, above the body. */
+  loadErrors?: boolean;
   className?: string;
 }
 
@@ -38,7 +41,7 @@ interface ListPageProps {
  * group's tabs → intro line → filter row → the list → footnote. Pages fill the slots and never re-space them, so every
  * list has its title, action, filters and table in the same place.
  */
-export function ListPage({ title, description, descriptionOnPhone, eyebrow, size, dense, headerClassName, action, intro, filters, filtersEnd, tabs = true, children, footnote, className }: ListPageProps) {
+export function ListPage({ title, description, descriptionOnPhone, eyebrow, size, dense, headerClassName, action, intro, filters, filtersEnd, tabs = true, children, footnote, loadErrors, className }: ListPageProps) {
   return (
     <div data-pattern="list-page" className={className}>
       <PageHeader title={title} description={description} descriptionOnPhone={descriptionOnPhone} eyebrow={eyebrow} size={size} dense={dense} className={headerClassName} action={action} />
@@ -54,6 +57,7 @@ export function ListPage({ title, description, descriptionOnPhone, eyebrow, size
           {filtersEnd && <div className="flex shrink-0 items-center gap-2">{filtersEnd}</div>}
         </div>
       )}
+      {loadErrors && <QueryErrorNotice className="mb-3" />}
       {children}
       {footnote && <p className="mt-3 text-xs text-fg-subtle">{footnote}</p>}
     </div>

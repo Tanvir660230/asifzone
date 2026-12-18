@@ -81,7 +81,9 @@ test("a reported tear, then a free replacement protected with the full price", a
 
   await page.goto(`/admin/orders/${orderId}`);
   const section = page.getByTestId("order-exchanges");
-  await expect(section).toContainText("Nothing reported");
+  // Nothing reported yet: the card is just its heading and buttons, no problem rows.
+  await expect(section.getByTestId("report-problem")).toBeVisible();
+  await expect(section.locator("li")).toHaveCount(0);
 
   await section.getByTestId("report-problem").click();
   const report = page.getByRole("dialog", { name: "Report a problem" });

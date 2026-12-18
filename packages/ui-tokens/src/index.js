@@ -67,6 +67,7 @@ const semantic = {
   surface: "cream-50", // cards, panels, inputs
   "surface-muted": "ink-50", // table headers, wells, subtle fills
   "surface-inverse": "ink-900", // dark chrome (admin sidebar)
+  "surface-hover": "ink-100", // a row or control under the pointer, a pressed or selected well
   line: "ink-200", // default hairline borders
   "line-subtle": "ink-100",
   "line-strong": "ink-300",
@@ -109,6 +110,19 @@ colors.brass = { DEFAULT: ref("brass-400") };
 for (const step of Object.keys(BRASS_ALIAS)) if (step !== "DEFAULT") colors.brass[step] = ref(`brass-${step}`);
 for (const role of Object.keys(semantic)) colors[role] = ref(role);
 
+/** Status roles — one name per job, so a "problem" reads the same red on every page instead of each page picking a step
+ * (600 here, 700 there; 800 does not even exist). `text-danger-fg` text and icons on a light surface · `bg-danger-soft`
+ * a tinted well or pill · `border-danger-line` its hairline · `bg-danger-solid` a dot, bar or filled mark. Same for
+ * warning, success and info. They are references, so a surface or theme that re-values the palette carries them along. */
+const statusTones = ["danger", "warning", "success", "info"];
+const statusRoles = { fg: 700, soft: 50, line: 200, solid: 500 };
+for (const tone of statusTones) {
+  for (const [role, step] of Object.entries(statusRoles)) {
+    cssVariables[`--color-${tone}-${role}`] = `var(--color-${tone}-${step})`;
+    colors[tone][role] = ref(`${tone}-${role}`);
+  }
+}
+
 /* ───────────────────────────── typography ───────────────────────────── */
 
 const fontFamily = {
@@ -126,6 +140,11 @@ const fontVariables = {
 
 /** Named type roles beyond Tailwind's size scale — titles use the display face with tight tracking. */
 const fontSize = {
+  // The two small steps read a variable, so a surface sets its reading size in one place instead of rewriting the
+  // classes behind their back. Unset (the storefront) they are Tailwind's own 12/16 and 14/20; the Store Console sets
+  // 13/18 and 15/22 (globals.css) and its tables keep the compact pair.
+  xs: ["var(--text-xs, 0.75rem)", { lineHeight: "var(--text-xs-lh, 1rem)" }],
+  sm: ["var(--text-sm, 0.875rem)", { lineHeight: "var(--text-sm-lh, 1.25rem)" }],
   "display-sm": ["1.5rem", { lineHeight: "2rem", letterSpacing: "-0.01em" }],
   "display-md": ["1.875rem", { lineHeight: "2.25rem", letterSpacing: "-0.015em" }],
   "display-lg": ["2.25rem", { lineHeight: "2.5rem", letterSpacing: "-0.02em" }],
@@ -205,7 +224,10 @@ for (const [key, value] of Object.entries(boxShadow)) {
 const zIndex = {
   base: "0",
   raised: "10",
-  sticky: "20",
+  sticky: "20", // a page's own pinned bars (the Orders filters, column titles)
+  // The admin's top bar (owner, 2026-12-18): above every page bar, so what opens from it — the notifications, the period
+  // menu — is never painted under a page's sticky filters; still below bottom bars, drawers, the call and toasts.
+  chrome: "30",
   dock: "40", // fixed bottom bars
   overlay: "50", // modal / drawer / popover
   call: "60", // the phone call in progress (admin softphone): above drawers so a call is never hidden, below toasts
@@ -236,6 +258,9 @@ const density = {
   "drawer-sm": "400px",
   "drawer-md": "560px",
   "drawer-lg": "720px",
+  tap: "44px", // the smallest touch target (phones) — `min-h-tap`, `min-w-tap`
+  "control-lg": "40px", // the title row's buttons and other prominent controls — `min-h-control-lg`
+  scan: "48px", // a scan or big entry field — `min-h-scan`
   form: "720px", // a settings / form page's column (DESIGN_SYSTEM §6: forms at most 720 px) — `max-w-form`
 };
 const densitySpacing = {};
@@ -914,13 +939,15 @@ const surfaceDefinitions = {
     roles: { accent: "#1c1c1e", "accent-hover": "#3a3a3c", "accent-fg": "#ffffff" },
     fontVariables: {
       // San Francisco on Apple devices, the app's sans face everywhere else. No serif titles in the admin.
-      "--font-body-family": "-apple-system, BlinkMacSystemFont, var(--font-sans)",
-      "--font-display-family": "-apple-system, BlinkMacSystemFont, var(--font-sans)",
+      "--font-body-family": "-apple-system, BlinkMacSystemFont, var(--font-sans), var(--font-hind)",
+      "--font-display-family": "-apple-system, BlinkMacSystemFont, var(--font-sans), var(--font-hind)",
       "--font-display-weight": "600",
       "--font-display-tracking": "-0.022em",
     },
     components: {
-      "--gloss": "0", // flat fills: depth comes from shadow and translucency, not a sheen
+      // Owner, 2026-12-18 ("ager black ei shundor, Apple er glossy vibe"): every filled button in the console is a lit
+      // capsule (graphite with a soft top highlight), not only the Money area's.
+      "--gloss": "0.6",
       "--glass-alpha": "0.72",
       "--caps-transform": "none",
       "--caps-spread": "0",
@@ -932,9 +959,11 @@ const surfaceDefinitions = {
       // rest of the admin stays flat. Recipes .liquid, .liquid-pass, .liquid-key and .liquid-chip (globals.css) read these
       // inside [data-area="finance"], which also turns the shared button gloss on.
       "--finance-gloss": "0.75",
-      "--liquid-fill": "linear-gradient(180deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.80) 100%)",
-      "--liquid-shadow": "inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 0.5px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04), 0 14px 34px -18px rgba(20,24,40,0.28)",
-      "--liquid-shadow-hover": "inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 0.5px rgba(0,0,0,0.09), 0 2px 4px rgba(0,0,0,0.05), 0 20px 40px -18px rgba(20,24,40,0.34)",
+      // Apple glossy (owner, 2026-12-18): a white card lit from above — a bright top edge, a faint shade at the foot and a
+      // soft floating shadow, so cards read as polished glass panes on the warm canvas. Text sits on near-opaque white.
+      "--liquid-fill": "linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.86) 100%)",
+      "--liquid-shadow": "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,0.025), 0 0 0 0.5px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04), 0 16px 36px -20px rgba(20,24,40,0.30)",
+      "--liquid-shadow-hover": "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,0.03), 0 0 0 0.5px rgba(0,0,0,0.09), 0 2px 4px rgba(0,0,0,0.05), 0 22px 42px -20px rgba(20,24,40,0.36)",
       // The Money palette: neutrals almost everywhere, colour only where it means something. Graphite actions (no
       // system blue) and one deep money green for "up" — RGB channels, so the role variables can take them.
       "--finance-canvas": "246 245 242",
@@ -945,9 +974,10 @@ const surfaceDefinitions = {
       "--finance-money-700": "10 86 64",
       // The money card (owner, 2026-11-12: one look for every module): the same white card as the rest of the console.
       // The big figure carries the weight, not a dark fill.
-      "--pass-fill": "linear-gradient(180deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.80) 100%)",
-      "--pass-sheen": "none",
-      "--pass-shadow": "inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 0.5px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04), 0 14px 34px -18px rgba(20,24,40,0.28)",
+      "--pass-fill": "linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.86) 100%)",
+      // One still diagonal light streak across the money card, like light on an iPhone's glass back.
+      "--pass-sheen": "linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0) 65%), linear-gradient(180deg, rgba(240,241,245,0) 40%, rgba(232,234,240,0.55) 100%)",
+      "--pass-shadow": "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(0,0,0,0.025), 0 0 0 0.5px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04), 0 16px 36px -20px rgba(20,24,40,0.30)",
       // Text on the money card (RGB channels): the console's own ink and secondary grey.
       "--pass-fg": "28 28 30",
       "--pass-fg-muted": "94 94 99",

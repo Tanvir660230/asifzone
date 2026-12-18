@@ -2,14 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Info, Loader2, Printer } from "lucide-react";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as settingsApi from "@/lib/api/settings";
+import * as warehouseApi from "@/lib/api/warehouse";
+import { groupForPacking, isSeparatorId, packingSequence, separatorId } from "@/lib/packing-order";
+import { renderSeparatorImage } from "@/lib/label-separator";
 import { DEFAULT_TEMPLATE_ID, getTemplate, resolveGeometry } from "@/lib/label-templates";
 import {
   buildPageLayout,
   buildTestPagePdf,
+  buildCalibrationPagePdf,
   captureOrderImages,
   assemblePdf,
   assembleSinglePagePdf,
@@ -23,9 +27,20 @@ import { LABEL_RENDER_SCALE, gradeFit, type FitResult } from "@/lib/label-fit";
 import { LabelCaptureHost } from "@/components/orders/label-capture-host";
 import { PrintLabelPreview } from "@/components/orders/print-label-preview";
 import { PrintLabelOptions, type PrintOptions, type CaptureState, type FitReport } from "@/components/orders/print-label-options";
-import { loadStoredPrintPrefs, saveStoredPrintPrefs } from "@/lib/label-print-prefs";
+import {
+  applyPrintPrefs,
+  clearStoredPrintPrefs,
+  describeShippingLabelPrefs,
+  loadStoredPrintPrefs,
+  toShippingLabelPrefs,
+  validatePrintPrefs,
+} from "@/lib/label-print-prefs";
+import { usePrintPreferences } from "@/hooks/use-print-preferences";
+import { PrintPrefsBar } from "@/components/admin/print/print-prefs-bar";
 import { ordersListHref } from "@/lib/admin/orders-return";
 import { useLabelPrintLog } from "@/components/orders/use-label-print-log";
+import { PrintStockSplit } from "@/components/admin/print/print-stock-split";
+import { firstSelection } from "@/lib/print-readiness";
 
 function buildFilename(orderCount: number): string {
   const now = new Date();
@@ -68,73 +83,96 @@ export default function PrintLabelsPage() {
     printerDpi: 203,
     offsetXmm: 0,
     offsetYmm: 0,
+    packingOrder: false,
+    separators: true,
     selectedOrderIds: new Set<string>(),
   }));
 
-  // Restores whichever template/orientation/margin/copies the admin printed with last time, so this
-  // page opens on their usual label size instead of always resetting to a4-6up — see
-  // label-print-prefs.ts's own doc comment. Deliberately a mount-only effect reading localStorage
-  // (not a lazy useState initializer) to match this file's existing SSR-safety convention (see the
-  // `ids` state above): the very first render has to match what the server produced, so the
-  // stored-prefs read happens after mount, not during it.
-  //
-  // `prefsLoaded` gates the persist effect right below so it can never fire using this render's
-  // still-default `options` and stomp a real stored preference before that preference has actually
-  // been applied to state — see that effect's own comment for the exact race this closes.
-  const [prefsLoaded, setPrefsLoaded] = useState(false);
+  // The settings follow the person (docs/superpowers/plans/2026-12-11-print-settings-sync.md): this device's last,
+  // else their last anywhere, else the shop default. They are applied once when known; after that every change the
+  // admin makes is saved (a change, not the page merely opening — so opening on a phone never pins that phone to
+  // another device's settings).
+  const printPrefs = usePrintPreferences("shipping-labels", { legacy: loadStoredPrintPrefs, clearLegacy: clearStoredPrintPrefs });
+  const prefsKey = JSON.stringify(toShippingLabelPrefs(options));
+  const lastSavedKey = useRef<string | null>(null);
+  const [openedWithKey, setOpenedWithKey] = useState<string | null>(null);
   useEffect(() => {
-    const stored = loadStoredPrintPrefs();
-    setOptions((prev) => {
-      const templateId = stored.templateId ?? prev.templateId;
-      const nextTemplate = getTemplate(templateId);
-      return {
-        ...prev,
-        templateId,
-        orientation: nextTemplate.orientationSwappable && stored.orientation ? stored.orientation : "portrait",
-        marginMm: stored.marginMm ?? nextTemplate.defaultMarginMm,
-        copies: stored.copies ?? prev.copies,
-        thermal: stored.thermal ?? prev.thermal,
-        printerDpi: stored.printerDpi ?? prev.printerDpi,
-        offsetXmm: stored.offsetXmm ?? prev.offsetXmm,
-        offsetYmm: stored.offsetYmm ?? prev.offsetYmm,
-      };
-    });
-    setPrefsLoaded(true);
-  }, []);
-
-  // Persists every template/orientation/margin/copies change back to localStorage so the restore
-  // effect above has something real to find next visit. `selectedOrderIds` is deliberately excluded
-  // — that's a per-batch choice (which orders are loaded right now), not a printer preference.
-  // Guarded on `prefsLoaded` so this can't run before the restore effect has applied the stored
-  // values to `options`, which would otherwise overwrite a real saved preference with this render's
-  // pre-hydration defaults on every single page load.
+    if (!printPrefs.initial || lastSavedKey.current !== null) return;
+    const next = applyPrintPrefs(options, validatePrintPrefs(printPrefs.initial.prefs));
+    lastSavedKey.current = JSON.stringify(toShippingLabelPrefs(next));
+    setOpenedWithKey(lastSavedKey.current);
+    setOptions(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once, when the stored settings are known
+  }, [printPrefs.initial]);
   useEffect(() => {
-    if (!prefsLoaded) return;
-    saveStoredPrintPrefs({
-      templateId: options.templateId,
-      orientation: options.orientation,
-      marginMm: options.marginMm,
-      copies: options.copies,
-      thermal: options.thermal,
-      printerDpi: options.printerDpi,
-      offsetXmm: options.offsetXmm,
-      offsetYmm: options.offsetYmm,
-    });
-  }, [prefsLoaded, options.templateId, options.orientation, options.marginMm, options.copies, options.thermal, options.printerDpi, options.offsetXmm, options.offsetYmm]);
+    if (lastSavedKey.current === null || lastSavedKey.current === prefsKey) return;
+    lastSavedKey.current = prefsKey;
+    printPrefs.save(JSON.parse(prefsKey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- save reacts to the settings only
+  }, [prefsKey]);
 
-  // Default to "every loaded order selected" exactly once — a ref guard (not a size===0 check) so
+  function applySetup(raw: unknown) {
+    setOptions((prev) => applyPrintPrefs(prev, validatePrintPrefs(raw)));
+  }
+  const recentSetups = printPrefs.recent
+    .filter((r) => JSON.stringify(toShippingLabelPrefs(applyPrintPrefs(options, validatePrintPrefs(r)))) !== prefsKey)
+    .map((r) => ({ summary: describeShippingLabelPrefs(r), apply: () => applySetup(r) }));
+  const shopDefault = printPrefs.storeDefault;
+  const onShopDefault =
+    shopDefault && JSON.stringify(toShippingLabelPrefs(applyPrintPrefs(options, validatePrintPrefs(shopDefault)))) !== prefsKey
+      ? () => applySetup(shopDefault)
+      : undefined;
+  const shopDefaultKey = shopDefault ? JSON.stringify(toShippingLabelPrefs(applyPrintPrefs(options, validatePrintPrefs(shopDefault)))) : null;
+  const onMakeShopDefault =
+    printPrefs.canMakeShopDefault && shopDefaultKey !== prefsKey ? () => void printPrefs.makeShopDefault(toShippingLabelPrefs(options)) : undefined;
+
+  // Print in-stock orders first (docs/WAREHOUSE_OPERATIONS.md §3.5): which orders have every piece on the shelf.
+  const readinessQuery = useQuery({
+    queryKey: ["warehouse-print-readiness", ids],
+    queryFn: ({ signal }) => warehouseApi.getPrintReadiness(ids!.slice(0, 300), { signal }),
+    enabled: Boolean(ids?.length),
+    retry: 1,
+  });
+
+  // Open on the ready orders (every order if the check failed) exactly once — a ref guard (not a size===0 check) so
   // intentionally deselecting everything later doesn't get silently re-selected on the next render.
   const didInitSelection = useRef(false);
   useEffect(() => {
     if (orders.length === 0 || didInitSelection.current) return;
+    const first = firstSelection(
+      orders.map((o) => o.id),
+      readinessQuery.isSuccess ? { status: "success", orders: readinessQuery.data.orders } : readinessQuery.isError ? { status: "error" } : { status: "pending" },
+    );
+    if (!first) return;
     didInitSelection.current = true;
-    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set(orders.map((o) => o.id)) }));
-  }, [orders]);
+    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set(first) }));
+  }, [orders, readinessQuery.isSuccess, readinessQuery.isError, readinessQuery.data]);
 
   const selectedOrders = useMemo(
     () => orders.filter((o) => options.selectedOrderIds.has(o.id)),
     [orders, options.selectedOrderIds],
   );
+
+  // Packing order (docs/superpowers/plans/2026-12-11-print-packing-programme.md, phase 2): one-item orders grouped by
+  // product → colour → size, mixed orders last; the chips pick one group of everything loaded.
+  const allGroups = useMemo(() => groupForPacking(orders), [orders]);
+  const packGroups = useMemo(() => (options.packingOrder ? groupForPacking(selectedOrders) : []), [options.packingOrder, selectedOrders]);
+  const queryClient = useQueryClient();
+  const printedQuery = useQuery({
+    queryKey: ["warehouse-printed", ids],
+    queryFn: ({ signal }) => warehouseApi.getPrinted(ids!.slice(0, 300), { signal }),
+    enabled: Boolean(ids?.length),
+  });
+  const printedIds = useMemo(
+    () => new Set(Object.entries(printedQuery.data?.printed ?? {}).filter(([, s]) => (s.counts.COURIER_LABEL ?? 0) > 0).map(([id]) => id)),
+    [printedQuery.data],
+  );
+  function selectOnly(orderIds: string[]) {
+    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set(orderIds) }));
+  }
+  function leaveOut(orderIds: string[]) {
+    setOptions((prev) => ({ ...prev, selectedOrderIds: new Set([...prev.selectedOrderIds].filter((id) => !orderIds.includes(id))) }));
+  }
 
   const template = getTemplate(options.templateId);
   const geometry = useMemo(
@@ -232,9 +270,16 @@ export default function PrintLabelsPage() {
   }, [captureKey, selectedOrders.length]);
 
   function buildLayoutFor(copies: number): PageLayout[] {
-    const orderIdSequence = selectedOrders.flatMap((o) => Array<string>(copies).fill(o.id));
+    const orderIdSequence = options.packingOrder
+      ? packingSequence(packGroups, { copies, separators: options.separators })
+      : selectedOrders.flatMap((o) => Array<string>(copies).fill(o.id));
     return buildPageLayout({ orderIds: orderIdSequence, template, orientation: options.orientation, marginMm: options.marginMm });
   }
+
+  // A capture finishes later than the click that started it: lay it out with the options as they are now (copies,
+  // packing order, separators), not as they were when the capture began.
+  const latestLayout = useRef(() => buildLayoutFor(options.copies));
+  latestLayout.current = () => buildLayoutFor(options.copies);
 
   const [fitReport, setFitReport] = useState<FitReport | null>(null);
   // The generation a capture belongs to — a capture that finishes after the options changed is dropped, not shown.
@@ -266,7 +311,7 @@ export default function PrintLabelsPage() {
       }
       setFitReport(report);
       setImagesByOrderId(images);
-      setPages(buildLayoutFor(options.copies));
+      setPages(latestLayout.current());
       setCurrentPageIndex(0);
       setCaptureState({ phase: "ready" });
     } catch (err) {
@@ -286,34 +331,59 @@ export default function PrintLabelsPage() {
     const layout = buildLayoutFor(options.copies);
     setPages(layout);
     setCurrentPageIndex((idx) => Math.min(idx, Math.max(0, layout.length - 1)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only `copies` should trigger this rebuild
-  }, [options.copies]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the layout options should trigger this rebuild
+  }, [options.copies, options.packingOrder, options.separators]);
+
+  // Separator labels are drawn, not captured: they need no recapture when switched on or off.
+  const separatorImages = useMemo(() => {
+    if (!options.packingOrder || !options.separators || typeof document === "undefined") return new Map<string, string>();
+    const dpi = template.kind === "sticker" ? options.printerDpi : 200;
+    return new Map(packGroups.map((g) => [separatorId(g.key), renderSeparatorImage(g, { wMm: geometry.cellWmm, hMm: geometry.cellHmm, dpi })]));
+  }, [options.packingOrder, options.separators, options.printerDpi, template.kind, packGroups, geometry.cellWmm, geometry.cellHmm]);
+  const labelImages = useMemo(
+    () => (separatorImages.size ? new Map([...imagesByOrderId, ...separatorImages]) : imagesByOrderId),
+    [imagesByOrderId, separatorImages],
+  );
 
   // Every print (or saved PDF) of real labels goes in the print log — after the paper, never before it.
   const { logPrint, dialog: reprintDialog } = useLabelPrintLog();
+  // The print log is written in the background; read the marks again once it has had time to land.
+  function refreshPrinted() {
+    // A printed label keeps its piece on the shelf ahead of older orders, so the stock check is read again too.
+    window.setTimeout(() => {
+      void queryClient.invalidateQueries({ queryKey: ["warehouse-printed"] });
+      void queryClient.invalidateQueries({ queryKey: ["warehouse-print-readiness"] });
+    }, 1500);
+  }
 
   function handlePrintAllPages() {
     if (pages.length === 0) return;
-    printPdf(assemblePdf(pages, imagesByOrderId, offset));
+    printPdf(assemblePdf(pages, labelImages, offset));
     logPrint(selectedOrders.map((o) => o.id), options.copies);
+    printPrefs.markUsed(toShippingLabelPrefs(options));
+    refreshPrinted();
   }
 
   function handlePrintCurrentPage() {
     const page = pages[currentPageIndex];
     if (!page) return;
-    printPdf(assembleSinglePagePdf(page, imagesByOrderId, offset));
-    logPrint([...new Set(page.slots.map((s) => s.orderId))], 1);
+    printPdf(assembleSinglePagePdf(page, labelImages, offset));
+    logPrint([...new Set(page.slots.map((s) => s.orderId).filter((id) => !isSeparatorId(id)))], 1);
+    printPrefs.markUsed(toShippingLabelPrefs(options));
+    refreshPrinted();
   }
 
   function handleDownload() {
     if (pages.length === 0) return;
-    downloadPdf(assemblePdf(pages, imagesByOrderId, offset), buildFilename(selectedOrders.length));
+    downloadPdf(assemblePdf(pages, labelImages, offset), buildFilename(selectedOrders.length));
     logPrint(selectedOrders.map((o) => o.id), options.copies);
+    printPrefs.markUsed(toShippingLabelPrefs(options));
+    refreshPrinted();
   }
 
   if (ids === null || (ids.length > 0 && isLoading)) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-ink-400">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-fg-subtle">
         <Loader2 size={28} className="animate-spin" />
         <p className="text-sm">Loading labels…</p>
       </div>
@@ -323,13 +393,13 @@ export default function PrintLabelsPage() {
   if (ids.length === 0 || !data?.orders.length) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-8 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-ink-100 text-ink-400">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-hover text-fg-subtle">
           <Printer size={22} />
         </div>
         <h1 className="text-lg font-semibold text-fg">No orders selected for printing</h1>
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1 text-sm font-medium text-brass-600 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-fg-muted hover:underline"
         >
           <ArrowLeft size={14} /> Back to Orders
         </Link>
@@ -338,43 +408,59 @@ export default function PrintLabelsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-ink-50/60">
+    <div className="min-h-screen bg-surface-muted/60">
       {reprintDialog}
       {/* Fully opaque, not `.glass` — same reasoning as notification-bell.tsx: this floats over the
           scrolling label list, and translucency there let row text visibly bleed/cut through the
           bar's bottom edge as it scrolled underneath. */}
-      <div className="sticky top-14 z-10 border-b border-ink-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-10">
+      <div className="sticky top-14 z-10 border-b border-line bg-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4 sm:px-10 max-sm:px-4">
           <Link
             href={backHref}
             aria-label="Back to Orders"
             data-testid="print-labels-back"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-500 transition hover:bg-ink-100 hover:text-ink-900"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-fg-muted transition hover:bg-surface-hover hover:text-fg"
           >
             <ArrowLeft size={18} />
           </Link>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-fg">Print shipping labels</h1>
-            <p className="text-xs text-ink-500">
+            <p className="text-xs text-fg-muted">
               {orders.length} order{orders.length === 1 ? "" : "s"} loaded
             </p>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl p-6 sm:p-10">
-        <div className="mb-6 flex items-start gap-2.5 rounded-lg border border-ink-200 bg-white px-4 py-3 text-xs leading-relaxed text-ink-600">
-          <Info size={15} className="mt-0.5 shrink-0 text-ink-400" />
-          <div>
+      <div className="mx-auto max-w-7xl p-6 sm:p-10 max-sm:px-4 max-sm:py-5">
+        <PrintStockSplit
+          orders={orders}
+          check={{
+            status: readinessQuery.isSuccess ? "success" : readinessQuery.isError ? "error" : "pending",
+            data: readinessQuery.data,
+            retry: () => void readinessQuery.refetch(),
+          }}
+          selected={options.selectedOrderIds}
+          onSelectOnly={selectOnly}
+          onLeaveOut={leaveOut}
+        />
+
+        {/* Read once, then out of the way: on a phone the tips used to push the order list a screen down. */}
+        <details className="ui-card group my-6 text-xs text-fg-muted">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-fg [&::-webkit-details-marker]:hidden">
+            <Info size={15} className="shrink-0 text-fg-subtle" />
+            <span className="flex-1">Printing tips — print at actual size{template.kind === "sticker" ? `, paper ${geometry.pageWmm} × ${geometry.pageHmm} mm` : ""}</span>
+          </summary>
+          <div className="border-t border-line-subtle px-4 py-3">
             <p>
               This generates a real, exact-size PDF — in the print dialog it opens, confirm{" "}
-              <strong className="text-ink-900">Actual size / 100%</strong> is selected (not &ldquo;Fit to page&rdquo;), so every
+              <strong className="text-fg">Actual size / 100%</strong> is selected (not &ldquo;Fit to page&rdquo;), so every
               label prints at its true physical dimensions.
             </p>
             {template.kind === "sticker" && (
               <p className="mt-1.5">
                 Printing on a thermal sticker printer: set the printer&apos;s own paper size to{" "}
-                <strong className="text-ink-900">
+                <strong className="text-fg">
                   {geometry.pageWmm} × {geometry.pageHmm} mm
                 </strong>{" "}
                 in Windows (Printer Properties → Advanced → Paper Size) to match this template — a
@@ -384,10 +470,19 @@ export default function PrintLabelsPage() {
               </p>
             )}
           </div>
-        </div>
+        </details>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
-          <div className="rounded-xl border border-ink-200 bg-white p-4 lg:sticky lg:top-32 lg:self-start">
+        <PrintPrefsBar
+          className="mb-6"
+          source={!printPrefs.initial ? null : openedWithKey === prefsKey ? printPrefs.initial.source : "device"}
+          summary={describeShippingLabelPrefs(JSON.parse(prefsKey))}
+          recent={recentSetups}
+          onUseShopDefault={onShopDefault}
+          onMakeShopDefault={onMakeShopDefault}
+        />
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr] max-sm:gap-4">
+          <div className="ui-card p-4 lg:sticky lg:top-32 lg:self-start">
             <PrintLabelOptions
               orders={orders}
               options={options}
@@ -399,20 +494,28 @@ export default function PrintLabelsPage() {
               onPrintCurrentPage={handlePrintCurrentPage}
               onDownload={handleDownload}
               onPrintTestPage={handlePrintTestPage}
+              onPrintCalibration={() => printPdf(buildCalibrationPagePdf(geometry.pageWmm, geometry.pageHmm, offset))}
               fitReport={fitReport}
+              packing={{
+                groups: allGroups,
+                printedIds,
+                printedKnown: printedQuery.isSuccess,
+                onSelectOnly: selectOnly,
+                stock: readinessQuery.data?.orders,
+              }}
             />
           </div>
 
-          <div className="rounded-xl border border-ink-200 bg-white p-4">
+          <div className="ui-card p-4">
             {pages.length > 0 ? (
               <PrintLabelPreview
                 pages={pages}
-                imagesByOrderId={imagesByOrderId}
+                imagesByOrderId={labelImages}
                 currentPageIndex={currentPageIndex}
                 onPageChange={setCurrentPageIndex}
               />
             ) : (
-              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-sm text-ink-400">
+              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-sm text-fg-subtle">
                 <Loader2 size={22} className={captureState.phase === "capturing" ? "animate-spin" : "opacity-0"} />
                 <p>{captureState.phase === "capturing" ? "Rendering preview…" : "Select at least one order to preview."}</p>
               </div>

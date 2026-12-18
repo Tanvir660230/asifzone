@@ -73,10 +73,10 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
 
       <div>
         <Label>Suggested categories</Label>
-        <div className="mt-1 grid grid-cols-2 gap-2 rounded-lg border border-ink-100 p-3 sm:grid-cols-3">
-          {suggestionOptions.length === 0 && <p className="col-span-full text-xs text-ink-400">No other categories yet.</p>}
+        <div className="ui-inset mt-1 grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
+          {suggestionOptions.length === 0 && <p className="col-span-full text-xs text-fg-subtle">No other categories yet.</p>}
           {suggestionOptions.map((c) => (
-            <label key={c.id} className="flex items-center gap-2 text-sm text-ink-700">
+            <label key={c.id} className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={suggestionCategoryIds.includes(c.id)} onChange={() => toggleSuggestion(c.id)} />
               {c.name}
             </label>
@@ -111,7 +111,7 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
             min={1}
             {...register("minSuggestedCategories", { valueAsNumber: true })}
           />
-          <p className="mt-1 text-xs text-ink-400">How many of the suggested categories must also be bought to unlock the discount.</p>
+          <p className="mt-1 text-xs text-fg-subtle">How many of the suggested categories must also be bought to unlock the discount.</p>
         </div>
         <div>
           <Label htmlFor="sortOrder">Sort order</Label>
@@ -119,7 +119,7 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-ink-700">
+      <label className="flex items-center gap-2 text-sm text-fg">
         <Checkbox {...register("isActive")} />
         Active
       </label>

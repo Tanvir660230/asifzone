@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, CalendarClock, Check, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { AlertTriangle, BadgePercent, CalendarClock, Check, ChevronDown, PenLine, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
 import {
   CALLBACK_OUTCOMES,
   CONFIRMATION_ESCALATION_LABELS,
@@ -12,6 +11,9 @@ import {
   addDays,
   businessDate,
   businessDayStartUtc,
+  formatVariantLabel,
+  orderModificationBlocker,
+  priceAdjustmentBlocker,
   type ConfirmationOutcome,
   type Order,
   type OrderConfirmationState,
@@ -26,7 +28,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { listAdmins } from "@/lib/auth";
 import { toDatetimeLocalValue } from "@/lib/datetime-local";
-import { formatStoreDateTime } from "@/lib/format";
+import { formatPrice, formatStoreDateTime } from "@/lib/format";
 import { getStoreConfig } from "@/lib/store-config";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, orderKeys, type OrderPermissions } from "../order-domain";
@@ -34,23 +36,23 @@ import type { OrderCommands } from "../use-order-commands";
 import { DetailSection } from "./detail-section";
 import { ScheduleSheet } from "./schedule-sheet";
 import { CallLink } from "@/components/admin/softphone/call-link";
-import { DialerBar } from "@/components/admin/softphone/dialer-bar";
 import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
 import { CustomerHistoryButton } from "@/components/admin/softphone/customer-timeline";
-import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
+import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
-const OUTCOME_BUTTONS: { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" }[] = [
+type OutcomeButton = { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" };
+/** In order of use (the first shop, 60 days to 2026-12-17: Confirmed 2,160 · No answer 1,033 · Phone off 256 · Busy 141 ·
+ * Declined 25) — these five cover 99% of calls and are always shown. */
+const OUTCOME_BUTTONS: OutcomeButton[] = [
   { outcome: "CONFIRMED", icon: Check, tone: "primary" },
   { outcome: "NO_ANSWER", icon: PhoneOff },
   { outcome: "SWITCHED_OFF" },
   { outcome: "BUSY" },
-  { outcome: "CALLBACK_REQUESTED" },
-  { outcome: "WILL_CONFIRM_LATER" },
-  { outcome: "WRONG_NUMBER" },
   { outcome: "DECLINED", tone: "danger" },
-  { outcome: "OTHER" },
 ];
+/** Rare (13, 7, 7 and 0 in the same 60 days): behind "More". */
+const MORE_OUTCOMES: OutcomeButton[] = [{ outcome: "CALLBACK_REQUESTED" }, { outcome: "WILL_CONFIRM_LATER" }, { outcome: "WRONG_NUMBER" }, { outcome: "OTHER" }];
 
 function storeMorning(daysAhead: number, hour = 10): Date {
   const { timezone } = getStoreConfig();
@@ -66,7 +68,27 @@ type Draft = { outcome: ConfirmationOutcome; note: string; callbackAt: string };
  * callback. Unanswered calls schedule the next try themselves; a wrong number or the last unanswered call escalates the
  * order to an owner or manager, who decides here. Every call is kept in the history below.
  */
-export function CallPanel({ order, perms, commands }: { order: Order; perms: OrderPermissions; commands: OrderCommands }) {
+export function CallPanel({
+  order,
+  perms,
+  commands,
+  onChangeOrder,
+  onAdjustPrice,
+  onRecorded,
+  compact = false,
+}: {
+  order: Order;
+  perms: OrderPermissions;
+  commands: OrderCommands;
+  /** The customer wants another size / item on the call: opens Change order. */
+  onChangeOrder?: () => void;
+  /** A price agreed on the call: opens the price adjustment. */
+  onAdjustPrice?: () => void;
+  /** A call was written down (or the order scheduled): the order page offers the next customer, calling mode moves on. */
+  onRecorded?: (outcome: ConfirmationOutcome | "SCHEDULED") => void;
+  /** Calling mode: just the call — no assignment row, browser-call log or customer timeline (the screen shows its own). */
+  compact?: boolean;
+}) {
   const queryClient = useQueryClient();
   const pending = order.status === "PENDING" && !order.deletedAt;
   const { data: state, isLoading, isError, refetch } = useQuery({
@@ -77,26 +99,9 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [moreOutcomes, setMoreOutcomes] = useState(false);
   useEffect(() => setDraft(null), [order.id]);
   const { data: me } = useCurrentAdmin();
-  // After a call is saved, the next customer is one tap away — no trip back to the list.
-  const router = useRouter();
-  const [justSaved, setJustSaved] = useState(false);
-  const [takingNext, setTakingNext] = useState(false);
-  useEffect(() => setJustSaved(false), [order.id]);
-  async function nextCustomer() {
-    setTakingNext(true);
-    try {
-      const { next } = await adminOrdersApi.takeNextConfirmation();
-      if (next) router.push(`/admin/orders/${next.orderId}`);
-      else toast.info("Nobody else is waiting for a call");
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Couldn't take the next call"));
-    } finally {
-      setTakingNext(false);
-    }
-  }
-
   const onDone = (s: OrderConfirmationState) => {
     queryClient.setQueryData(orderKeys.confirmation(order.id), s);
     invalidateOrderQueries(queryClient, order.id);
@@ -106,14 +111,11 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
     toast.error(getErrorMessage(err, "Couldn't save the call"));
     void refetch();
   };
-  const softphone = useSoftphone();
   const record = useMutation({
     mutationFn: (input: { outcome: ConfirmationOutcome; note?: string; callbackAt?: string }) => adminOrdersApi.recordConfirmationAttempt(order.id, input),
     onSuccess: (s, input) => {
       onDone(s);
-      setJustSaved(true);
-      // Back-to-back calling: once this call is written down, move to the next customer.
-      if (softphone?.dialer.active) setTimeout(() => softphone.dialer.next(), 1200);
+      onRecorded?.(input.outcome);
       if (input.outcome === "CONFIRMED") toast.success(`${order.orderNumber} confirmed`);
       else if (input.outcome === "DECLINED") toast.success(`${order.orderNumber} cancelled — ${input.note}`);
       else if (s.escalatedAt) toast.warning(`${order.orderNumber} escalated — an owner or manager decides next`);
@@ -160,11 +162,12 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
   const busy = record.isPending || decide.isPending;
 
   return (
-    <DetailSection title="Confirmation call" icon={PhoneCall} testId="order-call-panel">
+    // scroll-mt: "Call & confirm" scrolls here; the heading must land below the sticky toolbar.
+    <DetailSection title="Confirmation call" icon={PhoneCall} testId="order-call-panel" className="scroll-mt-20">
       {isLoading ? (
         <div className="h-24 rounded-lg ui-skeleton" aria-hidden="true" />
       ) : isError || !state ? (
-        <p className="text-sm text-danger-700">
+        <p className="text-sm text-danger-fg">
           Couldn&apos;t load the calls.{" "}
           <button type="button" className="underline" onClick={() => void refetch()}>
             Try again
@@ -175,10 +178,22 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
           <CallSummary state={state} pending={pending} onClear={perms.manage && !escalated ? () => clearCallback.mutate() : undefined} clearing={clearCallback.isPending} />
 
           {pending && claimedByOther && (
-            <p role="status" className="flex items-center gap-2 rounded-lg bg-info-50 px-3 py-2 text-sm text-info-800">
+            <p role="status" className="flex items-center gap-2 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">
               <UserRound size={14} aria-hidden="true" /> {claimedByOther.name} is on this call
               {state.claimExpiresAt ? ` until ${formatStoreDateTime(state.claimExpiresAt)}` : ""}.
             </p>
+          )}
+
+          {/* Escalated: the person deciding often calls once more first — the number stays one tap away. */}
+          {pending && escalated && perms.manage && (
+            <CallLink
+              phone={order.customerPhone}
+              name={order.customerName}
+              orderId={order.id}
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line-strong px-4 text-base font-semibold text-fg transition-colors hover:bg-accent/[0.04]"
+            >
+              <Phone size={18} aria-hidden="true" /> Call {order.customerPhone}
+            </CallLink>
           )}
 
           {pending && escalated && (
@@ -187,7 +202,6 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
 
           {pending && perms.manage && !escalated && (
             <>
-              <DialerBar phone={order.customerPhone} name={order.customerName} orderId={order.id} enabled={!claimedByOther} />
               <CallLink
                 phone={order.customerPhone}
                 name={order.customerName}
@@ -196,15 +210,21 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
               >
                 <Phone size={18} aria-hidden="true" /> Call {order.customerPhone}
               </CallLink>
+              <ReadBack
+                order={order}
+                onChangeOrder={onChangeOrder && !orderModificationBlocker(order, "ADMIN") ? onChangeOrder : undefined}
+                onAdjustPrice={onAdjustPrice && perms.adjustPrice && !priceAdjustmentBlocker(order, Number(order.payment?.paid ?? 0)) ? onAdjustPrice : undefined}
+              />
               {draft ? (
                 <DraftForm draft={draft} setDraft={setDraft} busy={busy} onSave={() => record.mutate({ outcome: draft.outcome, note: draft.note.trim() || undefined, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : undefined })} />
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="What happened on the call?">
-                  {OUTCOME_BUTTONS.filter((b) => b.outcome !== "DECLINED" || perms.cancel).map(({ outcome, icon: Icon, tone }) => (
+                // Two columns everywhere: the panel sits in a ~360px side column on the order page, where three overflowed.
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="What happened on the call?">
+                  {[...OUTCOME_BUTTONS, ...(moreOutcomes ? MORE_OUTCOMES : [])].filter((b) => b.outcome !== "DECLINED" || perms.cancel).map(({ outcome, icon: Icon, tone }) => (
                     <Button
                       key={outcome}
                       variant={tone === "primary" ? "primary" : "outline"}
-                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-700", outcome === "CONFIRMED" && "col-span-2 sm:col-span-1")}
+                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-fg", outcome === "CONFIRMED" && "col-span-2")}
                       disabled={busy || Boolean(claimedByOther)}
                       loading={record.isPending && record.variables?.outcome === outcome}
                       onClick={() => choose(outcome)}
@@ -213,9 +233,14 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
                       {Icon && <Icon size={15} aria-hidden="true" />} {CONFIRMATION_OUTCOME_LABELS[outcome]}
                     </Button>
                   ))}
+                  {!moreOutcomes && (
+                    <Button variant="ghost" className="col-span-2 min-h-[40px] justify-center text-fg-muted" onClick={() => setMoreOutcomes(true)} aria-expanded={false} data-outcome="MORE">
+                      More <ChevronDown size={15} aria-hidden="true" />
+                    </Button>
+                  )}
                   {/* The customer wants it on a later day: schedule it (it comes back on its send morning). */}
-                  {!order.holdUntil && (
-                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center sm:col-span-3" disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
+                  {moreOutcomes && !order.holdUntil && (
+                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center" disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
                       <CalendarClock size={15} aria-hidden="true" /> Wants it on a later day
                     </Button>
                   )}
@@ -226,13 +251,10 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
                   order={order}
                   perms={perms}
                   onClose={() => setScheduling(false)}
-                  onDone={() => {
-                    // Back-to-back calling moves on, as after any outcome.
-                    if (softphone?.dialer.active) setTimeout(() => softphone.dialer.next(), 1200);
-                  }}
+                  onDone={() => onRecorded?.("SCHEDULED")}
                 />
               )}
-              {state.claimedBy && !claimedByOther && (
+              {state.claimedBy && !claimedByOther && !compact && (
                 <button type="button" className="text-xs text-fg-muted underline-offset-2 hover:underline" onClick={() => release.mutate()}>
                   Not calling now — let someone else take it
                 </button>
@@ -240,20 +262,62 @@ export function CallPanel({ order, perms, commands }: { order: Order; perms: Ord
             </>
           )}
 
-          {pending && perms.manage && <AssignRow state={state} disabled={busy} onAssign={(assigneeId) => decide.mutate({ action: "assign", assigneeId })} />}
-
-          {justSaved && perms.manage && (
-            <Button variant="outline" className="min-h-[44px] w-full" loading={takingNext} onClick={nextCustomer} data-testid="call-next-customer">
-              Next customer <ArrowRight size={15} aria-hidden="true" />
-            </Button>
-          )}
+          {pending && perms.manage && !compact && <AssignRow state={state} disabled={busy} onAssign={(assigneeId) => decide.mutate({ action: "assign", assigneeId })} />}
 
           <AttemptHistory state={state} />
-          <OrderCallLog orderId={order.id} />
-          <CustomerHistoryButton phone={order.customerPhone} name={order.customerName} />
+          {!compact && <OrderCallLog orderId={order.id} />}
+          {!compact && <CustomerHistoryButton phone={order.customerPhone} name={order.customerName} />}
         </div>
       )}
     </DetailSection>
+  );
+}
+
+/**
+ * What to read back to the customer before they say yes — each item with its size, what they pay at the door, and where
+ * it goes — with the two changes customers ask for most on the call (another size, a better price) one tap away, so the
+ * operator never leaves the call to find them.
+ */
+function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onChangeOrder?: () => void; onAdjustPrice?: () => void }) {
+  const address = [order.shippingAddressLine, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ");
+  const atDoor = order.paymentMethod === "COD" && order.payment ? Number(order.payment.codToCollect) : null;
+  return (
+    <div className="ui-inset bg-surface-muted p-3" data-testid="call-readback">
+      <p className="text-xs font-semibold text-fg-muted">Read back to the customer</p>
+      <ul className="mt-1.5 space-y-1 text-sm">
+        {order.items.map((item) => {
+          const variant = formatVariantLabel(item.sizeSnapshot, item.colorSnapshot, " / ");
+          return (
+            <li key={item.id} className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 text-fg">
+                {item.productNameSnapshot}
+                {variant && <span className="font-semibold"> · {variant}</span>}
+              </span>
+              <span className="shrink-0 tabular-nums text-fg-muted">× {item.quantity}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 flex items-baseline justify-between gap-3 border-t border-line-subtle pt-2 text-sm">
+        <span className="text-fg-muted">{atDoor !== null ? "Pays at the door" : "Order total"}</span>
+        <span className="text-base font-semibold tabular-nums text-fg">{formatPrice(atDoor ?? order.total)}</span>
+      </p>
+      {address && <p className="mt-1 text-xs text-fg-muted">{address}</p>}
+      {(onChangeOrder || onAdjustPrice) && (
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          {onChangeOrder && (
+            <Button variant="outline" size="sm" className="min-h-[40px] px-2" onClick={onChangeOrder} data-testid="call-change-order">
+              <PenLine size={14} className="shrink-0" aria-hidden="true" /> Change size
+            </Button>
+          )}
+          {onAdjustPrice && (
+            <Button variant="outline" size="sm" className="min-h-[40px] px-2" onClick={onAdjustPrice} data-testid="call-adjust-price">
+              <BadgePercent size={14} className="shrink-0" aria-hidden="true" /> Adjust price
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -266,7 +330,7 @@ function CallSummary({ state, pending, onClear, clearing }: { state: OrderConfir
         <span className="text-fg-muted"> · {state.unreached} of {state.limit} unanswered</span>
       </span>
       {pending && state.callbackAt && (
-        <span className={cn("tabular-nums", due ? "font-medium text-warning-800" : "text-fg-muted")} data-testid="call-callback">
+        <span className={cn("tabular-nums", due ? "font-medium text-warning-fg" : "text-fg-muted")} data-testid="call-callback">
           {due ? "Call now — due " : "Next call "}
           {formatStoreDateTime(state.callbackAt)}
           {onClear && (
@@ -292,10 +356,10 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
   ];
   const ready = (!needsTime || draft.callbackAt) && (!needsNote || draft.note.trim().length >= 3);
   return (
-    <div className="space-y-2.5 rounded-xl border border-line-subtle bg-surface-muted p-3">
+    <div className="ui-inset space-y-2.5 bg-surface-muted p-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-fg">{CONFIRMATION_OUTCOME_LABELS[draft.outcome]}</p>
-        <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05]" onClick={() => setDraft(null)}>
+        <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => setDraft(null)}>
           <X size={16} />
         </button>
       </div>
@@ -341,8 +405,8 @@ function EscalationBox({
   const [reason, setReason] = useState("");
   const why = state.escalationReason ? CONFIRMATION_ESCALATION_LABELS[state.escalationReason] : CONFIRMATION_ESCALATION_LABELS.STALE;
   return (
-    <div className="space-y-2.5 rounded-xl border border-warning-200 bg-warning-50 p-3" data-testid="call-escalated">
-      <p className="flex items-start gap-2 text-sm text-warning-800">
+    <div className="space-y-2.5 rounded-xl border border-warning-line bg-warning-soft p-3" data-testid="call-escalated">
+      <p className="flex items-start gap-2 text-sm text-warning-fg">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>
           <span className="font-medium">Escalated — {why.toLowerCase()}.</span> Automatic callbacks have stopped. Nothing is cancelled unless a person
@@ -360,15 +424,15 @@ function EscalationBox({
               Phone fixed
             </Button>
             {perms.cancel && (
-              <Button size="sm" variant="outline" className="text-danger-700" disabled={busy} onClick={onCancel}>
+              <Button size="sm" variant="outline" className="text-danger-fg" disabled={busy} onClick={onCancel}>
                 Cancel order…
               </Button>
             )}
           </div>
-          <p className="text-xs text-warning-800/80">To fix the number, edit the customer&apos;s phone above — the unanswered count starts again.</p>
+          <p className="text-xs text-warning-fg/80">To fix the number, edit the customer&apos;s phone above — the unanswered count starts again.</p>
         </>
       ) : (
-        <p className="text-xs text-warning-800">An owner or manager decides: one more try, a corrected phone, or cancelling with a reason.</p>
+        <p className="text-xs text-warning-fg">An owner or manager decides: one more try, a corrected phone, or cancelling with a reason.</p>
       )}
     </div>
   );
@@ -404,8 +468,8 @@ function AttemptHistory({ state }: { state: OrderConfirmationState }) {
   return (
     <ol className="space-y-1.5 border-t border-line-subtle pt-2.5" aria-label="Call history">
       {state.attempts.map((a) => (
-        <li key={a.id} className="text-xs leading-5" data-testid="call-attempt">
-          <span className={cn("font-medium", a.outcome === "CONFIRMED" ? "text-success-700" : a.outcome === "DECLINED" || a.outcome === "WRONG_NUMBER" ? "text-danger-700" : "text-fg")}>
+        <li key={a.id} className="text-xs" data-testid="call-attempt">
+          <span className={cn("font-medium", a.outcome === "CONFIRMED" ? "text-success-fg" : a.outcome === "DECLINED" || a.outcome === "WRONG_NUMBER" ? "text-danger-fg" : "text-fg")}>
             {CONFIRMATION_OUTCOME_LABELS[a.outcome]}
           </span>
           <span className="text-fg-subtle">

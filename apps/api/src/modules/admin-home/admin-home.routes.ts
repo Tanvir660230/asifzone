@@ -1,10 +1,22 @@
 import { Router } from "express";
-import { requireAdmin, requireSelf } from "../../middlewares/require-admin";
+import { requireAdmin, requirePermission, requireSelf } from "../../middlewares/require-admin";
 import { asyncHandler } from "../../lib/async-handler";
-import { createSavedViewSchema, listPreferencesParamsSchema, listPreferencesSchema, savedViewListQuerySchema } from "@clothing-brand/shared";
+import {
+  createSavedViewSchema,
+  listPreferencesParamsSchema,
+  listPreferencesSchema,
+  printPrefsParamsSchema,
+  printPrefsQuerySchema,
+  savePrintPrefsSchema,
+  savedViewListQuerySchema,
+  storePrintDefaultSchema,
+  usedPrintPrefsSchema,
+  type PrintSurface,
+} from "@clothing-brand/shared";
 import { validate } from "../../middlewares/validate";
 import { adminAttention } from "./attention.service";
 import { getListPreferences, updateListPreferences } from "./list-preferences.service";
+import { getPrintPreferences, markPrintPreferencesUsed, savePrintPreferences, setStorePrintDefault } from "./print-preferences.service";
 import { storeCapabilities } from "./store-capabilities.service";
 import { createSavedView, deleteSavedView, listSavedViews } from "./saved-views.service";
 
@@ -61,5 +73,33 @@ adminHomeRouter.put(
   "/list-preferences/:list", requireSelf, validate(listPreferencesParamsSchema, "params"), validate(listPreferencesSchema),
   asyncHandler(async (req, res) => {
     res.json(await updateListPreferences(req.admin!.adminId, req.params.list!, req.body));
+  }),
+);
+
+/** Print settings (docs/superpowers/plans/2026-12-11-print-settings-sync.md) — the caller's own, per device; any admin
+ * manages their own. The shop default is read by everyone and set only with settings.manage. */
+adminHomeRouter.get(
+  "/print-preferences/:surface", requireSelf, validate(printPrefsParamsSchema, "params"), validate(printPrefsQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    const device = typeof req.query.device === "string" ? req.query.device : undefined;
+    res.json(await getPrintPreferences(req.admin!.adminId, req.params.surface as PrintSurface, device));
+  }),
+);
+adminHomeRouter.put(
+  "/print-preferences/:surface", requireSelf, validate(printPrefsParamsSchema, "params"), validate(savePrintPrefsSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await savePrintPreferences(req.admin!.adminId, req.params.surface as PrintSurface, req.body.device, req.body.prefs));
+  }),
+);
+adminHomeRouter.post(
+  "/print-preferences/:surface/used", requireSelf, validate(printPrefsParamsSchema, "params"), validate(usedPrintPrefsSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await markPrintPreferencesUsed(req.admin!.adminId, req.params.surface as PrintSurface, req.body.prefs));
+  }),
+);
+adminHomeRouter.put(
+  "/print-defaults/:surface", requirePermission("settings.manage"), validate(printPrefsParamsSchema, "params"), validate(storePrintDefaultSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await setStorePrintDefault(req.params.surface as PrintSurface, req.body.prefs));
   }),
 );

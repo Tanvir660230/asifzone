@@ -27,6 +27,10 @@ export const attentionKeys = {
 };
 
 /** Saved list views (DR-18), per list. */
+export const printPreferenceKeys = {
+  surface: (surface: string, device: string) => ["print-preferences", surface, device] as const,
+};
+
 export const listPreferenceKeys = {
   list: (listKey: string) => ["list-preferences", listKey] as const,
 };

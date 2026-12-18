@@ -32,12 +32,12 @@ function AttributeInput({ field, value, onChange }: { field: ResolvedAttributeFi
       return (
         <div className="flex items-center gap-2">
           <Input id={id} type="number" step="any" placeholder={field.placeholder ?? undefined} value={text} onChange={(e) => onChange(e.target.value)} />
-          {field.unit && <span className="shrink-0 text-sm text-ink-500">{field.unit}</span>}
+          {field.unit && <span className="shrink-0 text-sm text-fg-muted">{field.unit}</span>}
         </div>
       );
     case "BOOLEAN":
       return (
-        <label className="flex items-center gap-2 pt-2 text-sm text-ink-700">
+        <label className="flex items-center gap-2 pt-2 text-sm text-fg">
           <Checkbox id={id} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
           Yes
         </label>
@@ -58,7 +58,7 @@ function AttributeInput({ field, value, onChange }: { field: ResolvedAttributeFi
       return (
         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1" role="group" aria-labelledby={`${id}-label`}>
           {field.options.map((opt) => (
-            <label key={opt} className="flex items-center gap-2 text-sm text-ink-700">
+            <label key={opt} className="flex items-center gap-2 text-sm text-fg">
               <Checkbox
                 checked={selected.includes(opt)}
                 onChange={(e) => onChange(e.target.checked ? [...selected, opt] : selected.filter((s) => s !== opt))}
@@ -98,14 +98,14 @@ export function AttributeFields({ fields, control, errors, title, description }:
             <div key={field.key} className={cn(WIDE_TYPES.has(field.dataType) && "sm:col-span-2")}>
               <Label htmlFor={`attr-${field.key}`} id={`attr-${field.key}-label`}>
                 {field.label}
-                {field.required && <span className="text-danger-600"> *</span>}
+                {field.required && <span className="text-danger-fg"> *</span>}
               </Label>
               <Controller
                 control={control}
                 name={`attributes.${field.key}`}
                 render={({ field: rhf }) => <AttributeInput field={field} value={rhf.value} onChange={rhf.onChange} />}
               />
-              {field.helpText && <p className="mt-1 text-xs text-ink-400">{field.helpText}</p>}
+              {field.helpText && <p className="mt-1 text-xs text-fg-subtle">{field.helpText}</p>}
               {error && <p className="ui-field-error">{error}</p>}
             </div>
           );

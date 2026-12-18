@@ -66,7 +66,7 @@ export function MonthTargets({ className }: { className?: string }) {
     <Card className={cn("p-4 sm:p-5", className)} data-testid="month-targets">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-fg">{monthName(d.month)} targets</h2>
+          <h2 className="ui-subheading">{monthName(d.month)} targets</h2>
           <p className="text-xs text-fg-muted">
             {d.finished ? "Month closed" : `Day ${d.elapsedDays} of ${d.daysInMonth}`}
             {d.updatedBy && ` · set by ${d.updatedBy}`}
@@ -113,14 +113,14 @@ function TargetRow({ label, p, fmt }: { label: string; p: targetsApi.TargetProgr
       {p.target !== null ? (
         <>
           <div
-            className="relative mt-2 h-2 rounded-full bg-ink-100"
+            className="relative mt-2 h-2 rounded-full bg-surface-hover"
             role="progressbar"
             aria-label={`${label}: ${Math.round(p.percentDone ?? 0)}% of the target`}
             aria-valuenow={Math.round(done)}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div className={cn("h-full rounded-full", p.status === "behind" || p.status === "missed" ? "bg-warning-500" : "bg-success-500")} style={{ width: `${done}%` }} />
+            <div className={cn("h-full rounded-full", p.status === "behind" || p.status === "missed" ? "bg-warning-solid" : "bg-success-solid")} style={{ width: `${done}%` }} />
             {pace !== null && pace > 0 && pace < 100 && <span className="absolute -top-1 h-4 w-0.5 rounded bg-fg" style={{ left: `${pace}%` }} title={`Steady pace today: ${fmt(p.expectedByToday ?? 0)}`} aria-hidden />}
           </div>
           <p className="mt-1.5 text-xs text-fg-muted tabular-nums">
@@ -191,7 +191,7 @@ function SetTargetsDialog({ month, current, onClose }: { month: string; current:
           save.mutate();
         }}
       >
-        {error && <p className="text-sm text-danger-600">{error}</p>}
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
         <Field htmlFor="target-net-sales" label={`Net sales (${storeCurrencySymbol()})`} hint="Delivered sales after discounts and returns — the Reports figure.">
           <Input id="target-net-sales" inputMode="numeric" value={values.netSales} onChange={(e) => setValues({ ...values, netSales: e.target.value })} placeholder="e.g. 300000" />
         </Field>

@@ -17,7 +17,7 @@ function Summary({ label, value, note }: { label: string; value: string; note?: 
     <Card className="p-3.5 sm:p-4">
       <p className="text-sm font-medium text-fg-muted">{label}</p>
       <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs leading-snug text-fg-muted">{note}</p>}
+      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
     </Card>
   );
 }
@@ -34,7 +34,7 @@ function ChannelRow({ row, maxSales, best }: { row: ChannelPerformanceRow; maxSa
         </span>
         <span className="shrink-0 text-sm font-semibold tabular-nums text-fg">{formatPrice(row.netSales)}</span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-900/[0.06]">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
         <div className={cn("h-full rounded-full", row.paid ? "bg-accent" : row.channel === null ? "bg-ink-400" : "bg-accent/60")} style={{ width: `${maxSales > 0 ? (row.netSales / maxSales) * 100 : 0}%` }} />
       </div>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs tabular-nums sm:grid-cols-4">
@@ -73,10 +73,10 @@ export default function ChannelsView() {
       <div className="space-y-4" aria-busy="true" aria-label="Loading">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+            <div key={i} className="h-24 animate-pulse rounded-xl bg-accent/[0.04]" />
           ))}
         </div>
-        <div className="h-96 animate-pulse rounded-xl bg-ink-900/[0.04]" />
+        <div className="h-96 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
     );
   }
@@ -95,7 +95,7 @@ export default function ChannelsView() {
   const visitOnly = channels.filter((c) => c.orders === 0 && c.netSales === 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-sm:space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Summary label="Website visits" value={formatCount(totals.sessions)} />
         <Summary label="Orders from the website" value={formatCount(webOrders)} note={`${pct(totals.sessions ? webOrders / totals.sessions : null, 2)} of visits ordered`} />
@@ -118,12 +118,12 @@ export default function ChannelsView() {
             </ul>
           )}
           {visitOnly.length > 0 && (
-            <p className="mt-4 text-xs leading-relaxed text-fg-muted">
+            <p className="mt-4 text-xs text-fg-muted">
               <span className="font-medium text-fg">Visits, no orders yet:</span>{" "}
               {visitOnly.map((c) => `${c.label} ${formatCount(c.sessions)}`).join(" · ")}
             </p>
           )}
-          <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-fg-muted">
+          <p className="mt-4 border-t border-line pt-3 text-xs text-fg-muted">
             A visit counts for the channel it came from (Facebook&apos;s many links and app all count as Facebook; &quot;Paid&quot; means
             an ad click). An order counts for the last channel that brought the customer: someone who clicked an ad and came back
             &quot;direct&quot; within {data.lookbackDays} days to order is credited to the ad

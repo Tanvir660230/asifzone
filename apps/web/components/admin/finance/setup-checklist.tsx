@@ -23,7 +23,7 @@ export function SetupChecklist({ title, description, steps, testId }: { title: s
   return (
     <Card className="p-5 sm:p-6" data-testid={testId}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
+        <h2 className="ui-heading">{title}</h2>
         <p className="text-sm tabular-nums text-fg-muted">{steps.length - left} of {steps.length} done</p>
         {description && <p className="w-full text-sm text-fg-muted">{description}</p>}
       </div>
@@ -32,7 +32,7 @@ export function SetupChecklist({ title, description, steps, testId }: { title: s
           const current = i === next;
           const body = (
             <>
-              {s.done ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-600" aria-label="Done" /> : <Circle className={cn("mt-0.5 h-5 w-5 shrink-0", current ? "text-accent" : "text-ink-300")} aria-label="To do" />}
+              {s.done ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-label="Done" /> : <Circle className={cn("mt-0.5 h-5 w-5 shrink-0", current ? "text-accent" : "text-line-strong")} aria-label="To do" />}
               <span className="min-w-0 flex-1">
                 <span className={cn("block text-sm font-medium", s.done ? "text-fg-muted" : "text-fg")}>{i + 1}. {s.title}</span>
                 <span className="block text-xs text-fg-muted">{s.detail}</span>
@@ -42,7 +42,7 @@ export function SetupChecklist({ title, description, steps, testId }: { title: s
           );
           const cls = cn(
             "-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-lg px-2 py-2.5 text-left",
-            (s.href || s.onSelect) && "transition-colors duration-fast ease-smooth hover:bg-ink-900/[0.04]",
+            (s.href || s.onSelect) && "transition-colors duration-fast ease-smooth hover:bg-accent/[0.04]",
             current && "bg-accent/[0.06] hover:bg-accent/[0.09]",
           );
           return (
