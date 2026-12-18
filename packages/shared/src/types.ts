@@ -697,6 +697,14 @@ export interface Order {
    * delivered order waiting for someone to say why less was collected. */
   courierCodBooked?: string | null;
   courierCodNow?: string | null;
+  /** Courier bridge (docs/COURIER_BRIDGE.md), admin reads: what the Steadfast panel must still show for "tell the courier"
+   * to clear by itself, the return progress, and the courier's cancel request (verify 3 = approved). */
+  courierUpdateExpect?: { cod?: number; phone?: string; address?: true; name?: true; note?: true; manual?: true; at: string } | null;
+  courierReturnStatus?: string | null;
+  courierReturnStatusAt?: string | null;
+  courierCancelNote?: string | null;
+  courierCancelVerify?: number | null;
+  courierCancelRequestAt?: string | null;
   doorShortfallAt?: string | null;
   doorDecision?: string | null;
   partialDeliveryReconciledAt: string | null;

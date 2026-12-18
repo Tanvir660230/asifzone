@@ -213,6 +213,8 @@ export const NAV_NODES: readonly NavNode[] = [
     keywords: ["exchange", "refund", "returns"],
   },
   // Warehouse Operations (docs/WAREHOUSE_OPERATIONS.md): the day's work in order + the Exception Center; picking and labels.
+  // Courier bridge (docs/COURIER_BRIDGE.md): what Steadfast needs from a person — panel work, return lists, money, pickups.
+  { id: "orders.courier", label: "Courier", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/courier", capability: "orders.view", order: 5.5, keywords: ["steadfast", "courier", "panel", "cancel request", "approval", "return list", "handed back", "payout", "withdraw", "balance", "pickup", "rider", "cod change"] },
   { id: "orders.today", label: "Today's work", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/today", capability: "orders.view", order: 5, keywords: ["today", "operations", "exceptions", "handover", "unknown", "hold"] },
   { id: "orders.tonight", label: "Packing", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/tonight", capability: "orders.view", order: 3, keywords: ["packing", "pack", "print", "labels", "tonight", "night", "printed", "not packed", "ready to print", "waiting"] },
   { id: "orders.product-labels", label: "Product labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/product-labels", capability: "orders.view", order: 8, keywords: ["barcode", "qr", "sticker", "sku", "label", "print"] },

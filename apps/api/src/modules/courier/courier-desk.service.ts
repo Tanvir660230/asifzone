@@ -8,7 +8,7 @@
  * pickup, a return request, and the note on a parcel that never got scanned. Nothing here moves money, stock or status.
  */
 import { Prisma } from "@prisma/client";
-import type { CourierCodChangeReason } from "@clothing-brand/shared";
+import { formatMoney, type CourierCodChangeReason } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { recordAudit } from "../../lib/audit";
@@ -363,8 +363,8 @@ export async function requestCodChange(orderId: string, input: { amount: number;
     if (o.paymentMethod !== "COD") throw AppError.badRequest("This order isn't cash on delivery");
     if ((FINISHED_ORDER as readonly string[]).includes(o.status)) throw AppError.badRequest(`This parcel is already ${o.status.toLowerCase().replace(/_/g, " ")} — the COD can't change now`);
     const current = Number(o.courierCodNow ?? o.courierCodBooked ?? o.total);
-    if (Math.abs(current - input.amount) < 0.005) throw AppError.badRequest(`Steadfast already shows ${currency} ${current.toFixed(2)}`);
-    const ask = `COD now ${currency} ${input.amount.toFixed(2)} (was ${currency} ${current.toFixed(2)}) — ${REASON_LABEL[input.reason]}${input.note ? `: ${input.note.trim()}` : ""}`;
+    if (Math.abs(current - input.amount) < 0.005) throw AppError.badRequest(`Steadfast already shows ${formatMoney(current, currency)}`);
+    const ask = `COD now ${formatMoney(input.amount, currency)} (was ${formatMoney(current, currency)}) — ${REASON_LABEL[input.reason]}${input.note ? `: ${input.note.trim()}` : ""}`;
     const earlier = o.courierUpdateNeeded ? (o.courierUpdateNote ?? "").replace(/(^|; )COD now [^;]*/g, "").replace(/^; |; $/g, "") : "";
     const note = [earlier, ask].filter(Boolean).join("; ").slice(0, 1000);
     const expect = mergeExpectation(o.courierUpdateNeeded ? o.courierUpdateExpect : null, { cod: Math.round(input.amount * 100) / 100 });
@@ -454,7 +454,14 @@ export async function requestPickup(input: { quantity: number; note?: string | n
 let stationsCache: { at: number; list: Array<{ district: string; stations: Array<{ id: number; name: string }> }> } | null = null;
 export async function policeStations() {
   if (stationsCache && Date.now() - stationsCache.at < 86_400_000) return stationsCache.list;
-  const data = await getProviders().courier.policeStations();
+  let data: unknown;
+  try {
+    data = await getProviders().courier.policeStations();
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    captureError(err, { msg: "[courier-desk] police stations failed:" });
+    throw new AppError(502, "Steadfast didn't send its police station list — try again in a minute");
+  }
   const rows = ((data as Record<string, unknown> | null)?.data ?? []) as unknown[];
   const list = (Array.isArray(rows) ? rows : [])
     .map((d) => {
