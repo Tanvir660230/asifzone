@@ -1,11 +1,9 @@
 # Next tasks
 
-1. PR #284 (W1 settings history) is green; merge is waiting for the owner (Claude's merge was blocked). Production deploy waits for the owner.
-2. W1b (`feat/erp-os-production-switch`, stacked on W1): Production switch — open the PR after #284.
-3. **W5 Production for clothing (now the priority, owner 2026-12-18)** — plan in [docs/modules/manufacturing/REQUIREMENTS.md](../modules/manufacturing/REQUIREMENTS.md).
-   P1 can start now; P2–P4 take the owner's answers to Q1–Q5 there.
-4. W2: history on delivery zones, SMS, catalog, automation rules, finance settings.
-5. W3: admin-controlled feature flags.
+1. Owner merges #284 (settings history) → #285 (production switch) → the production PR (P1–P4). Claude's merge is blocked. Deploys wait for the owner.
+2. W2: history on delivery zones, SMS, catalog, automation rules, finance settings (branch from main once #284 is in).
+3. W3: admin-controlled feature flags.
+4. Production follow-ups: a "Made to order" list on Production home; stage progress per size; tailor payment straight from the account.
 
 ## Waiting on the owner
 - Production Q1–Q5 (who sews, how they're paid, who buys fabric, batch or made-to-order, first product).
