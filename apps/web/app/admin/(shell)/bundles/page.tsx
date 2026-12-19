@@ -103,7 +103,15 @@ export default function BundlesPage() {
         loading={isLoading}
         error={loadError}
         onRetry={() => void refetch()}
-        empty={<EmptyState icon={Boxes} title="No bundles yet" description="Suggest items from another category, with a discount when they are bought together." variant="bordered" />}
+        empty={
+          <EmptyState
+            icon={Boxes}
+            title="No bundles yet"
+            description="Suggest items from another category, with a discount when they are bought together."
+            variant="bordered"
+            action={<Button size="sm" onClick={() => setEditing("new")}><Plus size={16} /> Add bundle</Button>}
+          />
+        }
         density="dense"
         onRowOpen={setEditing}
         rowActions={rowActions}

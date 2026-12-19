@@ -86,7 +86,7 @@ export default function AiAssistantPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Slow moving products (30d)</CardTitle>
+            <CardTitle>Not selling (last 30 days)</CardTitle>
           </CardHeader>
           <CardContent>
             {slowMoving && (
@@ -106,20 +106,23 @@ export default function AiAssistantPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Best-selling prediction</CardTitle>
+            <CardTitle>Selling faster this week</CardTitle>
           </CardHeader>
           <CardContent>
             {bestSelling && (
               <RankedBarList
-                emptyLabel="Not enough sales trend data yet."
+                emptyLabel="Nothing is selling faster than last week."
+                // Bars are this week's pieces, so the strongest seller is longest. A product with no sales the week
+                // before has no meaningful % (it always reads +100%), so it says "New" instead.
                 items={bestSelling.products
-                  .filter((p) => p.recentUnits > 0)
+                  .filter((p) => p.recentUnits > 0 && p.recentUnits > p.priorUnits)
+                  .sort((a, b) => b.recentUnits - a.recentUnits)
                   .map((p) => ({
                     key: p.name,
                     label: p.name,
-                    value: Math.max(p.growthPct, 0),
-                    valueLabel: `${p.growthPct >= 0 ? "+" : ""}${p.growthPct.toFixed(0)}%`,
-                    subLabel: `${p.recentUnits} this week (was ${p.priorUnits})`,
+                    value: p.recentUnits,
+                    valueLabel: p.priorUnits === 0 ? "New" : `+${p.growthPct.toFixed(0)}%`,
+                    subLabel: `${p.recentUnits} sold this week · ${p.priorUnits} the week before`,
                   }))}
               />
             )}
@@ -128,7 +131,7 @@ export default function AiAssistantPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Demand forecast — stockout risk</CardTitle>
+            <CardTitle>Running out soon</CardTitle>
           </CardHeader>
           <CardContent>
             {demandForecast && (

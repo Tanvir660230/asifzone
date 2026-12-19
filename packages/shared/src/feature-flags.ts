@@ -28,7 +28,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Coupons",
-    description: "Discount codes. Codes already made keep working on the website..",
+    description: "Discount codes. Codes already made keep working on the website.",
     requires: [],
   },
   "flash-sales": {
@@ -36,7 +36,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Flash sales",
-    description: "Timed price drops on chosen products. A sale already running keeps running..",
+    description: "Timed price drops on chosen products. A sale already running keeps running.",
     requires: [],
   },
   "bundles": {
@@ -44,7 +44,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Bundles",
-    description: "Buy-together offers on product pages. Offers already made keep working..",
+    description: "Buy-together offers on product pages. Offers already made keep working.",
     requires: [],
   },
   "banners": {
@@ -52,7 +52,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Banners",
-    description: "Banner pictures on the website. Banners already up stay up..",
+    description: "Banner pictures on the website. Banners already up stay up.",
     requires: [],
   },
   "sms-campaigns": {
@@ -60,7 +60,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "SMS campaigns",
-    description: "Bulk SMS to customer lists. Order SMS (confirmed, shipped) are not affected..",
+    description: "Bulk SMS to customer lists. Order SMS (confirmed, shipped) are not affected.",
     requires: [],
   },
   "purchase-orders": {
@@ -68,7 +68,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Purchase orders, landed costs & supplier returns",
-    description: "Formal buying: orders to suppliers before goods arrive, extra costs spread on received goods, goods sent back. Goods in and supplier bills are not affected..",
+    description: "Formal buying: orders to suppliers before goods arrive, extra costs spread on received goods, goods sent back. Goods in and supplier bills are not affected.",
     requires: [],
   },
   "fixed-assets": {
@@ -76,7 +76,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Fixed assets",
-    description: "Machines, furniture and other things kept for years, with depreciation..",
+    description: "Machines, furniture and other things kept for years, with depreciation.",
     requires: [],
   },
   "budgets": {
@@ -84,7 +84,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Budgets & cash forecast plans",
-    description: "Monthly budget plans..",
+    description: "Monthly budget plans.",
     requires: [],
   },
   "loans": {
@@ -92,7 +92,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Loans",
-    description: "Money borrowed or lent, with repayments..",
+    description: "Money borrowed or lent, with repayments.",
     requires: [],
   },
   "payroll": {
@@ -100,7 +100,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Payroll",
-    description: "Staff salaries and payslips. Owner and partner money is not affected..",
+    description: "Staff salaries and payslips. Owner and partner money is not affected.",
     requires: [],
   },
   "messages-inbox": {

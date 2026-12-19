@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, TrendingUp } from "lucide-react";
+import { Plus, TrendingUp, CalendarClock } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,16 @@ function Forecast() {
           <option value="26">26 weeks</option>
         </Select>
       </div>
+      {/* Nothing known in the window: one line says so, instead of a table of identical weeks. */}
+      {f.lines.length === 0 ? (
+        <EmptyState
+          icon={CalendarClock}
+          variant="bordered"
+          title={`Nothing known is due in the next ${f.weeks} weeks`}
+          description="Supplier bills by due date, recurring costs, loan instalments and open purchase orders show here week by week as they are added."
+        />
+      ) : (
+      <>
       <Card className="overflow-hidden p-0">
         <HScrollShadow>
           <Table>
@@ -91,7 +101,7 @@ function Forecast() {
         </HScrollShadow>
       </Card>
       <h2 className="ui-heading">What it is made of</h2>
-      {f.lines.length ? (
+      {f.lines.length > 0 && (
         <Card className="divide-y divide-line p-0 text-sm">
           {f.lines.map((l, i) => (
             <div key={`${l.ref}-${l.date}-${i}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="forecast-line">
@@ -100,8 +110,8 @@ function Forecast() {
             </div>
           ))}
         </Card>
-      ) : (
-        <p className="text-sm text-fg-muted">Nothing known is due in this window.</p>
+      )}
+      </>
       )}
       <p className="text-xs text-fg-muted">Includes money in transit, supplier bills by due date, recurring costs, planned loan instalments and open purchase orders. Expected sales are not forecast.</p>
     </div>

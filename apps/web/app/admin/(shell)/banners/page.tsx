@@ -13,12 +13,13 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, useSortable, sortableKeyboardCoordinates, arrayMove } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { GripVertical, ImageOff, Pencil, Plus, Trash2 } from "lucide-react";
 import type { Banner, CreateBannerInput } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
-import { Checkbox } from "@/components/ui/checkbox";
+import { IconButton } from "@/components/ui/icon-button";
+import { Switch } from "@/components/ui/switch";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { BannerForm } from "@/components/admin/banner-form";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -174,8 +175,7 @@ function SortableBannerCard({
       )}
     >
       <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={resolveImageUrl(banner.imageUrl)} alt={banner.altText ?? banner.title ?? ""} className="h-36 w-full object-cover" />
+        <BannerPicture src={resolveImageUrl(banner.imageUrl)} alt={banner.altText ?? banner.title ?? ""} />
         <button
           type="button"
           className="absolute left-2 top-2 touch-none rounded-full bg-accent/60 p-1.5 text-accent-fg active:cursor-grabbing"
@@ -192,22 +192,37 @@ function SortableBannerCard({
             <Badge>{banner.placement === "HERO_CAROUSEL" ? "Hero" : "Promo strip"}</Badge>
             {status && <Badge className={status.className}>{status.label}</Badge>}
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => onEdit(banner)} className="text-fg-subtle hover:text-fg" aria-label="Edit">
-              <Pencil size={14} />
-            </button>
-            <button onClick={() => onDelete(banner)} className="text-fg-subtle hover:text-danger-fg" aria-label="Delete">
-              <Trash2 size={14} />
-            </button>
+          <div className="-mr-2 flex items-center">
+            <IconButton aria-label={`Edit ${banner.title || "banner"}`} onClick={() => onEdit(banner)}>
+              <Pencil size={15} />
+            </IconButton>
+            <IconButton aria-label={`Delete ${banner.title || "banner"}`} className="hover:text-danger-fg" onClick={() => onDelete(banner)}>
+              <Trash2 size={15} />
+            </IconButton>
           </div>
         </div>
-        {banner.title && <p className="text-sm font-medium text-fg">{banner.title}</p>}
+        <p className={cn("text-sm font-medium", banner.title ? "text-fg" : "text-fg-subtle")}>{banner.title || "No title"}</p>
         {banner.subtitle && <p className="text-xs text-fg-muted">{banner.subtitle}</p>}
-        <label className="mt-3 flex items-center gap-2 text-xs text-fg-muted">
-          <Checkbox checked={banner.isActive} onChange={(e) => onToggle(e.target.checked)} />
-          Active
-        </label>
+        <div className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-line-subtle pt-3">
+          <span className="text-sm text-fg">{banner.isActive ? "Shown on the website" : "Hidden"}</span>
+          <Switch aria-label={`Show ${banner.title || "this banner"} on the website`} checked={banner.isActive} onChange={onToggle} />
+        </div>
       </div>
     </div>
   );
+}
+
+/** The banner's picture; a file that no longer loads says so instead of showing broken alt text under the handle. */
+function BannerPicture({ src, alt }: { src: string; alt: string }) {
+  const [broken, setBroken] = useState(false);
+  if (broken || !src) {
+    return (
+      <div className="flex h-36 w-full flex-col items-center justify-center gap-1.5 bg-surface-muted text-fg-subtle">
+        <ImageOff size={20} aria-hidden="true" />
+        <span className="text-xs">Picture missing — edit to upload it again</span>
+      </div>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} className="h-36 w-full object-cover" onError={() => setBroken(true)} />;
 }

@@ -104,7 +104,14 @@ export default function PurchaseOrdersPage() {
             </tbody>
           </Table>
         </HScrollShadow>
-        {list.data?.purchaseOrders.length === 0 && <EmptyState icon={ClipboardList} title="No purchase orders" description={status || q ? "Nothing matches these filters." : "Create an order when you buy stock from a supplier."} />}
+        {list.data?.purchaseOrders.length === 0 && (
+          <EmptyState
+            icon={ClipboardList}
+            title={status || q ? "No matching orders" : "No purchase orders"}
+            description={status || q ? "Nothing matches these filters." : "Write down what you ordered from a supplier, how many and at what price. When the goods come, receive them against the order and the stock and its cost come in together."}
+            action={!status && !q && can("purchasing.manage") ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> New order</Button> : undefined}
+          />
+        )}
       </Card>
       {creating && <PurchaseOrderModal onClose={() => setCreating(false)} />}
     </ListPage>
