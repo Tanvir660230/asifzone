@@ -3,6 +3,8 @@ import type { Request, Response } from "express";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import * as orderService from "./order.service";
+import * as priceApproval from "../../domain/orders/price-approval.service";
+import { prisma } from "../../config/prisma";
 import { getOrderExceptionsBoard } from "./order-exceptions";
 import { toCustomerOrder } from "./customer-order-view";
 import * as doorCollection from "../../domain/payments/door-collection.service";
@@ -161,7 +163,17 @@ export const clearHold = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const adjustPrice = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ order: await orderService.adjustOrderPrice(req.params.id!, req.body, req.admin!.adminId) });
+  const id = req.params.id!;
+  const current = await prisma.order.findUnique({ where: { id }, select: { subtotal: true, priceAdjustment: true } });
+  // ERP OS W4: a cut past the owner's limit by someone without orders.approve_price_cut waits for approval (202); the
+  // order is unchanged. The usual checks run first (booked, paid, finished orders refuse either way).
+  if (current && (await priceApproval.cutNeedsApproval({ requestedAdjustment: req.body.priceAdjustment, previousAdjustment: Number(current.priceAdjustment), subtotal: Number(current.subtotal), permissions: req.admin!.permissions }))) {
+    const order = await orderService.adjustOrderPrice(id, req.body, req.admin!.adminId, { checkOnly: true });
+    const pendingApproval = await priceApproval.requestPriceCut(id, req.body.priceAdjustment, req.body.note ?? null, req.admin!.adminId);
+    res.status(202).json({ order, pendingApproval });
+    return;
+  }
+  res.json({ order: await orderService.adjustOrderPrice(id, req.body, req.admin!.adminId) });
 });
 
 export const reconcilePartialDelivery = asyncHandler(async (req: Request, res: Response) => {

@@ -210,6 +210,8 @@ const DEFAULT_STORE_SETTINGS: StoreSettings = {
   callEnabled: false,
   callLabel: "Call Us",
   liveChatEnabled: false,
+  productionEnabled: false,
+  featureOverrides: {},
   liveChatLabel: "Live Chat",
   tawkPropertyId: null,
   tawkWidgetId: null,

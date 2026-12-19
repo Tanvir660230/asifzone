@@ -1,8 +1,14 @@
 import { apiFetch } from "../api-client";
+import type { ConfigRevision } from "./settings";
 
 /** Rules (ERP redesign 2026-12-17): the owner's "when / if / then" for orders (api modules/automation). */
-export type RuleTrigger = "PLACED" | "STATUS";
-export type RuleStatus = "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "PARTIALLY_DELIVERED" | "CANCELLED" | "RETURNED";
+export type RuleTrigger = "PLACED" | "STATUS" | "WAITING";
+export type RuleStatus = "PENDING" | "CONFIRMED" | "PROCESSING" | "PACKED" | "SHIPPED" | "DELIVERED" | "PARTIALLY_DELIVERED" | "CANCELLED" | "RETURNED";
+/** Statuses a status-change rule can wait for. */
+export const CHANGE_STATUSES: RuleStatus[] = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"];
+/** Statuses a waiting rule (ERP OS W7) can watch: ones an order should move on from. */
+export const WAIT_STATUSES: RuleStatus[] = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED"];
+export const MAX_WAIT_HOURS = 336;
 
 export interface RuleConditions {
   minTotal?: number;
@@ -28,6 +34,8 @@ export interface Rule {
   enabled: boolean;
   trigger: RuleTrigger;
   statusTo: RuleStatus | null;
+  /** Waiting rules: hours in `statusTo` before the rule acts. */
+  afterHours: number | null;
   conditions: RuleConditions;
   actions: RuleAction[];
   summary: string;
@@ -42,6 +50,7 @@ export interface RuleInput {
   enabled?: boolean;
   trigger: RuleTrigger;
   statusTo?: RuleStatus | null;
+  afterHours?: number | null;
   conditions: RuleConditions;
   actions: RuleAction[];
 }
@@ -68,7 +77,7 @@ export const listRules = () => apiFetch<{ rules: Rule[] }>("/api/automation/rule
 export const createRule = (input: RuleInput) => apiFetch<{ rule: Rule }>("/api/automation/rules", { method: "POST", body: input });
 export const updateRule = (id: string, patch: Partial<RuleInput>) => apiFetch<{ rule: Rule }>(`/api/automation/rules/${id}`, { method: "PATCH", body: patch });
 export const deleteRule = (id: string) => apiFetch<void>(`/api/automation/rules/${id}`, { method: "DELETE" });
-export const previewRule = (input: { trigger: RuleTrigger; statusTo?: RuleStatus | null; conditions: RuleConditions }) =>
+export const previewRule = (input: { trigger: RuleTrigger; statusTo?: RuleStatus | null; afterHours?: number | null; conditions: RuleConditions }) =>
   apiFetch<RulePreview>("/api/automation/rules/preview", { method: "POST", body: input });
 
 export function listRuleRuns(opts: { ruleId?: string; orderId?: string; take?: number } = {}) {
@@ -78,4 +87,15 @@ export function listRuleRuns(opts: { ruleId?: string; orderId?: string; take?: n
   if (opts.take) q.set("take", String(opts.take));
   const qs = q.toString();
   return apiFetch<{ runs: RuleRun[] }>(`/api/automation/runs${qs ? `?${qs}` : ""}`);
+}
+
+/** Rule history (ERP OS W2): every rule added, changed or removed (entityId = rule id). */
+export function listRuleHistory(before?: string | null) {
+  const qs = new URLSearchParams({ limit: "20" });
+  if (before) qs.set("before", before);
+  return apiFetch<{ items: ConfigRevision[]; nextCursor: string | null }>(`/api/automation/rules/history?${qs}`);
+}
+
+export function restoreRuleRevision(id: string) {
+  return apiFetch<{ rule: Rule }>(`/api/automation/rules/history/${id}/restore`, { method: "POST" });
 }

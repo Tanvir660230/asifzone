@@ -18,6 +18,7 @@ import { CourierCell } from "../order-badges";
 import { COURIER_PROVIDER_LABEL, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 import { BlockedHint, DetailSection, Fact } from "./detail-section";
+import { SteadfastBridge } from "./steadfast-bridge";
 import { AlternateCourierBooking } from "./alternate-courier";
 import { CourierNotePanel } from "./courier-note-panel";
 import { UnitStepper } from "./unit-stepper";
@@ -440,6 +441,10 @@ export function DeliverySection({
               </BlockedHint>
             )}
           </div>
+        )}
+
+        {booked && !order.courierExternal && (!order.carrier || order.carrier.toUpperCase() === "STEADFAST") && (
+          <SteadfastBridge order={order} canManage={perms.courier && !deleted} />
         )}
 
         {!booked && !lostBooking && perms.courier && !deleted && !bookBlocker && <AlternateCourierBooking order={order} />}

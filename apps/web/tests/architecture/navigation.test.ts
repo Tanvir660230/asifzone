@@ -184,7 +184,7 @@ describe("navigation manifest — derivation", () => {
     // no "More" anywhere in the menu (ERP v2 waves 5–6)
     expect(NAV_NODES.filter((n) => n.label === "More").map((n) => n.id)).toEqual([]);
     expect(navChildren("books", owner).map((c) => c.node.label)).toEqual(["Month-end", "Financial statements", "Sales", "Ledger", "Journals", "Fixed assets", "Budgets & cash forecast", "Missing costs & exceptions", "Records & allocations", "Bank reconciliation"]);
-    expect(navChildren("analytics", owner).map((c) => c.node.label)).toEqual(["Overview", "Sales", "Products", "Customers", "Marketing", "Operations", "Product costs & price planner", "Purchasing reports", "AI assistant"]);
+    expect(navChildren("analytics", owner).map((c) => c.node.label)).toEqual(["Overview", "Sales", "Products", "Customers", "Marketing", "Operations", "Custom", "Product costs & price planner", "Purchasing reports", "AI assistant"]);
     for (const route of ["/admin/finance/profit", "/admin/finance/monthly"]) expect(resolveNavNode(route)?.parent, route).toBe("reports.profit");
     expect(navNode("reports.profit")?.parent).toBe("finance");
     expect(navNode("analytics")?.index).toBe("/admin/analytics/overview");
@@ -269,7 +269,7 @@ describe("navigation manifest — derivation", () => {
     expect(sectionTabsFor("/admin/catalog/types", access("OWNER")).map((t) => t.href)).toHaveLength(11);
     // Orders: one row in the order the day runs — Calls and Incomplete are Orders' own tabs, not a second row (owner
     // 2026-12-17); only After delivery keeps tabs of its own.
-    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/today", "/admin/orders/returns-in", "/admin/orders/history", "/admin/orders/product-labels"]);
+    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/today", "/admin/orders/courier", "/admin/orders/returns-in", "/admin/orders/history", "/admin/orders/product-labels"]);
     expect(sectionTabsFor("/admin/return-requests", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders/returns-in", "/admin/return-requests", "/admin/orders/partials", "/admin/orders/collected-less", "/admin/orders/exchanges", "/admin/orders/returns-history"]);
     // Marketing › Discounts: three pages as tabs (blueprint tab 2 §2)
     expect(sectionTabsFor("/admin/coupons", access("OWNER")).map((t) => t.href)).toEqual(["/admin/flash-sales", "/admin/coupons", "/admin/bundles"]);
@@ -277,7 +277,7 @@ describe("navigation manifest — derivation", () => {
     // audit phase 3: where every piece went, moved from Finance) and Production, whose own pages are its tabs; a lone module
     // still shows none (Customers).
     expect(sectionTabsFor("/admin/inventory", access("OWNER")).map((t) => t.href)).toEqual(["/admin/inventory", "/admin/stock/usage", "/admin/finance/stock-check", "/admin/finance/packaging"]);
-    expect(sectionTabsFor("/admin/manufacturing/boms", access("OWNER")).map((t) => t.href)).toEqual(["/admin/manufacturing/home", "/admin/manufacturing/production-orders", "/admin/manufacturing/boms", "/admin/manufacturing/materials"]);
+    expect(sectionTabsFor("/admin/manufacturing/boms", access("OWNER")).map((t) => t.href)).toEqual(["/admin/manufacturing/home", "/admin/manufacturing/production-orders", "/admin/manufacturing/boms", "/admin/manufacturing/materials", "/admin/manufacturing/producers"]);
     // Customers & inbox: four loose pages, the section bar's to show — no in-page tabs (ModuleTabs draws nothing for them)
     expect(sectionTabsFor("/admin/customers", access("OWNER")).every((t) => t.node.parent === "customers")).toBe(true);
   });

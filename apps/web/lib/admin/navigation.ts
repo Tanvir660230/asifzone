@@ -125,6 +125,8 @@ const ANALYTICS_TABS: Array<[slug: string, label: string, keywords: string[], de
   ["customers", "Customers", ["cohort", "retention", "rfm", "customer analytics", "behavior", "heatmap"], ["/admin/bi/customers", "/admin/bi/behavior?view=behavior"]],
   ["marketing", "Marketing", ["campaign", "traffic", "marketing analytics", "visitors", "devices", "journey", "funnel", "conversion"], ["/admin/bi/marketing", "/admin/bi/visitors?view=visitors", "/admin/bi/journey?view=journey"]],
   ["operations", "Operations", ["fulfilment", "courier performance"], ["/admin/bi/operations"]],
+  // ERP OS W8: reports built from the metrics registry and saved as views.
+  ["custom", "Custom", ["custom report", "my reports", "saved report", "build a report", "report builder"], []],
 ];
 
 const CATALOG_SETUP: Array<[slug: string, label: string, keywords?: string[]]> = [
@@ -213,9 +215,13 @@ export const NAV_NODES: readonly NavNode[] = [
     keywords: ["exchange", "refund", "returns"],
   },
   // Warehouse Operations (docs/WAREHOUSE_OPERATIONS.md): the day's work in order + the Exception Center; picking and labels.
+  // Courier bridge (docs/COURIER_BRIDGE.md): what Steadfast needs from a person — panel work, return lists, money, pickups.
+  { id: "orders.courier", label: "Courier", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/courier", capability: "orders.view", order: 5.5, keywords: ["steadfast", "courier", "panel", "cancel request", "approval", "return list", "handed back", "payout", "withdraw", "balance", "pickup", "rider", "cod change"] },
   { id: "orders.today", label: "Today's work", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/today", capability: "orders.view", order: 5, keywords: ["today", "operations", "exceptions", "handover", "unknown", "hold"] },
   { id: "orders.tonight", label: "Packing", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/tonight", capability: "orders.view", order: 3, keywords: ["packing", "pack", "print", "labels", "tonight", "night", "printed", "not packed", "ready to print", "waiting"] },
   { id: "orders.product-labels", label: "Product labels", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/product-labels", capability: "orders.view", order: 8, keywords: ["barcode", "qr", "sticker", "sku", "label", "print"] },
+  // ERP OS W4: staff price cuts over the owner's limit. Not a daily tab (flat daily tabs) — reached from All orders' notice and search.
+  { id: "orders.price-approvals", label: "Price approvals", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/price-approvals", capability: "orders.approvePriceCut", order: 9, visibility: "hidden", keywords: ["price cut", "discount", "approval", "approve", "owner ok", "limit"] },
   { id: "orders.pick-list", label: "Pick list", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/pick-list", capability: "orders.view", order: 3.1, visibility: "hidden" },
   // Order Operations phase 4: scan parcels out to the courier and back in (physical handover / receipt only).
   { id: "orders.dispatch", label: "Dispatch scan", kind: "page", parent: "orders", domain: "operate", route: "/admin/orders/dispatch", capability: "parcels.scan", order: 4, keywords: ["scan", "barcode", "handover", "courier", "pickup"] },
@@ -346,6 +352,9 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "inventory.production-orders", label: "Production runs", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/production-orders", capability: "manufacturing.view", order: 1, keywords: ["manufacturing", "factory", "mo", "make", "produce"] },
   { id: "inventory.production-order-detail", label: "Production run", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/manufacturing/production-orders/[id]", capability: "manufacturing.view", order: 3, visibility: "hidden" },
   { id: "inventory.boms", label: "Recipes", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/boms", capability: "manufacturing.view", order: 2, keywords: ["bom", "bill of materials", "recipe", "materials per unit"] },
+  // ERP OS W5 P3: who makes the pieces — runs, pieces due, fabric with them, work not billed; paying stays in payables.
+  { id: "inventory.producers", label: "Tailors & factories", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/producers", capability: "manufacturing.view", order: 4, keywords: ["tailor", "karigor", "darzi", "factory", "producer", "cmt", "fabric with tailor"] },
+  { id: "inventory.producer-detail", label: "Tailor or factory", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/manufacturing/producers/[id]", capability: "manufacturing.view", order: 5, visibility: "hidden" },
   { id: "inventory.materials", label: "Materials", kind: "page", parent: "inventory.production", domain: "stock", route: "/admin/manufacturing/materials", capability: "manufacturing.view", order: 3, keywords: ["raw materials", "oil", "bottle", "box", "sticker", "fabric", "trims", "packaging", "purchase unit", "litre", "dozen"] },
 
   // ERP v2 (2026-12-16): the people you sell to and the messages they send, one module — Inbox first, it's the daily one.

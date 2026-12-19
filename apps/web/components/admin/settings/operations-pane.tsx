@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { Controller } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { FEATURE_FLAGS, OWNER_SWITCHABLE_FLAGS, isFeatureEnabled } from "@/lib/admin/features";
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
 
 /** Settings › Operations — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
-  const { register, errors, sectionFooter, currencyCode } = ctx;
+  const { register, control, errors, sectionFooter, currencyCode } = ctx;
   return (
     <>
       <section id="settings-section-policy" className="ui-settings-card">
@@ -167,6 +170,73 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           Estimated round-trip cost when a booked order is cancelled or partially returned — used for the dashboard&rsquo;s cancellation-loss estimate.
         </p>
         {sectionFooter("courierFees")}
+      </section>
+
+      <section id="settings-section-production" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Production</h2>
+            <p className="ui-settings-card-desc">
+              For a store that makes its own products: materials, recipes and production runs under Stock &amp; buying.
+            </p>
+          </div>
+        </div>
+        <Controller
+          control={control}
+          name="productionEnabled"
+          render={({ field }) => (
+            <div className="ui-setting-row" data-enabled={field.value ? "true" : undefined}>
+              <div className="ui-setting-row-head">
+                <div>
+                  <p className="text-sm font-semibold text-fg">We make our own products</p>
+                  <p className="ui-field-hint">
+                    Shows Production before there is anything in it. Turning it off only hides the menu: materials,
+                    recipes and runs stay, and a store that already has them keeps seeing Production.
+                  </p>
+                </div>
+                <Switch ref={field.ref} aria-label="We make our own products" checked={Boolean(field.value)} onChange={field.onChange} />
+              </div>
+            </div>
+          )}
+        />
+        {sectionFooter("production")}
+      </section>
+
+      <section id="settings-section-features" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Admin features</h2>
+            <p className="ui-settings-card-desc">
+              Turn parts of the admin on or off for everyone. Off hides it and stops it working; nothing it made is deleted.
+            </p>
+          </div>
+        </div>
+        <Controller
+          control={control}
+          name="featureOverrides"
+          render={({ field }) => {
+            const value = (field.value ?? {}) as Record<string, boolean>;
+            return (
+              <div className="space-y-3">
+                {OWNER_SWITCHABLE_FLAGS.map((flag) => {
+                  const on = value[flag] ?? isFeatureEnabled(flag);
+                  return (
+                    <div key={flag} className="ui-setting-row" data-enabled={on ? "true" : undefined} data-testid={`feature-${flag}`}>
+                      <div className="ui-setting-row-head">
+                        <div>
+                          <p className="text-sm font-semibold text-fg">{FEATURE_FLAGS[flag].label}</p>
+                          <p className="ui-field-hint">{FEATURE_FLAGS[flag].description}</p>
+                        </div>
+                        <Switch aria-label={FEATURE_FLAGS[flag].label} checked={on} onChange={(checked) => field.onChange({ ...value, [flag]: checked })} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }}
+        />
+        {sectionFooter("features")}
       </section>
     </>
   );

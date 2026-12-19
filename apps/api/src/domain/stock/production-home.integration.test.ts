@@ -79,6 +79,8 @@ describe("can still make", () => {
     expect(home.owed.find((o) => o.variantId === six!.id)).toMatchObject({ owed: 3 });
     expect(home.noRecipe.map((p) => p.productId)).toContain(bare.product.id);
     expect(home.noRecipe.map((p) => p.productId)).not.toContain(attar.product.id);
+    // A store with fill-to-order products gets the filling tools on Production home (ERP OS W5 P1).
+    expect(home.fillsToOrder).toBe(true);
     expect(home.canMake.some((r) => r.variantId === twelve!.id)).toBe(true);
     await prisma.productVariant.update({ where: { id: six!.id }, data: { stock: 0 } });
   });

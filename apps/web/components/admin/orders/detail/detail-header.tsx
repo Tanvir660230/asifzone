@@ -15,6 +15,7 @@ import { formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { OrderStatusBadge, PaymentBadges } from "../order-badges";
 import { OrderProgress } from "./order-progress";
 import { OrderHoldBanner, PutOnHoldButton } from "./order-hold";
+import { PriceApprovalNotice } from "./price-approval-notice";
 import { nextStatusesFor, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 
@@ -114,6 +115,7 @@ export function DetailHeader({
       {!deleted && <OrderProgress order={order} />}
 
       <OrderHoldBanner order={order} perms={perms} />
+      <PriceApprovalNotice orderId={order.id} />
 
       <div data-phone-row="" className="flex flex-wrap items-center gap-2" data-testid="order-actions">
         {/* On a phone's order page the same action is pinned at the bottom (OrderPhoneActionBar) — once is enough. */}

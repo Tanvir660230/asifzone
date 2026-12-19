@@ -213,7 +213,8 @@ export function clearOrderHold(id: string) {
 /** Manual total nudge (negotiated discount/surcharge) applied during the confirmation call —
  * replaces whatever adjustment was already on the order, it isn't additive. */
 export function adjustOrderPrice(id: string, input: AdjustOrderPriceInput) {
-  return apiFetch<{ order: Order }>(`/api/orders/${id}/price`, { method: "PATCH", body: input });
+  // ERP OS W4: a cut over the owner's limit comes back 202 with pendingApproval; the order is unchanged.
+  return apiFetch<{ order: Order; pendingApproval?: { id: string; requestedAdjustment: number } }>(`/api/orders/${id}/price`, { method: "PATCH", body: input });
 }
 
 /** A parcel cancelled after it shipped has physically come back: restocks every unit still out (or the given lines).

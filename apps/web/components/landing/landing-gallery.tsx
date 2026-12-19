@@ -78,6 +78,7 @@ export function LandingGallery({ images, productName }: { images: ProductImage[]
                 alt={img.altText ?? productName}
                 fill
                 priority={i === 0}
+                fetchPriority={i === 0 ? "high" : undefined}
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className="[object-fit:var(--product-photo-fit)]"
               />

@@ -382,6 +382,7 @@ model AdminUser {
   updatedAt              DateTime                   @updatedAt
   refreshTokens          RefreshToken[]
   auditLogs              AuditLog[]
+  configRevisions        ConfigRevision[]
   serviceKeys            ServiceKey[]
   statusChanges          OrderStatusHistory[]
   reviewedReturnRequests ReturnRequest[]
@@ -489,6 +490,25 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([adminId])
   @@index([createdAt])
+}
+
+/// Configuration change history (docs/modules/configuration/ARCHITECTURE.md): one row per save that changed a setting,
+/// holding only the fields that changed, each with its value before and after (the ERPNext "Version" / Dataverse audit
+/// shape). Rows are never edited or deleted (D28); putting an old value back is a new row that names the one it undid.
+model ConfigRevision {
+  id             String     @id @default(cuid())
+  /// What was configured: "store-settings" (the StoreSetting singleton + its TaxSetting field).
+  scope          String     @db.VarChar(40)
+  entityId       String     @default("singleton") @db.VarChar(64)
+  /// [{ field, before, after }] — changed fields only, values as JSON (money as numbers).
+  changes        Json
+  adminId        String?
+  admin          AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  /// Set when this save put back an earlier revision's "before" values.
+  restoredFromId String?
+  createdAt      DateTime   @default(now())
+
+  @@index([scope, entityId, createdAt])
 }
 
 /// Anonymous, aggregate-only log of real storefront searches (not every debounced keystroke) —
@@ -1465,6 +1485,20 @@ model Order {
   doorDecision            String?
   doorDecidedAt           DateTime?
   doorDecidedByAdminId    String?
+  /// Courier bridge (docs/COURIER_BRIDGE.md): what the Steadfast panel must show once staff made the change asked by
+  /// courierUpdateNeeded — { cod?: number, phone?: string, address?: true, name?: true, note?: true, at: ISO }. A
+  /// consignment_update push that matches every part clears the flag by itself. Null = nothing checkable.
+  courierUpdateExpect     Json?
+  /// Courier bridge: Steadfast's return progress for this parcel (return_status push: processing → assigned …) and when.
+  courierReturnStatus     String?
+  courierReturnStatusAt   DateTime?
+  /// Courier bridge: the courier asked to cancel this parcel (cancel_request push) — its id, reason id, the rider's words,
+  /// verify_status (3 = approved) and when. Kept for the Courier desk; the order's status still follows the status API.
+  courierCancelRequestId  String?
+  courierCancelReasonId   Int?
+  courierCancelNote       String?
+  courierCancelVerify     Int?
+  courierCancelRequestAt  DateTime?
   /// Order Operations Phase 0: when the courier-status poll should next re-check this parcel (NULL = due now). Set from the
   /// parcel's age and the poll level (modules/courier/courier-sync-policy.ts); a webhook that verified the status pushes it on.
   courierNextPollAt       DateTime?
@@ -2103,6 +2137,42 @@ model CourierWebhookEvent {
   @@index([consignmentId])
   @@index([orderId])
   @@index([receivedAt])
+}
+
+/// Courier bridge (docs/COURIER_BRIDGE.md): one return list Steadfast marked accepted (return_list_accepted push) — the
+/// parcels it says it handed back. Checked against our own scans (Order.receivedBackAt) so a parcel Steadfast calls
+/// returned but nobody scanned is found.
+model CourierReturnHandover {
+  id         String                        @id @default(cuid())
+  provider   String                        @default("STEADFAST")
+  /// Steadfast's event_id (or the webhook log id when absent): one row per list, however often it is pushed.
+  eventKey   String                        @unique
+  /// Steadfast's own time for the acceptance (Dhaka time, stored as an instant).
+  acceptedAt DateTime
+  itemCount  Int
+  createdAt  DateTime                      @default(now())
+  parcels    CourierReturnHandoverParcel[]
+
+  @@index([acceptedAt])
+}
+
+model CourierReturnHandoverParcel {
+  id                String                @id @default(cuid())
+  handoverId        String
+  handover          CourierReturnHandover @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+  consignmentId     String
+  invoice           String?
+  trackingCode      String?
+  /// The order holding this consignment when the list arrived (no FK: the list outlives a deleted order).
+  orderId           String?
+  /// A person checked a parcel that never got scanned (found / lost / not ours) — what they said, who, when.
+  resolvedAt        DateTime?
+  resolvedNote      String?
+  resolvedByAdminId String?
+
+  @@unique([handoverId, consignmentId])
+  @@index([consignmentId])
+  @@index([orderId])
 }
 
 /// Order Operations Phase 0: a Steadfast webhook call refused at the token check (not_configured | missing_token |
@@ -3140,6 +3210,13 @@ model StoreSetting {
   /// dashboard's "courier cancellation loss" figure, not billed or charged anywhere.
   courierReturnFeeDhaka        Decimal          @default(60) @db.Decimal(10, 2)
   courierReturnFeeOutsideDhaka Decimal          @default(120) @db.Decimal(10, 2)
+  /// Courier bridge: where Steadfast picks parcels up (create_pickup_request) — the address, the phone the rider calls,
+  /// the police station (GET /police_stations) and, when the panel gave one, its saved address id.
+  steadfastPickupAddress       String?
+  steadfastPickupPhone         String?
+  steadfastPickupStationId     Int?
+  steadfastPickupStationName   String?
+  steadfastPickupAddressId     Int?
   taxEnabled                   Boolean          @default(false)
   defaultTaxRate               Decimal?         @db.Decimal(5, 2)
   rewardPointsPerCurrency      Decimal          @default(0) @db.Decimal(10, 4)
@@ -3153,6 +3230,11 @@ model StoreSetting {
   /// Live Chat: Tawk.to. Kept DB-driven (unlike the old NEXT_PUBLIC_TAWKTO_* env vars) so it can be
   /// toggled without a rebuild; see apps/web/components/storefront/live-chat-widget.tsx.
   liveChatEnabled              Boolean          @default(false)
+  /// Shows Production in the admin before the store has any production data (ERP OS W1b). Off never hides a store that
+  /// already has materials, recipes or runs, and never touches them — it is visibility only.
+  productionEnabled            Boolean          @default(false)
+  /// ERP OS W3: owner on/off for switchable admin features (packages/shared feature-flags.ts). {} = installation defaults.
+  featureOverrides             Json             @default("{}")
   liveChatLabel                String           @default("Live Chat")
   tawkPropertyId               String?
   tawkWidgetId                 String?
@@ -4123,6 +4205,7 @@ model FinanceBusiness {
   billsOfMaterials            BillOfMaterials[]
   productionOrders            ProductionOrder[]
   productionCostCategories    ProductionCostCategory[]
+  productionStages            ProductionStage[]
   supplierInvoices            SupplierInvoice[]
   supplierAllocations         SupplierAllocation[]
   expenses                    Expense[]
@@ -5916,6 +5999,8 @@ model ProductionOrder {
   costEntries        ProductionCostEntry[]
   receipts           ProductionReceipt[]
   settlements        ProductionSettlement[]
+  stageMoves         ProductionStageMove[]
+  demands            ProductionDemand[]
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -5938,6 +6023,7 @@ model ProductionOrderLine {
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
   receiptLines      ProductionReceiptLine[]
+  stageMoves        ProductionStageMove[]
 
   @@unique([productionOrderId, lineNo])
   @@unique([productionOrderId, variantId])
@@ -6000,6 +6086,69 @@ model ProductionCostCategory {
   costEntries  ProductionCostEntry[]
 
   @@unique([businessId, code])
+}
+
+/// ERP OS W5 P2: the steps a piece goes through before it is delivered (Cutting → Sewing → Finishing). Configurable data,
+/// not code: the owner renames, reorders, adds and deactivates; a stage is never deleted (its moves are history).
+model ProductionStage {
+  id         String                @id @default(cuid())
+  businessId String
+  business   FinanceBusiness       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  name       String                @db.VarChar(60)
+  sortOrder  Int                   @default(0)
+  isActive   Boolean               @default(true)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  moves      ProductionStageMove[]
+
+  @@index([businessId, sortOrder])
+}
+
+/// Pieces of a production run that reached a stage. Append-only: a mistake is corrected by a negative move, never by
+/// editing or deleting a row. Pieces at a stage = reached it − reached the next stage (the last stage: − delivered).
+/// Visibility of progress only — stock, value and the books move at delivery (production receipts), never here.
+model ProductionStageMove {
+  id                String               @id @default(cuid())
+  productionOrderId String
+  productionOrder   ProductionOrder      @relation(fields: [productionOrderId], references: [id], onDelete: Restrict)
+  stageId           String
+  stage             ProductionStage      @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  /// ERP OS W5 per size: the run line (one size/colour) the pieces are; null = counted for the run as a whole.
+  lineId            String?
+  line              ProductionOrderLine? @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  /// Positive: pieces reached the stage. Negative: a correction.
+  quantity          Int
+  note              String?              @db.VarChar(300)
+  actorLabel        String?              @db.VarChar(120)
+  createdByAdminId  String?
+  createdAt         DateTime             @default(now())
+
+  @@index([productionOrderId, createdAt])
+  @@index([stageId])
+  @@index([lineId])
+}
+
+/// ERP OS W5 P4 — made to order: a customer's order line waiting for pieces from a production run. Released (never
+/// deleted) when the order no longer needs it. Visibility and planning only: stock reservation is unchanged — the pieces
+/// enter stock at delivery and the order is packed as usual.
+model ProductionDemand {
+  id                String          @id @default(cuid())
+  productionOrderId String
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Restrict)
+  /// Plain id (orders keep their own lifecycle; an order line is never deleted while it has a live demand).
+  orderId           String
+  orderItemId       String
+  variantId         String
+  quantity          Int
+  actorLabel        String?         @db.VarChar(120)
+  createdByAdminId  String?
+  createdAt         DateTime        @default(now())
+  releasedAt        DateTime?
+  releasedReason    String?         @db.VarChar(300)
+
+  @@index([productionOrderId, releasedAt])
+  @@index([orderId])
+  @@index([orderItemId])
 }
 
 /// The planned (budgeted) non-material costs of an order, per category — compared with actual costs (M3/M5).
@@ -7682,9 +7831,12 @@ model AutomationRule {
   id          String          @id @default(cuid())
   name        String
   enabled     Boolean         @default(true)
-  /// PLACED (a new order) or STATUS (an order moved to `statusTo`).
+  /// PLACED (a new order), STATUS (an order moved to `statusTo`) or WAITING (an order has stayed `statusTo` for
+  /// `afterHours`; jobs/automation-wait-cron.ts checks every 15 minutes — ERP OS W7).
   trigger     String
   statusTo    String?
+  /// WAITING rules only: how long the order sits in `statusTo` before the rule acts.
+  afterHours  Int?
   /// { minTotal?, maxTotal?, payment?: string[], via?: ("website"|"chat"|"told")[], dhaka?: "inside"|"outside",
   ///   customer?: "new"|"repeat", weakCourierRecord?: true } — every condition given must hold.
   conditions  Json            @default("{}")
@@ -7717,4 +7869,50 @@ model AutomationRun {
   @@unique([ruleId, eventKey])
   @@index([createdAt])
   @@index([orderId])
+}
+
+/// ERP OS W4 — approval policies as configuration (owner only; kept off the public StoreSetting row). Every field null =
+/// the policy is off. Changes are kept in the config history (scope "approval-policy").
+model ApprovalPolicy {
+  id              String   @id @default("singleton")
+  /// A staff price cut (negative price adjustment) above this percent of the items subtotal waits for the owner.
+  priceCutPercent Int?
+  /// A staff price cut above this amount (major units) waits for the owner.
+  priceCutAmount  Decimal? @db.Decimal(10, 2)
+  updatedAt       DateTime @updatedAt
+}
+
+enum PriceApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  /// Replaced by a newer request on the same order, or the order moved on (booked, paid, cancelled) before a decision.
+  WITHDRAWN
+}
+
+/// A staff price cut over the policy's limit, waiting for someone with orders.approve_price_cut. The order is unchanged
+/// until it is approved; approving applies the adjustment through the normal Adjust price path (same locks). Never deleted.
+model PriceApproval {
+  id                  String              @id @default(cuid())
+  /// Plain id: an order permanently deleted leaves its approval history.
+  orderId             String
+  orderNumber         String              @db.VarChar(40)
+  status              PriceApprovalStatus @default(PENDING)
+  /// The price adjustment asked for (negative = a cut), replacing the order's current one if approved.
+  requestedAdjustment Decimal             @db.Decimal(10, 2)
+  previousAdjustment  Decimal             @db.Decimal(10, 2)
+  /// The order's items subtotal and total when asked, for the owner's decision.
+  subtotal            Decimal             @db.Decimal(10, 2)
+  totalBefore         Decimal             @db.Decimal(10, 2)
+  note                String?             @db.VarChar(500)
+  requestedByAdminId  String?
+  requestedByName     String?             @db.VarChar(120)
+  decidedByAdminId    String?
+  decidedByName       String?             @db.VarChar(120)
+  decidedAt           DateTime?
+  decisionNote        String?             @db.VarChar(500)
+  createdAt           DateTime            @default(now())
+
+  @@index([status, createdAt])
+  @@index([orderId, status])
 }

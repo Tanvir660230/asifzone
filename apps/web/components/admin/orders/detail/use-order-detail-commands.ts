@@ -12,6 +12,7 @@ import type {
 } from "@clothing-brand/shared";
 import { toast } from "@/components/ui/toast";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
+import { priceApprovalKeys } from "@/lib/api/price-approvals";
 import * as paymentsAdminApi from "@/lib/api/payments-admin";
 import { ApiError } from "@/lib/api-client";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
@@ -52,9 +53,12 @@ export function useOrderDetailCommands(orderId: string) {
   });
   const price = useMutation({
     mutationFn: (input: AdjustOrderPriceInput) => adminOrdersApi.adjustOrderPrice(orderId, input),
-    onSuccess: () => {
+    onSuccess: (res) => {
       refresh();
-      toast.success("Price adjusted");
+      void queryClient.invalidateQueries({ queryKey: priceApprovalKeys.order(orderId) });
+      // ERP OS W4: over the owner's limit — nothing changed yet; the owner decides.
+      if (res.pendingApproval) toast.success("Sent to the owner for OK — the price changes once approved");
+      else toast.success("Price adjusted");
     },
     onError: fail("Failed to adjust the price"),
   });

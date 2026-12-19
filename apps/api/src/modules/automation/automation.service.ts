@@ -11,6 +11,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { getCurrency } from "../../domain/config/commerce-settings";
 import { AppError } from "../../lib/app-error";
+import { diffConfig, getConfigRevision, recordConfigRevision } from "../../domain/config/config-revisions";
 import { captureError } from "../../lib/observability/error-capture";
 import { getOrderRisk } from "../analytics/order-risk.service";
 import { orderSourcesFor } from "../orders/order-source";
@@ -21,7 +22,12 @@ import {
   actionsSchema,
   conditionsSchema,
   describeConditions,
+  MAX_WAIT_HOURS,
+  RULE_STATUSES,
   ruleMatches,
+  statusStays,
+  WAIT_STATUSES,
+  waitsRunOut,
   type OrderFacts,
   type RuleAction,
   type RuleConditions,
@@ -33,6 +39,8 @@ export interface RuleInput {
   enabled?: boolean;
   trigger: RuleTrigger;
   statusTo?: string | null;
+  /** WAITING rules only (ERP OS W7): hours in `statusTo` before the rule acts. */
+  afterHours?: number | null;
   conditions: RuleConditions;
   actions: RuleAction[];
 }
@@ -43,6 +51,7 @@ const ruleSelect = {
   enabled: true,
   trigger: true,
   statusTo: true,
+  afterHours: true,
   conditions: true,
   actions: true,
   createdAt: true,
@@ -61,6 +70,7 @@ function view(r: RuleRow, currency: string) {
     enabled: r.enabled,
     trigger: r.trigger as RuleTrigger,
     statusTo: r.statusTo,
+    afterHours: r.afterHours,
     conditions: conditions.success ? conditions.data : {},
     actions: r.actions as RuleAction[],
     summary: conditions.success ? describeConditions(conditions.data, currency) : "every order",
@@ -74,12 +84,22 @@ export type RuleView = ReturnType<typeof view>;
 
 function checkInput(input: RuleInput) {
   if (input.trigger === "STATUS" && !input.statusTo) throw AppError.badRequest("Choose which status the rule waits for");
+  if (input.trigger === "STATUS" && !(RULE_STATUSES as readonly string[]).includes(input.statusTo!)) throw AppError.badRequest("A status rule can't wait for that status");
   if (input.trigger === "PLACED" && input.statusTo) throw AppError.badRequest("A new-order rule doesn't wait for a status");
+  if (input.trigger === "WAITING") {
+    if (!input.statusTo || !(WAIT_STATUSES as readonly string[]).includes(input.statusTo)) throw AppError.badRequest("Choose which status the order is waiting in");
+    if (!Number.isInteger(input.afterHours) || input.afterHours! < 1 || input.afterHours! > MAX_WAIT_HOURS) {
+      throw AppError.badRequest(`Choose how many hours, from 1 to ${MAX_WAIT_HOURS}`);
+    }
+  } else if (input.afterHours != null) {
+    throw AppError.badRequest("Only a waiting rule has hours");
+  }
   const conditions = conditionsSchema.parse(input.conditions);
   const actions = actionsSchema.parse(input.actions);
   // Who calls and a follow-up hold only make sense while the order is still waiting for its call.
-  if (input.trigger === "STATUS" && actions.some((a) => a.type === "assign_calls" || a.type === "hold")) {
-    throw AppError.badRequest("Who calls and a follow-up hold are for new orders only");
+  const forUnconfirmed = input.trigger === "PLACED" || (input.trigger === "WAITING" && input.statusTo === "PENDING");
+  if (!forUnconfirmed && actions.some((a) => a.type === "assign_calls" || a.type === "hold")) {
+    throw AppError.badRequest("Who calls and a follow-up hold are for orders not confirmed yet only");
   }
   return { conditions, actions };
 }
@@ -97,25 +117,40 @@ export async function listRules(): Promise<RuleView[]> {
   return rows.map((r) => view(r, currency));
 }
 
-export async function createRule(input: RuleInput, adminId: string): Promise<RuleView> {
+/** The rule fields the change history tracks (ERP OS W2) and a put-back restores. */
+const RULE_HISTORY_FIELDS = ["name", "enabled", "trigger", "statusTo", "afterHours", "conditions", "actions"] as const;
+type RuleActor = { adminId: string | null; restoredFromId?: string | null };
+function ruleSnapshot(r: { name: string; enabled: boolean; trigger: string; statusTo: string | null; afterHours: number | null; conditions: unknown; actions: unknown } | null) {
+  return r ? { name: r.name, enabled: r.enabled, trigger: r.trigger, statusTo: r.statusTo, afterHours: r.afterHours, conditions: r.conditions, actions: r.actions } : {};
+}
+async function recordRuleChange(tx: Prisma.TransactionClient, ruleId: string, before: Parameters<typeof ruleSnapshot>[0], after: Parameters<typeof ruleSnapshot>[0], actor: RuleActor) {
+  await recordConfigRevision(tx, { scope: "automation-rules", entityId: ruleId, changes: diffConfig(ruleSnapshot(before), ruleSnapshot(after), RULE_HISTORY_FIELDS), adminId: actor.adminId, restoredFromId: actor.restoredFromId ?? null });
+}
+
+export async function createRule(input: RuleInput, adminId: string, restoredFromId: string | null = null): Promise<RuleView> {
   const { conditions, actions } = checkInput(input);
   await checkPeople(actions);
-  const row = await prisma.automationRule.create({
-    data: {
-      name: input.name.trim(),
-      enabled: input.enabled ?? true,
-      trigger: input.trigger,
-      statusTo: input.trigger === "STATUS" ? input.statusTo! : null,
-      conditions: conditions as Prisma.InputJsonValue,
-      actions: actions as Prisma.InputJsonValue,
-      createdById: adminId,
-    },
-    select: ruleSelect,
+  const row = await prisma.$transaction(async (tx) => {
+    const created = await tx.automationRule.create({
+      data: {
+        name: input.name.trim(),
+        enabled: input.enabled ?? true,
+        trigger: input.trigger,
+        statusTo: input.trigger === "PLACED" ? null : input.statusTo!,
+        afterHours: input.trigger === "WAITING" ? input.afterHours! : null,
+        conditions: conditions as Prisma.InputJsonValue,
+        actions: actions as Prisma.InputJsonValue,
+        createdById: adminId,
+      },
+      select: ruleSelect,
+    });
+    await recordRuleChange(tx, created.id, null, created, { adminId, restoredFromId });
+    return created;
   });
   return view(row, await getCurrency());
 }
 
-export async function updateRule(id: string, input: Partial<RuleInput>): Promise<RuleView> {
+export async function updateRule(id: string, input: Partial<RuleInput>, actor: RuleActor = { adminId: null }): Promise<RuleView> {
   const existing = await prisma.automationRule.findUnique({ where: { id }, select: ruleSelect });
   if (!existing) throw AppError.notFound("Rule not found");
   const current = view(existing, await getCurrency());
@@ -124,29 +159,60 @@ export async function updateRule(id: string, input: Partial<RuleInput>): Promise
     enabled: input.enabled ?? current.enabled,
     trigger: input.trigger ?? current.trigger,
     statusTo: input.trigger !== undefined || input.statusTo !== undefined ? (input.statusTo ?? null) : current.statusTo,
+    afterHours: input.afterHours !== undefined ? input.afterHours : input.trigger !== undefined && input.trigger !== "WAITING" ? null : current.afterHours,
     conditions: input.conditions ?? current.conditions,
     actions: input.actions ?? current.actions,
   };
   const { conditions, actions } = checkInput(merged);
   if (input.actions) await checkPeople(actions);
-  const row = await prisma.automationRule.update({
-    where: { id },
-    data: {
-      name: merged.name.trim(),
-      enabled: merged.enabled,
-      trigger: merged.trigger,
-      statusTo: merged.trigger === "STATUS" ? merged.statusTo : null,
-      conditions: conditions as Prisma.InputJsonValue,
-      actions: actions as Prisma.InputJsonValue,
-    },
-    select: ruleSelect,
+  const row = await prisma.$transaction(async (tx) => {
+    const updated = await tx.automationRule.update({
+      where: { id },
+      data: {
+        name: merged.name.trim(),
+        enabled: merged.enabled,
+        trigger: merged.trigger,
+        statusTo: merged.trigger === "PLACED" ? null : merged.statusTo,
+        afterHours: merged.trigger === "WAITING" ? (merged.afterHours ?? null) : null,
+        conditions: conditions as Prisma.InputJsonValue,
+        actions: actions as Prisma.InputJsonValue,
+      },
+      select: ruleSelect,
+    });
+    await recordRuleChange(tx, id, existing, updated, actor);
+    return updated;
   });
   return view(row, await getCurrency());
 }
 
-export async function deleteRule(id: string): Promise<void> {
-  const { count } = await prisma.automationRule.deleteMany({ where: { id } });
-  if (!count) throw AppError.notFound("Rule not found");
+export async function deleteRule(id: string, actor: RuleActor = { adminId: null }): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.automationRule.findUnique({ where: { id }, select: ruleSelect });
+    if (!existing) throw AppError.notFound("Rule not found");
+    await tx.automationRule.delete({ where: { id } });
+    await recordRuleChange(tx, id, existing, null, actor);
+  });
+}
+
+/**
+ * Puts back what one rule change replaced, through the normal checks. A removed rule comes back as a new rule (its
+ * run log stays with the old one); undoing a rule's creation isn't a put-back — remove or switch off the rule instead.
+ */
+export async function restoreRuleRevision(revisionId: string, adminId: string): Promise<RuleView> {
+  const revision = await getConfigRevision(revisionId);
+  if (!revision || revision.scope !== "automation-rules") throw AppError.notFound("Change not found");
+  if (revision.changes.every((c) => c.before === null)) throw new AppError(409, "This change added the rule. To undo it, switch the rule off or remove it.", { code: "NOTHING_TO_RESTORE" });
+  const before = Object.fromEntries(revision.changes.map((c) => [c.field, c.before])) as Partial<RuleInput>;
+  const exists = await prisma.automationRule.findUnique({ where: { id: revision.entityId }, select: { id: true, statusTo: true, afterHours: true } });
+  if (exists) {
+    const input: Partial<RuleInput> = { ...before };
+    // statusTo and afterHours are kept only with their trigger. One the change left alone was the same before and
+    // after it, so a put-back of the trigger keeps it as it is — unless the old trigger has no use for it.
+    if ("trigger" in before && !("statusTo" in before)) input.statusTo = before.trigger === "PLACED" ? null : exists.statusTo;
+    if ("trigger" in before && !("afterHours" in before)) input.afterHours = before.trigger === "WAITING" ? exists.afterHours : null;
+    return updateRule(exists.id, input, { adminId, restoredFromId: revisionId });
+  }
+  return createRule(before as RuleInput, adminId, revisionId);
 }
 
 export async function listRuns(opts: { ruleId?: string; orderId?: string; take?: number } = {}) {
@@ -219,9 +285,10 @@ const needsOf = (c: RuleConditions) => ({ risk: Boolean(c.risk), source: Boolean
 
 /** How the rule would have fired over the last 30 days — shown before saving, so a rule that matches everything (or
  * nothing) is seen before it runs. */
-export async function previewRule(input: { trigger: RuleTrigger; statusTo?: string | null; conditions: RuleConditions }) {
+export async function previewRule(input: { trigger: RuleTrigger; statusTo?: string | null; afterHours?: number | null; conditions: RuleConditions }) {
   const conditions = conditionsSchema.parse(input.conditions);
   const since = new Date(Date.now() - 30 * 86_400_000);
+  if (input.trigger === "WAITING") return previewWaitingRule({ statusTo: input.statusTo ?? "", afterHours: input.afterHours ?? 0, conditions }, since);
   const orders = await prisma.order.findMany({
     where:
       input.trigger === "STATUS" && input.statusTo
@@ -241,11 +308,37 @@ export async function previewRule(input: { trigger: RuleTrigger; statusTo?: stri
   };
 }
 
+/** A waiting rule's preview: orders whose wait in the status ran out during the last 30 days. Orders placed a little
+ * earlier are looked at too, so a long wait that ran out in the window still counts. */
+async function previewWaitingRule(input: { statusTo: string; afterHours: number; conditions: RuleConditions }, since: Date) {
+  if (!(WAIT_STATUSES as readonly string[]).includes(input.statusTo) || !Number.isInteger(input.afterHours) || input.afterHours < 1 || input.afterHours > MAX_WAIT_HOURS) {
+    throw AppError.badRequest("Choose the status and how many hours");
+  }
+  const now = new Date();
+  const orders = await prisma.order.findMany({
+    where: { deletedAt: null, createdAt: { gte: new Date(since.getTime() - (MAX_WAIT_HOURS + 24) * 3_600_000) } },
+    select: { ...factSelect, statusHistory: { select: { status: true, createdAt: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 2000,
+  });
+  const waited = orders.filter((o) => waitsRunOut(statusStays(o.statusHistory, o), input.statusTo, input.afterHours, { from: since, to: now }).length > 0);
+  const facts = await factsFor(waited, needsOf(input.conditions));
+  const matched = waited.filter((o) => ruleMatches(input.conditions, facts.get(o.id)!));
+  return {
+    looked: waited.length,
+    matched: matched.length,
+    examples: matched.slice(0, 5).map((o) => ({ id: o.id, orderNumber: o.orderNumber, total: Number(o.total) })),
+    summary: describeConditions(input.conditions, await getCurrency()),
+  };
+}
+
 // ── Running ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export async function runRulesForEvent(event: { orderId: string; trigger: RuleTrigger; statusTo: string | null; eventKey: string }): Promise<"sent" | "skipped"> {
+export async function runRulesForEvent(event: { orderId: string; trigger: RuleTrigger; statusTo: string | null; eventKey: string; ruleId?: string }): Promise<"sent" | "skipped"> {
+  // A waiting rule runs alone, for its own wait (the sweep below names it); an order event runs every rule waiting for it.
+  if (event.trigger === "WAITING" && !event.ruleId) return "skipped";
   const rules = await prisma.automationRule.findMany({
-    where: { enabled: true, trigger: event.trigger, ...(event.trigger === "STATUS" ? { statusTo: event.statusTo } : {}) },
+    where: { enabled: true, trigger: event.trigger, ...(event.trigger === "PLACED" ? {} : { statusTo: event.statusTo }), ...(event.ruleId ? { id: event.ruleId } : {}) },
     orderBy: { createdAt: "asc" },
   });
   if (!rules.length) return "skipped";
@@ -290,6 +383,54 @@ export async function runRulesForEvent(event: { orderId: string; trigger: RuleTr
     });
   }
   return acted ? "sent" : "skipped";
+}
+
+/** The most orders one waiting rule acts on in one sweep; the rest wait for the next sweep, 15 minutes later. */
+const WAIT_SWEEP_LIMIT = 100;
+/** How far back a sweep picks up a wait that ran out: a day, so a server that was down a while catches up, but a rule
+ * switched on today doesn't act on every order that ever sat too long. */
+const WAIT_CATCH_UP_MS = 24 * 3_600_000;
+
+/**
+ * Waiting rules (ERP OS W7), run by jobs/automation-wait-cron.ts every 15 minutes: for each enabled rule, the orders
+ * still in its status whose wait ran out since the rule was last saved (and within the last day). The run is keyed by
+ * the order and when it entered the status, so each wait acts once — and again only if the order leaves and comes back.
+ */
+export async function sweepWaitingRules(now = new Date()): Promise<{ rules: number; acted: number }> {
+  const rules = await prisma.automationRule.findMany({ where: { enabled: true, trigger: "WAITING" }, select: { id: true, statusTo: true, afterHours: true, updatedAt: true } });
+  let acted = 0;
+  for (const rule of rules) {
+    if (!rule.statusTo || !(WAIT_STATUSES as readonly string[]).includes(rule.statusTo) || !rule.afterHours) continue;
+    const waitMs = rule.afterHours * 3_600_000;
+    const from = new Date(Math.max(now.getTime() - WAIT_CATCH_UP_MS, rule.updatedAt.getTime()));
+    // Entered = the first history row in the current status after the last row in any other status (repeats such as a
+    // note or a follow-up hold don't restart the clock). Never in another status = in this one since it was placed.
+    const due = await prisma.$queryRaw<{ id: string; entered: Date }[]>`
+      SELECT o."id",
+        CASE WHEN lo."t" IS NULL THEN o."createdAt"
+          ELSE COALESCE((SELECT MIN(h."createdAt") FROM "OrderStatusHistory" h WHERE h."orderId" = o."id" AND h."status" = o."status" AND h."createdAt" > lo."t"), lo."t")
+        END AS "entered"
+      FROM "Order" o
+      LEFT JOIN LATERAL (SELECT MAX(x."createdAt") AS "t" FROM "OrderStatusHistory" x WHERE x."orderId" = o."id" AND x."status" <> o."status") lo ON true
+      WHERE o."status" = ${rule.statusTo}::"OrderStatus" AND o."deletedAt" IS NULL
+        AND o."createdAt" <= ${new Date(now.getTime() - waitMs)}
+    `;
+    const ripe = due
+      .filter((d) => {
+        const at = d.entered.getTime() + waitMs;
+        return at <= now.getTime() && at >= from.getTime();
+      })
+      .slice(0, WAIT_SWEEP_LIMIT);
+    for (const d of ripe) {
+      try {
+        const r = await runRulesForEvent({ orderId: d.id, trigger: "WAITING", statusTo: rule.statusTo, ruleId: rule.id, eventKey: `wait:${d.id}:${d.entered.getTime()}` });
+        if (r === "sent") acted++;
+      } catch (err) {
+        captureError(err, { msg: "[automation] waiting rule failed", detail: `${rule.id} ${d.id}` });
+      }
+    }
+  }
+  return { rules: rules.length, acted };
 }
 
 function actionName(a: RuleAction): string {

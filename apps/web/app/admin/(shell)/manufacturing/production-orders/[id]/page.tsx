@@ -19,6 +19,8 @@ import { IssueModal, ReturnModal, UsageModal } from "@/components/admin/manufact
 import { ProductionCosts } from "@/components/admin/manufacturing/production-costs";
 import { ProductionDeliveries } from "@/components/admin/manufacturing/production-deliveries";
 import { ProductionClose } from "@/components/admin/manufacturing/production-close";
+import { ProductionStages } from "@/components/admin/manufacturing/production-stages";
+import { RunDemands } from "@/components/admin/manufacturing/made-to-order";
 import { ProductPackaging, ProductionStepper } from "@/components/admin/manufacturing/production-stepper";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { SizeColorGrid } from "@/components/admin/manufacturing/size-color-grid";
@@ -71,7 +73,7 @@ export default function ProductionOrderPage() {
     <RecordPage
       back={{ href: "/admin/manufacturing/production-orders", label: "Production orders" }}
       title={o.number}
-      subtitle={<>{o.product.name} · {o.inHouse ? "made in-house" : `by ${o.producer?.displayName}`} · ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}</>}
+      subtitle={<>{o.product.name} · {o.inHouse || !o.producer ? "made in-house" : <>by <Link href={`/admin/manufacturing/producers/${o.producer.id}`} className="font-medium text-fg underline-offset-4 hover:underline" data-testid="mo-producer-link">{o.producer.displayName}</Link></>} · ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}</>}
       status={<Badge variant={MO_STATUS_BADGE[o.status]} data-testid="mo-status">{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>}
       actions={
         <>
@@ -97,6 +99,9 @@ export default function ProductionOrderPage() {
         {o.finalCost && o.status === "CLOSED" && <Stat label="Final cost per unit" value={o.finalCost.perAcceptedUnit === null ? "—" : formatPrice(o.finalCost.perAcceptedUnit)} hint={`${o.progress.accepted.toLocaleString(DISPLAY_LOCALE)} accepted · total ${formatPrice(o.finalCost.goods)}`} />}
       </dl>
       {o.terms && <Card className="p-4 text-sm"><p className="text-fg-muted">Agreed rate & terms</p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
+
+      {o.status !== "CANCELLED" && o.status !== "CLOSED" && <ProductionStages orderId={o.id} can={(c) => can(c as never)} />}
+      <RunDemands runId={o.id} canManage={can("manufacturing.manage")} />
 
       <RecordSection title="Sizes and colours">
         <SizeColorGrid product={product} quantities={quantities} readOnly />

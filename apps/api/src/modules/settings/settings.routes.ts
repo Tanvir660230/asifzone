@@ -13,7 +13,8 @@ import { PAGE_WEBHOOK_FIELDS, subscribeAppToPage } from "../../providers/social/
 import { env } from "../../config/env";
 import { AppError } from "../../lib/app-error";
 import { asyncHandler } from "../../lib/async-handler";
-import { createShippingZone, deleteShippingZone, listShippingZones, updateShippingZone } from "./shipping-zones.service";
+import { createShippingZone, deleteShippingZone, listShippingZones, restoreZoneRevision, updateShippingZone } from "./shipping-zones.service";
+import { listConfigRevisions } from "../../domain/config/config-revisions";
 import { validate } from "../../middlewares/validate";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { imageUpload } from "../uploads/upload.middleware";
@@ -22,6 +23,8 @@ import { recordAudit } from "../../lib/audit";
 import { adminOwnLine } from "../phone-calls/staff-line.service";
 import { generateWebPushKeys, getIntegrationsView, getPhoneLine, updateIntegrations } from "./integrations.service";
 import { z } from "zod";
+import { approvalPolicySchema } from "@clothing-brand/shared";
+import { getApprovalPolicy, restoreApprovalPolicyRevision, updateApprovalPolicy } from "../../domain/orders/price-approval.service";
 import { createServiceKey, listServiceKeys, revokeServiceKey } from "../../domain/auth/service-keys";
 
 export const settingsRouter = Router();
@@ -35,6 +38,9 @@ settingsRouter.get("/", settingsController.get);
 // (docs/PRICING_INVARIANTS.md §10). Empty `drift` = consistent.
 settingsRouter.get("/pricing-config-drift", requireAdmin, requirePermission("ops.read"), settingsController.pricingDrift);
 settingsRouter.patch("/", requireAdmin, requirePermission("settings.manage"), validate(updateSettingsSchema), settingsController.update);
+// Change history (docs/modules/configuration): every saved change with its before/after, and putting one back.
+settingsRouter.get("/history", requireAdmin, requirePermission("settings.manage"), settingsController.history);
+settingsRouter.post("/history/:id/restore", requireAdmin, requirePermission("settings.manage"), settingsController.restore);
 
 // The IP Call BD line for the admin's browser softphone (Call buttons). The one place a secret leaves the API: SIP over
 // WebRTC registers from the browser, so it needs the extension password. Staff who call customers (orders.read) only;
@@ -147,22 +153,53 @@ settingsRouter.get(
     res.json({ items: await listShippingZones() });
   }),
 );
+// ERP OS W4: approval policy (owner only, never on the public settings row) with its change history.
+settingsRouter.get("/approval-policy", requireAdmin, requirePermission("settings.manage"), asyncHandler(async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ policy: await getApprovalPolicy() });
+}));
+settingsRouter.put("/approval-policy", requireAdmin, requirePermission("settings.manage"), validate(approvalPolicySchema), asyncHandler(async (req, res) => {
+  res.json({ policy: await updateApprovalPolicy(req.body, { adminId: req.admin?.adminId ?? null }) });
+}));
+settingsRouter.get("/approval-policy/history", requireAdmin, requirePermission("settings.manage"), asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const before = typeof req.query.before === "string" && req.query.before ? req.query.before : null;
+  res.json(await listConfigRevisions("approval-policy", { limit: Number(req.query.limit) || undefined, before }));
+}));
+settingsRouter.post("/approval-policy/history/:id/restore", requireAdmin, requirePermission("settings.manage"), asyncHandler(async (req, res) => {
+  res.json({ policy: await restoreApprovalPolicyRevision(req.params.id!, req.admin?.adminId ?? null) });
+}));
+// Zone history (ERP OS W2): every zone change with before/after, and putting one back. Registered before /:id routes.
+settingsRouter.get(
+  "/shipping-zones/history", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const before = typeof req.query.before === "string" && req.query.before ? req.query.before : null;
+    res.json(await listConfigRevisions("shipping-zones", { limit: Number(req.query.limit) || undefined, before }));
+  }),
+);
+settingsRouter.post(
+  "/shipping-zones/history/:id/restore", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (req, res) => {
+    res.json(await restoreZoneRevision(req.params.id!, req.admin?.adminId ?? null));
+  }),
+);
 settingsRouter.post(
   "/shipping-zones", requireAdmin, requirePermission("settings.manage"), validate(createShippingZoneSchema),
   asyncHandler(async (req, res) => {
-    res.status(201).json(await createShippingZone(req.body));
+    res.status(201).json(await createShippingZone(req.body, { adminId: req.admin?.adminId ?? null }));
   }),
 );
 settingsRouter.patch(
   "/shipping-zones/:id", requireAdmin, requirePermission("settings.manage"), validate(updateShippingZoneSchema),
   asyncHandler(async (req, res) => {
-    res.json(await updateShippingZone(req.params.id!, req.body));
+    res.json(await updateShippingZone(req.params.id!, req.body, { adminId: req.admin?.adminId ?? null }));
   }),
 );
 settingsRouter.delete(
   "/shipping-zones/:id", requireAdmin, requirePermission("settings.manage"),
   asyncHandler(async (req, res) => {
-    await deleteShippingZone(req.params.id!);
+    await deleteShippingZone(req.params.id!, { adminId: req.admin?.adminId ?? null });
     res.status(204).send();
   }),
 );

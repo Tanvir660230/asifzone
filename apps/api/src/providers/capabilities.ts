@@ -1,3 +1,4 @@
+import type { PickupRequestInput } from "./courier/steadfast";
 /**
  * Capability interfaces (Phase 12 W2, docs/history/PHASE_12_IMPLEMENTATION_CONTRACT.md §8, §16).
  *
@@ -65,6 +66,11 @@ export interface CourierProvider {
   payout(id: string): Promise<unknown>;
   /** Courier costs: the merchant's return requests (read only), parsed by domain/shipments/courier-evidence.ts. */
   returnRequests(): Promise<unknown>;
+  /** Courier bridge (docs/COURIER_BRIDGE.md): a parcel's full history, the police stations, and two asks — raw answers. */
+  trackings(invoice: string): Promise<unknown>;
+  policeStations(): Promise<unknown>;
+  requestPickup(input: PickupRequestInput): Promise<unknown>;
+  requestReturn(input: { consignmentId: string; reason: string }): Promise<unknown>;
 }
 
 // ── Server-side analytics events ───────────────────────────────────────────────────────────────

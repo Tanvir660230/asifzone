@@ -70,6 +70,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     label: "Team",
     items: [
       { id: "team", label: "Team members", hint: "Who can sign in and what they can do", href: "/admin/team", icon: "team", nodeId: "administration.team", keywords: "staff admins roles permissions invite password two factor" },
+      { id: "history", label: "Settings history", hint: "Every settings change, and putting one back", href: "/admin/settings?pane=history", pane: "history", icon: "audit", nodeId: "settings.store", keywords: "settings history change undo restore put back rollback previous value who changed" },
       { id: "audit", label: "Audit log", hint: "Who changed what, and when", href: "/admin/audit-log", icon: "audit", nodeId: "administration.audit-log", keywords: "history audit who changed" },
     ],
   },

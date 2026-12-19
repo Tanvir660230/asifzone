@@ -19,6 +19,13 @@ describe("shouldReportClientError", () => {
     expect(shouldReportClientError("boom", OWN_STACK)).toBe(true);
     expect(shouldReportClientError("Loading chunk 12 failed", undefined)).toBe(true);
   });
+
+  it("keeps an error in the page's own inline script, read against the site's origin", () => {
+    const inline = "SyntaxError: Unexpected end of input\n    at https://asifzone.com/product/azhaar-elite:1:52000";
+    expect(shouldReportClientError("Unexpected end of input", inline, "https://asifzone.com")).toBe(true);
+    expect(shouldReportClientError("Unexpected end of input", inline)).toBe(false);
+    expect(shouldReportClientError("Unexpected end of input", "SyntaxError: x\n    at https://ads.example.com/tag.js:1:9", "https://asifzone.com")).toBe(false);
+  });
 });
 
 describe("reportClientError", () => {
@@ -44,6 +51,18 @@ describe("reportClientError", () => {
     expect(sendBeacon).toHaveBeenCalledTimes(1);
     expect((sendBeacon.mock.calls[0] as unknown as [string])[0]).toMatch(/\/api\/v1\/client-errors$/);
     expect(await sentBody()).toMatchObject({ message: "TypeError: Cannot read properties of undefined", path: "/products/black-panjabi", kind: "unhandled" });
+  });
+
+  it("a stackless error says where it happened, and one from another site's script is dropped", async () => {
+    vi.stubGlobal("location", { pathname: "/product/azhaar-elite", origin: "https://asifzone.com" });
+    const own = new SyntaxError("Unexpected end of input");
+    own.stack = "SyntaxError: Unexpected end of input";
+    reportClientError(own, "unhandled", undefined, "https://asifzone.com/product/azhaar-elite:1:52000");
+    expect(await sentBody()).toMatchObject({ stack: "SyntaxError: Unexpected end of input\n    at https://asifzone.com/product/azhaar-elite:1:52000" });
+    const foreign = new SyntaxError("Invalid or unexpected token");
+    foreign.stack = "SyntaxError: Invalid or unexpected token";
+    reportClientError(foreign, "unhandled", undefined, "https://cdn.other.com/inject.js:1:4");
+    expect(sendBeacon).toHaveBeenCalledTimes(1);
   });
 
   it("sends the same error once per page load", () => {

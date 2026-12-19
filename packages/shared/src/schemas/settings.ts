@@ -1,4 +1,5 @@
 import { isValidTimeZone } from "../metrics/business-time";
+import { featureOverridesSchema } from "../feature-flags";
 import { SUPPORTED_CURRENCIES, isSupportedCurrency } from "../engines/money";
 import { z } from "zod";
 import { nullableEmail, nullableString, nullableMediaUrl } from "./common";
@@ -75,6 +76,10 @@ export const updateSettingsSchema = z.object({
   callEnabled: z.boolean().optional(),
   callLabel: z.string().min(1).max(40).optional(),
   liveChatEnabled: z.boolean().optional(),
+  /** Show Production in the admin even before there is any production data. Visibility only. */
+  productionEnabled: z.boolean().optional(),
+  /** ERP OS W3: the owner's on/off for switchable admin features. Replaces the whole map when sent. */
+  featureOverrides: featureOverridesSchema.optional(),
   liveChatLabel: z.string().min(1).max(40).optional(),
   tawkPropertyId: nullableString(60),
   tawkWidgetId: nullableString(60),

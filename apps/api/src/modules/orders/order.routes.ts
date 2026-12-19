@@ -47,6 +47,9 @@ import { requireAdmin, requirePermission } from "../../middlewares/require-admin
 import { attachCustomerIfPresent } from "../../middlewares/require-customer";
 import { orderCreateRateLimit, orderTrackRateLimit, retryPaymentRateLimit } from "../../middlewares/rate-limit";
 import * as orderController from "./order.controller";
+import * as priceApproval from "../../domain/orders/price-approval.service";
+import { adjustOrderPrice } from "./order.service";
+import { priceApprovalDecisionSchema } from "@clothing-brand/shared";
 import { checkPack, packByScan, packSwap } from "./pack-scan.service";
 import { setCourierExternal } from "../courier/courier.service";
 import { asyncHandler } from "../../lib/async-handler";
@@ -153,6 +156,24 @@ orderRouter.post("/bulk/by-phone", requireAdmin, requirePermission("orders.read"
 orderRouter.post("/bulk/courier-score", requireAdmin, requirePermission("orders.manage"), validate(courierScoreByPhoneSchema), orderController.courierScoreByPhone);
 // Collected less (docs/PAYMENT_LEDGER.md §5d): delivered parcels whose courier collected less than the order says.
 orderRouter.get("/door-shortfalls", requireAdmin, requirePermission("orders.read"), orderController.doorShortfalls);
+// ERP OS W4: staff price cuts over the owner's limit wait here; approving runs the normal Adjust price.
+orderRouter.get("/price-approvals", requireAdmin, requirePermission("orders.approve_price_cut"), asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(await priceApproval.listPriceApprovals(req.query.status === "decided" ? "DECIDED" : "PENDING"));
+}));
+for (const decision of ["approve", "reject"] as const) {
+  orderRouter.post(`/price-approvals/:id/${decision}`, requireAdmin, requirePermission("orders.approve_price_cut"), validate(priceApprovalDecisionSchema), asyncHandler(async (req, res) => {
+    const adminId = req.admin!.adminId;
+    res.json({
+      approval: await priceApproval.decidePriceApproval(req.params.id!, decision === "approve" ? "APPROVE" : "REJECT", req.body.note ?? null, adminId,
+        (orderId, priceAdjustment, note) => adjustOrderPrice(orderId, { priceAdjustment, note }, adminId)),
+    });
+  }));
+}
+orderRouter.get("/:id/price-approval", requireAdmin, requirePermission("orders.read"), asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ approval: await priceApproval.pendingForOrder(req.params.id!) });
+}));
 orderRouter.get("/:id", requireAdmin, requirePermission("orders.read"), orderController.getOne);
 orderRouter.patch("/:id/status", requireAdmin, requirePermission("orders.manage"), validate(updateOrderStatusSchema), orderController.updateStatus);
 orderRouter.get("/:id/courier-note", requireAdmin, requirePermission("orders.read"), orderController.getCourierNote);

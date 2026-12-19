@@ -2,6 +2,14 @@
 
 Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platform map. Files stay flat in this folder because source comments cite them by path; this page groups them instead.
 
+## ERP transformation programme (from 2026-12-18)
+
+- [master/MASTER-ERP-BLUEPRINT.md](master/MASTER-ERP-BLUEPRINT.md): verified state, coverage, Part 12 checks, waves
+- [master/](master/): architecture, database, dependency map, workflows, security, design system, research index, roadmap, debt
+- [project/PROGRESS.md](project/PROGRESS.md): **read first in a new session**. Current wave, checkpoint, next action
+- [project/](project/): decisions, issues, test report, releases, next tasks
+- [modules/](modules/): per-module audit → final review (configuration first)
+
 ## Platform and architecture
 
 - [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md): what exists and where

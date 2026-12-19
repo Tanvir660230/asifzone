@@ -323,6 +323,17 @@ business-supplied material's moving-average cost (`plannedUnitCost`), which beco
 - **Limitations:** the held share is the variant's units on hand at the time, capped at the order's accepted units
   (moving average — units aren't traced to their order). Supplier invoices clearing 2116 come with E3 (4E).
 
+## 9a. Clothing on the phone (ERP OS W5, 2026-12-18)
+
+Plan and status: docs/modules/manufacturing/REQUIREMENTS.md.
+
+- **Switch.** Settings › Orders & delivery › Production shows Production before there is any data (`StoreSetting.productionEnabled`, visibility only).
+- **Set-up is due** while an account mapping, a cost category or a stage is missing (`needsManufacturingSetup`); it is offered inside the run form.
+- **Runs.** Production home leads with runs unless the store fills bottles to order (`fillsToOrder`). The run form takes a making rate per piece (planned CMT for a producer, sewing in-house) and adds a tailor or factory as a supplier.
+- **Stages** (`ProductionStage`, `ProductionStageMove`). Cutting → Sewing → Finishing by default, editable by the owner. Moves are append-only (negative = correction), limited by the stage before and after, serialised per run. Progress only: stock moves at delivery.
+- **Tailor & factory accounts** (`/manufacturing/producers`). Runs, pieces due, the business's materials with them, work approved / not billed / awaiting approval. Paying stays in payables.
+- **Made to order** (`ProductionDemand`). An order line joins a run (a draft grows; an approved run gives only free planned pieces) or starts a draft. The order shows Being made → Made, ready to pack (first come, first served on accepted pieces). Released, never deleted. Stock reservation, packing and courier unchanged. Production home › Made to order lists every order still waiting on a run (not yet shipped), ready ones first (`GET /api/v1/manufacturing/demands`, manufacturing.read).
+
 ## 10. Permissions
 
 | Permission | OWNER | STAFF | FINANCE_ADMIN | ACCOUNTANT | FINANCE_VIEWER |

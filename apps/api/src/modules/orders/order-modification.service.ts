@@ -46,6 +46,7 @@ import { notifyReplenished, notifyStockMoved, recordSale, releaseModifiedUnits, 
 import { fillMoved, fillToOrderFloorsFor, type FillFloors } from "../../domain/stock/fill-capacity.service";
 import { closeOpenPaymentRequests } from "../payments/payment-requests";
 import { claimFlashUnits, toItemSnapshots, type OrderItemSnapshot } from "./order.service";
+import { mergeExpectation } from "../courier/courier-bridge.service";
 
 type Tx = Prisma.TransactionClient;
 type OrderRow = Awaited<ReturnType<typeof loadOrder>>;
@@ -436,7 +437,19 @@ async function flagCourierAfterChange(tx: Tx, order: OrderRow, newTotal: unknown
   // An earlier untold change keeps its phone/address part; its old "Parcel now" is replaced by this one.
   const earlier = order.courierUpdateNeeded ? (order.courierUpdateNote ?? "").split(" · Parcel now: ")[0]!.replace(/^Parcel now: .*$/s, "") : "";
   const note = [earlier, fresh].filter(Boolean).join(" · ");
-  await tx.order.update({ where: { id: order.id }, data: { courierUpdateNeeded: true, courierUpdateNote: note.slice(0, 1000), courierUpdateAt: new Date() } });
+  // What the panel must show (courier-bridge.service.ts): the new COD when it changed — Steadfast's edit push then clears
+  // the flag by itself. Only the contents changed: nothing a push can show, so a person ticks it.
+  let codToCollect: number | null = null;
+  if (order.paymentMethod === "COD" && before !== after) {
+    // The new total less what was paid other than through the courier (as courier.service bookedCod), read in this transaction.
+    const prepaid = await tx.payment.aggregate({ where: { orderId: order.id, status: "SUCCEEDED", purpose: "ORDER", provider: { not: "COD" } }, _sum: { amount: true } });
+    codToCollect = Math.max(0, Math.round((after - Number(prepaid._sum.amount ?? 0)) * 100) / 100);
+  }
+  const expect = mergeExpectation(order.courierUpdateNeeded ? order.courierUpdateExpect : null, codToCollect !== null ? { cod: codToCollect } : { manual: true });
+  await tx.order.update({
+    where: { id: order.id },
+    data: { courierUpdateNeeded: true, courierUpdateNote: note.slice(0, 1000), courierUpdateAt: new Date(), courierUpdateExpect: expect as unknown as Prisma.InputJsonValue },
+  });
 }
 
 async function loadOrder(db: Tx | typeof prisma, orderId: string) {

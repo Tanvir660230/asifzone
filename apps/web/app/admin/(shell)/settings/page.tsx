@@ -48,6 +48,7 @@ import {
   Check,
   CreditCard,
   Headphones,
+  History,
   Lock,
   Palette,
   Plug,
@@ -225,6 +226,7 @@ import { OperationsPane } from "@/components/admin/settings/operations-pane";
 
 
 import { PaymentsPane } from "@/components/admin/settings/payments-pane";
+import { SETTINGS_HISTORY_KEY, SettingsHistoryPane } from "@/components/admin/settings/history-pane";
 
 
 
@@ -254,7 +256,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -277,9 +279,9 @@ const TABS: readonly SettingsTabDef[] = [
     value: "operations",
     label: "Orders & delivery",
     shortLabel: "Orders",
-    description: "Return policy, calls & courier",
+    description: "Return policy, calls, courier & production",
     icon: Truck,
-    sections: ["policy", "confirmation", "dispatch", "courierFees"],
+    sections: ["policy", "confirmation", "dispatch", "courierFees", "production", "features"],
   },
   {
     value: "shipping",
@@ -295,6 +297,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Integrations",
     description: "Steadfast, Meta, SMS & gateways",
     icon: Plug,
+    sections: [],
+  },
+  {
+    value: "history",
+    label: "Change history",
+    shortLabel: "History",
+    description: "What changed, who changed it, and putting it back",
+    icon: History,
     sections: [],
   },
 ];
@@ -400,6 +410,8 @@ export default function SettingsPage() {
       callEnabled: s.callEnabled,
       callLabel: s.callLabel,
       liveChatEnabled: s.liveChatEnabled,
+      productionEnabled: s.productionEnabled ?? false,
+      featureOverrides: s.featureOverrides ?? {},
       liveChatLabel: s.liveChatLabel,
       tawkPropertyId: s.tawkPropertyId,
       tawkWidgetId: s.tawkWidgetId,
@@ -435,6 +447,9 @@ export default function SettingsPage() {
     onSuccess: (saved) => {
       // The response is the whole settings row: the shell (store name, logo) reads it without a refetch.
       queryClient.setQueryData(["settings"], saved);
+      void queryClient.invalidateQueries({ queryKey: SETTINGS_HISTORY_KEY });
+      // Production shows in the menu from the switch (store-capabilities reads it).
+      void queryClient.invalidateQueries({ queryKey: ["admin", "store-capabilities"] });
       toast.success("Saved");
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Couldn't save"),
@@ -561,7 +576,16 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title={activeTabMeta.label} description={activeTabMeta.description} />
-      {tab !== "integrations" ? (
+      {tab === "history" ? (
+        <SettingsHistoryPane
+          current={data?.settings}
+          onRestored={(settings) => {
+            // The form reloads from the put-back values (it is filled once per load).
+            loaded.current = false;
+            queryClient.setQueryData(["settings"], { settings });
+          }}
+        />
+      ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           {/* ── 1. Store & branding ──────────────────────────────────────────────────── */}
           {tab === "branding" && <BrandingPane ctx={paneCtx} />}

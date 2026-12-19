@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { orderLineAmount, type OrderPermissions } from "../order-domain";
 import { BlockedHint, DetailSection } from "./detail-section";
 import { Thumbnail } from "@/components/admin/thumbnail";
+import { MakeLine, useOrderMakeStatus } from "@/components/admin/manufacturing/made-to-order";
 
 function Row({ label, value, tone, strong }: { label: string; value: string; tone?: "success"; strong?: boolean }) {
   return (
@@ -46,6 +47,8 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
     staleTime: 30_000,
   });
   const fillOf = new Map((fillQ.data?.lines ?? []).map((l) => [l.orderItemId, l]));
+  // Clothing made to order (ERP OS W5 P4): which run makes each line — only on a store with production.
+  const make = useOrderMakeStatus(order.id, onShelf);
 
   return (
     <DetailSection title={`Items (${order.items.length})`} icon={ShoppingBag} testId="order-items">
@@ -76,6 +79,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
                 {item.restockedQuantity > 0 && <span className="ml-2 text-fg-subtle">{item.restockedQuantity} back in stock</span>}
               </p>
               {onShelf && fillOf.has(item.id) && <FillBadge line={fillOf.get(item.id)!} />}
+              {make.on && make.lines.has(item.id) && <MakeLine orderId={order.id} line={make.lines.get(item.id)!} canMake={make.canMake} />}
             </div>
             <span className="shrink-0 text-sm font-medium tabular-nums text-fg">{formatPrice(orderLineAmount(item))}</span>
           </li>

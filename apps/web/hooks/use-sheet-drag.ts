@@ -48,11 +48,14 @@ export function useSheetDrag(panelRef: RefObject<HTMLElement | null>, onClose: (
     };
 
     const onStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return;
-      const target = e.target as Element;
+      // Autofill scripts (in-app browsers) fire plain "touchstart" events with no touch list; those are not a finger.
+      if (e.touches?.length !== 1) return;
+      const target = e.target;
+      if (!(target instanceof Element)) return;
       // Controls that move sideways or take text keep their own gestures.
       if (target.closest("input, textarea, select, [data-sheet-ignore]")) return;
-      const touch = e.touches[0]!;
+      const touch = e.touches[0];
+      if (!touch) return;
       startY = lastY = touch.clientY;
       startX = touch.clientX;
       lastT = e.timeStamp;
@@ -64,7 +67,8 @@ export function useSheetDrag(panelRef: RefObject<HTMLElement | null>, onClose: (
 
     const onMove = (e: TouchEvent) => {
       if (state === "idle" || state === "scrolling") return;
-      const touch = e.touches[0]!;
+      const touch = e.touches?.[0];
+      if (!touch) return;
       const dy = touch.clientY - startY;
       if (state === "pending") {
         const dx = touch.clientX - startX;

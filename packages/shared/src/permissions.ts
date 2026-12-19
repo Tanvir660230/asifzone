@@ -31,6 +31,7 @@ export const PERMISSIONS = [
   "orders.manage", // manual order, status, details, follow-up, partial-delivery reconcile
   "orders.cancel", // DR-5: cancelling moves stock and money — its own permission (OWNER and STAFF, owner 2026-10-08)
   "orders.adjust_price",
+  "orders.approve_price_cut", // ERP OS W4: approve a staff price cut over the approval policy's limit (OWNER + MANAGER)
   "orders.export",
   "orders.delete", // delete / restore / permanent
   "orders.escalations", // decide on an escalated confirmation: one more try, phone fixed (Order Operations phase 3; OWNER + MANAGER)
@@ -109,6 +110,8 @@ export const OWNER_ONLY_PERMISSIONS = [
   "orders.delete",
   // Phase 3 confirmation: STAFF makes the calls; an escalated order (unreachable, wrong number, too old) is decided above.
   "orders.escalations",
+  // ERP OS W4: a price cut over the policy limit waits for the owner (or a manager).
+  "orders.approve_price_cut",
   "storefront.configure",
   "settings.manage",
   "ops.repair",

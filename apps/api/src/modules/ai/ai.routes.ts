@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireFeature } from "../../middlewares/require-feature";
 import { aiChatSchema, businessDate, generateAiContentSchema, generateImageAltTextSchema } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { runAssistant } from "../../domain/ai/chat.service";
@@ -34,7 +35,7 @@ aiRouter.post(
 // The assistant (Blueprint V2 §T, DR-23): read tools answer at once; a change only ever comes back as a proposal.
 // These handlers write their own, more specific audit rows (ai.propose / ai.execute / ai.refuse / ai.cancel).
 aiRouter.post(
-  "/chat", requirePermission("ai.use"),
+  "/chat", requirePermission("ai.use"), requireFeature("ai-assistant"),
   aiRateLimit,
   validate(aiChatSchema),
   asyncHandler(async (req, res) => {
@@ -45,7 +46,7 @@ aiRouter.post(
 );
 /** Confirm a proposal — the change runs as this admin, through the same command a person uses. */
 aiRouter.post(
-  "/proposals/:id/execute", requirePermission("ai.execute"),
+  "/proposals/:id/execute", requirePermission("ai.execute"), requireFeature("ai-assistant"),
   asyncHandler(async (req, res) => {
     res.locals.auditHandled = true;
     res.json(await executeProposal(req.admin!, req.params.id!));

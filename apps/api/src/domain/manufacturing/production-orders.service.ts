@@ -403,6 +403,8 @@ export async function deleteDraftProductionOrder(id: string, actor: FinanceActor
   return financeTransaction(async (tx) => {
     const o = await lockProductionOrder(tx, business.id, id);
     if (o.status !== "DRAFT") throw financeError(409, "MO_NOT_DRAFT", "Only a draft is deleted — cancel an approved order");
+    // Made to order (W5 P4): a draft that customer orders wait for (or waited for) keeps that history — cancel it instead.
+    if (await tx.productionDemand.findFirst({ where: { productionOrderId: id }, select: { id: true } })) throw financeError(409, "MO_HAS_ORDERS", "Customer orders are tied to this run — cancel it instead");
     await tx.productionOrderLine.deleteMany({ where: { productionOrderId: id } });
     await tx.productionMaterialLine.deleteMany({ where: { productionOrderId: id } });
     await tx.productionPlannedCost.deleteMany({ where: { productionOrderId: id } });

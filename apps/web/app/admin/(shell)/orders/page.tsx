@@ -11,6 +11,7 @@ import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
+import { PriceApprovalsWaiting } from "@/components/admin/orders/price-approvals-waiting";
 import { OrderDetailPanel } from "@/components/admin/order-detail-panel";
 import { OrdersFilterBar } from "@/components/admin/orders/orders-filter-bar";
 import { OrdersList } from "@/components/admin/orders/orders-list";
@@ -255,6 +256,8 @@ export default function OrdersPage() {
     >
 
       <OrdersFilterBar ref={searchRef} state={state} stats={stats} canSeeTrash={perms.trash} />
+
+      <PriceApprovalsWaiting />
 
       {/* Call now (phase 3): one operator per order — "Take next call" claims the next one for 15 minutes and opens it. */}
       {state.queue === "callNow" && perms.manage && (

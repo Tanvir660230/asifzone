@@ -20,6 +20,7 @@ import { tidyPhoneInput } from "@/lib/phone-input";
 import { useAddressAutofill } from "@/hooks/use-address-autofill";
 import { PlaceReadout } from "../place-readout";
 import { copyToClipboard } from "@/lib/clipboard";
+import { courierWaitingFor, steadfastPanelUrl } from "@/lib/api/admin-courier";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import { CourierTrustBadge } from "../courier-record";
@@ -147,8 +148,19 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
               <p className="mt-1 break-words text-danger-fg">
                 Consignment {order.courierConsignmentId}: {order.courierUpdateNote}
               </p>
+              {courierWaitingFor(order) && (
+                // Courier bridge: Steadfast's own edit push clears this once the panel shows every part.
+                <p className="mt-1 text-xs text-danger-fg" data-testid="courier-update-auto">
+                  Clears by itself when Steadfast shows the new {courierWaitingFor(order)}.
+                </p>
+              )}
               {perms.manage && (
                 <div className="mt-2 flex flex-wrap gap-2">
+                  {order.courierConsignmentId && (
+                    <a href={steadfastPanelUrl(order.courierConsignmentId)} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                      <ExternalLink size={13} aria-hidden="true" /> Open in Steadfast
+                    </a>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
