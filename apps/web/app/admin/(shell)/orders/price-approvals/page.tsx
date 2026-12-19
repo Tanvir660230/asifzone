@@ -19,7 +19,7 @@ import { toast } from "@/components/ui/toast";
 import { useCapability } from "@/hooks/use-capability";
 import { describeApiError } from "@/lib/api-client";
 import * as api from "@/lib/api/price-approvals";
-import { formatPrice, formatStoreDateTime } from "@/lib/format";
+import { formatPrice, formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
 
 const STATUS_LABEL: Record<api.PriceApproval["status"], string> = { PENDING: "Waiting", APPROVED: "Approved", REJECTED: "Not approved", WITHDRAWN: "Replaced" };
 const STATUS_BADGE = { PENDING: "warning", APPROVED: "success", REJECTED: "danger", WITHDRAWN: "neutral" } as const;
@@ -179,7 +179,7 @@ function PolicyCard() {
                 <Input id="cut-percent" inputMode="numeric" value={percent} onChange={(e) => setPercent(e.target.value.replace(/[^\d]/g, ""))} placeholder="No limit" disabled={q.isLoading} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="cut-amount">More than (৳)</Label>
+                <Label htmlFor="cut-amount">More than ({storeCurrencySymbol()})</Label>
                 <Input id="cut-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} placeholder="No limit" disabled={q.isLoading} />
               </div>
             </div>
@@ -195,7 +195,7 @@ function PolicyCard() {
         invalidate={api.priceApprovalKeys.policy}
         load={api.listApprovalPolicyHistory}
         restore={api.restoreApprovalPolicyRevision}
-        label={(f) => (f === "priceCutPercent" ? "Limit (% of items)" : f === "priceCutAmount" ? "Limit (৳)" : f)}
+        label={(f) => (f === "priceCutPercent" ? "Limit (% of items)" : f === "priceCutAmount" ? `Limit (${storeCurrencySymbol()})` : f)}
         format={(f, v) => (v === null || v === undefined ? "No limit" : f === "priceCutPercent" ? `${v}%` : formatPrice(Number(v)))}
         heading="Rule changes"
         empty="No changes yet. When the rule is changed, it shows here and can be put back."
