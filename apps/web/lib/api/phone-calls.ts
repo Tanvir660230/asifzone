@@ -49,6 +49,21 @@ export function getCallsLive() {
   return apiFetch<PhoneCallsLive>("/api/phone-calls/live");
 }
 
+/** Today's automatic confirmation calls (IP Call BD voice calls). */
+export interface AutoCallSummary {
+  on: boolean;
+  /** On, with the voice file and API key set. */
+  ready: boolean;
+  dailyLimit: number;
+  today: { called: number; confirmed: number; wantsCall: number; noAnswer: number; failed: number };
+}
+
+export const autoCallSummaryKey = ["phone-calls-auto-confirm"] as const;
+
+export function getAutoCallSummary() {
+  return apiFetch<AutoCallSummary>("/api/phone-calls/auto-confirm/summary");
+}
+
 export interface CallLogFilters {
   direction?: "IN" | "OUT";
   result?: PhoneCallResult;

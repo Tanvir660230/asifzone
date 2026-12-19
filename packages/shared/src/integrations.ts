@@ -224,6 +224,47 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         placeholder: "33353=Tanvir, 33354=Taslim",
         help: "Who uses which extension, for calls made outside the admin. Staff with their own line on the Team page are named already.",
       },
+      {
+        key: "IPCALL_MISSED_SMS",
+        label: "SMS after a missed call",
+        kind: "select",
+        options: [
+          { value: "off", label: "Off" },
+          { value: "on", label: "On — tell the caller we'll call back, once in 12 hours per number" },
+        ],
+        help: "A short Bangla SMS to a customer whose call nobody answered. Uses the store's SMS credits.",
+      },
+      {
+        key: "IPCALL_CONFIRM_CALL",
+        label: "Automatic confirmation call",
+        kind: "select",
+        options: [
+          { value: "off", label: "Off" },
+          { value: "on", label: "On — call new website cash-on-delivery orders" },
+        ],
+        help: "IP Call BD rings the customer and plays the recorded message: press 1 confirms the order, press 2 puts it in Call now for staff. Only between 9 am and 9:30 pm; staff-entered orders are never called. Each call is charged on the IP number.",
+      },
+      {
+        key: "IPCALL_CONFIRM_VOICE",
+        label: "Confirmation call voice",
+        kind: "text",
+        placeholder: "v14_046b60633",
+        help: "The voice file's campaign name — IP Call BD portal › Manage Voice File.",
+      },
+      {
+        key: "IPCALL_CONFIRM_DAILY_LIMIT",
+        label: "Automatic calls a day",
+        kind: "text",
+        placeholder: "20",
+        help: "At most this many automatic calls a day. Blank means 20.",
+      },
+      {
+        key: "IPCALL_CONFIRM_DELAY",
+        label: "Call after (minutes)",
+        kind: "text",
+        placeholder: "10",
+        help: "How long after the order is placed. Blank means 10 minutes.",
+      },
     ],
   },
   {

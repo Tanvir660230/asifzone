@@ -20,6 +20,7 @@ import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { callsLiveKey, getCallsLive, type CallLogFilters } from "@/lib/api/phone-calls";
 import { CallsLiveStrip } from "@/components/admin/softphone/calls-live-strip";
+import { AutoCallsStrip } from "./auto-calls-strip";
 import { callbackReportKey, waitText } from "@/components/admin/analytics/callback-report-card";
 import { getCallbackReport } from "@/lib/api/phone-calls";
 import { CallbackList } from "./callback-list";
@@ -152,6 +153,7 @@ export function CallsCenter() {
     >
       <div className="mb-4 space-y-2">
         <CallsLiveStrip />
+        <AutoCallsStrip />
         {tab === "callback" && report.data && report.data.calledBack > 0 && (
           <p className="text-xs text-fg-muted" data-testid="callback-speed">
             Last 7 days: called back in <span className="font-medium text-fg">{waitText(report.data.medianWaitMinutes)}</span> typically,{" "}

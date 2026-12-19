@@ -33,6 +33,7 @@ import { validateProviderConfig } from "./providers/registry";
 import { loadIntegrationOverrides, startIntegrationRefresh } from "./modules/settings/integrations.service";
 import { startLineWatch, stopLineWatch } from "./modules/phone-calls/line-watch.runner";
 import { startPbxSync, stopPbxSync } from "./modules/phone-calls/pbx-sync.runner";
+import { startAutoConfirmCalls, stopAutoConfirmCalls } from "./modules/phone-calls/auto-confirm-call.runner";
 
 let shuttingDown = false;
 
@@ -119,6 +120,7 @@ async function main() {
   startLineWatch();
   // Every call on the line from IP Call BD's call log (also the IP Call app and desk phones), with recordings.
   startPbxSync();
+  startAutoConfirmCalls();
 
   // Stop accepting new connections and let in-flight requests finish before tearing down Prisma —
   // without this, a deploy's SIGTERM could cut a request off mid-response instead of draining it.
@@ -128,6 +130,7 @@ async function main() {
     // Off the line first, so the next process registers cleanly.
     stopLineWatch();
     stopPbxSync();
+    stopAutoConfirmCalls();
     logger.info(`[server] ${signal} received, shutting down...`);
 
     const closeServer = new Promise<void>((resolve) => server.close(() => resolve()));

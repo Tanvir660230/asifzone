@@ -138,6 +138,36 @@ async function sendUnansweredSms(callId: string, orderId: string, now: Date): Pr
   }
 }
 
+/** A caller gets the "we'll call you back" SMS at most once in this long, however often they ring. */
+const MISSED_SMS_EVERY_MS = 12 * 3_600_000;
+
+/**
+ * "Sorry we missed your call — we'll call you back": to a mobile number whose call nobody answered, at most once in 12
+ * hours per number. Kept on the missed call's row (smsSentAt), claimed under a lock on the number.
+ */
+export async function sendMissedCallSms(phone: string, now: Date): Promise<boolean> {
+  if (!/^01[3-9]\d{8}$/.test(phone)) return false;
+  const callId = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`missed-call-sms:${phone}`}))`;
+    const sent = await tx.phoneCall.findFirst({ where: { phone, direction: "IN", smsSentAt: { gte: new Date(now.getTime() - MISSED_SMS_EVERY_MS) } }, select: { id: true } });
+    if (sent) return null;
+    const missed = await tx.phoneCall.findFirst({ where: { phone, direction: "IN", result: "MISSED" }, orderBy: { startedAt: "desc" }, select: { id: true } });
+    if (!missed) return null;
+    await tx.phoneCall.update({ where: { id: missed.id }, data: { smsSentAt: now } });
+    return missed.id;
+  });
+  if (!callId) return false;
+  const store = await getSettings();
+  const body = `${store.storeName}: দুঃখিত, আপনার কলটি এই মুহূর্তে ধরতে পারিনি। আমরা শীঘ্রই আপনাকে কল ব্যাক করছি।`;
+  try {
+    await getProviders().sms.send({ to: phone, body });
+  } catch (err) {
+    await prisma.phoneCall.update({ where: { id: callId }, data: { smsSentAt: null } });
+    throw err;
+  }
+  return true;
+}
+
 /** Every admin browser on the line logs the same ring: one bell entry per caller per this window. */
 const MISSED_CALL_DEDUPE_MS = 3 * 60_000;
 
@@ -158,6 +188,10 @@ export async function noteMissedCall(phone: string, now: Date): Promise<void> {
     return true;
   });
   if (!first) return;
+  if (integrationSetting("IPCALL_MISSED_SMS") === "on") {
+    // Never holds up the bell: a failed SMS is reported, and the caller's next missed call tries again.
+    void sendMissedCallSms(phone, now).catch((err) => captureError(err, { msg: "[phone-calls] missed-call SMS failed:" }));
+  }
   const caller = await lookupCaller(phone);
   const pending = caller.lastOrder?.status === "PENDING" ? caller.lastOrder : null;
   if (pending) {
