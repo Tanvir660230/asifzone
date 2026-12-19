@@ -250,6 +250,78 @@ export async function getSteadfastReturnRequests(): Promise<unknown> {
   return data;
 }
 
+/** Courier bridge (docs/COURIER_BRIDGE.md) — one GET whose answer is returned as sent, read by the caller. */
+async function steadfastGet(path: string, what: string): Promise<unknown> {
+  requireConfigured();
+  const res = await steadfastFetch(`${env.steadfast.baseUrl}${path}`, { headers: authHeaders() });
+  if (res.status === 429) throw new CourierRateLimitedError(retryAfterMs(res) ?? null);
+  const { data, rawText } = await readSteadfastResponse(res);
+  if (!res.ok || data === null) {
+    logger.error(`[steadfast] ${what} failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
+    throw AppError.badRequest(`Steadfast ${what} failed: HTTP ${res.status}`, { status: res.status, body: rawText.slice(0, 2000) });
+  }
+  return data;
+}
+
+/** A POST that asks Steadfast to do something (a pickup, a return): Steadfast's own message is shown when it refuses. */
+async function steadfastPost(path: string, body: Record<string, unknown>, what: string): Promise<unknown> {
+  requireConfigured();
+  const res = await steadfastFetch(`${env.steadfast.baseUrl}${path}`, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
+  if (res.status === 429) throw new CourierRateLimitedError(retryAfterMs(res) ?? null);
+  const { data, rawText } = await readSteadfastResponse(res);
+  if (!res.ok || data === null) {
+    logger.error(`[steadfast] ${what} failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
+    const said = data && typeof data === "object" ? ((data as { message?: unknown; error?: unknown }).message ?? (data as { error?: unknown }).error) : null;
+    throw AppError.badRequest(`Steadfast refused the ${what}${typeof said === "string" && said ? `: ${said.slice(0, 200)}` : ` (HTTP ${res.status})`}`, { status: res.status });
+  }
+  return data;
+}
+
+function retryAfterMs(res: Response): number | undefined {
+  const s = Number(res.headers.get("retry-after"));
+  return Number.isFinite(s) && s > 0 ? s * 1000 : undefined;
+}
+
+/** Every step of a parcel (GET /trackings_by_invoice/{invoice}): { status, tracking: [{ text, tracking_type, created_at, … }] }. */
+export function getSteadfastTrackings(invoice: string): Promise<unknown> {
+  return steadfastGet(`/trackings_by_invoice/${encodeURIComponent(invoice)}`, "parcel history");
+}
+
+/** Districts with their police stations (GET /police_stations) — the ids a pickup request needs. */
+export function getSteadfastPoliceStations(): Promise<unknown> {
+  return steadfastGet(`/police_stations`, "police station list");
+}
+
+export interface PickupRequestInput {
+  address: string;
+  contactNumber: string;
+  policeStationId: number;
+  addressId?: number | null;
+  estimatedQty: number;
+  note?: string | null;
+}
+
+/** POST /create_pickup_request → { message, data: { id, pickup_location, … } }. */
+export function createSteadfastPickupRequest(input: PickupRequestInput): Promise<unknown> {
+  return steadfastPost(
+    `/create_pickup_request`,
+    {
+      ...(input.addressId ? { address_id: input.addressId } : {}),
+      police_station_id: input.policeStationId,
+      address: input.address,
+      contact_number: input.contactNumber,
+      note: input.note ?? "",
+      estim_qty: input.estimatedQty,
+    },
+    "pickup request",
+  );
+}
+
+/** POST /create_return_request (one of consignment_id / invoice / tracking_code, plus a reason) → { id, status: "pending", … }. */
+export function createSteadfastReturnRequest(input: { consignmentId: string; reason: string }): Promise<unknown> {
+  return steadfastPost(`/create_return_request`, { consignment_id: Number(input.consignmentId), reason: input.reason }, "return request");
+}
+
 export async function getSteadfastBalance(): Promise<number> {
   requireConfigured();
 

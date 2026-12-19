@@ -23,6 +23,7 @@ import { startDailyBriefCron } from "./jobs/daily-brief-cron";
 import { startPeriodReportCron } from "./jobs/period-report-cron";
 import { startReviewRequestCron } from "./jobs/review-request-cron";
 import { startCourierAutomationCron } from "./jobs/courier-automation-cron";
+import { backfillBridgeSignals } from "./modules/courier/courier-bridge.service";
 import { syncFlashSaleActivation } from "./modules/flash-sales/flash-sale.service";
 import { installNetworkGuard, liveProvidersEnabled } from "./lib/provider-guard";
 import { logger } from "./lib/observability/logger";
@@ -109,6 +110,10 @@ async function main() {
   startCourierAutomationCron().catch((err) => captureError(err, { msg: "[courier-automation-cron] failed to start:" }));
   // Rules that act when an order has waited too long in one status (ERP OS W7).
   startAutomationWaitCron().catch((err) => captureError(err, { msg: "[automation-wait-cron] failed to start:" }));
+  // Courier bridge: return lists, return progress and cancel requests logged before it existed (idempotent, our own DB only).
+  backfillBridgeSignals()
+    .then((r) => logger.info("[courier-bridge] backfill", { detail: JSON.stringify(r) }))
+    .catch((err) => captureError(err, { msg: "[courier-bridge] backfill failed:" }));
   // The store line, heard from the server: logs rings nobody had the admin open for and rings staff phones by notification.
   startLineWatch();
 

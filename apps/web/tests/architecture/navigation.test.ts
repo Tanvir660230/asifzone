@@ -269,7 +269,7 @@ describe("navigation manifest — derivation", () => {
     expect(sectionTabsFor("/admin/catalog/types", access("OWNER")).map((t) => t.href)).toHaveLength(11);
     // Orders: one row in the order the day runs — Calls and Incomplete are Orders' own tabs, not a second row (owner
     // 2026-12-17); only After delivery keeps tabs of its own.
-    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/today", "/admin/orders/returns-in", "/admin/orders/history", "/admin/orders/product-labels"]);
+    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/today", "/admin/orders/courier", "/admin/orders/returns-in", "/admin/orders/history", "/admin/orders/product-labels"]);
     expect(sectionTabsFor("/admin/return-requests", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders/returns-in", "/admin/return-requests", "/admin/orders/partials", "/admin/orders/collected-less", "/admin/orders/exchanges", "/admin/orders/returns-history"]);
     // Marketing › Discounts: three pages as tabs (blueprint tab 2 §2)
     expect(sectionTabsFor("/admin/coupons", access("OWNER")).map((t) => t.href)).toEqual(["/admin/flash-sales", "/admin/coupons", "/admin/bundles"]);

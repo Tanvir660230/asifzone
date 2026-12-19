@@ -70,6 +70,7 @@ import { flashUnitsSold, priceProductsForDisplay, quoteCart, toQuoteDto, type Pr
 import { LEGACY_ZONE_KEYS, loadShippingZones } from "../../domain/pricing/pricing-config";
 import { getSettings } from "../settings/settings.service";
 import { courierCheckPoints, deliveryScoresByCustomerId } from "../courier/courier-score.service";
+import { mergeExpectation } from "../courier/courier-bridge.service";
 import { awardDeliveryPoints, findOrCreateGuestCustomer, checkAndUpdateDeliveryScore, loyaltyBase, reverseDeliveryPoints } from "../customers/customer.service";
 import { isUnclaimedPlaceholder } from "../customers/customer-identity";
 import { clearCart } from "../cart/cart.service";
@@ -1765,6 +1766,18 @@ export async function updateOrderDetails(id: string, input: UpdateOrderDetailsIn
         .filter(Boolean)
         .join("; ")
     : null;
+  // What the panel must show once it is done (courier-bridge.service.ts): Steadfast's own edit push then clears the flag.
+  const changedField = (k: keyof UpdateOrderDetailsInput & keyof typeof existing) => input[k] !== undefined && input[k] !== existing[k];
+  const courierExpect = courierNote
+    ? mergeExpectation(existing.courierUpdateNeeded ? existing.courierUpdateExpect : null, {
+        ...(changedField("customerPhone") ? { phone: input.customerPhone! } : {}),
+        ...(changedField("customerName") ? { name: true as const } : {}),
+        ...((["shippingDivision", "shippingDistrict", "shippingArea", "shippingAddressLine"] as const).some(changedField) ? { address: true as const } : {}),
+        ...(noteChanged ? { note: true as const } : {}),
+        // Steadfast's edit push never names the alternative phone: that part stays for a person to tick.
+        ...(changedField("altPhone") ? { manual: true as const } : {}),
+      })
+    : null;
 
   // A new phone number: the unanswered-call count starts again (Order Operations phase 3).
   const phoneChanged = input.customerPhone !== undefined && input.customerPhone !== existing.customerPhone;
@@ -1793,7 +1806,9 @@ export async function updateOrderDetails(id: string, input: UpdateOrderDetailsIn
         ...input,
         ...(customerId ? { customer: { connect: { id: customerId } } } : {}),
         ...(phoneChanged ? phoneChangedConfirmationData(existing.confirmationEscalationReason ?? null) : {}),
-        ...(courierNote ? { courierUpdateNeeded: true, courierUpdateNote: courierNote.slice(0, 1000), courierUpdateAt: new Date() } : {}),
+        ...(courierNote
+          ? { courierUpdateNeeded: true, courierUpdateNote: courierNote.slice(0, 1000), courierUpdateAt: new Date(), courierUpdateExpect: courierExpect as unknown as Prisma.InputJsonValue }
+          : {}),
         ...(diffNote
           ? { statusHistory: { create: { status: existing.status, note: booked ? `${diffNote} — tell the courier` : diffNote, changedByAdminId: changedByAdminId ?? null } } }
           : {}),
@@ -1824,6 +1839,7 @@ export async function markCourierUpdateDone(id: string, changedByAdminId?: strin
     where: { id },
     data: {
       courierUpdateNeeded: false,
+      courierUpdateExpect: Prisma.DbNull,
       statusHistory: { create: { status: existing.status, note: `Courier told about the change: ${existing.courierUpdateNote ?? ""}`.trim(), changedByAdminId: changedByAdminId ?? null } },
     },
     include,

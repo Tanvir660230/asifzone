@@ -128,7 +128,7 @@ function pushSender(id: ProviderSelection["push"]): PushSender {
 function courierProvider(id: ProviderSelection["courier"]): CourierProvider {
   if (id === "none") {
     const off = async (): Promise<never> => Promise.reject(new ProviderNotConfiguredError("Courier", "COURIER_PROVIDER"));
-    return { id, createShipment: off, createShipments: off, statusByConsignment: off, statusByInvoice: off, balance: off, deliveryScore: off, payouts: off, payout: off, returnRequests: off };
+    return { id, createShipment: off, createShipments: off, statusByConsignment: off, statusByInvoice: off, balance: off, deliveryScore: off, payouts: off, payout: off, returnRequests: off, trackings: off, policeStations: off, requestPickup: off, requestReturn: off };
   }
   return {
     id,
@@ -141,6 +141,10 @@ function courierProvider(id: ProviderSelection["courier"]): CourierProvider {
     payouts: () => steadfast.getSteadfastPayments(),
     payout: (paymentId) => steadfast.getSteadfastPayment(paymentId),
     returnRequests: () => steadfast.getSteadfastReturnRequests(),
+    trackings: (invoice) => steadfast.getSteadfastTrackings(invoice),
+    policeStations: () => steadfast.getSteadfastPoliceStations(),
+    requestPickup: (input) => steadfast.createSteadfastPickupRequest(input),
+    requestReturn: (input) => steadfast.createSteadfastReturnRequest(input),
   };
 }
 
