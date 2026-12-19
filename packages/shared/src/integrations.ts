@@ -203,6 +203,14 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         ],
         help: "Blank means on. Turn it off if IP Call BD forwards unanswered calls to a mobile number: the server counts as one more phone on the line.",
       },
+      {
+        key: "IPCALL_WATCH_EXTENSION",
+        label: "Call-log extension",
+        kind: "text",
+        placeholder: "84908",
+        help: "A spare extension that rings with the store number and is used by nobody else. The server stays on it day and night and records every call, missed ones too. Leave blank to listen on the store line.",
+      },
+      { key: "IPCALL_WATCH_PASSWORD", label: "Call-log extension password", kind: "secret" },
     ],
   },
   {

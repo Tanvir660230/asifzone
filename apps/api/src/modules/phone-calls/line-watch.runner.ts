@@ -20,10 +20,14 @@ let watcher: LineWatcher | null = null;
 let watchingKey = "";
 let timer: ReturnType<typeof setInterval> | null = null;
 
-/** The line to watch, or null when there is none or watching is switched off. */
+/** The line to watch, or null when there is none or watching is switched off. A call-log extension of its own (Settings ›
+ * Integrations › IP Call BD) comes first: the server then never shares a line with the staff browsers or phone apps, which
+ * matters on IP Call BD lines that keep only one device at a time. */
 export function lineToWatch(): LineConfig | null {
   if (integrationSetting("IPCALL_SERVER_WATCH") === "off") return null;
-  const line = getPhoneLine();
+  const ownExtension = integrationSetting("IPCALL_WATCH_EXTENSION").trim();
+  const ownPassword = integrationSetting("IPCALL_WATCH_PASSWORD");
+  const line = getPhoneLine(ownExtension && ownPassword ? { extension: ownExtension, password: ownPassword } : null);
   return line.configured ? { websocketUrl: line.websocketUrl, domain: line.domain, extension: line.extension, password: line.password } : null;
 }
 
@@ -71,7 +75,7 @@ export function releaseRing(callId: string): boolean {
 
 export function lineWatchStatus(): { state: LineWatchState; detail: string | null } {
   if (!watcher) {
-    const reason = !getPhoneLine().configured ? "The store line isn't set up (Settings › Integrations › IP Call BD)." : integrationSetting("IPCALL_SERVER_WATCH") === "off" ? "Switched off in Settings › Integrations › IP Call BD." : null;
+    const reason = !getPhoneLine().configured && !integrationSetting("IPCALL_WATCH_EXTENSION").trim() ? "The store line isn't set up (Settings › Integrations › IP Call BD)." : integrationSetting("IPCALL_SERVER_WATCH") === "off" ? "Switched off in Settings › Integrations › IP Call BD." : null;
     return { state: "off", detail: reason };
   }
   return { state: watcher.state, detail: watcher.detail };
