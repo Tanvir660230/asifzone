@@ -38,6 +38,7 @@ test("a zone charge change shows in Recent changes and can be put back", async (
   await expect(fee).toBeHidden({ timeout: 30_000 });
 
   const first = page.getByTestId("zone-history-item").first();
+  await expect(first).not.toContainText("Restored", { timeout: 30_000 });
   await expect(first).toContainText("changed", { timeout: 30_000 });
   await expect(first).toContainText("Delivery charge");
 
@@ -65,6 +66,8 @@ test("an SMS setting change shows in Recent changes and can be put back", async 
   await page.getByRole("button", { name: "Save settings" }).first().click();
 
   const first = page.getByTestId("sms-history-item").first();
+  // The previous run's put-back ("Restored", same field) is on top until the list reloads: wait for the new change.
+  await expect(first).not.toContainText("Restored", { timeout: 30_000 });
   await expect(first).toContainText("Review request", { timeout: 30_000 });
   await first.getByTestId("sms-history-restore").click();
   await page.getByRole("dialog").getByRole("button", { name: "Put back", exact: true }).click();
@@ -89,6 +92,9 @@ test("an SKU prefix change shows in Recent changes and can be put back", async (
   await page.getByRole("button", { name: "Save", exact: true }).first().click();
 
   const first = page.getByTestId("sku-history-item").first();
+  // The previous run's put-back ("Restored", naming the same prefix) is on top until the list reloads — pressing Put back
+  // on it changed nothing (mobile, CI 2026-12-19). Wait for the new change first.
+  await expect(first).not.toContainText("Restored", { timeout: 30_000 });
   await expect(first).toContainText(changed, { timeout: 30_000 });
   await expect(first).toContainText("Prefix");
   await first.getByTestId("sku-history-restore").click();

@@ -133,7 +133,11 @@ orders.read, `modules/warehouse/tonight.service.ts`) puts the night on one scree
 2. **Print** — CONFIRMED / PROCESSING orders (not on hold) whose label was never printed, including those whose piece
    the stock doesn't show yet (§3.5; named, "check the shelf while packing"). One button sends them all to Print labels. Unbooked ones are named (their label has no parcel
    number) with a link to book them; nothing is booked from here.
-3. **Pack** — packed tonight, and the labels printed earlier whose pieces are now here ("find it, or print again").
+3. **Pack** — packed tonight, and every label printed earlier and not packed yet ("find it, or print again"). Since
+   2026-12-19 that includes the ones whose piece the stock doesn't show, flagged "check the shelf" — the stock is often
+   miscounted while the piece is here, so they are never left out of the count. A piece packed past the stock puts the
+   item at the top of Stock count › Today's cycle count ("Packed more than the stock showed": stock + pieces on unpacked
+   orders below zero). Nothing is corrected by itself; the count puts the stock right.
 4. **Hand over** — packed and not given to the courier; given tonight.
 
 Below: **Not in stock yet** — pieces to find and the orders (with "printed …" when a label already exists); they print
