@@ -1,0 +1,98 @@
+import { formatPrice } from "@/lib/format";
+
+/**
+ * How Settings › Change history names a stored setting and shows its value. One entry per field the store settings save
+ * can change; a field missing here still shows, under its raw name, so a new setting never disappears from the history.
+ */
+type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image";
+
+const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
+  storeName: { label: "Store name", pane: "branding" },
+  tagline: { label: "Tagline", pane: "branding" },
+  currency: { label: "Currency", pane: "branding" },
+  logoUrl: { label: "Logo", pane: "branding", kind: "image" },
+  logoOnDarkUrl: { label: "Logo on dark", pane: "branding", kind: "image" },
+  faviconUrl: { label: "Favicon", pane: "branding", kind: "image" },
+  ogImageUrl: { label: "Link preview image", pane: "branding", kind: "image" },
+  seoTitle: { label: "Search title", pane: "branding" },
+  seoDescription: { label: "Search description", pane: "branding" },
+  googleSiteVerification: { label: "Google verification", pane: "branding" },
+  newsletterHeading: { label: "Newsletter heading", pane: "branding" },
+  newsletterText: { label: "Newsletter text", pane: "branding" },
+  timezone: { label: "Time zone", pane: "branding" },
+  contactEmail: { label: "Contact email", pane: "contact" },
+  contactPhone: { label: "Contact phone", pane: "contact" },
+  whatsappLabel: { label: "WhatsApp button text", pane: "contact" },
+  whatsappMessage: { label: "WhatsApp first message", pane: "contact" },
+  callEnabled: { label: "Call button", pane: "contact", kind: "bool" },
+  callLabel: { label: "Call button text", pane: "contact" },
+  liveChatEnabled: { label: "Live chat", pane: "contact", kind: "bool" },
+  liveChatLabel: { label: "Live chat text", pane: "contact" },
+  tawkPropertyId: { label: "Tawk property id", pane: "contact" },
+  tawkWidgetId: { label: "Tawk widget id", pane: "contact" },
+  legalName: { label: "Legal name", pane: "contact" },
+  legalJurisdiction: { label: "Registered in", pane: "contact" },
+  addressLine: { label: "Address", pane: "contact" },
+  addressCity: { label: "City", pane: "contact" },
+  addressRegion: { label: "Region", pane: "contact" },
+  addressPostalCode: { label: "Postcode", pane: "contact" },
+  addressCountry: { label: "Country", pane: "contact" },
+  supportHours: { label: "Support hours", pane: "contact" },
+  returnWindowDays: { label: "Return window", pane: "operations", kind: "days" },
+  returnPolicyKind: { label: "Return or exchange", pane: "operations" },
+  returnConditions: { label: "Return conditions", pane: "operations" },
+  handlingDaysMin: { label: "Handling time, shortest", pane: "operations", kind: "days" },
+  handlingDaysMax: { label: "Handling time, longest", pane: "operations", kind: "days" },
+  confirmationMaxUnreached: { label: "Unanswered calls before escalating", pane: "operations", kind: "number" },
+  confirmationEscalateHours: { label: "Escalate unconfirmed after", pane: "operations", kind: "hours" },
+  confirmationRetryMinutes: { label: "Call again after", pane: "operations", kind: "minutes" },
+  confirmationNextDayHour: { label: "Next-day calls start at (hour)", pane: "operations", kind: "number" },
+  shippedSmsTrigger: { label: "Shipped SMS goes at", pane: "operations" },
+  stuckInTransitDays: { label: "Stuck in transit after", pane: "operations", kind: "days" },
+  returnNotBackDays: { label: "Return overdue after", pane: "operations", kind: "days" },
+  courierReturnFeeDhaka: { label: "Courier return fee, Dhaka", pane: "operations", kind: "money" },
+  courierReturnFeeOutsideDhaka: { label: "Courier return fee, outside Dhaka", pane: "operations", kind: "money" },
+  shippingFeeDhaka: { label: "Delivery fee, Dhaka", pane: "shipping", kind: "money" },
+  shippingFeeOutsideDhaka: { label: "Delivery fee, outside Dhaka", pane: "shipping", kind: "money" },
+  codEnabled: { label: "Cash on delivery", pane: "shipping", kind: "bool" },
+  onlinePaymentEnabled: { label: "Online payment", pane: "shipping", kind: "bool" },
+  epsPaymentEnabled: { label: "EPS payment", pane: "shipping", kind: "bool" },
+  taxEnabled: { label: "VAT", pane: "shipping", kind: "bool" },
+  defaultTaxRate: { label: "VAT rate", pane: "shipping", kind: "percent" },
+  shippingTaxable: { label: "VAT on delivery", pane: "shipping", kind: "bool" },
+  rewardPointsPerCurrency: { label: "Reward points per taka", pane: "shipping", kind: "number" },
+  paymentMethodsImageUrl: { label: "Payment logos image", pane: "shipping", kind: "image" },
+};
+
+export function settingLabel(field: string): string {
+  return FIELDS[field]?.label ?? field;
+}
+
+export function settingPane(field: string): string | null {
+  return FIELDS[field]?.pane ?? null;
+}
+
+/** A value as a person reads it; `null` (never set / cleared) reads "Empty". */
+export function formatSettingValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "Empty";
+  const kind = FIELDS[field]?.kind ?? "text";
+  const n = typeof value === "number" ? value : Number(value);
+  switch (kind) {
+    case "bool":
+      return value ? "On" : "Off";
+    case "money":
+      return Number.isFinite(n) ? formatPrice(n) : String(value);
+    case "percent":
+      return `${n}%`;
+    case "days":
+      return `${n} ${n === 1 ? "day" : "days"}`;
+    case "hours":
+      return `${n} ${n === 1 ? "hour" : "hours"}`;
+    case "minutes":
+      return `${n} min`;
+    case "image":
+      return "An image";
+    default:
+      return typeof value === "object" ? JSON.stringify(value) : String(value);
+  }
+}

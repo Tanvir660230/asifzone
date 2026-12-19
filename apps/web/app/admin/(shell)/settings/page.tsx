@@ -48,6 +48,7 @@ import {
   Check,
   CreditCard,
   Headphones,
+  History,
   Lock,
   Palette,
   Plug,
@@ -225,6 +226,7 @@ import { OperationsPane } from "@/components/admin/settings/operations-pane";
 
 
 import { PaymentsPane } from "@/components/admin/settings/payments-pane";
+import { SETTINGS_HISTORY_KEY, SettingsHistoryPane } from "@/components/admin/settings/history-pane";
 
 
 
@@ -254,7 +256,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -295,6 +297,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Integrations",
     description: "Steadfast, Meta, SMS & gateways",
     icon: Plug,
+    sections: [],
+  },
+  {
+    value: "history",
+    label: "Change history",
+    shortLabel: "History",
+    description: "What changed, who changed it, and putting it back",
+    icon: History,
     sections: [],
   },
 ];
@@ -435,6 +445,7 @@ export default function SettingsPage() {
     onSuccess: (saved) => {
       // The response is the whole settings row: the shell (store name, logo) reads it without a refetch.
       queryClient.setQueryData(["settings"], saved);
+      void queryClient.invalidateQueries({ queryKey: SETTINGS_HISTORY_KEY });
       toast.success("Saved");
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Couldn't save"),
@@ -561,7 +572,16 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title={activeTabMeta.label} description={activeTabMeta.description} />
-      {tab !== "integrations" ? (
+      {tab === "history" ? (
+        <SettingsHistoryPane
+          current={data?.settings}
+          onRestored={(settings) => {
+            // The form reloads from the put-back values (it is filled once per load).
+            loaded.current = false;
+            queryClient.setQueryData(["settings"], { settings });
+          }}
+        />
+      ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           {/* ── 1. Store & branding ──────────────────────────────────────────────────── */}
           {tab === "branding" && <BrandingPane ctx={paneCtx} />}

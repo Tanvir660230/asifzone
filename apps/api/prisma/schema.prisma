@@ -382,6 +382,7 @@ model AdminUser {
   updatedAt              DateTime                   @updatedAt
   refreshTokens          RefreshToken[]
   auditLogs              AuditLog[]
+  configRevisions        ConfigRevision[]
   serviceKeys            ServiceKey[]
   statusChanges          OrderStatusHistory[]
   reviewedReturnRequests ReturnRequest[]
@@ -489,6 +490,25 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([adminId])
   @@index([createdAt])
+}
+
+/// Configuration change history (docs/modules/configuration/ARCHITECTURE.md): one row per save that changed a setting,
+/// holding only the fields that changed, each with its value before and after (the ERPNext "Version" / Dataverse audit
+/// shape). Rows are never edited or deleted (D28); putting an old value back is a new row that names the one it undid.
+model ConfigRevision {
+  id             String     @id @default(cuid())
+  /// What was configured: "store-settings" (the StoreSetting singleton + its TaxSetting field).
+  scope          String     @db.VarChar(40)
+  entityId       String     @default("singleton") @db.VarChar(64)
+  /// [{ field, before, after }] — changed fields only, values as JSON (money as numbers).
+  changes        Json
+  adminId        String?
+  admin          AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  /// Set when this save put back an earlier revision's "before" values.
+  restoredFromId String?
+  createdAt      DateTime   @default(now())
+
+  @@index([scope, entityId, createdAt])
 }
 
 /// Anonymous, aggregate-only log of real storefront searches (not every debounced keystroke) —

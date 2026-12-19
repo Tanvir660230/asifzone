@@ -151,3 +151,24 @@ export function createServiceKey(name: string) {
 export function revokeServiceKey(id: string) {
   return apiFetch<{ serviceKey: { id: string; revokedAt: string | null } }>(`/api/settings/service-keys/${id}/revoke`, { method: "POST" });
 }
+
+/** Settings › Change history (docs/modules/configuration): one saved change, only the fields it changed. */
+export interface SettingsRevision {
+  id: string;
+  changes: Array<{ field: string; before: unknown; after: unknown }>;
+  adminId: string | null;
+  adminName: string | null;
+  /** Set when this change put back an earlier one. */
+  restoredFromId: string | null;
+  createdAt: string;
+}
+
+export function listSettingsHistory(before?: string | null) {
+  const qs = new URLSearchParams({ limit: "20" });
+  if (before) qs.set("before", before);
+  return apiFetch<{ items: SettingsRevision[]; nextCursor: string | null; notRestorable: string[] }>(`/api/settings/history?${qs}`);
+}
+
+export function restoreSettingsRevision(id: string) {
+  return apiFetch<{ settings: StoreSettings; skipped: string[] }>(`/api/settings/history/${id}/restore`, { method: "POST" });
+}
