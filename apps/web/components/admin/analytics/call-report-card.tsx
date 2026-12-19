@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import { getCallStats } from "@/lib/api/phone-calls";
+import { IncomingHoursChart } from "./incoming-hours-chart";
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
 function talk(sec: number) {
@@ -18,8 +19,9 @@ const hourLabel = (h: number) => `${((h + 11) % 12) + 1}${h < 12 ? " am" : " pm"
 /** Hours with enough calls to judge, best answer rate first. */
 const MIN_CALLS_FOR_HOUR = 5;
 
-/** Browser calls (IP Call BD): who called how many customers, how many picked up, talk time and confirmations; and the
- * hours customers answer most. Owner only, like Team. */
+/** Calls on the store line (IP Call BD): who called how many customers, how many picked up, talk time and confirmations;
+ * the hours customers answer most; and when customers ring — and how many of those rings nobody answered. Owner only,
+ * like Team. */
 export function CallReportCard({ days = 30 }: { days?: number }) {
   const q = useQuery({
     queryKey: ["phone-call-stats", days],
@@ -29,6 +31,12 @@ export function CallReportCard({ days = 30 }: { days?: number }) {
     },
     staleTime: 60_000,
   });
+  // The three hours with the most unanswered rings: where another person on the phone helps most.
+  const missedHours = [...(q.data?.incomingByHour ?? [])]
+    .filter((h) => h.missed > 0)
+    .sort((a, b) => b.missed - a.missed)
+    .slice(0, 3)
+    .sort((a, b) => a.hour - b.hour);
   const bestHours = (q.data?.byHour ?? [])
     .filter((h) => h.calls >= MIN_CALLS_FOR_HOUR)
     .sort((a, b) => b.answered / b.calls - a.answered / a.calls)
@@ -38,15 +46,15 @@ export function CallReportCard({ days = 30 }: { days?: number }) {
     <Card data-testid="call-report">
       <CardHeader>
         <CardTitle>Calls</CardTitle>
-        <p className="text-sm text-fg-muted">Calls made from the browser in this period: how many customers picked up, and when they answer most.</p>
+        <p className="text-sm text-fg-muted">Every call on the store line in this period: who called, how many picked up, and when customers ring.</p>
       </CardHeader>
       <CardContent>
         {q.isError ? (
           <ErrorState onRetry={() => void q.refetch()} />
         ) : !q.data ? (
           <Skeleton className="h-40 w-full rounded-xl" />
-        ) : q.data.totals.calls === 0 ? (
-          <EmptyState icon={Headset} title="No browser calls in this period" description="Calls made with Call in browser show here." />
+        ) : q.data.totals.calls === 0 && q.data.incoming.calls === 0 ? (
+          <EmptyState icon={Headset} title="No calls in this period" description="Calls on the store line show here." />
         ) : (
           <div className="space-y-4">
             <dl className="grid grid-cols-3 gap-3 text-sm">
@@ -68,6 +76,22 @@ export function CallReportCard({ days = 30 }: { days?: number }) {
                 Customers answer most at{" "}
                 <span className="font-medium text-fg">{bestHours.map((h) => `${hourLabel(h.hour)} (${pct(h.answered, h.calls)})`).join(", ")}</span>.
               </p>
+            )}
+            {q.data.incoming.calls > 0 && (
+              <section className="space-y-2" aria-label="When customers call">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-medium text-fg">When customers call</h3>
+                  <p className="text-sm text-fg-muted tabular-nums">
+                    {q.data.incoming.calls} calls in · <span className={q.data.incoming.missed > 0 ? "font-medium text-warning-fg" : undefined}>{pct(q.data.incoming.missed, q.data.incoming.calls)} missed</span>
+                  </p>
+                </div>
+                <IncomingHoursChart hours={q.data.incomingByHour} />
+                {missedHours.length > 0 && (
+                  <p className="text-sm text-fg-muted">
+                    Most missed at <span className="font-medium text-fg">{missedHours.map((h) => `${hourLabel(h.hour)} (${h.missed})`).join(", ")}</span> — have someone on the phone then.
+                  </p>
+                )}
+              </section>
             )}
             <TableContainer>
               <Table aria-label="Calls by person">

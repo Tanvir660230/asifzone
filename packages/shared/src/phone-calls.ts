@@ -215,6 +215,10 @@ export interface PhoneCallStats {
   byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number; talkSec: number; confirmed: number }>;
   /** Outgoing calls by store-local hour (0–23): how many and how many answered. */
   byHour: Array<{ hour: number; calls: number; answered: number }>;
+  /** Incoming calls by store-local hour (0–23): how many rang and how many nobody answered — when to have someone on the phone. */
+  incomingByHour: Array<{ hour: number; calls: number; missed: number }>;
+  /** Incoming calls in the period: how many rang, how many were missed. */
+  incoming: { calls: number; missed: number };
 }
 
 /**
