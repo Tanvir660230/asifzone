@@ -22,7 +22,8 @@ export function ClientErrorListener() {
     const onError = (event: ErrorEvent) => {
       const error = event.error ?? event.message;
       if (recoverFromMissingCode(error, event.filename)) return;
-      reportClientError(error, "unhandled");
+      const where = event.filename ? `${event.filename}:${event.lineno}:${event.colno}` : undefined;
+      reportClientError(error, "unhandled", undefined, where);
     };
     const onRejection = (event: PromiseRejectionEvent) => {
       if (recoverFromMissingCode(event.reason)) return;
