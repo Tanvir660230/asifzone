@@ -27,6 +27,8 @@ import {
   subtract,
   transitionNeedsReason,
   transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, shiftDay } from "@clothing-brand/shared";
+import { priceCutNeedsApproval, type PriceCutPolicy } from "@clothing-brand/shared";
+import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
 import type {
   CheckoutInput,
   AdminCreateOrderInput,
@@ -729,6 +731,8 @@ export async function createOrder(
 export interface StaffPricing {
   freeDelivery: boolean;
   finalTotal?: number;
+  /** ERP OS W4: when set, a cut past this policy is refused with 409 PRICE_CUT_NEEDS_APPROVAL (the caller files a request). */
+  approvalPolicy?: PriceCutPolicy | null;
 }
 
 /**
@@ -756,6 +760,9 @@ export function applyStaffPricing<P extends DerivedOrderPricing>(pricing: P, sta
   const computed = toMajor(base.total);
   const priceAdjustment = staff.finalTotal === undefined ? 0 : Math.round((staff.finalTotal - computed) * 100) / 100;
   if (priceAdjustment < -100000 || priceAdjustment > 100000) throw AppError.badRequest("That final amount is too far from the order's price");
+  if (staff.approvalPolicy && priceCutNeedsApproval(priceAdjustment, Number(pricing.subtotal), staff.approvalPolicy)) {
+    throw new AppError(409, "A price cut this big needs the owner's OK", { code: "PRICE_CUT_NEEDS_APPROVAL", requestedAdjustment: priceAdjustment });
+  }
   return { ...pricing, shippingWaived, priceAdjustment, total: staff.finalTotal ?? computed };
 }
 
@@ -793,16 +800,35 @@ export async function createManualOrder(input: AdminCreateOrderInput, adminId: s
   if (input.conversationId && !(await prisma.conversation.findUnique({ where: { id: input.conversationId }, select: { id: true } }))) {
     throw AppError.notFound("That conversation no longer exists");
   }
-  const order = await createOrder(input, input.customerId ?? null, {
-    changedByAdminId: adminId,
-    statusNote: `${inShop ? "Sold in the shop, paid in cash" : "Order manually entered from the admin panel"}${pricingWords}`,
-    staffPricing,
-    idempotencyKey,
-    markPaidByAdminId: input.markPaid || inShop ? adminId : undefined,
-    confirmByAdminId: input.confirmNow || inShop ? adminId : undefined,
-    // Staff may apply the selected customer's store balance (§16: usable on manual orders); the rest stays due.
-    storeCreditCustomerId: input.useStoreCredit && input.customerId ? input.customerId : null,
-  });
+  // ERP OS W4: a staff member without orders.approve_price_cut whose agreed total cuts past the owner's limit.
+  const approvalPolicy = staffPricing?.finalTotal !== undefined && permissions && !permissions.includes(APPROVE_PRICE_CUT) ? await getApprovalPolicy() : null;
+  const create = (pricing: StaffPricing | undefined, words: string) =>
+    createOrder(input, input.customerId ?? null, {
+      changedByAdminId: adminId,
+      statusNote: `${inShop ? "Sold in the shop, paid in cash" : "Order manually entered from the admin panel"}${words}`,
+      staffPricing: pricing,
+      idempotencyKey,
+      markPaidByAdminId: input.markPaid || inShop ? adminId : undefined,
+      confirmByAdminId: input.confirmNow || inShop ? adminId : undefined,
+      // Staff may apply the selected customer's store balance (§16: usable on manual orders); the rest stays due.
+      storeCreditCustomerId: input.useStoreCredit && input.customerId ? input.customerId : null,
+    });
+  let order: Awaited<ReturnType<typeof createOrder>>;
+  let pendingCut: number | null = null;
+  try {
+    order = await create(staffPricing && approvalPolicy ? { ...staffPricing, approvalPolicy } : staffPricing, pricingWords);
+  } catch (err) {
+    if (!(err instanceof AppError) || (err.details as { code?: string } | undefined)?.code !== "PRICE_CUT_NEEDS_APPROVAL") throw err;
+    // Paid now (or sold in the shop) can't wait: a paid total is frozen (PL-7), so the owner must agree first.
+    if (inShop || input.markPaid) {
+      throw new AppError(409, "A price cut this big needs the owner's OK — save the order unpaid so the owner can approve it, or ask the owner to enter it", { code: "PRICE_CUT_NEEDS_APPROVAL" });
+    }
+    // The order is made at the normal price (free delivery still applies); the cut waits for the owner.
+    pendingCut = (err.details as { requestedAdjustment: number }).requestedAdjustment;
+    const withoutCut = staffPricing!.freeDelivery ? { freeDelivery: true } : undefined;
+    order = await create(withoutCut, withoutCut ? staffPricingNote(withoutCut, null) : "");
+  }
+  if (pendingCut !== null) await requestPriceCut(order.id, pendingCut, input.pricingNote ?? null, adminId);
   // A replayed create (same idempotency key) lands here again with the same order: setting the link twice is harmless.
   if (input.conversationId || input.heardFrom) {
     await prisma.order.update({ where: { id: order.id }, data: { ...(input.conversationId ? { conversationId: input.conversationId } : {}), ...(input.heardFrom ? { heardFrom: input.heardFrom } : {}) } });
@@ -1858,7 +1884,7 @@ export async function clearOrderHold(id: string, changedByAdminId?: string) {
  * additive, so re-saving the same value is a no-op. Blocked once a courier is booked, since
  * Steadfast's COD amount is fixed to `total` at that point (see hasUsableAddress's neighbor in
  * courier.service.ts), and on terminal orders where the sale is already settled. */
-export async function adjustOrderPrice(id: string, input: AdjustOrderPriceInput, changedByAdminId?: string) {
+export async function adjustOrderPrice(id: string, input: AdjustOrderPriceInput, changedByAdminId?: string, opts: { checkOnly?: boolean } = {}) {
   const existing = await getOrderById(id);
   if (existing.deletedAt) throw AppError.badRequest("Restore this order before making changes");
   if (PRICE_ADJUSTMENT_LOCKED_STATUSES.includes(existing.status)) {
@@ -1896,6 +1922,9 @@ export async function adjustOrderPrice(id: string, input: AdjustOrderPriceInput,
   });
   if (totals.negative) throw AppError.badRequest("Total cannot be negative");
   const newTotal = toMajor(totals.total);
+  // ERP OS W4: the same checks before a price cut is sent for approval, so staff are never told "sent" for an order that
+  // can't take it.
+  if (opts.checkOnly) return existing;
 
   const note =
     `Price adjustment: ${formatMoney(previousAdjustment, cur)} -> ${formatMoney(input.priceAdjustment, cur)} (total ${formatMoney(Number(existing.total), cur)} -> ${formatMoney(newTotal, cur)})` +

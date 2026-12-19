@@ -23,6 +23,8 @@ import { recordAudit } from "../../lib/audit";
 import { adminOwnLine } from "../phone-calls/staff-line.service";
 import { generateWebPushKeys, getIntegrationsView, getPhoneLine, updateIntegrations } from "./integrations.service";
 import { z } from "zod";
+import { approvalPolicySchema } from "@clothing-brand/shared";
+import { getApprovalPolicy, restoreApprovalPolicyRevision, updateApprovalPolicy } from "../../domain/orders/price-approval.service";
 import { createServiceKey, listServiceKeys, revokeServiceKey } from "../../domain/auth/service-keys";
 
 export const settingsRouter = Router();
@@ -151,6 +153,22 @@ settingsRouter.get(
     res.json({ items: await listShippingZones() });
   }),
 );
+// ERP OS W4: approval policy (owner only, never on the public settings row) with its change history.
+settingsRouter.get("/approval-policy", requireAdmin, requirePermission("settings.manage"), asyncHandler(async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ policy: await getApprovalPolicy() });
+}));
+settingsRouter.put("/approval-policy", requireAdmin, requirePermission("settings.manage"), validate(approvalPolicySchema), asyncHandler(async (req, res) => {
+  res.json({ policy: await updateApprovalPolicy(req.body, { adminId: req.admin?.adminId ?? null }) });
+}));
+settingsRouter.get("/approval-policy/history", requireAdmin, requirePermission("settings.manage"), asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const before = typeof req.query.before === "string" && req.query.before ? req.query.before : null;
+  res.json(await listConfigRevisions("approval-policy", { limit: Number(req.query.limit) || undefined, before }));
+}));
+settingsRouter.post("/approval-policy/history/:id/restore", requireAdmin, requirePermission("settings.manage"), asyncHandler(async (req, res) => {
+  res.json({ policy: await restoreApprovalPolicyRevision(req.params.id!, req.admin?.adminId ?? null) });
+}));
 // Zone history (ERP OS W2): every zone change with before/after, and putting one back. Registered before /:id routes.
 settingsRouter.get(
   "/shipping-zones/history", requireAdmin, requirePermission("settings.manage"),

@@ -30,6 +30,7 @@ export const CAPABILITIES = {
   "orders.export": { permission: "orders.export" },
   "orders.trash": { permission: "orders.delete" },
   "orders.escalations": { permission: "orders.escalations" },
+  "orders.approvePriceCut": { permission: "orders.approve_price_cut" },
   "parcels.scan": { permission: "parcels.scan" },
   "payments.view": { permission: "payments.read" },
   "payments.record": { permission: "payments.record" },
