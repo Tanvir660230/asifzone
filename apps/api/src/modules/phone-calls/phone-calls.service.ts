@@ -405,7 +405,7 @@ export async function phoneCallStats(from: Date, to: Date): Promise<PhoneCallSta
   const [calls, confirmed, timeZone] = await Promise.all([
     prisma.phoneCall.findMany({
       where: { startedAt: { gte: from, lt: to } },
-      select: { adminId: true, direction: true, result: true, durationSec: true, startedAt: true, admin: { select: { name: true } } },
+      select: { adminId: true, agentExtension: true, direction: true, result: true, durationSec: true, startedAt: true, admin: { select: { name: true } } },
     }),
     prisma.orderConfirmationAttempt.groupBy({ by: ["adminId"], where: { outcome: "CONFIRMED", createdAt: { gte: from, lt: to } }, _count: { _all: true } }),
     getTimezone(),
@@ -413,11 +413,31 @@ export async function phoneCallStats(from: Date, to: Date): Promise<PhoneCallSta
 
   const staff = new Map<string, PhoneCallStats["byStaff"][number]>();
   const byHour = Array.from({ length: 24 }, (_, hour) => ({ hour, calls: 0, answered: 0 }));
+  const incomingByHour = Array.from({ length: 24 }, (_, hour) => ({ hour, calls: 0, missed: 0 }));
+  const incoming = { calls: 0, missed: 0 };
   const totals = { calls: 0, answered: 0, talkSec: 0 };
+  const names = agentNames();
   for (const c of calls) {
+    // Every ring that reached the store, answered or not (a call still ringing, or answered on another phone, isn't one).
+    if (c.direction === "IN" && c.result !== "RINGING" && c.result !== "ELSEWHERE") {
+      const h = incomingByHour[localHour(c.startedAt, timeZone)]!;
+      const missed = c.result === "MISSED";
+      h.calls += 1;
+      h.missed += missed ? 1 : 0;
+      incoming.calls += 1;
+      incoming.missed += missed ? 1 : 0;
+    }
     if (!countsAsCall(c)) continue;
-    const key = c.adminId ?? "";
-    const s = staff.get(key) ?? { adminId: c.adminId, name: c.admin?.name ?? "Former staff", calls: 0, answered: 0, talkSec: 0, confirmed: 0 };
+    // Calls made in the IP Call app have no admin, only the extension: named like the call log names them.
+    const key = c.adminId ?? (c.agentExtension ? `ext:${c.agentExtension}` : "");
+    const s = staff.get(key) ?? {
+      adminId: c.adminId,
+      name: c.admin?.name ?? (c.agentExtension ? callerByLabel(null, c.agentExtension, names) ?? "Store line" : "Former staff"),
+      calls: 0,
+      answered: 0,
+      talkSec: 0,
+      confirmed: 0,
+    };
     const answered = c.result === "ANSWERED";
     s.calls += 1;
     s.answered += answered ? 1 : 0;
@@ -442,6 +462,8 @@ export async function phoneCallStats(from: Date, to: Date): Promise<PhoneCallSta
     totals,
     byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
     byHour,
+    incomingByHour,
+    incoming,
   };
 }
 

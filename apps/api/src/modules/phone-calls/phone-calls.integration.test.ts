@@ -115,6 +115,26 @@ describe("call report", () => {
     expect(res.body.byHour).toHaveLength(24);
     expect(res.body.totals.calls).toBeGreaterThanOrEqual(2);
   });
+
+  it("shows when customers ring and how many nobody answered, and names app calls by extension", async () => {
+    const owner = await asOwner();
+    const at = new Date(Date.now() - 10 * 86_400_000); // a quiet day of its own
+    await prisma.phoneCall.createMany({
+      data: [
+        { direction: "IN", phone: PHONE, result: "MISSED", startedAt: at },
+        { direction: "IN", phone: PHONE, result: "MISSED", startedAt: at },
+        { direction: "IN", phone: PHONE, result: "ANSWERED", startedAt: at, answeredAt: at, endedAt: at, durationSec: 30 },
+        { direction: "OUT", phone: PHONE, agentExtension: "39991", result: "ANSWERED", startedAt: at, answeredAt: at, endedAt: at, durationSec: 20 },
+      ],
+    });
+    const res = await owner.get(`/api/phone-calls/stats?from=${new Date(at.getTime() - 60_000).toISOString()}&to=${new Date(at.getTime() + 60_000).toISOString()}`);
+    expect(res.body.incoming).toEqual({ calls: 3, missed: 2 });
+    const hours = res.body.incomingByHour as Array<{ calls: number; missed: number }>;
+    expect(hours).toHaveLength(24);
+    expect(hours.reduce((n, h) => n + h.missed, 0)).toBe(2);
+    expect(res.body.byStaff).toContainEqual(expect.objectContaining({ adminId: null, name: "Ext 39991", calls: 1, answered: 1 }));
+    await prisma.phoneCall.deleteMany({ where: { phone: PHONE, startedAt: at } });
+  });
 });
 
 describe("staff line", () => {
