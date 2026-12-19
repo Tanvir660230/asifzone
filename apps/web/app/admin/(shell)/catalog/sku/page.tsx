@@ -11,6 +11,7 @@ import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMess
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
 import { FormSection } from "@/components/admin/form-section";
+import { SkuHistory } from "@/components/admin/settings/sku-history";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
@@ -167,6 +168,8 @@ export default function SkuSettingsPage() {
             </Table>
           </TableContainer>
         </FormSection>
+
+        {canManage && data && <SkuHistory />}
       </div>
     </ListPage>
   );

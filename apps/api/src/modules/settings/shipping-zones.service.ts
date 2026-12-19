@@ -1,9 +1,24 @@
 import type { Prisma } from "@prisma/client";
-import type { CreateShippingZoneInput, ShippingZoneRow, UpdateShippingZoneInput } from "@clothing-brand/shared";
+import { createShippingZoneSchema, updateShippingZoneSchema, type CreateShippingZoneInput, type ShippingZoneRow, type UpdateShippingZoneInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { LEGACY_ZONE_KEYS, insertShippingZone, removeShippingZone, writeShippingZone } from "../../domain/pricing/pricing-config";
 import { invalidateSettingsCache, mirrorLegacyShippingFee } from "./settings.service";
+import { diffConfig, getConfigRevision, recordConfigRevision } from "../../domain/config/config-revisions";
+
+/** Who saved a zone change, and (for a put-back) which change it undoes — recorded in the zone history (ERP OS W2). */
+export interface ZoneActor { adminId: string | null; restoredFromId?: string | null }
+const NO_ACTOR: ZoneActor = { adminId: null };
+
+/** The zone fields the history tracks (and a put-back restores). */
+export const ZONE_HISTORY_FIELDS = ["name", "priority", "isActive", "matches", "fee", "freeOverAmount"] as const;
+function zoneSnapshot(row: ShippingZoneRow | null): Record<string, unknown> {
+  if (!row) return {};
+  return { name: row.name, priority: row.priority, isActive: row.isActive, matches: row.matches.map((m) => `${m.field}:${m.value}`), fee: row.fee, freeOverAmount: row.freeOverAmount };
+}
+async function recordZoneChange(tx: Prisma.TransactionClient, zoneId: string, before: ShippingZoneRow | null, after: ShippingZoneRow | null, actor: ZoneActor) {
+  await recordConfigRevision(tx, { scope: "shipping-zones", entityId: zoneId, changes: diffConfig(zoneSnapshot(before), zoneSnapshot(after), ZONE_HISTORY_FIELDS), adminId: actor.adminId, restoredFromId: actor.restoredFromId ?? null });
+}
 
 /**
  * Admin V2 DR-17 (owner, 2026-10-08): delivery zones are edited directly. The engine (resolveZone) picks the matching
@@ -69,7 +84,7 @@ async function mirrorLegacyFee(tx: Prisma.TransactionClient, key: string, fee: n
   if (field) await mirrorLegacyShippingFee(tx, field, fee);
 }
 
-export async function createShippingZone(input: CreateShippingZoneInput): Promise<ShippingZoneRow> {
+export async function createShippingZone(input: CreateShippingZoneInput, actor: ZoneActor = NO_ACTOR): Promise<ShippingZoneRow> {
   if (input.matches.length === 0) throw AppError.badRequest("Add at least one district, division or postcode", { code: "ZONE_NEEDS_RULE" });
   const zone = await prisma.$transaction(async (tx) => {
     const { id } = await insertShippingZone(tx, {
@@ -81,12 +96,14 @@ export async function createShippingZone(input: CreateShippingZoneInput): Promis
       fee: input.fee,
       freeOverAmount: input.freeOverAmount,
     });
-    return tx.shippingZone.findUniqueOrThrow({ where: { id }, include: INCLUDE });
+    const created = await tx.shippingZone.findUniqueOrThrow({ where: { id }, include: INCLUDE });
+    await recordZoneChange(tx, id, null, toRow(created), actor);
+    return created;
   });
   return toRow(zone);
 }
 
-export async function updateShippingZone(id: string, input: UpdateShippingZoneInput): Promise<ShippingZoneRow> {
+export async function updateShippingZone(id: string, input: UpdateShippingZoneInput, actor: ZoneActor = NO_ACTOR): Promise<ShippingZoneRow> {
   const zone = await prisma.$transaction(async (tx) => {
     const current = await tx.shippingZone.findUnique({ where: { id }, include: INCLUDE });
     if (!current) throw AppError.notFound("Zone not found");
@@ -107,15 +124,45 @@ export async function updateShippingZone(id: string, input: UpdateShippingZoneIn
             : undefined,
     });
     if (input.fee !== undefined) await mirrorLegacyFee(tx, current.key, input.fee);
-    return tx.shippingZone.findUniqueOrThrow({ where: { id }, include: INCLUDE });
+    const updated = await tx.shippingZone.findUniqueOrThrow({ where: { id }, include: INCLUDE });
+    await recordZoneChange(tx, id, toRow(current), toRow(updated), actor);
+    return updated;
   });
   if (input.fee !== undefined && zone.key in LEGACY_MIRROR) await invalidateSettingsCache();
   return toRow(zone);
 }
 
-export async function deleteShippingZone(id: string) {
-  const zone = await prisma.shippingZone.findUnique({ where: { id }, select: { key: true, isDefault: true } });
+export async function deleteShippingZone(id: string, actor: ZoneActor = NO_ACTOR) {
+  const zone = await prisma.shippingZone.findUnique({ where: { id }, include: INCLUDE });
   if (!zone) throw AppError.notFound("Zone not found");
   if (zone.isDefault || zone.key in LEGACY_MIRROR) throw AppError.badRequest("This zone came with the store and can't be deleted — switch it off or change its fee instead", { code: "ZONE_PROTECTED" });
-  await removeShippingZone(prisma, id);
+  await prisma.$transaction(async (tx) => {
+    await removeShippingZone(tx, id);
+    await recordZoneChange(tx, id, toRow(zone), null, actor);
+  });
+}
+
+/**
+ * Puts back what one zone change replaced, through the normal create / update (every rule above applies). A change to a
+ * zone is undone on that zone; a removed zone comes back as a new zone with its old name, areas and fee. Undoing the
+ * creation of a zone isn't a put-back — remove the zone instead.
+ */
+export async function restoreZoneRevision(revisionId: string, adminId: string | null): Promise<{ zone: ShippingZoneRow }> {
+  const revision = await getConfigRevision(revisionId);
+  if (!revision || revision.scope !== "shipping-zones") throw AppError.notFound("Change not found");
+  const before = Object.fromEntries(revision.changes.map((c) => [c.field, c.before]));
+  if (revision.changes.every((c) => c.before === null)) throw new AppError(409, "This change added the zone. To undo it, remove the zone.", { code: "NOTHING_TO_RESTORE" });
+  const matches = (v: unknown) => (Array.isArray(v) ? v.map(String).map((s) => ({ field: s.slice(0, s.indexOf(":")), value: s.slice(s.indexOf(":") + 1) })) : undefined);
+  const actor: ZoneActor = { adminId, restoredFromId: revisionId };
+  const exists = await prisma.shippingZone.findUnique({ where: { id: revision.entityId }, select: { id: true } });
+  if (exists) {
+    const input: Record<string, unknown> = {};
+    for (const c of revision.changes) input[c.field] = c.field === "matches" ? matches(c.before) : c.before;
+    const parsed = updateShippingZoneSchema.safeParse(input);
+    if (!parsed.success) throw new AppError(409, "Those values can't be put back as they are now", { code: "RESTORE_INVALID" });
+    return { zone: await updateShippingZone(exists.id, parsed.data, actor) };
+  }
+  const parsed = createShippingZoneSchema.safeParse({ name: before.name, priority: before.priority ?? 0, isActive: before.isActive ?? true, matches: matches(before.matches) ?? [], fee: before.fee ?? 0, freeOverAmount: before.freeOverAmount ?? null });
+  if (!parsed.success) throw new AppError(409, "That zone can't be brought back as it was", { code: "RESTORE_INVALID" });
+  return { zone: await createShippingZone(parsed.data, actor) };
 }

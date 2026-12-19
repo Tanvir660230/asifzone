@@ -11,6 +11,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { getCurrency } from "../../domain/config/commerce-settings";
 import { AppError } from "../../lib/app-error";
+import { diffConfig, getConfigRevision, recordConfigRevision } from "../../domain/config/config-revisions";
 import { captureError } from "../../lib/observability/error-capture";
 import { getOrderRisk } from "../analytics/order-risk.service";
 import { orderSourcesFor } from "../orders/order-source";
@@ -97,25 +98,39 @@ export async function listRules(): Promise<RuleView[]> {
   return rows.map((r) => view(r, currency));
 }
 
-export async function createRule(input: RuleInput, adminId: string): Promise<RuleView> {
+/** The rule fields the change history tracks (ERP OS W2) and a put-back restores. */
+const RULE_HISTORY_FIELDS = ["name", "enabled", "trigger", "statusTo", "conditions", "actions"] as const;
+type RuleActor = { adminId: string | null; restoredFromId?: string | null };
+function ruleSnapshot(r: { name: string; enabled: boolean; trigger: string; statusTo: string | null; conditions: unknown; actions: unknown } | null) {
+  return r ? { name: r.name, enabled: r.enabled, trigger: r.trigger, statusTo: r.statusTo, conditions: r.conditions, actions: r.actions } : {};
+}
+async function recordRuleChange(tx: Prisma.TransactionClient, ruleId: string, before: Parameters<typeof ruleSnapshot>[0], after: Parameters<typeof ruleSnapshot>[0], actor: RuleActor) {
+  await recordConfigRevision(tx, { scope: "automation-rules", entityId: ruleId, changes: diffConfig(ruleSnapshot(before), ruleSnapshot(after), RULE_HISTORY_FIELDS), adminId: actor.adminId, restoredFromId: actor.restoredFromId ?? null });
+}
+
+export async function createRule(input: RuleInput, adminId: string, restoredFromId: string | null = null): Promise<RuleView> {
   const { conditions, actions } = checkInput(input);
   await checkPeople(actions);
-  const row = await prisma.automationRule.create({
-    data: {
-      name: input.name.trim(),
-      enabled: input.enabled ?? true,
-      trigger: input.trigger,
-      statusTo: input.trigger === "STATUS" ? input.statusTo! : null,
-      conditions: conditions as Prisma.InputJsonValue,
-      actions: actions as Prisma.InputJsonValue,
-      createdById: adminId,
-    },
-    select: ruleSelect,
+  const row = await prisma.$transaction(async (tx) => {
+    const created = await tx.automationRule.create({
+      data: {
+        name: input.name.trim(),
+        enabled: input.enabled ?? true,
+        trigger: input.trigger,
+        statusTo: input.trigger === "STATUS" ? input.statusTo! : null,
+        conditions: conditions as Prisma.InputJsonValue,
+        actions: actions as Prisma.InputJsonValue,
+        createdById: adminId,
+      },
+      select: ruleSelect,
+    });
+    await recordRuleChange(tx, created.id, null, created, { adminId, restoredFromId });
+    return created;
   });
   return view(row, await getCurrency());
 }
 
-export async function updateRule(id: string, input: Partial<RuleInput>): Promise<RuleView> {
+export async function updateRule(id: string, input: Partial<RuleInput>, actor: RuleActor = { adminId: null }): Promise<RuleView> {
   const existing = await prisma.automationRule.findUnique({ where: { id }, select: ruleSelect });
   if (!existing) throw AppError.notFound("Rule not found");
   const current = view(existing, await getCurrency());
@@ -129,24 +144,51 @@ export async function updateRule(id: string, input: Partial<RuleInput>): Promise
   };
   const { conditions, actions } = checkInput(merged);
   if (input.actions) await checkPeople(actions);
-  const row = await prisma.automationRule.update({
-    where: { id },
-    data: {
-      name: merged.name.trim(),
-      enabled: merged.enabled,
-      trigger: merged.trigger,
-      statusTo: merged.trigger === "STATUS" ? merged.statusTo : null,
-      conditions: conditions as Prisma.InputJsonValue,
-      actions: actions as Prisma.InputJsonValue,
-    },
-    select: ruleSelect,
+  const row = await prisma.$transaction(async (tx) => {
+    const updated = await tx.automationRule.update({
+      where: { id },
+      data: {
+        name: merged.name.trim(),
+        enabled: merged.enabled,
+        trigger: merged.trigger,
+        statusTo: merged.trigger === "STATUS" ? merged.statusTo : null,
+        conditions: conditions as Prisma.InputJsonValue,
+        actions: actions as Prisma.InputJsonValue,
+      },
+      select: ruleSelect,
+    });
+    await recordRuleChange(tx, id, existing, updated, actor);
+    return updated;
   });
   return view(row, await getCurrency());
 }
 
-export async function deleteRule(id: string): Promise<void> {
-  const { count } = await prisma.automationRule.deleteMany({ where: { id } });
-  if (!count) throw AppError.notFound("Rule not found");
+export async function deleteRule(id: string, actor: RuleActor = { adminId: null }): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.automationRule.findUnique({ where: { id }, select: ruleSelect });
+    if (!existing) throw AppError.notFound("Rule not found");
+    await tx.automationRule.delete({ where: { id } });
+    await recordRuleChange(tx, id, existing, null, actor);
+  });
+}
+
+/**
+ * Puts back what one rule change replaced, through the normal checks. A removed rule comes back as a new rule (its
+ * run log stays with the old one); undoing a rule's creation isn't a put-back — remove or switch off the rule instead.
+ */
+export async function restoreRuleRevision(revisionId: string, adminId: string): Promise<RuleView> {
+  const revision = await getConfigRevision(revisionId);
+  if (!revision || revision.scope !== "automation-rules") throw AppError.notFound("Change not found");
+  if (revision.changes.every((c) => c.before === null)) throw new AppError(409, "This change added the rule. To undo it, switch the rule off or remove it.", { code: "NOTHING_TO_RESTORE" });
+  const before = Object.fromEntries(revision.changes.map((c) => [c.field, c.before])) as Partial<RuleInput>;
+  const exists = await prisma.automationRule.findUnique({ where: { id: revision.entityId }, select: { id: true } });
+  if (exists) {
+    const input: Partial<RuleInput> = { ...before };
+    // statusTo is kept only with its trigger; a put-back of one gives the other as it was then.
+    if ("trigger" in before && !("statusTo" in before)) input.statusTo = null;
+    return updateRule(exists.id, input, { adminId, restoredFromId: revisionId });
+  }
+  return createRule(before as RuleInput, adminId, revisionId);
 }
 
 export async function listRuns(opts: { ruleId?: string; orderId?: string; take?: number } = {}) {

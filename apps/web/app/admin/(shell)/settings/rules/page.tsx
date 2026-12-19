@@ -18,6 +18,7 @@ import { describeApiError } from "@/lib/api-client";
 import * as api from "@/lib/api/automation";
 import type { Rule, RuleAction, RuleConditions, RuleInput, RuleStatus, RuleTrigger } from "@/lib/api/automation";
 import { getTaskPeople } from "@/lib/api/tasks";
+import { RuleHistory } from "@/components/admin/settings/rule-history";
 import { formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
 
 const rulesKey = ["automation-rules"] as const;
@@ -528,6 +529,8 @@ export default function RulesPage() {
         </h2>
         <RecentRuns />
       </section>
+
+      {data && <RuleHistory rules={data.rules} />}
 
       <Drawer open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name || "Rule" : "New rule"}>
         {editing && <RuleEditor key={editing.id ?? `new-${editing.name}`} draft={editing} onClose={() => setEditing(null)} />}

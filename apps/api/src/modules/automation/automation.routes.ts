@@ -5,7 +5,8 @@ import { recordAudit } from "../../lib/audit";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { actionsSchema, conditionsSchema, RULE_STATUSES, TRIGGERS } from "./automation.rules";
-import { createRule, deleteRule, listRules, listRuns, previewRule, updateRule } from "./automation.service";
+import { createRule, deleteRule, listRules, listRuns, previewRule, restoreRuleRevision, updateRule } from "./automation.service";
+import { listConfigRevisions } from "../../domain/config/config-revisions";
 
 /** Rules (ERP redesign 2026-12-17): the owner's "when / if / then" for orders. Reading and changing them is a store
  * setting; the run log is open to whoever can read orders, so staff see why a task or hold appeared. */
@@ -52,6 +53,24 @@ automationRouter.post(
   }),
 );
 
+// Rule history (ERP OS W2): every rule added, changed or removed, and putting one change back. Before /rules/:id.
+automationRouter.get(
+  "/rules/history", requirePermission("settings.manage"),
+  asyncHandler(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const before = typeof req.query.before === "string" && req.query.before ? req.query.before : null;
+    res.json(await listConfigRevisions("automation-rules", { limit: Number(req.query.limit) || undefined, before }));
+  }),
+);
+automationRouter.post(
+  "/rules/history/:id/restore", requirePermission("settings.manage"), validate(idParams, "params"),
+  asyncHandler(async (req, res) => {
+    const rule = await restoreRuleRevision(String(req.params.id), req.admin!.adminId);
+    recordAudit({ adminId: req.admin!.adminId, action: "automation.rule_restore", entityType: "AutomationRule", entityId: rule.id, metadata: { revisionId: req.params.id }, ipAddress: req.ip ?? null });
+    res.json({ rule });
+  }),
+);
+
 automationRouter.post(
   "/rules/preview", requirePermission("settings.manage"), validate(previewSchema),
   asyncHandler(async (req, res) => res.json(await previewRule(req.body))),
@@ -60,7 +79,7 @@ automationRouter.post(
 automationRouter.patch(
   "/rules/:id", requirePermission("settings.manage"), validate(idParams, "params"), validate(patchSchema),
   asyncHandler(async (req, res) => {
-    const rule = await updateRule(String(req.params.id), req.body);
+    const rule = await updateRule(String(req.params.id), req.body, { adminId: req.admin!.adminId });
     recordAudit({ adminId: req.admin!.adminId, action: "automation.rule_update", entityType: "AutomationRule", entityId: rule.id, metadata: { fields: Object.keys(req.body) }, ipAddress: req.ip ?? null });
     res.json({ rule });
   }),
@@ -69,7 +88,7 @@ automationRouter.patch(
 automationRouter.delete(
   "/rules/:id", requirePermission("settings.manage"), validate(idParams, "params"),
   asyncHandler(async (req, res) => {
-    await deleteRule(String(req.params.id));
+    await deleteRule(String(req.params.id), { adminId: req.admin!.adminId });
     recordAudit({ adminId: req.admin!.adminId, action: "automation.rule_delete", entityType: "AutomationRule", entityId: String(req.params.id), ipAddress: req.ip ?? null });
     res.status(204).end();
   }),

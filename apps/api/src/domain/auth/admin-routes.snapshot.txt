@@ -161,6 +161,7 @@ GET /api/auth/admins → users.manage
 GET /api/auth/me → (self)
 GET /api/auth/sessions → (self)
 GET /api/automation/rules → settings.manage
+GET /api/automation/rules/history → settings.manage
 GET /api/automation/runs → orders.read
 GET /api/banners/ → content.manage
 GET /api/bi/automated-insights → analytics.read
@@ -179,6 +180,7 @@ GET /api/catalog/search-synonyms/preview → catalog.read
 GET /api/catalog/sections → catalog.read
 GET /api/catalog/size-guides → catalog.read
 GET /api/catalog/sku-settings → catalog.read
+GET /api/catalog/sku-settings/history → catalog.configure
 GET /api/catalog/spec-groups → catalog.read
 GET /api/catalog/templates → catalog.read
 GET /api/catalog/templates/:id → catalog.read
@@ -277,9 +279,11 @@ GET /api/settings/phone-line → orders.read
 GET /api/settings/pricing-config-drift → ops.read
 GET /api/settings/service-keys → settings.manage
 GET /api/settings/shipping-zones → settings.manage
+GET /api/settings/shipping-zones/history → settings.manage
 GET /api/shipments/orders/:orderId → courier_costs.read
 GET /api/shipments/report → courier_costs.read
 GET /api/sms-settings/ → settings.manage
+GET /api/sms-settings/history → settings.manage
 GET /api/sms-templates/ → campaigns.manage
 GET /api/social-links/ → content.manage
 GET /api/storage/trash → settings.manage
@@ -555,6 +559,7 @@ POST /api/auth/admins/:id/sessions/revoke → users.manage
 POST /api/auth/logout-all → (self)
 POST /api/auth/sessions/revoke-others → (self)
 POST /api/automation/rules → settings.manage
+POST /api/automation/rules/history/:id/restore → settings.manage
 POST /api/automation/rules/preview → settings.manage
 POST /api/banners/ → content.manage
 POST /api/banners/upload-image → content.manage
@@ -571,6 +576,7 @@ POST /api/catalog/materials → catalog.configure
 POST /api/catalog/search-synonyms → catalog.configure
 POST /api/catalog/size-guides → catalog.configure
 POST /api/catalog/size-guides/:id/duplicate → catalog.configure
+POST /api/catalog/sku-settings/history/:id/restore → catalog.configure
 POST /api/catalog/sku/generate → catalog.manage
 POST /api/catalog/spec-groups → catalog.configure
 POST /api/catalog/templates → catalog.configure
@@ -700,6 +706,7 @@ POST /api/settings/integrations/whatsapp/connect → settings.manage
 POST /api/settings/service-keys → settings.manage
 POST /api/settings/service-keys/:id/revoke → settings.manage
 POST /api/settings/shipping-zones → settings.manage
+POST /api/settings/shipping-zones/history/:id/restore → settings.manage
 POST /api/settings/upload-favicon → settings.manage
 POST /api/settings/upload-logo → settings.manage
 POST /api/settings/upload-payment-methods-image → settings.manage
@@ -710,6 +717,7 @@ POST /api/shipments/:id/refresh → courier_costs.record
 POST /api/shipments/:id/reopen → courier_costs.verify
 POST /api/shipments/orders/:orderId → courier_costs.record
 POST /api/shipments/payouts/sync → courier_costs.record
+POST /api/sms-settings/history/:id/restore → settings.manage
 POST /api/sms-templates/ → campaigns.manage
 POST /api/social-links/ → storefront.configure
 POST /api/storage/trash/:batch/restore → settings.manage
