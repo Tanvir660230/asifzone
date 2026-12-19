@@ -151,8 +151,10 @@ test.describe("orders list keeps its place", () => {
       await expect(rows(page)).toHaveCount(25);
       await page.goForward();
       await expect.poll(() => query(page).get("page")).toBe("3");
+      // Forward settles (its rows are shown) before the reload, or the router's late write of page 2 wins (CI 2026-12-19).
+      await expect(rows(page)).toHaveCount(10);
       await page.reload();
-      expect(query(page).get("page")).toBe("3");
+      await expect.poll(() => query(page).get("page")).toBe("3");
       await expect(rows(page)).toHaveCount(10);
 
       // Page size and density are remembered for this admin (a link without `size` uses the stored one).

@@ -51,6 +51,10 @@ export function TonightBoard() {
   // to check on the shelf — leaving it out made six booked orders miss the courier on 2026-12-17.
   const noStock = t.waiting.filter((o) => !o.printedAt);
   const toPrint = [...t.toPrint, ...noStock];
+  // The same for packing (owner 2026-12-19: the stock is often miscounted while the piece is on the shelf): a printed
+  // label whose piece the stock doesn't show is still one to pack — flagged, never left out of the count.
+  const packNoStock = t.waiting.filter((o) => o.printedAt);
+  const toPack = [...t.printedToPack, ...packNoStock];
   const unbooked = toPrint.filter((o) => !o.booked).length;
   const goodsInTonight = t.lastStockIn ? new Date(t.lastStockIn.at) >= new Date(t.since) : false;
 
@@ -109,23 +113,29 @@ export function TonightBoard() {
           )}
         </Step>
 
-        <Step n={3} done={t.printedToPack.length === 0 && toPrint.length === 0} label="Pack">
+        <Step n={3} done={toPack.length === 0 && toPrint.length === 0} label="Pack">
           <p className="text-fg">
             <Big n={t.packedTonight} /> <span className="text-fg-muted">packed tonight</span>
           </p>
-          {t.printedToPack.length > 0 && (
+          {toPack.length > 0 && (
             <>
               <p className="mt-1 text-sm text-fg">
-                <span className="font-medium">{t.printedToPack.length}</span> label{t.printedToPack.length === 1 ? " was" : "s were"} printed earlier and{" "}
-                {t.printedToPack.length === 1 ? "is" : "are"} ready to pack — find {t.printedToPack.length === 1 ? "it" : "them"}, or print again.
+                <span className="font-medium">{toPack.length}</span> label{toPack.length === 1 ? " was" : "s were"} printed earlier and{" "}
+                {toPack.length === 1 ? "is" : "are"} still to pack — find {toPack.length === 1 ? "it" : "them"}, or print again.
               </p>
-              <OrderList orders={t.printedToPack} label="Labels to find" showPrinted open />
+              {packNoStock.length > 0 && (
+                <p className="mt-1 text-sm text-warning-fg" data-testid="tonight-pack-no-stock">
+                  {packNoStock.length} need{packNoStock.length === 1 ? "s a piece" : " pieces"} the stock doesn&apos;t show — check the shelf. Packed anyway? The
+                  item goes on today&apos;s count.
+                </p>
+              )}
+              <OrderList orders={toPack} label="Labels to find" showPrinted open />
             </>
           )}
           <StepAction>
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              {t.printedToPack.length > 0 && (
-                <Button variant="outline" size="sm" onClick={() => print(t.printedToPack)}>
+              {toPack.length > 0 && (
+                <Button variant="outline" size="sm" onClick={() => print(toPack)}>
                   <RotateCw size={14} /> Print again
                 </Button>
               )}
@@ -260,7 +270,7 @@ function Waiting({ t }: { t: TonightResponse }) {
           <OrderList orders={t.waiting} label="The orders" showPrinted />
         </div>
       </Card>
-      <p className="text-xs text-fg-subtle">They print with the rest — find these pieces while packing. They leave this list once the goods are received.</p>
+      <p className="text-xs text-fg-subtle">They print and pack with the rest — find these pieces on the shelf. A piece packed that the stock didn&apos;t show goes on today&apos;s count, so the stock gets put right.</p>
     </section>
   );
 }

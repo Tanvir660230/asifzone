@@ -52,8 +52,12 @@ export function useUrlState<S extends UrlSchema>(
       const query = next.toString();
       const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
       if (url === `${window.location.pathname}${window.location.search}${window.location.hash}`) return;
-      if (history === "push") window.history.pushState(window.history.state, "", url);
-      else window.history.replaceState(window.history.state, "", url);
+      // null, not window.history.state: that object carries Next's "__NA" mark, and Next lets a call with it through
+      // untouched, so its router keeps the old address and writes it back over this entry on a later render (Forward
+      // after Back landed on page 2 instead of 3, CI 2026-12-19). With null, Next copies its own state in and follows
+      // the new address.
+      if (history === "push") window.history.pushState(null, "", url);
+      else window.history.replaceState(null, "", url);
       notifyUrlStateChange();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

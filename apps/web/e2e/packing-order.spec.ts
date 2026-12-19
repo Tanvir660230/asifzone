@@ -164,7 +164,11 @@ test("tonight's packing: print what is in stock, find labels printed earlier, se
         lastStockIn: { at: new Date(Date.now() - 30 * 3_600_000).toISOString(), pieces: 43 },
         toPrint: [row(orders[0]!), row(orders[2]!, { booked: false })],
         printedToPack: [row(orders[3]!, { printedAt: new Date(Date.now() - 24 * 3_600_000).toISOString() })],
-        waiting: [row(orders[1]!, { missing: [missing] })],
+        waiting: [
+          row(orders[1]!, { missing: [missing] }),
+          // Printed last night, and the stock still doesn't show its piece (miscounted): it is still one to pack.
+          row({ ...orders[3]!, id: "pack-e", orderNumber: "ORD-PACK-E" }, { printedAt: new Date(Date.now() - 20 * 3_600_000).toISOString(), missing: [missing] }),
+        ],
         shortages: [{ variantId: "v-black-l", product: "Haven Sleeveless", color: "Black", size: "L", short: 1, orders: 1 }],
         packedTonight: 7,
         toHandOver: 3,
@@ -181,6 +185,9 @@ test("tonight's packing: print what is in stock, find labels printed earlier, se
   await expect(page.getByRole("region", { name: "Print" })).toContainText("1 not booked with the courier yet");
   await expect(page.getByRole("region", { name: "Pack" })).toContainText("printed earlier");
   await expect(page.getByRole("region", { name: "Pack" })).toContainText("ORD-PACK-D");
+  await expect(page.getByRole("region", { name: "Pack" })).toContainText("ORD-PACK-E");
+  await expect(page.getByRole("region", { name: "Pack" })).toContainText("2 labels were printed earlier");
+  await expect(page.getByTestId("tonight-pack-no-stock")).toContainText("1 needs a piece the stock doesn't show");
   await expect(page.getByRole("region", { name: "Hand over" })).toContainText("4 given to the courier tonight");
   await expect(page.getByRole("region", { name: "Not in stock yet" })).toContainText("Haven Sleeveless — Black · L");
   await expect(page.getByTestId("tonight-no-stock")).toContainText("1 needs a piece the stock doesn't show");
