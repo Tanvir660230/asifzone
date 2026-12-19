@@ -48,6 +48,10 @@ interface ProductShowcaseProps {
 /** Owns the one piece of state that needs to be shared between the gallery and the variant
  * selector — which image is currently "in focus" — since they live in separate, non-adjacent
  * parts of the two-column layout and neither can see the other's props directly. */
+function sameImageIds(a: { id: string }[], b: { id: string }[]): boolean {
+  return a.length === b.length && a.every((img, i) => img.id === b[i]!.id);
+}
+
 export function ProductShowcase({ product, urgencySignals, accordionItems, showSizeGuideLink, policyLines = [], orderHelp, storeName, families = [] }: ProductShowcaseProps) {
   // The store's own name above every one of its products says nothing the header logo doesn't; another brand's name does.
   const brand = product.brand && product.brand.trim().toLowerCase() !== storeName?.trim().toLowerCase() ? product.brand : null;
@@ -109,7 +113,14 @@ export function ProductShowcase({ product, urgencySignals, accordionItems, showS
 
   // What the shopper is looking at follows their choice: the selected colour's own images (then the shared ones),
   // or the whole gallery until they pick / when no variant of that colour has images of its own.
-  const galleryImages = useMemo(() => pickGalleryImages(product.images, product.variants, selection), [product.images, product.variants, selection]);
+  const pickedImages = useMemo(() => pickGalleryImages(product.images, product.variants, selection), [product.images, product.variants, selection]);
+  // Picking a size usually leaves the photos as they were: keep the same list then, so the (memoised) gallery doesn't
+  // render again on every tap. Tapping a size on a phone was ~110 ms of script on a throttled CPU (INP p75 360 ms live).
+  const lastGallery = useRef(pickedImages);
+  const galleryImages = sameImageIds(lastGallery.current, pickedImages) ? lastGallery.current : pickedImages;
+  useEffect(() => {
+    lastGallery.current = galleryImages;
+  }, [galleryImages]);
 
   // The price shown is the SERVER-resolved price of the chosen variant (or the product's "from" price before a choice):
   // the canonical pricing engine already applied the variant's own price and any live flash sale — exactly what the

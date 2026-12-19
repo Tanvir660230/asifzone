@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { memo, useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
@@ -16,7 +16,8 @@ interface ProductGalleryProps {
   productName: string;
 }
 
-export function ProductGallery({ images, productName }: ProductGalleryProps) {
+/** Memoised: the product page re-renders on every size/colour tap, and the gallery only changes when its photos do. */
+export const ProductGallery = memo(function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState("50% 50%");
@@ -295,4 +296,4 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
         )}
     </div>
   );
-}
+});

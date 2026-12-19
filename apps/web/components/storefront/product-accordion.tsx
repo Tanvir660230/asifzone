@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,8 @@ interface AccordionItem {
   html?: boolean;
 }
 
-export function ProductAccordion({ items }: { items: AccordionItem[] }) {
+/** Memoised: its items come from the server and don't change when the shopper picks a size or colour. */
+export const ProductAccordion = memo(function ProductAccordion({ items }: { items: AccordionItem[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
@@ -54,4 +55,4 @@ export function ProductAccordion({ items }: { items: AccordionItem[] }) {
       })}
     </div>
   );
-}
+});
