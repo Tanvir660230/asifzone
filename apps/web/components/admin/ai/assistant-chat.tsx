@@ -145,7 +145,7 @@ export function AssistantChat({ configured }: { configured: boolean }) {
     if (!question) return;
     askedFromUrl.current = true;
     url.searchParams.delete("ask");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     send(question.slice(0, 500));
     // send reads the current turns; this runs once, on the first render with the assistant configured.
     // eslint-disable-next-line react-hooks/exhaustive-deps

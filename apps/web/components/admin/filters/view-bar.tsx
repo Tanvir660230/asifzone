@@ -42,7 +42,7 @@ export function currentViewQuery(search: string, { keepView = false }: { keepVie
 /** Applies a saved query as the list's URL state (a history entry, so Back returns to the previous filters). */
 export function applyQuery(query: string) {
   const url = query ? `${window.location.pathname}?${query}` : window.location.pathname;
-  window.history.pushState(window.history.state, "", url);
+  window.history.pushState(null, "", url);
   notifyUrlStateChange();
 }
 
@@ -50,7 +50,7 @@ export function applyView(view: ListView) {
   const params = new URLSearchParams(view.query);
   params.set("view", view.id);
   const url = `${window.location.pathname}?${params.toString()}`;
-  window.history.replaceState(window.history.state, "", url);
+  window.history.replaceState(null, "", url);
   notifyUrlStateChange();
 }
 

@@ -225,7 +225,7 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
       const url = new URL(window.location.href);
       if (url.searchParams.get("step") !== currentStepId) {
         url.searchParams.set("step", currentStepId);
-        window.history.replaceState(window.history.state, "", url);
+        window.history.replaceState(null, "", url);
       }
     } else if (!recovery && (form.getValues("name") || form.getValues("categoryId"))) {
       writeLocalDraft(form.getValues(), currentStepId);

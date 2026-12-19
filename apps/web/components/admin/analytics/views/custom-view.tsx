@@ -103,7 +103,7 @@ export default function CustomReportView() {
     q.sort();
     const qs = q.toString();
     setParams(q);
-    window.history.replaceState(window.history.state, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+    window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
   }
 
   const request: metricsApi.MetricsParams | null = keys.length
