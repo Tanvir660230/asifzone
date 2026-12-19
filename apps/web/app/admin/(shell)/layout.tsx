@@ -24,6 +24,7 @@ import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/toast";
 import { PageViewBeacon } from "@/components/admin/page-view-beacon";
+import { ModuleOffNotice } from "@/components/admin/module-off-notice";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavAccess } from "@/hooks/use-nav-access";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
@@ -235,6 +236,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                 so the title, the first field and the first column sit in the same place on every page (owner, 2026-12-04:
                 alignment). The 2400px ceiling only matters on ultra-wide monitors, where a row would be too long to follow. */}
             <div className={cn("w-full", PAGE_WIDTH_CLASS[pageWidthFor(pathname)])}>
+              {!inSettings && <ModuleOffNotice />}
               {inSettings ? <SettingsFrame>{children}</SettingsFrame> : children}
             </div>
           </main>

@@ -62,6 +62,9 @@ export default function FixedAssetsPage() {
   }
   const d = q.data;
   const latest = d?.runs.find((r) => r.status === "POSTED");
+  // Nothing registered and nothing ever run: four zero totals and a Run button would only be noise. The register's
+  // empty state says what to do first.
+  const fresh = Boolean(d && d.totals.assets === 0 && d.runs.length === 0);
   return (
     <ListPage
       title="Fixed assets"
@@ -73,6 +76,8 @@ export default function FixedAssetsPage() {
       {q.isError && <Alert variant="danger" title="The register couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {d && (
         <>
+          {!fresh && (
+            <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Stat label="Cost" value={formatPrice(d.totals.cost)} hint={`${d.totals.assets} asset${d.totals.assets === 1 ? "" : "s"} in use`} />
             <Stat label="Depreciated so far" value={formatPrice(d.totals.accumulatedDepreciation)} />
@@ -90,11 +95,15 @@ export default function FixedAssetsPage() {
               {d.nextRun && can("finance.post") && <Button size="sm" loading={run.isPending} onClick={() => run.mutate(d.nextRun!)} data-testid="run-depreciation">Run {d.nextRun}</Button>}
             </div>
           </Card>
+            </>
+          )}
 
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="ui-heading">Register</h2>
-            <label className="flex items-center gap-2 text-sm text-fg"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> Show disposed</label>
-          </div>
+          {!fresh && (
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="ui-heading">Register</h2>
+              <label className="flex items-center gap-2 text-sm text-fg"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> Show disposed</label>
+            </div>
+          )}
           {d.assets.length ? (
             <Card className="overflow-hidden p-0">
               <HScrollShadow>
@@ -127,7 +136,12 @@ export default function FixedAssetsPage() {
               </HScrollShadow>
             </Card>
           ) : (
-            <EmptyState icon={Building2} title="No fixed assets yet" description="Register equipment once its cost is in the books — from a supplier bill, a payment or the opening balances." />
+            <EmptyState
+              icon={Building2}
+              title="No fixed assets yet"
+              description="Register equipment once its cost is in the books — from a supplier bill, a payment or the opening balances. Its value then goes down a little each month."
+              action={can("finance.transact") ? <Button size="sm" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Register asset</Button> : undefined}
+            />
           )}
           {d.runs.length > 0 && (
             <section className="space-y-2">

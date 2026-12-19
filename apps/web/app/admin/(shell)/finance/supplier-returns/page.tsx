@@ -58,7 +58,7 @@ export default function SupplierReturnsPage() {
   return (
     <ListPage
       title="Supplier returns"
-      description="Goods sent back to a supplier. Shipping a return takes the units out of stock at their average cost; what the supplier owes you back is settled on the invoice side."
+      description="Goods sent back to a supplier. When the return is shipped, the pieces leave stock at what they cost; the money the supplier owes back is taken off their bill."
       action={can("purchasing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-return"><Plus className="h-4 w-4" /> New return</Button>}
       className="space-y-6 max-sm:space-y-4"
     >
@@ -68,7 +68,14 @@ export default function SupplierReturnsPage() {
       </Select>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
       {list.isError && <Alert variant="danger" title="Returns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
-      {list.data?.purchaseReturns.length === 0 && <EmptyState icon={Undo2} title="No supplier returns" description="Create one when goods go back to a supplier." />}
+      {list.data?.purchaseReturns.length === 0 && (
+        <EmptyState
+          icon={Undo2}
+          title={status ? "No returns with this status" : "No supplier returns"}
+          description={status ? "Choose Every status to see them all." : "Make one when faulty or wrong goods go back to a supplier: what goes back, how many, and why."}
+          action={!status && can("purchasing.manage") ? <Button size="sm" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> New return</Button> : undefined}
+        />
+      )}
       {/* A list, so a table: one return per row with its lines under the number. */}
       {list.data && list.data.purchaseReturns.length > 0 && (
         <TableContainer>
