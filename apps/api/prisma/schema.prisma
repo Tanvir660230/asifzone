@@ -3173,6 +3173,9 @@ model StoreSetting {
   /// Live Chat: Tawk.to. Kept DB-driven (unlike the old NEXT_PUBLIC_TAWKTO_* env vars) so it can be
   /// toggled without a rebuild; see apps/web/components/storefront/live-chat-widget.tsx.
   liveChatEnabled              Boolean          @default(false)
+  /// Shows Production in the admin before the store has any production data (ERP OS W1b). Off never hides a store that
+  /// already has materials, recipes or runs, and never touches them — it is visibility only.
+  productionEnabled            Boolean          @default(false)
   liveChatLabel                String           @default("Live Chat")
   tawkPropertyId               String?
   tawkWidgetId                 String?

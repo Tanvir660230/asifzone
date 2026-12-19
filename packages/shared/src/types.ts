@@ -1130,6 +1130,7 @@ export interface StoreSettings {
   callEnabled: boolean;
   callLabel: string;
   liveChatEnabled: boolean;
+  productionEnabled: boolean;
   liveChatLabel: string;
   tawkPropertyId: string | null;
   tawkWidgetId: string | null;

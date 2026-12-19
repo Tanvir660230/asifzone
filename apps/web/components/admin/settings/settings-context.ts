@@ -16,6 +16,7 @@ export const SECTIONS = {
   confirmation: ["confirmationMaxUnreached", "confirmationEscalateHours", "confirmationRetryMinutes", "confirmationNextDayHour"],
   dispatch: ["shippedSmsTrigger", "stuckInTransitDays", "returnNotBackDays"],
   courierFees: ["courierReturnFeeDhaka", "courierReturnFeeOutsideDhaka"],
+  production: ["productionEnabled"],
   payments: ["codEnabled", "onlinePaymentEnabled", "epsPaymentEnabled"],
   tax: ["taxEnabled", "defaultTaxRate", "shippingTaxable"],
   rewards: ["rewardPointsPerCurrency"],
