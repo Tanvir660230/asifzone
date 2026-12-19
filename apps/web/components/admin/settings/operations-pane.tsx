@@ -3,16 +3,24 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Controller } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { FEATURE_FLAGS, FEATURE_GROUPS, OWNER_SWITCHABLE_FLAGS, isFeatureEnabled } from "@/lib/admin/features";
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
+import { useCapability } from "@/hooks/use-capability";
+import { getAdminUsage } from "@/lib/api/admin-usage";
+import { usageForFlag, usageLine } from "@/lib/admin/feature-usage";
+import { formatStoreDate } from "@/lib/format";
 
 /** Settings › Operations — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
   const { register, control, errors, sectionFooter, currencyCode } = ctx;
+  // How often each module was opened lately, so a switch is decided on what is really used (owner only).
+  const canSeeUsage = useCapability("audit.view");
+  const usage = useQuery({ queryKey: ["admin-usage", 30], queryFn: () => getAdminUsage(30), enabled: canSeeUsage, staleTime: 5 * 60_000 });
   return (
     <>
       <section id="settings-section-policy" className="ui-settings-card">
@@ -218,6 +226,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             const value = (field.value ?? {}) as Record<string, boolean>;
             return (
               <div className="space-y-5">
+                {usage.data?.countingSince && usage.data.countingSince > usage.data.since && (
+                  <p className="ui-field-hint">Page opens are counted from {formatStoreDate(usage.data.countingSince)}, so the numbers are still filling in.</p>
+                )}
                 {FEATURE_GROUPS.map((group) => {
                   const flags = OWNER_SWITCHABLE_FLAGS.filter((flag) => FEATURE_FLAGS[flag].group === group);
                   if (!flags.length) return null;
@@ -232,6 +243,11 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
                               <div>
                                 <p className="text-sm font-semibold text-fg">{FEATURE_FLAGS[flag].label}</p>
                                 <p className="ui-field-hint">{FEATURE_FLAGS[flag].description}</p>
+                                {usage.data && (
+                                  <p className="ui-field-hint mt-1 tabular-nums" data-testid={`feature-usage-${flag}`}>
+                                    {usageLine(usageForFlag(flag, usage.data.pages).opens, usage.data.days)}
+                                  </p>
+                                )}
                               </div>
                               <Switch aria-label={FEATURE_FLAGS[flag].label} checked={on} onChange={(checked) => field.onChange({ ...value, [flag]: checked })} />
                             </div>

@@ -128,6 +128,7 @@ const OWNER_ONLY_ROUTES = [
   "DELETE /api/social-links/:id",
   "GET /api/audit-logs/",
   "GET /api/audit-logs/facets",
+  "GET /api/admin-usage/", // how often each admin page is opened (audit.read)
   "PATCH /api/settings/",
   "GET /api/settings/shipping-zones",
   "POST /api/settings/shipping-zones",

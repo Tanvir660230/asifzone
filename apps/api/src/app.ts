@@ -77,6 +77,7 @@ import { liveProvidersEnabled } from "./lib/provider-guard";
 import { correlationMiddleware } from "./middlewares/correlation";
 import { asyncHandler } from "./lib/async-handler";
 import { featureWriteGate } from "./middlewares/feature-write-gate";
+import { adminUsageRouter } from "./modules/admin-usage/admin-usage.routes";
 import { readinessReport } from "./modules/ops/readiness";
 import { attentionSignals, requireOpsReadOrMonitorToken } from "./modules/ops/attention";
 
@@ -161,6 +162,7 @@ app.use("/api/bi", biRouter);
 app.use("/api/inventory", inventoryRouter);
 app.use("/api/uploads", uploadRouter);
 app.use("/api/audit-logs", auditRouter);
+app.use("/api/admin-usage", adminUsageRouter);
 app.use("/api/storage", storageRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/settings", settingsRouter);
