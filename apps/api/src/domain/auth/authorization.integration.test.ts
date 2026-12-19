@@ -128,6 +128,7 @@ const OWNER_ONLY_ROUTES = [
   "DELETE /api/social-links/:id",
   "GET /api/audit-logs/",
   "GET /api/audit-logs/facets",
+  "GET /api/admin-usage/", // how often each admin page is opened (audit.read)
   "PATCH /api/settings/",
   "GET /api/settings/shipping-zones",
   "POST /api/settings/shipping-zones",
@@ -472,6 +473,7 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/v1/finance/commerce/orders/:id/sync",
   "PUT /api/v1/finance/business/cost-policy",
   "GET /api/v1/finance/exceptions",
+  "POST /api/v1/finance/exceptions/acknowledge-many",
   "POST /api/v1/finance/exceptions/:id/acknowledge",
   "POST /api/v1/finance/exceptions/:id/approve-estimate",
   "GET /api/v1/finance/settlements",

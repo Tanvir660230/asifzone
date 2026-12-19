@@ -46,6 +46,8 @@ export interface NavCommand {
   hint?: string;
   route: string;
   capability?: Capability;
+  /** Hidden while this owner-switchable module is off (Settings › Admin features). */
+  featureFlag?: FeatureFlag;
   /** `create` commands make up the Create menu and the palette's Create group. */
   kind: "create";
   keywords?: string[];
@@ -405,9 +407,9 @@ export const NAV_NODES: readonly NavNode[] = [
     goKey: "m",
     keywords: ["promotions", "discount", "online store", "website", "homepage", "content"],
     commands: [
-      { id: "create.coupon", kind: "create", label: "New coupon", hint: term("marketing"), route: "/admin/coupons", capability: "promotions.manage" },
-      { id: "create.flash-sale", kind: "create", label: "New flash sale", hint: term("marketing"), route: "/admin/flash-sales", capability: "promotions.manage" },
-      { id: "create.banner", kind: "create", label: "New banner", hint: term("storefront"), route: "/admin/banners", capability: "content.manage" },
+      { id: "create.coupon", featureFlag: "coupons", kind: "create", label: "New coupon", hint: term("marketing"), route: "/admin/coupons", capability: "promotions.manage" },
+      { id: "create.flash-sale", featureFlag: "flash-sales", kind: "create", label: "New flash sale", hint: term("marketing"), route: "/admin/flash-sales", capability: "promotions.manage" },
+      { id: "create.banner", featureFlag: "banners", kind: "create", label: "New banner", hint: term("storefront"), route: "/admin/banners", capability: "content.manage" },
     ],
   },
   // Blueprint P2.5: every published product's one-page order form for ads (/lp/<slug>)
@@ -415,15 +417,15 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "marketing.landing-page-detail", label: "Landing page", kind: "detail", parent: "marketing", domain: "grow", route: "/admin/marketing/landing-pages/[id]", capability: "promotions.manage", order: -0.4, visibility: "hidden" },
   // Blueprint tab 2 §2: one Discounts entry, its three pages as tabs (URLs kept).
   { id: "marketing.discounts", label: "Discounts", kind: "page", parent: "marketing", domain: "grow", index: "/admin/flash-sales", capability: "promotions.manage", order: 0, keywords: ["discount", "offer", "sale", "promo"] },
-  { id: "marketing.flash-sales", label: term("flashSale"), kind: "page", parent: "marketing.discounts", domain: "grow", route: "/admin/flash-sales", capability: "promotions.manage", order: 0 },
-  { id: "marketing.coupons", label: term("coupon"), kind: "page", parent: "marketing.discounts", domain: "grow", route: "/admin/coupons", capability: "promotions.manage", order: 1, keywords: ["discount code"] },
-  { id: "marketing.bundles", label: term("bundle"), kind: "page", parent: "marketing.discounts", domain: "grow", route: "/admin/bundles", capability: "promotions.manage", order: 2 },
-  { id: "marketing.campaigns", label: "SMS campaigns", kind: "page", parent: "marketing", domain: "grow", route: "/admin/campaigns", capability: "promotions.manage", order: 3, keywords: ["sms"] },
+  { id: "marketing.flash-sales", featureFlag: "flash-sales", label: term("flashSale"), kind: "page", parent: "marketing.discounts", domain: "grow", route: "/admin/flash-sales", capability: "promotions.manage", order: 0 },
+  { id: "marketing.coupons", featureFlag: "coupons", label: term("coupon"), kind: "page", parent: "marketing.discounts", domain: "grow", route: "/admin/coupons", capability: "promotions.manage", order: 1, keywords: ["discount code"] },
+  { id: "marketing.bundles", featureFlag: "bundles", label: term("bundle"), kind: "page", parent: "marketing.discounts", domain: "grow", route: "/admin/bundles", capability: "promotions.manage", order: 2 },
+  { id: "marketing.campaigns", featureFlag: "sms-campaigns", label: "SMS campaigns", kind: "page", parent: "marketing", domain: "grow", route: "/admin/campaigns", capability: "promotions.manage", order: 3, keywords: ["sms"] },
 
   // ERP v2: the website's own pages are one group of Marketing & store (URLs unchanged).
   { id: "storefront", label: "Online store", kind: "page", parent: "marketing", domain: "grow", index: "/admin/homepage", order: 4, innerList: true, description: "The website's homepage, banners, social links and redirects.", keywords: ["content", "homepage", "website", "storefront"] },
   { id: "storefront.homepage", label: "Homepage", kind: "page", parent: "storefront", domain: "grow", route: "/admin/homepage", order: 0, keywords: ["sections", "content"] },
-  { id: "storefront.banners", label: term("banner"), kind: "page", parent: "storefront", domain: "grow", route: "/admin/banners", order: 1 },
+  { id: "storefront.banners", featureFlag: "banners", label: term("banner"), kind: "page", parent: "storefront", domain: "grow", route: "/admin/banners", order: 1 },
   { id: "storefront.social-links", label: "Social links", kind: "page", parent: "storefront", domain: "grow", route: "/admin/social-links", order: 2 },
   { id: "storefront.redirects", label: "Redirects", kind: "page", parent: "storefront", domain: "grow", route: "/admin/redirects", order: 3, keywords: ["seo", "301"] },
 
@@ -445,7 +447,7 @@ export const NAV_NODES: readonly NavNode[] = [
       { id: "create.expense", kind: "create", label: "Add cost", hint: term("finance"), route: "/admin/finance/spending?new=cost", capability: "finance.transact", keywords: ["expense", "record expense", "khoroch", "bill", "packaging", "domain", "equipment"] },
       { id: "create.money-in", kind: "create", label: "Money in (deposit)", hint: term("finance"), route: "/admin/finance/accounts?new=deposit", capability: "finance.transact" },
       { id: "create.money-out", kind: "create", label: "Money out (withdrawal)", hint: term("finance"), route: "/admin/finance/accounts?new=withdrawal", capability: "finance.transact" },
-      { id: "create.purchase-order", kind: "create", label: "New purchase order", hint: "Purchasing", route: "/admin/finance/purchase-orders?new=purchase-order", capability: "purchasing.manage" },
+      { id: "create.purchase-order", featureFlag: "purchase-orders", kind: "create", label: "New purchase order", hint: "Purchasing", route: "/admin/finance/purchase-orders?new=purchase-order", capability: "purchasing.manage" },
       { id: "create.supplier-bill", kind: "create", label: "New supplier bill", hint: "Purchasing", route: "/admin/finance/supplier-invoices?new=bill", capability: "ap.manage" },
     ],
   },
@@ -573,6 +575,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.loans",
+    featureFlag: "loans",
     rare: true,
     label: "Loans",
     kind: "page",
@@ -745,6 +748,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.purchase-orders",
+    featureFlag: "purchase-orders",
     label: "Purchase orders",
     kind: "page",
     parent: "inventory.buying",
@@ -755,7 +759,7 @@ export const NAV_NODES: readonly NavNode[] = [
     description: "What you ordered from a supplier, before it arrives.",
     keywords: ["po", "buy", "order stock", "procurement"],
   },
-  { id: "finance.purchase-order-detail", label: "Purchase order", kind: "detail", parent: "inventory.buying", domain: "stock", route: "/admin/finance/purchase-orders/[id]", capability: "purchasing.view", order: 1, visibility: "hidden" },
+  { id: "finance.purchase-order-detail", featureFlag: "purchase-orders", label: "Purchase order", kind: "detail", parent: "inventory.buying", domain: "stock", route: "/admin/finance/purchase-orders/[id]", capability: "purchasing.view", order: 1, visibility: "hidden" },
   {
     id: "finance.goods-receipts",
     rare: true,
@@ -796,6 +800,7 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "finance.supplier-account", label: "Supplier account", kind: "detail", parent: "inventory.suppliers", domain: "stock", route: "/admin/finance/payables/[supplierId]", capability: "ap.view", order: 4, visibility: "hidden" },
   {
     id: "finance.supplier-returns",
+    featureFlag: "purchase-orders",
     rare: true,
     label: "Supplier returns",
     kind: "page",
@@ -809,6 +814,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.landed-costs",
+    featureFlag: "purchase-orders",
     rare: true,
     label: "Landed costs",
     kind: "page",
@@ -942,6 +948,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.budgets",
+    featureFlag: "budgets",
     label: "Budgets & cash forecast",
     kind: "page",
     parent: "books",
@@ -954,6 +961,7 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   {
     id: "finance.fixed-assets",
+    featureFlag: "fixed-assets",
     label: "Fixed assets",
     kind: "page",
     parent: "books",
@@ -993,6 +1001,7 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "finance.people", label: "Owner, partners & staff", kind: "page", parent: "finance", domain: "manage", index: "/admin/finance/equity", order: 6, innerList: true, description: "What the owner put in and took out, partner profit shares, and staff pay.", keywords: ["owner", "partner", "payroll", "salary", "staff"] },
   {
     id: "finance.payroll",
+    featureFlag: "payroll",
     label: "Payroll",
     kind: "page",
     parent: "finance.people",
@@ -1422,7 +1431,7 @@ export function documentTitleFor(pathname: string): string {
 export function createCommands(access: NavAccess): Array<NavCommand & { node: NavNode }> {
   return NAV_NODES.filter((n) => n.commands?.length && isNodeAllowed(n, access))
     .sort((a, b) => a.order - b.order)
-    .flatMap((n) => n.commands!.filter((c) => c.kind === "create" && (!c.capability || access.can(c.capability))).map((c) => ({ ...c, node: n })));
+    .flatMap((n) => n.commands!.filter((c) => c.kind === "create" && (!c.capability || access.can(c.capability)) && (!c.featureFlag || access.flagEnabled(c.featureFlag))).map((c) => ({ ...c, node: n })));
 }
 
 export type PaletteGroup = "Pages" | "Reports" | "Settings";

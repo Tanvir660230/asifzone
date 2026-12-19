@@ -10,15 +10,101 @@ import { z } from "zod";
  * A flag whose `requires` flag is off is off too. Turning a feature off hides it and refuses its API; it never deletes
  * anything the feature made (charter: disabling must never destroy history).
  */
+/** Where a switch is listed in Settings › Admin features. */
+export const FEATURE_GROUPS = ["Marketing", "Buying", "Money", "Tools"] as const;
+export type FeatureGroup = (typeof FEATURE_GROUPS)[number];
+
 export const FEATURE_FLAGS = {
   "ai-assistant": {
+    group: "Tools",
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "AI assistant",
     description: "The AI assistant page. It answers questions about the store and can propose changes for you to approve. Each answer is billed AI use.",
     requires: [],
   },
+  "coupons": {
+    group: "Marketing",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Coupons",
+    description: "Discount codes. Codes already made keep working on the website..",
+    requires: [],
+  },
+  "flash-sales": {
+    group: "Marketing",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Flash sales",
+    description: "Timed price drops on chosen products. A sale already running keeps running..",
+    requires: [],
+  },
+  "bundles": {
+    group: "Marketing",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Bundles",
+    description: "Buy-together offers on product pages. Offers already made keep working..",
+    requires: [],
+  },
+  "banners": {
+    group: "Marketing",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Banners",
+    description: "Banner pictures on the website. Banners already up stay up..",
+    requires: [],
+  },
+  "sms-campaigns": {
+    group: "Marketing",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "SMS campaigns",
+    description: "Bulk SMS to customer lists. Order SMS (confirmed, shipped) are not affected..",
+    requires: [],
+  },
+  "purchase-orders": {
+    group: "Buying",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Purchase orders, landed costs & supplier returns",
+    description: "Formal buying: orders to suppliers before goods arrive, extra costs spread on received goods, goods sent back. Goods in and supplier bills are not affected..",
+    requires: [],
+  },
+  "fixed-assets": {
+    group: "Money",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Fixed assets",
+    description: "Machines, furniture and other things kept for years, with depreciation..",
+    requires: [],
+  },
+  "budgets": {
+    group: "Money",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Budgets & cash forecast plans",
+    description: "Monthly budget plans..",
+    requires: [],
+  },
+  "loans": {
+    group: "Money",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Loans",
+    description: "Money borrowed or lent, with repayments..",
+    requires: [],
+  },
+  "payroll": {
+    group: "Money",
+    defaultEnabled: true,
+    ownerSwitchable: true,
+    label: "Payroll",
+    description: "Staff salaries and payslips. Owner and partner money is not affected..",
+    requires: [],
+  },
   "messages-inbox": {
+    group: "Tools",
     defaultEnabled: false,
     ownerSwitchable: false,
     label: "Messages inbox (future)",
@@ -26,13 +112,14 @@ export const FEATURE_FLAGS = {
     requires: [],
   },
   "finance-ledger": {
+    group: "Money",
     defaultEnabled: false,
     ownerSwitchable: false,
     label: "Finance ledger (future)",
     description: "Finance ledger and payouts beyond payments (future module).",
     requires: [],
   },
-} as const satisfies Record<string, { defaultEnabled: boolean; ownerSwitchable: boolean; label: string; description: string; requires: readonly string[] }>;
+} as const satisfies Record<string, { group: FeatureGroup; defaultEnabled: boolean; ownerSwitchable: boolean; label: string; description: string; requires: readonly string[] }>;
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS;
 export const FEATURE_FLAG_IDS = Object.keys(FEATURE_FLAGS) as FeatureFlag[];

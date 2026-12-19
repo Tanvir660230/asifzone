@@ -7,7 +7,7 @@ import { publicRuntimeConfig } from "@/lib/runtime-config";
  * Settings, which the API resolves and returns with the store capabilities (useNavAccess uses that). This file gives the
  * installation default, used until the store's answer arrives.
  */
-export { FEATURE_FLAGS, OWNER_SWITCHABLE_FLAGS, isFeatureFlag, parseFeatureFlags, type FeatureFlag } from "@clothing-brand/shared";
+export { FEATURE_FLAGS, FEATURE_GROUPS, OWNER_SWITCHABLE_FLAGS, isFeatureFlag, parseFeatureFlags, type FeatureFlag } from "@clothing-brand/shared";
 
 /** Whether a flag is on by the installation default. Read at call time (runtime config may arrive after module load). */
 export function isFeatureEnabled(flag: FeatureFlag): boolean {

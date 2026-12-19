@@ -492,6 +492,19 @@ model AuditLog {
   @@index([createdAt])
 }
 
+/// How often staff open each admin page (audit 2026-12-19): one row per day, page (navigation node id) and admin, so the
+/// owner can see which parts of the admin are used before switching any off. Counts only; nothing about what was on screen.
+model AdminPageView {
+  day     DateTime @db.Date
+  nodeId  String
+  adminId String
+  count   Int      @default(0)
+  lastAt  DateTime @default(now())
+
+  @@id([day, nodeId, adminId])
+  @@index([day])
+}
+
 /// Configuration change history (docs/modules/configuration/ARCHITECTURE.md): one row per save that changed a setting,
 /// holding only the fields that changed, each with its value before and after (the ERPNext "Version" / Dataverse audit
 /// shape). Rows are never edited or deleted (D28); putting an old value back is a new row that names the one it undid.

@@ -1,6 +1,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseFeatureFlags } from "@clothing-brand/shared";
 import {
   ancestryOf,
   breadcrumbsFor,
@@ -42,7 +43,7 @@ function shellRoutes(dir = SHELL): string[] {
   });
 }
 
-const access = (role: keyof typeof ROLE_PERMISSIONS, flags: string[] = ["ai-assistant"], production = true): NavAccess => ({
+const access = (role: keyof typeof ROLE_PERMISSIONS, flags: string[] = [...parseFeatureFlags("")], production = true): NavAccess => ({
   can: (c: Capability) => can(c, { permissions: ROLE_PERMISSIONS[role], providers: { courier: true, sms: true, email: true, push: true } }),
   flagEnabled: (f) => flags.includes(f),
   storeHas: (c) => c === "production" && production,
@@ -328,5 +329,23 @@ describe("navigation manifest — derivation", () => {
     const targets = goTargets(access("OWNER"));
     expect(targets.find((t) => t.key === "o")?.href).toBe("/admin/orders");
     expect(targets.find((t) => t.key === "s")?.href).toBe("/admin/settings");
+  });
+});
+
+describe("owner module switches (audit 2026-12-19)", () => {
+  const allOn = [...parseFeatureFlags("")];
+  const hrefs = (flags: string[]) => navTree(access("OWNER", flags)).flatMap((g) => g.modules).flatMap(function walk(i): string[] { return [i.href, ...i.children.flatMap(walk)]; });
+  it("a module switched off leaves the menu and the Create menu; its neighbours stay", () => {
+    const off = allOn.filter((f) => f !== "coupons" && f !== "payroll");
+    expect(hrefs(allOn)).toContain("/admin/coupons");
+    expect(hrefs(off)).not.toContain("/admin/coupons");
+    expect(hrefs(off)).not.toContain("/admin/finance/payroll");
+    expect(hrefs(off)).toContain("/admin/flash-sales");
+    expect(createCommands(access("OWNER", off)).map((c) => c.id)).not.toContain("create.coupon");
+    expect(createCommands(access("OWNER", allOn)).map((c) => c.id)).toContain("create.coupon");
+  });
+  it("with every discount off, the Discounts group disappears", () => {
+    const off = allOn.filter((f) => !["coupons", "flash-sales", "bundles"].includes(f));
+    expect(navTree(access("OWNER", off)).flatMap((g) => g.modules).flatMap((m) => m.children).map((c) => c.node.id)).not.toContain("marketing.discounts");
   });
 });

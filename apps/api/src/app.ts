@@ -76,6 +76,8 @@ import { csrfProtection } from "./middlewares/csrf";
 import { liveProvidersEnabled } from "./lib/provider-guard";
 import { correlationMiddleware } from "./middlewares/correlation";
 import { asyncHandler } from "./lib/async-handler";
+import { featureWriteGate } from "./middlewares/feature-write-gate";
+import { adminUsageRouter } from "./modules/admin-usage/admin-usage.routes";
 import { readinessReport } from "./modules/ops/readiness";
 import { attentionSignals, requireOpsReadOrMonitorToken } from "./modules/ops/attention";
 
@@ -117,6 +119,8 @@ app.get(
   }),
 );
 
+// Owner-switchable admin modules: a module switched off takes no new changes (Settings › Admin features).
+app.use(featureWriteGate);
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/attributes", attributeRouter);
@@ -158,6 +162,7 @@ app.use("/api/bi", biRouter);
 app.use("/api/inventory", inventoryRouter);
 app.use("/api/uploads", uploadRouter);
 app.use("/api/audit-logs", auditRouter);
+app.use("/api/admin-usage", adminUsageRouter);
 app.use("/api/storage", storageRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/settings", settingsRouter);

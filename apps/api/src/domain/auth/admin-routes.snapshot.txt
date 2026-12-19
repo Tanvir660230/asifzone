@@ -62,6 +62,7 @@ DELETE /api/v1/purchasing/purchase-orders/:id → purchasing.manage
 DELETE /api/v1/purchasing/returns/:id → purchasing.manage
 DELETE /api/v1/purchasing/supplier-invoices/:id → ap.manage
 DELETE /api/warehouse/label-batches/:id → orders.manage
+GET /api/admin-usage/ → audit.read
 GET /api/ai/status → catalog.read
 GET /api/analytics/abandoned-carts → customers.read
 GET /api/analytics/active-visitors → analytics.read
@@ -559,6 +560,7 @@ PATCH /api/v1/purchasing/settings → finance.configure
 PATCH /api/v1/purchasing/supplier-invoices/:id → ap.manage
 PATCH /api/v1/purchasing/suppliers/:id → suppliers.manage
 PATCH /api/v1/purchasing/tax-codes/:id → finance.configure
+POST /api/admin-usage/views → (self)
 POST /api/ai/chat → ai.use
 POST /api/ai/generate → ai.use
 POST /api/ai/image-alt-text → ai.use
@@ -809,6 +811,7 @@ POST /api/v1/finance/equity/share-periods/:period/verify → finance.sensitive
 POST /api/v1/finance/events/:id/retry → finance.reconcile
 POST /api/v1/finance/exceptions/:id/acknowledge → finance.reconcile
 POST /api/v1/finance/exceptions/:id/approve-estimate → finance.post
+POST /api/v1/finance/exceptions/acknowledge-many → finance.reconcile
 POST /api/v1/finance/expenses → finance.transact
 POST /api/v1/finance/expenses/import/commit → finance.transact
 POST /api/v1/finance/expenses/import/preview → finance.transact

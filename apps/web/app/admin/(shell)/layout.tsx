@@ -23,6 +23,7 @@ import { PhoneMenu } from "@/components/admin/softphone/phone-menu";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/toast";
+import { PageViewBeacon } from "@/components/admin/page-view-beacon";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavAccess } from "@/hooks/use-nav-access";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
@@ -249,6 +250,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <Toaster placement="top" />
+      <PageViewBeacon />
     </div>
     </SoftphoneProvider>
   );

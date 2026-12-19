@@ -22,6 +22,8 @@ export const financeExceptionQuerySchema = z.object({
   ...page,
 });
 export const exceptionAcknowledgeSchema = z.object({ note: z.string().trim().min(3).max(500) });
+/** Several open exceptions acknowledged with one note (Missing costs & exceptions › a lot or a count day). */
+export const exceptionAcknowledgeManySchema = z.object({ ids: z.array(z.string().min(1).max(40)).min(1).max(500), note: z.string().trim().min(3).max(500) });
 export const exceptionEstimateSchema = z.object({
   unitCost: financeAmountSchema.refine((v) => v > 0, "An estimate must be more than zero"),
   note: z.string().trim().min(3).max(500),
