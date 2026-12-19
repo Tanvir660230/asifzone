@@ -212,7 +212,7 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
             </div>
             {src && (
               <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-surface-muted sm:aspect-[5/4]">
-                <Image src={src} alt={product.name} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+                <Image src={src} alt={product.name} fill priority fetchPriority="high" sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
               </div>
             )}
           </div>
