@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { starFillWidth } from "@/lib/star-fill";
 
 interface StarRatingProps {
   value: number;
@@ -10,22 +11,43 @@ interface StarRatingProps {
   className?: string;
 }
 
-/** Read-only stars — supports fractional fill (e.g. 3.4) via a clipped overlay per star, so an
- * average rating doesn't get rounded to the nearest whole star. */
+/** The lucide star (same shape as the `Star` icon the picker below uses), in its 24-unit box. */
+const STAR_POINTS = "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2";
+
+/**
+ * Read-only stars with fractional fill (3.4 shows 3 stars and 40% of the fourth), so an average rating isn't rounded.
+ * One svg: the star is drawn once and placed five times, grey underneath and gold on top, the gold cut off at the
+ * rating. It used to be ten separate icons a rating; a listing card carries one, so a home page of 20 cards sent 200
+ * star icons (~73 KB of HTML). Same size, 2px gap and colours as before.
+ */
 export function StarRating({ value, size = 14, className }: StarRatingProps) {
+  const id = `star${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const gap = 48 / size; // 2px in the star's 24-unit box
+  const step = 24 + gap;
+  const width = 4 * step + 24;
+  const stars = [0, 1, 2, 3, 4].map((i) => <use key={i} href={`#${id}`} x={i * step} />);
   return (
-    <div className={cn("flex items-center gap-0.5", className)} aria-label={`${value.toFixed(1)} out of 5 stars`}>
-      {Array.from({ length: 5 }, (_, i) => {
-        const fill = Math.max(0, Math.min(1, value - i));
-        return (
-          <span key={i} className="relative inline-block" style={{ width: size, height: size }}>
-            <Star size={size} className="absolute inset-0 text-ink-200" />
-            <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
-              <Star size={size} className="fill-brass-400 text-brass-400" />
-            </span>
-          </span>
-        );
-      })}
+    <div className={cn("flex items-center gap-0.5", className)} role="img" aria-label={`${value.toFixed(1)} out of 5 stars`}>
+      <svg
+        width={5 * size + 8}
+        height={size}
+        viewBox={`0 0 ${width} 24`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <defs>
+          <polygon id={id} points={STAR_POINTS} />
+        </defs>
+        <g className="text-ink-200">{stars}</g>
+        <svg width={starFillWidth(value, step)} height={24} overflow="hidden">
+          <g className="fill-brass-400 text-brass-400">{stars}</g>
+        </svg>
+      </svg>
     </div>
   );
 }
