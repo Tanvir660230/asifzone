@@ -7,6 +7,7 @@ import { NO_SIZE_VALUE, isAvailable, variantStockState, type ProductVariant, typ
 import { cn, isPaleColor } from "@/lib/utils";
 import { storeLayout } from "@/lib/theme-layout";
 import { BUY, dimensionLabel } from "@/lib/buy-copy";
+import { transitions } from "@/lib/motion";
 
 /** Below this many units a LOW_STOCK variant reads "Only a few left" instead of "Limited stock" — wording only. */
 const CRITICAL_STOCK_THRESHOLD = 3;
@@ -139,7 +140,7 @@ interface VariantOptionPickersProps {
   selectedColor: string | null;
   onSelectSize: (size: string) => void;
   onSelectColor: (color: string) => void;
-  /** Distinguishes the selected-pill animation of two picker instances on one page (inline + popup). */
+  /** Which picker this is when a page has two (inline + popup). Kept for callers; the pill no longer slides between sizes. */
   instanceId: string;
   /** Rendered next to the size heading (e.g. the size-guide link). */
   sizeHeadingExtra?: ReactNode;
@@ -154,7 +155,7 @@ interface VariantOptionPickersProps {
 
 /** Size pills and colour swatches. Out-of-stock choices stay visible but crossed out: disabled, or (soldOutSelectable)
  * pickable for a back-in-stock alert. */
-export function VariantOptionPickers({ variants, trackInventory, options, selectedSize, selectedColor, onSelectSize, onSelectColor, instanceId, sizeHeadingExtra, suggestedSize, soldOutSelectable = false, lowStockThreshold }: VariantOptionPickersProps) {
+export function VariantOptionPickers({ variants, trackInventory, options, selectedSize, selectedColor, onSelectSize, onSelectColor, sizeHeadingExtra, suggestedSize, soldOutSelectable = false, lowStockThreshold }: VariantOptionPickersProps) {
   const sellable = (v: ProductVariant) => isAvailable(trackInventory, v.stock);
   const sizeHasStock = (size: string) => variants.some((v) => v.size === size && sellable(v));
   const sizeState = (size: string): SizeState => {
@@ -236,13 +237,17 @@ export function VariantOptionPickers({ variants, trackInventory, options, select
                   )}
                 >
                   {isSelected && (
+                    // Fades in on the chosen size. It used to slide over from the last one (a shared layoutId), which made
+                    // Framer Motion measure the page's layout on every tap: ~40 ms of a size tap on a throttled phone, where
+                    // product-page taps answer in 360 ms at p75 (INP, live 2026-12). Opacity and scale need no measuring.
                     <motion.span
-                      layoutId={`size-pill-${instanceId}`}
+                      initial={{ opacity: 0, scale: 0.92 }}
+                      animate={{ opacity: 1, scale: 1 }}
                       className={cn(
                         "glossy absolute inset-0 -z-10 bg-ink-900 shadow-sm",
                         segmented ? "rounded-full" : hasSizeLabels ? "rounded-xl" : "rounded-[var(--chip-radius)]",
                       )}
-                      transition={{ type: "spring", stiffness: 500, damping: 32 }}
+                      transition={transitions.smooth}
                     />
                   )}
                   {!inStock && <SoldOutMark className="text-danger-400" />}
