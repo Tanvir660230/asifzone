@@ -811,6 +811,7 @@ POST /api/v1/finance/equity/share-periods/:period/verify → finance.sensitive
 POST /api/v1/finance/events/:id/retry → finance.reconcile
 POST /api/v1/finance/exceptions/:id/acknowledge → finance.reconcile
 POST /api/v1/finance/exceptions/:id/approve-estimate → finance.post
+POST /api/v1/finance/exceptions/acknowledge-many → finance.reconcile
 POST /api/v1/finance/expenses → finance.transact
 POST /api/v1/finance/expenses/import/commit → finance.transact
 POST /api/v1/finance/expenses/import/preview → finance.transact

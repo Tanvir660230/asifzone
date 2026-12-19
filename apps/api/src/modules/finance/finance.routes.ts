@@ -3,6 +3,7 @@ import {
   accountMappingUpdateSchema,
   commerceSyncSchema,
   exceptionAcknowledgeSchema,
+  exceptionAcknowledgeManySchema,
   exceptionEstimateSchema,
   financeCostPolicySchema,
   financeExceptionQuerySchema,
@@ -444,6 +445,7 @@ financeRouter.post("/commerce/orders/:id/sync", requirePermission("finance.recon
 financeRouter.put("/business/cost-policy", requirePermission("finance.configure"), validate(financeCostPolicySchema), asyncHandler(async (req, res) => res.json(await chart.setCostPolicy(req.body, await actorOf(req)))));
 
 financeRouter.get("/exceptions", requirePermission("finance.read"), validate(financeExceptionQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await exceptions.listExceptions(req.query as never))));
+financeRouter.post("/exceptions/acknowledge-many", requirePermission("finance.reconcile"), validate(exceptionAcknowledgeManySchema), asyncHandler(async (req, res) => res.json(await exceptions.acknowledgeExceptions(req.body.ids, req.body.note, await actorOf(req)))));
 financeRouter.post("/exceptions/:id/acknowledge", requirePermission("finance.reconcile"), validate(exceptionAcknowledgeSchema), asyncHandler(async (req, res) => res.json(await exceptions.acknowledgeException(id(req), req.body.note, await actorOf(req)))));
 financeRouter.post("/exceptions/:id/approve-estimate", requirePermission("finance.post"), validate(exceptionEstimateSchema), asyncHandler(async (req, res) => res.json(await commerce.approveCostEstimate(id(req), req.body.unitCost, req.body.note, await actorOf(req)))));
 

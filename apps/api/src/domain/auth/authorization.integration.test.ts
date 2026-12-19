@@ -473,6 +473,7 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/v1/finance/commerce/orders/:id/sync",
   "PUT /api/v1/finance/business/cost-policy",
   "GET /api/v1/finance/exceptions",
+  "POST /api/v1/finance/exceptions/acknowledge-many",
   "POST /api/v1/finance/exceptions/:id/acknowledge",
   "POST /api/v1/finance/exceptions/:id/approve-estimate",
   "GET /api/v1/finance/settlements",

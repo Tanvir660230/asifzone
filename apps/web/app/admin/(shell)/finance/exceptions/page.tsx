@@ -22,7 +22,8 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { FinanceException } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatStoreDate } from "@/lib/format";
+import { groupStockExceptions, type ExceptionGroup } from "@/lib/finance/exception-groups";
 import { PermissionState } from "@/components/admin/permission-state";
 
 const KIND_LABEL: Record<string, string> = {
@@ -54,6 +55,8 @@ export default function FinanceExceptionsPage() {
   const list = useQuery({ queryKey: [...financeApi.financeKeys.all, "exceptions", status, kind], queryFn: () => financeApi.listExceptions({ status: status || undefined, kind: kind || undefined, pageSize: 200 }), enabled: allowed });
   const business = useQuery({ queryKey: [...financeApi.financeKeys.all, "business"], queryFn: financeApi.getBusiness, enabled: allowed });
   const [acting, setActing] = useState<{ e: FinanceException; mode: "ack" | "estimate" } | null>(null);
+  // A whole supplier lot or count day, acknowledged together (each still gets its own audit row).
+  const [batch, setBatch] = useState<ExceptionGroup | null>(null);
   const [note, setNote] = useState("");
   const [unitCost, setUnitCost] = useState("");
   const refresh = () => void queryClient.invalidateQueries({ queryKey: financeApi.financeKeys.all });
@@ -71,6 +74,16 @@ export default function FinanceExceptionsPage() {
     },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't resolve the exception")),
   });
+  const ackBatch = useMutation({
+    mutationFn: () => financeApi.acknowledgeExceptions(batch!.ids, note.trim()),
+    onSuccess: (r) => {
+      refresh();
+      toast.success(`${r.acknowledged} acknowledged — no value is booked${r.skipped.length ? ` (${r.skipped.length} were already handled)` : ""}`);
+      setBatch(null);
+    },
+    onError: (err) => toast.error(getErrorMessage(err, "Couldn't acknowledge these")),
+  });
+  const groups = groupStockExceptions(list.data?.exceptions ?? []);
   const policy = useMutation({
     mutationFn: (next: financeApi.CostPolicy) => financeApi.setCostPolicy(next, POLICY[next].reason),
     onSuccess: () => { refresh(); toast.success("Cost policy changed"); },
@@ -139,6 +152,32 @@ export default function FinanceExceptionsPage() {
           {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </Select>
       </div>
+      {can("finance.reconcile") && groups.length > 0 && (
+        <Card className="p-0" data-testid="exception-groups">
+          <div className="border-b border-line-subtle px-4 py-3">
+            <h2 className="text-sm font-semibold text-fg">Same lot or same count day</h2>
+            <p className="text-xs text-fg-muted">
+              Stock that came in or went out together. Where a supplier bill already carries the cost, or a count day was checked, acknowledge the whole group at once. Nothing is booked.
+            </p>
+          </div>
+          <ul className="divide-y divide-line-subtle">
+            {groups.map((g) => (
+              <li key={g.key} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="exception-group">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-fg" title={g.label}>{g.label}</p>
+                  <p className="text-xs tabular-nums text-fg-muted">
+                    {KIND_LABEL[g.kind] ?? g.kind} · {g.ids.length} items · {g.units > 0 ? "+" : ""}{g.units} pcs · {formatStoreDate(g.first)}{g.first.slice(0, 10) !== g.last.slice(0, 10) ? ` – ${formatStoreDate(g.last)}` : ""}
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => { setNote(""); setBatch(g); }}>Acknowledge {g.ids.length}</Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {list.data && list.data.total > list.data.exceptions.length && (
+        <p className="text-xs text-fg-muted tabular-nums">Showing {list.data.exceptions.length} of {list.data.total}. Acknowledge a group and the rest appear.</p>
+      )}
       <Card className="overflow-hidden p-0">
         <HScrollShadow>
           <Table>
@@ -179,6 +218,33 @@ export default function FinanceExceptionsPage() {
         </HScrollShadow>
         {list.data?.exceptions.length === 0 && <EmptyState icon={AlertTriangle} title="No exceptions here" />}
       </Card>
+
+      {batch && (
+        <Modal
+          open
+          onClose={() => setBatch(null)}
+          title={`Acknowledge ${batch.ids.length} together`}
+          description={batch.label}
+          widthClassName="max-w-lg"
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setBatch(null)}>Cancel</Button>
+              <Button loading={ackBatch.isPending} disabled={note.trim().length < 3} onClick={() => ackBatch.mutate()} data-testid="confirm-exception-group">
+                Acknowledge {batch.ids.length}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-fg-muted">
+              Each one is marked acknowledged with your note and stays in the record. No cost or value is booked, and the stock itself does not change.
+            </p>
+            <Field htmlFor="ex-batch-note" label="Why these stay as they are" hint="For example: covered by the YG bill for this lot." required>
+              <Textarea id="ex-batch-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+            </Field>
+          </div>
+        </Modal>
+      )}
 
       {acting && (
         <Modal

@@ -364,6 +364,7 @@ export const orderAccounting = (orderId: string) =>
 export const listExceptions = (q: { status?: string; kind?: string; page?: number; pageSize?: number } = {}) =>
   apiFetch<{ total: number; openByKind: Record<string, number>; exceptions: FinanceException[] }>(`${BASE}/exceptions${qs(q)}`);
 export const acknowledgeException = (id: string, note: string) => apiFetch<FinanceException>(`${BASE}/exceptions/${id}/acknowledge`, { method: "POST", body: { note } });
+export const acknowledgeExceptions = (ids: string[], note: string) => apiFetch<{ acknowledged: number; skipped: string[] }>(`${BASE}/exceptions/acknowledge-many`, { method: "POST", body: { ids, note } });
 export const approveEstimate = (id: string, unitCost: number, note: string) => apiFetch<{ outcomes: Record<string, string> }>(`${BASE}/exceptions/${id}/approve-estimate`, { method: "POST", body: { unitCost, note } });
 export interface BusinessSettings {
   costPolicy: CostPolicy;

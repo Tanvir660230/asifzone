@@ -103,6 +103,25 @@ export async function acknowledgeException(id: string, note: string, actor: Fina
   });
 }
 
+/** Acknowledges several open exceptions with one note (a supplier lot whose bill already carries the value, one day's
+ * count). Each is its own acknowledgement with its own audit row, exactly as one at a time; one already handled is
+ * skipped, never an error for the rest. Nothing is posted: an acknowledged exception books no value. */
+export async function acknowledgeExceptions(ids: string[], note: string, actor: FinanceActor) {
+  let acknowledged = 0;
+  const skipped: string[] = [];
+  for (const id of [...new Set(ids)]) {
+    try {
+      await acknowledgeException(id, note, actor);
+      acknowledged += 1;
+    } catch (err) {
+      const e = err as { statusCode?: number; details?: { code?: string } };
+      if (e.details?.code === "EXCEPTION_NOT_OPEN" || e.statusCode === 404) skipped.push(id);
+      else throw err;
+    }
+  }
+  return { acknowledged, skipped };
+}
+
 /** Records an approved estimated unit cost on a cost exception, with the event that posts it when the caller already has
  * it (a RESOLVED exception is final, so nothing is written to it afterwards). */
 export async function markEstimateApproved(tx: AppTransactionClient, business: FinanceBusinessInfo, id: string, unitCostMinor: number, note: string, actor: FinanceActor, financialEventId: string | null = null) {
