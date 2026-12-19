@@ -32,6 +32,8 @@ const RichTextEditor = dynamic(
   { ssr: false },
 );
 
+const CHANNEL_LABEL: Record<string, string> = { SMS: "SMS", EMAIL: "Email", PUSH: "App notification" };
+
 const STATUS_VARIANT: Record<Campaign["status"], "neutral" | "success" | "info" | "warning" | "danger" | "accent"> = {
   DRAFT: "neutral",
   SCHEDULED: "info",
@@ -160,11 +162,20 @@ export default function CampaignsPage() {
 
   const columns: DataTableColumn<Campaign>[] = [
     { id: "name", header: "Name", card: "title", cell: (c) => <span className="font-medium text-fg">{c.name}</span> },
-    { id: "channel", header: "Channel", cell: (c) => <span className="text-fg-muted">{c.channel}</span> },
-    { id: "audience", header: "Audience", cell: (c) => <span className="text-fg-muted">{c.segment?.name.split(" — ")[1] ?? "—"}</span> },
+    { id: "channel", header: "Channel", cell: (c) => <span className="text-fg-muted">{CHANNEL_LABEL[c.channel] ?? c.channel}</span> },
+    // A message sent from the customer list has no saved audience: it went to the customers picked there.
+    { id: "audience", header: "Audience", cell: (c) => <span className="text-fg-muted">{c.segment?.name.split(" — ")[1] ?? "Chosen customers"}</span> },
     { id: "recipients", header: "Recipients", align: "right", className: "w-28", cell: (c) => <span className="tabular-nums text-fg-muted">{c.recipientCount}</span> },
     { id: "status", header: "Status", cell: (c) => <Badge variant={STATUS_VARIANT[c.status]}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge> },
-    { id: "scheduled", header: "Scheduled", cell: (c) => <span className="text-fg-muted">{c.scheduledAt ? formatStoreDateTime(c.scheduledAt) : "—"}</span> },
+    {
+      id: "scheduled",
+      header: "When",
+      cell: (c) => (
+        <span className="text-fg-muted tabular-nums">
+          {c.sentAt ? `Sent ${formatStoreDateTime(c.sentAt)}` : c.scheduledAt ? `Goes ${formatStoreDateTime(c.scheduledAt)}` : `Made ${formatStoreDateTime(c.createdAt)}`}
+        </span>
+      ),
+    },
   ];
   const rowActions = (c: Campaign): DataTableRowAction<Campaign>[] => [
     ...(c.status === "DRAFT" || c.status === "SCHEDULED" ? [{ label: "Send now", icon: Send, onSelect: () => void handleSendNow(c) }] : []),
@@ -176,7 +187,7 @@ export default function CampaignsPage() {
   return (
     <ListPage
       title="Campaigns"
-      description="Compose and schedule email/SMS/push sends to a saved customer audience."
+      description="Send one message to a group of customers, now or at a set time. Order messages (confirmed, shipped) are not sent from here."
       action={
         <Button variant="brass" onClick={openCreate}>
           <Plus size={16} /> New campaign

@@ -81,11 +81,14 @@ export default function LoansPage() {
       {q.isError && <Alert variant="danger" title="Loans couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {d && (
         <>
+          {/* No loan ever recorded: zero totals would only be noise, the empty state says what to do. */}
+          {(d.loans.length > 0 || latest) && (
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-3">
             <Stat label="Principal owed" value={formatPrice(d.totals.outstanding)} hint={`${d.totals.active} active loan${d.totals.active === 1 ? "" : "s"}`} />
             <Stat label="Interest accrued, unpaid" value={formatPrice(d.totals.interestDue)} />
             <Stat label="Interest booked through" value={latest ? latest.periodKey : "—"} hint={d.nextAccrual ? `${d.nextAccrual} is ready` : "Up to date"} />
           </dl>
+          )}
           {(d.nextAccrual || latest) && (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-sm text-fg-muted">Interest accrues monthly on each day&apos;s balance (actual/365) and is booked as a cost before it is paid.</p>
@@ -135,7 +138,12 @@ export default function LoansPage() {
               ))}
             </div>
           ) : (
-            <EmptyState icon={Landmark} title="No loans" description="Record money borrowed from a bank or another lender when it arrives." />
+            <EmptyState
+              icon={Landmark}
+              title="No loans"
+              description="Record money borrowed from a bank or another lender when it arrives. Interest is then worked out each month and booked as a cost before it is paid."
+              action={can("finance.transact") ? <Button size="sm" onClick={() => setDrawing(true)}><Plus className="h-4 w-4" /> Record a loan</Button> : undefined}
+            />
           )}
         </>
       )}

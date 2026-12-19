@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import request from "supertest";
@@ -128,8 +128,11 @@ describe("2-step sign-in", () => {
     const row = await prisma.adminUser.findUniqueOrThrow({ where: { id: adminId } });
     expect(row.totpEnabledAt).toBeNull();
     expect(row.totpSecret).toBeNull();
-    const audit = await prisma.auditLog.findFirst({ where: { action: "admins.two_step_reset", entityId: adminId } });
-    expect(audit).not.toBeNull();
+    // the audit row is written after the response (fire-and-forget), so wait for it
+    await vi.waitFor(async () => {
+      const audit = await prisma.auditLog.findFirst({ where: { action: "admins.two_step_reset", entityId: adminId } });
+      expect(audit).not.toBeNull();
+    }, { timeout: 5000, interval: 100 });
     // back to password-only (straight to the service: the wrong codes above used up this IP's login attempts, as intended)
     const again = await loginAdmin({ email, password: PASSWORD });
     expect("admin" in again && again.admin.id).toBe(adminId);
