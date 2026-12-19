@@ -20,6 +20,9 @@ export interface InboundEvent {
   /** The ad that opened (or re-opened) the chat — click-to-WhatsApp / click-to-Messenger. WhatsApp also gives the click
    * id (ctwa_clid) Meta matches a later Purchase to. */
   referral?: { adId: string | null; ctwaClid: string | null };
+  /** Messenger `messaging_referrals`: a customer who already has a thread came back through an ad, with no message
+   * yet. Only the thread's ad is updated; nothing is stored as a message. */
+  referralOnly?: true;
 }
 
 type Obj = Record<string, unknown>;
@@ -164,7 +167,8 @@ function whatsApp(field: unknown, value: Obj): InboundEvent[] {
 
 /** Messenger and Instagram share the Send/Receive API shape. */
 function directMessage(channel: "MESSENGER" | "INSTAGRAM", item: unknown, ownId: string): InboundEvent | null {
-  if (!isObj(item) || !isObj(item.message) || !isObj(item.sender) || !isObj(item.recipient)) return null;
+  if (!isObj(item) || !isObj(item.sender) || !isObj(item.recipient)) return null;
+  if (!isObj(item.message)) return postbackOrReferral(channel, item, ownId);
   const message = item.message;
   const mid = str(message.mid);
   const sender = str(item.sender.id);
@@ -191,6 +195,26 @@ function directMessage(channel: "MESSENGER" | "INSTAGRAM", item: unknown, ownId:
     body: text,
     at: new Date(typeof item.timestamp === "number" ? item.timestamp : Date.now()),
   };
+}
+
+/** A button tap (welcome message / ice breaker — how most click-to-Messenger ad chats start) is the customer's message,
+ * its button title the text. A bare referral (`messaging_referrals`) is a returning customer's ad click. Both carry
+ * the ad that opened the chat; Meta sends them only when the Page is subscribed to messaging_postbacks /
+ * messaging_referrals. */
+function postbackOrReferral(channel: "MESSENGER" | "INSTAGRAM", item: Obj, ownId: string): InboundEvent | null {
+  const sender = str((item.sender as Obj).id);
+  if (!sender || sender === ownId) return null;
+  const at = new Date(typeof item.timestamp === "number" ? item.timestamp : Date.now());
+  const base = { channel, direction: "IN" as const, threadId: sender, name: null, phone: null, at };
+  if (isObj(item.postback)) {
+    const title = str(item.postback.title);
+    if (!title) return null;
+    const referral = messengerReferral(item.postback.referral);
+    return { ...base, externalId: str(item.postback.mid) ?? `postback:${sender}:${at.getTime()}`, body: title, ...(referral ? { referral } : {}) };
+  }
+  const referral = messengerReferral(item.referral);
+  if (!referral) return null;
+  return { ...base, externalId: `referral:${sender}:${at.getTime()}`, body: "", referral, referralOnly: true };
 }
 
 function feedComment(value: Obj, pageId: string): InboundEvent | null {

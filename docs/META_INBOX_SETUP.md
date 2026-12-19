@@ -18,7 +18,9 @@ document) with the same business name and address. Meta replies in 1–5 working
 ## 3. Webhook
 In the Meta app › Webhooks (and WhatsApp › Configuration), paste the **Callback URL** and **Verify token** shown in the
 *Meta app (webhook)* card, then subscribe:
-- Page: `messages`, `message_echoes`, `feed`
+- Page: `messages`, `message_echoes`, `messaging_postbacks`, `messaging_referrals`, `feed`
+  (`messaging_postbacks` = ice-breaker / welcome-message taps, often a click-to-Messenger chat's first message;
+  `messaging_referrals` = which ad opened the chat, what lets a chat order count as that ad's Purchase)
 - Instagram: `messages`
 - WhatsApp Business Account: `messages`, `smb_message_echoes`, `history`, `smb_app_state_sync`
 
@@ -28,6 +30,8 @@ In the Meta app › Webhooks (and WhatsApp › Configuration), paste the **Callb
    `pages_manage_engagement`, `pages_show_list`, `instagram_basic`, `instagram_manage_messages`, `business_management`.
    Choose **Never expire**.
 3. Paste into *Facebook & Instagram messages*: Page ID, that token, and the Instagram account ID (Instagram is optional).
+4. Subscribe the Page to the app: `POST /api/settings/integrations/meta/subscribe-page` (owner). It answers with the
+   fields Meta now sends and any still `missing` (add those in step 3's Page list first).
 
 ## 5. App Review (so real customers' messages arrive, not just yours)
 App Review › request **Advanced access** for the permissions above, plus the **Human Agent** feature (lets staff reply

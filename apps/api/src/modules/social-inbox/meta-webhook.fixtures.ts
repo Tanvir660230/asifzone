@@ -125,6 +125,35 @@ export function messengerText(opts: { psid?: string; mid?: string; text?: string
   ]);
 }
 
+/** A tap on a welcome-message / ice-breaker button — how most click-to-Messenger ad chats start. */
+export function messengerPostback(opts: { psid?: string; mid?: string; title?: string; adId?: string } = {}) {
+  return page([
+    {
+      sender: { id: opts.psid ?? "7001002003004005" },
+      recipient: { id: PAGE_ID },
+      timestamp: 1_760_700_000_200,
+      postback: {
+        mid: opts.mid ?? "m_POSTBACK1",
+        title: opts.title ?? "দাম কত?",
+        payload: "ICE_BREAKER_1",
+        ...(opts.adId ? { referral: { source: "ADS", type: "OPEN_THREAD", ad_id: opts.adId, ads_context_data: { ad_title: "Haven" } } } : {}),
+      },
+    },
+  ]);
+}
+
+/** messaging_referrals: someone who already has a thread came back through a click-to-Messenger ad (no message yet). */
+export function messengerAdReferral(opts: { psid?: string; adId?: string; timestamp?: number } = {}) {
+  return page([
+    {
+      sender: { id: opts.psid ?? "7001002003004005" },
+      recipient: { id: PAGE_ID },
+      timestamp: opts.timestamp ?? 1_760_700_000_300,
+      referral: { source: "ADS", type: "OPEN_THREAD", ad_id: opts.adId ?? "120210000000003", ads_context_data: { ad_title: "Haven" } },
+    },
+  ]);
+}
+
 export function messengerSticker() {
   return page([
     {

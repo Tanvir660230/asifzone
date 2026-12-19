@@ -9,6 +9,9 @@ import {
 } from "@clothing-brand/shared";
 import { connectWhatsApp } from "./whatsapp-connect.service";
 import { requestPastChatsImport } from "../social-inbox/history-import";
+import { PAGE_WEBHOOK_FIELDS, subscribeAppToPage } from "../../providers/social/meta-graph";
+import { env } from "../../config/env";
+import { AppError } from "../../lib/app-error";
 import { asyncHandler } from "../../lib/async-handler";
 import { createShippingZone, deleteShippingZone, listShippingZones, updateShippingZone } from "./shipping-zones.service";
 import { validate } from "../../middlewares/validate";
@@ -111,6 +114,20 @@ settingsRouter.post(
   asyncHandler(async (req, res) => {
     await requestPastChatsImport(req.body.days);
     res.status(202).json({ queued: true });
+  }),
+);
+// Messenger Page webhooks: (re)subscribes the app to every field the Inbox and the chat-ad Purchase need, and says
+// which ones Meta now sends (missing = the app's own Webhooks settings in the Meta dashboard lack that field).
+settingsRouter.post(
+  "/integrations/meta/subscribe-page", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (req, res) => {
+    const pageId = env.metaInbox.pageId;
+    const token = env.metaInbox.pageAccessToken;
+    if (!pageId || !token) throw AppError.badRequest("Set the Facebook Page id and Page access token first");
+    const fields = await subscribeAppToPage(pageId, token);
+    res.locals.auditHandled = true;
+    recordAudit({ adminId: req.admin?.adminId ?? null, action: "settings.integrations_update", entityType: "settings", entityId: "integrations", ipAddress: req.ip ?? null, metadata: { metaPageSubscribe: fields } });
+    res.json({ fields, missing: PAGE_WEBHOOK_FIELDS.filter((f) => !fields.includes(f)) });
   }),
 );
 settingsRouter.post(

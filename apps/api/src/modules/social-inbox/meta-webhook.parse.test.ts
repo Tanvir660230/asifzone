@@ -159,6 +159,40 @@ describe("parseMetaWebhook — the ad behind a chat", () => {
     expect(parse(fx.messengerText())[0]).not.toHaveProperty("referral");
   });
 
+  it("an ice-breaker tap is the customer's message, with the ad that opened the chat", () => {
+    expect(parse(fx.messengerPostback({ adId: "120210000000004" }))).toEqual([
+      {
+        channel: "MESSENGER",
+        direction: "IN",
+        threadId: "7001002003004005",
+        externalId: "m_POSTBACK1",
+        name: null,
+        phone: null,
+        body: "দাম কত?",
+        at: new Date(1_760_700_000_200),
+        referral: { adId: "120210000000004", ctwaClid: null },
+      },
+    ]);
+    expect(parse(fx.messengerPostback())[0]).not.toHaveProperty("referral");
+  });
+
+  it("a returning customer's ad click (messaging_referrals) is a referral with no message", () => {
+    expect(parse(fx.messengerAdReferral({ adId: "120210000000005" }))).toEqual([
+      {
+        channel: "MESSENGER",
+        direction: "IN",
+        threadId: "7001002003004005",
+        externalId: "referral:7001002003004005:1760700000300",
+        name: null,
+        phone: null,
+        body: "",
+        at: new Date(1_760_700_000_300),
+        referral: { adId: "120210000000005", ctwaClid: null },
+        referralOnly: true,
+      },
+    ]);
+  });
+
   it("a referral from a shortlink (not an ad) is not an ad", () => {
     const body = fx.messengerText() as unknown as { entry: Array<{ messaging: Array<Record<string, unknown>> }> };
     body.entry[0]!.messaging[0]!.referral = { source: "SHORTLINK", ref: "promo" };
