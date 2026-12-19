@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { FEATURE_FLAGS, OWNER_SWITCHABLE_FLAGS, isFeatureEnabled } from "@/lib/admin/features";
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
 
 /** Settings › Operations — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
@@ -199,6 +200,43 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           )}
         />
         {sectionFooter("production")}
+      </section>
+
+      <section id="settings-section-features" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Admin features</h2>
+            <p className="ui-settings-card-desc">
+              Turn parts of the admin on or off for everyone. Off hides it and stops it working; nothing it made is deleted.
+            </p>
+          </div>
+        </div>
+        <Controller
+          control={control}
+          name="featureOverrides"
+          render={({ field }) => {
+            const value = (field.value ?? {}) as Record<string, boolean>;
+            return (
+              <div className="space-y-3">
+                {OWNER_SWITCHABLE_FLAGS.map((flag) => {
+                  const on = value[flag] ?? isFeatureEnabled(flag);
+                  return (
+                    <div key={flag} className="ui-setting-row" data-enabled={on ? "true" : undefined} data-testid={`feature-${flag}`}>
+                      <div className="ui-setting-row-head">
+                        <div>
+                          <p className="text-sm font-semibold text-fg">{FEATURE_FLAGS[flag].label}</p>
+                          <p className="ui-field-hint">{FEATURE_FLAGS[flag].description}</p>
+                        </div>
+                        <Switch aria-label={FEATURE_FLAGS[flag].label} checked={on} onChange={(checked) => field.onChange({ ...value, [flag]: checked })} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }}
+        />
+        {sectionFooter("features")}
       </section>
     </>
   );

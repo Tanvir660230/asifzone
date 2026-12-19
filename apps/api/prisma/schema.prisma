@@ -3176,6 +3176,8 @@ model StoreSetting {
   /// Shows Production in the admin before the store has any production data (ERP OS W1b). Off never hides a store that
   /// already has materials, recipes or runs, and never touches them — it is visibility only.
   productionEnabled            Boolean          @default(false)
+  /// ERP OS W3: owner on/off for switchable admin features (packages/shared feature-flags.ts). {} = installation defaults.
+  featureOverrides             Json             @default("{}")
   liveChatLabel                String           @default("Live Chat")
   tawkPropertyId               String?
   tawkWidgetId                 String?

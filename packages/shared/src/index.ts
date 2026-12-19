@@ -93,6 +93,7 @@ export * from "./format";
 export * from "./installation";
 export * from "./media";
 export * from "./runtime-config";
+export * from "./feature-flags";
 export * from "./web-vitals";
 export * from "./integrations";
 export * from "./phone-calls";

@@ -1131,6 +1131,8 @@ export interface StoreSettings {
   callLabel: string;
   liveChatEnabled: boolean;
   productionEnabled: boolean;
+  /** ERP OS W3: owner-switchable feature id → on/off; absent = installation default. */
+  featureOverrides: Record<string, boolean>;
   liveChatLabel: string;
   tawkPropertyId: string | null;
   tawkWidgetId: string | null;
