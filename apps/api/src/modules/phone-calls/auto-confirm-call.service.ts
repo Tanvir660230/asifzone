@@ -1,4 +1,4 @@
-import { businessDate, businessDayStartUtc, dialableNumber } from "@clothing-brand/shared";
+import { PHONE_REGEX, businessDate, businessDayStartUtc, dialableNumber } from "@clothing-brand/shared";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
@@ -26,7 +26,8 @@ const CALL_FROM_MIN = 9 * 60;
 const CALL_UNTIL_MIN = 21 * 60 + 30;
 /** Orders older than this when first eligible are left to staff (a call a day later would only confuse). */
 const MAX_AGE_MS = 20 * 3_600_000;
-const MOBILE = /^01[3-9]\d{8}$/;
+/** A Bangladesh mobile number, the only kind the Voice Call API rings. */
+const MOBILE = PHONE_REGEX;
 
 export type VoiceCaller = (input: { number: string; campaign: string; webhook: string; data: string }) => Promise<void>;
 

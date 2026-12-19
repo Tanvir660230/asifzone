@@ -43,7 +43,7 @@ export function IncomingHoursChart({ hours }: { hours: PhoneCallStats["incomingB
           );
         })}
       </div>
-      <div className="relative h-4 text-[11px] text-fg-subtle tabular-nums" aria-hidden="true">
+      <div className="relative h-4 text-caption text-fg-subtle tabular-nums" aria-hidden="true">
         {TICKS.map((t) => (
           <span key={t} className="absolute -translate-x-0" style={{ left: `${(t / 24) * 100}%` }}>
             {hourLabel(t)}

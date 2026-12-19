@@ -15,7 +15,7 @@ import {
   type PhoneCallsLive,
   type StartPhoneCallInput,
 } from "@clothing-brand/shared";
-import { businessDate, businessDayStartUtc } from "@clothing-brand/shared";
+import { PHONE_REGEX, businessDate, businessDayStartUtc } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { env } from "../../config/env";
 import { integrationSetting } from "../../config/integration-overrides";
@@ -146,7 +146,7 @@ const MISSED_SMS_EVERY_MS = 12 * 3_600_000;
  * hours per number. Kept on the missed call's row (smsSentAt), claimed under a lock on the number.
  */
 export async function sendMissedCallSms(phone: string, now: Date): Promise<boolean> {
-  if (!/^01[3-9]\d{8}$/.test(phone)) return false;
+  if (!PHONE_REGEX.test(phone)) return false;
   const callId = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`missed-call-sms:${phone}`}))`;
     const sent = await tx.phoneCall.findFirst({ where: { phone, direction: "IN", smsSentAt: { gte: new Date(now.getTime() - MISSED_SMS_EVERY_MS) } }, select: { id: true } });
