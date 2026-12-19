@@ -10,10 +10,13 @@ const NAV = { timeout: 90_000, waitUntil: "domcontentloaded" as const };
 
 async function login(page: Page) {
   await page.goto("/admin/login", NAV);
-  await page.getByLabel("Email").fill(adminEmail);
-  await page.getByLabel("Password").fill(adminPassword);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/dashboard/, NAV);
+  // Retried: on a cold dev server the form can be filled before React hydrates it, and the values are dropped.
+  await expect(async () => {
+    await page.getByLabel("Email").fill(adminEmail);
+    await page.getByLabel("Password").fill(adminPassword);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard/, { timeout: 15_000 });
+  }).toPass({ timeout: 120_000 });
 }
 
 test("a production run with a new tailor and a rate per piece is planned, approved and its pieces cut", async ({ page }) => {
@@ -41,8 +44,13 @@ test("a production run with a new tailor and a rate per piece is planned, approv
   }
   test.skip(!picked, "No stock-tracked product in this database");
 
-  await dialog.locator('[data-testid^="qty-"]').first().fill("10");
-  await expect(dialog.getByTestId("grid-total")).toHaveText("10");
+  const qtys = dialog.locator('[data-testid^="qty-"]');
+  await qtys.first().fill("10");
+  // Two sizes when the product has them, so progress can be counted per size.
+  const twoSizes = (await qtys.count()) > 1;
+  if (twoSizes) await qtys.nth(1).fill("4");
+  const total = twoSizes ? 14 : 10;
+  await expect(dialog.getByTestId("grid-total")).toHaveText(String(total));
 
   const tailor = `E2E Tailor ${Date.now()}`;
   await dialog.getByLabel("Made by").selectOption("__NEW__");
@@ -52,7 +60,7 @@ test("a production run with a new tailor and a rate per piece is planned, approv
   await expect(dialog.getByLabel("Made by").locator("option:checked")).toContainText(tailor);
 
   await dialog.getByTestId("mo-rate").fill("120");
-  await expect(dialog.getByText(/10 pcs × 120/)).toBeVisible();
+  await expect(dialog.getByText(new RegExp(`${total} pcs × 120`))).toBeVisible();
 
   await dialog.getByTestId("save-mo").click();
   await expect(page).toHaveURL(/production-orders\/[^/?]+$/, NAV);
@@ -65,16 +73,26 @@ test("a production run with a new tailor and a rate per piece is planned, approv
   await expect(page.getByTestId("mo-status")).toHaveText(/approved/i, { timeout: 30_000 });
   await stages.getByTestId("stage-move-0").click();
   const move = page.getByRole("dialog", { name: /Move to/ });
+  // Per size (ERP OS W5): with two sizes, count the first size on its own.
+  if (twoSizes) {
+    await expect(move.getByTestId("stage-qty")).toHaveValue("14");
+    await move.getByTestId("stage-size").selectOption({ index: 1 });
+  }
   await expect(move.getByTestId("stage-qty")).toHaveValue("10");
   await move.getByTestId("stage-move-save").click();
   await expect(move).toBeHidden({ timeout: 30_000 });
   const rows = stages.getByTestId("stage-row");
-  await expect(rows.nth(0).getByTestId("stage-count")).toHaveText("0"); // not started
+  await expect(rows.nth(0).getByTestId("stage-count")).toHaveText(String(total - 10)); // not started
   await expect(rows.nth(1).getByTestId("stage-count")).toHaveText("10"); // first stage
+  if (twoSizes) {
+    const grid = page.getByTestId("stage-size-grid");
+    await expect(grid.getByTestId("stage-size-row")).toHaveCount(2);
+    await expect(grid.getByTestId("stage-size-row").nth(0)).toContainText("10");
+  }
 
   // W5 P3: the tailor's account lists the run with its 10 pieces still due.
   await page.getByTestId("mo-producer-link").click();
   await expect(page.getByRole("heading", { name: tailor })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("producer-run")).toHaveCount(1);
-  await expect(page.getByText("Pieces still due").locator("..")).toContainText("10");
+  await expect(page.getByText("Pieces still due").locator("..")).toContainText(String(total));
 });

@@ -89,3 +89,39 @@ describe("production stages", () => {
     expect(await prisma.financeAuditEntry.count({ where: { action: "production_stage.move", entityId: moId } })).toBe(3);
   });
 });
+
+describe("production stages per size (ERP OS W5)", () => {
+  it("a move may name a size: counted for that size and the run, within that size's own limits", async () => {
+    const p = await createStockedProduct({ stocks: [0, 0], basePrice: 1500 });
+    const mo = await createProductionOrder({ productId: p.product.id, lines: [{ variantId: p.variants[0]!.id, plannedQty: 10 }, { variantId: p.variants[1]!.id, plannedQty: 6 }] }, OWNER, SEE);
+    await approveProductionOrder(mo.id, OWNER, SEE);
+    const [cut, sew] = (await listStages(true)).stages;
+    const before = await stageProgress(mo.id);
+    expect(before.bySize).toBe(false);
+    const [first, second] = before.lines;
+    expect(before.lines.map((l) => l.plannedUnits)).toEqual([10, 6]);
+    expect(first!.label).toBeTruthy();
+
+    await moveToStage(mo.id, { stageId: cut!.id, quantity: 6, lineId: second!.id }, OWNER);
+    // That size has only 6 planned, though the run has room for 10 more.
+    await expect(moveToStage(mo.id, { stageId: cut!.id, quantity: 1, lineId: second!.id }, OWNER)).rejects.toMatchObject({ statusCode: 409, details: { code: "STAGE_MORE_THAN_AVAILABLE" } });
+    // The first size isn't cut yet, so none of it can be sewn — even though 6 pieces of the run are.
+    await expect(moveToStage(mo.id, { stageId: sew!.id, quantity: 1, lineId: first!.id }, OWNER)).rejects.toMatchObject({ statusCode: 409, details: { code: "STAGE_MORE_THAN_AVAILABLE" } });
+    await moveToStage(mo.id, { stageId: sew!.id, quantity: 4, lineId: second!.id }, OWNER);
+    // A whole-run move still works and counts for the run only.
+    const after = await moveToStage(mo.id, { stageId: cut!.id, quantity: 3, note: "batch" }, OWNER);
+
+    expect(after.bySize).toBe(true);
+    expect(after.wholeRunMoves).toBe(1);
+    expect(after.stages.slice(0, 2).map((s) => [s.reached, s.atStage])).toEqual([[9, 5], [4, 4]]);
+    const l2 = after.lines.find((l) => l.id === second!.id)!;
+    expect([l2.notStarted, l2.stages[0]!.reached, l2.stages[0]!.atStage, l2.stages[1]!.atStage]).toEqual([0, 6, 2, 4]);
+    expect(after.lines.find((l) => l.id === first!.id)!.notStarted).toBe(10);
+    expect(after.moves.find((m) => m.quantity === 4)?.lineLabel).toBe(l2.label);
+
+    // A correction can't take a size below what already went on.
+    await expect(moveToStage(mo.id, { stageId: cut!.id, quantity: -3, lineId: second!.id }, OWNER)).rejects.toMatchObject({ statusCode: 409, details: { code: "STAGE_BELOW_NEXT" } });
+    // A size from another run is refused.
+    await expect(moveToStage(mo.id, { stageId: cut!.id, quantity: 1, lineId: (await stageProgress(moId)).lines[0]!.id }, OWNER)).rejects.toMatchObject({ statusCode: 404 });
+  });
+});

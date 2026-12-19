@@ -261,7 +261,11 @@ export interface StageProgress {
   notStarted: number;
   canMove: boolean;
   stages: Array<{ id: string; name: string; isActive: boolean; reached: number; atStage: number }>;
-  moves: Array<{ id: string; stageName: string; quantity: number; note: string | null; actorLabel: string | null; createdAt: string }>;
+  /** Per size (ERP OS W5): each run line, counted from the moves that name it. */
+  lines: Array<{ id: string; label: string; plannedUnits: number; deliveredUnits: number; notStarted: number; stages: Array<{ id: string; reached: number; atStage: number }> }>;
+  bySize: boolean;
+  wholeRunMoves: number;
+  moves: Array<{ id: string; stageName: string; lineLabel: string | null; quantity: number; note: string | null; actorLabel: string | null; createdAt: string }>;
 }
 export const stageKeys = {
   list: () => ["manufacturing", "stages"] as const,
@@ -271,7 +275,7 @@ export const listStages = () => apiFetch<{ stages: ProductionStage[] }>(`${BASE}
 export const createStage = (name: string) => apiFetch<ProductionStage>(`${BASE}/stages`, { method: "POST", body: { name } });
 export const updateStage = (id: string, body: Partial<Pick<ProductionStage, "name" | "isActive" | "sortOrder">>) => apiFetch<ProductionStage>(`${BASE}/stages/${id}`, { method: "PATCH", body });
 export const getStageProgress = (orderId: string) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`);
-export const moveToStage = (orderId: string, body: { stageId: string; quantity: number; note?: string | null }) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`, { method: "POST", body });
+export const moveToStage = (orderId: string, body: { stageId: string; quantity: number; note?: string | null; lineId?: string | null }) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`, { method: "POST", body });
 
 // ── ERP OS W5 P3: tailor / factory accounts (read-only; paying stays in payables) ──────────────────────────────────────
 export interface ProducerSummary { producer: { id: string; code: string; displayName: string; phone: string | null }; openRuns: number; runs: number; piecesDue: number }

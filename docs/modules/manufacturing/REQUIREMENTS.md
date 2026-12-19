@@ -29,3 +29,11 @@ Rules every phase keeps:
 5. **First product?** Which design will be made first (Panjabi, jacket, …)? It becomes the first recipe and the test run.
 
 Owner 2026-12-18: keep building without waiting. Everything is built to fit every answer: in-house or a tailor/factory, per-piece rate or none, fabric issued or brought by the producer, batch or made to order.
+
+## Progress per size (ERP OS W5, follow-up)
+
+- **Optional.** The *Move here* window gets a **Size** picker when a run has more than one size/colour line. **All sizes** keeps the batch count, as before.
+- A move that names a size is checked within that size: no more than planned for the size, and no more than the size had at the stage before. The run-level checks still apply.
+- Once any move names a size, Progress shows a **By size** grid: pieces of each size at each stage. Moves saved for the whole run are counted in the run totals only, with a note.
+- Data: additive `ProductionStageMove.lineId` (migration `20270121100000_production_stage_sizes`). Moves stay append-only. Nothing touches stock or the books.
+- Tests: `production-stages.integration.test.ts` (per-size case); e2e `admin-production-run.spec.ts` (two sizes, the first moved on its own).

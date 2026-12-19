@@ -110,6 +110,8 @@ export const productionStageMoveSchema = z.object({
   stageId: z.string().trim().min(1).max(64),
   quantity: z.coerce.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, "Type how many pieces"),
   note: z.string().trim().max(300).optional().nullable(),
+  /** Optional: the run line (size/colour) these pieces are. Left out, they count for the run as a whole. */
+  lineId: z.string().trim().min(1).max(64).optional().nullable(),
 });
 
 // ── ERP OS W5 P4: made to order ──────────────────────────────────────────────────────────────────────────────────
