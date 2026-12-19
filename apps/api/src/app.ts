@@ -76,6 +76,7 @@ import { csrfProtection } from "./middlewares/csrf";
 import { liveProvidersEnabled } from "./lib/provider-guard";
 import { correlationMiddleware } from "./middlewares/correlation";
 import { asyncHandler } from "./lib/async-handler";
+import { featureWriteGate } from "./middlewares/feature-write-gate";
 import { readinessReport } from "./modules/ops/readiness";
 import { attentionSignals, requireOpsReadOrMonitorToken } from "./modules/ops/attention";
 
@@ -117,6 +118,8 @@ app.get(
   }),
 );
 
+// Owner-switchable admin modules: a module switched off takes no new changes (Settings › Admin features).
+app.use(featureWriteGate);
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/attributes", attributeRouter);
