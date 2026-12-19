@@ -28,7 +28,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Coupons",
-    description: "Discount codes. Codes already made keep working on the website. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Discount codes. Codes already made keep working on the website..",
     requires: [],
   },
   "flash-sales": {
@@ -36,7 +36,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Flash sales",
-    description: "Timed price drops on chosen products. A sale already running keeps running. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Timed price drops on chosen products. A sale already running keeps running..",
     requires: [],
   },
   "bundles": {
@@ -44,7 +44,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Bundles",
-    description: "Buy-together offers on product pages. Offers already made keep working. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Buy-together offers on product pages. Offers already made keep working..",
     requires: [],
   },
   "banners": {
@@ -52,7 +52,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Banners",
-    description: "Banner pictures on the website. Banners already up stay up. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Banner pictures on the website. Banners already up stay up..",
     requires: [],
   },
   "sms-campaigns": {
@@ -60,7 +60,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "SMS campaigns",
-    description: "Bulk SMS to customer lists. Order SMS (confirmed, shipped) are not affected. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Bulk SMS to customer lists. Order SMS (confirmed, shipped) are not affected..",
     requires: [],
   },
   "purchase-orders": {
@@ -68,7 +68,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Purchase orders, landed costs & supplier returns",
-    description: "Formal buying: orders to suppliers before goods arrive, extra costs spread on received goods, goods sent back. Goods in and supplier bills are not affected. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Formal buying: orders to suppliers before goods arrive, extra costs spread on received goods, goods sent back. Goods in and supplier bills are not affected..",
     requires: [],
   },
   "fixed-assets": {
@@ -76,7 +76,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Fixed assets",
-    description: "Machines, furniture and other things kept for years, with depreciation. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Machines, furniture and other things kept for years, with depreciation..",
     requires: [],
   },
   "budgets": {
@@ -84,7 +84,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Budgets & cash forecast plans",
-    description: "Monthly budget plans. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Monthly budget plans..",
     requires: [],
   },
   "loans": {
@@ -92,7 +92,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Loans",
-    description: "Money borrowed or lent, with repayments. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Money borrowed or lent, with repayments..",
     requires: [],
   },
   "payroll": {
@@ -100,7 +100,7 @@ export const FEATURE_FLAGS = {
     defaultEnabled: true,
     ownerSwitchable: true,
     label: "Payroll",
-    description: "Staff salaries and payslips. Owner and partner money is not affected. Turn it off to hide it from the menu and stop new changes; what was made stays.",
+    description: "Staff salaries and payslips. Owner and partner money is not affected..",
     requires: [],
   },
   "messages-inbox": {
