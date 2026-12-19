@@ -1824,11 +1824,40 @@ model PhoneCall {
   callbackClaimedAt   DateTime?
   /// Taken off the call-back list without a call ("Dismiss"); a later ring opens it again.
   callbackClosedAt    DateTime?
+  /// The extension IP Call BD says made or took it (its call log), when no one in the admin is tied to that extension.
+  agentExtension      String?         @db.VarChar(20)
+  /// IP Call BD's own records of this call (pbx-sync.service): the recording comes from them.
+  pbxRecords          PbxCallRecord[]
 
   @@index([orderId, startedAt])
   @@index([adminId, startedAt])
   @@index([startedAt])
   @@index([phone])
+}
+
+/// One call as IP Call BD's call log API reports it (Settings › Integrations › IP Call BD › API key), kept as given, and
+/// the PhoneCall it was matched to or made into. Every call on the line is here, also those made or taken in the IP Call
+/// app or a desk phone, which the admin never sees.
+model PbxCallRecord {
+  /// IP Call BD's record id.
+  id           Int        @id
+  /// IN | OUT
+  direction    String     @db.VarChar(3)
+  /// The customer's number, local form (01XXXXXXXXX), or as reported when it isn't a phone number.
+  phone        String     @db.VarChar(32)
+  agent        String?    @db.VarChar(20)
+  /// As reported: ANSWERED | NO ANSWER | BUSY | FAILED | Missed
+  status       String     @db.VarChar(20)
+  durationSec  Int
+  callAt       DateTime
+  /// Signed link to the recording on IP Call BD; served to staff only through GET /api/phone-calls/:id/recording.
+  recordingUrl String?
+  phoneCallId  String?
+  phoneCall    PhoneCall? @relation(fields: [phoneCallId], references: [id], onDelete: SetNull)
+  syncedAt     DateTime   @default(now())
+
+  @@index([phoneCallId])
+  @@index([callAt])
 }
 
 /// A dispatch or return scanning session (Order Operations phase 4). Scans collect in an OPEN batch; confirming it writes

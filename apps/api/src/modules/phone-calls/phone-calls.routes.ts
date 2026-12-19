@@ -12,6 +12,7 @@ import { callPushKey, presenceView, recordHeartbeat, sendTestCallPush, setAvaila
 import { customerTimeline } from "./customer-timeline.service";
 import { claimCallback, dismissCallback, missedCallsToReturn, releaseCallback, setPhoneCallNote } from "./call-followups.service";
 import { releaseRing } from "./line-watch.runner";
+import { recordingFor } from "./pbx-sync.service";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -112,6 +113,34 @@ phoneCallsRouter.get(
     if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from >= to) throw AppError.badRequest("Invalid date range");
     if (to.getTime() - from.getTime() > 366 * 86_400_000) throw AppError.badRequest("Pick a range of a year or less");
     res.json(await phoneCallStats(from, to));
+  }),
+);
+
+// A call's recording, from IP Call BD through the server: the signed link never reaches the browser. Staff play their
+// own calls; owners (audit.read) every call. Range requests pass through, so the player can seek.
+phoneCallsRouter.get(
+  "/:id/recording", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (req, res) => {
+    const url = await recordingFor(String(req.params.id), adminIdOf(req), can(req.admin, "audit.read"));
+    const range = typeof req.headers.range === "string" && /^bytes=\d*-\d*$/.test(req.headers.range) ? req.headers.range : undefined;
+    const upstream = await fetch(url, { headers: range ? { Range: range } : {}, signal: AbortSignal.timeout(30_000) }).catch(() => {
+      throw new AppError(502, "Couldn't reach IP Call BD for the recording — try again in a moment");
+    });
+    if (!upstream.ok || !upstream.body) throw AppError.notFound("IP Call BD didn't return the recording — it may be older than 90 days");
+    res.status(upstream.status);
+    for (const h of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+      const v = upstream.headers.get(h);
+      if (v) res.setHeader(h, v);
+    }
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    const reader = upstream.body.getReader();
+    req.on("close", () => void reader.cancel().catch(() => undefined));
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!res.write(value)) await new Promise((r) => res.once("drain", r));
+    }
+    res.end();
   }),
 );
 

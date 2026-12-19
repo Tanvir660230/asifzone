@@ -2,6 +2,7 @@ import { dialableNumber, type CustomerTimeline, type CustomerTimelineEvent } fro
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { customersOnNumber, phoneVariants } from "./caller-card.service";
+import { agentNames, callerByLabel } from "./call-agents";
 
 /**
  * A customer's history by phone number (2026-12-03 plan, PR 3): everything the ERP already records about this number,
@@ -58,7 +59,10 @@ export async function customerTimeline(raw: string, limit = 80, readChats = fals
       where: { phone: byPhone },
       orderBy: { startedAt: "desc" },
       take: PER_SOURCE,
-      select: { id: true, orderId: true, direction: true, result: true, startedAt: true, durationSec: true, note: true, admin: { select: { name: true } } },
+      select: {
+        id: true, orderId: true, direction: true, result: true, startedAt: true, durationSec: true, note: true, agentExtension: true, admin: { select: { name: true } },
+        _count: { select: { pbxRecords: { where: { recordingUrl: { not: null }, durationSec: { gt: 0 }, status: "ANSWERED" } } } },
+      },
     }),
     customerIds.length
       ? prisma.customerCreditEntry.findMany({
@@ -88,6 +92,7 @@ export async function customerTimeline(raw: string, limit = 80, readChats = fals
       : [],
   ]);
 
+  const names = agentNames();
   const withOrder = (orderId: string | null) => ({ orderId, orderNumber: orderId ? (numberOf.get(orderId) ?? null) : null });
   const events: CustomerTimelineEvent[] = [
     ...orders.map((o) => event({ id: `o:${o.id}`, kind: "ORDER", at: o.createdAt.toISOString(), ...withOrder(o.id), amount: Number(o.total) })),
@@ -99,7 +104,8 @@ export async function customerTimeline(raw: string, limit = 80, readChats = fals
     ...calls.map((c) =>
       event({
         id: `c:${c.id}`, kind: "CALL", at: c.startedAt.toISOString(), ...withOrder(c.orderId), code: c.result,
-        direction: c.direction === "IN" ? "IN" : "OUT", durationSec: c.durationSec, text: cut(c.note), by: c.admin?.name ?? null,
+        direction: c.direction === "IN" ? "IN" : "OUT", durationSec: c.durationSec, text: cut(c.note), by: callerByLabel(c.admin?.name, c.agentExtension, names),
+        recording: c._count.pbxRecords > 0,
       }),
     ),
     ...credit.map((e) =>

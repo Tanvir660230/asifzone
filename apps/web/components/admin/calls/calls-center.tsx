@@ -118,7 +118,7 @@ export function CallsCenter() {
   return (
     <ListPage loadErrors
       title="Calls"
-      description="Who is waiting for a call back, and every call made or taken in the browser."
+      description="Who is waiting for a call back, and every call on the store line."
       action={
         softphone ? (
           <Button onClick={() => softphone.openDialPad()} data-testid="calls-dial">
