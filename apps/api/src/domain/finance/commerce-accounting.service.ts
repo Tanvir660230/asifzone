@@ -543,7 +543,7 @@ async function scanStock(tx: AppTransactionClient, ctx: FinanceContext, since: D
         orderId: null, reason: { in: ["RESTOCK", "IMPORT", "ADJUSTMENT", "DAMAGED", "LOST", "PACKAGING_USE"] }, createdAt: { gte: from },
         ...(after ? { OR: [{ createdAt: { gt: after.createdAt } }, { createdAt: after.createdAt, id: { gt: after.id } }] } : {}),
       },
-      select: { id: true, variantId: true, change: true, reason: true, note: true, createdAt: true, reversesMovementId: true, reversedBy: { select: { id: true } }, valuationEntry: { select: { valuationStatus: true } }, variant: { select: { sku: true, costPrice: true, product: { select: { name: true, costPrice: true } } } } },
+      select: { id: true, variantId: true, change: true, reason: true, note: true, createdAt: true, sourceType: true, sourceId: true, reversesMovementId: true, reversedBy: { select: { id: true } }, valuationEntry: { select: { valuationStatus: true } }, variant: { select: { sku: true, costPrice: true, product: { select: { name: true, costPrice: true } } } } },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: STOCK_PAGE,
     });
@@ -552,9 +552,12 @@ async function scanStock(tx: AppTransactionClient, ctx: FinanceContext, since: D
     moves.push(...rows);
     if (rows.length < STOCK_PAGE) break;
   }
+  const billed = await goodsInWithPostedBill(tx, moves);
   let n = 0;
   for (const m of moves) {
     if (m.change === 0 || businessDate(m.createdAt, ctx.business.timezone) < ctx.business.openingDate!) continue;
+    // A goods in whose posted bill put these pieces on the inventory account already carries their value (simple mode).
+    if (m.reason === "RESTOCK" && m.sourceType === "GoodsIn" && m.sourceId && billed.has(m.sourceId)) continue;
     if (m.reason === "DAMAGED" && (m.note ?? "").startsWith("Returned damaged — order")) continue;
     // a stock correction and the entry it reversed net to nothing (docs/STOCK_HUB.md §10) — neither is left to decide
     if (m.reversesMovementId || m.reversedBy) continue;
@@ -577,6 +580,24 @@ async function scanStock(tx: AppTransactionClient, ctx: FinanceContext, since: D
     n += 1;
   }
   return n;
+}
+
+/** Goods in sessions (simple mode, no stock costing) whose supplier bill is posted: their bill booked the goods on the
+ * inventory account, so the restocks they made are not "stock with no value". A draft or void bill doesn't count. */
+async function goodsInWithPostedBill(tx: AppTransactionClient, moves: Array<{ sourceType: string | null; sourceId: string | null }>) {
+  const sessionIds = [...new Set(moves.filter((m) => m.sourceType === "GoodsIn" && m.sourceId).map((m) => m.sourceId!))];
+  if (!sessionIds.length) return new Set<string>();
+  const sessions = await tx.stockCountSession.findMany({ where: { id: { in: sessionIds } }, select: { id: true, result: true } });
+  const invoiceOf = new Map<string, string>();
+  for (const s of sessions) {
+    const invoiceId = (s.result as { steps?: { invoiceId?: unknown } } | null)?.steps?.invoiceId;
+    if (typeof invoiceId === "string") invoiceOf.set(s.id, invoiceId);
+  }
+  if (!invoiceOf.size) return new Set<string>();
+  const posted = new Set(
+    (await tx.supplierInvoice.findMany({ where: { id: { in: [...invoiceOf.values()] }, status: "POSTED" }, select: { id: true } })).map((i) => i.id),
+  );
+  return new Set([...invoiceOf].filter(([, invoiceId]) => posted.has(invoiceId)).map(([sessionId]) => sessionId));
 }
 
 // ── the sweep ──────────────────────────────────────────────────────────────────────────────────────────────────────

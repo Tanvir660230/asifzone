@@ -8,6 +8,7 @@ import { cleanupFixtures, createStockedProduct, ownerId, purgeFinanceTables, RUN
 import type { FinanceActor } from "../finance/finance-audit";
 import { getFinanceContext } from "../finance/finance-context";
 import { ensureCommerceAccounting } from "../finance/commerce-setup.service";
+import { syncCommerce } from "../finance/commerce-accounting.service";
 import { ensurePurchasingAccounting } from "../finance/purchasing-setup.service";
 import { updateBusinessSettings } from "../finance/chart.service";
 import { postOpeningBalances, saveOpeningInventory } from "../finance/opening-balances.service";
@@ -71,8 +72,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
+let id = "";
 describe("goods in before stock costing is live (simple mode)", () => {
-  let id = "";
 
   it("starts from what was asked for; the receiver counts it like a stock count, sees asked-for vs came, and nothing changes before Done", async () => {
     const owner = as("OWNER");
@@ -221,5 +222,22 @@ describe("goods in once stock costing is live", () => {
     const res = await owner.finish(id, { bill: false });
     expect(res.status).toBe(400);
     expect(res.body.details).toMatchObject({ variantIds: [p.variants[0]!.id] });
+  });
+});
+
+// Runs last: the books are open by now (the costing describe posts the opening), so the stock scan runs.
+describe("stock with no value, after goods in", () => {
+  it("the books don't list billed goods-in pieces as stock with no value; unbilled ones still are", async () => {
+    await syncCommerce({ full: true, actor: OWNER });
+    const moves = await prisma.stockMovement.findMany({ where: { sourceType: "GoodsIn" }, select: { id: true, sourceId: true } });
+    const raised = new Set(
+      (await prisma.financeException.findMany({ where: { kind: "UNVALUED_STOCK_RECEIPT", sourceId: { in: moves.map((m) => m.id) } }, select: { sourceId: true } })).map((e) => e.sourceId),
+    );
+    const billed = moves.filter((m) => m.sourceId === id);
+    const unbilled = moves.filter((m) => m.sourceId !== id);
+    expect(billed.length).toBeGreaterThan(0);
+    expect(unbilled.length).toBeGreaterThan(0);
+    expect(billed.filter((m) => raised.has(m.id))).toEqual([]); // its posted bill carries the value
+    expect(unbilled.every((m) => raised.has(m.id))).toBe(true); // no bill: still for the owner to decide
   });
 });
