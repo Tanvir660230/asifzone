@@ -39,6 +39,8 @@ export const DEFAULT_COST_CATEGORIES: Array<{ code: string; name: string; group:
   { code: "OTHER", name: "Other direct production cost", group: "OTHER" },
 ];
 
+import { ensureDefaultStagesInTx } from "./production-stages.service";
+
 export const MATERIALS_CATEGORY_SLUG = "_materials";
 
 /** The hidden catalog category material items belong to (a product needs a category; this one is never shown). */
@@ -60,6 +62,7 @@ export async function ensureManufacturingSetupInTx(tx: AppTransactionClient, bus
     audits.push({ businessId: business.id, actor, action: "production_cost_category.create", entityType: "ProductionCostCategory", entityId: row.id, after: row });
     changes.push(`cost category ${c.code}`);
   }
+  changes.push(...(await ensureDefaultStagesInTx(tx, business.id)));
   await materialsCategoryInTx(tx);
   await recordFinanceAudit(tx, audits);
   return { changes, missing: MANUFACTURING_MAPPING_KEYS.filter((k) => !mapped.has(k)) };
@@ -78,12 +81,13 @@ export async function manufacturingReadiness(db: AppTransactionClient | typeof p
 
 export async function manufacturingStatus() {
   const { business } = await getFinanceContext();
-  const [readiness, categories, biz] = await Promise.all([
+  const [readiness, categories, stages, biz] = await Promise.all([
     manufacturingReadiness(prisma, business.id),
     prisma.productionCostCategory.count({ where: { businessId: business.id } }),
+    prisma.productionStage.count({ where: { businessId: business.id } }),
     prisma.financeBusiness.findUniqueOrThrow({ where: { id: business.id }, select: { inventoryCostingActivatedAt: true } }),
   ]);
-  return { readiness, costCategories: categories, currency: business.baseCurrency, costingActive: Boolean(biz.inventoryCostingActivatedAt) };
+  return { readiness, costCategories: categories, stages, currency: business.baseCurrency, costingActive: Boolean(biz.inventoryCostingActivatedAt) };
 }
 
 /** Configurable categories: list, add, rename / reorder / (de)activate — never delete (trigger). */

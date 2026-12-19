@@ -277,7 +277,7 @@ describe("navigation manifest — derivation", () => {
     // audit phase 3: where every piece went, moved from Finance) and Production, whose own pages are its tabs; a lone module
     // still shows none (Customers).
     expect(sectionTabsFor("/admin/inventory", access("OWNER")).map((t) => t.href)).toEqual(["/admin/inventory", "/admin/stock/usage", "/admin/finance/stock-check", "/admin/finance/packaging"]);
-    expect(sectionTabsFor("/admin/manufacturing/boms", access("OWNER")).map((t) => t.href)).toEqual(["/admin/manufacturing/home", "/admin/manufacturing/production-orders", "/admin/manufacturing/boms", "/admin/manufacturing/materials"]);
+    expect(sectionTabsFor("/admin/manufacturing/boms", access("OWNER")).map((t) => t.href)).toEqual(["/admin/manufacturing/home", "/admin/manufacturing/production-orders", "/admin/manufacturing/boms", "/admin/manufacturing/materials", "/admin/manufacturing/producers"]);
     // Customers & inbox: four loose pages, the section bar's to show — no in-page tabs (ModuleTabs draws nothing for them)
     expect(sectionTabsFor("/admin/customers", access("OWNER")).every((t) => t.node.parent === "customers")).toBe(true);
   });

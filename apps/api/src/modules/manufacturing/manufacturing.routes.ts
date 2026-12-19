@@ -21,6 +21,11 @@ import {
   productionOrderUpdateSchema,
   productionReceiptCreateSchema,
   productionReceiptPostSchema,
+  productionDemandCreateSchema,
+  productionDemandReleaseSchema,
+  productionStageCreateSchema,
+  productionStageMoveSchema,
+  productionStageUpdateSchema,
 } from "@clothing-brand/shared";
 import { z } from "zod";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
@@ -36,6 +41,9 @@ import * as costs from "../../domain/manufacturing/production-costs.service";
 import * as receipts from "../../domain/manufacturing/production-receipts.service";
 import * as closing from "../../domain/manufacturing/production-close.service";
 import * as reports from "../../domain/manufacturing/production-reports.service";
+import * as stages from "../../domain/manufacturing/production-stages.service";
+import * as producers from "../../domain/manufacturing/producer-accounts.service";
+import * as demands from "../../domain/manufacturing/production-demands.service";
 import { idempotencyKeyOf } from "../orders/order.controller";
 
 /**
@@ -120,4 +128,22 @@ manufacturingRouter.delete("/production-receipts/:id", requirePermission("manufa
 manufacturingRouter.post("/production-receipts/:id/post", requirePermission("manufacturing.move_stock"), validate(productionReceiptPostSchema), asyncHandler(async (req, res) => res.json(await receipts.postProductionReceipt(id(req), req.body, await actorOf(req), costView(req)))));
 manufacturingRouter.post("/production-receipts/:id/reverse", requirePermission("manufacturing.approve"), validate(productionCostVoidSchema), asyncHandler(async (req, res) => res.json(await receipts.reverseProductionReceipt(id(req), reason(req), await actorOf(req), costView(req)))));
 manufacturingRouter.post("/production-orders/:id/close", requirePermission("manufacturing.approve"), validate(productionOrderCloseSchema), asyncHandler(async (req, res) => res.json(await closing.closeProductionOrder(id(req), req.body, await actorOf(req), costView(req)))));
+// ── ERP OS W5 P2: stages (Cutting → Sewing → Finishing) — progress only; stock moves at delivery ──────────────────────
+manufacturingRouter.get("/stages", requirePermission("manufacturing.read"), validate(z.object({ activeOnly: z.enum(["true", "false"]).optional() }), "query"), asyncHandler(async (req, res) => res.json(await stages.listStages(req.query.activeOnly === "true"))));
+manufacturingRouter.post("/stages", requirePermission("manufacturing.approve"), validate(productionStageCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await stages.createStage(req.body, await actorOf(req)))));
+manufacturingRouter.patch("/stages/:id", requirePermission("manufacturing.approve"), validate(productionStageUpdateSchema), asyncHandler(async (req, res) => res.json(await stages.updateStage(id(req), req.body, await actorOf(req)))));
+manufacturingRouter.get("/production-orders/:id/stages", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await stages.stageProgress(id(req)))));
+manufacturingRouter.post("/production-orders/:id/stages", requirePermission("manufacturing.manage"), validate(productionStageMoveSchema), asyncHandler(async (req, res) => res.json(await stages.moveToStage(id(req), req.body, await actorOf(req)))));
+
+// ── ERP OS W5 P3: tailor / factory accounts — read-only; paying stays in payables ────────────────────────────────────
+manufacturingRouter.get("/producers", requirePermission("manufacturing.read"), asyncHandler(async (_req, res) => res.json(await producers.listProducers())));
+manufacturingRouter.get("/producers/:id", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await producers.producerAccount(id(req), costView(req)))));
+
+// ── ERP OS W5 P4: made to order — an order line tied to a run; planning only, stock and courier unchanged ─────────────
+manufacturingRouter.get("/orders/:id/make-status", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await demands.orderMakeStatus(id(req)))));
+manufacturingRouter.post("/orders/:id/items/:itemId/make", requirePermission("manufacturing.manage"), validate(productionDemandCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await demands.makeForOrderItem(id(req), req.params.itemId!, req.body, await actorOf(req)))));
+manufacturingRouter.post("/demands/:id/release", requirePermission("manufacturing.manage"), validate(productionDemandReleaseSchema), asyncHandler(async (req, res) => res.json(await demands.releaseDemand(id(req), reason(req), await actorOf(req)))));
+manufacturingRouter.get("/demands", requirePermission("manufacturing.read"), asyncHandler(async (_req, res) => res.json(await demands.openDemands())));
+manufacturingRouter.get("/production-orders/:id/demands", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await demands.runDemands(id(req)))));
+
 manufacturingRouter.get("/overview", requirePermission("manufacturing.read"), asyncHandler(async (req, res) => res.json(await reports.manufacturingOverview(costView(req)))));

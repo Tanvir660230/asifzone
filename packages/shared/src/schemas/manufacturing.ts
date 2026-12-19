@@ -100,6 +100,23 @@ export const costCategoryUpdateSchema = z
   .object({ name: z.string().trim().min(2).max(80).optional(), group: z.enum(PRODUCTION_COST_GROUPS).optional(), isActive: z.boolean().optional(), sortOrder: z.number().int().min(0).max(10_000).optional() })
   .refine((v) => Object.keys(v).length > 0, "Nothing to change");
 
+// ── ERP OS W5 P2: production stages (Cutting → Sewing → Finishing) ──────────────────────────────────────────────────
+export const productionStageCreateSchema = z.object({ name: z.string().trim().min(2).max(60) });
+export const productionStageUpdateSchema = z
+  .object({ name: z.string().trim().min(2).max(60).optional(), isActive: z.boolean().optional(), sortOrder: z.number().int().min(0).max(10_000).optional() })
+  .refine((v) => Object.keys(v).length > 0, "Nothing to change");
+/** Pieces of a run that reached a stage; a negative quantity corrects a mistake (moves are append-only). */
+export const productionStageMoveSchema = z.object({
+  stageId: z.string().trim().min(1).max(64),
+  quantity: z.coerce.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, "Type how many pieces"),
+  note: z.string().trim().max(300).optional().nullable(),
+});
+
+// ── ERP OS W5 P4: made to order ──────────────────────────────────────────────────────────────────────────────────
+/** Make an order line: join an open run of the same product, or (no id) start a new draft run for it. */
+export const productionDemandCreateSchema = z.object({ productionOrderId: z.string().trim().min(1).max(64).optional().nullable() });
+export const productionDemandReleaseSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+
 // ── M2: materials custody (docs/MANUFACTURING.md §6) ──────────────────────────────────────────────────────────────────
 const moveLines = z
   .array(z.object({ materialLineId: id, quantity: z.coerce.number().int().min(1).max(1_000_000_000) }))

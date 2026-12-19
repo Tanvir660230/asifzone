@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ChartNoAxesCombined, Droplets, Factory, ListTree, PackagePlus } from "lucide-react";
+import { ChartNoAxesCombined, Droplets, Factory, ListTree, PackagePlus, Plus } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 import { ProductionOverview } from "@/components/admin/manufacturing/production-overview";
+import { MadeToOrderList } from "@/components/admin/manufacturing/made-to-order-list";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -37,9 +38,12 @@ export default function ProductionHomePage() {
     );
   }
 
+  // A store that fills bottles (attar) gets the filling tools; one that makes clothes sees its production runs first.
+  const fills = Boolean(q.data && (q.data.fillsToOrder || q.data.recentFills.length));
   const actions = [
-    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Oil, bottles, boxes — in litres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
-    { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-fg", show: can("manufacturing.view") },
+    { href: "/admin/manufacturing/production-orders?new=1", label: "New production run", detail: "Pieces to make by size and colour, who makes them and at what rate", icon: Plus, tint: "bg-info-100 text-info-fg", show: can("manufacturing.manage") },
+    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Fabric, trims, oil, bottles — in metres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
+    { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-fg", show: can("manufacturing.view") && fills },
     { href: "/admin/manufacturing/boms", label: "Recipes", detail: "What goes into one bottle or piece", icon: ListTree, tint: "bg-warning-100 text-warning-fg", show: true },
     { href: "/admin/finance/product-costs", label: "Price & profit", detail: "What each sale costs and earns", icon: ChartNoAxesCombined, tint: "bg-surface-hover text-fg", show: can("costing.view") },
   ].filter((a) => a.show);
@@ -54,7 +58,7 @@ export default function ProductionHomePage() {
   return (
     <ListPage
       title="Production"
-      description="What needs filling or making today, and what the materials in stock can still make."
+      description={fills ? "What needs filling or making today, and what the materials in stock can still make." : "What is being made, by whom, and what the materials in stock can still make."}
       action={
         <div className="flex flex-wrap gap-2">
           {actions.map((a) => (
@@ -68,6 +72,8 @@ export default function ProductionHomePage() {
     >
       {/* stock UI redesign: the section's pages are in its menu, so the shortcuts are one quiet row of buttons, not cards */}
 
+      {q.data && <MadeToOrderList />}
+      {!fills && q.data && <ProductionOverview />}
       {q.isLoading && <Skeleton className="h-64 w-full" />}
       {q.isError && <Alert variant="danger" title="Production couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
 
@@ -76,7 +82,7 @@ export default function ProductionHomePage() {
           <Card className="overflow-hidden p-0" data-testid="production-needs">
             <h2 className="ui-heading px-4 pb-2 pt-4">Needs you</h2>
             {needs.length === 0 ? (
-              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">Nothing waiting — no bottles owed, every filled-to-order product has a recipe and no material is low.</p>
+              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">{fills ? "Nothing waiting — no bottles owed, every filled-to-order product has a recipe and no material is low." : "Nothing waiting — no material is low."}</p>
             ) : (
               <ul>
                 {needs.map((n) => (
@@ -124,7 +130,7 @@ export default function ProductionHomePage() {
             )}
           </Card>
 
-          <Card className="overflow-hidden p-0 lg:col-span-2" data-testid="production-recent-fills">
+          {fills && <Card className="overflow-hidden p-0 lg:col-span-2" data-testid="production-recent-fills">
             <h2 className="ui-heading px-4 pb-2 pt-4">Recent fills</h2>
             {d.recentFills.length === 0 ? (
               <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">No bottles recorded as filled yet. <Link href="/admin/stock?fill=1" className="font-medium text-accent hover:underline">Record a fill</Link>.</p>
@@ -139,12 +145,12 @@ export default function ProductionHomePage() {
                 ))}
               </ul>
             )}
-          </Card>
+          </Card>}
           {!d.costingActive && <Alert variant="info" className="lg:col-span-2">Stock costing hasn&apos;t gone live, so Bought and Filled open once it does.</Alert>}
         </div>
       )}
       {/* Blueprint P1.8: the former Overview (runs in progress, producers, planned vs final) lives here now. */}
-      <ProductionOverview />
+      {(fills || q.isError) && <ProductionOverview />}
     </ListPage>
   );
 }

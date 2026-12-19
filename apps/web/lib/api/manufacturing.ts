@@ -177,7 +177,7 @@ export const manufacturingKeys = {
   products: (q: string) => ["manufacturing", "products", q] as const,
 };
 
-export const manufacturingStatus = () => apiFetch<{ readiness: { ready: boolean; missing: string[] }; costCategories: number; currency: string; costingActive: boolean }>(`${BASE}/status`);
+export const manufacturingStatus = () => apiFetch<{ readiness: { ready: boolean; missing: string[] }; costCategories: number; stages: number; currency: string; costingActive: boolean }>(`${BASE}/status`);
 export const setupManufacturing = () => apiFetch<{ changes: string[]; missing: string[] }>(`${BASE}/setup`, { method: "POST", body: {} });
 export const searchProducts = (q: string) => apiFetch<{ products: ProducibleProduct[] }>(`${BASE}/products${qs({ q, take: 20 })}`);
 
@@ -248,3 +248,65 @@ export interface ManufacturingOverview {
   closed: Array<{ id: string; number: string; product: { id: string; name: string }; producer: { id: string; displayName: string } | null; closedAt: string | null; accepted: number; yieldPct: number | null; rejectionPct: number | null; plannedPerUnit: number | null; finalPerUnit: number | null; plannedTotal: number | null; finalTotal: number | null; abnormalLoss: number | null }>;
 }
 export const manufacturingOverview = () => apiFetch<ManufacturingOverview>(`${BASE}/overview`);
+
+/** Set-up is due while an account mapping is missing or no cost category exists yet (a store that only ever filled
+ * bottles has the accounts but no categories, so cutting, sewing and other costs had nothing to be booked under). */
+export const needsManufacturingSetup = (s: { readiness: { ready: boolean }; costCategories: number; stages?: number }) => !s.readiness.ready || s.costCategories === 0 || s.stages === 0;
+
+// ── ERP OS W5 P2: production stages (Cutting → Sewing → Finishing) ────────────────────────────────────────────────────
+export interface ProductionStage { id: string; name: string; sortOrder: number; isActive: boolean }
+export interface StageProgress {
+  plannedUnits: number;
+  deliveredUnits: number;
+  notStarted: number;
+  canMove: boolean;
+  stages: Array<{ id: string; name: string; isActive: boolean; reached: number; atStage: number }>;
+  moves: Array<{ id: string; stageName: string; quantity: number; note: string | null; actorLabel: string | null; createdAt: string }>;
+}
+export const stageKeys = {
+  list: () => ["manufacturing", "stages"] as const,
+  progress: (orderId: string) => ["manufacturing", "stage-progress", orderId] as const,
+};
+export const listStages = () => apiFetch<{ stages: ProductionStage[] }>(`${BASE}/stages`);
+export const createStage = (name: string) => apiFetch<ProductionStage>(`${BASE}/stages`, { method: "POST", body: { name } });
+export const updateStage = (id: string, body: Partial<Pick<ProductionStage, "name" | "isActive" | "sortOrder">>) => apiFetch<ProductionStage>(`${BASE}/stages/${id}`, { method: "PATCH", body });
+export const getStageProgress = (orderId: string) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`);
+export const moveToStage = (orderId: string, body: { stageId: string; quantity: number; note?: string | null }) => apiFetch<StageProgress>(`${BASE}/production-orders/${orderId}/stages`, { method: "POST", body });
+
+// ── ERP OS W5 P3: tailor / factory accounts (read-only; paying stays in payables) ──────────────────────────────────────
+export interface ProducerSummary { producer: { id: string; code: string; displayName: string; phone: string | null }; openRuns: number; runs: number; piecesDue: number }
+export interface ProducerAccount {
+  producer: { id: string; code: string; displayName: string; phone: string | null };
+  totals: { openRuns: number; piecesDue: number; delivered: number; accepted: number; rejected: number };
+  materialsWithThem: Array<{ variantId: string; name: string; unit: string; quantity: number }>;
+  /** null without costing access */
+  work: { approved: number; notBilled: number; awaitingApproval: number } | null;
+  runs: Array<{ id: string; number: string; status: ProductionOrderStatus; product: { id: string; name: string }; expectedDate: string | null; planned: number; delivered: number; accepted: number; rejected: number; rework: number }>;
+}
+export const producerKeys = { list: () => ["manufacturing", "producers"] as const, account: (id: string) => ["manufacturing", "producers", id] as const };
+export const listProducers = () => apiFetch<{ producers: ProducerSummary[] }>(`${BASE}/producers`);
+export const getProducerAccount = (id: string) => apiFetch<ProducerAccount>(`${BASE}/producers/${id}`);
+
+// ── ERP OS W5 P4: made to order ───────────────────────────────────────────────────────────────────────────────────────
+export interface OrderMakeStatus {
+  lines: Array<{
+    orderItemId: string;
+    producible: boolean;
+    demand: { id: string; productionOrderId: string; number: string; status: ProductionOrderStatus; ready: boolean } | null;
+    openRuns: Array<{ id: string; number: string; status: ProductionOrderStatus; producer: string | null }>;
+  }>;
+}
+export interface RunDemand { id: string; quantity: number; ready: boolean; createdAt: string; label: string; order: { id: string; number: string; customerName: string; status: string } | null }
+export const demandKeys = { order: (orderId: string) => ["manufacturing", "make-status", orderId] as const, run: (runId: string) => ["manufacturing", "run-demands", runId] as const };
+export const getOrderMakeStatus = (orderId: string) => apiFetch<OrderMakeStatus>(`${BASE}/orders/${orderId}/make-status`);
+export const makeOrderItem = (orderId: string, itemId: string, productionOrderId: string | null) => apiFetch<{ demandId: string; productionOrderId: string }>(`${BASE}/orders/${orderId}/items/${itemId}/make`, { method: "POST", body: { productionOrderId } });
+export const releaseDemand = (id: string, reason: string) => apiFetch<unknown>(`${BASE}/demands/${id}/release`, { method: "POST", body: { reason } });
+export const getRunDemands = (runId: string) => apiFetch<{ demands: RunDemand[] }>(`${BASE}/production-orders/${runId}/demands`);
+/** Production home › Made to order: every order line waiting on a run (ready ones first). */
+export interface OpenDemand {
+  id: string; quantity: number; ready: boolean; createdAt: string; product: string; label: string;
+  order: { id: string; number: string; customerName: string; status: string };
+  run: { id: string; number: string; status: ProductionOrderStatus; producer: string | null };
+}
+export const openDemandsKey = ["manufacturing", "open-demands"] as const;
+export const getOpenDemands = () => apiFetch<{ demands: OpenDemand[]; ready: number }>(`${BASE}/demands`);

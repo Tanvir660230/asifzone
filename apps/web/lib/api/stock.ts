@@ -356,6 +356,7 @@ export const PENDING_STEP_LABEL: Record<PurchaseStep, string> = {
 // ── production home (docs/STOCK_HUB.md §9) ─────────────────────────────────────────────────────────────────────────────
 export interface ProductionHome {
   costingActive: boolean;
+  fillsToOrder: boolean;
   owed: Array<{ variantId: string; productId: string; name: string; owed: number }>;
   noRecipe: Array<{ productId: string; name: string }>;
   lowMaterials: Array<{ variantId: string; name: string; stock: number; unit: string; daysLeft: number | null }>;

@@ -4146,6 +4146,7 @@ model FinanceBusiness {
   billsOfMaterials            BillOfMaterials[]
   productionOrders            ProductionOrder[]
   productionCostCategories    ProductionCostCategory[]
+  productionStages            ProductionStage[]
   supplierInvoices            SupplierInvoice[]
   supplierAllocations         SupplierAllocation[]
   expenses                    Expense[]
@@ -5939,6 +5940,8 @@ model ProductionOrder {
   costEntries        ProductionCostEntry[]
   receipts           ProductionReceipt[]
   settlements        ProductionSettlement[]
+  stageMoves         ProductionStageMove[]
+  demands            ProductionDemand[]
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -6023,6 +6026,65 @@ model ProductionCostCategory {
   costEntries  ProductionCostEntry[]
 
   @@unique([businessId, code])
+}
+
+/// ERP OS W5 P2: the steps a piece goes through before it is delivered (Cutting → Sewing → Finishing). Configurable data,
+/// not code: the owner renames, reorders, adds and deactivates; a stage is never deleted (its moves are history).
+model ProductionStage {
+  id         String                @id @default(cuid())
+  businessId String
+  business   FinanceBusiness       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  name       String                @db.VarChar(60)
+  sortOrder  Int                   @default(0)
+  isActive   Boolean               @default(true)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  moves      ProductionStageMove[]
+
+  @@index([businessId, sortOrder])
+}
+
+/// Pieces of a production run that reached a stage. Append-only: a mistake is corrected by a negative move, never by
+/// editing or deleting a row. Pieces at a stage = reached it − reached the next stage (the last stage: − delivered).
+/// Visibility of progress only — stock, value and the books move at delivery (production receipts), never here.
+model ProductionStageMove {
+  id                String          @id @default(cuid())
+  productionOrderId String
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Restrict)
+  stageId           String
+  stage             ProductionStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  /// Positive: pieces reached the stage. Negative: a correction.
+  quantity          Int
+  note              String?         @db.VarChar(300)
+  actorLabel        String?         @db.VarChar(120)
+  createdByAdminId  String?
+  createdAt         DateTime        @default(now())
+
+  @@index([productionOrderId, createdAt])
+  @@index([stageId])
+}
+
+/// ERP OS W5 P4 — made to order: a customer's order line waiting for pieces from a production run. Released (never
+/// deleted) when the order no longer needs it. Visibility and planning only: stock reservation is unchanged — the pieces
+/// enter stock at delivery and the order is packed as usual.
+model ProductionDemand {
+  id                String          @id @default(cuid())
+  productionOrderId String
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Restrict)
+  /// Plain id (orders keep their own lifecycle; an order line is never deleted while it has a live demand).
+  orderId           String
+  orderItemId       String
+  variantId         String
+  quantity          Int
+  actorLabel        String?         @db.VarChar(120)
+  createdByAdminId  String?
+  createdAt         DateTime        @default(now())
+  releasedAt        DateTime?
+  releasedReason    String?         @db.VarChar(300)
+
+  @@index([productionOrderId, releasedAt])
+  @@index([orderId])
+  @@index([orderItemId])
 }
 
 /// The planned (budgeted) non-material costs of an order, per category — compared with actual costs (M3/M5).
