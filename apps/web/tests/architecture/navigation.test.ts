@@ -184,7 +184,7 @@ describe("navigation manifest — derivation", () => {
     // no "More" anywhere in the menu (ERP v2 waves 5–6)
     expect(NAV_NODES.filter((n) => n.label === "More").map((n) => n.id)).toEqual([]);
     expect(navChildren("books", owner).map((c) => c.node.label)).toEqual(["Month-end", "Financial statements", "Sales", "Ledger", "Journals", "Fixed assets", "Budgets & cash forecast", "Missing costs & exceptions", "Records & allocations", "Bank reconciliation"]);
-    expect(navChildren("analytics", owner).map((c) => c.node.label)).toEqual(["Overview", "Sales", "Products", "Customers", "Marketing", "Operations", "Product costs & price planner", "Purchasing reports", "AI assistant"]);
+    expect(navChildren("analytics", owner).map((c) => c.node.label)).toEqual(["Overview", "Sales", "Products", "Customers", "Marketing", "Operations", "Custom", "Product costs & price planner", "Purchasing reports", "AI assistant"]);
     for (const route of ["/admin/finance/profit", "/admin/finance/monthly"]) expect(resolveNavNode(route)?.parent, route).toBe("reports.profit");
     expect(navNode("reports.profit")?.parent).toBe("finance");
     expect(navNode("analytics")?.index).toBe("/admin/analytics/overview");
