@@ -72,6 +72,8 @@ export interface PhoneCallEntry {
   startedAt: string;
   durationSec: number | null;
   note: string | null;
+  /** IP Call BD kept a recording of it: GET /api/phone-calls/:id/recording plays it (staff hear their own calls; owners all). */
+  recording: boolean;
 }
 
 /** One row of the Calls page (GET /api/phone-calls/log): a call with who made it and whose number it was. */
@@ -269,6 +271,8 @@ export interface CustomerTimelineEvent {
   by: string | null;
   /** IN / OUT for calls and chat. */
   direction: "IN" | "OUT" | null;
+  /** A call with a recording on IP Call BD (play it by the call's id, the part of `id` after "c:"). */
+  recording?: boolean;
   durationSec: number | null;
 }
 

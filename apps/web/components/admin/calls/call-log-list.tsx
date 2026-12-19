@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, SearchX } from "lucide-react";
+import { AudioLines, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, SearchX } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS, type PhoneCallLogEntry, type PhoneCallResult } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -76,7 +76,7 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
     return searching ? (
       <EmptyState icon={SearchX} title="No calls match" description="Try another number, name or order, or clear the filters." variant="bordered" testId="calls-empty" />
     ) : (
-      <EmptyState icon={PhoneOutgoing} title="No calls yet" description="Calls made or taken in the browser show here." variant="bordered" testId="calls-empty" />
+      <EmptyState icon={PhoneOutgoing} title="No calls yet" description="Calls on the store line show here — made or taken in the admin, or in the IP Call app once its API key is set." variant="bordered" testId="calls-empty" />
     );
   }
 
@@ -100,6 +100,12 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
                   <span className="block truncate text-sm font-semibold text-fg">{c.customerName ?? c.phone}</span>
                   <span className="block truncate text-xs text-fg-muted">
                     {[c.customerName ? c.phone : null, c.orderNumber, who, c.durationSec ? talkTime(c.durationSec) : null].filter(Boolean).join(" · ")}
+                    {c.recording && (
+                      <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-fg-subtle" title="Recorded — open to play">
+                        <AudioLines size={12} aria-hidden="true" />
+                        <span className="sr-only">Recorded</span>
+                      </span>
+                    )}
                   </span>
                   {c.note && <span className="mt-0.5 block truncate text-xs text-fg">“{c.note}”</span>}
                 </span>

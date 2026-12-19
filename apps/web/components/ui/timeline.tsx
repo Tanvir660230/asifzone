@@ -42,13 +42,15 @@ interface TimelineItemProps {
   meta?: ReactNode;
   /** Free text attached to the event, kept apart from the title. */
   note?: ReactNode;
+  /** Something to act on under the event (a recording player, a button). */
+  extra?: ReactNode;
   /** The last item draws no connecting line. */
   last?: boolean;
   className?: string;
   "data-concept"?: string;
 }
 
-export function TimelineItem({ icon, tone = "neutral", title, time, timeLabel, meta, note, last, className, ...rest }: TimelineItemProps) {
+export function TimelineItem({ icon, tone = "neutral", title, time, timeLabel, meta, note, extra, last, className, ...rest }: TimelineItemProps) {
   return (
     <li className={cn("flex gap-3", className)} {...rest}>
       <div className="flex flex-col items-center">
@@ -74,6 +76,7 @@ export function TimelineItem({ icon, tone = "neutral", title, time, timeLabel, m
         </div>
         {meta && <div className="mt-0.5 flex items-center gap-1 text-xs text-fg-muted">{meta}</div>}
         {note && <div className="mt-1.5 whitespace-pre-line break-words rounded-lg bg-surface-muted px-2.5 py-1.5 text-sm text-ink-700">{note}</div>}
+        {extra && <div className="mt-1.5">{extra}</div>}
       </div>
     </li>
   );

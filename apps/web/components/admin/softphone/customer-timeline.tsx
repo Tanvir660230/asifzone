@@ -35,6 +35,7 @@ import { getCustomerTimeline } from "@/lib/api/phone-calls";
 import { formatPriceWhole, formatStoreDateTime } from "@/lib/format";
 import { statusOf } from "@/lib/status";
 import { useCallEnded } from "./softphone-provider";
+import { CallRecording } from "@/components/admin/calls/call-recording";
 
 export const customerTimelineKey = (phone: string, limit: number) =>
   ["phone-calls", "timeline", phone, limit] as const;
@@ -234,6 +235,7 @@ export function CustomerTimelineList({
               timeLabel={formatStoreDateTime(e.at)}
               meta={d.meta}
               note={e.text}
+              extra={e.kind === "CALL" && e.recording ? <CallRecording callId={e.id.slice(2)} /> : undefined}
               last={i === all.length - 1}
             />
           );

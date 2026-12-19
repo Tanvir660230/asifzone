@@ -28,6 +28,7 @@ import { getSmsSettings } from "../sms-settings/sms-settings.service";
 import { selfConfirmCode } from "../orders/self-confirm-code";
 import type { Prisma } from "@prisma/client";
 import { SAME_RING_MS, numbersToCallBack } from "./call-followups.service";
+import { agentNames, callerByLabel } from "./call-agents";
 
 /**
  * The browser softphone's call log (components/admin/softphone). The admin's browser opens a row when a call starts and
@@ -144,7 +145,7 @@ const MISSED_CALL_DEDUPE_MS = 3 * 60_000;
  * A customer rang and nobody answered: a bell entry for staff (Open order / New order), and a pending order of theirs
  * becomes due in Call now at once. Never changes anything else on the order.
  */
-async function noteMissedCall(phone: string, now: Date): Promise<void> {
+export async function noteMissedCall(phone: string, now: Date): Promise<void> {
   const since = new Date(now.getTime() - MISSED_CALL_DEDUPE_MS);
   // Every browser on the line reports the same ring at the same moment: one of them notes it, under a lock on the number.
   const first = await prisma.$transaction(async (tx) => {
@@ -224,18 +225,20 @@ export async function listPhoneCalls(orderId: string): Promise<PhoneCallEntry[]>
     where: { orderId },
     orderBy: { startedAt: "desc" },
     take: 20,
-    include: { admin: { select: { name: true } } },
+    include: { admin: { select: { name: true } }, _count: { select: { pbxRecords: { where: { recordingUrl: { not: null }, durationSec: { gt: 0 }, status: "ANSWERED" } } } } },
   });
+  const names = agentNames();
   return rows.map((r) => ({
     id: r.id,
     direction: r.direction as PhoneCallEntry["direction"],
     phone: r.phone,
     orderId: r.orderId,
-    adminName: r.admin?.name ?? null,
+    adminName: callerByLabel(r.admin?.name, r.agentExtension, names),
     result: r.result as PhoneCallResult,
     startedAt: r.startedAt.toISOString(),
     durationSec: r.durationSec,
     note: r.note,
+    recording: r._count.pbxRecords > 0,
   }));
 }
 
@@ -283,9 +286,10 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
     orderBy: [{ startedAt: "desc" }, { id: "desc" }],
     take: query.limit + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    include: { admin: { select: { name: true } }, order: { select: { orderNumber: true, customerName: true } } },
+    include: { admin: { select: { name: true } }, order: { select: { orderNumber: true, customerName: true } }, _count: { select: { pbxRecords: { where: { recordingUrl: { not: null }, durationSec: { gt: 0 }, status: "ANSWERED" } } } } },
   });
   const more = rows.length > query.limit;
+  const names = agentNames();
   const page = rows.slice(0, query.limit);
 
   // One ring, several browsers: keep the first row of each unanswered ring.
@@ -325,11 +329,12 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
         orderNumber: r.order?.orderNumber ?? null,
         customerName: r.order?.customerName ?? nameOf.get(r.phone) ?? null,
         adminId: missed ? null : r.adminId,
-        adminName: missed ? null : (r.admin?.name ?? null),
+        adminName: missed ? null : callerByLabel(r.admin?.name, r.agentExtension, names),
         result: r.result as PhoneCallResult,
         startedAt: r.startedAt.toISOString(),
         durationSec: r.durationSec,
         note: r.note,
+        recording: r._count.pbxRecords > 0,
       };
     }),
     nextCursor: more ? page[page.length - 1]!.id : null,

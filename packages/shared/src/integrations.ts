@@ -203,6 +203,27 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         ],
         help: "Blank means on. Turn it off if IP Call BD forwards unanswered calls to a mobile number: the server counts as one more phone on the line.",
       },
+      {
+        key: "IPCALL_WATCH_EXTENSION",
+        label: "Call-log extension",
+        kind: "text",
+        placeholder: "84908",
+        help: "A spare extension that rings with the store number and is used by nobody else. The server stays on it day and night and records every call, missed ones too. Leave blank to listen on the store line.",
+      },
+      { key: "IPCALL_WATCH_PASSWORD", label: "Call-log extension password", kind: "secret" },
+      {
+        key: "IPCALL_API_KEY",
+        label: "API key (call history)",
+        kind: "secret",
+        help: "IP Call BD portal › Developers › Your API Key. With it every call on the line shows in Calls within a minute — also those made or taken in the IP Call app or on a desk phone — with its recording.",
+      },
+      {
+        key: "IPCALL_AGENT_NAMES",
+        label: "Extension names",
+        kind: "text",
+        placeholder: "33353=Tanvir, 33354=Taslim",
+        help: "Who uses which extension, for calls made outside the admin. Staff with their own line on the Team page are named already.",
+      },
     ],
   },
   {
