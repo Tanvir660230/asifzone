@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import request from "supertest";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
@@ -267,11 +267,17 @@ describe("checkout & payment", () => {
 
     expect(after.cancelledButPaidCount).toBe(before.cancelledButPaidCount + 1);
 
-    const alert = await prisma.notification.findFirst({
-      where: { type: "order.cancelled_but_paid", link: `/admin/orders/${order.id}` },
-      orderBy: { createdAt: "desc" },
-    });
-    expect(alert).not.toBeNull();
+    // The alert is written after the transition commits (fire-and-forget): wait for it rather than racing it.
+    await vi.waitFor(
+      async () => {
+        const alert = await prisma.notification.findFirst({
+          where: { type: "order.cancelled_but_paid", link: `/admin/orders/${order.id}` },
+          orderBy: { createdAt: "desc" },
+        });
+        expect(alert).not.toBeNull();
+      },
+      { timeout: 5000, interval: 100 },
+    );
   });
 
   it("charges the outside-Dhaka fee for a Dhaka-division district other than Dhaka itself", async () => {
