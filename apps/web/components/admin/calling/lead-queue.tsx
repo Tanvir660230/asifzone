@@ -193,6 +193,9 @@ function LeadCallCard({
   const waText = checkoutLeadWhatsAppText(lead, settings.data?.settings.storeName || "আমাদের দোকান", lead.resumeUrl);
   const soldOut = lead.items.filter((i) => !i.available).length;
   const lastTry = lead.attempts + 1 >= CHECKOUT_LEAD_MAX_TRIES;
+  const noteLines = (lead.note ?? "").split("\n").filter((l) => l.trim());
+  const lastNotes = noteLines.slice(-2).join("\n");
+  const olderNotes = noteLines.slice(0, -2).join("\n");
 
   return (
     <>
@@ -232,6 +235,23 @@ function LeadCallCard({
                 <LeadDeliveryCheck lead={lead} canCheck />
                 <LeadOrderHistory lead={lead} />
               </div>
+              {/* What was said last time (the newest two lines of the notes) — read before the phone is answered. */}
+              {lastNotes && (
+                <p className="mt-3 whitespace-pre-line rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg" data-testid="lead-last-notes">
+                  <span className="font-medium">Last time: </span>
+                  {lastNotes}
+                </p>
+              )}
+              {/* The same number already has an order on its way: one call settles both, and no second order by mistake. */}
+              {lead.history.open > 0 && (
+                <p className="mt-3 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg" data-testid="lead-open-orders">
+                  This number already has {lead.history.open} order{lead.history.open === 1 ? "" : "s"} in progress.{" "}
+                  <a href={`/admin/orders?q=${encodeURIComponent(lead.phone)}`} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
+                    See {lead.history.open === 1 ? "it" : "them"}
+                  </a>{" "}
+                  before making another.
+                </p>
+              )}
             </div>
           </section>
 
@@ -256,7 +276,7 @@ function LeadCallCard({
                 ))}
               </ul>
               {soldOut > 0 && <p className="mt-2 text-xs text-fg-muted">Offer another size or colour for the sold-out item.</p>}
-              {lead.note && <p className="mt-2 whitespace-pre-line text-xs text-fg-subtle">{lead.note}</p>}
+              {olderNotes && <p className="mt-2 whitespace-pre-line text-xs text-fg-subtle">{olderNotes}</p>}
             </div>
           </section>
 
