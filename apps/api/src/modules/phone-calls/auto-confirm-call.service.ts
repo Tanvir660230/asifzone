@@ -227,9 +227,12 @@ export async function handleVoiceHook(token: string, payload: VoiceHookPayload, 
 export interface AutoCallSummary {
   on: boolean;
   ready: boolean;
-  today: { called: number; confirmed: number; wantsCall: number; noAnswer: number; failed: number };
+  /** noReply: picked up without pressing, or IP Call BD sent no result within 30 minutes (it reports only key presses). */
+  today: { called: number; confirmed: number; wantsCall: number; noAnswer: number; noReply: number; failed: number };
   dailyLimit: number;
 }
+
+const NO_REPLY_AFTER_MS = 30 * 60_000;
 
 /** Today's automatic calls, for the Calls page. */
 export async function autoCallSummary(now = new Date()): Promise<AutoCallSummary> {
@@ -238,6 +241,16 @@ export async function autoCallSummary(now = new Date()): Promise<AutoCallSummary
   const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
   const rows = await prisma.autoConfirmCall.groupBy({ by: ["status", "outcome"], where: { requestedAt: { gte: dayStart } }, _count: { _all: true } });
   const sum = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).reduce((n, r) => n + r._count._all, 0);
+  // A late report still counts: nothing is written here, the row stays open for the webhook.
+  const noReply = await prisma.autoConfirmCall.count({
+    where: {
+      requestedAt: { gte: dayStart },
+      OR: [
+        { status: "ANSWERED", OR: [{ outcome: null }, { outcome: "NONE" }] },
+        { status: "REQUESTED", outcome: null, requestedAt: { lt: new Date(now.getTime() - NO_REPLY_AFTER_MS) } },
+      ],
+    },
+  });
   return {
     on: settings.on,
     ready: settings.on && Boolean(settings.voice) && Boolean(integrationSetting("IPCALL_API_KEY").trim()),
@@ -247,6 +260,7 @@ export async function autoCallSummary(now = new Date()): Promise<AutoCallSummary
       confirmed: sum((r) => r.outcome === "CONFIRMED"),
       wantsCall: sum((r) => r.outcome === "WANTS_CALL"),
       noAnswer: sum((r) => r.status === "UNANSWERED"),
+      noReply,
       failed: sum((r) => r.status === "FAILED"),
     },
   };

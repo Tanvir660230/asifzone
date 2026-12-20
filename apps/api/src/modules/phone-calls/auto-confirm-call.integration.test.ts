@@ -155,6 +155,21 @@ describe("automatic confirmation calls", () => {
     expect((await prisma.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("PENDING");
     expect(await prisma.orderConfirmationAttempt.count({ where: { orderId: o.id } })).toBe(0);
   });
+
+  it("a call with no result after 30 minutes counts as no reply, and a late press still works", async () => {
+    const o = await websiteOrder("0141" + tail);
+    PHONES.push("0141" + tail);
+    const row = await prisma.autoConfirmCall.create({ data: { orderId: o.id, phone: "0141" + tail, status: "REQUESTED", requestedAt: NOON } });
+    const soon = await autoCallSummary(new Date(NOON.getTime() + 10 * 60_000));
+    const later = await autoCallSummary(new Date(NOON.getTime() + 31 * 60_000));
+    expect(later.today.noReply - soon.today.noReply).toBeGreaterThanOrEqual(1);
+    expect(later.today.called).toBe(soon.today.called);
+
+    await request(app).post(`/api/ipcall/voice-hook/${autoCallHookToken(row.id)}`).send({ status: "Answered", DTMF: "1" });
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("CONFIRMED");
+    const after = await autoCallSummary(new Date(NOON.getTime() + 32 * 60_000));
+    expect(after.today.noReply).toBe(later.today.noReply - 1);
+  });
 });
 
 describe("SMS after a missed call", () => {

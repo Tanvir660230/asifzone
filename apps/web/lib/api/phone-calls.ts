@@ -55,7 +55,7 @@ export interface AutoCallSummary {
   /** On, with the voice file and API key set. */
   ready: boolean;
   dailyLimit: number;
-  today: { called: number; confirmed: number; wantsCall: number; noAnswer: number; failed: number };
+  today: { called: number; confirmed: number; wantsCall: number; noAnswer: number; noReply: number; failed: number };
 }
 
 export const autoCallSummaryKey = ["phone-calls-auto-confirm"] as const;
