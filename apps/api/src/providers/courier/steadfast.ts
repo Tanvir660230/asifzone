@@ -92,6 +92,9 @@ async function steadfastFetch(url: string, init: RequestInit, opts: { booking?: 
 function authHeaders(): Record<string, string> {
   return {
     "Content-Type": "application/json",
+    // Without this Steadfast answers a refused request (a missing or wrong field) with a redirect to its home page —
+    // an HTML page and HTTP 200 — and the reason is lost. With it the refusal comes back as JSON with its message.
+    Accept: "application/json",
     "Api-Key": env.steadfast.apiKey,
     "Secret-Key": env.steadfast.secretKey,
   };
@@ -271,10 +274,20 @@ async function steadfastPost(path: string, body: Record<string, unknown>, what: 
   const { data, rawText } = await readSteadfastResponse(res);
   if (!res.ok || data === null) {
     logger.error(`[steadfast] ${what} failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
-    const said = data && typeof data === "object" ? ((data as { message?: unknown; error?: unknown }).message ?? (data as { error?: unknown }).error) : null;
-    throw AppError.badRequest(`Steadfast refused the ${what}${typeof said === "string" && said ? `: ${said.slice(0, 200)}` : ` (HTTP ${res.status})`}`, { status: res.status });
+    const said = refusalWords(data);
+    throw AppError.badRequest(`Steadfast refused the ${what}${said ? `: ${said.slice(0, 200)}` : ` (HTTP ${res.status})`}`, { status: res.status });
   }
   return data;
+}
+
+/** Steadfast's own reason for a refusal: its message, and the first field it names as wrong ("The address field is required."). */
+function refusalWords(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as { message?: unknown; error?: unknown; errors?: unknown };
+  const first = d.errors && typeof d.errors === "object" ? Object.values(d.errors as Record<string, unknown>).flat()[0] : null;
+  const message = typeof d.message === "string" && d.message ? d.message : typeof d.error === "string" && d.error ? d.error : null;
+  if (typeof first === "string" && first && first !== message) return message ? `${message} ${first}` : first;
+  return message;
 }
 
 function retryAfterMs(res: Response): number | undefined {
