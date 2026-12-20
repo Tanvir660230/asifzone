@@ -43,6 +43,44 @@ export function parseFraudCategories(raw: unknown): FraudCategory[] {
   return out.slice(0, 20);
 }
 
+/** One other courier's parcels for a phone (Pathao, Paperfly, CarryBee…), from the cross-courier lookup. Steadfast is never
+ * in this list: its record comes from Steadfast itself, with exact counts. */
+export interface OtherCourierRecord {
+  name: string;
+  delivered: number;
+  returned: number;
+}
+
+/** A stored otherCouriers value, read defensively: named couriers with at least one finished parcel. */
+export function parseOtherCourierRecords(raw: unknown): OtherCourierRecord[] {
+  if (!Array.isArray(raw)) return [];
+  const out: OtherCourierRecord[] = [];
+  for (const x of raw) {
+    if (!x || typeof x !== "object") continue;
+    const o = x as Record<string, unknown>;
+    const name = typeof o.name === "string" ? o.name.trim().slice(0, 40) : "";
+    const delivered = finiteOrNull(o.delivered);
+    const returned = finiteOrNull(o.returned);
+    if (!name || /steadfast/i.test(name) || delivered === null || returned === null || delivered < 0 || returned < 0 || delivered + returned === 0) continue;
+    out.push({ name, delivered: Math.round(delivered), returned: Math.round(returned) });
+  }
+  return out.slice(0, 10);
+}
+
+/** Steadfast's rate and parcel count with the other couriers' parcels added: what the order-risk rules read. Without
+ * other couriers it is Steadfast's own figure, unchanged. */
+export function combinedCourierRecord(score: { successRate: number | null; totalParcels: number | null; successParcels?: number | null; cancelledParcels?: number | null; otherCouriers?: unknown }): { successRate: number | null; parcels: number } {
+  const others = parseOtherCourierRecords(score.otherCouriers);
+  const total = score.totalParcels ?? 0;
+  if (!others.length) return { successRate: score.successRate, parcels: total };
+  const exact = score.successParcels != null && score.cancelledParcels != null;
+  const sfParcels = score.successRate === null ? 0 : exact ? score.successParcels! + score.cancelledParcels! : total;
+  const sfDelivered = score.successRate === null ? 0 : exact ? score.successParcels! : Math.round((total * score.successRate) / 100);
+  const delivered = sfDelivered + others.reduce((n, c) => n + c.delivered, 0);
+  const parcels = sfParcels + others.reduce((n, c) => n + c.delivered + c.returned, 0);
+  return { successRate: parcels ? Math.round((delivered / parcels) * 100) : null, parcels };
+}
+
 export type CourierTrustLevel = "SAFE" | "WATCH" | "RISKY" | "NEW" | "UNCHECKED";
 export type CourierTrustAdvice = "send" | "call" | "advance" | "check";
 
@@ -73,6 +111,8 @@ export interface CourierTrustScore {
   fraudReports: number | null;
   doubtfulReports?: boolean | null;
   fraudCategories?: FraudCategory[] | null;
+  /** Parcels with other couriers; empty or missing = nothing known (never "no parcels"). */
+  otherCouriers?: OtherCourierRecord[] | null;
 }
 
 export interface CourierTrustHistory {
@@ -90,6 +130,8 @@ export interface CourierTrust {
   lowData: boolean;
   /** Steadfast parcels across all shops; `exact` false when only the rate was known (counts estimated from it). */
   courier: { delivered: number; returned: number; parcels: number; exact: boolean } | null;
+  /** Parcels with other couriers, across all shops; null when nothing is known. */
+  others: { delivered: number; returned: number; parcels: number; couriers: OtherCourierRecord[] } | null;
   /** This store's finished orders with the phone. */
   store: { delivered: number; refused: number };
   reports: { count: number; doubtful: boolean; categories: FraudCategory[] };
@@ -116,8 +158,13 @@ export function courierTrust(input: { score: CourierTrustScore | null | undefine
   }
   const reports = { count: s?.fraudReports ?? 0, doubtful: s?.doubtfulReports === true, categories: s?.fraudCategories ?? [] };
 
-  const cDelivered = courier?.delivered ?? 0;
-  const cReturned = courier?.returned ?? 0;
+  const otherList = parseOtherCourierRecords(s?.otherCouriers);
+  const others: CourierTrust["others"] = otherList.length
+    ? { delivered: otherList.reduce((n, c) => n + c.delivered, 0), returned: otherList.reduce((n, c) => n + c.returned, 0), parcels: otherList.reduce((n, c) => n + c.delivered + c.returned, 0), couriers: otherList }
+    : null;
+
+  const cDelivered = (courier?.delivered ?? 0) + (others?.delivered ?? 0);
+  const cReturned = (courier?.returned ?? 0) + (others?.returned ?? 0);
   const storeFinished = storeDelivered + storeRefused;
   const finished = cDelivered + cReturned + storeFinished;
   const lowData = finished < 3;
@@ -128,6 +175,7 @@ export function courierTrust(input: { score: CourierTrustScore | null | undefine
   const reasons: string[] = [];
   if (courier) reasons.push(`${courier.exact ? "" : "About "}${courier.delivered} of ${plural(courier.parcels, "Steadfast parcel")} delivered, across all shops`);
   else if (s) reasons.push("No parcels with Steadfast yet");
+  if (others) reasons.push(`Other couriers: ${others.delivered} of ${plural(others.parcels, "parcel")} delivered (${others.couriers.map((c) => `${c.name} ${c.delivered} of ${c.delivered + c.returned}`).join(", ")})`);
   if (storeFinished) reasons.push(`Here: ${storeDelivered} delivered${storeRefused ? `, ${storeRefused} refused` : ""}`);
   if (reports.count) reasons.push(`${plural(reports.count, "fraud report")} by other merchants${reports.doubtful ? " (Steadfast marks them doubtful)" : ""}`);
   if (finished > 0 && lowData) reasons.push(`Little history: the rate leans on the usual ${t.typicalPct}%`);
@@ -149,5 +197,5 @@ export function courierTrust(input: { score: CourierTrustScore | null | undefine
   if (reports.count > 0 && level === "NEW") level = "WATCH";
 
   const advice: CourierTrustAdvice = level === "SAFE" ? "send" : level === "RISKY" ? "advance" : level === "UNCHECKED" ? "check" : "call";
-  return { level, pct, lowData, courier, store: { delivered: storeDelivered, refused: storeRefused }, reports, reasons, advice };
+  return { level, pct, lowData, courier, others, store: { delivered: storeDelivered, refused: storeRefused }, reports, reasons, advice };
 }

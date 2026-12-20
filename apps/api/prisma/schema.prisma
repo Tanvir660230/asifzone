@@ -1037,6 +1037,8 @@ model Customer {
   deliveryReturnRate       Float?
   deliveryDoubtfulReports  Boolean?
   deliveryFraudCategories  Json?
+  /// Other couriers' parcels, [{ name, delivered, returned }] (CourierScoreCheck.otherCouriers of the latest look-up).
+  deliveryOtherCouriers    Json?
   deliveryScoreCheckedAt   DateTime?
   addresses                Address[]
   orders                   Order[]
@@ -7865,6 +7867,8 @@ model CourierScoreCheck {
   doubtfulReports  Boolean  @default(false)
   /// [{ name, count }] as Steadfast names them.
   fraudCategories  Json?
+  /// Other couriers' parcels for the phone, [{ name, delivered, returned }]; null = not looked up (no key, or no answer).
+  otherCouriers    Json?
   /// checkout | admin | lead | chat_app
   source           String
   checkedAt        DateTime @default(now())

@@ -61,3 +61,28 @@ describe("report categories in any shape", () => {
     expect(parseFraudCategories(null)).toEqual([]);
   });
 });
+
+describe("other couriers' record beside Steadfast's (2026-12-20)", () => {
+  const others = [{ name: "Pathao", delivered: 0, returned: 3 }, { name: "Paperfly", delivered: 1, returned: 0 }];
+
+  it("returns with other couriers pull a clean Steadfast record down", () => {
+    const alone = courierTrust({ score: score({ successRate: 100, totalParcels: 1, successParcels: 1, cancelledParcels: 0 }) });
+    const withOthers = courierTrust({ score: score({ successRate: 100, totalParcels: 1, successParcels: 1, cancelledParcels: 0, otherCouriers: others }) });
+    expect(withOthers.pct!).toBeLessThan(alone.pct!);
+    expect(withOthers.level).not.toBe("SAFE");
+    expect(withOthers.others).toEqual({ delivered: 1, returned: 3, parcels: 4, couriers: others });
+    expect(withOthers.reasons).toContain("Other couriers: 1 of 4 parcels delivered (Pathao 0 of 3, Paperfly 1 of 1)");
+  });
+
+  it("a buyer new to Steadfast but known elsewhere is not New", () => {
+    const t = courierTrust({ score: score({ successRate: null, totalParcels: 0, successParcels: null, cancelledParcels: null, otherCouriers: [{ name: "Pathao", delivered: 9, returned: 1 }] }) });
+    expect(t.level).toBe("SAFE");
+    expect(t.lowData).toBe(false);
+  });
+
+  it("no answer from the other couriers changes nothing", () => {
+    const base = courierTrust({ score: score() });
+    expect(courierTrust({ score: score({ otherCouriers: [] }) })).toEqual(base);
+    expect(courierTrust({ score: score({ otherCouriers: null }) })).toEqual(base);
+  });
+});

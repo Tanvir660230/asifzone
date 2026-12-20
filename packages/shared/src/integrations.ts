@@ -127,6 +127,22 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
     ],
   },
   {
+    id: "fraudchecker",
+    name: "Other couriers' record",
+    group: "courier",
+    description: "Adds a buyer's parcels with Pathao, Paperfly and CarryBee to the Courier record, beside Steadfast's own. Steadfast's figures still come from Steadfast.",
+    docsHint: "fraudchecker.link panel › API & Integrations",
+    fields: [
+      {
+        key: "FRAUDCHECKER_API_KEY",
+        label: "API key",
+        kind: "secret",
+        required: true,
+        help: "A phone is looked up once and kept for 3 days, so the plan's daily searches last. When the service gives no answer the record simply shows Steadfast alone.",
+      },
+    ],
+  },
+  {
     id: "pathao",
     name: "Pathao",
     group: "courier",
