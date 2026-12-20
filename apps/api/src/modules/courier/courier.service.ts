@@ -731,6 +731,16 @@ function syncErrorMessage(err: unknown): string {
   return err instanceof AppError || err instanceof Error ? err.message : "Could not reach Steadfast";
 }
 
+/**
+ * A finished order whose parcel Steadfast no longer answers for (HTTP 401 or 404): it was deleted there before pickup
+ * (an order cancelled minutes after booking), or it sits on another account. Nothing more can come of it, so the sweep
+ * says so on the order and looks again only once a week, instead of failing every round for good (Tahafi G2JDFE,
+ * 2026-12-15 to 12-20). A live order is never treated this way: its failure still shows and still counts.
+ */
+export const PARCEL_GONE_REASON = "Steadfast no longer shows this parcel — it was deleted there or is on another account";
+const PARCEL_GONE_RECHECK_MS = 7 * 86_400_000;
+const parcelGone = (err: unknown) => /\bHTTP 40[14]\b/.test(syncErrorMessage(err));
+
 /** Why a parcel booked on a courier account this store can't read (Order.courierExternal) is never checked. */
 export const EXTERNAL_COURIER_REASON = "Booked on another courier account — its status can't be checked from here; update it by hand";
 
@@ -1307,6 +1317,10 @@ export async function syncPendingCourierStatuses(
         break;
       }
       checked++;
+      if (TERMINAL_ORDER_STATUSES.includes(order.status) && parcelGone(err)) {
+        await prisma.order.update({ where: { id: order.id }, data: { courierSyncError: PARCEL_GONE_REASON, courierNextPollAt: new Date(Date.now() + PARCEL_GONE_RECHECK_MS) } });
+        continue;
+      }
       failedInARow++;
       await prisma.order.update({ where: { id: order.id }, data: { courierSyncError: syncErrorMessage(err), courierNextPollAt: nextPollAt } });
       if (failedInARow >= COURIER_DOWN_AFTER_FAILURES) {
