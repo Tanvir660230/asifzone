@@ -4,11 +4,12 @@
  * in CourierScoreCheck (the trend, and phones with no Customer row) and, when the phone has a customer, as that
  * customer's latest score (Customer.delivery*, what the order lists read). Nothing here decides anything by itself.
  */
-import type { Prisma } from "@prisma/client";
-import { normalizeBdPhone, parseFraudCategories, type CourierCheckPoint, type DeliveryScore } from "@clothing-brand/shared";
+import { Prisma } from "@prisma/client";
+import { normalizeBdPhone, parseFraudCategories, parseOtherCourierRecords, type CourierCheckPoint, type DeliveryScore, type OtherCourierRecord } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { getProviders } from "../../providers/registry";
 import type { SteadfastFraudCheck } from "../../providers/capabilities";
+import { fetchOtherCouriers, otherCouriersConfigured } from "../../providers/courier/other-couriers";
 
 export type CourierCheckSource = "checkout" | "admin" | "lead" | "chat_app";
 
@@ -29,11 +30,37 @@ export function customerScoreData(r: SteadfastFraudCheck, at: Date) {
   } satisfies Prisma.CustomerUpdateInput;
 }
 
+/** How long a stored other-couriers answer is reused: one with parcels for 3 days (the plan has a daily search limit),
+ * an empty one for 6 hours only, since "empty" is also what the service says when a courier was not looked up. */
+const OTHER_COURIERS_FRESH_MS = 3 * 24 * 60 * 60 * 1000;
+const OTHER_COURIERS_EMPTY_FRESH_MS = 6 * 60 * 60 * 1000;
+
+/** The other couriers' parcels for a phone: the stored answer while fresh, else one look-up. null = not known (no key,
+ * or no answer) — the caller then keeps whatever was stored before. Never throws. */
+export async function otherCouriersForPhone(phone: string, now = new Date()): Promise<OtherCourierRecord[] | null> {
+  if (!otherCouriersConfigured()) return null;
+  const last = await prisma.courierScoreCheck.findFirst({
+    where: { phone, otherCouriers: { not: Prisma.DbNull } },
+    orderBy: { checkedAt: "desc" },
+    select: { otherCouriers: true, checkedAt: true },
+  });
+  if (last) {
+    const stored = parseOtherCourierRecords(last.otherCouriers);
+    const age = now.getTime() - last.checkedAt.getTime();
+    if (age < (stored.length ? OTHER_COURIERS_FRESH_MS : OTHER_COURIERS_EMPTY_FRESH_MS)) return stored;
+    const fetched = await fetchOtherCouriers(phone);
+    // A blank answer never wipes parcels the service reported before.
+    return fetched === null || (fetched.length === 0 && stored.length > 0) ? stored : fetched;
+  }
+  return fetchOtherCouriers(phone);
+}
+
 /** One Steadfast call for a phone, stored. `customerId`: also kept on that customer. Throws when Steadfast fails. */
-export async function scorePhone(rawPhone: string, opts: { source: CourierCheckSource; customerId?: string | null }): Promise<SteadfastFraudCheck & { checkedAt: Date }> {
+export async function scorePhone(rawPhone: string, opts: { source: CourierCheckSource; customerId?: string | null }): Promise<SteadfastFraudCheck & { checkedAt: Date; otherCouriers: OtherCourierRecord[] }> {
   const phone = normalizeBdPhone(rawPhone);
-  const result = await getProviders().courier.deliveryScore(phone);
+  const [result, others] = await Promise.all([getProviders().courier.deliveryScore(phone), otherCouriersForPhone(phone)]);
   const checkedAt = new Date();
+  const otherJson = others === null ? undefined : (others as unknown as Prisma.InputJsonValue);
   await prisma.$transaction([
     prisma.courierScoreCheck.create({
       data: {
@@ -48,13 +75,14 @@ export async function scorePhone(rawPhone: string, opts: { source: CourierCheckS
         fraudReports: result.fraudReports,
         doubtfulReports: result.doubtfulReports,
         fraudCategories: result.fraudCategories as unknown as Prisma.InputJsonValue,
+        otherCouriers: otherJson,
         source: opts.source,
         checkedAt,
       },
     }),
-    ...(opts.customerId ? [prisma.customer.update({ where: { id: opts.customerId }, data: customerScoreData(result, checkedAt) })] : []),
+    ...(opts.customerId ? [prisma.customer.update({ where: { id: opts.customerId }, data: { ...customerScoreData(result, checkedAt), deliveryOtherCouriers: otherJson } })] : []),
   ]);
-  return { ...result, checkedAt };
+  return { ...result, checkedAt, otherCouriers: others ?? [] };
 }
 
 /** Customers' latest stored scores (the order list badge, the order page, the customer page) — one query for a page of
@@ -78,6 +106,7 @@ export async function deliveryScoresByCustomerId(customerIds: string[]) {
       deliveryReturnRate: true,
       deliveryDoubtfulReports: true,
       deliveryFraudCategories: true,
+      deliveryOtherCouriers: true,
       deliveryScoreCheckedAt: true,
     },
   });
@@ -94,6 +123,7 @@ export async function deliveryScoresByCustomerId(customerIds: string[]) {
       returnRate: c.deliveryReturnRate,
       doubtfulReports: c.deliveryDoubtfulReports,
       fraudCategories: parseFraudCategories(c.deliveryFraudCategories),
+      otherCouriers: parseOtherCourierRecords(c.deliveryOtherCouriers),
       checkedAt: c.deliveryScoreCheckedAt!.toISOString(),
     });
   }

@@ -335,8 +335,31 @@ export function CourierRecord({
               </dl>
             </div>
           ) : score ? (
-            <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">No parcels with Steadfast yet — a new buyer.</p>
+            <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">{t.others ? "No parcels with Steadfast yet." : "No parcels with Steadfast yet — a new buyer."}</p>
           ) : null}
+
+          {/* Other couriers, all shops */}
+          {t.others && (
+            <div className="space-y-1.5 border-t border-line-subtle pt-3" data-testid="courier-others">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="font-semibold text-fg">Other couriers · all shops</span>
+                <span className="tabular-nums text-fg-muted">
+                  {formatCount(t.others.delivered)} of {formatCount(t.others.parcels)} delivered
+                </span>
+              </div>
+              <ul className="space-y-1 text-sm">
+                {t.others.couriers.map((c) => (
+                  <li key={c.name} className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate text-fg">{c.name}</span>
+                    <span className="shrink-0 tabular-nums text-fg-muted">
+                      {formatCount(c.delivered)} delivered
+                      {c.returned > 0 && <span className="text-danger-fg"> · {formatCount(c.returned)} returned</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* This store */}
           {(t.store.delivered > 0 || t.store.refused > 0 || storeReasons.length > 0) && (

@@ -1,4 +1,4 @@
-import type { FraudCategory } from "./courier-trust";
+import type { FraudCategory, OtherCourierRecord } from "./courier-trust";
 import type { ProductAvailability } from "./engines/availability";
 import type { PublicIntegrationIds } from "./integrations";
 // Shapes returned by the API (JSON-serialized: Decimal/Date become strings).
@@ -797,6 +797,8 @@ export interface DeliveryScore {
   returnRate?: number | null;
   doubtfulReports?: boolean | null;
   fraudCategories?: FraudCategory[];
+  /** Parcels with other couriers (Pathao, Paperfly…) from the cross-courier lookup; missing or [] = nothing known. */
+  otherCouriers?: OtherCourierRecord[];
   checkedAt: string;
 }
 
