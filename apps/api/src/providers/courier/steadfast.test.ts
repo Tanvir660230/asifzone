@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overrideIntegrationsForTests } from "../../config/integration-overrides";
-import { getSteadfastFraudCheck, getSteadfastStatusByConsignmentId } from "./steadfast";
+import { getSteadfastFraudCheck, getSteadfastPayments, getSteadfastStatusByConsignmentId } from "./steadfast";
 import { CourierOutcomeUnknownError, CourierRateLimitedError } from "../errors";
 
 // Real response bodies captured 2026-10-03 (phone redacted).
@@ -168,5 +168,51 @@ describe("getSteadfastStatusByConsignmentId (Order Operations Phase 0)", () => {
     expect(err).toBeInstanceOf(Error);
     expect(err).not.toBeInstanceOf(CourierOutcomeUnknownError);
     expect(err).not.toBeInstanceOf(CourierRateLimitedError);
+  });
+});
+
+// Tahafi, 2026-12-20: the books stopped at the 10th payout. Steadfast lists payouts a page at a time, oldest first, so
+// only the first page was ever read and every later payout was never brought in.
+describe("getSteadfastPayments reads every page", () => {
+  let restore: () => void = () => {};
+  beforeEach(() => {
+    restore = overrideIntegrationsForTests({ STEADFAST_API_KEY: "key", STEADFAST_SECRET_KEY: "secret", STEADFAST_BASE_URL: "https://steadfast.test/api/v1" });
+  });
+  afterEach(() => {
+    restore();
+    vi.unstubAllGlobals();
+  });
+  const row = (n: number) => ({ payment_id: `SFC-${n}`, amount: 100 + n, total: 90 + n, created_at: "2026-12-01 10:00:00" });
+  const pageOf = (url: string) => Number(new URL(url).searchParams.get("page") ?? 1);
+
+  it("follows the pages until one brings nothing new", async () => {
+    const pages: Record<number, unknown[]> = { 1: [1, 2, 3].map(row), 2: [4, 5, 6].map(row), 3: [7].map(row) };
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => new Response(JSON.stringify({ payments: pages[pageOf(url)] ?? [] })));
+    vi.stubGlobal("fetch", fetchMock);
+    const data = (await getSteadfastPayments()) as { payments: Array<{ payment_id: string }> };
+    expect(data.payments.map((p) => p.payment_id)).toEqual(["SFC-1", "SFC-2", "SFC-3", "SFC-4", "SFC-5", "SFC-6", "SFC-7"]);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("a list that ignores the page number is read once, not doubled", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ payments: [1, 2].map(row) })));
+    vi.stubGlobal("fetch", fetchMock);
+    const data = (await getSteadfastPayments()) as { payments: unknown[] };
+    expect(data.payments).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("Laravel-style pages ({ data: { data: [...] } }) are read too, and a later page failing keeps what was read", async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) =>
+      pageOf(url) === 1 ? new Response(JSON.stringify({ data: { data: [1, 2].map(row), last_page: 3 } })) : new Response("<html>", { status: 500 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const data = (await getSteadfastPayments()) as { payments: unknown[] };
+    expect(data.payments).toHaveLength(2);
+  });
+
+  it("the first page failing is an error, as before", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("{}", { status: 500 })));
+    await expect(getSteadfastPayments()).rejects.toThrow(/payments list failed/);
   });
 });

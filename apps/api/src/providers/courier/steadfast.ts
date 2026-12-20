@@ -213,18 +213,48 @@ export async function createBulkSteadfastConsignments(
   return rawResults.map(normalizeBulkResultItem);
 }
 
-/** Owner's books §3.2: Steadfast's payouts to the merchant (newest first, as Steadfast lists them). The response shape is
- * known only from a third-party SDK (payments.list → id, amount, created_at), so it is returned as sent and parsed —
- * defensively — by the finance side (domain/finance/courier-payouts.service.ts). */
+/** The rows of one page of the payout list, whichever wrapper Steadfast used. */
+function paymentRows(data: unknown): Record<string, unknown>[] {
+  const o = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+  const inner = o.data && typeof o.data === "object" && !Array.isArray(o.data) ? (o.data as Record<string, unknown>).data : undefined;
+  const rows = [data, o.payments, o.data, inner].find(Array.isArray) as unknown[] | undefined;
+  return (rows ?? []).filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === "object");
+}
+
+/** The most pages of payouts read in one go (a stop for a list that never ends). */
+const PAYMENT_PAGES_MAX = 40;
+
+/** Owner's books §3.2: Steadfast's payouts to the merchant. Steadfast lists them a page at a time, OLDEST first (seen live
+ * 2026-12-20: Tahafi's books stopped at its 10th payout), so every page is read — until one brings no payout not already
+ * seen, which also covers a list that ignores the page number. Returned as { payments: [rows as sent] }, oldest first,
+ * and parsed — defensively — by the finance side (domain/finance/courier-payouts.service.ts). A later page that fails
+ * keeps what was read: the next run picks up the rest. */
 export async function getSteadfastPayments(): Promise<unknown> {
   requireConfigured();
-  const res = await steadfastFetch(`${env.steadfast.baseUrl}/payments`, { headers: authHeaders() });
-  const { data, rawText } = await readSteadfastResponse(res);
-  if (!res.ok || data === null) {
-    logger.error(`[steadfast] payments list failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
-    throw AppError.badRequest(`Steadfast payments list failed: HTTP ${res.status}`, { status: res.status, body: rawText.slice(0, 2000) });
+  const seen = new Set<string>();
+  const payments: Record<string, unknown>[] = [];
+  for (let page = 1; page <= PAYMENT_PAGES_MAX; page += 1) {
+    const res = await steadfastFetch(`${env.steadfast.baseUrl}/payments${page > 1 ? `?page=${page}` : ""}`, { headers: authHeaders() });
+    const { data, rawText } = await readSteadfastResponse(res);
+    if (!res.ok || data === null) {
+      logger.error(`[steadfast] payments list page ${page} failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
+      if (page > 1) break;
+      throw AppError.badRequest(`Steadfast payments list failed: HTTP ${res.status}`, { status: res.status, body: rawText.slice(0, 2000) });
+    }
+    const rows = paymentRows(data);
+    // A first page in a shape not known here goes back as sent, for the finance side to refuse in its own words.
+    if (page === 1 && !rows.length) return data;
+    let added = 0;
+    for (const r of rows) {
+      const id = String(r.payment_id ?? r.id ?? r.payout_id ?? "");
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      payments.push(r);
+      added += 1;
+    }
+    if (!added) break;
   }
-  return data;
+  return { payments };
 }
 
 /** One payout with the consignments it pays (SDK: payments.get(id) → consignments[{ consignment_id, amount, … }]). */

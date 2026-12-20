@@ -161,7 +161,8 @@ const num = (v: unknown): number | null => {
 };
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" ? String(v) : null);
 
-/** Steadfast's payout list as the desk shows it ({ payments: [{ payment_id, amount, total, status_label, created_at, paid_at }] }). */
+/** Steadfast's payout list as the desk shows it ({ payments: [{ payment_id, amount, total, status_label, created_at, paid_at }] }),
+ * newest first — Steadfast lists them oldest first. */
 export function deskPayoutsOf(data: unknown, limit = 6): DeskPayout[] {
   const o = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
   const rows = Array.isArray(data) ? data : Array.isArray(o.payments) ? o.payments : Array.isArray(o.data) ? o.data : [];
@@ -179,9 +180,9 @@ export function deskPayoutsOf(data: unknown, limit = 6): DeskPayout[] {
       createdAt: text(r.created_at),
       paidAt: text(r.paid_at),
     });
-    if (out.length >= limit) break;
   }
-  return out;
+  const when = (p: DeskPayout) => p.createdAt ?? p.paidAt ?? "";
+  return out.sort((x, y) => when(y).localeCompare(when(x))).slice(0, limit);
 }
 
 async function moneySection(withMoney: boolean): Promise<CourierDesk["money"] & { connected: boolean }> {
