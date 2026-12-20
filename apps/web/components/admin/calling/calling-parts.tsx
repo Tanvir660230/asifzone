@@ -20,6 +20,8 @@ export interface Flash {
 
 /** How long the "done" moment stays before the next customer. Long enough to read, short enough not to wait for. */
 export const FLASH_MS = 900;
+/** For outcomes that need no reading ("No answer", "Busy"): just long enough to see it was saved. */
+export const QUICK_FLASH_MS = 450;
 
 export function DoneFlash({ flash }: { flash: Flash }) {
   return (
