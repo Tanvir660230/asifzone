@@ -16,6 +16,7 @@ import { formatPrice as formatExact } from "@/lib/format";
 import { useCapabilities } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { QuickAdd, type QuickAddKind } from "./quick-add";
+import { useCreateParam } from "@/hooks/use-create-param";
 
 const monthName = (key: string, opts: Intl.DateTimeFormatOptions = { month: "long" }) => new Date(`${key}-01T00:00:00`).toLocaleDateString("en-GB", opts);
 const lastMonths = (today: string, n: number) => {
@@ -41,6 +42,8 @@ type Adding = { kind?: QuickAddKind; partnerId?: string };
 export function OwnerHome() {
   const [month, setMonth] = useState<string | undefined>(undefined);
   const [adding, setAdding] = useState<Adding | null>(null);
+  // The Create menu's "I paid a supplier" opens the payment here (?new=pay-supplier).
+  useCreateParam("pay-supplier", () => setAdding({ kind: "PAY_SUPPLIER" }));
   const q = useQuery({ queryKey: booksApi.ownerHomeKey(month), queryFn: () => booksApi.getOwnerHome(month) });
   // The same alerts as Home's work queue (shared cache with the sidebar badge): a critical one must never sit behind
   // "Nothing needs you right now".
