@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overrideIntegrationsForTests } from "../../config/integration-overrides";
-import { getSteadfastFraudCheck, getSteadfastPayments, getSteadfastStatusByConsignmentId } from "./steadfast";
+import { getSteadfastFraudCheck, getSteadfastPayments, getSteadfastReturnRequests, getSteadfastStatusByConsignmentId } from "./steadfast";
 import { CourierOutcomeUnknownError, CourierRateLimitedError } from "../errors";
 
 // Real response bodies captured 2026-10-03 (phone redacted).
@@ -214,5 +214,25 @@ describe("getSteadfastPayments reads every page", () => {
   it("the first page failing is an error, as before", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("{}", { status: 500 })));
     await expect(getSteadfastPayments()).rejects.toThrow(/payments list failed/);
+  });
+});
+
+describe("getSteadfastReturnRequests reads every page", () => {
+  let restore: () => void = () => {};
+  beforeEach(() => {
+    restore = overrideIntegrationsForTests({ STEADFAST_API_KEY: "key", STEADFAST_SECRET_KEY: "secret", STEADFAST_BASE_URL: "https://steadfast.test/api/v1" });
+  });
+  afterEach(() => {
+    restore();
+    vi.unstubAllGlobals();
+  });
+
+  it("a return request on the second page is found", async () => {
+    const pages: Record<number, unknown[]> = { 1: [{ id: 1, consignment_id: 11 }], 2: [{ id: 2, consignment_id: 22 }] };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (url: string) =>
+      new Response(JSON.stringify({ data: pages[Number(new URL(url).searchParams.get("page") ?? 1)] ?? [], links: {}, meta: {} })),
+    ));
+    const data = (await getSteadfastReturnRequests()) as { data: Array<{ consignment_id: number }> };
+    expect(data.data.map((r) => r.consignment_id)).toEqual([11, 22]);
   });
 });
