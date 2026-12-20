@@ -14,6 +14,7 @@ import { claimCallback, dismissCallback, missedCallsToReturn, releaseCallback, s
 import { releaseRing } from "./line-watch.runner";
 import { recordingFor } from "./pbx-sync.service";
 import { autoCallSummary } from "./auto-confirm-call.service";
+import { lineBalance } from "./line-balance";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -87,6 +88,14 @@ phoneCallsRouter.post(
   asyncHandler(async (req, res) => {
     await dismissCallback(String(req.params.phone));
     res.json({ ok: true });
+  }),
+);
+
+/** The money left on the IP number, for the Calls page. */
+phoneCallsRouter.get(
+  "/line-balance", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.json(await lineBalance());
   }),
 );
 

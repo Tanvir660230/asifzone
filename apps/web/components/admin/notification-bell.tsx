@@ -21,6 +21,7 @@ const ICON_BY_TYPE: Record<string, typeof ShoppingBag> = {
   "order.callback_overdue": PhoneMissed,
   "order.incomplete_due": PhoneCall,
   "order.call_requested": PhoneCall,
+  "order.call_balance_low": AlertTriangle,
   "order.scheduled_due": CalendarClock,
   "order.cancelled_but_paid": AlertTriangle,
   "order.overpaid": AlertTriangle,

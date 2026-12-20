@@ -36,6 +36,7 @@ import { startPbxSync, stopPbxSync } from "./modules/phone-calls/pbx-sync.runner
 import { startCallbackOverdue, stopCallbackOverdue } from "./modules/phone-calls/callback-overdue";
 import { startAutoConfirmCalls, stopAutoConfirmCalls } from "./modules/phone-calls/auto-confirm-call.runner";
 import { startAutoPickup, stopAutoPickup } from "./modules/courier/auto-pickup.service";
+import { startLineBalanceWatch, stopLineBalanceWatch } from "./modules/phone-calls/line-balance";
 
 let shuttingDown = false;
 
@@ -125,6 +126,7 @@ async function main() {
   startCallbackOverdue();
   startAutoConfirmCalls();
   startAutoPickup();
+  startLineBalanceWatch();
 
   // Stop accepting new connections and let in-flight requests finish before tearing down Prisma —
   // without this, a deploy's SIGTERM could cut a request off mid-response instead of draining it.
@@ -137,6 +139,7 @@ async function main() {
     stopCallbackOverdue();
     stopAutoConfirmCalls();
     stopAutoPickup();
+    stopLineBalanceWatch();
     logger.info(`[server] ${signal} received, shutting down...`);
 
     const closeServer = new Promise<void>((resolve) => server.close(() => resolve()));

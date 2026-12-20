@@ -279,6 +279,31 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         placeholder: "10",
         help: "How long after the order is placed. Blank means 10 minutes.",
       },
+      {
+        key: "IPCALL_CONFIRM_RETRY",
+        label: "Second automatic call",
+        kind: "select",
+        options: [
+          { value: "off", label: "Off" },
+          { value: "on", label: "On — call once more after 2 hours with no reply" },
+        ],
+        help: "For a customer who didn't pick up or pressed nothing, while staff haven't touched the order. Counts towards the day's calls.",
+      },
+      {
+        key: "IPCALL_NUMBER",
+        label: "IP number",
+        kind: "text",
+        placeholder: "09639333274",
+        help: "With its password below, the money left on the number shows on the Calls page and the bell warns when it runs low.",
+      },
+      { key: "IPCALL_NUMBER_PASSWORD", label: "IP number password", kind: "secret", help: "IP Call BD portal › Manage IP Number › Password." },
+      {
+        key: "IPCALL_LOW_BALANCE",
+        label: "Warn when balance is under",
+        kind: "text",
+        placeholder: "50",
+        help: "An amount in the line's currency. Blank means 50.",
+      },
     ],
   },
   {
