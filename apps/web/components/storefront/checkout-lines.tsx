@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { formatVariantLabel } from "@clothing-brand/shared";
 import type { CartItem } from "@/store/cart";
 import { formatPrice } from "@/lib/format";
-import { resolveImageUrl } from "@/lib/image-url";
+import { CartThumb } from "@/components/storefront/cart-thumb";
 import { cn } from "@/lib/utils";
 
 /**
@@ -38,7 +37,7 @@ export function CheckoutLines({
         return (
           <li key={item.variantId} className="flex gap-3 py-3 first:pt-0" data-testid="checkout-line">
             <Link href={`/product/${item.productSlug}`} aria-label={item.productName} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-ink-100">
-              {item.imageUrl && <Image src={resolveImageUrl(item.imageUrl)} alt={item.productName} fill sizes="64px" className="object-cover" />}
+              <CartThumb imageUrl={item.imageUrl} alt={item.productName} sizes="64px" />
             </Link>
             <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
               <div className="flex items-start justify-between gap-2">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { X, ShoppingBag } from "lucide-react";
 import { useCartStore } from "@/store/cart";
 import { useCartDrawerStore } from "@/store/cart-drawer";
@@ -8,6 +9,8 @@ import { sessionGet, sessionSet } from "@/lib/safe-storage";
 
 const REMINDER_THRESHOLD_MS = 30 * 60 * 1000; // 30 minutes of inactivity
 const DISMISSED_KEY = "cart-reminder-dismissed";
+/** Where the shopper is already with their bag or paying for it — a reminder of the bag there is noise over the form. */
+const QUIET_PATHS = ["/cart", "/checkout", "/order-confirmation", "/pay"];
 
 /** A passive, honest nudge — no server round-trip, just the shopper's own real cart state and
  * their own real inactivity. Never shown twice in the same browser session once dismissed. */
@@ -16,6 +19,8 @@ export function CartReminderBanner() {
   const lastActivityAt = useCartStore((s) => s.lastActivityAt);
   const openCartDrawer = useCartDrawerStore((s) => s.open);
   const [visible, setVisible] = useState(false);
+  const pathname = usePathname() ?? "";
+  const quiet = QUIET_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   useEffect(() => {
     // Zustand's persist middleware hydrates from localStorage asynchronously, so `items`/
@@ -37,13 +42,13 @@ export function CartReminderBanner() {
     openCartDrawer();
   }
 
-  if (!visible) return null;
+  if (!visible || quiet) return null;
 
   return (
     <div
-      // bottom-20 (not bottom-4) — this only ever shows when the cart has items, which is exactly
-      // when StickyCartBar occupies the bottom of the viewport; stacking above it avoids overlap.
-      className="fixed bottom-[calc(var(--dock-offset)+1rem)] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-center gap-3 rounded-[var(--chip-radius)] border border-ink-200 bg-cream-50 px-4 py-3 shadow-floatLg animate-fade-in sm:left-auto sm:right-4 sm:translate-x-0"
+      // Above the phone's tab bar, and stopping short of the right edge: the contact bubble floats there at the same
+      // height and used to sit on top of the Dismiss button (seen live on Tahafi, 2026-12-20).
+      className="fixed bottom-[calc(var(--dock-offset)+1rem)] left-4 right-20 z-40 flex items-center gap-3 rounded-[var(--chip-radius)] border border-ink-200 bg-cream-50 py-1 pl-4 pr-1 shadow-floatLg animate-fade-in sm:left-auto sm:right-24 sm:w-full sm:max-w-sm"
     >
       <ShoppingBag size={18} className="shrink-0 text-brass-500" />
       <p className="flex-1 text-sm text-ink-700">
@@ -52,7 +57,7 @@ export function CartReminderBanner() {
           Your cart is waiting
         </button>
       </p>
-      <button onClick={dismiss} aria-label="Dismiss" className="shrink-0 text-ink-400 hover:text-ink-700">
+      <button type="button" onClick={dismiss} aria-label="Dismiss" className="grid h-11 w-11 shrink-0 place-items-center text-ink-400 hover:text-ink-700">
         <X size={16} />
       </button>
     </div>
