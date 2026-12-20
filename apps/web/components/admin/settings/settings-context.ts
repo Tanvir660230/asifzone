@@ -13,7 +13,7 @@ export const SECTIONS = {
   contactOptions: ["whatsappLabel", "whatsappMessage", "callEnabled", "callLabel", "liveChatEnabled", "liveChatLabel", "tawkPropertyId", "tawkWidgetId"],
   identity: ["legalName", "legalJurisdiction", "addressLine", "addressCity", "addressRegion", "addressPostalCode", "addressCountry", "supportHours"],
   policy: ["returnWindowDays", "returnPolicyKind", "returnConditions", "handlingDaysMin", "handlingDaysMax"],
-  confirmation: ["confirmationMaxUnreached", "confirmationEscalateHours", "confirmationRetryMinutes", "confirmationNextDayHour"],
+  confirmation: ["confirmationMaxUnreached", "confirmationEscalateHours", "confirmationRetryMinutes", "confirmationNextDayHour", "confirmationCancelUnreached"],
   dispatch: ["shippedSmsTrigger", "stuckInTransitDays", "returnNotBackDays"],
   courierFees: ["courierReturnFeeDhaka", "courierReturnFeeOutsideDhaka"],
   production: ["productionEnabled"],

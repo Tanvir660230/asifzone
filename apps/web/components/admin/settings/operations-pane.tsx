@@ -75,14 +75,14 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div>
             <h2 className="ui-settings-card-title">Confirmation calls</h2>
             <p className="ui-settings-card-desc">
-              Follow-up cadence for unconfirmed orders. Orders are never auto-cancelled — they move to Escalated calls for a manager to decide.
+              Follow-up cadence for unconfirmed orders. After the last unanswered call an order moves to Escalated calls for a manager to decide — or is cancelled by itself, if you turn that on below.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="confirmationMaxUnreached">Unanswered calls before escalating</Label>
+            <Label htmlFor="confirmationMaxUnreached">Unanswered calls before giving up</Label>
             <Input id="confirmationMaxUnreached" type="number" min={1} max={10} step={1} {...register("confirmationMaxUnreached", { valueAsNumber: true })} />
             {errors.confirmationMaxUnreached && <p className="ui-field-error">{errors.confirmationMaxUnreached.message}</p>}
           </div>
@@ -102,6 +102,24 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             {errors.confirmationNextDayHour && <p className="ui-field-error">{errors.confirmationNextDayHour.message}</p>}
           </div>
         </div>
+        <Controller
+          control={control}
+          name="confirmationCancelUnreached"
+          render={({ field }) => (
+            <div className="ui-setting-row mt-4" data-enabled={field.value ? "true" : undefined}>
+              <div className="ui-setting-row-head">
+                <div>
+                  <p className="text-sm font-semibold text-fg">Cancel the order after the last unanswered call</p>
+                  <p className="ui-field-hint">
+                    Off: the order waits in Escalated calls for an owner or manager. On: it is cancelled by itself and its stock is
+                    freed. An order with money already paid or a parcel booked is never cancelled this way.
+                  </p>
+                </div>
+                <Switch ref={field.ref} aria-label="Cancel the order after the last unanswered call" checked={Boolean(field.value)} onChange={field.onChange} />
+              </div>
+            </div>
+          )}
+        />
         {sectionFooter("confirmation")}
       </section>
 

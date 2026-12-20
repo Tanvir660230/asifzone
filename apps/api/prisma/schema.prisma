@@ -3368,6 +3368,8 @@ model StoreSetting {
   confirmationEscalateHours    Int              @default(72)
   confirmationRetryMinutes     Int              @default(120)
   confirmationNextDayHour      Int              @default(10)
+  /// After the last unanswered call: false = escalate to an owner or manager; true = cancel an unpaid, unbooked order.
+  confirmationCancelUnreached  Boolean          @default(false)
   /// When the customer's "shipped" SMS goes: BOOKING (today) or HANDOVER (at the dispatch scan — after the pilot, plan M4).
   shippedSmsTrigger            String           @default("BOOKING")
   /// Courier automation (Order Operations phase 5, plan M8): a parcel out longer than this (from handover, or booking for

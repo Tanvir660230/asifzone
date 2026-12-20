@@ -5,6 +5,8 @@ import {
   CONFIRMATION_ESCALATION_LABELS,
   CONFIRMATION_OUTCOME_LABELS,
   UNREACHED_OUTCOMES,
+  MONEY_HELD_PAYMENT_STATUSES,
+  unreachedCancelNote,
   businessDate,
   businessDayStartUtc,
   confirmationEffect,
@@ -90,11 +92,19 @@ export async function recordConfirmationAttempt(orderId: string, adminId: string
       throw new AppError(409, `${who} is on this call right now`, { code: "CONFIRMATION_CLAIMED" });
     }
 
-    const effect = confirmationEffect(
+    let effect = confirmationEffect(
       { outcome: input.outcome, callbackAt: input.callbackAt ?? null },
       { unreached: row.confirmationUnreached, extraAttempts: row.confirmationExtraAttempts },
       { now, timeZone, policy },
     );
+    // The store's "cancel after the last unanswered call" never touches an order with money taken or a parcel booked:
+    // those go to an owner or manager, as every order did before the rule existed.
+    if (effect.unreachedCancel) {
+      const held = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { paymentStatus: true, courierConsignmentId: true } });
+      if (held.courierConsignmentId || (MONEY_HELD_PAYMENT_STATUSES as readonly string[]).includes(held.paymentStatus)) {
+        effect = { unreached: effect.unreached, followUpAt: null, escalate: "UNREACHED_LIMIT", transition: null };
+      }
+    }
     await tx.orderConfirmationAttempt.create({
       data: { orderId, adminId, outcome: input.outcome, note: input.note || null, callbackAt: effect.followUpAt ?? input.callbackAt ?? null },
     });
@@ -128,7 +138,8 @@ export async function recordConfirmationAttempt(orderId: string, adminId: string
       return t;
     }
     if (effect.transition === "CANCELLED") {
-      const t = await applyOrderTransition(tx, orderId, { status: "CANCELLED", note: `Declined on call: ${input.note}` }, { adminId });
+      const note = effect.unreachedCancel ? unreachedCancelNote(effect.unreached) : `Declined on call: ${input.note}`;
+      const t = await applyOrderTransition(tx, orderId, { status: "CANCELLED", note }, { adminId });
       await tx.order.update({ where: { id: orderId }, data: { followUpAt: null } });
       return t;
     }

@@ -21,6 +21,7 @@ export async function getConfirmationPolicy(): Promise<ConfirmationPolicy> {
     escalateAfterHours: num(s.confirmationEscalateHours, DEFAULT_CONFIRMATION_POLICY.escalateAfterHours),
     retryMinutes: num(s.confirmationRetryMinutes, DEFAULT_CONFIRMATION_POLICY.retryMinutes),
     nextDayHour: num(s.confirmationNextDayHour, DEFAULT_CONFIRMATION_POLICY.nextDayHour),
+    cancelUnreached: s.confirmationCancelUnreached === true,
   };
 }
 
