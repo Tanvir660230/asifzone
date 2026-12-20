@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -54,6 +53,7 @@ import { usePhoneSplit } from "@/hooks/use-phone-split";
 import { PhoneReadback } from "@/components/ui/phone-readback";
 import { clearCheckoutPrefill, peekCheckoutPrefill } from "@/lib/checkout-prefill";
 import { CheckoutLines } from "@/components/storefront/checkout-lines";
+import { CartThumb } from "@/components/storefront/cart-thumb";
 
 const checkoutFormSchema = checkoutSchema.omit({ items: true, couponCode: true });
 type CheckoutFormValues = ReturnType<typeof checkoutFormSchema.parse>;
@@ -512,7 +512,7 @@ function CheckoutForm() {
                   <span className="flex -space-x-2" aria-hidden="true" data-testid="checkout-summary-thumbs">
                     {items.slice(0, 3).map((i) => (
                       <span key={i.variantId} className="relative h-8 w-8 overflow-hidden rounded-full border-2 border-cream-50 bg-ink-100">
-                        {i.imageUrl && <Image src={resolveImageUrl(i.imageUrl)} alt="" fill sizes="32px" className="object-cover" />}
+                        <CartThumb imageUrl={i.imageUrl} alt="" sizes="32px" />
                       </span>
                     ))}
                   </span>
