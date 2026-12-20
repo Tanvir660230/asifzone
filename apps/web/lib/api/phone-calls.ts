@@ -55,13 +55,30 @@ export interface AutoCallSummary {
   /** On, with the voice file and API key set. */
   ready: boolean;
   dailyLimit: number;
-  today: { called: number; confirmed: number; wantsCall: number; noAnswer: number; failed: number };
+  today: { called: number; confirmed: number; wantsCall: number; noAnswer: number; noReply: number; failed: number };
 }
 
 export const autoCallSummaryKey = ["phone-calls-auto-confirm"] as const;
 
 export function getAutoCallSummary() {
   return apiFetch<AutoCallSummary>("/api/phone-calls/auto-confirm/summary");
+}
+
+/** The money left on the IP number (IP Call BD charges calls to it). */
+export interface LineBalance {
+  configured: boolean;
+  number: string | null;
+  /** Null when it could not be read. */
+  balance: number | null;
+  checkedAt: string | null;
+  lowBelow: number;
+  low: boolean;
+}
+
+export const lineBalanceKey = ["phone-calls-line-balance"] as const;
+
+export function getLineBalance() {
+  return apiFetch<LineBalance>("/api/phone-calls/line-balance");
 }
 
 export interface CallLogFilters {

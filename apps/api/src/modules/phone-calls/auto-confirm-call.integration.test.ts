@@ -155,6 +155,51 @@ describe("automatic confirmation calls", () => {
     expect((await prisma.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("PENDING");
     expect(await prisma.orderConfirmationAttempt.count({ where: { orderId: o.id } })).toBe(0);
   });
+
+  it("calls once more after two hours with no reply, only when on, never a third time or after staff stepped in", async () => {
+    const quiet = await websiteOrder("0152" + tail, 200);
+    const handled = await websiteOrder("0153" + tail, 200);
+    PHONES.push("0152" + tail, "0153" + tail);
+    const firstAt = new Date(NOON.getTime() - 150 * 60_000);
+    const quietRow = await prisma.autoConfirmCall.create({ data: { orderId: quiet.id, phone: "0152" + tail, status: "REQUESTED", requestedAt: firstAt } });
+    await prisma.autoConfirmCall.create({ data: { orderId: handled.id, phone: "0153" + tail, status: "REQUESTED", requestedAt: firstAt } });
+    await prisma.orderStatusHistory.create({ data: { orderId: handled.id, status: "PENDING", note: "Called", changedByAdminId: await ownerId() } });
+
+    const off = recorder();
+    await placeAutoConfirmCalls(off.call, NOON);
+    expect(off.calls.map((c) => c.number)).not.toContain("0152" + tail);
+
+    const undo = overrideIntegrationsForTests({ IPCALL_CONFIRM_RETRY: "on" });
+    try {
+      const on = recorder();
+      await placeAutoConfirmCalls(on.call, NOON);
+      const numbers = on.calls.map((c) => c.number);
+      expect(numbers).toContain("0152" + tail);
+      expect(numbers).not.toContain("0153" + tail);
+      expect((await prisma.autoConfirmCall.findUniqueOrThrow({ where: { id: quietRow.id } })).retriedAt).toEqual(NOON);
+
+      const third = recorder();
+      await placeAutoConfirmCalls(third.call, new Date(NOON.getTime() + 3 * 3_600_000));
+      expect(third.calls.map((c) => c.number)).not.toContain("0152" + tail);
+    } finally {
+      undo();
+    }
+  });
+
+  it("a call with no result after 30 minutes counts as no reply, and a late press still works", async () => {
+    const o = await websiteOrder("0141" + tail);
+    PHONES.push("0141" + tail);
+    const row = await prisma.autoConfirmCall.create({ data: { orderId: o.id, phone: "0141" + tail, status: "REQUESTED", requestedAt: NOON } });
+    const soon = await autoCallSummary(new Date(NOON.getTime() + 10 * 60_000));
+    const later = await autoCallSummary(new Date(NOON.getTime() + 31 * 60_000));
+    expect(later.today.noReply - soon.today.noReply).toBeGreaterThanOrEqual(1);
+    expect(later.today.called).toBe(soon.today.called);
+
+    await request(app).post(`/api/ipcall/voice-hook/${autoCallHookToken(row.id)}`).send({ status: "Answered", DTMF: "1" });
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("CONFIRMED");
+    const after = await autoCallSummary(new Date(NOON.getTime() + 32 * 60_000));
+    expect(after.today.noReply).toBe(later.today.noReply - 1);
+  });
 });
 
 describe("SMS after a missed call", () => {
