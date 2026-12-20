@@ -137,7 +137,7 @@ describe("the work list", () => {
     expect((await listCheckoutLeads("open")).some((l) => l.phone === p)).toBe(false);
   });
 
-  it("two unanswered calls close it; the second waits for the next day", async () => {
+  it("three unanswered calls close it; the second try waits three hours, the last the next day", async () => {
     const variantId = await product();
     const p = phone();
     await captureCheckoutLead({ phone: p, items: [{ variantId, quantity: 1 }], source: "CHECKOUT" });
@@ -145,9 +145,12 @@ describe("the work list", () => {
     const { id } = await leadOf(p);
     const after1 = await recordCheckoutLeadAction(id, { action: "NO_ANSWER" }, owner);
     expect(after1).toMatchObject({ status: "OPEN", attempts: 1 });
-    expect(new Date(after1.nextCallAt).getTime()).toBeGreaterThan(Date.now() + 8 * 60 * MIN);
+    expect(new Date(after1.nextCallAt).getTime()).toBeGreaterThan(Date.now() + 170 * MIN);
     const after2 = await recordCheckoutLeadAction(id, { action: "NO_ANSWER" }, owner);
-    expect(after2).toMatchObject({ status: "CLOSED", outcome: "NO_ANSWER_LIMIT", attempts: 2 });
+    expect(after2).toMatchObject({ status: "OPEN", attempts: 2 });
+    expect(new Date(after2.nextCallAt).getTime()).toBeGreaterThan(Date.now() + 8 * 60 * MIN);
+    const after3 = await recordCheckoutLeadAction(id, { action: "NO_ANSWER" }, owner);
+    expect(after3).toMatchObject({ status: "CLOSED", outcome: "NO_ANSWER_LIMIT", attempts: 3 });
     await expect(recordCheckoutLeadAction(id, { action: "NO_ANSWER" }, owner)).rejects.toMatchObject({ statusCode: 409 });
   });
 

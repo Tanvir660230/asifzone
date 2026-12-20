@@ -24,6 +24,7 @@ import { formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
 import { SourceLogo } from "@/components/admin/orders/order-source";
 import { LeadDeliveryCheck, LeadOrderHistory, callLaterPicks, leadKeys, useLeadAction, useNotInterested } from "@/components/admin/leads/lead-bits";
 import { AutoDialCountdown, DoneFlash, FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
@@ -52,7 +53,7 @@ export function useDueLeads(skipped: ReadonlySet<string> = NONE) {
 }
 
 function flashFor(input: RecordCheckoutLeadActionInput): Flash {
-  if (input.action === "NO_ANSWER") return { tone: "neutral", title: "No answer", detail: "Saved — they come back for one more try" };
+  if (input.action === "NO_ANSWER") return { tone: "neutral", title: "No answer", detail: "Saved — they come back for another try" };
   if (input.action === "CALL_LATER") return { tone: "neutral", title: "Call later", detail: input.callAt ? formatStoreDateTime(input.callAt.toISOString()) : undefined };
   if (input.action === "NOT_INTERESTED") return { tone: "neutral", title: "Closed", detail: input.reason ? CHECKOUT_LEAD_REASON_LABELS[input.reason] : undefined };
   if (input.action === "DO_NOT_CONTACT") return { tone: "neutral", title: "Won't call again" };
@@ -181,6 +182,13 @@ function LeadCallCard({
   const [laterNote, setLaterNote] = useState("");
   const act = useLeadAction(lead.id, { quiet: true, onDone: (_after, input) => input.action !== "WHATSAPP_SENT" && onDone(lead.id, input) });
   const no = useNotInterested();
+  // A browser call to this shopper that nobody answered (or that was busy) is written down by itself and the next
+  // shopper comes up — the operator only taps what was said on calls that got through. Never closes on a real talk.
+  useCallEnded((e) => {
+    if (e.direction !== "out" || act.isPending || step !== "outcomes") return;
+    if (toBdInternationalDigits(e.number) !== toBdInternationalDigits(lead.phone)) return;
+    if (e.result === "NO_ANSWER" || e.result === "BUSY") act.mutate({ action: "NO_ANSWER", note: e.result === "BUSY" ? "Busy (browser call)" : "Browser call" });
+  });
   const address = [lead.shippingAddressLine, lead.shippingArea, lead.shippingDistrict].filter(Boolean).join(", ");
   const waText = checkoutLeadWhatsAppText(lead, settings.data?.settings.storeName || "আমাদের দোকান", lead.resumeUrl);
   const soldOut = lead.items.filter((i) => !i.available).length;
@@ -294,7 +302,9 @@ function LeadCallCard({
                       <UserX size={15} aria-hidden="true" /> Not interested
                     </Button>
                   </div>
-                  {lastTry && <p className="mt-2 text-xs text-fg-muted">This is the last try — another no answer closes it.</p>}
+                  <p className="mt-2 text-xs text-fg-muted">
+                    {lastTry ? "This is the last try — another no answer closes it." : `Try ${lead.attempts + 1} of ${CHECKOUT_LEAD_MAX_TRIES}. An unanswered browser call is written down by itself.`}
+                  </p>
                 </>
               )}
               {step === "later" && (

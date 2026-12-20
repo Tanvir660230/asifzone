@@ -49,10 +49,15 @@ const OUTCOME_BUTTONS: OutcomeButton[] = [
   { outcome: "NO_ANSWER", icon: PhoneOff },
   { outcome: "SWITCHED_OFF" },
   { outcome: "BUSY" },
+  // One tap away since 2026-12-20: "I'll ask my son and tell you" is a call-back with a time and a reason, not a
+  // "No answer" — while it sat behind More it was used 13 times in 60 days.
+  { outcome: "CALLBACK_REQUESTED" },
   { outcome: "DECLINED", tone: "danger" },
 ];
-/** Rare (13, 7, 7 and 0 in the same 60 days): behind "More". */
-const MORE_OUTCOMES: OutcomeButton[] = [{ outcome: "CALLBACK_REQUESTED" }, { outcome: "WILL_CONFIRM_LATER" }, { outcome: "WRONG_NUMBER" }, { outcome: "OTHER" }];
+/** Rare (7, 7 and 0 in the same 60 days): behind "More". */
+const MORE_OUTCOMES: OutcomeButton[] = [{ outcome: "WILL_CONFIRM_LATER" }, { outcome: "WRONG_NUMBER" }, { outcome: "OTHER" }];
+/** Why they asked for a later call — one tap instead of typing during a call. */
+const CALLBACK_NOTES = ["Will ask family", "Busy now", "Arranging the money", "Wants photos on WhatsApp"];
 
 function storeMorning(daysAhead: number, hour = 10): Date {
   const { timezone } = getStoreConfig();
@@ -377,6 +382,15 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
         </div>
         <Input type="datetime-local" aria-label="Callback time" value={draft.callbackAt} onChange={(e) => setDraft({ ...draft, callbackAt: e.target.value })} />
       </div>
+      {needsTime && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Why later?">
+          {CALLBACK_NOTES.map((n) => (
+            <Button key={n} type="button" variant={draft.note === n ? "secondary" : "outline"} size="sm" aria-pressed={draft.note === n} onClick={() => setDraft({ ...draft, note: draft.note === n ? "" : n })}>
+              {n}
+            </Button>
+          ))}
+        </div>
+      )}
       <Textarea
         aria-label="Call note"
         rows={2}
