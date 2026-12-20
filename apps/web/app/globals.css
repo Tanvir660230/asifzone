@@ -596,6 +596,13 @@ html:has([data-call-bar]) {
   .ui-inset {
     @apply rounded-lg border border-line-subtle;
   }
+  /* One item of a long list (Orders cards): while it is off screen the browser skips its layout and paint, and remembers
+     its real height once it has been seen, so the scrollbar doesn't jump. Containment clips at the box — give the item
+     padding for any shadow or ring its child draws. */
+  .ui-list-lazy {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 11rem;
+  }
 
   /* Three heading steps inside a page, so a section title looks the same on every page. Sizes are written out rather
      than @apply text-sm/text-xs: the console's reading size (end of file) matches those class names, not recipes, and
