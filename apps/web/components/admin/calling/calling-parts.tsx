@@ -5,7 +5,9 @@ import { Check, PhoneForwarded } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useSoftphone } from "@/components/admin/softphone/softphone-provider";
+import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { dialledAt, rememberInRun } from "./calling-run";
 
 /** Small pieces calling mode's two queues share. */
 
@@ -74,7 +76,9 @@ const COUNTDOWN_S = 3;
 
 /**
  * Dial by itself: on a new customer, counts down and calls through the browser line. Cancel stops this one; the switch
- * stops them all. A customer is dialled once — `dialKey` changes per customer.
+ * stops them all. A customer is dialled once — `dialKey` changes per customer — and that holds across leaving calling
+ * mode and coming back: someone this device called in the last two hours is shown with "called … ago", never rung again
+ * by itself.
  */
 export function AutoDialCountdown({ enabled, dialKey, phone, name, orderId }: { enabled: boolean; dialKey: string; phone: string; name: string; orderId?: string }) {
   const softphone = useSoftphone();
@@ -83,20 +87,36 @@ export function AutoDialCountdown({ enabled, dialKey, phone, name, orderId }: { 
   const [left, setLeft] = useState(COUNTDOWN_S);
   const dialled = useRef<string | null>(null);
   const [cancelled, setCancelled] = useState<string | null>(null);
+  // Read once per customer (the card is keyed by customer): a call made while they are on screen must not hide the
+  // countdown's own "calling" state by turning into "called just now".
+  const [calledBefore] = useState(() => dialledAt(dialKey));
+  // Any call made while this customer is on screen — by the countdown or the Call button — is remembered.
+  const onCall = Boolean(softphone?.busy);
+  useEffect(() => {
+    if (onCall) rememberInRun("dialled", dialKey);
+  }, [onCall, dialKey]);
 
   useEffect(() => {
-    if (!active || dialled.current === dialKey || cancelled === dialKey) return;
+    if (!active || calledBefore !== null || dialled.current === dialKey || cancelled === dialKey) return;
     setLeft(COUNTDOWN_S);
     const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(id);
-  }, [active, dialKey, cancelled]);
+  }, [active, calledBefore, dialKey, cancelled]);
 
   useEffect(() => {
-    if (!active || left > 0 || dialled.current === dialKey || cancelled === dialKey) return;
+    if (!active || calledBefore !== null || left > 0 || dialled.current === dialKey || cancelled === dialKey) return;
     dialled.current = dialKey;
     softphone?.call(phone, { name, orderId });
-  }, [active, cancelled, dialKey, left, name, orderId, phone, softphone]);
+  }, [active, calledBefore, cancelled, dialKey, left, name, orderId, phone, softphone]);
 
+  if (calledBefore !== null && !onCall) {
+    return (
+      <p role="status" className="flex items-center gap-2.5 rounded-xl bg-warning-100 px-3.5 py-2.5 text-sm text-warning-fg" data-testid="calling-called-before">
+        <PhoneForwarded size={16} className="shrink-0" aria-hidden="true" />
+        <span>You called {timeAgo(new Date(calledBefore).toISOString())} — write what happened, or call again.</span>
+      </p>
+    );
+  }
   if (!active || dialled.current === dialKey || cancelled === dialKey) return null;
   return (
     <div role="status" className="flex items-center gap-3 rounded-xl bg-accent/10 px-3.5 py-2.5 text-sm text-fg">

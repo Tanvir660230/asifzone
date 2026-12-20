@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, MessageCircle, Phone, PhoneOff, PartyPopper, ShoppingBag, SkipForward, UserX, X } from "lucide-react";
 import {
   CHECKOUT_LEAD_MAX_TRIES,
@@ -16,6 +16,7 @@ import {
   type RecordCheckoutLeadActionInput,
 } from "@clothing-brand/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import * as leadsApi from "@/lib/api/checkout-leads";
 import * as settingsApi from "@/lib/api/settings";
@@ -27,7 +28,13 @@ import { SourceLogo } from "@/components/admin/orders/order-source";
 import { LeadDeliveryCheck, LeadOrderHistory, callLaterPicks, leadKeys, useLeadAction, useNotInterested } from "@/components/admin/leads/lead-bits";
 import { AutoDialCountdown, DoneFlash, FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
 import { CardSkeleton } from "./order-queue";
-import { callingModeHref } from "./calling-href";
+import { forgetRunList, rememberInRun, runList } from "./calling-run";
+
+// New order is a big form: it loads when someone actually wants to order, not with calling mode.
+const NewOrderForm = dynamic(() => import("@/components/admin/orders/new-order-form").then((m) => m.NewOrderForm), { loading: () => <CardSkeleton /> });
+
+/** Why they asked to be called later — one tap instead of typing during a call. */
+const LATER_NOTES = ["Will ask family", "Busy now", "Arranging the money", "Wants photos on WhatsApp"];
 
 /** Incomplete orders that are due now, best first (leadCallPriority) — the same list the Incomplete page shows. */
 const NONE: ReadonlySet<string> = new Set();
@@ -54,11 +61,15 @@ function flashFor(input: RecordCheckoutLeadActionInput): Flash {
 
 /**
  * Incomplete orders (checkout leads), one at a time: call, then tap what happened — "Make the order" opens New order
- * with their bag filled in and comes back here after saving. Leads have no claim: one is gone from everyone's queue as
- * soon as a call is written down.
+ * right here, over the card, with their bag filled in; saving it moves on to the next shopper. Leads have no claim: one
+ * is gone from everyone's queue as soon as a call is written down.
  */
 export function LeadQueue({ autoDial, onDone }: { autoDial: boolean; onDone: () => void }) {
-  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const queryClient = useQueryClient();
+  // Skips outlive leaving calling mode (calling-run.ts): coming back carries on after them.
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set(runList("skippedLeads")));
+  // The shopper whose order is being made, over their card.
+  const [ordering, setOrdering] = useState<string | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
   // A lead whose outcome is saved stays hidden while the list refreshes behind the flash.
   const [handled, setHandled] = useState<ReadonlySet<string>>(new Set());
@@ -85,7 +96,13 @@ export function LeadQueue({ autoDial, onDone }: { autoDial: boolean; onDone: () 
         }
         action={
           skipped.size ? (
-            <Button variant="outline" onClick={() => setSkipped(new Set())}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                forgetRunList("skippedLeads");
+                setSkipped(new Set());
+              }}
+            >
               Call the skipped ones
             </Button>
           ) : undefined
@@ -103,7 +120,42 @@ export function LeadQueue({ autoDial, onDone }: { autoDial: boolean; onDone: () 
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {lead && <LeadCallCard key={lead.id} lead={lead} autoDial={autoDial && !flash} left={due.length} onDone={done} onSkip={() => setSkipped((s) => new Set([...s, lead.id]))} />}
+      {lead && (
+        <LeadCallCard
+          key={lead.id}
+          lead={lead}
+          autoDial={autoDial && !flash && !ordering}
+          left={due.length}
+          onDone={done}
+          onOrder={() => setOrdering(lead.id)}
+          onSkip={() => {
+            rememberInRun("skippedLeads", lead.id);
+            setSkipped((s) => new Set([...s, lead.id]));
+          }}
+        />
+      )}
+      {ordering && (
+        // A dialog of its own: Escape belongs to the form while it is open, not to calling mode.
+        <div role="dialog" aria-modal="true" aria-label="Make the order" className="absolute inset-0 z-raised overflow-y-auto bg-canvas px-4 pb-6" data-testid="calling-order-form">
+          <div className="max-w-5xl">
+            <NewOrderForm
+              embedded={{
+                leadId: ordering,
+                onClose: () => setOrdering(null),
+                onCreated: (order) => {
+                  const id = ordering;
+                  setOrdering(null);
+                  setHandled((h) => new Set([...h, id]));
+                  setFlash({ tone: "success", title: "Order made", detail: `${order.orderNumber} · ${order.customerName}` });
+                  void queryClient.invalidateQueries({ queryKey: leadKeys.all });
+                  onDone();
+                  flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
+                },
+              }}
+            />
+          </div>
+        </div>
+      )}
       {flash && <DoneFlash flash={flash} />}
     </div>
   );
@@ -114,22 +166,24 @@ function LeadCallCard({
   autoDial,
   left,
   onDone,
+  onOrder,
   onSkip,
 }: {
   lead: CheckoutLeadDto;
   autoDial: boolean;
   left: number;
   onDone: (id: string, input: RecordCheckoutLeadActionInput) => void;
+  onOrder: () => void;
   onSkip: () => void;
 }) {
   const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000 });
   const [step, setStep] = useState<"outcomes" | "later" | "no">("outcomes");
+  const [laterNote, setLaterNote] = useState("");
   const act = useLeadAction(lead.id, { quiet: true, onDone: (_after, input) => input.action !== "WHATSAPP_SENT" && onDone(lead.id, input) });
   const no = useNotInterested();
   const address = [lead.shippingAddressLine, lead.shippingArea, lead.shippingDistrict].filter(Boolean).join(", ");
   const waText = checkoutLeadWhatsAppText(lead, settings.data?.settings.storeName || "আমাদের দোকান", lead.resumeUrl);
   const soldOut = lead.items.filter((i) => !i.available).length;
-  const orderHref = `/admin/orders/new?lead=${lead.id}&return=${encodeURIComponent(callingModeHref("leads"))}`;
   const lastTry = lead.attempts + 1 >= CHECKOUT_LEAD_MAX_TRIES;
 
   return (
@@ -227,9 +281,9 @@ function LeadCallCard({
                 <>
                   <p className="mb-2.5 text-sm font-medium text-fg">What happened on the call?</p>
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label="What happened on the call?">
-                    <Link href={orderHref} className={cn(buttonVariants({ variant: "primary" }), "col-span-2 min-h-[48px] justify-center")} data-testid="lead-make-order">
+                    <Button variant="primary" className="col-span-2 min-h-[48px] justify-center" disabled={act.isPending} onClick={onOrder} data-testid="lead-make-order">
                       <ShoppingBag size={16} aria-hidden="true" /> Wants it — make the order
-                    </Link>
+                    </Button>
                     <Button variant="outline" className="min-h-[44px] justify-center" loading={act.isPending && act.variables?.action === "NO_ANSWER"} disabled={act.isPending} onClick={() => act.mutate({ action: "NO_ANSWER" })}>
                       <PhoneOff size={15} aria-hidden="true" /> No answer
                     </Button>
@@ -245,14 +299,35 @@ function LeadCallCard({
               )}
               {step === "later" && (
                 <StepFrame title="When to call again?" onBack={() => setStep("outcomes")}>
+                  {/* Why first (optional), then when: tapping a time saves both and moves on. */}
+                  <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Why later?">
+                    {LATER_NOTES.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={laterNote === n}
+                        onClick={() => setLaterNote(laterNote === n ? "" : n)}
+                        className={cn("min-h-[36px] rounded-full border px-3 text-sm transition-colors", laterNote === n ? "border-accent bg-accent/10 font-medium text-fg" : "border-line text-fg-muted hover:text-fg")}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                  <Input aria-label="Note for the next call" placeholder="Note (optional) — what they said" value={laterNote} maxLength={200} onChange={(e) => setLaterNote(e.target.value)} className="mb-2.5" />
                   <div className="grid grid-cols-2 gap-2">
                     {callLaterPicks().map((p) => (
-                      <Button key={p.label} variant="outline" className="min-h-[44px] justify-center" disabled={act.isPending} onClick={() => act.mutate({ action: "CALL_LATER", callAt: p.at })}>
+                      <Button
+                        key={p.label}
+                        variant="outline"
+                        className="min-h-[44px] justify-center"
+                        disabled={act.isPending}
+                        onClick={() => act.mutate({ action: "CALL_LATER", callAt: p.at, note: laterNote.trim() || undefined })}
+                      >
                         {p.label}
                       </Button>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-fg-muted">Outside 10:00–21:00 it waits for the next morning.</p>
+                  <p className="mt-2 text-xs text-fg-muted">Nobody is asked to call them before that time. Outside 10:00–21:00 it waits for the next morning.</p>
                 </StepFrame>
               )}
               {step === "no" && (

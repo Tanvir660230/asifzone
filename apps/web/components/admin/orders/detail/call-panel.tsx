@@ -349,8 +349,11 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
   // Declined = the order is cancelled (the normal cancel transition, stock released there) — the reason is required.
   const needsNote = draft.outcome === "OTHER" || draft.outcome === "DECLINED";
   const picks = [
+    { label: "+30 min", at: () => new Date(Date.now() + 1_800_000) },
     { label: "+1 h", at: () => new Date(Date.now() + 3_600_000) },
+    { label: "+2 h", at: () => new Date(Date.now() + 2 * 3_600_000) },
     { label: "+3 h", at: () => new Date(Date.now() + 3 * 3_600_000) },
+    { label: "+6 h", at: () => new Date(Date.now() + 6 * 3_600_000) },
     { label: "Tomorrow 10:00", at: () => storeMorning(1) },
     { label: "Tomorrow 18:00", at: () => storeMorning(1, 18) },
   ];

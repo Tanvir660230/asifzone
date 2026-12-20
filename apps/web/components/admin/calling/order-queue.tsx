@@ -21,6 +21,7 @@ import { OrderSourceLine } from "@/components/admin/orders/order-source";
 import { ModifyOrderDialog } from "@/components/admin/orders/detail/modify-order-dialog";
 import { PriceAdjustDialog } from "@/components/admin/orders/detail/price-adjust-dialog";
 import { AutoDialCountdown, DoneFlash, FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
+import { forgetRunList, rememberInRun, runList } from "./calling-run";
 
 /** The flash after each outcome: confirmations and cancellations stand out, everything else is a quiet "saved". */
 function flashFor(outcome: ConfirmationOutcome | "SCHEDULED", order: Order): Flash {
@@ -41,8 +42,9 @@ export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: ()
   const [phase, setPhase] = useState<"taking" | "ready" | "empty" | "error">("taking");
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
-  const skipped = useRef<string[]>([]);
-  const [skippedCount, setSkippedCount] = useState(0);
+  // Skips outlive leaving calling mode (calling-run.ts): coming back carries on after them.
+  const skipped = useRef<string[]>(runList("skippedOrders"));
+  const [skippedCount, setSkippedCount] = useState(skipped.current.length);
   const current = useRef<string | null>(null);
   current.current = orderId;
   // The "done" moment's timer: cleared when calling mode closes, so it never claims a customer nobody will call.
@@ -85,6 +87,7 @@ export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: ()
   const skip = () => {
     if (!orderId) return;
     skipped.current = [...skipped.current, orderId];
+    rememberInRun("skippedOrders", orderId);
     setSkippedCount(skipped.current.length);
     void take();
   };
@@ -102,6 +105,7 @@ export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: ()
               variant="outline"
               onClick={() => {
                 skipped.current = [];
+                forgetRunList("skippedOrders");
                 setSkippedCount(0);
                 void take();
               }}
