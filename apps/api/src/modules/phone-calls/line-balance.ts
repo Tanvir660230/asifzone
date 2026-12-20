@@ -16,6 +16,8 @@ import { getCurrency } from "../../domain/config/commerce-settings";
 const BALANCE_URL = "https://ipcall.bd/k.php";
 const DEFAULT_LOW_BELOW = 50;
 const FRESH_MS = 10 * 60_000;
+/** After a failed read the next try waits this long, so a page load never queues behind a slow IP Call BD. */
+const RETRY_FAILED_MS = 2 * 60_000;
 const WARN_AGAIN_MS = 24 * 3_600_000;
 const CHECK_EVERY_MS = 30 * 60_000;
 
@@ -26,7 +28,7 @@ export const ipcallBalanceReader: BalanceReader = async (number, password) => {
   const url = new URL(BALANCE_URL);
   url.searchParams.set("ipnumber", number);
   url.searchParams.set("password", password);
-  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
   const text = (await res.text()).trim();
   if (!res.ok || !/^-?\d+(\.\d+)?$/.test(text)) throw new Error(`IP Call BD did not give a balance (HTTP ${res.status})`);
   return Number(text);
@@ -53,10 +55,12 @@ function settings() {
 }
 
 let cached: { number: string; balance: number; at: number } | null = null;
+let failedAt = 0;
 
 /** For tests. */
 export function forgetLineBalance(): void {
   cached = null;
+  failedAt = 0;
 }
 
 /** The balance, read again when the last reading is older than ten minutes. A failed read keeps the last good one. */
@@ -65,10 +69,13 @@ export async function lineBalance(read: BalanceReader = ipcallBalanceReader, now
   const base = { number: s.number || null, lowBelow: s.lowBelow };
   if (!s.number || !s.password) return { ...base, configured: false, balance: null, checkedAt: null, low: false };
   if (cached && cached.number !== s.number) cached = null;
-  if (!cached || now.getTime() - cached.at >= FRESH_MS) {
+  const stale = !cached || now.getTime() - cached.at >= FRESH_MS;
+  if (stale && now.getTime() - failedAt >= RETRY_FAILED_MS) {
     try {
       cached = { number: s.number, balance: await read(s.number, s.password), at: now.getTime() };
+      failedAt = 0;
     } catch (err) {
+      failedAt = now.getTime();
       logger.warn(`[calls] line balance not read: ${err instanceof Error ? err.message : String(err)}`);
     }
   }

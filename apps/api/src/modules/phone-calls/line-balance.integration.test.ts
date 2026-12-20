@@ -61,6 +61,10 @@ describe("IP number balance", () => {
       const r = reader([new Error("down")]);
       expect(await lineBalance(r.read, NOW)).toMatchObject({ configured: true, balance: null, low: false });
       expect(await warnLowLineBalance(r.read, NOW)).toBe(false);
+      // A failed read is not tried again on every page load, only after two minutes.
+      expect(r.count()).toBe(1);
+      await lineBalance(r.read, new Date(NOW.getTime() + 3 * 60_000));
+      expect(r.count()).toBe(2);
     } finally {
       undo();
     }
