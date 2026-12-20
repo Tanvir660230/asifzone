@@ -348,6 +348,7 @@ function PickupSection({ d }: { d: Desk }) {
             </button>
           )}
           {canCourier && <PickupForm />}
+          <AutoPickupNote auto={d.pickups.auto} canSettings={canSettings} />
         </>
       ) : canSettings ? (
         <PickupSettingsForm initial={d.pickups} onDone={() => setEditing(false)} cancellable={d.pickups.configured} />
@@ -368,6 +369,35 @@ function PickupSection({ d }: { d: Desk }) {
         </div>
       )}
     </DeskSection>
+  );
+}
+
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** The daily automatic pickup, in one line: when it goes, or that it is off (set in Settings › Integrations › Steadfast). */
+function AutoPickupNote({ auto, canSettings }: { auto: Desk["pickups"]["auto"]; canSettings: boolean }) {
+  const hour = Math.floor(auto.time / 60);
+  const time = `${hour % 12 || 12}:${String(auto.time % 60).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+  const days = auto.days.length === 7 ? "every day" : auto.days.map((d) => DAY_LABELS[d]).join(", ");
+  return (
+    <p className="mt-3 text-sm text-fg-muted" data-testid="auto-pickup-note">
+      {auto.on ? (
+        <>
+          <span className="text-fg">Automatic pickup is on</span> — asked at {time}, {days}
+          {auto.minParcels > 1 ? `, when ${auto.minParcels} or more parcels are waiting` : ", when parcels are waiting"}.
+        </>
+      ) : (
+        "Automatic daily pickup is off."
+      )}
+      {canSettings && (
+        <>
+          {" "}
+          <Link href="/admin/settings?pane=integrations" className="text-info-fg hover:underline">
+            Change in Settings
+          </Link>
+        </>
+      )}
+    </p>
   );
 }
 

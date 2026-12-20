@@ -110,6 +110,20 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         kind: "secret",
         help: "A password of your own for the delivery-status webhook. Generate one, then paste the webhook URL into Steadfast › Notify URL.",
       },
+      {
+        key: "STEADFAST_AUTO_PICKUP",
+        label: "Daily automatic pickup",
+        kind: "select",
+        options: [
+          { value: "off", label: "Off" },
+          { value: "on", label: "On" },
+        ],
+        help: "Asks Steadfast for a rider once a day for the parcels that are booked and waiting. It books nothing itself. Set the pickup place on the Courier desk first.",
+      },
+      { key: "STEADFAST_AUTO_PICKUP_TIME", label: "Pickup request time", kind: "text", help: "Store time, like 16:00 or 4 pm. Blank = 4 pm." },
+      { key: "STEADFAST_AUTO_PICKUP_DAYS", label: "Pickup days", kind: "text", help: "Like: Sat Sun Mon Tue Wed Thu. Blank = every day." },
+      { key: "STEADFAST_AUTO_PICKUP_MIN", label: "Fewest parcels to ask for", kind: "text", help: "No request goes when fewer parcels are waiting. Blank = 1." },
+      { key: "STEADFAST_AUTO_PICKUP_NOTE", label: "Note for the rider", kind: "text" },
     ],
   },
   {
