@@ -201,7 +201,7 @@ function LeadCallCard({
     <>
       <main className="ui-slide-from-right min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
         {/* Phones: who, then the call, then the bag. Wide screens: who and the bag on the left, the call on the right. */}
-        <div className="grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div className="contents lg:block lg:space-y-4">
           <section aria-label="Shopper">
             <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line-subtle sm:p-5">
@@ -284,7 +284,7 @@ function LeadCallCard({
 
           <section aria-label="The call" className="space-y-3">
             <AutoDialCountdown enabled={autoDial} dialKey={lead.id} phone={lead.phone} name={lead.name ?? lead.phone} />
-            <div className="grid grid-cols-[1fr_auto] gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <CallLink
                 phone={lead.phone}
                 name={lead.name || undefined}
