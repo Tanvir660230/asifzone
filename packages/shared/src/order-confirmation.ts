@@ -4,7 +4,9 @@ import { z } from "zod";
  * Customer confirmation calls (Order Operations plan, phase 3). An unconfirmed order stays PENDING — no new order status —
  * and every call is one append-only attempt with an outcome. "I'll confirm tomorrow" is a callback, never a confirmation.
  * Unanswered calls are retried on a schedule; a wrong number, too many unanswered calls or an order left too long goes
- * to the Escalated queue, where an owner or manager decides. Nothing here ever cancels an order on its own.
+ * to the Escalated queue, where an owner or manager decides. Nothing here cancels an order on its own — unless the store
+ * turns on "cancel after the last unanswered call" (owner, 2026-12-20), and then only an order with no money taken and
+ * no parcel booked.
  */
 
 export const CONFIRMATION_OUTCOMES = [
@@ -55,8 +57,15 @@ export interface ConfirmationPolicy {
   retryMinutes: number;
   /** Store-local hour of the next-day retry from the 3rd unanswered call on (plan: 10). */
   nextDayHour: number;
+  /** The last unanswered call cancels the order instead of escalating it (off unless the store turns it on). */
+  cancelUnreached?: boolean;
 }
-export const DEFAULT_CONFIRMATION_POLICY: ConfirmationPolicy = { maxUnreached: 4, escalateAfterHours: 72, retryMinutes: 120, nextDayHour: 10 };
+export const DEFAULT_CONFIRMATION_POLICY: ConfirmationPolicy = { maxUnreached: 4, escalateAfterHours: 72, retryMinutes: 120, nextDayHour: 10, cancelUnreached: false };
+
+/** The cancel reason written on an order that nobody answered for. */
+export function unreachedCancelNote(calls: number): string {
+  return `Not reached after ${calls} call${calls === 1 ? "" : "s"} — cancelled automatically`;
+}
 
 /** The claim on "Take next call" — one operator at a time, released by recording the call or after this long. */
 export const CONFIRMATION_CLAIM_MINUTES = 15;
@@ -132,6 +141,9 @@ export interface ConfirmationEffect {
   escalate: ConfirmationEscalationReason | null;
   /** Hand off to the order state machine. */
   transition: "CONFIRMED" | "CANCELLED" | null;
+  /** The cancel is the store's unanswered-calls rule, not a customer's "no": the service checks the order is safe to
+   * cancel (no money taken, no parcel) and escalates instead when it is not. */
+  unreachedCancel?: boolean;
 }
 
 export function confirmationEffect(
@@ -145,7 +157,10 @@ export function confirmationEffect(
   if (outcome === "WRONG_NUMBER") return { unreached: state.unreached, followUpAt: null, escalate: "WRONG_NUMBER", transition: null };
   if (UNREACHED_OUTCOMES.includes(outcome)) {
     const unreached = state.unreached + 1;
-    if (unreached >= ctx.policy.maxUnreached + state.extraAttempts) return { unreached, followUpAt: null, escalate: "UNREACHED_LIMIT", transition: null };
+    if (unreached >= ctx.policy.maxUnreached + state.extraAttempts) {
+      if (ctx.policy.cancelUnreached) return { unreached, followUpAt: null, escalate: null, transition: "CANCELLED", unreachedCancel: true };
+      return { unreached, followUpAt: null, escalate: "UNREACHED_LIMIT", transition: null };
+    }
     return { unreached, followUpAt: input.callbackAt ?? suggestedRetryAt(unreached, ctx.now, ctx.timeZone, ctx.policy), escalate: null, transition: null };
   }
   // Callback / will-confirm-later (time required) and Other (time optional): the customer was reached.

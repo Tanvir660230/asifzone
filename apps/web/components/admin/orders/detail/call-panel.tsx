@@ -119,6 +119,8 @@ export function CallPanel({
       if (input.outcome === "CONFIRMED") toast.success(`${order.orderNumber} confirmed`);
       else if (input.outcome === "DECLINED") toast.success(`${order.orderNumber} cancelled — ${input.note}`);
       else if (s.escalatedAt) toast.warning(`${order.orderNumber} escalated — an owner or manager decides next`);
+      // The store's rule (Settings › Operations): the last unanswered call cancelled it.
+      else if (s.policy.cancelUnreached && UNREACHED_OUTCOMES.includes(input.outcome) && s.unreached >= s.limit) toast.warning(`${order.orderNumber} cancelled — not reached after ${s.unreached} calls`);
       else toast.success(s.callbackAt ? `Saved — call again ${formatStoreDateTime(s.callbackAt)}` : "Call saved");
     },
     onError,
@@ -328,6 +330,7 @@ function CallSummary({ state, pending, onClear, clearing }: { state: OrderConfir
       <span className="text-fg">
         {state.attempts.length === 0 ? "Not called yet" : `${state.attempts.length} call${state.attempts.length === 1 ? "" : "s"}`}
         <span className="text-fg-muted"> · {state.unreached} of {state.limit} unanswered</span>
+        {pending && state.policy.cancelUnreached && state.limit - state.unreached === 1 && <span className="font-medium text-warning-fg"> · one more cancels the order</span>}
       </span>
       {pending && state.callbackAt && (
         <span className={cn("tabular-nums", due ? "font-medium text-warning-fg" : "text-fg-muted")} data-testid="call-callback">

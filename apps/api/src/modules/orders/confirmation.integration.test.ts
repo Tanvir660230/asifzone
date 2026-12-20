@@ -7,6 +7,7 @@ import { prisma } from "../../config/prisma";
 import { signAccessToken } from "../../lib/jwt";
 import { asOwner, cleanupFixtures, createStockedProduct, ownerId, placeOrder } from "../../test-fixtures";
 import { getOrderStats, holdOrderForFollowUp, listOrders, updateOrderDetails } from "./order.service";
+import { SINGLETON_ID, invalidateSettingsCache } from "../settings/settings.service";
 import { claimNextConfirmation, decideConfirmation, getConfirmationState, recordConfirmationAttempt } from "./confirmation.service";
 
 // Order Operations plan, phase 3 — customer confirmation calls. Acceptance: "confirm tomorrow" is never a confirmation;
@@ -135,6 +136,35 @@ describe("retries and escalation", () => {
     expect(suggestedRetryAt(3, new Date("2026-10-29T06:00:00Z"), "Asia/Dhaka", policy).toISOString()).toBe("2026-10-30T09:00:00.000Z");
     expect(bestCallingHour([{ hour: 11, calls: 40, answered: 30 }, { hour: 15, calls: 25, answered: 22 }, { hour: 22, calls: 50, answered: 50 }, { hour: 9, calls: 3, answered: 3 }])).toBe(15);
     expect(bestCallingHour([{ hour: 11, calls: 4, answered: 4 }])).toBeNull();
+  });
+
+  it("with the store's rule on, the last unanswered call cancels an unpaid order — and escalates a paid one", async () => {
+    const rule = async (on: boolean) => {
+      await prisma.storeSetting.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, confirmationMaxUnreached: on ? 3 : 4, confirmationCancelUnreached: on }, update: { confirmationMaxUnreached: on ? 3 : 4, confirmationCancelUnreached: on } });
+      await invalidateSettingsCache();
+    };
+    await rule(true);
+    try {
+      const order = await pendingOrder();
+      for (const outcome of ["NO_ANSWER", "BUSY"] as const) {
+        const s = await recordConfirmationAttempt(order.id, staff, { outcome }, { canCancel: false });
+        expect(s.callbackAt).not.toBeNull();
+        expect(await statusOf(order.id)).toBe("PENDING");
+      }
+      // The caller holds no cancel permission: the rule is the store's, not theirs.
+      await recordConfirmationAttempt(order.id, staff, { outcome: "SWITCHED_OFF" }, { canCancel: false });
+      expect(await statusOf(order.id)).toBe("CANCELLED");
+      const last = await prisma.orderStatusHistory.findFirst({ where: { orderId: order.id, status: "CANCELLED" }, orderBy: { createdAt: "desc" } });
+      expect(last?.note).toBe("Not reached after 3 calls — cancelled automatically");
+
+      const paid = await pendingOrder();
+      await prisma.order.update({ where: { id: paid.id }, data: { paymentStatus: "PARTIALLY_PAID" } });
+      for (const outcome of ["NO_ANSWER", "NO_ANSWER", "NO_ANSWER"] as const) await recordConfirmationAttempt(paid.id, staff, { outcome }, { canCancel: true });
+      expect(await statusOf(paid.id)).toBe("PENDING");
+      expect((await getConfirmationState(paid.id)).escalationReason).toBe("UNREACHED_LIMIT");
+    } finally {
+      await rule(false);
+    }
   });
 
   it("the 4th unanswered call escalates, stops automatic callbacks and never cancels", async () => {

@@ -111,6 +111,7 @@ export const updateSettingsSchema = z.object({
   confirmationEscalateHours: z.coerce.number().int().min(12, "At least 12 hours").max(336, "At most 14 days").optional(),
   confirmationRetryMinutes: z.coerce.number().int().min(15, "At least 15 minutes").max(720, "At most 12 hours").optional(),
   confirmationNextDayHour: z.coerce.number().int().min(6, "From 6").max(21, "Until 21").optional(),
+  confirmationCancelUnreached: z.boolean().optional(),
   // When the customer's "shipped" SMS goes (Order Operations phase 4, plan M4): at booking, or at the dispatch scan.
   shippedSmsTrigger: z.enum(["BOOKING", "HANDOVER"]).optional(),
   // Courier automation (phase 5, plan M8): days before a parcel counts as stuck in transit / a return as overdue.
