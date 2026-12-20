@@ -14,6 +14,7 @@ import { useCartStore } from "@/store/cart";
 import { useCartQuote, quoteLineAmount } from "@/hooks/use-quote";
 import { useExpressCheckoutStore } from "@/store/express-checkout";
 import { resolveImageUrl } from "@/lib/image-url";
+import { CartThumb } from "@/components/storefront/cart-thumb";
 import { formatPrice } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 import { variantAvailabilityOf } from "@/lib/availability-display";
@@ -195,7 +196,7 @@ export default function CartPage() {
               <div key={item.variantId} className="py-5">
                 <div className="flex gap-4">
                   <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-[var(--line-item-radius)] bg-ink-100">
-                    {item.imageUrl && <Image src={resolveImageUrl(item.imageUrl)} alt={item.productName} fill sizes="80px" className="object-cover" />}
+                    <CartThumb imageUrl={item.imageUrl} alt={item.productName} sizes="80px" />
                   </div>
 
                   <div className="flex flex-1 flex-col justify-between">

@@ -19,6 +19,7 @@ import { getSettings } from "@/lib/api/settings";
 import { availabilityOf } from "@/lib/availability-display";
 import { productDisplayPrice } from "@/lib/pricing-display";
 import { resolveImageUrl } from "@/lib/image-url";
+import { CartThumb } from "@/components/storefront/cart-thumb";
 import { formatPrice } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 
@@ -89,7 +90,7 @@ export function CartDrawer() {
                 {items.map((item) => (
                   <li key={item.variantId} className="flex gap-3 py-4">
                     <Link href={`/product/${item.productSlug}`} onClick={close} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-ink-100">
-                      {item.imageUrl && <Image src={resolveImageUrl(item.imageUrl)} alt={item.productName} fill sizes="80px" className="object-cover" />}
+                      <CartThumb imageUrl={item.imageUrl} alt={item.productName} sizes="80px" />
                     </Link>
 
                     <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
