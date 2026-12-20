@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -418,8 +418,46 @@ function useOrdersLayout(): "table" | "cards" | null {
   return layout;
 }
 
-/** ≥xl: the data table. Below xl: cards — a compressed table on a touch tablet reads worse than fewer, larger cards. */
+/**
+ * The list behind a memo wall. The Orders page re-renders for reasons no row cares about — scrolling past the "hold the
+ * rows" line, the stats poll, the "N new" count — and each of those used to rebuild every row: with 200 orders on a
+ * phone that froze the scroll for a moment each time (measured 2026-12-20). The page's callbacks and command functions
+ * are new on every render, so they are reached through one ref and handed down under names that never change; the list
+ * itself re-renders only when what it shows changes (the orders, the selection, a pending action, permissions).
+ */
 export function OrdersList(props: OrdersListProps) {
+  const latest = useRef(props);
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
+  const handlers = useMemo(
+    () => ({
+      onToggle: (id: string) => latest.current.onToggle(id),
+      onToggleAll: () => latest.current.onToggleAll(),
+      onSort: (column: SortColumn) => latest.current.onSort(column),
+      onOpen: (id: string) => latest.current.onOpen(id),
+    }),
+    [],
+  );
+  const pendingKey = JSON.stringify(props.commands.pending);
+  const commands = useMemo(() => {
+    const now = latest.current.commands;
+    const forward = Object.fromEntries(
+      Object.entries(now)
+        .filter(([, value]) => typeof value === "function")
+        .map(([name]) => [name, (...args: unknown[]) => (latest.current.commands as unknown as Record<string, (...a: unknown[]) => unknown>)[name]!(...args)]),
+    );
+    return { ...now, ...forward, pending: JSON.parse(pendingKey) } as OrderCommands;
+  }, [pendingKey]);
+  const permsKey = JSON.stringify(props.perms);
+  const perms = useMemo(() => JSON.parse(permsKey) as OrderPermissions, [permsKey]);
+  // The empty state is built fresh by the page each render; it only matters while there is nothing to list.
+  const empty = props.items.length === 0 ? props.empty : null;
+  return <OrdersListView {...props} {...handlers} commands={commands} perms={perms} empty={empty} />;
+}
+
+/** ≥xl: the data table. Below xl: cards — a compressed table on a touch tablet reads worse than fewer, larger cards. */
+const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
   const { items, isLoading, selected, onToggle, onToggleAll, onOpen, commands, empty, density = "standard", hiddenColumns, readOnly = false } = props;
   // Read-only (Order history): nothing that changes an order is offered — no status picker, booking or confirm.
   const perms = readOnly ? { ...props.perms, manage: false, cancel: false, courier: false, courierNotConnected: false, trash: false } : props.perms;
@@ -706,12 +744,14 @@ export function OrdersList(props: OrdersListProps) {
             // Booked and being prepared: the next job is packing it.
             const canPack = perms.manage && order.status === "PROCESSING" && canMarkPacked(order);
             return (
+              // The wrapper lets the browser skip a card that is off screen (ui-list-lazy); its padding keeps the card's
+              // shadow and selection ring inside the box that containment clips to.
+              <div key={order.id} className="ui-list-lazy -m-1 flex p-1">
               <article
-                key={order.id}
                 aria-label={`Order ${order.orderNumber}`}
                 data-testid="order-card"
                 className={cn(
-                  "flex flex-col rounded-xl border border-line bg-surface p-3 shadow",
+                  "flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-surface p-3 shadow",
                   selected.has(order.id) && "ring-2 ring-accent/40",
                 )}
               >
@@ -807,6 +847,7 @@ export function OrdersList(props: OrdersListProps) {
                   </div>
                 </div>
               </article>
+              </div>
             );
           })}
         </div>
@@ -814,4 +855,4 @@ export function OrdersList(props: OrdersListProps) {
       )}
     </>
   );
-}
+});
