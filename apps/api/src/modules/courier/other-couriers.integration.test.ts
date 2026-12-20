@@ -12,6 +12,7 @@ vi.mock("../../providers/courier/steadfast", async (original) => ({
 import { overrideIntegrationsForTests } from "../../config/integration-overrides";
 import { prisma } from "../../config/prisma";
 import { deliveryScoresByCustomerId, scorePhone } from "./courier-score.service";
+import { courierScoresByPhones } from "./courier.service";
 
 const PHONE = "01790000411";
 const answer = (pathao: [number, number]) => ({
@@ -91,6 +92,17 @@ describe("other couriers' record on a courier check", () => {
     await prisma.courierScoreCheck.updateMany({ where: { phone: PHONE }, data: { checkedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000) } });
     respond(answer([2, 3]));
     expect((await scorePhone(PHONE, { source: "admin", customerId })).otherCouriers).toEqual([{ name: "Pathao", delivered: 2, returned: 3 }]);
+  });
+
+  it("the by-phone check (New order, the chat app) carries the other couriers too, fresh and stored", async () => {
+    withKey();
+    await prisma.courierScoreCheck.deleteMany({ where: { phone: PHONE } });
+    respond(answer([4, 1]));
+    const [fresh] = await courierScoresByPhones([PHONE], 0);
+    expect(fresh).toMatchObject({ status: "OK", cached: false, otherCouriers: [{ name: "Pathao", delivered: 4, returned: 1 }] });
+    const [stored] = await courierScoresByPhones([PHONE], 7);
+    expect(stored).toMatchObject({ status: "OK", cached: true, otherCouriers: [{ name: "Pathao", delivered: 4, returned: 1 }] });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("a look-up that throws never breaks the Steadfast check", async () => {

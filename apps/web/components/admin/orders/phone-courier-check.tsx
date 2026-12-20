@@ -9,7 +9,7 @@ import { courierScoreByPhone, type PhoneCourierScore } from "@/lib/api/admin-ord
 import type { PhoneHistory } from "@/lib/admin/phone-history";
 import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { TRUST_ICON, TRUST_TONE, TRUST_VARIANT } from "./courier-record";
+import { CourierBreakdown, TRUST_ICON, TRUST_TONE, TRUST_VARIANT } from "./courier-record";
 
 /**
  * Steadfast's record of the number being typed on a new order (2026-12-09): as soon as the phone is a full mobile, its
@@ -67,6 +67,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
       fraudReports: s.fraudReports,
       doubtfulReports: s.doubtfulReports,
       fraudCategories: s.fraudCategories,
+      otherCouriers: s.otherCouriers ?? [],
     },
     history: history ? { delivered: history.delivered, refused: history.refused } : null,
   });
@@ -90,22 +91,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-fg">
-            {t.courier ? (
-              <>
-                Steadfast, all shops: {t.courier.exact ? "" : "about "}
-                <span className="tabular-nums">{formatCount(t.courier.delivered)}</span> of{" "}
-                <span className="tabular-nums">{formatCount(t.courier.parcels)}</span> delivered
-                {t.courier.returned > 0 && (
-                  <span className="text-danger-fg">
-                    {" "}· <span className="tabular-nums">{formatCount(t.courier.returned)}</span> returned
-                  </span>
-                )}
-              </>
-            ) : (
-              "No parcels with Steadfast yet — a new buyer."
-            )}
-          </p>
+          {!t.courier && <p className="mt-1 text-xs text-fg">{t.others ? "No parcels with Steadfast yet." : "No parcels with any courier yet — a new buyer."}</p>}
           {(t.store.delivered > 0 || t.store.refused > 0) && (
             <p className="mt-0.5 text-xs text-fg">
               This store: <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
@@ -140,6 +126,8 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
           </IconButton>
         </div>
       </div>
+      {/* Full width under the verdict, so the five columns have room on a phone. */}
+      <CourierBreakdown t={t} compact className="mt-2 border-t border-line-subtle pt-1" />
     </div>
   );
 }
