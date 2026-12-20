@@ -28,6 +28,7 @@ export function AutoCallsStrip() {
     ["Confirmed", t.confirmed, "text-success-fg"],
     ["Want a call", t.wantsCall, t.wantsCall > 0 ? "text-warning-fg" : undefined],
     ["No answer", t.noAnswer],
+    ["No reply", t.noReply],
   ];
   if (t.failed > 0) items.push(["Didn't go through", t.failed, "text-danger-fg"]);
   return (

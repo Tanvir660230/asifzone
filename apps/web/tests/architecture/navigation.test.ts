@@ -307,9 +307,9 @@ describe("navigation manifest — derivation", () => {
   it("create commands and palette entries respect capabilities; the product route is the Product Builder", () => {
     const owner = createCommands(access("OWNER"));
     expect(owner.map((c) => c.id)).toEqual([
-      "create.order", "create.product", "create.customer", "create.coupon", "create.flash-sale", "create.banner",
+      "create.order", "create.product", "create.bought", "create.customer", "create.coupon", "create.flash-sale", "create.banner",
       // the everyday finance actions (deep links into the page with its dialog open)
-      "create.expense", "create.money-in", "create.money-out", "create.purchase-order", "create.supplier-bill",
+      "create.expense", "create.pay-supplier", "create.money-in", "create.money-out", "create.purchase-order", "create.supplier-bill",
     ]);
     expect(owner.find((c) => c.id === "create.expense")?.route).toBe("/admin/finance/spending?new=cost");
     // owner-only books stay out of Staff's Create menu; purchasing (a Staff job) stays in
