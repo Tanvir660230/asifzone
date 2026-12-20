@@ -8,22 +8,27 @@
  * future work), so it is declared once here instead of in every formatter. */
 export const DISPLAY_LOCALE = "en-BD";
 
+/** A currency formatter with the currency's narrow symbol ("৳", not "BDT"). Browsers from before 2020–21 (Chrome < 77,
+ * Safari < 14.1 — still out there on old phones) throw a RangeError for `narrowSymbol`; they get the plain symbol
+ * instead of a page that crashes on its first price. */
+function currencyFormatter(currency: string, rest: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+  try {
+    return new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency, currencyDisplay: "narrowSymbol", ...rest });
+  } catch {
+    return new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency, currencyDisplay: "symbol", ...rest });
+  }
+}
+
 /** "৳1,500" / "$1,500.25" / "৳179,120.50": the currency's own narrow symbol; whole amounts without decimals, any fraction
  * with both (never "৳179,120.5"). */
 export function formatMoney(amountMajor: number, currency: string): string {
   const whole = Number.isInteger(Math.round(amountMajor * 100) / 100);
-  return new Intl.NumberFormat(DISPLAY_LOCALE, {
-    style: "currency",
-    currency,
-    currencyDisplay: "narrowSymbol",
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(amountMajor);
+  return currencyFormatter(currency, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(amountMajor);
 }
 
 /** The currency's narrow symbol alone ("৳", "$") — for input labels such as "Amount (৳)". */
 export function currencySymbol(currency: string): string {
-  const part = new Intl.NumberFormat(DISPLAY_LOCALE, { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+  const part = currencyFormatter(currency)
     .formatToParts(0)
     .find((p) => p.type === "currency");
   return part?.value ?? currency;

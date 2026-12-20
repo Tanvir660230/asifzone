@@ -414,9 +414,10 @@ export async function recordCheckoutLeadAction(id: string, input: RecordCheckout
         const attempts = row.attempts + 1;
         if (attempts >= CHECKOUT_LEAD_MAX_TRIES) await close("NO_ANSWER_LIMIT", { attempts, note: stamp("No answer") });
         else {
-          // The last try is the next day, at the start of calling hours.
-          const tomorrow = nextCallingMoment(new Date(now.getTime() + 13 * 60 * MINUTE), timeZone);
-          await tx.checkoutLead.update({ where: { id }, data: { attempts, nextCallAt: tomorrow, note: stamp("No answer") } });
+          // Three tries (owner, 2026-12-20): the second three hours on, while the shopper still remembers the bag; the
+          // last the next day at the start of calling hours. Then the lead closes by itself.
+          const wait = attempts === 1 ? 3 * 60 * MINUTE : 13 * 60 * MINUTE;
+          await tx.checkoutLead.update({ where: { id }, data: { attempts, nextCallAt: nextCallingMoment(new Date(now.getTime() + wait), timeZone), note: stamp("No answer") } });
         }
         return;
       }

@@ -28,6 +28,11 @@ export const moderate = asyncHandler(async (req: Request, res: Response) => {
   res.json({ review });
 });
 
+export const setFeature = asyncHandler(async (req: Request, res: Response) => {
+  const review = await reviewService.setReviewFeature(req.params.id!, req.body.canFeature);
+  res.json({ review });
+});
+
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   await reviewService.deleteReview(req.params.id!);
   res.status(204).end();

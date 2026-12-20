@@ -49,10 +49,15 @@ const OUTCOME_BUTTONS: OutcomeButton[] = [
   { outcome: "NO_ANSWER", icon: PhoneOff },
   { outcome: "SWITCHED_OFF" },
   { outcome: "BUSY" },
+  // One tap away since 2026-12-20: "I'll ask my son and tell you" is a call-back with a time and a reason, not a
+  // "No answer" — while it sat behind More it was used 13 times in 60 days.
+  { outcome: "CALLBACK_REQUESTED" },
   { outcome: "DECLINED", tone: "danger" },
 ];
-/** Rare (13, 7, 7 and 0 in the same 60 days): behind "More". */
-const MORE_OUTCOMES: OutcomeButton[] = [{ outcome: "CALLBACK_REQUESTED" }, { outcome: "WILL_CONFIRM_LATER" }, { outcome: "WRONG_NUMBER" }, { outcome: "OTHER" }];
+/** Rare (7, 7 and 0 in the same 60 days): behind "More". */
+const MORE_OUTCOMES: OutcomeButton[] = [{ outcome: "WILL_CONFIRM_LATER" }, { outcome: "WRONG_NUMBER" }, { outcome: "OTHER" }];
+/** Why they asked for a later call — one tap instead of typing during a call. */
+const CALLBACK_NOTES = ["Will ask family", "Busy now", "Arranging the money", "Wants photos on WhatsApp"];
 
 function storeMorning(daysAhead: number, hour = 10): Date {
   const { timezone } = getStoreConfig();
@@ -220,29 +225,35 @@ export function CallPanel({
               {draft ? (
                 <DraftForm draft={draft} setDraft={setDraft} busy={busy} onSave={() => record.mutate({ outcome: draft.outcome, note: draft.note.trim() || undefined, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : undefined })} />
               ) : (
-                // Two columns everywhere: the panel sits in a ~360px side column on the order page, where three overflowed.
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="What happened on the call?">
+                // Two columns on the order page: the panel sits in a ~360px side column there, where three overflowed.
+                // Calling mode (compact) has the full width: three columns, and on a phone the buttons stay pinned to the
+                // bottom of the screen while the read-back scrolls behind them — no scrolling to say what happened.
+                <div
+                  className={cn("grid gap-2", compact ? "grid-cols-3 max-lg:sticky max-lg:bottom-0 max-lg:z-raised max-lg:-mx-4 max-lg:border-t max-lg:border-line-subtle max-lg:bg-surface max-lg:px-4 max-lg:py-2.5" : "grid-cols-2")}
+                  role="group"
+                  aria-label="What happened on the call?"
+                >
                   {[...OUTCOME_BUTTONS, ...(moreOutcomes ? MORE_OUTCOMES : [])].filter((b) => b.outcome !== "DECLINED" || perms.cancel).map(({ outcome, icon: Icon, tone }) => (
                     <Button
                       key={outcome}
                       variant={tone === "primary" ? "primary" : "outline"}
-                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-fg", outcome === "CONFIRMED" && "col-span-2")}
+                      className={cn("min-h-[44px] justify-center", compact && "px-1.5", tone === "danger" && "text-danger-fg", outcome === "CONFIRMED" && (compact ? "col-span-3" : "col-span-2"))}
                       disabled={busy || Boolean(claimedByOther)}
                       loading={record.isPending && record.variables?.outcome === outcome}
                       onClick={() => choose(outcome)}
                       data-outcome={outcome}
                     >
-                      {Icon && <Icon size={15} aria-hidden="true" />} {CONFIRMATION_OUTCOME_LABELS[outcome]}
+                      {Icon && !(compact && outcome !== "CONFIRMED") && <Icon size={15} aria-hidden="true" />} {compact && outcome === "CALLBACK_REQUESTED" ? "Call later" : CONFIRMATION_OUTCOME_LABELS[outcome]}
                     </Button>
                   ))}
                   {!moreOutcomes && (
-                    <Button variant="ghost" className="col-span-2 min-h-[40px] justify-center text-fg-muted" onClick={() => setMoreOutcomes(true)} aria-expanded={false} data-outcome="MORE">
+                    <Button variant="ghost" className={cn("justify-center text-fg-muted", compact ? "min-h-[44px] px-1.5" : "col-span-2 min-h-[40px]")} onClick={() => setMoreOutcomes(true)} aria-expanded={false} data-outcome="MORE">
                       More <ChevronDown size={15} aria-hidden="true" />
                     </Button>
                   )}
                   {/* The customer wants it on a later day: schedule it (it comes back on its send morning). */}
                   {moreOutcomes && !order.holdUntil && (
-                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center" disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
+                    <Button variant="outline" className={cn("min-h-[44px] justify-center", compact ? "col-span-3" : "col-span-2")} disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
                       <CalendarClock size={15} aria-hidden="true" /> Wants it on a later day
                     </Button>
                   )}
@@ -352,8 +363,11 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
   // Declined = the order is cancelled (the normal cancel transition, stock released there) — the reason is required.
   const needsNote = draft.outcome === "OTHER" || draft.outcome === "DECLINED";
   const picks = [
+    { label: "+30 min", at: () => new Date(Date.now() + 1_800_000) },
     { label: "+1 h", at: () => new Date(Date.now() + 3_600_000) },
+    { label: "+2 h", at: () => new Date(Date.now() + 2 * 3_600_000) },
     { label: "+3 h", at: () => new Date(Date.now() + 3 * 3_600_000) },
+    { label: "+6 h", at: () => new Date(Date.now() + 6 * 3_600_000) },
     { label: "Tomorrow 10:00", at: () => storeMorning(1) },
     { label: "Tomorrow 18:00", at: () => storeMorning(1, 18) },
   ];
@@ -377,6 +391,15 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
         </div>
         <Input type="datetime-local" aria-label="Callback time" value={draft.callbackAt} onChange={(e) => setDraft({ ...draft, callbackAt: e.target.value })} />
       </div>
+      {needsTime && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Why later?">
+          {CALLBACK_NOTES.map((n) => (
+            <Button key={n} type="button" variant={draft.note === n ? "secondary" : "outline"} size="sm" aria-pressed={draft.note === n} onClick={() => setDraft({ ...draft, note: draft.note === n ? "" : n })}>
+              {n}
+            </Button>
+          ))}
+        </div>
+      )}
       <Textarea
         aria-label="Call note"
         rows={2}

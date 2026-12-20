@@ -55,7 +55,7 @@ describe("reliability — architecture guards", () => {
 
   it("every web money-creating call sends an Idempotency-Key", () => {
     expect(read(WEB, "app/(storefront)/checkout/page.tsx")).toMatch(/createOrder\(payload, idempotencyKeyFor\("checkout", payload\)\)/);
-    expect(read(WEB, "app/admin/(shell)/orders/new/page.tsx")).toMatch(/createManualOrder\(payload, idempotencyKeyFor\("manual-order", payload\)\)/);
+    expect(read(WEB, "components/admin/orders/new-order-form.tsx")).toMatch(/createManualOrder\(payload, idempotencyKeyFor\("manual-order", payload\)\)/);
     // The order detail's refund / payment commands (one hook, used by the drawer and the full page).
     const detail = read(WEB, "components/admin/orders/detail/use-order-detail-commands.ts");
     expect(detail).toMatch(/createRefund\(orderId, input, idempotencyKeyFor\(`refund:\$\{orderId\}`, input\)\)/);

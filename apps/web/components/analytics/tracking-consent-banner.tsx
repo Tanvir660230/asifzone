@@ -34,6 +34,23 @@ export function TrackingConsentBanner() {
   if (!open || !trackingConfigured() || isPixelExcludedPath(pathname)) return null;
 
   const notice = trackingConsentMode() === "notice";
+  // An ad landing page is written in Bangla from top to bottom; so is its notice (one language per page).
+  const bangla = pathname?.startsWith("/lp/") ?? false;
+  const copy = bangla
+    ? {
+        label: "ট্র্যাকিং পছন্দ",
+        short: notice ? "বিজ্ঞাপন মাপতে আমরা কুকি ব্যবহার করি।" : "বিজ্ঞাপন মাপতে কুকি ব্যবহার করতে পারি?",
+        privacy: "প্রাইভেসি",
+        decline: "না",
+        accept: notice ? "ঠিক আছে" : "হ্যাঁ",
+      }
+    : {
+        label: "Tracking preferences",
+        short: notice ? "We use cookies to measure our ads." : "May we use cookies to measure our ads?",
+        privacy: "Privacy",
+        decline: "Decline",
+        accept: notice ? "OK" : "Allow",
+      };
   // Only the trackers this store actually runs — naming one that isn't set up would be untrue.
   const trackers = configuredTrackerNames().join(", ");
 
@@ -42,7 +59,8 @@ export function TrackingConsentBanner() {
     setAdTrackingConsent(decision);
   };
 
-  // Where it sits. Everywhere but the product page: above whatever is docked at the bottom. On a phone's product page
+  // Where it sits. Everywhere but the product page: above whatever is docked at the bottom, a landing page's order bar
+  // included (`--bottom-bar`, globals.css). On a phone's product page
   // the bottom is the buying bar (price, Add to Cart, Buy Now) with the product's name just above it — the notice used
   // to cover all of it, so a visitor from an ad saw a photo and a cookie question and nothing to buy with (360×640,
   // 2026-12-20; 68% of visits start on a product page). There it sits under the header instead, over the top edge of
@@ -50,7 +68,7 @@ export function TrackingConsentBanner() {
   const onProductPage = pathname?.startsWith("/product/") ?? false;
   const position = onProductPage
     ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-6"
-    : "bottom-[calc(var(--dock-offset)+0.75rem)] sm:bottom-[calc(var(--dock-offset)+1.5rem)]";
+    : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)] sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]";
 
   if (storeLayout() === "tahafi") {
     // The tahafi preset: one calm row above the dock — two short lines and two buttons, a fixed height so a font swap
@@ -59,21 +77,22 @@ export function TrackingConsentBanner() {
       <div
         role="dialog"
         aria-live="polite"
-        aria-label="Tracking preferences"
+        aria-label={copy.label}
+        lang={bangla ? "bn" : undefined}
         data-consent-banner
         className={cn("solid-panel fixed inset-x-3 z-50 mx-auto flex h-[3.75rem] max-w-xl items-center gap-2 rounded-full py-2 pl-4 pr-2 shadow-floatLg", position)}
       >
         <p className="line-clamp-2 min-w-0 flex-1 text-[0.8125rem] leading-snug text-fg-muted">
-          {notice ? "We use cookies to measure our ads." : "May we use cookies to measure our ads?"}{" "}
+          {copy.short}{" "}
           <Link href="/privacy-policy" className="text-fg underline underline-offset-2">
-            Privacy
+            {copy.privacy}
           </Link>
         </p>
         <Button variant="ghost" size="sm" className="shrink-0 whitespace-nowrap px-3" onClick={() => choose("denied")}>
-          Decline
+          {copy.decline}
         </Button>
         <Button size="sm" className="shrink-0 whitespace-nowrap px-4" onClick={() => choose("granted")}>
-          {notice ? "OK" : "Allow"}
+          {copy.accept}
         </Button>
       </div>
     );
@@ -86,7 +105,8 @@ export function TrackingConsentBanner() {
     <div
       role="dialog"
       aria-live="polite"
-      aria-label="Tracking preferences"
+      aria-label={copy.label}
+      lang={bangla ? "bn" : undefined}
       data-consent-banner
       className={cn(
         "glass fixed inset-x-3 z-50 mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border border-ink-200 py-2 pl-3.5 pr-2 shadow-floatLg sm:inset-x-6 sm:gap-4 sm:p-4",
@@ -94,22 +114,27 @@ export function TrackingConsentBanner() {
       )}
     >
       <p className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-ink-700 sm:text-sm">
-        <span className="sm:hidden">{notice ? "We use cookies to measure our ads." : "May we use cookies to measure our ads?"}</span>
+        <span className="sm:hidden">{copy.short}</span>
         <span className="hidden sm:inline">
-          {notice
-            ? `We use cookies (${trackers}) to measure our ads and improve the shop. You can decline.`
-            : `May we use cookies (${trackers}) to measure our ads and improve the shop?`}
+          {bangla
+            ? notice
+              ? `বিজ্ঞাপন মাপতে ও দোকান ভালো করতে আমরা কুকি (${trackers}) ব্যবহার করি। চাইলে না বলতে পারেন।`
+              : `বিজ্ঞাপন মাপতে ও দোকান ভালো করতে কুকি (${trackers}) ব্যবহার করতে পারি?`
+            : notice
+              ? `We use cookies (${trackers}) to measure our ads and improve the shop. You can decline.`
+              : `May we use cookies (${trackers}) to measure our ads and improve the shop?`}
         </span>{" "}
         <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-ink-900">
-          Privacy<span className="hidden sm:inline"> policy</span>
+          <span className="sm:hidden">{copy.privacy}</span>
+          <span className="hidden sm:inline">{bangla ? "প্রাইভেসি পলিসি" : "Privacy policy"}</span>
         </Link>
       </p>
       <div className="flex shrink-0 gap-1.5 sm:gap-2">
         <Button variant="outline" size="sm" className="whitespace-nowrap max-sm:px-3" onClick={() => choose("denied")}>
-          Decline
+          {copy.decline}
         </Button>
         <Button size="sm" className="whitespace-nowrap max-sm:px-3.5" onClick={() => choose("granted")}>
-          {notice ? "OK" : "Allow"}
+          {copy.accept}
         </Button>
       </div>
     </div>

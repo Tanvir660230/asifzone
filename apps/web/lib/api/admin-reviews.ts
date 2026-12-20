@@ -15,6 +15,11 @@ export function moderateReview(id: string, status: "APPROVED" | "REJECTED") {
   return apiFetch<{ review: ProductReview }>(`/api/reviews/admin/${id}`, { method: "PATCH", body: { status } });
 }
 
+/** Whether the review may be quoted on its own (landing-page highlight, homepage cards). It stays listed either way. */
+export function setReviewFeature(id: string, canFeature: boolean) {
+  return apiFetch<{ review: ProductReview }>(`/api/reviews/admin/${id}/feature`, { method: "PATCH", body: { canFeature } });
+}
+
 export function bulkModerateReviews(ids: string[], status: "APPROVED" | "REJECTED") {
   return apiFetch<{ updated: number }>(`/api/reviews/admin/bulk`, { method: "POST", body: { ids, status } });
 }
