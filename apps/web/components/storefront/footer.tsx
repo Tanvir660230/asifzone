@@ -12,6 +12,7 @@ import type { CategoryTreeNode } from "@/lib/api/storefront";
 import { SOCIAL_PLATFORM_META, SocialIcon } from "@/components/social-icon";
 import { StoreLogoImage } from "@/components/store-logo-image";
 import { NewsletterForm } from "./newsletter-form";
+import { EmailLink } from "./email-link";
 import { resolveImageUrl } from "@/lib/image-url";
 
 interface FooterProps {
@@ -135,9 +136,7 @@ export function Footer({ categories = [], settings, socialLinks = [], paymentMet
               {settings.contactEmail && (
                 <li className="flex items-center gap-2.5 text-ink-300">
                   <Mail size={15} aria-hidden="true" className="shrink-0 text-ink-400" />
-                  <a href={`mailto:${settings.contactEmail}`} className={FOOTER_LINK_CLASS}>
-                    {settings.contactEmail}
-                  </a>
+                  <EmailLink email={settings.contactEmail} className={FOOTER_LINK_CLASS} />
                 </li>
               )}
               {address && (

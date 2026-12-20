@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -33,7 +33,8 @@ import { useExpressCheckoutStore } from "@/store/express-checkout";
 import { formatPrice, formatDateShort } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 import { createOrder } from "@/lib/api/orders";
-import { getSessionId } from "@/lib/analytics";
+import { getSessionId, trackFunnelEvent } from "@/lib/analytics";
+import { useShippingInfoStep } from "@/hooks/use-shipping-info-step";
 import { pixelAddPaymentInfo, pixelIdentify, pixelInitiateCheckout, type PixelLineItem } from "@/lib/pixels";
 import { getQuote, getBestCouponQuote } from "@/lib/api/quote";
 import { useQuote, quoteLineAmount } from "@/hooks/use-quote";
@@ -102,6 +103,15 @@ function CheckoutForm() {
   useEffect(() => {
     if (!mounted || items.length === 0) return;
     pixelInitiateCheckout(pixelItems());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, items.length]);
+  // The store's own funnel count of the same moment, once per visit to this page. Until 2026-12-20 only the product
+  // page's order sheet and the landing form recorded it, so an order started here was missing from "checkout started".
+  const startRecorded = useRef(false);
+  useEffect(() => {
+    if (!mounted || items.length === 0 || startRecorded.current) return;
+    startRecorded.current = true;
+    trackFunnelEvent("CHECKOUT_STARTED", { productId: items[0]?.productId, variantId: items[0]?.variantId });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, items.length]);
 
@@ -252,6 +262,7 @@ function CheckoutForm() {
   // pause in typing), else the default delivery charge applies. The server prices the same way, so what shows is charged.
   const addressLine = useDebouncedValue(watch("shippingAddressLine") ?? "", 400);
   const place = checkoutDistrict({ shippingDistrict, shippingAddressLine: addressLine });
+  useShippingInfoStep(addressLine, { productId: items[0]?.productId, variantId: items[0]?.variantId }, mounted && items.length > 0);
 
   // The canonical server quote for exactly what will be submitted: items, applied coupon, address. Every amount on
   // this page comes from it; the page never adds, discounts or ships anything itself (PRICING_INVARIANTS §7).
