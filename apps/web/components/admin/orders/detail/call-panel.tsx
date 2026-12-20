@@ -223,29 +223,35 @@ export function CallPanel({
               {draft ? (
                 <DraftForm draft={draft} setDraft={setDraft} busy={busy} onSave={() => record.mutate({ outcome: draft.outcome, note: draft.note.trim() || undefined, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : undefined })} />
               ) : (
-                // Two columns everywhere: the panel sits in a ~360px side column on the order page, where three overflowed.
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="What happened on the call?">
+                // Two columns on the order page: the panel sits in a ~360px side column there, where three overflowed.
+                // Calling mode (compact) has the full width: three columns, and on a phone the buttons stay pinned to the
+                // bottom of the screen while the read-back scrolls behind them — no scrolling to say what happened.
+                <div
+                  className={cn("grid gap-2", compact ? "grid-cols-3 max-lg:sticky max-lg:bottom-0 max-lg:z-raised max-lg:-mx-4 max-lg:border-t max-lg:border-line-subtle max-lg:bg-surface max-lg:px-4 max-lg:py-2.5" : "grid-cols-2")}
+                  role="group"
+                  aria-label="What happened on the call?"
+                >
                   {[...OUTCOME_BUTTONS, ...(moreOutcomes ? MORE_OUTCOMES : [])].filter((b) => b.outcome !== "DECLINED" || perms.cancel).map(({ outcome, icon: Icon, tone }) => (
                     <Button
                       key={outcome}
                       variant={tone === "primary" ? "primary" : "outline"}
-                      className={cn("min-h-[44px] justify-center", tone === "danger" && "text-danger-fg", outcome === "CONFIRMED" && "col-span-2")}
+                      className={cn("min-h-[44px] justify-center", compact && "px-1.5", tone === "danger" && "text-danger-fg", outcome === "CONFIRMED" && (compact ? "col-span-3" : "col-span-2"))}
                       disabled={busy || Boolean(claimedByOther)}
                       loading={record.isPending && record.variables?.outcome === outcome}
                       onClick={() => choose(outcome)}
                       data-outcome={outcome}
                     >
-                      {Icon && <Icon size={15} aria-hidden="true" />} {CONFIRMATION_OUTCOME_LABELS[outcome]}
+                      {Icon && !(compact && outcome !== "CONFIRMED") && <Icon size={15} aria-hidden="true" />} {compact && outcome === "CALLBACK_REQUESTED" ? "Call later" : CONFIRMATION_OUTCOME_LABELS[outcome]}
                     </Button>
                   ))}
                   {!moreOutcomes && (
-                    <Button variant="ghost" className="col-span-2 min-h-[40px] justify-center text-fg-muted" onClick={() => setMoreOutcomes(true)} aria-expanded={false} data-outcome="MORE">
+                    <Button variant="ghost" className={cn("justify-center text-fg-muted", compact ? "min-h-[44px] px-1.5" : "col-span-2 min-h-[40px]")} onClick={() => setMoreOutcomes(true)} aria-expanded={false} data-outcome="MORE">
                       More <ChevronDown size={15} aria-hidden="true" />
                     </Button>
                   )}
                   {/* The customer wants it on a later day: schedule it (it comes back on its send morning). */}
                   {moreOutcomes && !order.holdUntil && (
-                    <Button variant="outline" className="col-span-2 min-h-[44px] justify-center" disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
+                    <Button variant="outline" className={cn("min-h-[44px] justify-center", compact ? "col-span-3" : "col-span-2")} disabled={busy || Boolean(claimedByOther)} onClick={() => setScheduling(true)} data-outcome="SCHEDULE">
                       <CalendarClock size={15} aria-hidden="true" /> Wants it on a later day
                     </Button>
                   )}
