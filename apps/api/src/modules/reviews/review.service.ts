@@ -160,6 +160,12 @@ export async function moderateReview(id: string, status: "APPROVED" | "REJECTED"
   return prisma.productReview.findUnique({ where: { id }, include: { product: { select: { id: true, name: true, slug: true } } } });
 }
 
+/** The owner's say on whether a review may be quoted on its own. It stays in the product's list and in the rating either way. */
+export async function setReviewFeature(id: string, canFeature: boolean) {
+  await getReviewById(id);
+  return prisma.productReview.update({ where: { id }, data: { canFeature }, include: { product: { select: { id: true, name: true, slug: true } } } });
+}
+
 /** Approve or reject many at once. Each product's rating is recomputed once, and only where a review entered or left
  * APPROVED — the same rule as moderateReview, without a recompute per review. */
 export async function bulkModerateReviews(ids: string[], status: "APPROVED" | "REJECTED") {
@@ -192,6 +198,7 @@ export async function listFeaturedReviews(query: FeaturedReviewsQuery): Promise<
   const reviews = await prisma.productReview.findMany({
     where: {
       status: "APPROVED",
+      canFeature: true,
       rating: { gte: query.minRating },
       body: { not: "" },
       product: { status: "PUBLISHED", deletedAt: null, isActive: true },

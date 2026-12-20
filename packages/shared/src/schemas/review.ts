@@ -30,6 +30,11 @@ export const moderateReviewSchema = z.object({
   status: z.enum(["APPROVED", "REJECTED"]),
 });
 
+/** Whether a review may be quoted on its own (PATCH /api/reviews/admin/:id/feature). */
+export const featureReviewSchema = z.object({
+  canFeature: z.boolean(),
+});
+
 /** Approve or reject many reviews at once from the admin list (POST /api/reviews/admin/bulk). */
 export const bulkModerateReviewsSchema = z.object({
   ids: z.array(z.string().min(1).max(40)).min(1).max(200),

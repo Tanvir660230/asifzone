@@ -523,6 +523,7 @@ PATCH /api/products/:id/images/reorder → catalog.manage
 PATCH /api/redirects/:id → storefront.configure
 PATCH /api/return-requests/:id → returns.manage
 PATCH /api/reviews/admin/:id → content.manage
+PATCH /api/reviews/admin/:id/feature → content.manage
 PATCH /api/settings/ → settings.manage
 PATCH /api/settings/integrations → settings.manage
 PATCH /api/settings/shipping-zones/:id → settings.manage

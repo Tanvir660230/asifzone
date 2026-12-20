@@ -75,6 +75,7 @@ import { PRODUCT_CACHE_PREFIX, invalidateProductCache, productDetailCacheKey, tr
 import { diffProduct, type AuditSnapshot } from "./product-audit";
 import { PUBLIC_PRODUCT_SCALARS, PUBLIC_VARIANT_FIELDS } from "./product-public-select";
 import { captureError } from "../../lib/observability/error-capture";
+import { wholeSearchesOnly } from "./popular-queries";
 import { sanitizeCourierNoteRuleIds } from "../courier/courier-note-rules.service";
 
 const CACHE_PREFIX = PRODUCT_CACHE_PREFIX;
@@ -975,10 +976,10 @@ export async function getPopularSearches(limit = 8) {
     WHERE "createdAt" >= ${utcInstant(window.startUtc)} AND "resultCount" > 0
     GROUP BY lower(query)
     ORDER BY count DESC
-    LIMIT 50
+    LIMIT 200
   `;
 
-  const popular = rows.map((r) => r.query).filter(isRealSearchQuery);
+  const popular = wholeSearchesOnly(rows.map((r) => r.query).filter(isRealSearchQuery));
   await cacheSet(POPULAR_SEARCHES_CACHE_KEY, popular, POPULAR_SEARCHES_TTL_SECONDS);
   return popular.slice(0, limit);
 }
