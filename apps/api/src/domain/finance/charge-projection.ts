@@ -7,7 +7,10 @@
  *                                      estimate is withdrawn by a void revision dated on the payout's day).
  *   order:<id>:gateway_fee:<payment>   while no posted gateway settlement line settles that payment.
  *
- * Only reads commerce. No rate card / fee rate in force → no estimate.
+ * Only reads commerce. A courier charge is estimated from the rate card in force; a store with no card for the day uses
+ * the charge Steadfast itself reported for the parcel (the leg's provisional charge, domain/shipments/courier-charge.ts),
+ * so its profit carries the delivery cost between payouts. Neither a card nor a reported charge → no estimate, never a
+ * guess. No fee rate in force → no gateway estimate.
  */
 import { prisma } from "../../config/prisma";
 import type { FinanceContext } from "./finance-context";
@@ -20,6 +23,19 @@ import { businessDateOf } from "./finance-values";
 
 const OUTCOME_STATUSES: Record<string, string[]> = { DELIVERED: ["DELIVERED"], PARTIAL: ["PARTIALLY_DELIVERED"], RETURNED: ["RETURNED", "CANCELLED"] };
 const GATEWAYS = new Set(["EPS_PG", "SSLCOMMERZ"]);
+/** What a reported charge is filed under where a rate card would name its zone and card. */
+export const REPORTED_CHARGE_ZONE = "reported by Steadfast";
+export const REPORTED_CHARGE_CARD = "courier-reported";
+
+/** The charge Steadfast reported for the order's parcel, in minor units; null when it reported none. */
+async function reportedCourierCharge(consignmentId: string, cur: string): Promise<number | null> {
+  const leg = await prisma.shipment.findFirst({
+    where: { consignmentId, type: { in: ["OUTBOUND", "REPLACEMENT"] }, chargeStatus: { not: "MISSING" }, actualCharge: { gt: 0 } },
+    orderBy: { id: "asc" },
+    select: { actualCharge: true },
+  });
+  return leg?.actualCharge ? toMinor(leg.actualCharge, cur) : null;
+}
 
 export async function loadRateCards(businessId: string, cur: string): Promise<{ cards: RateCard[]; fees: Map<string, FeeRate[]> }> {
   const [cards, rates] = await Promise.all([
@@ -62,7 +78,6 @@ async function firstReportedAt(order: { id: string; courierConsignmentId: string
 export async function chargeEstimatesForOrder(orderId: string, ctx: FinanceContext, rates?: Awaited<ReturnType<typeof loadRateCards>>): Promise<{ events: Desired[]; withdrawnAt: Map<string, Date> }> {
   const cur = ctx.business.baseCurrency;
   const { cards, fees } = rates ?? (await loadRateCards(ctx.business.id, cur));
-  if (!cards.length && !fees.size) return { events: [], withdrawnAt: new Map() };
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     select: {
@@ -86,7 +101,7 @@ export async function chargeEstimatesForOrder(orderId: string, ctx: FinanceConte
   const courierLines = settled.filter((l) => l.settlement.clearingAccount.kind === "COURIER");
   if (courierLines.length) withdrawnAt.set(`order:${order.id}:courier_charge`, payoutDay(courierLines));
 
-  if (cards.length && order.courierConsignmentId && !courierLines.length) {
+  if (order.courierConsignmentId && !courierLines.length) {
     const outcome = courierOutcome(order.courierStatus, order.status);
     if (outcome) {
       const booked = order.courierBookedAt?.getTime() ?? 0;
@@ -96,7 +111,12 @@ export async function chargeEstimatesForOrder(orderId: string, ctx: FinanceConte
       const at = hit?.createdAt ?? (await firstReportedAt(order, outcome)) ?? order.courierStatusSyncedAt ?? order.updatedAt;
       // What the rider collected for the order (a return charge is not order money and carries no COD charge).
       const collected = order.payments.filter((p) => p.provider === "COD" && p.purpose === "ORDER").reduce((s, p) => s + toMinor(p.amount, cur), 0);
-      const e = courierChargeEstimate({ outcome, collected: outcome === "RETURNED" ? 0 : collected, district: order.shippingDistrict, area: order.shippingArea, date: businessDate(at, tz), cards });
+      const carded = cards.length ? courierChargeEstimate({ outcome, collected: outcome === "RETURNED" ? 0 : collected, district: order.shippingDistrict, area: order.shippingArea, date: businessDate(at, tz), cards }) : null;
+      // No card in force for the day: Steadfast's own figure for this parcel, when it reported one.
+      const reported = carded ? null : await reportedCourierCharge(order.courierConsignmentId, cur);
+      const e = carded ?? (reported
+        ? { zone: REPORTED_CHARGE_ZONE, cardId: REPORTED_CHARGE_CARD, delivery: outcome === "RETURNED" ? 0 : reported, cod: 0, returnCharge: outcome === "RETURNED" ? reported : 0, total: reported }
+        : null);
       if (e && e.total > 0) {
         out.push({
           semanticKey: `order:${order.id}:courier_charge`, type: OWNER_BOOKS_EVENT_TYPES.courierCharge, at, entityType: "Order", entityId: order.id,
