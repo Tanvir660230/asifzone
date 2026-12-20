@@ -1,4 +1,4 @@
-import type { FraudCategory, ScheduledOrder } from "@clothing-brand/shared";
+import type { FraudCategory, OtherCourierRecord, ScheduledOrder } from "@clothing-brand/shared";
 import type {
   Order,
   OrderPaymentSummary,
@@ -453,6 +453,8 @@ export interface PhoneCourierScore {
   fraudReports: number;
   doubtfulReports: boolean;
   fraudCategories: FraudCategory[];
+  /** Parcels with other couriers; empty = nothing known. Missing from an API older than 2026-12-21. */
+  otherCouriers?: OtherCourierRecord[];
   checkedAt: string | null;
   /** A score already stored on the website: no Steadfast call was made. */
   cached: boolean;

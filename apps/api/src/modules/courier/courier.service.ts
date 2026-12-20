@@ -1,4 +1,4 @@
-import { canTransitionOrder, COURIER_UNBOOKABLE_STATUSES, normalizeBdPhone, parseFraudCategories, type FraudCategory, type OrderStatus } from "@clothing-brand/shared";
+import { canTransitionOrder, COURIER_UNBOOKABLE_STATUSES, normalizeBdPhone, parseFraudCategories, parseOtherCourierRecords, type FraudCategory, type OrderStatus, type OtherCourierRecord } from "@clothing-brand/shared";
 import { COURIER_BOOKING_LEASE_MS } from "./booking-lease";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
@@ -942,6 +942,8 @@ export interface PhoneCourierScore {
   fraudReports: number;
   doubtfulReports: boolean;
   fraudCategories: FraudCategory[];
+  /** Parcels with other couriers (Pathao, Paperfly…), when the cross-courier look-up is connected; empty = nothing known. */
+  otherCouriers: OtherCourierRecord[];
   checkedAt: string | null;
   /** True when this is a score already stored on the website (no Steadfast call was made). */
   cached: boolean;
@@ -990,6 +992,7 @@ export async function courierScoresByPhones(phones: string[], maxAgeDays: number
         fraudReports: c.fraudReports,
         doubtfulReports: c.doubtfulReports,
         fraudCategories: parseFraudCategories(c.fraudCategories),
+        otherCouriers: parseOtherCourierRecords(c.otherCouriers),
         checkedAt: c.checkedAt.toISOString(),
         cached: true,
         error: null,
@@ -1000,9 +1003,9 @@ export async function courierScoresByPhones(phones: string[], maxAgeDays: number
     if (calls++ > 0) await new Promise((resolve) => setTimeout(resolve, BULK_FRAUD_CHECK_SPACING_MS));
     try {
       const r = await scorePhone(phone, { source: "chat_app", customerId: customerByPhone.get(phone) ?? null });
-      out.push({ phone, status: "OK", ...pickScore(r), checkedAt: r.checkedAt.toISOString(), cached: false, error: null });
+      out.push({ phone, status: "OK", ...pickScore(r), otherCouriers: r.otherCouriers, checkedAt: r.checkedAt.toISOString(), cached: false, error: null });
     } catch (err) {
-      out.push({ phone, status: "ERROR", successRate: null, cancellationRate: null, returnRate: null, totalParcels: 0, deliveredCount: null, cancelledCount: null, volumeRange: null, fraudReports: 0, doubtfulReports: false, fraudCategories: [], checkedAt: null, cached: false, error: syncErrorMessage(err) });
+      out.push({ phone, status: "ERROR", successRate: null, cancellationRate: null, returnRate: null, totalParcels: 0, deliveredCount: null, cancelledCount: null, volumeRange: null, fraudReports: 0, doubtfulReports: false, fraudCategories: [], otherCouriers: [], checkedAt: null, cached: false, error: syncErrorMessage(err) });
     }
   }
   return out;

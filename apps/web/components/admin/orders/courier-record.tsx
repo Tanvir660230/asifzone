@@ -116,11 +116,86 @@ function ParcelBar({ delivered, returned }: { delivered: number; returned: numbe
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+/** Tone of a delivered share: the same three bands the verdict uses for a rate. */
+const rateTone = (pct: number) => (pct >= 80 ? "text-success-fg" : pct < 50 ? "text-danger-fg" : "text-warning-fg");
+
+/**
+ * Every courier's parcels for the phone as one table (2026-12-21, the owner: "which courier, what happened, all of it
+ * laid out"): Steadfast first with its own exact answer, then each other courier that holds parcels, and one line for
+ * all of them. A courier with nothing known is not listed — an empty answer is "not known", never a clean record.
+ */
+export function CourierBreakdown({ t, className, compact = false }: { t: CourierTrust; className?: string; /** A narrow host (the check under New order's phone field): no Total column, no tile of its own. */ compact?: boolean }) {
+  const rows = [
+    ...(t.courier ? [{ name: "Steadfast", delivered: t.courier.delivered, returned: t.courier.returned, approx: !t.courier.exact }] : []),
+    ...(t.others?.couriers ?? []).map((c) => ({ name: c.name, delivered: c.delivered, returned: c.returned, approx: false })),
+  ];
+  if (!rows.length) return null;
+  const all = rows.reduce((acc, r) => ({ delivered: acc.delivered + r.delivered, returned: acc.returned + r.returned }), { delivered: 0, returned: 0 });
+  const approx = rows.some((r) => r.approx);
+  const head = "py-1.5 pl-2.5 text-right text-caption font-medium text-fg-muted";
+  const num = "whitespace-nowrap py-1.5 pl-2.5 text-right";
+  // One row's four figures (shown) and the same as a sentence (read out): the grid's columns carry no table semantics.
+  const cells = (name: string, r: { delivered: number; returned: number; approx: boolean }, strong = false) => {
+    const parcels = r.delivered + r.returned;
+    const pct = Math.round((r.delivered / Math.max(1, parcels)) * 100);
+    const about = r.approx ? "~" : "";
+    return (
+      <>
+        <span className="sr-only">
+          {name}: {r.approx ? "about " : ""}
+          {parcels} parcels, {r.delivered} delivered, {r.returned} returned, {pct}% success.
+        </span>
+        <span aria-hidden="true" className={cn("min-w-0 truncate py-1.5 text-sm text-fg", strong ? "font-semibold" : "font-medium")}>
+          {name}
+        </span>
+        {!compact && (
+          <span aria-hidden="true" className={cn(num, "text-fg", strong && "font-semibold")}>
+            {about}
+            {formatCount(parcels)}
+          </span>
+        )}
+        <span aria-hidden="true" className={cn(num, r.delivered ? "text-success-fg" : "text-fg-subtle", strong && "font-semibold")}>
+          {about}
+          {formatCount(r.delivered)}
+        </span>
+        <span aria-hidden="true" className={cn(num, r.returned ? "text-danger-fg" : "text-fg-subtle", strong && "font-semibold")}>
+          {about}
+          {formatCount(r.returned)}
+        </span>
+        <span aria-hidden="true" className={cn(num, "font-semibold", rateTone(pct))}>
+          {pct}%
+        </span>
+      </>
+    );
+  };
   return (
-    <div className="min-w-0 rounded-lg bg-accent/[0.03] px-2.5 py-2">
-      <dt className="truncate text-caption font-medium text-fg-muted">{label}</dt>
-      <dd className={cn("mt-0.5 text-sm font-semibold tabular-nums text-fg", tone)}>{value}</dd>
+    <div className={cn(!compact && "rounded-xl bg-accent/[0.03] px-3 py-1.5", className)} data-testid="courier-breakdown">
+      {/* One grid for every row, so the columns line up (the same build as the check history below). */}
+      <ul className={cn("grid items-baseline text-xs tabular-nums", compact ? "grid-cols-[minmax(4.5rem,1fr)_auto_auto_auto]" : "grid-cols-[minmax(4.5rem,1fr)_auto_auto_auto_auto]")}>
+        <li className="contents" aria-hidden="true">
+          <span className="py-1.5 text-caption font-medium text-fg-muted">Courier</span>
+          {!compact && <span className={head}>Total</span>}
+          <span className={head}>Delivered</span>
+          <span className={head}>Returned</span>
+          <span className={head}>Rate</span>
+        </li>
+        {rows.map((r) => (
+          <li key={r.name} className="contents" data-courier={r.name}>
+            <span className="col-span-full border-t border-line-subtle" aria-hidden="true" />
+            {cells(r.name, r)}
+            <span className="col-span-full pb-2" aria-hidden="true">
+              <ParcelBar delivered={r.delivered} returned={r.returned} />
+            </span>
+          </li>
+        ))}
+        {rows.length > 1 && (
+          <li className="contents" data-courier="all">
+            <span className="col-span-full border-t border-line" aria-hidden="true" />
+            {cells("All", { ...all, approx }, true)}
+          </li>
+        )}
+      </ul>
+      {approx && <p className="pb-1.5 text-caption text-fg-subtle">~ Steadfast gave a rate and a range for this number, so its counts are estimates.</p>}
     </div>
   );
 }
@@ -317,48 +392,15 @@ export function CourierRecord({
             )}
           </div>
 
-          {/* Steadfast, all shops */}
-          {t.courier ? (
+          {/* Every courier, all shops */}
+          {(t.courier || t.others) && (
             <div className="space-y-2">
-              <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="font-semibold text-fg">Steadfast · all shops</span>
-                <span className="tabular-nums text-fg-muted">
-                  {t.courier.exact ? "" : "about "}
-                  {formatCount(t.courier.delivered)} of {formatCount(t.courier.parcels)} delivered
-                </span>
-              </div>
-              <ParcelBar delivered={t.courier.delivered} returned={t.courier.returned} />
-              <dl className="grid grid-cols-3 gap-2">
-                <Stat label="Delivered" value={formatCount(t.courier.delivered)} tone="text-success-fg" />
-                <Stat label="Returned" value={formatCount(t.courier.returned)} tone={t.courier.returned ? "text-danger-fg" : undefined} />
-                <Stat label="Return rate" value={score?.returnRate !== null && score?.returnRate !== undefined ? `${Math.round(score.returnRate)}%` : `${Math.round((t.courier.returned / Math.max(1, t.courier.parcels)) * 100)}%`} />
-              </dl>
+              <p className="text-xs font-semibold text-fg">By courier · all shops</p>
+              <CourierBreakdown t={t} />
             </div>
-          ) : score ? (
-            <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">{t.others ? "No parcels with Steadfast yet." : "No parcels with Steadfast yet — a new buyer."}</p>
-          ) : null}
-
-          {/* Other couriers, all shops */}
-          {t.others && (
-            <div className="space-y-1.5 border-t border-line-subtle pt-3" data-testid="courier-others">
-              <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="font-semibold text-fg">Other couriers · all shops</span>
-                <span className="tabular-nums text-fg-muted">
-                  {formatCount(t.others.delivered)} of {formatCount(t.others.parcels)} delivered
-                </span>
-              </div>
-              <ul className="space-y-1 text-sm">
-                {t.others.couriers.map((c) => (
-                  <li key={c.name} className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 truncate text-fg">{c.name}</span>
-                    <span className="shrink-0 tabular-nums text-fg-muted">
-                      {formatCount(c.delivered)} delivered
-                      {c.returned > 0 && <span className="text-danger-fg"> · {formatCount(c.returned)} returned</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          )}
+          {!t.courier && score && (
+            <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info-fg">{t.others ? "No parcels with Steadfast yet." : "No parcels with any courier yet — a new buyer."}</p>
           )}
 
           {/* This store */}
