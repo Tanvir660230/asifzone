@@ -213,18 +213,56 @@ export async function createBulkSteadfastConsignments(
   return rawResults.map(normalizeBulkResultItem);
 }
 
-/** Owner's books §3.2: Steadfast's payouts to the merchant (newest first, as Steadfast lists them). The response shape is
- * known only from a third-party SDK (payments.list → id, amount, created_at), so it is returned as sent and parsed —
- * defensively — by the finance side (domain/finance/courier-payouts.service.ts). */
-export async function getSteadfastPayments(): Promise<unknown> {
+/** The rows of one page of a Steadfast list, whichever wrapper it came in. */
+function pageRows(data: unknown): Record<string, unknown>[] {
+  const o = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {};
+  const inner = o.data && typeof o.data === "object" && !Array.isArray(o.data) ? (o.data as Record<string, unknown>).data : undefined;
+  const rows = [data, o.payments, o.data, inner].find(Array.isArray) as unknown[] | undefined;
+  return (rows ?? []).filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === "object");
+}
+
+/** The most pages of one list read in one go (a stop for a list that never ends). */
+const LIST_PAGES_MAX = 40;
+
+/**
+ * Every row of a Steadfast list. Steadfast hands its lists out a page at a time — the payout list OLDEST first (seen live
+ * 2026-12-20: two stores' books each stopped at their 10th payout) — so every page is read, until one brings no row not
+ * already seen, which also covers a list that ignores the page number. A later page that fails keeps what was read: the
+ * next run picks up the rest. `first` is the first page as sent, for a caller whose list came in a shape not known here.
+ */
+async function steadfastList(path: string, what: string): Promise<{ rows: Record<string, unknown>[]; first: unknown }> {
   requireConfigured();
-  const res = await steadfastFetch(`${env.steadfast.baseUrl}/payments`, { headers: authHeaders() });
-  const { data, rawText } = await readSteadfastResponse(res);
-  if (!res.ok || data === null) {
-    logger.error(`[steadfast] payments list failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
-    throw AppError.badRequest(`Steadfast payments list failed: HTTP ${res.status}`, { status: res.status, body: rawText.slice(0, 2000) });
+  const seen = new Set<string>();
+  const out: Record<string, unknown>[] = [];
+  let first: unknown = null;
+  for (let page = 1; page <= LIST_PAGES_MAX; page += 1) {
+    const res = await steadfastFetch(`${env.steadfast.baseUrl}${path}${page > 1 ? `?page=${page}` : ""}`, { headers: authHeaders() });
+    const { data, rawText } = await readSteadfastResponse(res);
+    if (!res.ok || data === null) {
+      logger.error(`[steadfast] ${what} page ${page} failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
+      if (page > 1) break;
+      throw AppError.badRequest(`Steadfast ${what} failed: HTTP ${res.status}`, { status: res.status, body: rawText.slice(0, 2000) });
+    }
+    if (page === 1) first = data;
+    let added = 0;
+    for (const r of pageRows(data)) {
+      const id = String(r.payment_id ?? r.id ?? r.payout_id ?? "");
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push(r);
+      added += 1;
+    }
+    if (!added) break;
   }
-  return data;
+  return { rows: out, first };
+}
+
+/** Owner's books §3.2: Steadfast's payouts to the merchant — every page, oldest first, as { payments: [rows as sent] };
+ * parsed — defensively — by the finance side (domain/finance/courier-payouts.service.ts). A first page in a shape not
+ * known here goes back as sent, for the finance side to refuse in its own words. */
+export async function getSteadfastPayments(): Promise<unknown> {
+  const { rows, first } = await steadfastList("/payments", "payments list");
+  return rows.length ? { payments: rows } : first;
 }
 
 /** One payout with the consignments it pays (SDK: payments.get(id) → consignments[{ consignment_id, amount, … }]). */
@@ -241,16 +279,10 @@ export async function getSteadfastPayment(paymentId: string): Promise<unknown> {
 
 /** Courier costs (docs/COURIER_COSTS.md): the merchant's return requests — read only. Checked live 2026-10-21:
  * { data: [{ id, consignment_id, reason, status, created_at, updated_at, consignment: { …the parcel… } }], links, meta }.
- * Returned as sent; domain/shipments/courier-evidence.ts reads it defensively. */
+ * Every page, as { data: [rows as sent] }; domain/shipments/courier-evidence.ts reads it defensively. */
 export async function getSteadfastReturnRequests(): Promise<unknown> {
-  requireConfigured();
-  const res = await steadfastFetch(`${env.steadfast.baseUrl}/get_return_requests`, { headers: authHeaders() });
-  const { data, rawText } = await readSteadfastResponse(res);
-  if (!res.ok || data === null) {
-    logger.error(`[steadfast] return requests failed (HTTP ${res.status}):`, { detail: rawText.slice(0, 2000) });
-    throw AppError.badRequest(`Steadfast return requests failed: HTTP ${res.status}`, { status: res.status, body: rawText.slice(0, 2000) });
-  }
-  return data;
+  const { rows, first } = await steadfastList("/get_return_requests", "return requests");
+  return rows.length ? { data: rows } : first;
 }
 
 /** Courier bridge (docs/COURIER_BRIDGE.md) — one GET whose answer is returned as sent, read by the caller. */
