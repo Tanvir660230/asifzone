@@ -244,7 +244,7 @@ export function CourierRecord({
   const tone = TRUST_TONE[t.level];
   const Icon = TRUST_ICON[t.level];
   // This store's own reasons the courier part does not already say (e.g. a big first order, cancellations).
-  const storeReasons = (risk?.reasons ?? []).filter((r) => !/^Courier success rate|^Refused|^New number/.test(r));
+  const storeReasons = (risk?.reasons ?? []).filter((r) => !/^Courier success rate|^Refused|^New number|fraud reports? by other merchants$/.test(r));
 
   const recheck = canCheck ? (
     <IconButton variant="ghost" size="sm" aria-label="Check the courier record again" title="Check again" onClick={onCheck} disabled={checking} data-testid="courier-recheck">
@@ -364,7 +364,7 @@ export function CourierRecord({
           {/* This store */}
           {(t.store.delivered > 0 || t.store.refused > 0 || storeReasons.length > 0) && (
             <div className="space-y-1 border-t border-line-subtle pt-3 text-sm">
-              <p className="text-xs font-semibold text-fg">With this store</p>
+              <p className="text-xs font-semibold text-fg">{t.store.delivered > 0 || t.store.refused > 0 ? "With this store" : "About this order"}</p>
               {(t.store.delivered > 0 || t.store.refused > 0) && (
                 <p className="text-fg">
                   <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered

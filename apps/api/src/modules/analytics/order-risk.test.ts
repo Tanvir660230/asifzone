@@ -71,3 +71,51 @@ describe("orderRisk", () => {
     expect(orderRisk({ history: h({ delivered: 2 }), orderValue: 300_000, currency: "BDT" })).toEqual({ level: "low", reasons: [], trusted: true });
   });
 });
+
+// Tahafi, 567 resolved website orders (Nov 25 – Dec 20 2026): each weak signal alone moves little, together they decide.
+// Points: no parcels anywhere or a 50–79% score 2, under 50% 4, a good score on fewer than 10 parcels 1; an address of
+// 1–2 words 2, 3–4 words 1; no thana 1; a single name 1; another unfinished order from the number 1.
+// 0–1 points delivered 74%, 2–3 points 40%, 4 or more 15%.
+describe("orderRisk: the small signals of a website order add up (2026-12-20)", () => {
+  const web = { history: none, orderValue: 150_000, currency: "BDT", fromWebsite: true, courierSuccessRate: 100, courierParcels: 40, addressWords: 8, hasArea: true, nameWords: 2 } as const;
+
+  it("a full address, a full name and a deep good record stay low", () => {
+    expect(orderRisk(web)).toEqual({ level: "low", reasons: [], trusted: false });
+  });
+
+  it("a good score on a thin record is said, but alone it is not a risk", () => {
+    const r = orderRisk({ ...web, courierParcels: 3 });
+    expect(r).toMatchObject({ level: "low", reasons: ["Thin courier record: 3 parcels anywhere, so the 100% says little"] });
+  });
+
+  it("a thin record with a two-word address is medium", () => {
+    const r = orderRisk({ ...web, courierParcels: 3, addressWords: 2 });
+    expect(r.level).toBe("medium");
+    expect(r.reasons).toContain("Very short address (2 words)");
+  });
+
+  it("a new number with a short address, no thana and a single name is high", () => {
+    const r = orderRisk({ ...web, courierSuccessRate: null, courierParcels: 0, addressWords: 3, hasArea: false, nameWords: 1 });
+    expect(r.level).toBe("high");
+    expect(r.reasons).toEqual(["New number: no parcels with any courier yet", "Short address (3 words)", "No thana or area on the address", "Only one name given"]);
+  });
+
+  it("another unfinished order from the same number counts", () => {
+    const r = orderRisk({ ...web, history: h({ open: 1 }), courierParcels: 3 });
+    expect(r.level).toBe("medium");
+    expect(r.reasons).toContain("Another order from this number is not finished yet");
+  });
+
+  it("a buyer who received parcels here is not judged on the address or the name", () => {
+    expect(orderRisk({ ...web, history: h({ delivered: 1 }), addressWords: 1, hasArea: false, nameWords: 1 })).toMatchObject({ level: "low", reasons: [] });
+  });
+
+  it("orders taken by staff are not scored this way: someone has already spoken to the buyer", () => {
+    expect(orderRisk({ ...web, fromWebsite: false, addressWords: 1, hasArea: false, nameWords: 1, courierParcels: 3 })).toMatchObject({ level: "low", reasons: [] });
+  });
+
+  it("fraud reports by other merchants raise any order to medium (chat orders with reports: 47% refused vs 21%)", () => {
+    const r = orderRisk({ history: none, orderValue: 150_000, currency: "BDT", fromWebsite: false, courierSuccessRate: 95, courierParcels: 20, fraudReports: 2 });
+    expect(r).toMatchObject({ level: "medium", reasons: ["2 fraud reports by other merchants"] });
+  });
+});
