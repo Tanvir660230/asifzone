@@ -116,6 +116,16 @@ function ParcelBar({ delivered, returned }: { delivered: number; returned: numbe
   );
 }
 
+/** One headline figure of the phone's parcels across every courier. */
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-accent/[0.03] px-3 py-2">
+      <dt className="truncate text-caption font-medium text-fg-muted">{label}</dt>
+      <dd className={cn("mt-0.5 font-display text-xl leading-tight tracking-tight tabular-nums text-fg", tone)}>{value}</dd>
+    </div>
+  );
+}
+
 /** Tone of a delivered share: the same three bands the verdict uses for a rate. */
 const rateTone = (pct: number) => (pct >= 80 ? "text-success-fg" : pct < 50 ? "text-danger-fg" : "text-warning-fg");
 
@@ -124,7 +134,7 @@ const rateTone = (pct: number) => (pct >= 80 ? "text-success-fg" : pct < 50 ? "t
  * laid out"): Steadfast first with its own exact answer, then each other courier that holds parcels, and one line for
  * all of them. A courier with nothing known is not listed — an empty answer is "not known", never a clean record.
  */
-export function CourierBreakdown({ t, className, compact = false }: { t: CourierTrust; className?: string; /** A narrow host (the check under New order's phone field): no Total column, no tile of its own. */ compact?: boolean }) {
+export function CourierBreakdown({ t, className, compact = false }: { t: CourierTrust; className?: string; /** A narrow host (the check under New order's phone field): no Total column. */ compact?: boolean }) {
   const rows = [
     ...(t.courier ? [{ name: "Steadfast", delivered: t.courier.delivered, returned: t.courier.returned, approx: !t.courier.exact }] : []),
     ...(t.others?.couriers ?? []).map((c) => ({ name: c.name, delivered: c.delivered, returned: c.returned, approx: false })),
@@ -132,8 +142,8 @@ export function CourierBreakdown({ t, className, compact = false }: { t: Courier
   if (!rows.length) return null;
   const all = rows.reduce((acc, r) => ({ delivered: acc.delivered + r.delivered, returned: acc.returned + r.returned }), { delivered: 0, returned: 0 });
   const approx = rows.some((r) => r.approx);
-  const head = "py-1.5 pl-2.5 text-right text-caption font-medium text-fg-muted";
-  const num = "whitespace-nowrap py-1.5 pl-2.5 text-right";
+  const head = "py-1.5 pl-2 text-right text-caption font-medium text-fg-muted";
+  const num = "whitespace-nowrap py-1.5 pl-2 text-right";
   // One row's four figures (shown) and the same as a sentence (read out): the grid's columns carry no table semantics.
   const cells = (name: string, r: { delivered: number; returned: number; approx: boolean }, strong = false) => {
     const parcels = r.delivered + r.returned;
@@ -168,10 +178,11 @@ export function CourierBreakdown({ t, className, compact = false }: { t: Courier
       </>
     );
   };
-  return (
-    <div className={cn(!compact && "rounded-xl bg-accent/[0.03] px-3 py-1.5", className)} data-testid="courier-breakdown">
+  const about = approx ? "~" : "";
+  const table = (
+    <div className={compact ? className : undefined} data-testid="courier-breakdown">
       {/* One grid for every row, so the columns line up (the same build as the check history below). */}
-      <ul className={cn("grid items-baseline text-xs tabular-nums", compact ? "grid-cols-[minmax(4.5rem,1fr)_auto_auto_auto]" : "grid-cols-[minmax(4.5rem,1fr)_auto_auto_auto_auto]")}>
+      <ul className={cn("grid items-baseline text-xs tabular-nums", compact ? "grid-cols-[minmax(4rem,1fr)_auto_auto_auto]" : "grid-cols-[minmax(4rem,1fr)_auto_auto_auto_auto]")}>
         <li className="contents" aria-hidden="true">
           <span className="py-1.5 text-caption font-medium text-fg-muted">Courier</span>
           {!compact && <span className={head}>Total</span>}
@@ -196,6 +207,18 @@ export function CourierBreakdown({ t, className, compact = false }: { t: Courier
         )}
       </ul>
       {approx && <p className="pb-1.5 text-caption text-fg-subtle">~ Steadfast gave a rate and a range for this number, so its counts are estimates.</p>}
+    </div>
+  );
+  if (compact) return table;
+  // The whole record first (what other shops' checkers lead with), then courier by courier.
+  return (
+    <div className={cn("space-y-2", className)}>
+      <dl className="grid grid-cols-3 gap-2" data-testid="courier-totals">
+        <Stat label="Parcels" value={about + formatCount(all.delivered + all.returned)} />
+        <Stat label="Delivered" value={about + formatCount(all.delivered)} tone={all.delivered ? "text-success-fg" : undefined} />
+        <Stat label="Returned" value={about + formatCount(all.returned)} tone={all.returned ? "text-danger-fg" : undefined} />
+      </dl>
+      {table}
     </div>
   );
 }
