@@ -61,11 +61,15 @@ export function callLaterPicks(now = new Date()): Array<{ label: string; at: Dat
   const { timezone } = getStoreConfig();
   const morning = (days: number, hour: number) => new Date(businessDayStartUtc(addDays(businessDate(now, timezone), days), timezone).getTime() + hour * 3_600_000);
   return [
+    { label: "In 30 minutes", at: new Date(now.getTime() + 1_800_000) },
     { label: "In 1 hour", at: new Date(now.getTime() + 3_600_000) },
+    { label: "In 2 hours", at: new Date(now.getTime() + 2 * 3_600_000) },
     { label: "In 3 hours", at: new Date(now.getTime() + 3 * 3_600_000) },
+    { label: "In 6 hours", at: new Date(now.getTime() + 6 * 3_600_000) },
+    { label: "Tonight 20:00", at: morning(0, 20) },
     { label: "Tomorrow 10:00", at: morning(1, 10) },
     { label: "Tomorrow 18:00", at: morning(1, 18) },
-  ];
+  ].filter((p) => p.at.getTime() > now.getTime());
 }
 
 const RISK_STYLE = {

@@ -56,6 +56,8 @@ export interface CallEnded {
   orderId?: string;
   direction: "out" | "in";
   result: PhoneCallResult;
+  /** The other side's number, as it was dialled or shown. */
+  number: string;
 }
 
 export interface CallOptions {
@@ -157,7 +159,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const lingerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listenersRef = useRef(new Set<(e: CallEnded) => void>());
   /** The call being logged: its PhoneCall id (once created), result so far, when it started ringing, who it is for. */
-  const logRef = useRef<{ id: Promise<string | null>; rowId?: string; result?: PhoneCallResult; sipCode?: number; ringingSince: number; orderId?: string; direction: "out" | "in"; answered: boolean; done: boolean } | null>(null);
+  const logRef = useRef<{ id: Promise<string | null>; rowId?: string; result?: PhoneCallResult; sipCode?: number; ringingSince: number; orderId?: string; number: string; direction: "out" | "in"; answered: boolean; done: boolean } | null>(null);
   /** Each dial gets a number; cancelling while it connects moves the number on, and the dial stops at its next step. */
   const attemptRef = useRef(0);
   /** A call is connecting, ringing or live — an incoming ring meanwhile is refused as busy. */
@@ -208,7 +210,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
 
   /** Starts the log row for a call; never blocks or fails the call itself. */
   const beginLog = useCallback((direction: "out" | "in", number: string, orderId?: string) => {
-    const log: NonNullable<typeof logRef.current> = { id: Promise.resolve(null), ringingSince: Date.now(), orderId, direction, answered: false, done: false };
+    const log: NonNullable<typeof logRef.current> = { id: Promise.resolve(null), ringingSince: Date.now(), orderId, number, direction, answered: false, done: false };
     log.id = callsApi
       .startPhoneCall({ direction: direction === "out" ? "OUT" : "IN", phone: number, orderId })
       .then((r) => {
@@ -247,7 +249,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         // An incoming call carries the order caller ID found, so it shows on that order.
         const orderId = log.direction === "in" ? log.orderId : undefined;
         if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered, orderId }).then(refreshLive, () => {});
-        const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result };
+        const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result, number: log.number };
         // Rings this browser never handled (answered elsewhere, missed) have no note to write.
         if (id && result !== "ELSEWHERE" && result !== "MISSED") setCall((c) => (c && c.phase === "ended" && c.callId === undefined ? { ...c, callId: id } : c));
         listenersRef.current.forEach((l) => l(event));

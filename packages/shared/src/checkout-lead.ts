@@ -26,7 +26,7 @@ export const CHECKOUT_LEAD_OUTCOME_LABELS: Record<CheckoutLeadOutcome, string> =
   ORDERED_BY_STAFF: "Ordered on the call",
   NOT_INTERESTED: "Not interested",
   DO_NOT_CONTACT: "Asked not to be contacted",
-  NO_ANSWER_LIMIT: "No answer after 2 calls",
+  NO_ANSWER_LIMIT: "No answer after 3 calls",
   EXPIRED: "Not reached in 3 days",
 };
 
@@ -47,7 +47,7 @@ export const CHECKOUT_LEAD_REASON_LABELS: Record<CheckoutLeadReason, string> = {
  * 15 minutes of opening checkout (median 2), so a shopper quiet for 15 minutes is very unlikely to order on their own. */
 export const CHECKOUT_LEAD_QUIET_MINUTES = 15;
 /** Calls stop after this many unanswered tries. */
-export const CHECKOUT_LEAD_MAX_TRIES = 2;
+export const CHECKOUT_LEAD_MAX_TRIES = 3;
 /** An open lead nobody reached closes after this long. */
 export const CHECKOUT_LEAD_OPEN_DAYS = 3;
 /** Every lead (but a do-not-contact phone number) is deleted after this long. */

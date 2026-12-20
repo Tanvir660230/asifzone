@@ -62,7 +62,7 @@ export default function IncompleteOrdersPage() {
   return (
     <ListPage
       title="Incomplete orders"
-      description="People who typed their number and left without ordering. Call between 10:00 and 21:00 — two tries at most."
+      description="People who typed their number and left without ordering. Call between 10:00 and 21:00 — three tries at most."
       action={perms.manage && view === "open" && due.length > 0 ? <StartCallingButton queue="leads" count={due.length} /> : undefined}
       filters={
         <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-accent/[0.05] p-1">

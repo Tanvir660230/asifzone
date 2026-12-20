@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, PartyPopper, SkipForward } from "lucide-react";
-import { CONFIRMATION_OUTCOME_LABELS, type ConfirmationOutcome, type Order } from "@clothing-brand/shared";
+import { CONFIRMATION_OUTCOME_LABELS, ORDER_SOURCE_CHANNEL_LABELS, type ConfirmationOutcome, type Order } from "@clothing-brand/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
@@ -17,10 +17,13 @@ import { useOrderCommands } from "@/components/admin/orders/use-order-commands";
 import { useOrderDetailCommands } from "@/components/admin/orders/detail/use-order-detail-commands";
 import { CallPanel } from "@/components/admin/orders/detail/call-panel";
 import { CourierRecordSection } from "@/components/admin/orders/courier-record";
-import { OrderSourceLine } from "@/components/admin/orders/order-source";
+import { OrderSourceLine, SourceLogo, prettyTag } from "@/components/admin/orders/order-source";
+import { CustomerHistoryButton } from "@/components/admin/softphone/customer-timeline";
+import { useSoftphone } from "@/components/admin/softphone/softphone-provider";
 import { ModifyOrderDialog } from "@/components/admin/orders/detail/modify-order-dialog";
 import { PriceAdjustDialog } from "@/components/admin/orders/detail/price-adjust-dialog";
-import { AutoDialCountdown, DoneFlash, FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
+import { AutoDialCountdown, DoneFlash, FLASH_MS, QUICK_FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
+import { forgetRunList, rememberInRun, runList } from "./calling-run";
 
 /** The flash after each outcome: confirmations and cancellations stand out, everything else is a quiet "saved". */
 function flashFor(outcome: ConfirmationOutcome | "SCHEDULED", order: Order): Flash {
@@ -41,19 +44,22 @@ export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: ()
   const [phase, setPhase] = useState<"taking" | "ready" | "empty" | "error">("taking");
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
-  const skipped = useRef<string[]>([]);
-  const [skippedCount, setSkippedCount] = useState(0);
+  // Skips outlive leaving calling mode (calling-run.ts): coming back carries on after them.
+  const skipped = useRef<string[]>(runList("skippedOrders"));
+  const [skippedCount, setSkippedCount] = useState(skipped.current.length);
   const current = useRef<string | null>(null);
   current.current = orderId;
   // The "done" moment's timer: cleared when calling mode closes, so it never claims a customer nobody will call.
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The next customer is asked for while the "done" moment shows, so they are on screen the instant it ends.
+  const ahead = useRef<ReturnType<typeof adminOrdersApi.takeNextConfirmation> | null>(null);
 
-  const take = useCallback(async () => {
+  const take = useCallback(async (asked?: ReturnType<typeof adminOrdersApi.takeNextConfirmation>) => {
     // The card goes at once: nothing on screen can be tapped for a customer who is already passed over.
     setOrderId(null);
     setPhase("taking");
     try {
-      const { next } = await adminOrdersApi.takeNextConfirmation(skipped.current);
+      const { next } = await (asked ?? adminOrdersApi.takeNextConfirmation(skipped.current));
       setOrderId(next?.orderId ?? null);
       setPhase(next ? "ready" : "empty");
     } catch (err) {
@@ -68,6 +74,8 @@ export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: ()
     // Leaving calling mode lets go of a customer taken but not called, so a colleague can ring them.
     return () => {
       if (flashTimer.current) clearTimeout(flashTimer.current);
+      // Asked for ahead but never shown: let go of that customer too.
+      void ahead.current?.then((r) => (r.next ? adminOrdersApi.releaseConfirmation(r.next.orderId) : undefined)).catch(() => undefined);
       if (current.current) void adminOrdersApi.releaseConfirmation(current.current).catch(() => undefined);
     };
   }, [take]);
@@ -75,16 +83,25 @@ export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: ()
   const recorded = (outcome: ConfirmationOutcome | "SCHEDULED", order: Order) => {
     setFlash(flashFor(outcome, order));
     onDone();
-    flashTimer.current = setTimeout(() => {
-      flashTimer.current = null;
-      setFlash(null);
-      void take();
-    }, FLASH_MS);
+    const asked = adminOrdersApi.takeNextConfirmation(skipped.current);
+    asked.catch(() => undefined);
+    ahead.current = asked;
+    flashTimer.current = setTimeout(
+      () => {
+        flashTimer.current = null;
+        ahead.current = null;
+        setFlash(null);
+        void take(asked);
+      },
+      // A confirmation or a cancellation is worth a look; "no answer" and the like only need a blink.
+      outcome === "CONFIRMED" || outcome === "DECLINED" ? FLASH_MS : QUICK_FLASH_MS,
+    );
   };
 
   const skip = () => {
     if (!orderId) return;
     skipped.current = [...skipped.current, orderId];
+    rememberInRun("skippedOrders", orderId);
     setSkippedCount(skipped.current.length);
     void take();
   };
@@ -102,6 +119,7 @@ export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: ()
               variant="outline"
               onClick={() => {
                 skipped.current = [];
+                forgetRunList("skippedOrders");
                 setSkippedCount(0);
                 void take();
               }}
@@ -145,6 +163,28 @@ function OrderCallCard({
   const [dialog, setDialog] = useState<"modify" | "price" | null>(null);
   // Written down here: the order leaving Pending is this operator's own doing, not a colleague's.
   const [recordedHere, setRecordedHere] = useState(false);
+  const softphone = useSoftphone();
+  const phoneNow = data?.order.customerPhone;
+  const nameNow = data?.order.customerName;
+  // Keyboard on a computer: S passes this customer over, C rings them. What happened on the call is always a click —
+  // a stray key must never confirm or count a call.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || busy) return;
+      if ((e.target as HTMLElement | null)?.closest?.("input,textarea,select,[contenteditable='true']")) return;
+      if (document.querySelectorAll("[aria-modal='true']").length > 1) return;
+      const key = e.key.toLowerCase();
+      if (key === "s") {
+        e.preventDefault();
+        onSkip();
+      } else if (key === "c" && phoneNow && softphone && softphone.line.state === "ready" && !softphone.busy) {
+        e.preventDefault();
+        softphone.call(phoneNow, { name: nameNow ?? undefined, orderId });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   if (error) return <ErrorState description="This order couldn't be loaded." onRetry={() => void refetch()} />;
   if (!data) return <CardSkeleton />;
@@ -156,7 +196,7 @@ function OrderCallCard({
       <main className="ui-slide-from-right min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-2">
         {/* Phones: who, then the call (thumb reach, no scrolling), then the courier record. Wide screens: who and the
             courier record on the left, the call on the right. */}
-        <div className="grid max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           {/* contents on phones (each section takes its own place), one column on wide screens. */}
           <div className="contents lg:block lg:space-y-4">
           <section aria-label="Customer">
@@ -164,17 +204,31 @@ function OrderCallCard({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="truncate text-xl font-semibold tracking-tight text-fg">{order.customerName}</h2>
-                  <p className="mt-0.5 text-base tabular-nums text-fg">{order.customerPhone}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-base tabular-nums text-fg">
+                    {order.customerPhone}
+                    <CustomerHistoryButton phone={order.customerPhone} name={order.customerName} />
+                  </p>
                   <p className="mt-1 text-sm text-fg-muted">
                     {order.orderNumber} · ordered {timeAgo(order.createdAt)}
                   </p>
                 </div>
                 <p className="shrink-0 text-right text-xl font-semibold tabular-nums text-fg">{formatPrice(order.total)}</p>
               </div>
+              {/* Phones: where the order came from is one line, so what to read back stays on the first screen. */}
               {order.source && (
-                <div className="mt-2 text-sm">
-                  <OrderSourceLine source={order.source} />
-                </div>
+                <>
+                  <p className="mt-2 flex min-w-0 items-center gap-1.5 text-sm text-fg-muted lg:hidden" data-testid="calling-source-line">
+                    <SourceLogo channel={order.source.channel} size={16} className="shrink-0" />
+                    <span className="truncate">
+                      {ORDER_SOURCE_CHANNEL_LABELS[order.source.channel]}
+                      {order.source.paid ? " ad" : ""}
+                      {order.source.campaign ? ` · ${prettyTag(order.source.campaign)}` : ""}
+                    </span>
+                  </p>
+                  <div className="mt-2 text-sm max-lg:hidden">
+                    <OrderSourceLine source={order.source} />
+                  </div>
+                </>
               )}
               {order.notes && <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">“{order.notes}”</p>}
             </div>
@@ -220,6 +274,7 @@ function OrderCallCard({
       <QueueFooter>
         <Button variant="outline" className="min-h-[44px] flex-1 sm:flex-none" onClick={onSkip} disabled={busy} data-testid="calling-skip">
           <SkipForward size={16} aria-hidden="true" /> {stillPending ? "Skip" : "Next"}
+          <kbd className="ml-1 rounded border border-line-subtle px-1.5 text-xs font-normal text-fg-muted max-lg:hidden" aria-hidden="true">S</kbd>
         </Button>
         <Link href={`/admin/orders/${order.id}`} target="_blank" className={cn(buttonVariants({ variant: "ghost" }), "min-h-[44px] flex-1 sm:flex-none")}>
           <ExternalLink size={15} aria-hidden="true" /> Full order

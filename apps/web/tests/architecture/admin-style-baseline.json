@@ -30,10 +30,6 @@
     "centredColumn": 1,
     "backLink": 1
   },
-  "app/admin/(shell)/orders/new/page.tsx": {
-    "backLink": 1,
-    "handCard": 3
-  },
   "app/admin/(shell)/orders/pick-list/page.tsx": {
     "paletteGrey": 1,
     "statusStep": 2
@@ -135,6 +131,10 @@
   },
   "components/admin/orders/detail/order-progress.tsx": {
     "paletteGrey": 1
+  },
+  "components/admin/orders/new-order-form.tsx": {
+    "backLink": 1,
+    "handCard": 3
   },
   "components/admin/orders/pack-scan-bar.tsx": {
     "statusStep": 1
