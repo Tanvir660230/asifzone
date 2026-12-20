@@ -35,6 +35,7 @@ import { startLineWatch, stopLineWatch } from "./modules/phone-calls/line-watch.
 import { startPbxSync, stopPbxSync } from "./modules/phone-calls/pbx-sync.runner";
 import { startCallbackOverdue, stopCallbackOverdue } from "./modules/phone-calls/callback-overdue";
 import { startAutoConfirmCalls, stopAutoConfirmCalls } from "./modules/phone-calls/auto-confirm-call.runner";
+import { startAutoPickup, stopAutoPickup } from "./modules/courier/auto-pickup.service";
 import { startLineBalanceWatch, stopLineBalanceWatch } from "./modules/phone-calls/line-balance";
 
 let shuttingDown = false;
@@ -124,6 +125,7 @@ async function main() {
   startPbxSync();
   startCallbackOverdue();
   startAutoConfirmCalls();
+  startAutoPickup();
   startLineBalanceWatch();
 
   // Stop accepting new connections and let in-flight requests finish before tearing down Prisma —
@@ -136,6 +138,7 @@ async function main() {
     stopPbxSync();
     stopCallbackOverdue();
     stopAutoConfirmCalls();
+    stopAutoPickup();
     stopLineBalanceWatch();
     logger.info(`[server] ${signal} received, shutting down...`);
 

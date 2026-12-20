@@ -18,6 +18,7 @@ import { getProviders } from "../../providers/registry";
 import { ProviderNotConfiguredError } from "../../providers/errors";
 import { mergeExpectation } from "./courier-bridge.service";
 import { readPickupSettings, writePickupSettings } from "../settings/settings.service";
+import { autoPickupSettings } from "./auto-pickup-settings";
 import { steadfastTime } from "./courier-signals";
 
 const APPROVAL_STATUSES = ["delivered_approval_pending", "partial_delivered_approval_pending", "cancelled_approval_pending", "unknown_approval_pending"];
@@ -149,6 +150,8 @@ export interface CourierDesk {
     address: string | null;
     stationName: string | null;
     recent: Array<{ at: string; location: string | null; quantity: number | null }>;
+    /** The daily automatic pickup (Settings › Integrations › Steadfast); time is minutes after midnight, days 0 = Sunday. */
+    auto: { on: boolean; time: number; days: number[]; minParcels: number };
   };
 }
 
@@ -261,6 +264,7 @@ export async function courierDesk(opts: { money?: boolean } = {}): Promise<Couri
   // A cut on the way: Steadfast's figure is below what the parcel was booked for (the rider / hub / panel lowered it) —
   // usually a refusal or a bargain at the door, worth a call before the parcel comes back.
   const codCutOnTheWay = cutCandidates.filter((o) => o.courierCodNow !== null && o.courierCodBooked !== null && o.courierCodNow.lt(o.courierCodBooked));
+  const auto = autoPickupSettings();
   return {
     connected: money.connected,
     webhookAlive: Boolean(lastPush && lastPush.receivedAt.getTime() > Date.now() - 3 * 86_400_000),
@@ -276,6 +280,7 @@ export async function courierDesk(opts: { money?: boolean } = {}): Promise<Couri
       configured: Boolean(settings?.steadfastPickupAddress && settings.steadfastPickupPhone && settings.steadfastPickupStationId),
       address: settings?.steadfastPickupAddress ?? null,
       stationName: settings?.steadfastPickupStationName ?? null,
+      auto: { on: auto.on, time: auto.time, days: auto.days, minParcels: auto.minParcels },
       recent: pickups.map((p) => {
         const b = (p.payload ?? {}) as Record<string, unknown>;
         return { at: (steadfastTime(b.updated_at) ?? p.receivedAt).toISOString(), location: text(b.pickup_location), quantity: num(b.estimated_qty) };
@@ -426,7 +431,7 @@ let lastPickupAt = 0;
 
 /** "Call a pickup": one request to Steadfast with the saved pickup place. A second one within 30 minutes is refused (two
  * riders for one pile). */
-export async function requestPickup(input: { quantity: number; note?: string | null }, adminId: string) {
+export async function requestPickup(input: { quantity: number; note?: string | null }, adminId: string | null) {
   const s = await readPickupSettings();
   if (!s?.steadfastPickupAddress || !s.steadfastPickupPhone || !s.steadfastPickupStationId) throw AppError.badRequest("Set the pickup address, phone and police station first");
   const recent = await prisma.courierWebhookEvent.findFirst({ where: { notificationType: "pickup_request", receivedAt: { gte: new Date(Date.now() - PICKUP_GAP_MS) } }, select: { id: true } });
