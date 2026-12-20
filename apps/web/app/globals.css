@@ -1261,6 +1261,7 @@ html:has([data-call-bar]) {
      from 1024px. Browsers without :has() keep the bar's own height, as before. */
   :root {
     --dock-offset: 0px;
+    --bottom-bar: 0px;
   }
   @media (max-width: 1023.98px) {
     html:has([data-tab-bar]) {
@@ -1285,6 +1286,13 @@ html:has([data-call-bar]) {
       :root {
         --dock-offset: var(--dock-tab-bar);
       }
+    }
+    /* `--bottom-bar`: the height of a page's own order bar while it is on screen — the product page's buy bar
+       (<html data-sticky-atc>) and the landing page's order bar (<html data-landing-bar>). The cookie notice adds it to
+       `--dock-offset`, so it sits above the order button instead of over it. */
+    html[data-sticky-atc],
+    html[data-landing-bar] {
+      --bottom-bar: calc(4.5rem + env(safe-area-inset-bottom, 0px));
     }
   }
 

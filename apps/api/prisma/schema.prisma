@@ -2482,6 +2482,9 @@ model ProductReview {
   images             String[]     @default([])
   status             ReviewStatus @default(PENDING)
   isVerifiedPurchase Boolean      @default(false)
+  /// May this review be quoted on its own (the landing page's highlight, the homepage's review cards)? The owner turns it
+  /// off for a review that is fine to list but wrong to lead with — five stars beside a complaint. It stays in the list.
+  canFeature         Boolean      @default(true)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 

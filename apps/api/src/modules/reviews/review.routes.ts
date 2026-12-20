@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  featureReviewSchema,
   createReviewSchema,
   moderateReviewSchema,
   bulkModerateReviewsSchema,
@@ -41,4 +42,5 @@ reviewRouter.post(
 reviewRouter.get("/admin", requireAdmin, requirePermission("content.manage"), validate(adminReviewListQuerySchema, "query"), reviewController.listAdmin);
 reviewRouter.post("/admin/bulk", requireAdmin, requirePermission("content.manage"), validate(bulkModerateReviewsSchema), reviewController.bulkModerate);
 reviewRouter.patch("/admin/:id", requireAdmin, requirePermission("content.manage"), validate(moderateReviewSchema), reviewController.moderate);
+reviewRouter.patch("/admin/:id/feature", requireAdmin, requirePermission("content.manage"), validate(featureReviewSchema), reviewController.setFeature);
 reviewRouter.delete("/admin/:id", requireAdmin, requirePermission("content.manage"), reviewController.remove);

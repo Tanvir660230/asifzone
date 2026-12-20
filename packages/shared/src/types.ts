@@ -269,6 +269,8 @@ export interface ProductReview {
   images: string[];
   status: "PENDING" | "APPROVED" | "REJECTED";
   isVerifiedPurchase: boolean;
+  /** False when the owner asked not to quote this review on its own (landing-page highlight, homepage cards). */
+  canFeature?: boolean;
   createdAt: string;
   updatedAt: string;
   product?: { id: string; name: string; slug: string };

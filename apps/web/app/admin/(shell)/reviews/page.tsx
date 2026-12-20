@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { attentionKeys } from "@/lib/query-keys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, MessageSquareText, Phone, Trash2, X } from "lucide-react";
+import { Check, MessageSquareText, Phone, Quote, Trash2, X } from "lucide-react";
 import type { ProductReview, ReviewStatus } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -72,6 +72,15 @@ export default function AdminReviewsPage() {
     onSuccess: (_, { status }) => {
       refresh();
       toast.success(status === "APPROVED" ? "Review is live" : "Review hidden");
+    },
+    onError: failed("Failed to update review"),
+  });
+
+  const featureMutation = useMutation({
+    mutationFn: ({ id, canFeature }: { id: string; canFeature: boolean }) => adminReviewsApi.setReviewFeature(id, canFeature),
+    onSuccess: (_, { canFeature }) => {
+      refresh();
+      toast.success(canFeature ? "This review can be quoted again" : "Stays in the list, no longer quoted on its own");
     },
     onError: failed("Failed to update review"),
   });
@@ -150,15 +159,27 @@ export default function AdminReviewsPage() {
       id: "status",
       header: "Status",
       cell: (r) => (
-        <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
-          {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
-        </Badge>
+        <div className="flex flex-col items-start gap-1">
+          <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
+            {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
+          </Badge>
+          {/* Listed, but never the quote beside the order form or on the homepage. */}
+          {r.canFeature === false && <span className="text-xs text-fg-subtle">Not quoted</span>}
+        </div>
       ),
     },
   ];
   const rowActions = (r: Review): DataTableRowAction<Review>[] => [
     ...(r.status !== "APPROVED" ? [{ label: "Approve", icon: Check, onSelect: () => moderateMutation.mutate({ id: r.id, status: "APPROVED" }) }] : []),
     ...(r.status !== "REJECTED" ? [{ label: "Reject", icon: X, onSelect: () => moderateMutation.mutate({ id: r.id, status: "REJECTED" }) }] : []),
+    // A written, approved review is what the landing page and homepage may quote; the owner can keep one out of that.
+    ...(r.status === "APPROVED" && r.body.trim()
+      ? [
+          r.canFeature === false
+            ? { label: "Allow as a quote", icon: Quote, onSelect: () => featureMutation.mutate({ id: r.id, canFeature: true }) }
+            : { label: "Don't quote this", icon: Quote, onSelect: () => featureMutation.mutate({ id: r.id, canFeature: false }) },
+        ]
+      : []),
     { label: "Delete", icon: Trash2, destructive: true, onSelect: () => void handleDelete(r.id) },
   ];
 

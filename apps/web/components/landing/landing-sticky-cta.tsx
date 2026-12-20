@@ -11,9 +11,11 @@ import { colorImage, useLandingSelection } from "./landing-selection";
 
 /**
  * The landing page's phone-width order bar: the product, its price and one button that takes the shopper to the form.
- * It appears once the shopper has scrolled past the price, hides while the form itself is on screen (it would only
- * cover it), and is not shown from 1024px, where the form sits beside the photos. It follows the shopper's choice: the
- * chosen colour's photo, the chosen variant's price, and what is chosen so far.
+ * It is there from the first screen — on a short phone the photo fills the view and the price and the form are a scroll
+ * away, and most ad visitors never scroll that far — hides while the form itself is on screen (it would only cover it),
+ * and is not shown from 1024px, where the form sits beside the photos. It follows the shopper's choice: the chosen
+ * colour's photo, the chosen variant's price, and what is chosen so far. While it shows, <html data-landing-bar> lifts
+ * whatever else docks at the bottom (the cookie notice) above it (globals.css, `--bottom-bar`).
  */
 export function LandingStickyCta({ price: pagePrice, was: pageWas, imageUrl: pageImage }: { price: string; was: string | null; imageUrl: string | null }) {
   const { product, options, size, color, quantity, quotedTotal } = useLandingSelection();
@@ -26,27 +28,26 @@ export function LandingStickyCta({ price: pagePrice, was: pageWas, imageUrl: pag
   const photo = color ? colorImage(product, color) : null;
   const imageUrl = photo ? resolveImageUrl(photo.url) : pageImage;
   const picked = [color, size && size !== NO_SIZE_VALUE ? size : null, qty > 1 ? `× ${qty}` : null].filter(Boolean).join(" · ");
-  const [pastPrice, setPastPrice] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
 
   useEffect(() => {
-    const priceEl = document.querySelector("[data-testid='landing-price']");
     const form = document.getElementById("order");
-    const observers: IntersectionObserver[] = [];
-    if (priceEl) {
-      const o = new IntersectionObserver(([entry]) => setPastPrice(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)));
-      o.observe(priceEl);
-      observers.push(o);
-    }
-    if (form) {
-      const o = new IntersectionObserver(([entry]) => setFormVisible(Boolean(entry?.isIntersecting)), { threshold: 0.05 });
-      o.observe(form);
-      observers.push(o);
-    }
-    return () => observers.forEach((o) => o.disconnect());
+    if (!form) return;
+    const o = new IntersectionObserver(([entry]) => setFormVisible(Boolean(entry?.isIntersecting)), { threshold: 0.05 });
+    o.observe(form);
+    return () => o.disconnect();
   }, []);
 
-  const shown = pastPrice && !formVisible;
+  const shown = !formVisible;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (shown) root.dataset.landingBar = "";
+    else delete root.dataset.landingBar;
+    return () => {
+      delete root.dataset.landingBar;
+    };
+  }, [shown]);
 
   return (
     <div
