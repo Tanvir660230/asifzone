@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Fragment } from "react";
 import type { Product, ProductCarouselConfig } from "@clothing-brand/shared";
 import { BuyAgainRail } from "@/components/storefront/buy-again-rail";
@@ -14,11 +15,13 @@ import { getSiteUrl, buildOpenGraph, storeShareImages } from "@/lib/seo";
 import { storeLayout } from "@/lib/theme-layout";
 import { loadFeaturedReviews, resolveProductCarouselProducts, type RenderableSection } from "@/lib/homepage-data";
 
-// Flat route with a real server-side settings fetch — without this, `next build` would try to
-// prerender it and fail (the api container isn't reachable during the Docker image build).
-export const dynamic = "force-dynamic";
-
+// Rendered per request, never at build time (the api container isn't reachable during the Docker image build) — through
+// `connection()`, not `dynamic = "force-dynamic"`: that setting also switched off the fetch cache, so every visit to the
+// home page asked the API for the settings, the category tree and each product rail again (real phones, 30 days to
+// 2026-12-20: first byte 1.24 s at the 75th percentile here against 0.66 s on product pages, which always kept the
+// cache). Banners and the section list still skip the cache (lib/api/storefront.ts), so a Studio edit shows at once.
 export async function generateMetadata(): Promise<Metadata> {
+  await connection();
   const { settings } = await getSiteSettings();
   const url = getSiteUrl();
   // The store's own search title/description for the homepage (Admin → Settings → Search engines), else name and tagline.
@@ -39,6 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
+  await connection();
   const [{ sections: liveSections }, { tree }, { banners }, { flashSale }, { settings }] = await Promise.all([
     getActiveHomepageSections(),
     getCategoryTree(),

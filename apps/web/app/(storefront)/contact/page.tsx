@@ -7,6 +7,7 @@ import { getSiteUrl, buildOpenGraph, storeShareImages } from "@/lib/seo";
 import { StorefrontPage, StorefrontPageHeader } from "@/components/storefront/storefront-page";
 import { ContactForm } from "@/components/storefront/contact-form";
 import { SocialIcon } from "@/components/social-icon";
+import { EmailText } from "@/components/storefront/email-link";
 
 // Flat route with a real server-side settings fetch — see apps/web/app/(storefront)/page.tsx for why.
 export const dynamic = "force-dynamic";
@@ -102,7 +103,11 @@ export default async function ContactPage() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-xs ui-caps text-ink-400">{method.label}</span>
-                  <span className="block truncate text-sm font-medium text-ink-900">{method.value}</span>
+                  {method.href?.startsWith("mailto:") ? (
+                    <EmailText email={method.value} className="block truncate text-sm font-medium text-ink-900" />
+                  ) : (
+                    <span className="block truncate text-sm font-medium text-ink-900">{method.value}</span>
+                  )}
                 </span>
               </a>
             ))}

@@ -21,6 +21,7 @@ import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import { useCodOrder, type CodOrderCopy } from "@/hooks/use-cod-order";
 import { useLeadCapture } from "@/hooks/use-lead-capture";
 import { usePhoneSplit } from "@/hooks/use-phone-split";
+import { useShippingInfoStep } from "@/hooks/use-shipping-info-step";
 import { PhoneReadback } from "@/components/ui/phone-readback";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
@@ -157,6 +158,9 @@ function SheetPanel({ item, onClose, fees, currency }: { item: CartItem; onClose
     trackFunnelEvent("CHECKOUT_STARTED", { productId: item.productId, variantId: item.variantId });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // …and "address written" is its middle step, so a form that was opened and left can be told from one that was filled in.
+  useShippingInfoStep(watch("shippingAddressLine"), { productId: item.productId, variantId: item.variantId });
 
   // Same phone, same browser: the last delivery details are offered back (never looked up by phone number).
   const [saved, setSaved] = useState<SavedDelivery | null>(null);

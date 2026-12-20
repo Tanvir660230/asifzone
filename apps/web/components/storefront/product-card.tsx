@@ -116,7 +116,9 @@ function ClassicProductCard({ product, priority }: ProductCardProps) {
                   alt={secondaryImage.altText ?? product.name}
                   fill
                   sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                  className="object-cover opacity-0 transition-opacity duration-500 ease-smooth group-hover:opacity-100"
+                  // The hover photo is for pointers: from 1024px only. Hidden below that, a lazy image is never
+                  // downloaded, so a phone grid fetches one photo per card instead of two.
+                  className="hidden object-cover opacity-0 transition-opacity duration-500 ease-smooth lg:block lg:group-hover:opacity-100"
                 />
               )}
             </>

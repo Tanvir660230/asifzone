@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { storeLayout } from "@/lib/theme-layout";
 import { configuredTrackerNames, isPixelExcludedPath, trackingConfigured } from "@/lib/pixels";
 import {
@@ -58,6 +59,17 @@ export function TrackingConsentBanner() {
     setAdTrackingConsent(decision);
   };
 
+  // Where it sits. Everywhere but the product page: above whatever is docked at the bottom, a landing page's order bar
+  // included (`--bottom-bar`, globals.css). On a phone's product page
+  // the bottom is the buying bar (price, Add to Cart, Buy Now) with the product's name just above it — the notice used
+  // to cover all of it, so a visitor from an ad saw a photo and a cookie question and nothing to buy with (360×640,
+  // 2026-12-20; 68% of visits start on a product page). There it sits under the header instead, over the top edge of
+  // the photo. From 1024px there is no buying bar and it goes back to the bottom.
+  const onProductPage = pathname?.startsWith("/product/") ?? false;
+  const position = onProductPage
+    ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-6"
+    : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)] sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]";
+
   if (storeLayout() === "tahafi") {
     // The tahafi preset: one calm row above the dock — two short lines and two buttons, a fixed height so a font swap
     // can't reshape it (the old card grew and shrank as it loaded, moving the page), and solid rather than blurred.
@@ -67,7 +79,8 @@ export function TrackingConsentBanner() {
         aria-live="polite"
         aria-label={copy.label}
         lang={bangla ? "bn" : undefined}
-        className="solid-panel fixed inset-x-3 bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)] z-50 mx-auto flex h-[3.75rem] max-w-xl items-center gap-2 rounded-full py-2 pl-4 pr-2 shadow-floatLg sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]"
+        data-consent-banner
+        className={cn("solid-panel fixed inset-x-3 z-50 mx-auto flex h-[3.75rem] max-w-xl items-center gap-2 rounded-full py-2 pl-4 pr-2 shadow-floatLg", position)}
       >
         <p className="line-clamp-2 min-w-0 flex-1 text-[0.8125rem] leading-snug text-fg-muted">
           {copy.short}{" "}
@@ -85,32 +98,42 @@ export function TrackingConsentBanner() {
     );
   }
 
+  // The other presets: on a phone one row — a short line and the two buttons side by side, about 3.5rem tall — where
+  // there used to be a card of three text lines over a row of buttons (a fifth of a small screen). From 640px the full
+  // sentence, naming the trackers, as before.
   return (
     <div
       role="dialog"
       aria-live="polite"
       aria-label={copy.label}
       lang={bangla ? "bn" : undefined}
-      className="glass fixed inset-x-3 bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)] z-50 mx-auto max-w-2xl rounded-2xl border border-ink-200 p-3.5 shadow-floatLg sm:inset-x-6 sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)] sm:flex sm:items-center sm:gap-4 sm:p-4"
+      data-consent-banner
+      className={cn(
+        "glass fixed inset-x-3 z-50 mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border border-ink-200 py-2 pl-3.5 pr-2 shadow-floatLg sm:inset-x-6 sm:gap-4 sm:p-4",
+        position,
+      )}
     >
-      {/* Short enough to stay a strip at the bottom of a phone instead of covering half the page. */}
-      <p className="text-sm text-ink-700 sm:flex-1">
-        {bangla
-          ? notice
-            ? `বিজ্ঞাপন মাপতে ও দোকান ভালো করতে আমরা কুকি (${trackers}) ব্যবহার করি। চাইলে না বলতে পারেন।`
-            : `বিজ্ঞাপন মাপতে ও দোকান ভালো করতে কুকি (${trackers}) ব্যবহার করতে পারি?`
-          : notice
-            ? `We use cookies (${trackers}) to measure our ads and improve the shop. You can decline.`
-            : `May we use cookies (${trackers}) to measure our ads and improve the shop?`}{" "}
+      <p className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-ink-700 sm:text-sm">
+        <span className="sm:hidden">{copy.short}</span>
+        <span className="hidden sm:inline">
+          {bangla
+            ? notice
+              ? `বিজ্ঞাপন মাপতে ও দোকান ভালো করতে আমরা কুকি (${trackers}) ব্যবহার করি। চাইলে না বলতে পারেন।`
+              : `বিজ্ঞাপন মাপতে ও দোকান ভালো করতে কুকি (${trackers}) ব্যবহার করতে পারি?`
+            : notice
+              ? `We use cookies (${trackers}) to measure our ads and improve the shop. You can decline.`
+              : `May we use cookies (${trackers}) to measure our ads and improve the shop?`}
+        </span>{" "}
         <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-ink-900">
-          {bangla ? "প্রাইভেসি পলিসি" : "Privacy policy"}
+          <span className="sm:hidden">{copy.privacy}</span>
+          <span className="hidden sm:inline">{bangla ? "প্রাইভেসি পলিসি" : "Privacy policy"}</span>
         </Link>
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-0 sm:flex sm:shrink-0">
-        <Button variant="outline" size="sm" onClick={() => choose("denied")}>
+      <div className="flex shrink-0 gap-1.5 sm:gap-2">
+        <Button variant="outline" size="sm" className="whitespace-nowrap max-sm:px-3" onClick={() => choose("denied")}>
           {copy.decline}
         </Button>
-        <Button size="sm" onClick={() => choose("granted")}>
+        <Button size="sm" className="whitespace-nowrap max-sm:px-3.5" onClick={() => choose("granted")}>
           {copy.accept}
         </Button>
       </div>

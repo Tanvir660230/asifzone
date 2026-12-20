@@ -10,6 +10,7 @@ import { shortAddress } from "@/lib/store-identity";
 import { resolveImageUrl } from "@/lib/image-url";
 import { SOCIAL_PLATFORM_META, SocialIcon } from "@/components/social-icon";
 import { NewsletterForm } from "../../newsletter-form";
+import { EmailLink } from "../../email-link";
 
 interface FooterProps {
   categories?: CategoryTreeNode[];
@@ -136,9 +137,13 @@ export function HoneyFooter({ categories = [], settings, socialLinks = [], payme
             <ul className="flex flex-wrap gap-x-6 gap-y-2">
               {contacts.map((contact) => (
                 <li key={contact.href}>
-                  <a href={contact.href} {...(contact.external ? { target: "_blank", rel: "noreferrer" } : {})} className={LINK}>
-                    {contact.label}
-                  </a>
+                  {contact.href.startsWith("mailto:") ? (
+                    <EmailLink email={contact.label} className={LINK} />
+                  ) : (
+                    <a href={contact.href} {...(contact.external ? { target: "_blank", rel: "noreferrer" } : {})} className={LINK}>
+                      {contact.label}
+                    </a>
+                  )}
                 </li>
               ))}
               {address && <li className="text-fg-muted">{address}</li>}
