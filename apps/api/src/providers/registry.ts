@@ -9,6 +9,7 @@
 import { env } from "../config/env";
 import { installId } from "../config/installation";
 import * as steadfast from "./courier/steadfast";
+import * as otherCouriers from "./courier/other-couriers";
 import * as alternate from "./courier/alternate-courier";
 import * as metaInsights from "./ads/meta-insights";
 import * as tiktokReport from "./ads/tiktok-report";
@@ -128,7 +129,7 @@ function pushSender(id: ProviderSelection["push"]): PushSender {
 function courierProvider(id: ProviderSelection["courier"]): CourierProvider {
   if (id === "none") {
     const off = async (): Promise<never> => Promise.reject(new ProviderNotConfiguredError("Courier", "COURIER_PROVIDER"));
-    return { id, createShipment: off, createShipments: off, statusByConsignment: off, statusByInvoice: off, balance: off, deliveryScore: off, payouts: off, payout: off, returnRequests: off, trackings: off, policeStations: off, requestPickup: off, requestReturn: off };
+    return { id, createShipment: off, createShipments: off, statusByConsignment: off, statusByInvoice: off, balance: off, deliveryScore: off, otherCouriersReady: () => false, otherCouriers: async () => null, payouts: off, payout: off, returnRequests: off, trackings: off, policeStations: off, requestPickup: off, requestReturn: off };
   }
   return {
     id,
@@ -138,6 +139,8 @@ function courierProvider(id: ProviderSelection["courier"]): CourierProvider {
     statusByInvoice: (invoice) => steadfast.getSteadfastStatusByInvoice(invoice),
     balance: () => steadfast.getSteadfastBalance(),
     deliveryScore: (phone) => steadfast.getSteadfastFraudCheck(phone),
+    otherCouriersReady: () => otherCouriers.otherCouriersConfigured(),
+    otherCouriers: (phone) => otherCouriers.fetchOtherCouriers(phone),
     payouts: () => steadfast.getSteadfastPayments(),
     payout: (paymentId) => steadfast.getSteadfastPayment(paymentId),
     returnRequests: () => steadfast.getSteadfastReturnRequests(),

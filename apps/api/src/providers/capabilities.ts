@@ -1,4 +1,5 @@
 import type { PickupRequestInput } from "./courier/steadfast";
+import type { OtherCourierRecord } from "@clothing-brand/shared";
 /**
  * Capability interfaces (Phase 12 W2, docs/history/PHASE_12_IMPLEMENTATION_CONTRACT.md §8, §16).
  *
@@ -61,6 +62,10 @@ export interface CourierProvider {
   statusByInvoice(invoice: string): Promise<string | null>;
   balance(): Promise<number>;
   deliveryScore(phone: string): Promise<SteadfastFraudCheck>;
+  /** The cross-courier look-up (Pathao, Paperfly, CarryBee) is connected. */
+  otherCouriersReady(): boolean;
+  /** A phone's parcels with the other couriers; null = not connected, or no usable answer. Never throws. */
+  otherCouriers(phone: string): Promise<OtherCourierRecord[] | null>;
   /** Owner's books §3.2: the courier's payouts, and one payout with its parcels — raw, parsed by the finance side. */
   payouts(): Promise<unknown>;
   payout(id: string): Promise<unknown>;
