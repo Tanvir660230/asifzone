@@ -14,6 +14,8 @@ import { adjustVariantStock } from "../../modules/inventory/inventory.service";
 import { PERMISSIONS } from "@clothing-brand/shared";
 import type { FinanceActor } from "./finance-audit";
 import { financeAlerts } from "./finance-alerts.service";
+import { syncOrderShipments } from "../shipments/shipment-sync";
+import { recordCourierCharge } from "../shipments/courier-charge";
 
 // Owner's books §3–§4 (docs/FINANCE_OWNER_BOOKS.md): a delivered parcel's courier charge and an online payment's gateway
 // fee are booked as ESTIMATES the day they happen (from the rate card), and replaced by the ACTUAL charge when the payout
@@ -462,5 +464,39 @@ describe("courier money safety (2026-11-06)", () => {
     expect(evs).toHaveLength(1);
     expect(new Date(evs[0]!.occurredAt).getTime()).toBe(reported.getTime());
     await prisma.courierStatusChange.deleteMany({ where: { consignmentId: consignment } });
+  });
+});
+
+// A store with no rate card (Tahafi, 2026-12-20): its profit showed no delivery cost between payouts. Steadfast reports
+// each parcel's own charge with the delivery (domain/shipments/courier-charge.ts), so that figure is the estimate.
+describe("no rate card: the charge Steadfast reported for the parcel is the estimate", () => {
+  let saved: Awaited<ReturnType<typeof prisma.courierRateCard.findMany>>;
+  beforeAll(async () => {
+    saved = await prisma.courierRateCard.findMany();
+    await prisma.courierRateCard.deleteMany({ where: { id: { in: saved.map((c) => c.id) } } });
+  });
+  afterAll(async () => {
+    await prisma.courierRateCard.createMany({ data: saved.map((c) => ({ ...c, zones: c.zones as object })) });
+  });
+
+  it("a delivered parcel books the reported charge the day it was delivered", async () => {
+    const order = await deliveredParcel(`CN-${RUN}-R1`, "Cumilla", "Kotwali");
+    await syncOrderShipments(order.id);
+    expect(await recordCourierCharge(order.courierConsignmentId!, 135)).toBe(true);
+    await projectOrder(order.id);
+    expect(await net("expense.courier_fees", order.id)).toBe(135);
+    expect(await net("liability.courier_charges_accrued", order.id)).toBe(-135);
+    const [ev] = await chargeEvents(order.id);
+    expect(ev!.payload).toMatchObject({ total: 13_500, delivery: 13_500, cod: 0, returnCharge: 0, zone: "reported by Steadfast", cardId: "courier-reported" });
+    // Projecting again records nothing new.
+    await projectOrder(order.id);
+    expect(await chargeEvents(order.id)).toHaveLength(1);
+  });
+
+  it("with no reported charge either, nothing is estimated (never a guess)", async () => {
+    const order = await deliveredParcel(`CN-${RUN}-R2`, "Cumilla", "Kotwali");
+    await syncOrderShipments(order.id);
+    await projectOrder(order.id);
+    expect(await chargeEvents(order.id)).toHaveLength(0);
   });
 });
