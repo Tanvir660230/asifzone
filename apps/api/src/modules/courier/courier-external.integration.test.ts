@@ -89,6 +89,28 @@ describe("parcels booked on another courier account", () => {
     for (const e of external) expect((await row(e.order.id)).courierSyncError).toBeNull();
   });
 
+  it("a cancelled order's parcel Steadfast no longer has is noted once and left for a week; a live order's 401 still counts", async () => {
+    const cancelled = await booked();
+    await prisma.order.update({ where: { id: cancelled.order.id }, data: { status: "CANCELLED" } });
+    const live = await booked();
+    courier.unauthorized.add(cancelled.consignmentId);
+    courier.unauthorized.add(live.consignmentId);
+
+    const result = await syncPendingCourierStatuses({ orderIds: [cancelled.order.id, live.order.id] });
+    expect(result.checked).toBe(2);
+    const gone = await row(cancelled.order.id);
+    expect(gone.courierSyncError).toMatch(/no longer shows this parcel/);
+    expect(gone.courierNextPollAt!.getTime()).toBeGreaterThan(Date.now() + 6 * 86_400_000);
+    const stillLive = await row(live.order.id);
+    expect(stillLive.courierSyncError).toBe("Steadfast status check failed: HTTP 401");
+    expect(stillLive.courierNextPollAt!.getTime()).toBeLessThan(Date.now() + 2 * 86_400_000);
+
+    // Not due again on the next round.
+    courier.calls.length = 0;
+    await syncPendingCourierStatuses({ orderIds: [cancelled.order.id] });
+    expect(courier.calls).toEqual([]);
+  });
+
   it("are not re-checked on demand: Sync says so instead of pinning a 401 on them", async () => {
     const theirs = await booked({ external: true });
     courier.unauthorized.add(theirs.consignmentId);
