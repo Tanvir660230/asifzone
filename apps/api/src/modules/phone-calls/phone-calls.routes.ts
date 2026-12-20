@@ -13,6 +13,7 @@ import { customerTimeline } from "./customer-timeline.service";
 import { claimCallback, dismissCallback, missedCallsToReturn, releaseCallback, setPhoneCallNote } from "./call-followups.service";
 import { releaseRing } from "./line-watch.runner";
 import { recordingFor } from "./pbx-sync.service";
+import { autoCallSummary } from "./auto-confirm-call.service";
 
 /** The browser softphone's call log (phone-calls.service.ts). Staff who call customers (orders.read) write and read it; the
  * report across staff is the owner's (audit.read, like Team activity). */
@@ -90,6 +91,14 @@ phoneCallsRouter.post(
 );
 
 // The Calls page: every call, filtered and searched, a page at a time.
+/** Today's automatic confirmation calls, for the Calls page. */
+phoneCallsRouter.get(
+  "/auto-confirm/summary", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.json(await autoCallSummary());
+  }),
+);
+
 phoneCallsRouter.get(
   "/log", requireAdmin, requirePermission("orders.read"), validate(phoneCallLogQuerySchema, "query"),
   asyncHandler(async (req, res) => {

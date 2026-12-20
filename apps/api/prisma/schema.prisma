@@ -1591,6 +1591,8 @@ model Order {
   /// Customer confirmation calls (Order Operations phase 3, modules/orders/confirmation.service.ts). The order stays
   /// PENDING until a call confirms or a person cancels; each call is an OrderConfirmationAttempt.
   confirmationAttempts         OrderConfirmationAttempt[]
+  /// The automatic confirmation call for this order (IP Call BD voice call), when one was made.
+  autoConfirmCall              AutoConfirmCall?
   phoneCalls                   PhoneCall[]
   /// Unanswered calls (no answer / off / busy) since the phone was last changed — toward the retry limit.
   confirmationUnreached        Int                        @default(0)
@@ -1795,19 +1797,19 @@ model AdminPushSubscription {
 /// One call made or taken in the admin browser softphone (IP Call BD). Written by the browser at the start and the end of the
 /// call; feeds the order's call list, automatic confirmation outcomes and the call report.
 model PhoneCall {
-  id                  String     @id @default(cuid())
+  id                  String          @id @default(cuid())
   /// OUT | IN
   direction           String
   /// The number dialled or calling, local form (01XXXXXXXXX).
   phone               String
   orderId             String?
-  order               Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  order               Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
   adminId             String?
-  admin               AdminUser? @relation("PhoneCallBy", fields: [adminId], references: [id], onDelete: SetNull)
+  admin               AdminUser?      @relation("PhoneCallBy", fields: [adminId], references: [id], onDelete: SetNull)
   /// RINGING | ANSWERED | NO_ANSWER | BUSY | FAILED | CANCELLED | MISSED | DECLINED
-  result              String     @default("RINGING")
+  result              String          @default("RINGING")
   sipCode             Int?
-  startedAt           DateTime   @default(now())
+  startedAt           DateTime        @default(now())
   answeredAt          DateTime?
   endedAt             DateTime?
   /// Talk time (answered to ended), seconds.
@@ -1816,11 +1818,11 @@ model PhoneCall {
   /// order per store day.
   smsSentAt           DateTime?
   /// What was said, in a line or two, written by the person on the call (shown in the customer's history).
-  note                String?    @db.VarChar(500)
+  note                String?         @db.VarChar(500)
   /// Call-back list (an unanswered incoming ring): who said "I'm calling them back" and when; the take lapses after
   /// CALLBACK_CLAIM_MS (call-followups.service).
   callbackClaimedById String?
-  callbackClaimedBy   AdminUser? @relation("PhoneCallCallbackClaim", fields: [callbackClaimedById], references: [id], onDelete: SetNull)
+  callbackClaimedBy   AdminUser?      @relation("PhoneCallCallbackClaim", fields: [callbackClaimedById], references: [id], onDelete: SetNull)
   callbackClaimedAt   DateTime?
   /// Taken off the call-back list without a call ("Dismiss"); a later ring opens it again.
   callbackClosedAt    DateTime?
@@ -1858,6 +1860,30 @@ model PbxCallRecord {
 
   @@index([phoneCallId])
   @@index([callAt])
+}
+
+/// An automatic confirmation call (2026-12-20): IP Call BD's Voice Call API rings the customer of a new website COD order
+/// and plays a recorded message — press 1 to confirm, 2 to talk to staff. One per order; the result comes back on a
+/// signed webhook. Pressing 1 confirms the order exactly as the SMS self-confirm link does.
+model AutoConfirmCall {
+  id             String    @id @default(cuid())
+  orderId        String    @unique
+  order          Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  phone          String    @db.VarChar(32)
+  /// REQUESTED | ANSWERED | UNANSWERED | FAILED
+  status         String    @db.VarChar(20)
+  /// The key the customer pressed, as reported.
+  dtmf           String?   @db.VarChar(8)
+  /// CONFIRMED | WANTS_CALL | NONE (answered, pressed nothing useful) | SKIPPED (order already handled)
+  outcome        String?   @db.VarChar(20)
+  /// IP Call BD's own words: status text and its request id.
+  providerStatus String?   @db.VarChar(40)
+  providerId     String?   @db.VarChar(40)
+  error          String?
+  requestedAt    DateTime  @default(now())
+  resultAt       DateTime?
+
+  @@index([requestedAt])
 }
 
 /// A dispatch or return scanning session (Order Operations phase 4). Scans collect in an OPEN batch; confirming it writes
