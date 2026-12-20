@@ -323,7 +323,9 @@ export const NAV_NODES: readonly NavNode[] = [
 
   // Inventory groups stock with production (docs/MANUFACTURING.md): materials, bills of materials and production orders
   // are the stock that is made rather than bought — kept within the 12 primary modules.
-  { id: "inventory", label: "Stock & buying", shortLabel: "Stock", kind: "module", index: "/admin/stock", activeFor: ["/admin/manufacturing", "/admin/stock", "/admin/inventory", "/admin/finance/suppliers", "/admin/finance/supplier-invoices", "/admin/finance/payables"], domain: "stock", icon: "inventory", order: 30, mobile: "primary", goKey: "i", keywords: ["stock", "production", "manufacturing"] },
+  { id: "inventory", label: "Stock & buying", shortLabel: "Stock", kind: "module", index: "/admin/stock", activeFor: ["/admin/manufacturing", "/admin/stock", "/admin/inventory", "/admin/finance/suppliers", "/admin/finance/supplier-invoices", "/admin/finance/payables"], domain: "stock", icon: "inventory", order: 30, mobile: "primary", goKey: "i", keywords: ["stock", "production", "manufacturing"],
+    // The Create menu speaks in jobs (owner, 2026-12-20): buying goods is one entry — stock, the supplier's due and the books follow.
+    commands: [{ id: "create.bought", kind: "create", label: "I bought goods", hint: "Stock & buying", route: "/admin/stock/purchases/new", capability: "purchasing.receive", keywords: ["purchase", "bought", "goods came", "mal kinlam", "supplier", "restock", "new purchase"] }] },
   // The stock hub (docs/STOCK_HUB.md §7): Today, then every item — first, the page the owner works from.
   { id: "inventory.hub", label: "Stock", kind: "page", parent: "inventory", domain: "stock", route: "/admin/stock", capability: "inventory.view", order: 0, deprecatedRoutes: ["/admin/finance/refills?open=filled"], keywords: ["stock", "today", "received goods", "bought", "purchase", "reorder", "filled bottles", "refill", "attar", "count", "counted", "approve", "materials", "oil", "bottle", "caps"] },
   // Blueprint tab 2 §2: every purchase, both paths, in one list (the formal documents stay under More)
@@ -444,9 +446,10 @@ export const NAV_NODES: readonly NavNode[] = [
     badge: "finance",
     keywords: ["payments", "refund", "gateway", "money", "profit", "accounts"],
     commands: [
-      { id: "create.expense", kind: "create", label: "Add cost", hint: term("finance"), route: "/admin/finance/spending?new=cost", capability: "finance.transact", keywords: ["expense", "record expense", "khoroch", "bill", "packaging", "domain", "equipment"] },
-      { id: "create.money-in", kind: "create", label: "Money in (deposit)", hint: term("finance"), route: "/admin/finance/accounts?new=deposit", capability: "finance.transact" },
-      { id: "create.money-out", kind: "create", label: "Money out (withdrawal)", hint: term("finance"), route: "/admin/finance/accounts?new=withdrawal", capability: "finance.transact" },
+      { id: "create.expense", kind: "create", label: "I spent money", hint: term("finance"), route: "/admin/finance/spending?new=cost", capability: "finance.transact", keywords: ["add cost", "cost", "expense", "record expense", "khoroch", "bill", "packaging", "domain", "equipment"] },
+      { id: "create.pay-supplier", kind: "create", label: "I paid a supplier", hint: term("finance"), route: "/admin/finance?new=pay-supplier", capability: "ap.manage", keywords: ["pay supplier", "supplier payment", "due", "baki", "payable"] },
+      { id: "create.money-in", kind: "create", label: "Money came in", hint: term("finance"), route: "/admin/finance/accounts?new=deposit", capability: "finance.transact", keywords: ["deposit", "money in", "received"] },
+      { id: "create.money-out", kind: "create", label: "Money went out", hint: term("finance"), route: "/admin/finance/accounts?new=withdrawal", capability: "finance.transact", keywords: ["withdrawal", "money out"] },
       { id: "create.purchase-order", featureFlag: "purchase-orders", kind: "create", label: "New purchase order", hint: "Purchasing", route: "/admin/finance/purchase-orders?new=purchase-order", capability: "purchasing.manage" },
       { id: "create.supplier-bill", kind: "create", label: "New supplier bill", hint: "Purchasing", route: "/admin/finance/supplier-invoices?new=bill", capability: "ap.manage" },
     ],
