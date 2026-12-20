@@ -28,6 +28,8 @@ const CALL_UNTIL_MIN = 21 * 60 + 30;
 const MAX_AGE_MS = 20 * 3_600_000;
 /** A Bangladesh mobile number, the only kind the Voice Call API rings. */
 const MOBILE = PHONE_REGEX;
+/** The second call goes this long after the first, when nothing came of it. */
+const RETRY_AFTER_MS = 2 * 3_600_000;
 
 export type VoiceCaller = (input: { number: string; campaign: string; webhook: string; data: string }) => Promise<void>;
 
@@ -82,6 +84,7 @@ export function autoConfirmSettings() {
     voice: integrationSetting("IPCALL_CONFIRM_VOICE").trim(),
     dailyLimit: positiveInt(integrationSetting("IPCALL_CONFIRM_DAILY_LIMIT"), DEFAULT_DAILY_LIMIT),
     delayMin: positiveInt(integrationSetting("IPCALL_CONFIRM_DELAY"), DEFAULT_DELAY_MIN),
+    retry: integrationSetting("IPCALL_CONFIRM_RETRY") === "on",
   };
 }
 
@@ -99,8 +102,11 @@ export async function placeAutoConfirmCalls(call: VoiceCaller, now = new Date())
   const minute = minutesOfDay(now, timeZone);
   if (minute < CALL_FROM_MIN || minute >= CALL_UNTIL_MIN) return { placed: 0, failed: 0 };
   const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
-  const today = await prisma.autoConfirmCall.count({ where: { requestedAt: { gte: dayStart }, status: { in: PLACED } } });
-  const room = settings.dailyLimit - today;
+  const [first, second] = await Promise.all([
+    prisma.autoConfirmCall.count({ where: { requestedAt: { gte: dayStart }, status: { in: PLACED } } }),
+    prisma.autoConfirmCall.count({ where: { retriedAt: { gte: dayStart } } }),
+  ]);
+  const room = settings.dailyLimit - first - second;
   if (room <= 0) return { placed: 0, failed: 0 };
 
   const due = await prisma.order.findMany({
@@ -144,6 +150,40 @@ export async function placeAutoConfirmCalls(call: VoiceCaller, now = new Date())
     } catch (err) {
       failed++;
       await prisma.autoConfirmCall.update({ where: { id: row.id }, data: { status: "FAILED", error: (err instanceof Error ? err.message : String(err)).slice(0, 500) } });
+    }
+  }
+
+  // A second call, once, to customers the first one got nothing from, new orders first, within what is left of the day.
+  if (settings.retry && room - due.length > 0) {
+    const again = await prisma.autoConfirmCall.findMany({
+      where: {
+        retriedAt: null,
+        status: { in: PLACED },
+        OR: [{ outcome: null }, { outcome: "NONE" }],
+        requestedAt: { lte: new Date(now.getTime() - RETRY_AFTER_MS), gte: new Date(now.getTime() - MAX_AGE_MS) },
+        order: {
+          status: "PENDING",
+          paymentMethod: "COD",
+          deletedAt: null,
+          confirmationAttempts: { none: {} },
+          statusHistory: { none: { changedByAdminId: { not: null } } },
+        },
+      },
+      select: { id: true, phone: true, order: { select: { orderNumber: true } } },
+      orderBy: { requestedAt: "asc" },
+      take: room - due.length,
+    });
+    for (const row of again) {
+      // Claimed first, so two servers never ring twice.
+      const claimed = await prisma.autoConfirmCall.updateMany({ where: { id: row.id, retriedAt: null }, data: { retriedAt: now, status: "REQUESTED" } });
+      if (claimed.count === 0) continue;
+      try {
+        await call({ number: row.phone, campaign: settings.voice, webhook: autoCallHookUrl(row.id), data: row.order.orderNumber });
+        placed++;
+      } catch (err) {
+        failed++;
+        await prisma.autoConfirmCall.update({ where: { id: row.id }, data: { error: (err instanceof Error ? err.message : String(err)).slice(0, 500) } });
+      }
     }
   }
   return { placed, failed };
@@ -247,7 +287,7 @@ export async function autoCallSummary(now = new Date()): Promise<AutoCallSummary
       requestedAt: { gte: dayStart },
       OR: [
         { status: "ANSWERED", OR: [{ outcome: null }, { outcome: "NONE" }] },
-        { status: "REQUESTED", outcome: null, requestedAt: { lt: new Date(now.getTime() - NO_REPLY_AFTER_MS) } },
+        { status: "REQUESTED", outcome: null, requestedAt: { lt: new Date(now.getTime() - NO_REPLY_AFTER_MS) }, OR: [{ retriedAt: null }, { retriedAt: { lt: new Date(now.getTime() - NO_REPLY_AFTER_MS) } }] },
       ],
     },
   });

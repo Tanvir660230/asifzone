@@ -1882,6 +1882,8 @@ model AutoConfirmCall {
   error          String?
   requestedAt    DateTime  @default(now())
   resultAt       DateTime?
+  /// When the second call was placed (no reply to the first). Null: called once.
+  retriedAt      DateTime?
 
   @@index([requestedAt])
 }
