@@ -25,6 +25,34 @@ export interface BriefInput {
   moneyAlerts?: Array<{ severity: "critical" | "warning" | "info"; title: string; count: number }>;
   /** Ready-made items that run out within RUN_OUT_DAYS at their recent pace (Stock hub's own daysLeft). */
   runningOut?: Array<{ name: string; daysLeft: number }>;
+  /** The day on the phones (the call report's own numbers): calls staff made, calls that came in, who recorded how many
+   * confirmations, and the automatic confirm calls. Absent when the call log can't be read. */
+  calls?: BriefCalls | null;
+}
+
+export interface BriefCalls {
+  made: number;
+  answered: number;
+  incoming: number;
+  missed: number;
+  confirmedBy: Array<{ name: string; confirmed: number }>;
+  /** Null when no automatic call went out that day. */
+  auto: { called: number; confirmed: number } | null;
+}
+
+/** "Calls: 42 made, 30 answered · 12 came in, 3 missed" and "Confirmed by phone: Rafi 12, Sumi 8 · automatic calls 4 of 10". */
+function callLines(calls: BriefCalls): string[] {
+  const out: string[] = [];
+  const traffic = [];
+  if (calls.made) traffic.push(`${count(calls.made)} made, ${count(calls.answered)} answered`);
+  if (calls.incoming) traffic.push(`${count(calls.incoming)} came in, ${count(calls.missed)} missed`);
+  if (traffic.length) out.push(`Calls: ${traffic.join(" · ")}`);
+  const people = calls.confirmedBy.filter((p) => p.confirmed > 0).sort((a, b) => b.confirmed - a.confirmed);
+  const confirmed = [];
+  if (people.length) confirmed.push(people.map((p) => `${p.name} ${count(p.confirmed)}`).join(", "));
+  if (calls.auto?.called) confirmed.push(`automatic calls ${count(calls.auto.confirmed)} of ${count(calls.auto.called)}`);
+  if (confirmed.length) out.push(`Confirmed by phone: ${confirmed.join(" · ")}`);
+  return out;
 }
 
 /** How far ahead the brief warns about stock running out — a week is enough time to reorder or restock most items. */
@@ -100,6 +128,8 @@ export function composeBrief(input: BriefInput): DailyBrief {
     const c = input.topChannel;
     lines.push(`Best channel: ${c.label} — ${plural(c.orders, "order")}${c.conversionRate !== null ? `, ${(c.conversionRate * 100).toFixed(1)}% of visits ordered` : ""}`);
   }
+
+  if (input.calls) lines.push(...callLines(input.calls));
 
   const unusual = input.anomalies.map((a) => `${a.label} were ${a.direction === "up" ? "up" : "down"}: ${count(a.value)} against a usual ${avg(a.expected)}`);
   const todo: string[] = [];
