@@ -48,7 +48,7 @@ export interface CourierDesk {
     lastPayoutRequestAt: string | null;
     error: string | null;
   };
-  pickups: { configured: boolean; address: string | null; stationName: string | null; recent: Array<{ at: string; location: string | null; quantity: number | null }>; auto: { on: boolean; time: number; days: number[]; minParcels: number } };
+  pickups: { configured: boolean; address: string | null; stationName: string | null; phone: string | null; addressId: number | null; recent: Array<{ at: string; location: string | null; quantity: number | null }>; auto: { on: boolean; time: number; days: number[]; minParcels: number } };
 }
 
 export interface TrackingStep {

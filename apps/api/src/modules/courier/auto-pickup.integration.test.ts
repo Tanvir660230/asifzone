@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 
 // Steadfast's API is replaced: pickup requests are only recorded; nothing reaches Steadfast.
-const courier = vi.hoisted(() => ({ pickups: [] as Array<{ estimatedQty: number; note?: string | null }>, refuse: "" }));
+const courier = vi.hoisted(() => ({ pickups: [] as Array<{ estimatedQty: number; addressId?: number | null; note?: string | null }>, refuse: "" }));
 vi.mock("../../providers/courier/steadfast", async (original) => ({
   ...(await original<typeof import("../../providers/courier/steadfast")>()),
   getSteadfastFraudCheck: vi.fn(async () => {
     throw new Error("no courier in tests");
   }),
-  createSteadfastPickupRequest: vi.fn(async (input: { estimatedQty: number; note?: string | null }) => {
+  createSteadfastPickupRequest: vi.fn(async (input: { estimatedQty: number; addressId?: number | null; note?: string | null }) => {
     if (courier.refuse) throw new Error(courier.refuse);
     courier.pickups.push(input);
     return { data: { id: 9, pickup_location: "Test place" } };
@@ -40,7 +40,7 @@ const settings = (values: Record<string, string>) => {
 let placeBefore: Awaited<ReturnType<typeof prisma.storeSetting.findFirst>> = null;
 beforeAll(async () => {
   placeBefore = await prisma.storeSetting.findFirst();
-  await savePickupSettings({ address: "Test place, Demra", phone: "01700000000", stationId: 1, stationName: "Demra" });
+  await savePickupSettings({ address: "Test place, Demra", phone: "01700000000", stationId: 1, stationName: "Demra", addressId: 77 });
 });
 beforeEach(async () => {
   courier.pickups.length = 0;
@@ -96,6 +96,19 @@ describe("the daily automatic pickup", () => {
     expect(courier.pickups).toEqual([]);
   });
 
+  it("without the Steadfast address ID it asks nothing and says what to add", async () => {
+    await bookedParcel(at("10:05"));
+    await savePickupSettings({ address: "Test place, Demra", phone: "01700000000", stationId: 1, stationName: "Demra" });
+    try {
+      expect(await runAutoPickup(at("10:05"))).toBe("refused");
+      expect(courier.pickups).toEqual([]);
+      const [notice] = await notices();
+      expect(notice!.body).toContain("Steadfast needs your pickup address ID");
+    } finally {
+      await savePickupSettings({ address: "Test place, Demra", phone: "01700000000", stationId: 1, stationName: "Demra", addressId: 77 });
+    }
+  });
+
   it("asks once at the set time for the parcels that are waiting, and never twice in a day", async () => {
     await bookedParcel(at("10:05"));
     await bookedParcel(at("10:05"));
@@ -106,6 +119,7 @@ describe("the daily automatic pickup", () => {
     expect(await runAutoPickup(at("10:05"))).toBe("requested");
     expect(courier.pickups).toHaveLength(1);
     expect(courier.pickups[0]!.estimatedQty).toBe(before + 2);
+    expect(courier.pickups[0]!.addressId).toBe(77);
     const [notice] = await notices();
     expect(notice!.title).toBe(`Pickup asked from Steadfast for ${before + 2} parcels`);
 
