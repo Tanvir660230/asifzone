@@ -344,7 +344,7 @@ function PickupSection({ d }: { d: Desk }) {
           </p>
           {!d.pickups.addressId && (
             <p className="mt-2 rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-warning-fg" role="status" data-testid="pickup-address-id-missing">
-              Steadfast now needs the ID of this pickup address, and refuses a pickup without it. {canSettings ? "Add it under Change pickup place." : "Ask an owner to add it."}
+              Steadfast now needs your account's address ID, and refuses a pickup without it. {canSettings ? "Add it under Change pickup place." : "Ask an owner to add it."}
             </p>
           )}
           {canSettings && (
@@ -478,7 +478,7 @@ function PickupSettingsForm({ initial, onDone, cancellable }: { initial: Desk["p
       <Field htmlFor="pickup-station" label="Police station" required hint={stations.isError ? "Couldn't load Steadfast's list — try again later." : undefined}>
         <SearchableSelect id="pickup-station" value={station} onChange={setStation} options={[...options.keys()]} placeholder={stations.isLoading ? "Loading…" : "Search thana"} disabled={!options.size} />
       </Field>
-      <Field htmlFor="pickup-address-id" label="Steadfast address ID" required hint="The ID of this pickup address in your Steadfast panel (Pickup Addresses). Steadfast refuses a pickup without it.">
+      <Field htmlFor="pickup-address-id" label="Steadfast address ID" required hint="Your Steadfast account's number (digits only, not the letter ID shown in the panel). Steadfast refuses a pickup without it; ask Steadfast support for it if you don't have it.">
         <Input id="pickup-address-id" value={addressId} onChange={(e) => setAddressId(e.target.value.replace(/\D/g, ""))} inputMode="numeric" autoComplete="off" className="tabular-nums" />
       </Field>
       <div className="flex justify-end gap-2">

@@ -441,6 +441,7 @@ export async function requestPickup(input: { quantity: number; note?: string | n
   const s = await readPickupSettings();
   if (!s?.steadfastPickupAddress || !s.steadfastPickupPhone || !s.steadfastPickupStationId) throw AppError.badRequest("Set the pickup address, phone and police station first");
   // Steadfast answers 422 "The address id field is required" without it (live, 2026-12-21): say what to do instead of asking.
+  // For an account with one pickup place the id that works is the account's numeric user id (Tahafi, same day).
   if (!s.steadfastPickupAddressId) throw AppError.badRequest("Steadfast needs your pickup address ID — add it in Courier desk › Pickup › Change pickup place");
   const recent = await prisma.courierWebhookEvent.findFirst({ where: { notificationType: "pickup_request", receivedAt: { gte: new Date(Date.now() - PICKUP_GAP_MS) } }, select: { id: true } });
   if (recent || Date.now() - lastPickupAt < PICKUP_GAP_MS) throw AppError.conflict("A pickup was already requested in the last 30 minutes");
