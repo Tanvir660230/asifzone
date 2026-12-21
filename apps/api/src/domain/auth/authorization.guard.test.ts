@@ -74,6 +74,8 @@ const PUBLIC_ROUTES = [
   "POST /api/orders/",
   "POST /api/orders/track",
   "POST /api/orders/:orderNumber/retry-payment",
+  "POST /api/return-requests/guest/options", // order number + the phone on the order, as tracking; rate limited
+  "POST /api/return-requests/guest",
   "POST /api/coupons/validate",
   "POST /api/coupons/best",
   "GET /api/coupons/active",
