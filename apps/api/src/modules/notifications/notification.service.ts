@@ -15,6 +15,7 @@ const TYPE_PERMISSIONS: ReadonlyArray<{ type?: string; prefix?: string; permissi
   { type: "order.overpaid", permission: "payments.read" },
   { prefix: "order.", permission: "orders.read" },
   { prefix: "product.", permission: "inventory.read" },
+  { prefix: "finance.", permission: "finance.read" },
 ];
 
 export function notificationPermission(type: string): Permission | null {
