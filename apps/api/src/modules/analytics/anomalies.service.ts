@@ -15,7 +15,8 @@ import { captureError } from "../../lib/observability/error-capture";
 import { getProviders } from "../../providers/registry";
 import { getSettings } from "../settings/settings.service";
 import { getSmsSettings } from "../sms-settings/sms-settings.service";
-import { BRIEF_SMS_MAX, RUN_OUT_DAYS, composeBrief, type DailyBrief } from "./daily-brief";
+import { BRIEF_SMS_MAX, RUN_OUT_DAYS, composeBrief, type BriefCalls, type DailyBrief } from "./daily-brief";
+import { phoneCallStats } from "../phone-calls/phone-calls.service";
 import { allStockItems } from "../../domain/stock/stock-items.service";
 
 /** Ready-made items (not materials) still in stock that run out within RUN_OUT_DAYS at their recent pace. */
@@ -107,6 +108,24 @@ export async function getAnomalies(dateInput?: string, now: Date = new Date()): 
   });
 }
 
+/** The day on the phones, from the call report and the automatic-call log. */
+async function callsOfDay(from: Date, to: Date): Promise<BriefCalls> {
+  const [stats, auto] = await Promise.all([
+    phoneCallStats(from, to),
+    prisma.autoConfirmCall.groupBy({ by: ["status", "outcome"], where: { requestedAt: { gte: from, lt: to } }, _count: { _all: true } }),
+  ]);
+  const sum = (f: (r: (typeof auto)[number]) => boolean) => auto.filter(f).reduce((n, r) => n + r._count._all, 0);
+  const called = sum((r) => r.status !== "FAILED");
+  return {
+    made: stats.byHour.reduce((n, h) => n + h.calls, 0),
+    answered: stats.byHour.reduce((n, h) => n + h.answered, 0),
+    incoming: stats.incoming.calls,
+    missed: stats.incoming.missed,
+    confirmedBy: stats.byStaff.map((s) => ({ name: s.name, confirmed: s.confirmed })),
+    auto: called ? { called, confirmed: sum((r) => r.outcome === "CONFIRMED") } : null,
+  };
+}
+
 export interface DailyBriefReport extends DailyBrief {
   date: string;
   partialDay: boolean;
@@ -120,7 +139,7 @@ export async function getDailyBrief(dateInput?: string, now: Date = new Date()):
   const dayStart = businessDayStartUtc(date, timezone);
   // A finished day barely changes (a late delivery at most): cached per day, refreshed in the background (phase 5).
   return cacheSwr(`analytics:v1:daily-brief:${timezone}:${date}`, { freshSeconds: date === today ? 60 : 300, staleSeconds: date === today ? 10 * 60 : 24 * 3600 }, async () => {
-  const [pulse, metrics, channels, anomalies, money, runningOut] = await Promise.all([
+  const [pulse, metrics, channels, anomalies, money, runningOut, calls] = await Promise.all([
     getOpsPulse(date, now),
     computeMetrics({ metrics: ["realised_net_sales", "payments_received"], range: { from: date, to: date } }, now),
     getChannelPerformance(undefined, dayStart, dayStart),
@@ -129,6 +148,8 @@ export async function getDailyBrief(dateInput?: string, now: Date = new Date()):
     financeAlerts().catch(() => null),
     // Same rule for stock: a failing stock read leaves the run-out line out, never the brief.
     runningOutSoon().catch(() => []),
+    // And for the phones: no call lines when the call log can't be read.
+    callsOfDay(dayStart, businessDayStartUtc(addDays(date, 1), timezone)).catch(() => null),
   ]);
   const top = channels.channels.filter((c) => c.channel !== null && c.orders > 0).sort((a, b) => b.orders - a.orders)[0];
   const brief = composeBrief({
@@ -143,6 +164,7 @@ export async function getDailyBrief(dateInput?: string, now: Date = new Date()):
     anomalies: anomalies.anomalies,
     moneyAlerts: money?.alerts.map((a) => ({ severity: a.severity, title: a.title, count: a.count })),
     runningOut,
+    calls,
   });
   return { date, partialDay: date === today, ...brief };
   });

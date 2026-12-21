@@ -40,6 +40,23 @@ describe("composeBrief", () => {
     ]);
   });
 
+  it("says how the phones went: calls made and answered, calls missed, and who confirmed how many", () => {
+    const b = composeBrief({
+      ...base,
+      calls: { made: 42, answered: 30, incoming: 12, missed: 3, confirmedBy: [{ name: "Sumi", confirmed: 8 }, { name: "Rafi", confirmed: 12 }, { name: "Nila", confirmed: 0 }], auto: { called: 10, confirmed: 4 } },
+    });
+    expect(b.lines.slice(3)).toEqual([
+      "Calls: 42 made, 30 answered · 12 came in, 3 missed",
+      "Confirmed by phone: Rafi 12, Sumi 8 · automatic calls 4 of 10",
+    ]);
+  });
+
+  it("leaves the phone lines out on a day without calls, and names only what happened", () => {
+    expect(composeBrief({ ...base, calls: { made: 0, answered: 0, incoming: 0, missed: 0, confirmedBy: [], auto: null } }).lines).toHaveLength(3);
+    const b = composeBrief({ ...base, calls: { made: 5, answered: 2, incoming: 0, missed: 0, confirmedBy: [], auto: { called: 6, confirmed: 0 } } });
+    expect(b.lines.slice(3)).toEqual(["Calls: 5 made, 2 answered", "Confirmed by phone: automatic calls 0 of 6"]);
+  });
+
   it("lists what needs doing now, most urgent first, and skips empty queues", () => {
     expect(composeBrief(base).watch).toEqual(["3 call-backs are due", "7 confirmed orders not sent to the courier yet", "5 orders waiting to be confirmed"]);
   });

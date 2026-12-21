@@ -12,6 +12,7 @@ const DAY = "2008-06-25";
 const at = (date: string, hhmm: string) => new Date(`${date}T${hhmm}:00+06:00`);
 const NEXT_NOON = at(addDays(DAY, 1), "12:00");
 let n = 0;
+const CALL_PHONE = "01660999001";
 
 async function placeOn(date: string, count: number, variantId: string, admin: string) {
   for (let i = 0; i < count; i++) {
@@ -40,9 +41,20 @@ beforeAll(async () => {
   const { variants } = await createStockedProduct({ stocks: [200], basePrice: 700 });
   for (const w of [7, 14, 21, 28]) await placeOn(addDays(DAY, -w), 12, variants[0]!.id, admin);
   await placeOn(DAY, 2, variants[0]!.id, admin);
+  // The day on the phones: two calls out (one answered), one ring nobody picked up, and one confirmation by the caller.
+  const order = await prisma.order.findFirstOrThrow({ where: { customerName: "Vitest Anomaly", createdAt: { gte: at(DAY, "00:00"), lt: at(addDays(DAY, 1), "00:00") } }, select: { id: true } });
+  await prisma.phoneCall.createMany({
+    data: [
+      { direction: "OUT", phone: CALL_PHONE, adminId: admin, result: "ANSWERED", startedAt: at(DAY, "11:00"), answeredAt: at(DAY, "11:00"), endedAt: at(DAY, "11:02"), durationSec: 120 },
+      { direction: "OUT", phone: CALL_PHONE, adminId: admin, result: "NO_ANSWER", startedAt: at(DAY, "11:30"), endedAt: at(DAY, "11:31") },
+      { direction: "IN", phone: CALL_PHONE, result: "MISSED", startedAt: at(DAY, "15:00"), endedAt: at(DAY, "15:01") },
+    ],
+  });
+  await prisma.orderConfirmationAttempt.create({ data: { orderId: order.id, adminId: admin, outcome: "CONFIRMED", createdAt: at(DAY, "11:02") } });
 }, 120_000);
 
 afterAll(async () => {
+  await prisma.phoneCall.deleteMany({ where: { phone: CALL_PHONE } });
   await prisma.notification.deleteMany({ where: { type: "analytics.daily_brief", title: { startsWith: "Wednesday:" }, createdAt: { gte: new Date(Date.now() - 3_600_000) } } });
   await cleanupFixtures();
   await prisma.$disconnect();
@@ -60,6 +72,8 @@ describe("anomalies and the daily brief", () => {
     const b = await getDailyBrief(DAY, NEXT_NOON);
     expect(b.headline).toMatch(/^Wednesday: 2 orders \(usual 12, −83%\)/);
     expect(b.watch[0]).toBe("Orders were down: 2 against a usual 12");
+    expect(b.lines).toContain("Calls: 2 made, 1 answered · 1 came in, 1 missed");
+    expect(b.lines.some((l) => /^Confirmed by phone: .+ 1$/.test(l))).toBe(true);
 
     expect(await sendMorningBrief(NEXT_NOON)).not.toBeNull();
     const note = await prisma.notification.findFirst({ where: { type: "analytics.daily_brief" }, orderBy: { createdAt: "desc" } });
