@@ -1,4 +1,4 @@
-import type { BulkReceiveParcelsInput, BulkReceiveRow } from "@clothing-brand/shared";
+import { doorCollectionLooksRefused, type BulkReceiveParcelsInput, type BulkReceiveRow } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { courierPaidOutFor } from "../../domain/payments/payment-ledger.service";
@@ -13,8 +13,9 @@ type Viewer = Pick<AdminIdentity, "adminId" | "permissions">;
  * transaction, one receipt, stock only for what is in hand), so nothing here has rules of its own except which parcels
  * qualify. A parcel is left for a person — never guessed — when:
  *   - there is nothing to receive (already back, delivered, cancelled before shipping),
- *   - the courier collected at least the price of one of its items (the customer may have kept something: which one is
- *     a person's call, on the receive screen).
+ *   - the courier collected at least the price of one of its items, or more than a refused parcel's charge
+ *     (doorCollectionLooksRefused) — the customer may have kept something, perhaps at a price agreed at the door: which
+ *     item is a person's call, on the receive screen.
  * `dryRun` answers the same rows without receiving anything (the preview). Money is never recorded here: a refused
  * parcel's return charge settles from the courier's payout by itself.
  */
@@ -23,7 +24,7 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
   for (const orderId of [...new Set(input.orderIds)]) {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
-      select: { orderNumber: true, courierCollectedAmount: true, deletedAt: true, items: { select: { priceSnapshot: true } } },
+      select: { orderNumber: true, courierCollectedAmount: true, deletedAt: true, total: true, shippingFee: true, items: { select: { priceSnapshot: true } } },
     });
     if (!order || order.deletedAt) {
       rows.push({ orderId, orderNumber: order?.orderNumber ?? null, action: "SKIP", units: 0, collected: null, reason: "Order not found" });
@@ -59,7 +60,10 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
     const collectedDec = paidOut ?? order.courierCollectedAmount;
     const collected = collectedDec === null ? null : Number(collectedDec);
     const cheapest = Math.min(...order.items.map((i) => Number(i.priceSnapshot)));
-    if (decides && collected !== null && collected > 0 && collected >= cheapest) {
+    // More than a refusal's charge came in (the shared rule: above the delivery charge and a quarter of the order), or as
+    // much as an item: the customer may have kept something, possibly at a price agreed at the door.
+    const moreThanACharge = collected !== null && collected > 0 && !doorCollectionLooksRefused(collected, Number(order.total), Number(order.shippingFee));
+    if (decides && collected !== null && collected > 0 && (collected >= cheapest || moreThanACharge)) {
       rows.push({ ...base, action: "SKIP", units, collected, reason: `The courier collected ${collected} — the customer may have kept an item. Receive it on its own.` });
       continue;
     }

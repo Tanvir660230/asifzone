@@ -16,7 +16,7 @@ import { financeTransaction } from "./finance-tx";
 import { getFinanceContext } from "./finance-context";
 import { processFinancialEvent } from "./events.service";
 import { approveCostEstimate, projectOrder, syncCommerce } from "./commerce-accounting.service";
-import { clearingPosition, createSettlement, importSettlementCsv, postSettlement, reverseSettlement } from "./settlements.service";
+import { clearingPosition, createSettlement, importSettlementCsv, postSettlement, reverseSettlement, settleOutstandingRefusals } from "./settlements.service";
 import { runReconciliation } from "./reconciliation.service";
 import { setCostPolicy } from "./chart.service";
 import type { FinanceActor } from "./finance-audit";
@@ -580,6 +580,43 @@ describe("clearing settlements", () => {
     await projectOrder(online.id);
     const gateway = await prisma.payment.findFirstOrThrow({ where: { orderId: online.id, status: "SUCCEEDED" } });
     await expect(voidPayment(online.id, gateway.id, { reason: "test", confirmPayout: false }, admin)).rejects.toMatchObject({ details: { code: "PAYMENT_NOT_ALLOWED" } });
+  });
+
+  it("a parcel the payout paid for while it was still out gets its return charge when it is returned later", async () => {
+    const ctx = await getFinanceContext();
+    const cod = await prisma.financialAccount.findFirstOrThrow({ where: { businessId: ctx.business.id, kind: "COURIER" } });
+    const bank = await prisma.financialAccount.findFirstOrThrow({ where: { businessId: ctx.business.id, kind: "BANK" } });
+    const v = await costedVariant(200);
+    const paidOut = async (tag: string, amount: number) => {
+      const o = await placeOrder([{ variantId: v.id, quantity: 1 }]);
+      await deliver(o.id, "SHIPPED");
+      await updateOrderStatus(o.id, { status: "PARTIALLY_DELIVERED" }, admin);
+      // Steadfast's webhook gave no collected amount; the payout names it while nobody has said what the customer kept.
+      const created = await createSettlement({
+        clearingFinancialAccountId: cod.id, destinationFinancialAccountId: bank.id, settlementDate: "2026-10-11", reference: `STF-late-${tag}-${RUN}`,
+        evidence: "Steadfast payout", lines: [{ orderNumber: o.orderNumber, amount, fee: 60 }],
+      }, OWNER, `p3-late-${tag}-${RUN}`);
+      await postSettlement(created.settlement.id, OWNER);
+      expect(await prisma.payment.count({ where: { orderId: o.id } })).toBe(0);
+      return o;
+    };
+
+    // Marked returned afterwards: the charge is recorded with the move.
+    const a = await paidOut("a", 120);
+    await updateOrderStatus(a.id, { status: "RETURNED" }, admin);
+    expect((await getOrderPaymentSummary(a.id)).returnCharge).toBe(120);
+    await projectOrder(a.id);
+    expect(await ledger(a.id, "expense.courier_fees", -1)).toBe(-120);
+
+    // One that slipped through (returned without the hook, as on live before this fix): the next payout run records it,
+    // once.
+    const b = await paidOut("b", 130);
+    await prisma.order.update({ where: { id: b.id }, data: { status: "RETURNED" } });
+    expect(await settleOutstandingRefusals()).toBeGreaterThanOrEqual(1);
+    expect((await getOrderPaymentSummary(b.id)).returnCharge).toBe(130);
+    expect((await getOrderPaymentSummary(a.id)).returnCharge).toBe(120);
+    await settleOutstandingRefusals();
+    expect(await prisma.payment.count({ where: { orderId: { in: [a.id, b.id] }, purpose: "RETURN_CHARGE" } })).toBe(2);
   });
 
   it("a return charge booked from the webhook's claim is corrected once by the payout's figure", async () => {
