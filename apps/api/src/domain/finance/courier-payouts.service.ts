@@ -281,6 +281,9 @@ export async function unpaidDeliveredCod(business: { id: string; openingDate: st
     prisma.order.findMany({
       where: {
         deletedAt: null, paymentMethod: "COD", status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] }, courierConsignmentId: { not: null },
+        // Booked on someone else's courier account (a supplier who ships for the store): that courier pays them, never us —
+        // the money is settled with the supplier, so it is not ours to chase here (live: 51 Tahafi orders, ৳79,090).
+        courierExternal: false,
         payments: { some: { provider: "COD", status: "SUCCEEDED", settledAt: { lt: daysAgo(days), ...(openingDate ? { gte: openingDate } : {}) } } },
       },
       select: UNPAID_ORDER_SELECT, orderBy: { updatedAt: "asc" }, take: limit,

@@ -248,6 +248,11 @@ describe("the courier's side of the books", () => {
     await prisma.payment.updateMany({ where: { orderId: o.id, provider: "COD", status: "SUCCEEDED" }, data: { settledAt: new Date(Date.now() - 8 * 86_400_000) } });
     const rec = (await owner().get("/courier/reconciliation")).body;
     expect(rec.unsettled.map((u: { id: string }) => u.id)).toContain(o.id);
+    // A parcel booked on a supplier's courier account is never ours to chase.
+    const theirs = await deliveredParcel(`CN-${RUN}-external`);
+    await prisma.payment.updateMany({ where: { orderId: theirs.id, provider: "COD", status: "SUCCEEDED" }, data: { settledAt: new Date(Date.now() - 8 * 86_400_000) } });
+    await prisma.order.update({ where: { id: theirs.id }, data: { courierExternal: true } });
+    expect((await owner().get("/courier/reconciliation")).body.unsettled.map((u: { id: string }) => u.id)).not.toContain(theirs.id);
     const alert = (await financeAlerts()).alerts.find((a) => a.key === "courier.unpaid");
     expect(alert).toMatchObject({ severity: "warning", count: rec.unsettled.length, href: "/admin/finance/courier" });
     expect(alert!.amount).toBe(rec.unsettled.reduce((s: number, u: { total: number }) => s + u.total, 0));
