@@ -344,7 +344,7 @@ function PickupSection({ d }: { d: Desk }) {
           </p>
           {!d.pickups.addressId && (
             <p className="mt-2 rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-warning-fg" role="status" data-testid="pickup-address-id-missing">
-              Steadfast now needs your account's address ID, and refuses a pickup without it. {canSettings ? "Add it under Change pickup place." : "Ask an owner to add it."}
+              Steadfast now needs your account&apos;s address ID, and refuses a pickup without it. {canSettings ? "Add it under Change pickup place." : "Ask an owner to add it."}
             </p>
           )}
           {canSettings && (
