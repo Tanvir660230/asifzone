@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { OrderSummaryCard } from "@/components/storefront/order-summary-card";
 import { InstallAppCard } from "@/components/storefront/install-app-card";
+import { GuestExchangeCard } from "@/components/storefront/guest-exchange-card";
 import { trackOrder, retryPayment } from "@/lib/api/orders";
 import { ApiError } from "@/lib/api-client";
 import { formatDateShort } from "@/lib/format";
@@ -23,6 +24,9 @@ import { TahafiOrderTag } from "@/components/storefront/presets/tahafi/order-tag
 
 const SESSION_KEY = "lastOrderPhone";
 const PAYMENT_TOAST_KEY = "paymentSuccessToastShown";
+
+/** Order stages where an exchange can be asked for, or one already asked for is worth showing. */
+const EXCHANGE_STAGES = new Set<string>(["DELIVERED", "PARTIALLY_DELIVERED", "RETURNED"]);
 
 function needsPaymentRetry(order: Order) {
   return order.paymentMethod !== "COD" && order.paymentStatus !== "PAID" && order.status === "PENDING";
@@ -220,6 +224,8 @@ export default function OrderConfirmationPage() {
               </li>
             </ol>
           </section>
+          {/* Once the parcel has arrived: ask to swap a size without an account (the phone already proved the order). */}
+          {EXCHANGE_STAGES.has(order.status) && confirmedPhone && <GuestExchangeCard orderNumber={order.orderNumber} phone={confirmedPhone} />}
           <Link href="/" className={buttonVariants({ variant: "primary", size: "lg", className: "w-full" })}>
             Continue shopping
           </Link>

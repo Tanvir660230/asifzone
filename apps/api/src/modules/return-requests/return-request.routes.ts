@@ -1,13 +1,17 @@
 import { Router } from "express";
-import { createReturnRequestSchema, reviewReturnRequestSchema, returnRequestListQuerySchema } from "@clothing-brand/shared";
+import { createReturnRequestSchema, guestExchangeLookupSchema, guestExchangeRequestSchema, reviewReturnRequestSchema, returnRequestListQuerySchema } from "@clothing-brand/shared";
 import { validate } from "../../middlewares/validate";
 import { requireCustomer } from "../../middlewares/require-customer";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
+import { orderTrackRateLimit } from "../../middlewares/rate-limit";
 import * as returnRequestController from "./return-request.controller";
 
 export const returnRequestRouter = Router();
 
 returnRequestRouter.post("/", requireCustomer, validate(createReturnRequestSchema), returnRequestController.create);
+// No account: the order number + the phone on the order are the proof (as on Track your order), behind the same limiter.
+returnRequestRouter.post("/guest/options", orderTrackRateLimit, validate(guestExchangeLookupSchema), returnRequestController.guestOptions);
+returnRequestRouter.post("/guest", orderTrackRateLimit, validate(guestExchangeRequestSchema), returnRequestController.guestCreate);
 returnRequestRouter.get(
   "/mine",
   requireCustomer,
