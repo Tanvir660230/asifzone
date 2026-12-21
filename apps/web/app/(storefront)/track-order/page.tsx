@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MessageCircle, PackageSearch, UserRound } from "lucide-react";
+import { MessageCircle, PackageSearch, Repeat2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,6 +82,15 @@ export default function TrackOrderPage() {
                 </Link>{" "}
                 shows every order and where it is, without typing anything.
               </p>
+            </div>
+          </div>
+          <div className="flex gap-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-900">
+              <Repeat2 size={18} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-medium text-ink-900">Wrong size?</p>
+              <p className="mt-0.5">Open your delivered order here and choose &ldquo;Ask for an exchange&rdquo;. No account needed.</p>
             </div>
           </div>
           <div className="flex gap-4">

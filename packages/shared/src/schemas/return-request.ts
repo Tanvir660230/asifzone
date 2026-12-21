@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nullableString, paginationQuerySchema } from "./common";
+import { bdPhoneSchema, nullableString, paginationQuerySchema } from "./common";
 
 export const returnRequestStatusEnum = z.enum(["PENDING", "APPROVED", "REJECTED"]);
 export const returnRequestTypeEnum = z.enum(["RETURN", "EXCHANGE"]);
@@ -47,6 +47,33 @@ export const reviewReturnRequestSchema = z
 export const returnRequestListQuerySchema = paginationQuerySchema.extend({
   status: returnRequestStatusEnum.optional(),
 });
+
+/** Exchange request without an account (the order page a shopper reaches from Track your order): the order number and
+ * the phone on the order prove it is theirs — the same check as tracking. */
+export const guestExchangeLookupSchema = z.object({
+  orderNumber: z.string().trim().min(1).max(64),
+  phone: bdPhoneSchema(),
+});
+
+export const guestExchangeRequestSchema = guestExchangeLookupSchema.extend({
+  reason: z.string().trim().min(1).max(200),
+  note: nullableString(1000),
+  orderItemId: z.string().cuid(),
+  requestedVariantId: z.string().cuid(),
+});
+
+export type GuestExchangeLookupInput = z.infer<typeof guestExchangeLookupSchema>;
+export type GuestExchangeRequestInput = z.infer<typeof guestExchangeRequestSchema>;
+/** What the order page needs to offer an exchange: can one be asked for, the request already made (if any), and each
+ * line's other sizes / colours. */
+export type GuestExchangeOptions = {
+  orderNumber: string;
+  eligible: boolean;
+  /** Why not: the parcel has not been delivered yet, or a request is already open or approved. */
+  blocked: "NOT_DELIVERED" | "REQUEST_OPEN" | null;
+  request: { type: "RETURN" | "EXCHANGE"; status: "PENDING" | "APPROVED" | "REJECTED"; reason: string; adminNote: string | null; originalSizeSnapshot: string | null; originalColorSnapshot: string | null; requestedSizeSnapshot: string | null; requestedColorSnapshot: string | null; createdAt: string } | null;
+  items: Array<{ orderItemId: string; name: string; size: string; color: string; options: Array<{ variantId: string; size: string; color: string; inStock: boolean }> }>;
+};
 
 export type CreateReturnRequestInput = z.infer<typeof createReturnRequestSchema>;
 export type ReturnCompensation = z.infer<typeof returnCompensationEnum>;
