@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestion, TrendingDown, TrendingUp } from "lucide-react";
 import {
@@ -15,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { Popover } from "@/components/ui/popover";
 import { getOrderRisk } from "@/lib/api/admin-analytics";
 import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -52,7 +54,8 @@ export function trustSummary(t: CourierTrust, checkedAt?: string | null): string
 }
 
 /** Compact badge for lists and the phone line: "86% · 13/15", coloured by level, a red dot when other merchants reported
- * the number. `history`: this store's record with the phone, when the caller has it (the list's risk query). */
+ * the number. `history`: this store's record with the phone, when the caller has it (the list's risk query). Tapping it
+ * opens the why: the advice, the reasons and the couriers one by one — a phone has no hover for the tooltip. */
 export function CourierTrustBadge({
   score,
   history,
@@ -79,12 +82,28 @@ export function CourierTrustBadge({
       </button>
     );
   }
+  return <ScoredTrustBadge score={score} history={history} onCheck={onCheck} checking={checking} />;
+}
+
+function ScoredTrustBadge({ score, history, onCheck, checking }: { score: DeliveryScore; history?: { delivered: number; partial?: number; refused: number } | null; onCheck?: () => void; checking: boolean }) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const t = courierTrust({ score, history });
+  const Icon = TRUST_ICON[t.level];
   const label = t.pct === null ? COURIER_TRUST_LEVEL_LABEL[t.level] : `${t.pct}%${t.courier ? ` · ${t.courier.delivered}/${t.courier.parcels}` : ""}`;
   return (
-    <span
+    <>
+    <button
+      ref={anchor}
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onClick={(e) => {
+        e.stopPropagation();
+        setOpen((v) => !v);
+      }}
       className={cn(
-        "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold tabular-nums",
+        "tap-target relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-px text-xs font-semibold tabular-nums transition-shadow duration-fast ease-smooth hover:ring-1 hover:ring-inset hover:ring-line-strong",
         t.level === "SAFE" && "bg-success-100 text-success-fg",
         t.level === "WATCH" && "bg-warning-100 text-warning-fg",
         t.level === "RISKY" && "bg-danger-100 text-danger-fg",
@@ -100,7 +119,36 @@ export function CourierTrustBadge({
       {t.reports.count > 0 && (
         <span className="ml-0.5 inline-flex h-1.5 w-1.5 rounded-full bg-danger-solid" aria-label={`${t.reports.count} fraud report${t.reports.count === 1 ? "" : "s"}`} />
       )}
-    </span>
+    </button>
+    <Popover open={open} onClose={() => setOpen(false)} anchorRef={anchor} sheetOnPhone aria-label="Courier record" className="w-80 max-w-[calc(100vw-1.5rem)] p-3">
+      <div className="flex items-start gap-2" data-testid="courier-trust-details">
+        <span className={cn("mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", TRUST_TONE[t.level].tile)}>
+          <Icon size={15} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-fg">{COURIER_TRUST_LEVEL_LABEL[t.level]}</p>
+          <p className="text-sm text-fg-muted">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
+        </div>
+      </div>
+      {t.reasons.length > 0 && (
+        <ul className="mt-2 space-y-0.5 text-xs text-fg-muted">
+          {t.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      )}
+      <CourierBreakdown t={t} compact className="mt-2 border-t border-line-subtle pt-1" />
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-fg-subtle">
+        <span>{score.checkedAt ? `Checked ${timeAgo(score.checkedAt)}` : ""}</span>
+        {onCheck && (
+          <Button variant="ghost" size="sm" disabled={checking} onClick={onCheck}>
+            <RefreshCw size={13} aria-hidden="true" className={cn(checking && "animate-spin motion-reduce:animate-none")} />
+            {checking ? "Checking…" : "Check again"}
+          </Button>
+        )}
+      </div>
+    </Popover>
+    </>
   );
 }
 
