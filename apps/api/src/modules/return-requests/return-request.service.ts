@@ -97,7 +97,7 @@ export async function createReturnRequest(customerId: string, input: CreateRetur
   }
 
   try {
-    return await prisma.returnRequest.create({
+    const created = await prisma.returnRequest.create({
       data: {
         orderId: input.orderId,
         customerId,
@@ -108,6 +108,12 @@ export async function createReturnRequest(customerId: string, input: CreateRetur
       },
       include,
     });
+    // Staff hear about it on the bell — a request nobody sees is a customer nobody calls. Best effort: the request stands.
+    const swap = exchangeFields ? `${exchangeFields.originalSizeSnapshot}/${exchangeFields.originalColorSnapshot} → ${exchangeFields.requestedSizeSnapshot}/${exchangeFields.requestedColorSnapshot} · ` : "";
+    await prisma.notification
+      .create({ data: { type: "order.return_requested", title: `${input.type === "EXCHANGE" ? "Exchange" : "Return"} request on ${order.orderNumber}`, body: `${swap}${input.reason}`, link: "/admin/return-requests" } })
+      .catch(() => undefined);
+    return created;
   } catch (err) {
     // Backstopped by a partial unique index (one PENDING request per order — see the migration
     // and the comment on ReturnRequest.status in schema.prisma) for the race the check above can't
