@@ -342,6 +342,11 @@ function PickupSection({ d }: { d: Desk }) {
             {d.pickups.address}
             {d.pickups.stationName ? <span className="text-fg-muted"> · {d.pickups.stationName}</span> : null}
           </p>
+          {!d.pickups.addressId && (
+            <p className="mt-2 rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-warning-fg" role="status" data-testid="pickup-address-id-missing">
+              Steadfast now needs the ID of this pickup address, and refuses a pickup without it. {canSettings ? "Add it under Change pickup place." : "Ask an owner to add it."}
+            </p>
+          )}
           {canSettings && (
             <button type="button" className="mt-1 min-h-[44px] text-sm text-info-fg hover:underline" onClick={() => setEditing(true)}>
               Change pickup place
@@ -440,11 +445,12 @@ function PickupSettingsForm({ initial, onDone, cancellable }: { initial: Desk["p
     return map;
   }, [stations.data]);
   const [address, setAddress] = useState(initial.address ?? "");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initial.phone ?? "");
   const [station, setStation] = useState(initial.stationName ?? "");
+  const [addressId, setAddressId] = useState(initial.addressId ? String(initial.addressId) : "");
   const picked = options.get(station);
   const save = useMutation({
-    mutationFn: () => savePickupSettings({ address: address.trim(), phone: phone.trim(), stationId: picked!.id, stationName: station }),
+    mutationFn: () => savePickupSettings({ address: address.trim(), phone: phone.trim(), stationId: picked!.id, stationName: station, addressId: Number(addressId) }),
     onSuccess: async () => {
       toast.success("Pickup place saved");
       await qc.invalidateQueries({ queryKey: ["courier-desk"] });
@@ -452,7 +458,7 @@ function PickupSettingsForm({ initial, onDone, cancellable }: { initial: Desk["p
     },
     onError: (err) => toast.error(describeApiError(err, "Couldn't save the pickup place")),
   });
-  const valid = address.trim().length >= 5 && /^(\+?880)?0?1[3-9]\d{8}$/.test(phone.trim()) && Boolean(picked);
+  const valid = address.trim().length >= 5 && /^(\+?880)?0?1[3-9]\d{8}$/.test(phone.trim()) && Boolean(picked) && Number(addressId) > 0;
   return (
     <form
       className="space-y-3"
@@ -471,6 +477,9 @@ function PickupSettingsForm({ initial, onDone, cancellable }: { initial: Desk["p
       </Field>
       <Field htmlFor="pickup-station" label="Police station" required hint={stations.isError ? "Couldn't load Steadfast's list — try again later." : undefined}>
         <SearchableSelect id="pickup-station" value={station} onChange={setStation} options={[...options.keys()]} placeholder={stations.isLoading ? "Loading…" : "Search thana"} disabled={!options.size} />
+      </Field>
+      <Field htmlFor="pickup-address-id" label="Steadfast address ID" required hint="The ID of this pickup address in your Steadfast panel (Pickup Addresses). Steadfast refuses a pickup without it.">
+        <Input id="pickup-address-id" value={addressId} onChange={(e) => setAddressId(e.target.value.replace(/\D/g, ""))} inputMode="numeric" autoComplete="off" className="tabular-nums" />
       </Field>
       <div className="flex justify-end gap-2">
         {cancellable && (
