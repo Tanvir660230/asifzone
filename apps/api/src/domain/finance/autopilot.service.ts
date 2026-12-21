@@ -25,6 +25,7 @@ import { importMetaSpend, importTikTokSpend } from "./ads.service";
 import { runDepreciation } from "./fixed-assets.service";
 import { getProviders } from "../../providers/registry";
 import { liveProvidersEnabled } from "../../lib/provider-guard";
+import { raiseAutopilotNotices } from "./autopilot-notices";
 
 export const AUTOPILOT_ACTOR: FinanceActor = { type: "SYSTEM", label: "system:autopilot" };
 
@@ -190,5 +191,7 @@ export async function runAutopilot(actor: FinanceActor = AUTOPILOT_ACTOR): Promi
     await tx.financeBusiness.update({ where: { id: business.id }, data: { autopilotLastRun: run as never } });
     await recordFinanceAudit(tx, { businessId: business.id, actor, action: "finance_autopilot.run", entityType: "FinanceBusiness", entityId: business.id, after: run });
   });
+  // A step that failed, or a payout that waits for a person, goes on the bell (never the reason a run fails).
+  await raiseAutopilotNotices(run);
   return run;
 }
