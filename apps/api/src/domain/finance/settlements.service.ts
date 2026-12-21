@@ -322,6 +322,42 @@ async function settleRefusedParcels(lines: Array<{ orderId: string | null; outsi
   }
 }
 
+/** The same, for parcels a payout paid for while they were still out: the charge could not be recorded when the payout
+ * was posted (nobody knew yet that the customer kept nothing), and the order was returned later. Run after each payout
+ * import, so a missed one heals itself; settleCourierCollected decides and never records twice. Returns how many it
+ * recorded. */
+export async function settleOutstandingRefusals(): Promise<number> {
+  const { business } = await getFinanceContext();
+  const lines = await prisma.clearingSettlementLine.findMany({
+    where: { orderId: { not: null }, outsideSale: false, settlement: { businessId: business.id, status: "POSTED" } },
+    select: { orderId: true },
+    distinct: ["orderId"],
+  });
+  const ids = lines.flatMap((l) => (l.orderId ? [l.orderId] : []));
+  if (!ids.length) return 0;
+  const open = await prisma.order.findMany({
+    where: {
+      id: { in: ids },
+      deletedAt: null,
+      status: { in: ["RETURNED", "CANCELLED", "PARTIALLY_DELIVERED"] },
+      payments: { none: { provider: "COD", status: "SUCCEEDED" } },
+    },
+    select: { id: true },
+  });
+  let settled = 0;
+  for (const o of open) {
+    const r = await settleCourierCollected(o.id).catch((err) => {
+      captureError(err, { msg: `[settlement] return charge for order ${o.id} not recorded:` });
+      return null;
+    });
+    if (r === "SETTLED") {
+      settled++;
+      await projectOrder(o.id).catch((err) => captureError(err, { msg: `[settlement] order ${o.id} not re-projected after its return charge:` }));
+    }
+  }
+  return settled;
+}
+
 /** Owner's books §3.3: a posted (or reversed) settlement withdraws (or restores) the charge estimates of its orders. */
 async function reprojectOrders(lines: Array<{ orderId: string | null }>) {
 

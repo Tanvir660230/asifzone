@@ -19,7 +19,7 @@ import { financeTransaction } from "./finance-tx";
 import { financeError, toMajorNumber, toMinor } from "./finance-values";
 import { booksStarted } from "./finance-facts";
 import { importCourierPayouts, invoiceOf } from "./courier-payouts.service";
-import { getSettlement, markUnmatchedAsOutsideSales, postSettlement } from "./settlements.service";
+import { getSettlement, markUnmatchedAsOutsideSales, postSettlement, settleOutstandingRefusals } from "./settlements.service";
 import { markPayoutsTaken, runProfitShares } from "./partner-profit.service";
 import { importMetaSpend, importTikTokSpend } from "./ads.service";
 import { runDepreciation } from "./fixed-assets.service";
@@ -98,7 +98,9 @@ async function payoutStep(accountId: string | null, actor: FinanceActor): Promis
       await postSettlement(d.id, actor);
       posted.push(d.reference);
     }
-    return { ok: true, imported: r.imported.length, problems: r.problems, posted, waiting };
+    // Parcels an earlier payout paid for and that were returned since: their return charge is recorded now.
+    const returnCharges = await settleOutstandingRefusals();
+    return { ok: true, imported: r.imported.length, problems: r.problems, posted, waiting, returnCharges };
   } catch (err) {
     return failed(err);
   }

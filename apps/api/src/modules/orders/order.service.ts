@@ -1707,8 +1707,10 @@ export async function updateOrderStatus(id: string, input: UpdateOrderStatusInpu
 export async function changeOrderStatus(id: string, input: UpdateOrderStatusInput, changedByAdminId?: string, opts: { quietNoop?: boolean; deferShippedSms?: boolean } = {}) {
   const outcome = await prisma.$transaction((tx) => applyOrderTransition(tx, id, input, { adminId: changedByAdminId, quietNoop: opts.quietNoop, deferShippedSms: opts.deferShippedSms }));
   await runTransitionSideEffects(outcome);
-  // A refused parcel now back: what Steadfast reported the rider collected becomes its return charge (PAYMENT_LEDGER §5b).
-  if (outcome.changed && outcome.order.status === "RETURNED" && outcome.order.courierCollectedAmount) await settleCollectedQuietly(id);
+  // A refused parcel now back: what the rider collected becomes its return charge (PAYMENT_LEDGER §5b) — Steadfast's
+  // reported figure, or a payout that already paid for the parcel before it was marked returned (the webhook often
+  // reports no amount on a partial delivery). settleCourierCollected finds neither → it does nothing.
+  if (outcome.changed && outcome.order.status === "RETURNED") await settleCollectedQuietly(id);
   const items = await attachLiveItemInfo(outcome.order.items, { requireAvailable: false });
   return { order: { ...outcome.order, items }, changed: outcome.changed };
 }
