@@ -50,6 +50,7 @@ import {
   Headphones,
   History,
   Lock,
+  Megaphone,
   Palette,
   Plug,
   RotateCcw,
@@ -135,6 +136,7 @@ import { toast } from "@/components/ui/toast";
 
 
 import { IntegrationsPane } from "@/components/admin/integrations-pane";
+import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
 
 
 
@@ -256,7 +258,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -297,6 +299,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Integrations",
     description: "Steadfast, Meta, SMS & gateways",
     icon: Plug,
+    sections: [],
+  },
+  {
+    value: "ads",
+    label: "Ads & tracking",
+    shortLabel: "Ads",
+    description: "What Meta and TikTok are told about your orders",
+    icon: Megaphone,
     sections: [],
   },
   {
@@ -586,6 +596,8 @@ export default function SettingsPage() {
             queryClient.setQueryData(["settings"], { settings });
           }}
         />
+      ) : tab === "ads" ? (
+        <AdSignalsPane />
       ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           {/* ── 1. Store & branding ──────────────────────────────────────────────────── */}

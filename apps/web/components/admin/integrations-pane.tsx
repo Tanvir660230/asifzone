@@ -195,7 +195,7 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
         >
           <p className="text-xs text-fg-muted">Where to find these: {definition.docsHint}.</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {definition.fields.map((field) => {
+            {definition.fields.filter((field) => !field.ownPage).map((field) => {
               const current = fieldState(field.key);
               const id = `int-${field.key}`;
               const note = sourceNote(current, field.kind === "secret");

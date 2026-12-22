@@ -5,6 +5,7 @@ import { createOrder, updateOrderStatus } from "../../modules/orders/order.servi
 import { getProviders } from "../../providers/registry";
 import { checkout, cleanupFixtures, createStockedProduct, ownerId } from "../../test-fixtures";
 import { processMessagingPurchase } from "./messaging-purchase";
+import { getAdSignals } from "../../modules/settings/ad-signals.service";
 
 const RUN = Date.now().toString(36);
 let variantId: string;
@@ -68,6 +69,40 @@ describe("Purchase on confirm", () => {
     expect(intent).toMatchObject({ eventType: "order.status_changed.v1", eventKey: `order:${o.id}` });
     expect((intent!.payload as { confirmedAt?: string }).confirmedAt).toBeTruthy();
     expect(await intentsFor(o.id, "meta-messaging-purchase")).toHaveLength(0);
+  });
+
+  it("with the setting on 'placed', a website order sends its Purchase at once and not again at the confirm", async () => {
+    vi.spyOn(getProviders().serverEvents, "enabled").mockReturnValue(true);
+    const restore = overrideIntegrationsForTests({ AD_PURCHASE_TIMING: "placed" });
+    try {
+      const o = await order("01711000009", { fbp: "fb.1.1733300000000.9" });
+      const [intent, ...more] = await intentsFor(o.id, "meta-capi-purchase");
+      expect(more).toHaveLength(0);
+      expect(intent).toMatchObject({ eventKey: `order:${o.id}` });
+
+      await updateOrderStatus(o.id, { status: "CONFIRMED" }, admin);
+      expect(await intentsFor(o.id, "meta-capi-purchase")).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("the settings page counts what each choice would have reported", async () => {
+    const before = await getAdSignals();
+    const confirmed = await order("01711000011", { fbp: "fb.1.1733300000000.11" });
+    const dropped = await order("01711000012", { fbp: "fb.1.1733300000000.12" });
+    await order("01711000013", { fbp: "fb.1.1733300000000.13" });
+    await order("01711000014"); // typed in by the team: no ad click behind it, so it is not counted
+    await updateOrderStatus(confirmed.id, { status: "CONFIRMED" }, admin);
+    await updateOrderStatus(dropped.id, { status: "CANCELLED", note: "Customer said no" }, admin);
+
+    const after = await getAdSignals();
+    expect(after.timing).toBe("confirmed");
+    expect(after.week.placed - before.week.placed).toBe(3);
+    expect(after.week.confirmed - before.week.confirmed).toBe(1);
+    expect(after.week.cancelled - before.week.cancelled).toBe(1);
+    expect(after.week.waiting - before.week.waiting).toBe(1);
+    expect(after.week.typicalWaitMinutes).not.toBeNull();
   });
 
   it("a cancelled order never becomes a Purchase", async () => {

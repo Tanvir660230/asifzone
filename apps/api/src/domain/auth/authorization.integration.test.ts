@@ -145,6 +145,7 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/settings/upload-payment-methods-image",
   "POST /api/settings/upload-social-image",
   // Settings › Integrations: third-party credentials (settings.manage, OWNER-only).
+  "GET /api/settings/ad-signals",
   "GET /api/settings/integrations",
   "PATCH /api/settings/integrations",
   // Settings › Change history: what changed and putting it back (settings.manage, docs/modules/configuration).

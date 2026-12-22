@@ -50,7 +50,7 @@ import { Prisma } from "@prisma/client";
 import { prisma, type AppTransactionClient, type Db } from "../../config/prisma";
 import { opsEventOrderIds } from "../analytics/ops-pulse.service";
 import { automationIntents } from "../automation/automation.intents";
-import { confirmedPurchaseIntents, isConfirmation } from "../../lib/meta/confirmed-purchase";
+import { confirmedPurchaseIntents, isConfirmation, sendsPurchaseWhenPlaced } from "../../lib/meta/confirmed-purchase";
 import { exceptionOrderIds } from "./order-exceptions";
 import { endHoldInTx, holdTransitionEffect } from "./order-hold.service";
 import { convertLeadsForOrder, markLeadOrderedByStaff } from "../checkout-leads/checkout-lead.service";
@@ -550,11 +550,12 @@ export async function insertOrderRecord(
     }
     // The ad click behind a storefront order, kept for the delivered-order signals (lib/ad-signals/).
     if (opts.metaContext) await recordAttribution(tx, created.id, opts.metaContext);
-    // Meta's and TikTok's Purchase wait for the confirm (lib/meta/confirmed-purchase.ts). An order confirmed in this same
-    // transaction was confirmed before its attribution existed, so its intent is recorded here instead.
+    // Meta's and TikTok's Purchase wait for the confirm unless the store's setting says "placed"
+    // (lib/meta/confirmed-purchase.ts). An order confirmed in this same transaction was confirmed before its attribution
+    // existed, so its intent is recorded here too. One outbox key per order: the later confirm never sends a second one.
     if (opts.metaContext) {
       const nowStatus = await tx.order.findUniqueOrThrow({ where: { id: created.id }, select: { status: true } });
-      if (nowStatus.status !== "PENDING" && nowStatus.status !== "CANCELLED") intents.push(...(await confirmedPurchaseIntents(tx, created.id, new Date())));
+      if (sendsPurchaseWhenPlaced(nowStatus.status)) intents.push(...(await confirmedPurchaseIntents(tx, created.id, new Date())));
     }
     // Rules (modules/automation): one intent when an enabled new-order rule could apply.
     intents.push(...(await automationIntents(tx, { orderId: created.id, trigger: "PLACED" })));
