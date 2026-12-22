@@ -64,8 +64,8 @@ function Journey({ timing }: { timing: PurchaseTiming }) {
         <li key={step} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
           {i > 0 && <span aria-hidden="true" className={cn("absolute right-1/2 top-[0.3125rem] h-px w-full", i <= sentAt ? "bg-accent/50" : "bg-line")} />}
           <span aria-hidden="true" className={cn("relative h-2.5 w-2.5 rounded-full ring-4 ring-surface", i === sentAt ? "bg-accent" : i < sentAt ? "bg-accent/50" : "bg-line-strong")} />
-          <span className={cn("text-[0.6875rem] leading-tight", i === sentAt ? "font-medium text-fg" : "text-fg-subtle")}>{step}</span>
-          <span className={cn("text-[0.6875rem] font-medium leading-none text-accent", i !== sentAt && "invisible")}>Purchase sent</span>
+          <span className={cn("text-caption leading-tight", i === sentAt ? "font-medium text-fg" : "text-fg-subtle")}>{step}</span>
+          <span className={cn("text-caption font-medium leading-none text-accent", i !== sentAt && "invisible")}>Purchase sent</span>
         </li>
       ))}
     </ol>
@@ -178,8 +178,8 @@ export function AdSignalsPane() {
                 <Journey timing={c.value} />
 
                 <span className="mt-4 space-y-1.5 text-xs">
-                  <span className="flex gap-2 text-fg"><span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-success-500" />{c.good}</span>
-                  <span className="flex gap-2 text-fg-muted"><span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-warning-500" />{c.cost}</span>
+                  <span className="flex gap-2 text-fg"><span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-success-solid" />{c.good}</span>
+                  <span className="flex gap-2 text-fg-muted"><span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-warning-solid" />{c.cost}</span>
                 </span>
               </button>
             );
