@@ -19,6 +19,25 @@ import type { OrderStatus } from "@prisma/client";
 import type { AppTransactionClient } from "../../config/prisma";
 import type { OutboxIntent } from "../../domain/outbox/outbox";
 import { getProviders } from "../../providers/registry";
+import { integrationSetting } from "../../config/integration-overrides";
+
+/**
+ * When an order counts as a Purchase for the ad platforms (Settings › Integrations › Meta Pixel › "Count an order as a
+ * purchase"; owner 2026-12-22: a switch in the admin, not a code edit). "confirmed" (the default) waits for the confirm;
+ * "placed" sends it the moment a website order is placed — more and faster signals for the ads, cancelled orders included.
+ */
+export type PurchaseTiming = "confirmed" | "placed";
+
+export function purchaseTiming(): PurchaseTiming {
+  return integrationSetting("AD_PURCHASE_TIMING").trim().toLowerCase() === "placed" ? "placed" : "confirmed";
+}
+
+/** Whether a just-placed website order sends its Purchase now: always when the setting says "placed", otherwise only
+ * when it was confirmed in the same transaction. A cancelled order never does. */
+export function sendsPurchaseWhenPlaced(status: OrderStatus): boolean {
+  if (status === "CANCELLED") return false;
+  return purchaseTiming() === "placed" || status !== "PENDING";
+}
 
 /** The moment an order counts as taken: it leaves Pending for anything but a cancellation. */
 export function isConfirmation(from: OrderStatus, to: OrderStatus): boolean {

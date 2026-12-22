@@ -332,6 +332,16 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
       { key: "META_PIXEL_ID", label: "Pixel ID", kind: "text", required: true },
       { key: "META_ACCESS_TOKEN", label: "Conversions API access token", kind: "secret", help: "Optional. Adds server-side purchase events." },
       { key: "META_TEST_EVENT_CODE", label: "Test event code", kind: "text", help: "Only while testing in Events Manager › Test events. Leave blank otherwise." },
+      {
+        key: "AD_PURCHASE_TIMING",
+        label: "Count an order as a purchase",
+        kind: "select",
+        options: [
+          { value: "confirmed", label: "When it is confirmed" },
+          { value: "placed", label: "As soon as it is placed" },
+        ],
+        help: "When a website order is reported to Meta and TikTok as a purchase. Confirmed: fewer, real orders, and late confirms reach the ads late. Placed: every order at once, cancelled ones included. Applies to new orders from the moment you save.",
+      },
     ],
   },
   {

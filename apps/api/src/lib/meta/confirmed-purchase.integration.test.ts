@@ -70,6 +70,22 @@ describe("Purchase on confirm", () => {
     expect(await intentsFor(o.id, "meta-messaging-purchase")).toHaveLength(0);
   });
 
+  it("with the setting on 'placed', a website order sends its Purchase at once and not again at the confirm", async () => {
+    vi.spyOn(getProviders().serverEvents, "enabled").mockReturnValue(true);
+    const restore = overrideIntegrationsForTests({ AD_PURCHASE_TIMING: "placed" });
+    try {
+      const o = await order("01711000009", { fbp: "fb.1.1733300000000.9" });
+      const [intent, ...more] = await intentsFor(o.id, "meta-capi-purchase");
+      expect(more).toHaveLength(0);
+      expect(intent).toMatchObject({ eventKey: `order:${o.id}` });
+
+      await updateOrderStatus(o.id, { status: "CONFIRMED" }, admin);
+      expect(await intentsFor(o.id, "meta-capi-purchase")).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
   it("a cancelled order never becomes a Purchase", async () => {
     vi.spyOn(getProviders().serverEvents, "enabled").mockReturnValue(true);
     const o = await order("01711000002", { fbp: "fb.1.1733300000000.2" });
