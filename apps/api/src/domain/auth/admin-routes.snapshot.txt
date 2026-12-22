@@ -282,6 +282,7 @@ GET /api/redirects/:id → content.manage
 GET /api/return-requests/ → returns.manage
 GET /api/return-requests/:id/exchange-preview → returns.manage
 GET /api/reviews/admin → content.manage
+GET /api/settings/ad-signals → settings.manage
 GET /api/settings/approval-policy → settings.manage
 GET /api/settings/approval-policy/history → settings.manage
 GET /api/settings/history → settings.manage
