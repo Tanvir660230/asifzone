@@ -22,6 +22,7 @@ import * as settingsController from "./settings.controller";
 import { recordAudit } from "../../lib/audit";
 import { adminOwnLine } from "../phone-calls/staff-line.service";
 import { generateWebPushKeys, getIntegrationsView, getPhoneLine, updateIntegrations } from "./integrations.service";
+import { getAdSignals } from "./ad-signals.service";
 import { z } from "zod";
 import { approvalPolicySchema } from "@clothing-brand/shared";
 import { getApprovalPolicy, restoreApprovalPolicyRevision, updateApprovalPolicy } from "../../domain/orders/price-approval.service";
@@ -59,6 +60,14 @@ settingsRouter.get(
   "/integrations", requireAdmin, requirePermission("settings.manage"),
   asyncHandler(async (_req, res) => {
     res.json(getIntegrationsView());
+  }),
+);
+// Settings › Ads & tracking: the purchase-timing choice with the store's last week beside it. Saved through PATCH
+// /integrations (AD_PURCHASE_TIMING), so it is audited and kept like every other integration value.
+settingsRouter.get(
+  "/ad-signals", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (_req, res) => {
+    res.json(await getAdSignals());
   }),
 );
 settingsRouter.patch(

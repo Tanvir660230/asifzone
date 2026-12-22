@@ -110,6 +110,19 @@ export function getIntegrations() {
 }
 
 /** `null` removes the dashboard value (the server's environment value, if any, applies again). */
+export type PurchaseTiming = "confirmed" | "placed";
+
+/** Settings › Ads & tracking (apps/api/src/modules/settings/ad-signals.service.ts). */
+export interface AdSignalsView {
+  timing: PurchaseTiming;
+  sending: { meta: boolean; tiktok: boolean };
+  week: { days: number; placed: number; confirmed: number; cancelled: number; waiting: number; typicalWaitMinutes: number | null; slowWaitMinutes: number | null };
+}
+
+export function getAdSignals() {
+  return apiFetch<AdSignalsView>("/api/settings/ad-signals");
+}
+
 export function updateIntegrations(values: Record<string, string | null>) {
   return apiFetch<IntegrationsView>("/api/settings/integrations", { method: "PATCH", body: { values } });
 }

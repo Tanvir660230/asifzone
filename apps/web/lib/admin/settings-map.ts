@@ -15,6 +15,7 @@ export type SettingsIcon =
   | "rules"
   | "payment"
   | "integrations"
+  | "ads"
   | "sms"
   | "team"
   | "audit"
@@ -63,6 +64,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     label: "Messages & connections",
     items: [
       { id: "integrations", label: "Integrations", hint: "Couriers, Meta, SMS, gateways, API keys", href: "/admin/settings?pane=integrations", pane: "integrations", icon: "integrations", nodeId: "settings.store", keywords: "api key steadfast pathao redx meta facebook tiktok pixel sms email sslcommerz eps webhook whatsapp" },
+      { id: "ads", label: "Ads & tracking", hint: "When an order counts as a purchase", href: "/admin/settings?pane=ads", pane: "ads", icon: "ads", nodeId: "settings.store", keywords: "ads meta facebook tiktok pixel purchase event conversion pending confirmed placed cost goal signal tracking" },
       { id: "sms", label: "SMS messages", hint: "What customers get at each step", href: "/admin/sms-notifications", icon: "sms", nodeId: "settings.sms", keywords: "sms templates order shipped confirmed delivered message notification" },
     ],
   },

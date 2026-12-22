@@ -23,6 +23,8 @@ export interface IntegrationField {
   options?: ReadonlyArray<{ value: string; label: string }>;
   /** A credential the integration cannot work without. */
   required?: boolean;
+  /** Edited on a settings page of its own, so the integration's card leaves it out. */
+  ownPage?: boolean;
 }
 
 export type IntegrationGroup = "payments" | "courier" | "messaging" | "calls" | "inbox" | "marketing" | "signin" | "ai";
@@ -336,6 +338,7 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
         key: "AD_PURCHASE_TIMING",
         label: "Count an order as a purchase",
         kind: "select",
+        ownPage: true,
         options: [
           { value: "confirmed", label: "When it is confirmed" },
           { value: "placed", label: "As soon as it is placed" },
