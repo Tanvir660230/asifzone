@@ -3266,6 +3266,8 @@ model StoreSetting {
   tagline                      String?
   /// The short line printed beside the logo on product stickers, e.g. "OUTERWEAR". Empty: none.
   labelTagline                 String?          @db.VarChar(40)
+  /// The shop's own words for product names on shipping labels ({ on, rules: [{ find, show }] }) — label-wording.ts in shared.
+  labelWording                 Json?
   /// The shop's default print settings per print page ({ [surface]: prefs }) — print-preferences.ts in shared.
   printDefaults                Json?
   logoUrl                      String?

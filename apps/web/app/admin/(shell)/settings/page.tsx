@@ -51,6 +51,7 @@ import {
   History,
   Lock,
   Megaphone,
+  Tag,
   Palette,
   Plug,
   RotateCcw,
@@ -137,6 +138,7 @@ import { toast } from "@/components/ui/toast";
 
 import { IntegrationsPane } from "@/components/admin/integrations-pane";
 import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
+import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
 
 
 
@@ -258,7 +260,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -299,6 +301,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Integrations",
     description: "Steadfast, Meta, SMS & gateways",
     icon: Plug,
+    sections: [],
+  },
+  {
+    value: "labels",
+    label: "Label names",
+    shortLabel: "Labels",
+    description: "Your own words for products on shipping labels",
+    icon: Tag,
     sections: [],
   },
   {
@@ -598,6 +608,8 @@ export default function SettingsPage() {
         />
       ) : tab === "ads" ? (
         <AdSignalsPane />
+      ) : tab === "labels" ? (
+        <LabelNamesPane />
       ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           {/* ── 1. Store & branding ──────────────────────────────────────────────────── */}

@@ -3,6 +3,7 @@ import { featureOverridesSchema } from "../feature-flags";
 import { SUPPORTED_CURRENCIES, isSupportedCurrency } from "../engines/money";
 import { z } from "zod";
 import { nullableEmail, nullableString, nullableMediaUrl } from "./common";
+import { labelWordingSchema } from "../label-wording";
 
 /** A number input left blank (or one this page disabled, like defaultTaxRate while tax is off) comes
  * through react-hook-form's `valueAsNumber` as NaN, not "" or undefined — treat it as "not provided"
@@ -33,6 +34,8 @@ export const updateSettingsSchema = z.object({
   tagline: nullableString(200),
   /** Printed beside the logo on product stickers, e.g. "OUTERWEAR". */
   labelTagline: nullableString(40),
+  /** The shop's own words for product names on shipping labels (label-wording.ts). */
+  labelWording: labelWordingSchema.nullable().optional(),
   logoUrl: nullableMediaUrl(),
   logoOnDarkUrl: nullableMediaUrl(),
   faviconUrl: nullableMediaUrl(),

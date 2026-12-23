@@ -33,6 +33,7 @@ export * from "./schemas/payment-method";
 export * from "./schemas/refund";
 export * from "./schemas/saved-view";
 export * from "./schemas/print-preferences";
+export * from "./label-wording";
 export * from "./schemas/conversation";
 export * from "./reply-window";
 export * from "./schemas/saved-answer";
