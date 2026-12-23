@@ -72,7 +72,9 @@ export function MobileNavBar({ scrollRoot, onSearch, actions }: { scrollRoot: HT
           className="-ml-0.5 flex h-11 min-w-0 max-w-[32vw] shrink-0 items-center rounded-full pr-1 text-ios-body text-accent active:opacity-50"
         >
           <ChevronLeft size={28} strokeWidth={2.2} className="-mr-0.5 shrink-0" aria-hidden />
-          <span className="truncate">{back.label}</span>
+          {/* Once the page's name is in the bar there is no room for both: the back button keeps only its chevron
+              (its aria-label still names where it goes), so the name is readable instead of two clipped words. */}
+          <span className={cn("truncate", !largeTitleVisible && title && "hidden")}>{back.label}</span>
         </Link>
       ) : (
         <span className="w-1 shrink-0" />

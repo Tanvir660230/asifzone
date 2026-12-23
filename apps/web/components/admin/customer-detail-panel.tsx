@@ -33,7 +33,7 @@ import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { SmsComposer } from "@/components/admin/sms-composer";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
-import { formatPrice, formatStoreDate, formatStoreDateTime } from "@/lib/format";
+import { formatPrice, formatStoreDate, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { TAG_META } from "@/lib/customer-tags";
@@ -571,7 +571,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                   title={entry.label}
                   time={entry.date}
                   timeLabel={formatStoreDateTime(entry.date)}
-                  meta={entry.detail}
+                  meta={entry.type === "ORDER" && entry.detail ? `Now ${orderStatusLabel(entry.detail).toLowerCase()}` : entry.detail}
                   last={i === shown.length - 1}
                 />
               ))}
