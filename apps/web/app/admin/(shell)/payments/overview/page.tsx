@@ -11,7 +11,7 @@ import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import * as paymentsAdminApi from "@/lib/api/payments-admin";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { formatPrice } from "@/lib/format";
+import { codeLabel, formatPrice } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const SESSION_STATUS_BADGE: Record<string, "success" | "danger" | "warning" | "neutral"> = {
@@ -81,7 +81,7 @@ export default function PaymentsOverviewPage() {
                 searchResults.map((r) => (
                   <div key={r.sessionId} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <Badge variant={SESSION_STATUS_BADGE[r.status] ?? "neutral"}>{r.status}</Badge>
+                      <Badge variant={SESSION_STATUS_BADGE[r.status] ?? "neutral"}>{codeLabel(r.status)}</Badge>
                       <span className="font-medium text-fg">{r.customerName || "Unknown customer"}</span>
                       <span className="text-fg-subtle">{r.customerPhone}</span>
                       <span className="text-fg-subtle">{r.provider}</span>

@@ -117,6 +117,12 @@ export function upperFirst(text: string): string {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
+/** A server code shown to a person: "PARTIAL_RETURN" → "Partial return". For values with no entry in the status
+ * registry (lib/status.ts) — a code is never printed raw. */
+export function codeLabel(code: string): string {
+  return upperFirst(code.toLowerCase().replace(/_/g, " "));
+}
+
 /** A books date ("2026-10-01" — a financial / business date, or an ISO instant's date part) as "1 Oct 2026", the same
  * day-month-year style as formatStoreDateTime. Never shifted through a timezone. No date → "—". */
 export function formatBookDate(date: string | null | undefined): string {
