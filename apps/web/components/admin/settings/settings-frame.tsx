@@ -70,7 +70,8 @@ function Frame({ children }: { children: ReactNode }) {
   const shown = filterSettings(groups, query);
   const active = activeSettingsItem(pathname, pane);
   // A phone opening Settings itself sees the list first, like the Settings app; a link to a pane opens the pane.
-  const phoneHome = pathname.replace(/\/+$/, "") === "/admin/settings" && pane === null;
+  const inSettingsItself = pathname.replace(/\/+$/, "") === "/admin/settings";
+  const phoneHome = inSettingsItself && pane === null;
 
   const search = <SearchInput value={query} onChange={setQuery} placeholder="Find a setting" aria-label="Find a setting" />;
   const empty = query && shown.length === 0 ? <p className="px-3 py-4 text-sm text-fg-subtle">No setting matches &ldquo;{query}&rdquo;.</p> : null;
@@ -88,8 +89,12 @@ function Frame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={cn("min-w-0", phoneHome && "hidden lg:block")}>
-        {/* Tablets only: on a phone the navigation bar above already leads back to Settings. */}
-        <Link href="/admin/settings" className="mb-3 hidden min-h-10 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg md:inline-flex lg:hidden">
+        {/* A settings page of its own (/admin/settings/sms) gets its way back from the phone's navigation bar; a pane of
+            Settings itself (?pane=…) is the same address, so the bar has none and this link is the way back. */}
+        <Link
+          href="/admin/settings"
+          className={cn("mb-3 min-h-10 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg lg:hidden", inSettingsItself ? "inline-flex" : "hidden md:inline-flex")}
+        >
           <ChevronLeft size={16} aria-hidden="true" /> All settings
         </Link>
         {children}
