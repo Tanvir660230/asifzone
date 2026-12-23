@@ -1117,6 +1117,8 @@ export interface StoreSettings {
   storeName: string;
   tagline: string | null;
   labelTagline?: string | null;
+  /** Read it with readLabelWording (label-wording.ts): the stored value is checked again on the way out. */
+  labelWording?: unknown;
   logoUrl: string | null;
   logoOnDarkUrl: string | null;
   faviconUrl: string | null;

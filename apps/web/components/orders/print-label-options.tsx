@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Crosshair, Download, FileText, Printer, Ruler } from "lucide-react";
 import type { Order, OrderPrintReadiness } from "@clothing-brand/shared";
@@ -47,6 +48,8 @@ interface PrintLabelOptionsProps {
   orders: Order[];
   options: PrintOptions;
   onOptionsChange: (patch: Partial<PrintOptions>) => void;
+  /** The shop's own words for names and colours (Settings › Label names), when it has any: this print's choice. */
+  words?: { title: string; on: boolean; onChange: (on: boolean) => void };
   onToggleOrder: (orderId: string) => void;
   onToggleAll: () => void;
   captureState: CaptureState;
@@ -79,6 +82,7 @@ export function PrintLabelOptions({
   orders,
   options,
   onOptionsChange,
+  words,
   onToggleOrder,
   onToggleAll,
   captureState,
@@ -97,6 +101,38 @@ export function PrintLabelOptions({
 
   return (
     <div className="flex flex-col gap-5">
+      {words && (
+        <div>
+          <p id="label-words" className="mb-1 block text-xs font-medium text-ink-500">Names on the label</p>
+          <div role="radiogroup" aria-labelledby="label-words" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1" data-testid="label-words">
+            {[
+              { on: false, label: "Original" },
+              { on: true, label: words.title },
+            ].map((choice) => {
+              const active = words.on === choice.on;
+              return (
+                <button
+                  key={String(choice.on)}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={busy}
+                  lang={choice.on ? "bn" : undefined}
+                  onClick={() => words.onChange(choice.on)}
+                  data-testid={choice.on ? "label-words-own" : "label-words-original"}
+                  className={`min-h-9 rounded-md px-3 text-sm font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60 ${active ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg"}`}
+                >
+                  {choice.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-ink-500">
+            {words.on ? "Product names and colours print in your own words." : "Product names print as they are in the shop."}{" "}
+            <Link href="/admin/settings?pane=labels" className="underline underline-offset-2">Edit the words</Link>
+          </p>
+        </div>
+      )}
       <div>
         <label htmlFor="label-template" className="mb-1 block text-xs font-medium text-ink-500">Label template</label>
         <Select
