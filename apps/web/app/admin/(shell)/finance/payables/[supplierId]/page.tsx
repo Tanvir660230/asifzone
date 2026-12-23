@@ -65,7 +65,7 @@ export default function SupplierAccountPage() {
     <RecordPage
       back={{ href: "/admin/finance/payables", label: "Payables" }}
       title={a.supplier.displayName}
-      subtitle={<>{a.supplier.code} · pays in {a.supplier.paymentTermsDays} days · as of {formatBookDate(a.asOf)}</>}
+      subtitle={<>{a.supplier.code} · {a.supplier.paymentTermsDays > 0 ? `pays in ${a.supplier.paymentTermsDays} day${a.supplier.paymentTermsDays === 1 ? "" : "s"}` : "pays on delivery"} · as of {formatBookDate(a.asOf)}</>}
       actions={
         <>
           {can("ap.manage") && <Button size="sm" onClick={() => setPaying(true)} data-testid="pay-supplier">Pay supplier</Button>}

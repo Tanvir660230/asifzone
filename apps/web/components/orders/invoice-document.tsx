@@ -1,6 +1,6 @@
 import { formatVariantSuffix } from "@clothing-brand/shared";
 import type { Order, StoreSettings } from "@clothing-brand/shared";
-import { formatPrice, formatStoreDate } from "@/lib/format";
+import { formatPrice, formatStoreDate, paymentStatusLabel } from "@/lib/format";
 import { orderShippingCharged } from "@/lib/order-shipping";
 
 interface InvoiceDocumentProps {
@@ -21,7 +21,7 @@ export function InvoiceDocument({ order, store }: InvoiceDocumentProps) {
         </div>
         <div className="text-right">
           <h2 className="font-display text-xl text-ink-900">Invoice</h2>
-          <p className="text-sm text-ink-500">{order.orderNumber}</p>
+          <p className="whitespace-nowrap text-sm text-ink-500">{order.orderNumber}</p>
           <p className="text-sm text-ink-500">{formatStoreDate(order.createdAt)}</p>
         </div>
       </div>
@@ -95,7 +95,7 @@ export function InvoiceDocument({ order, store }: InvoiceDocumentProps) {
       </div>
 
       <p className="mt-8 border-t border-ink-100 pt-4 text-xs text-ink-400">
-        Payment method: {order.paymentMethod === "COD" ? "Cash on Delivery" : "Paid online"} · Payment status: {order.paymentStatus}
+        Payment method: {order.paymentMethod === "COD" ? "Cash on Delivery" : "Paid online"} · Payment status: {paymentStatusLabel(order.paymentStatus)}
       </p>
     </div>
   );
