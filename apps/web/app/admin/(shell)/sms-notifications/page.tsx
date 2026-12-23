@@ -172,7 +172,7 @@ export default function SmsNotificationsPage() {
             </span>
           </label>
           <div>
-            <Label htmlFor="adminAlertPhones">Alert phone number(s)</Label>
+            <Label htmlFor="adminAlertPhones">Alert phone numbers</Label>
             <Input
               id="adminAlertPhones"
               placeholder="01712345678, 01898765432"

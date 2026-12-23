@@ -24,7 +24,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import * as booksApi from "@/lib/api/finance-books";
 import type { FinancialAccount, Settlement } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, countLabel } from "@/lib/format";
 import { idempotencyKeyFor } from "@/lib/idempotency";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
@@ -60,7 +60,7 @@ export default function SettlementsPage() {
   });
   const outside = useMutation({
     mutationFn: (id: string) => booksApi.markOutsideSales(id),
-    onSuccess: (s) => { refresh(); toast.success(`${s.outsideSaleLines} parcel(s) counted as sales outside the website — check and post`); },
+    onSuccess: (s) => { refresh(); toast.success(`${countLabel(s.outsideSaleLines, "parcel")} counted as sales outside the website — check and post`); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't change the draft")),
   });
   const reverse = useMutation({
@@ -109,7 +109,7 @@ export default function SettlementsPage() {
         </div>
         {position.data && (
           <>
-            {position.data.oversettled.length > 0 && <Alert variant="warning" title="Settled more than collected">{position.data.oversettled.length} order(s) — usually a refund the courier or gateway hasn&apos;t deducted yet.</Alert>}
+            {position.data.oversettled.length > 0 && <Alert variant="warning" title="Settled more than collected">{countLabel(position.data.oversettled.length, "order")} — usually a refund the courier or gateway hasn&apos;t deducted yet.</Alert>}
             <HScrollShadow>
               <Table>
                 <TableHead>
@@ -161,7 +161,7 @@ export default function SettlementsPage() {
                   <TableCell>{s.settlementDate.slice(0, 10)}</TableCell>
                   <TableCell>
                     {s.reference}
-                    <span className="block text-xs text-fg-muted">{s.lines.length} line(s){s.unmatchedLines ? ` · ${s.unmatchedLines} unmatched` : ""}{s.outsideSaleLines ? ` · ${s.outsideSaleLines} outside the website` : ""}{s.source === "CSV_IMPORT" ? " · imported" : s.source === "API_IMPORT" ? " · from Steadfast" : ""}</span>
+                    <span className="block text-xs text-fg-muted">{countLabel(s.lines.length, "line")}{s.unmatchedLines ? ` · ${s.unmatchedLines} unmatched` : ""}{s.outsideSaleLines ? ` · ${s.outsideSaleLines} outside the website` : ""}{s.source === "CSV_IMPORT" ? " · imported" : s.source === "API_IMPORT" ? " · from Steadfast" : ""}</span>
                   </TableCell>
                   <TableCell className="text-sm">{s.clearingAccount.name} → {s.destinationAccount.name}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.grossAmount)}</TableCell>
@@ -172,7 +172,7 @@ export default function SettlementsPage() {
                   <TableCell align="right">
                     <span className="flex flex-wrap justify-end gap-1">
                       {s.status === "DRAFT" && s.unmatchedLines > 0 && can("finance.transact") && (
-                        <Button size="sm" variant="outline" loading={outside.isPending && outside.variables === s.id} onClick={async () => { if (await confirm(`${s.unmatchedLines} parcel(s) in ${s.reference} match no order on the site. Count them as sales outside the website (sent straight through the courier)?`, { title: "Sales outside the website", confirmLabel: "Count them", tone: "default" })) outside.mutate(s.id); }} data-testid="mark-outside-sales">Outside sales</Button>
+                        <Button size="sm" variant="outline" loading={outside.isPending && outside.variables === s.id} onClick={async () => { if (await confirm(`${countLabel(s.unmatchedLines, "parcel")} in ${s.reference} ${s.unmatchedLines === 1 ? "matches" : "match"} no order on the site. Count them as sales outside the website (sent straight through the courier)?`, { title: "Sales outside the website", confirmLabel: "Count them", tone: "default" })) outside.mutate(s.id); }} data-testid="mark-outside-sales">Outside sales</Button>
                       )}
                       {s.status === "DRAFT" && can("finance.post") && <Button size="sm" loading={post.isPending && post.variables === s.id} onClick={() => post.mutate(s.id)} data-testid="post-settlement">Post</Button>}
                       {s.status === "DRAFT" && can("finance.transact") && (
@@ -248,7 +248,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
       return financeApi.createSettlement(body, idempotencyKeyFor("finance-settlement", body));
     },
     onSuccess: (r) => {
-      toast.success(r.replayed ? "Already recorded — the existing draft is shown" : `Draft saved${r.settlement.unmatchedLines ? ` · ${r.settlement.unmatchedLines} line(s) didn't match an order` : ""}`);
+      toast.success(r.replayed ? "Already recorded — the existing draft is shown" : `Draft saved${r.settlement.unmatchedLines ? ` · ${countLabel(r.settlement.unmatchedLines, "line")} didn't match an order` : ""}`);
       onDone();
     },
     onError: (err) => toast.error(getErrorMessage(err, "The settlement couldn't be saved")),

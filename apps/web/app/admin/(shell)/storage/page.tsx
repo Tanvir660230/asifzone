@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { useCapabilities } from "@/hooks/use-capability";
-import { formatStoreDate } from "@/lib/format";
+import { formatStoreDate, countLabel } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import * as storageApi from "@/lib/api/storage";
 
@@ -65,7 +65,7 @@ export default function StoragePage() {
   const trashMutation = useMutation({
     mutationFn: storageApi.moveUnusedToTrash,
     onSuccess: (res) => {
-      toast.success(`${res.moved} file(s) moved to trash (${formatBytes(res.bytes)})`);
+      toast.success(`${countLabel(res.moved, "file")} moved to trash (${formatBytes(res.bytes)})`);
       refresh();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -75,7 +75,7 @@ export default function StoragePage() {
     mutationFn: storageApi.restoreTrashBatch,
     onSuccess: (res) => {
       toast.success(
-        res.skipped.length ? `${res.restored} restored, ${res.skipped.length} skipped` : `${res.restored} file(s) restored`,
+        res.skipped.length ? `${res.restored} restored, ${res.skipped.length} skipped` : `${countLabel(res.restored, "file")} restored`,
       );
       refresh();
     },
@@ -85,7 +85,7 @@ export default function StoragePage() {
   async function handleTrash() {
     const paths = [...selected];
     const ok = await confirm(
-      `Move ${paths.length} unused file(s) (${formatBytes(selectedBytes)}) to trash? They stop being served right away, ` +
+      `Move ${countLabel(paths.length, "unused file")} (${formatBytes(selectedBytes)}) to trash? They stop being served right away, ` +
         "but can be restored from the trash below for 30 days.",
       "Move to trash",
     );
@@ -196,10 +196,10 @@ export default function StoragePage() {
           <div key={batch.batch} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle px-4 py-3 first:border-t-0">
             <div className="text-sm">
               <div className="font-medium text-fg">
-                {batch.files.length} file(s) · {formatBytes(batch.bytes)}
+                {countLabel(batch.files.length, "file")} · {formatBytes(batch.bytes)}
               </div>
               <div className="text-fg-muted">
-                Moved {formatStoreDate(batch.movedAt)} · deleted for good in {daysLeft(batch.expiresAt)} day(s)
+                Moved {formatStoreDate(batch.movedAt)} · deleted for good in {countLabel(daysLeft(batch.expiresAt), "day")}
               </div>
             </div>
             <Button

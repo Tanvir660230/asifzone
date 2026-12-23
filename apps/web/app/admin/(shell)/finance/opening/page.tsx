@@ -23,7 +23,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import { listSuppliers, purchasingKeys } from "@/lib/api/purchasing";
 import type { ChartAccount, FinancialAccount, FinancialAccountKind, OpeningBalanceCategory, OpeningInventoryItem, OpeningLine } from "@/lib/api/finance";
-import { formatBookDate, formatPrice } from "@/lib/format";
+import { formatBookDate, formatPrice, countLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 
@@ -211,7 +211,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
   });
   const prefill = useMutation({
     mutationFn: financeApi.prefillOpeningInventory,
-    onSuccess: (b) => { refresh(); toast.success(`${b.inventoryItems.length} item(s) filled from your stock records`); },
+    onSuccess: (b) => { refresh(); toast.success(`${countLabel(b.inventoryItems.length, "item")} filled from your stock records`); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't fill the stock count")),
   });
   const saveItems = useMutation({
@@ -367,7 +367,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
         ) : (
           <dl className="divide-y divide-line-subtle text-sm lg:max-w-xl" data-testid="opening-summary">
             <SummaryRow label="Money and things you own" value={s.lineDebits} />
-            <SummaryRow label="Stock value" value={s.inventory.valuedTotal} hint={s.inventory.missing.items ? `${s.inventory.missing.items} item(s) not valued` : undefined} />
+            <SummaryRow label="Stock value" value={s.inventory.valuedTotal} hint={s.inventory.missing.items ? `${countLabel(s.inventory.missing.items, "item")} not valued` : undefined} />
             <SummaryRow label="What you owe, and capital" value={s.lineCredits} />
             <SummaryRow label={s.openingBalanceEquity.side === "CREDIT" ? "Owners' opening equity (the difference)" : "Opening shortfall (the difference)"} value={s.openingBalanceEquity.amount} strong />
           </dl>
@@ -416,7 +416,7 @@ function PostedSummary({ business, batch }: { business: financeApi.BusinessSetti
         </div>
         <dl className="mt-5 divide-y divide-line-subtle text-sm lg:max-w-xl">
           <SummaryRow label="Money and things you owned" value={s.lineDebits} />
-          <SummaryRow label="Stock value" value={s.inventory.valuedTotal} hint={s.inventory.missing.items ? `${s.inventory.missing.items} item(s) not valued` : undefined} />
+          <SummaryRow label="Stock value" value={s.inventory.valuedTotal} hint={s.inventory.missing.items ? `${countLabel(s.inventory.missing.items, "item")} not valued` : undefined} />
           <SummaryRow label="What you owed, and capital" value={s.lineCredits} />
           <SummaryRow label={s.openingBalanceEquity.side === "CREDIT" ? "Owners' opening equity" : "Opening shortfall"} value={s.openingBalanceEquity.amount} strong />
         </dl>

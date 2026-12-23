@@ -16,7 +16,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as booksApi from "@/lib/api/finance-books";
 import type { ProfitMonth } from "@/lib/api/finance-books";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, countLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 
@@ -100,7 +100,7 @@ function Settle({ m }: { m: ProfitMonth }) {
   const items = [
     m.estimatedCostPct ? `${m.estimatedCostPct}% of goods cost estimated` : null,
     m.openExceptions ? `${m.openExceptions} open exception${m.openExceptions === 1 ? "" : "s"}` : null,
-    m.unpaidByCourier.parcels ? `${m.unpaidByCourier.parcels} parcels unpaid · ${formatPrice(m.unpaidByCourier.amount)}` : null,
+    m.unpaidByCourier.parcels ? `${countLabel(m.unpaidByCourier.parcels, "parcel")} unpaid · ${formatPrice(m.unpaidByCourier.amount)}` : null,
   ].filter(Boolean);
   if (!items.length) return m.readyToClose ? <Badge variant="success">Ready to close</Badge> : <span className="text-xs text-fg-muted">Month not over</span>;
   return <span className="block min-w-48 text-xs text-warning-fg">{items.join(" · ")}</span>;

@@ -17,7 +17,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { BankTransaction } from "@/lib/api/finance";
-import { formatPrice, formatBookDate } from "@/lib/format";
+import { formatPrice, formatBookDate, countLabel } from "@/lib/format";
 
 /**
  * One bank reconciliation (docs/FINANCE_PHASE_2.md §6). Live figures while IN_PROGRESS; the frozen snapshot once completed
@@ -34,7 +34,7 @@ export default function ReconciliationRunPage() {
   const accounts = useQuery({ queryKey: financeApi.financeKeys.accounts(), queryFn: financeApi.listFinancialAccounts });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: financeApi.financeKeys.all });
 
-  const auto = useMutation({ mutationFn: () => financeApi.autoMatch(id), onSuccess: (r) => { refresh(); toast.success(`${r.matched} line(s) matched automatically`); }, onError: (err) => toast.error(getErrorMessage(err, "Auto-match failed")) });
+  const auto = useMutation({ mutationFn: () => financeApi.autoMatch(id), onSuccess: (r) => { refresh(); toast.success(`${countLabel(r.matched, "line")} matched automatically`); }, onError: (err) => toast.error(getErrorMessage(err, "Auto-match failed")) });
   const complete = useMutation({ mutationFn: () => financeApi.completeReconciliation(id, notes), onSuccess: () => { refresh(); toast.success("Reconciliation completed"); }, onError: (err) => toast.error(getErrorMessage(err, "Can't complete yet")) });
   const abandon = useMutation({ mutationFn: () => financeApi.abandonReconciliation(id, notes.trim() || "Abandoned from the reconciliation screen"), onSuccess: () => { refresh(); toast.success("Abandoned — kept in the history"); }, onError: (err) => toast.error(getErrorMessage(err, "Couldn't abandon")) });
 
@@ -78,7 +78,7 @@ export default function ReconciliationRunPage() {
       {inProgress && live && !live.canComplete && (
         <Alert variant="warning" title="Not reconciled yet">
           {live.statementGap !== 0 && <>The statement&apos;s lines don&apos;t add up from its opening to its closing balance ({formatPrice(live.statementGap)}) — a line is missing or doubled. </>}
-          {live.unmatchedCount > 0 && <>{live.unmatchedCount} statement line(s) still need matching or an adjustment. </>}
+          {live.unmatchedCount > 0 && <>{countLabel(live.unmatchedCount, "statement line")} still {live.unmatchedCount === 1 ? "needs" : "need"} matching or an adjustment. </>}
           {live.unexplainedDifference !== 0 && <>{formatPrice(live.unexplainedDifference)} of the difference isn&apos;t explained by any outstanding item.</>}
         </Alert>
       )}

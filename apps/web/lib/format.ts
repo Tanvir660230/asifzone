@@ -132,6 +132,22 @@ export function formatBookDate(date: string | null | undefined): string {
   return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
+/** "1 order", "3 orders" — never "order(s)". The word takes a plain -s. */
+export function countLabel(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** A span of month keys from the server ("2026-09 to 2026-11") as words: "Sept – Nov 2026". Anything else is returned as is. */
+export function formatMonthSpan(span: string): string {
+  const m = /^(\d{4})-(\d{2}) to (\d{4})-(\d{2})$/.exec(span.trim());
+  if (!m) return span;
+  const month = (y: string, mo: string, year: boolean) =>
+    new Date(Date.UTC(Number(y), Number(mo) - 1, 1)).toLocaleDateString("en-GB", { month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+  const [y1, m1, y2, m2] = m.slice(1) as [string, string, string, string];
+  if (y1 === y2 && m1 === m2) return month(y2, m2, true);
+  return `${month(y1, m1, y1 !== y2)} – ${month(y2, m2, true)}`;
+}
+
 /** "Aug 20" style — for a delivery-date estimate range, where the year is implied and two of
  * these get shown side by side ("Aug 6 – Aug 7"). */
 export function formatDateShort(date: Date): string {

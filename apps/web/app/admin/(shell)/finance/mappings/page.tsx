@@ -17,6 +17,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { AccountMapping, ChartAccount, LedgerAccountType } from "@/lib/api/finance";
 import { PermissionState } from "@/components/admin/permission-state";
+import { countLabel } from "@/lib/format";
 
 /** A mapping key's prefix: what the section is called and the account type the API requires (chart.service EXPECTED_TYPE). */
 const SECTIONS: Array<{ prefix: string; title: string; type: LedgerAccountType }> = [
@@ -70,7 +71,7 @@ export default function AccountMappingPage() {
         </Alert>
       ) : (
         <>
-          {unmapped > 0 && <Alert variant="warning" title={`${unmapped} mapping(s) have no account`}>Entries that need them will wait until an account is chosen.</Alert>}
+          {unmapped > 0 && <Alert variant="warning" title={`${countLabel(unmapped, "mapping")} ${unmapped === 1 ? "has" : "have"} no account`}>Entries that need them will wait until an account is chosen.</Alert>}
           {SECTIONS.map((sec) => {
             const rows = all.filter((m) => m.key.split(".")[0] === sec.prefix);
             if (!rows.length) return null;

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SearchInput } from "@/components/ui/search-input";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProducibleProduct } from "@/lib/api/manufacturing";
+import { countLabel } from "@/lib/format";
 
 /** Picks a finished, stock-tracked product (with its variants) to produce or to give a bill of materials. */
 export function ProductPicker({ value, onChange }: { value: ProducibleProduct | null; onChange: (p: ProducibleProduct | null) => void }) {
@@ -22,7 +23,7 @@ export function ProductPicker({ value, onChange }: { value: ProducibleProduct | 
       <div className="ui-card flex min-h-10 items-center justify-between gap-2 px-3 py-2 text-sm">
         <span className="min-w-0">
           <span className="block truncate font-medium text-fg">{value.name}</span>
-          <span className="text-xs text-fg-muted">{value.variants.length} variant(s)</span>
+          <span className="text-xs text-fg-muted">{countLabel(value.variants.length, "variant")}</span>
         </span>
         <button type="button" className="shrink-0 text-sm font-medium text-fg underline-offset-4 hover:underline" onClick={() => onChange(null)}>Change</button>
       </div>

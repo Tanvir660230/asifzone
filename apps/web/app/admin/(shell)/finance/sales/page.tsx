@@ -21,7 +21,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import { listOrders } from "@/lib/api/admin-orders";
 import * as financeApi from "@/lib/api/finance";
-import { formatBookDate, formatStoreDateTime } from "@/lib/format";
+import { formatBookDate, formatStoreDateTime, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 const statusOf = (status: string) => STATUS[status] ?? { label: status.toLowerCase(), variant: "neutral" as const };
@@ -53,7 +53,7 @@ export default function SalesAccountingPage() {
     mutationFn: (full: boolean) => financeApi.syncCommerce(full),
     onSuccess: (r) => {
       void queryClient.invalidateQueries({ queryKey: financeApi.financeKeys.all });
-      toast.success(r.skipped ? `Not run: ${String(r.skipped).toLowerCase().replace(/_/g, " ")}` : `${r.orders} order(s) checked · ${r.recorded} event(s) recorded · ${r.posted} posted${r.failed ? ` · ${r.failed} failed` : ""}`);
+      toast.success(r.skipped ? `Not run: ${String(r.skipped).toLowerCase().replace(/_/g, " ")}` : `${countLabel(r.orders, "order")} checked · ${countLabel(r.recorded, "event")} recorded · ${r.posted} posted${r.failed ? ` · ${r.failed} failed` : ""}`);
     },
     onError: (err) => toast.error(getErrorMessage(err, "The sync couldn't run")),
   });

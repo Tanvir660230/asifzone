@@ -170,6 +170,7 @@ export default function CampaignsPage() {
     {
       id: "scheduled",
       header: "When",
+      card: "wide",
       cell: (c) => (
         <span className="text-fg-muted tabular-nums">
           {c.sentAt ? `Sent ${formatStoreDateTime(c.sentAt)}` : c.scheduledAt ? `Goes ${formatStoreDateTime(c.scheduledAt)}` : `Made ${formatStoreDateTime(c.createdAt)}`}

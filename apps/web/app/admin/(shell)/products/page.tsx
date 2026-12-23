@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArchiveX, ArrowUpDown, Copy, FileSpreadsheet, ImageOff, LayoutGrid, Link2, List, MoreHorizontal, Package, Pencil, Plus, RotateCcw, Trash2, XCircle } from "lucide-react";
+import { ArchiveX, ArrowUpDown, Copy, FileSpreadsheet, ImageOff, LayoutGrid, Link2, List, MoreHorizontal, Package, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { PRODUCT_STATUSES, type Product, type ProductListExtras, type ProductStatus } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
@@ -483,7 +483,7 @@ export default function ProductsPage() {
         )}
       </div>
 
-      <BulkActionBar count={selected.size} itemLabel="products">
+      <BulkActionBar count={selected.size} itemLabel="products" onClear={() => setSelected(new Set())}>
         {trash ? (
           <Button
             variant="outline"
@@ -546,9 +546,6 @@ export default function ProductsPage() {
             </Button>
           </>
         )}
-        <button type="button" onClick={() => setSelected(new Set())} className="ml-1 rounded-full p-1 text-fg-subtle hover:text-fg" aria-label="Clear selection">
-          <XCircle size={16} aria-hidden="true" />
-        </button>
       </BulkActionBar>
       {confirmDialog}
     </ListPage>

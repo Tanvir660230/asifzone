@@ -23,7 +23,7 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
 import * as paymentsAdminApi from "@/lib/api/payments-admin";
-import { formatPrice, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
+import { formatPrice, formatStoreDateTime, orderStatusLabel, countLabel } from "@/lib/format";
 import { orderKeys } from "../order-domain";
 import { useOrderModifications } from "./changes-section";
 import { DetailSection } from "./detail-section";
@@ -180,7 +180,7 @@ function buildEvents(order: Order, mods: OrderModificationRecord[], links: Payme
         at: rr.createdAt,
         kind: "returns",
         concept: "Return",
-        title: `Items returned · ${rr.lines.reduce((n, l) => n + l.quantity, 0)} unit(s) · ${formatPrice(rr.lines.reduce((n, l) => n + l.value, 0))}`,
+        title: `Items returned · ${countLabel(rr.lines.reduce((n, l) => n + l.quantity, 0), "unit")} · ${formatPrice(rr.lines.reduce((n, l) => n + l.value, 0))}`,
         note: [rr.lines.map((l) => `${l.productName} ×${l.quantity}${l.writtenOff ? ` (${l.writtenOff} written off)` : ""}`).join(", "), rr.reason].join(" — "),
         actor: null,
         actorLabel: "Staff",

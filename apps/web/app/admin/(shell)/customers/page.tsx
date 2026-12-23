@@ -38,7 +38,7 @@ import { SmsComposer } from "@/components/admin/sms-composer";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import type { AdminCustomerListParams } from "@/lib/api/admin-customers";
-import { formatPrice, formatPriceWhole, formatStoreDate } from "@/lib/format";
+import { formatPrice, formatPriceWhole, formatStoreDate, countLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
 import { TAG_META, primaryTag } from "@/lib/customer-tags";
@@ -253,7 +253,7 @@ export default function CustomersPage() {
       queryClient.invalidateQueries({ queryKey: ["admin-customers"] });
       queryClient.invalidateQueries({ queryKey: ["admin-customer-stats"] });
       if (result.failed === 0) {
-        toast.success(`Sent to ${result.sent} customer(s)${result.skipped ? `, ${result.skipped} skipped (no phone)` : ""}`);
+        toast.success(`Sent to ${countLabel(result.sent, "customer")}${result.skipped ? `, ${result.skipped} skipped (no phone)` : ""}`);
       } else {
         toast.error(`${result.sent} sent, ${result.failed} failed${result.skipped ? `, ${result.skipped} skipped` : ""}`);
       }
@@ -739,7 +739,7 @@ export default function CustomersPage() {
         )}
       </Drawer>
 
-      <Modal open={bulkSmsOpen} onClose={() => setBulkSmsOpen(false)} title={`Send SMS to ${selected.size} customer(s)`}>
+      <Modal open={bulkSmsOpen} onClose={() => setBulkSmsOpen(false)} title={`Send SMS to ${countLabel(selected.size, "customer")}`}>
         <div className="space-y-4">
           <SmsComposer
             value={bulkSmsBody}

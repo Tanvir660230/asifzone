@@ -29,7 +29,7 @@ import { COST_GROUP_LABEL, MO_STATUS_BADGE, MO_STATUS_LABEL } from "@/components
 import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
-import { formatBookDate, formatPrice, upperFirst } from "@/lib/format";
+import { formatBookDate, formatPrice, upperFirst, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
@@ -93,7 +93,7 @@ export default function ProductionOrderPage() {
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Units planned" value={o.plannedUnits.toLocaleString(DISPLAY_LOCALE)} />
         <Stat label="Bill of materials" value={o.bom ? `Version ${o.bom.version}` : "By hand"} />
-        {o.planned && <Stat label="Planned cost" value={plannedValue(o.planned.totalCost, o.planned.materialsWithoutCost)} hint={o.planned.materialsWithoutCost ? `Excludes ${o.planned.materialsWithoutCost} material(s) with no known cost yet` : undefined} />}
+        {o.planned && <Stat label="Planned cost" value={plannedValue(o.planned.totalCost, o.planned.materialsWithoutCost)} hint={o.planned.materialsWithoutCost ? `Excludes ${countLabel(o.planned.materialsWithoutCost, "material")} with no known cost yet` : undefined} />}
         {o.planned && <Stat label="Planned cost per unit" value={o.planned.costPerUnit === null ? "—" : plannedValue(o.planned.costPerUnit, o.planned.materialsWithoutCost)} />}
         {o.wip && o.status !== "CLOSED" && (issuedAny || o.wip.costs > 0) && <Stat label="In work in progress" value={formatPrice(o.wip.total)} hint={`Materials ${formatPrice(o.wip.materials)} · costs ${formatPrice(o.wip.costs)}${o.wip.transferred ? ` · to stock −${formatPrice(o.wip.transferred)}` : ""}`} />}
         {o.finalCost && o.status === "CLOSED" && <Stat label="Final cost per unit" value={o.finalCost.perAcceptedUnit === null ? "—" : formatPrice(o.finalCost.perAcceptedUnit)} hint={`${o.progress.accepted.toLocaleString(DISPLAY_LOCALE)} accepted · total ${formatPrice(o.finalCost.goods)}`} />}

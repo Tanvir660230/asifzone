@@ -98,7 +98,6 @@ export default function SupplierInvoicesPage() {
           <option value="POSTED">Posted</option>
           <option value="VOID">Void</option>
         </Select>
-        <Link href="/admin/finance/payables" className="text-sm underline-offset-4 hover:underline">Payables by supplier</Link>
       </div>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
       {list.isError && <Alert variant="danger" title="Supplier bills couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}

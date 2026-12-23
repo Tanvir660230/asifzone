@@ -28,7 +28,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { CutoverCostSource, CutoverLine, CutoverValuationStatus } from "@/lib/api/finance";
-import { formatPrice, formatStoreDateTime } from "@/lib/format";
+import { formatPrice, formatStoreDateTime, countLabel } from "@/lib/format";
 
 const KEY = [...financeApi.financeKeys.all, "inventory-cutover"] as const;
 const STATUS_BADGE = { KNOWN: "success", ESTIMATED: "warning", MISSING: "danger" } as const;
@@ -68,7 +68,7 @@ export default function InventoryCutoverPage() {
 
   const draft = useMutation({
     mutationFn: () => financeApi.draftCutover(),
-    onSuccess: (r) => { refresh(); toast.success(`${r.summary.lines} variant(s) on the cutover`); },
+    onSuccess: (r) => { refresh(); toast.success(`${countLabel(r.summary.lines, "variant")} on the cutover`); },
     onError: (err) => toast.error(getErrorMessage(err, "The cutover couldn't be prepared")),
   });
 
@@ -119,7 +119,7 @@ export default function InventoryCutoverPage() {
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
                 <Figure label="Inventory account now" value={formatPrice(data.preview.ledger)} />
                 <Figure label="Valuation at these costs" value={formatPrice(data.preview.valuation)} />
-                <Figure label="In transit to customers" value={formatPrice(data.preview.inTransit)} hint={`${data.preview.inTransitOrders} order(s)`} />
+                <Figure label="In transit to customers" value={formatPrice(data.preview.inTransit)} hint={`${countLabel(data.preview.inTransitOrders, "order")}`} />
                 <Figure label="True-up if posted now" value={formatPrice(data.preview.adjustment)} strong testId="cutover-adjustment" />
               </dl>
             ) : (
@@ -149,7 +149,7 @@ export default function InventoryCutoverPage() {
               <Prerequisite ok={Boolean(pre?.openingDateSet)}>Financial opening date set{!pre?.openingDateSet && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline">set it</Link></>}</Prerequisite>
               <Prerequisite ok={Boolean(pre?.openingBalancesPosted)}>Opening balances posted{!pre?.openingBalancesPosted && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline">Start the books</Link></>}</Prerequisite>
               <Prerequisite ok={Boolean(data.summary && data.summary.missing === 0)}>
-                Every variant has a cost{data.summary?.missing ? ` (${data.summary.missing} without — ${data.summary.missingUnits} unit(s) will be held unvalued)` : ""}
+                Every variant has a cost{data.summary?.missing ? ` (${data.summary.missing} without — ${countLabel(data.summary.missingUnits, "unit")} will be held unvalued)` : ""}
               </Prerequisite>
               <Prerequisite ok={batch?.status === "APPROVED"}>Costs approved</Prerequisite>
             </ul>
@@ -251,7 +251,7 @@ function PostedSummary({ summary: s }: { summary: NonNullable<financeApi.Cutover
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4" data-testid="cutover-posted-summary">
       <Figure label="Variants valued" value={String(s.variants)} hint={`${s.known} known · ${s.estimated} estimated · ${s.missing} without cost`} />
-      <Figure label="Valuation" value={formatPrice(s.valuation)} hint={s.unvaluedUnits ? `${s.unvaluedUnits} unit(s) held unvalued` : undefined} />
+      <Figure label="Valuation" value={formatPrice(s.valuation)} hint={s.unvaluedUnits ? `${countLabel(s.unvaluedUnits, "unit")} held unvalued` : undefined} />
       <Figure label="True-up" value={formatPrice(s.adjustment)} hint={`${formatPrice(s.toCostAdjustments)} to cost adjustments${s.toOpeningBalanceEquity ? ` · ${formatPrice(s.toOpeningBalanceEquity)} to opening equity` : ""}`} />
       <Figure label="Costing active since" value={formatStoreDateTime(s.activatedAt)} />
     </dl>
@@ -328,7 +328,7 @@ function ApproveModal({ missing, missingUnits, onClose, onDone }: { missing: num
         {missing > 0 && (
           <label className="flex items-start gap-2">
             <Checkbox checked={ack} onChange={(e) => setAck(e.target.checked)} data-testid="ack-missing" />
-            <span>{missing} variant(s) have no cost. Their {missingUnits} unit(s) will be held <strong>unvalued</strong> — never at zero — until a receipt gives them a cost.</span>
+            <span>{countLabel(missing, "variant")} {missing === 1 ? "has" : "have"} no cost. Their {countLabel(missingUnits, "unit")} will be held <strong>unvalued</strong> — never at zero — until a receipt gives them a cost.</span>
           </label>
         )}
       </div>

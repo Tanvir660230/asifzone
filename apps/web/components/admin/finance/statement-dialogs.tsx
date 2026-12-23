@@ -12,7 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { StatementImportInput, StatementPreview } from "@/lib/api/finance";
-import { formatPrice, formatBookDate } from "@/lib/format";
+import { formatPrice, formatBookDate, countLabel } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { STATEMENT_DATE_FORMATS } from "@clothing-brand/shared";
 import { todayLocal } from "@/lib/datetime-local";
@@ -61,7 +61,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
     mutationFn: () => financeApi.importStatement(input()),
     onSuccess: ({ import: imp, replayed }) => {
       void queryClient.invalidateQueries({ queryKey: financeApi.financeKeys.all });
-      toast.success(replayed ? "This file was already imported — nothing added" : `${imp.importedCount} line(s) imported · ${imp.duplicateCount} already there · ${imp.errorCount} not readable`);
+      toast.success(replayed ? "This file was already imported — nothing added" : `${countLabel(imp.importedCount, "line")} imported · ${imp.duplicateCount} already there · ${imp.errorCount} not readable`);
       onClose();
     },
     onError: (err) => toast.error(getErrorMessage(err, "The statement couldn't be imported")),
@@ -90,7 +90,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
             Preview
           </Button>
           <Button disabled={!preview || preview.newRows === 0} loading={importMutation.isPending} onClick={() => importMutation.mutate()} data-testid="confirm-import">
-            Import {preview ? `${preview.newRows} line(s)` : ""}
+            Import {preview ? `${countLabel(preview.newRows, "line")}` : ""}
           </Button>
         </>
       }
@@ -148,7 +148,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
         {preview && (
           <div className="space-y-2" data-testid="import-preview">
             <p className="text-sm text-fg">
-              {preview.rowCount} row(s) · <span className="font-medium text-fg">{preview.newRows} new</span> · {preview.duplicateRows} already imported · {preview.errors.length} not readable
+              {countLabel(preview.rowCount, "row")} · <span className="font-medium text-fg">{preview.newRows} new</span> · {preview.duplicateRows} already imported · {preview.errors.length} not readable
             </p>
             {preview.errors.length > 0 && (
               <Alert variant="warning" title="Rows that won't be imported">
