@@ -15,7 +15,7 @@ import { ListPage } from "@/components/admin/patterns/list-page";
 import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 const BUCKETS = [
@@ -90,7 +90,7 @@ export default function PayablesPage() {
           ) : (
             <EmptyState icon={Wallet} title="Nothing owed" description="Posted supplier bills show here until they are paid." />
           )}
-          <p className="text-xs text-fg-muted">As of {d.asOf}. Days past due count from each bill&apos;s due date.</p>
+          <p className="text-xs text-fg-muted">As of {formatBookDate(d.asOf)}. Days past due count from each bill&apos;s due date.</p>
         </>
       )}
     </ListPage>

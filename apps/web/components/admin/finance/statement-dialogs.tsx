@@ -12,7 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { StatementImportInput, StatementPreview } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { STATEMENT_DATE_FORMATS } from "@clothing-brand/shared";
 import { todayLocal } from "@/lib/datetime-local";
@@ -164,7 +164,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
             <ul className="ui-inset max-h-56 divide-y divide-line-subtle overflow-auto text-sm">
               {preview.rows.map((r) => (
                 <li key={r.line} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <span className="text-fg-muted">{r.transactionDate}</span>
+                  <span className="text-fg-muted">{formatBookDate(r.transactionDate)}</span>
                   <span className="flex-1 truncate text-fg">{r.description}</span>
                   <span className={r.credit > 0 ? "tabular-nums text-success-fg" : "tabular-nums text-fg"}>{r.credit > 0 ? `+${formatPrice(r.credit)}` : `−${formatPrice(r.debit)}`}</span>
                   {r.duplicate && <span className="text-xs text-fg-subtle">already there</span>}

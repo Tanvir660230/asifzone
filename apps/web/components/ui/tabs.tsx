@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /* ─────────────────────────── SegmentedControl ───────────────────────────
@@ -112,9 +112,21 @@ interface NavTabsProps {
 
 export function NavTabs({ tabs, scrollable = false, className, "aria-label": ariaLabel = "Section navigation", activeHref, trailing }: NavTabsProps) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+
+  // A row that scrolls sideways (always on phones) brings the current tab into view, so a page deep in the row
+  // (After delivery › Exchanges) still shows which tab it is. Only the row moves, never the page.
+  useEffect(() => {
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>("[aria-current=\"page\"]");
+    if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return;
+    const left = el.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft;
+    if (left < nav.scrollLeft || left + el.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = Math.max(0, left - 16);
+  }, [activeHref, pathname]);
 
   return (
     <nav
+      ref={navRef}
       aria-label={ariaLabel}
       // Phones keep the tabs on one line that scrolls sideways — wrapped, they stack into a second row of tabs.
       className={cn("flex gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", scrollable ? "overflow-x-auto" : "flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto", className)}

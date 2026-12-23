@@ -25,7 +25,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { DepreciationMethod, FixedAsset } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
 
@@ -115,7 +115,7 @@ export default function FixedAssetsPage() {
                     {d.assets.map((a) => (
                       <TableRow key={a.id} data-testid="asset-row">
                         <TableCell className="min-w-56"><span className="font-mono text-xs text-fg-muted">{a.number}</span> {a.name}<span className="block text-xs text-fg-muted">{a.assetAccount.code} {a.assetAccount.name}{a.location ? ` · ${a.location}` : ""}</span></TableCell>
-                        <TableCell className="whitespace-nowrap tabular-nums">{a.acquisitionDate}</TableCell>
+                        <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(a.acquisitionDate)}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(a.cost)}</TableCell>
                         <TableCell align="right" className="tabular-nums">{formatPrice(a.accumulatedDepreciation)}</TableCell>
                         <TableCell align="right" className="font-medium tabular-nums">{formatPrice(a.bookValue)}</TableCell>

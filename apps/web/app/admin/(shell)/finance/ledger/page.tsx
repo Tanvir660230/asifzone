@@ -22,7 +22,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { ChartAccount, LedgerAccountType } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 const TYPE_LABEL: Record<LedgerAccountType, string> = { ASSET: "Assets", LIABILITY: "Liabilities", EQUITY: "Equity", REVENUE: "Revenue", COGS: "Cost of goods sold", EXPENSE: "Operating expenses", OTHER_INCOME: "Other income", OTHER_EXPENSE: "Other expenses" };
@@ -130,7 +130,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
                     <tbody>
                       {q.data.lines.map((l) => (
                         <TableRow key={`${l.entryId}-${l.lineNo}`} data-testid="ledger-line">
-                          <TableCell className="whitespace-nowrap tabular-nums">{l.entryDate}</TableCell>
+                          <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(l.entryDate)}</TableCell>
                           <TableCell className="min-w-56">#{l.number} {l.description}{l.memo ? <span className="block text-xs text-fg-muted">{l.memo}</span> : null}</TableCell>
                           <TableCell align="right" className="tabular-nums">{l.debit ? formatPrice(l.debit) : "—"}</TableCell>
                           <TableCell align="right" className="tabular-nums">{l.credit ? formatPrice(l.credit) : "—"}</TableCell>

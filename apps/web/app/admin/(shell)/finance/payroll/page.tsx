@@ -29,7 +29,7 @@ import { useCreateParam } from "@/hooks/use-create-param";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { Employee, PayComponent, PayComponentKind, PayRun, Payslip } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 type View = "runs" | "employees" | "components";
@@ -161,7 +161,7 @@ function Runs({ initialRun, onSetup }: { initialRun: string | null; onSetup: (v:
             <ul className="space-y-1 border-t border-line pt-2 text-sm">
               {d.remittances.slice(0, 8).map((r) => (
                 <li key={r.id} className="flex flex-wrap justify-between gap-2">
-                  <span className="text-fg"><span className="tabular-nums">{r.date}</span> · {r.account.name}{r.periodKey ? ` · ${r.periodKey}` : ""}</span>
+                  <span className="text-fg"><span className="tabular-nums">{formatBookDate(r.date)}</span> · {r.account.name}{r.periodKey ? ` · ${r.periodKey}` : ""}</span>
                   <span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted"}>{formatPrice(r.amount)}{r.status !== "POSTED" && ` (${r.status.toLowerCase().replace("_", " ")})`}</span>
                 </li>
               ))}
@@ -239,7 +239,7 @@ function RunDrawer({ id, employees, onClose }: { id: string; employees: Employee
           <>
             <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
               <Badge variant={RUN_STATUS[r.status].variant}>{RUN_STATUS[r.status].label}</Badge>
-              <span>Pay date {r.payDate}</span>
+              <span>Pay date {formatBookDate(r.payDate)}</span>
               {r.reversalReason && <span>· reversed: {r.reversalReason}</span>}
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -456,7 +456,7 @@ function Employees() {
                 {d.employees.map((e) => (
                   <TableRow key={e.id} data-testid="employee-row">
                     <TableCell><p className="font-medium text-fg"><span className="font-mono text-xs text-fg-muted">{e.number}</span> {e.name}</p><p className="text-xs text-fg-muted">{[e.designation, e.department].filter(Boolean).join(" · ") || "—"}</p></TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">{e.joinDate}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(e.joinDate)}</TableCell>
                     <TableCell><Badge variant={e.status === "ACTIVE" ? "success" : "neutral"}>{e.status === "ACTIVE" ? "Active" : `Left ${e.leaveDate}`}</Badge></TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(e.standard.gross)}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(e.standard.net)}</TableCell>
