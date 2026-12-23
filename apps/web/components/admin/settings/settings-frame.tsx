@@ -88,7 +88,8 @@ function Frame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={cn("min-w-0", phoneHome && "hidden lg:block")}>
-        <Link href="/admin/settings" className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg lg:hidden">
+        {/* Tablets only: on a phone the navigation bar above already leads back to Settings. */}
+        <Link href="/admin/settings" className="mb-3 hidden min-h-10 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg md:inline-flex lg:hidden">
           <ChevronLeft size={16} aria-hidden="true" /> All settings
         </Link>
         {children}

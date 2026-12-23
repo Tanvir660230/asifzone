@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getErrorMessage } from "@/lib/api-client";
 import * as stockApi from "@/lib/api/stock";
 import type { StockItem, StockTrace } from "@/lib/api/stock";
-import { formatBookDate, formatDate, formatPrice } from "@/lib/format";
+import { formatBookDate, formatPrice, formatStoreDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { num, spacedUnit, variantWords } from "./stock-shared";
 
@@ -107,7 +107,7 @@ function Recipe({ t, showCost }: { t: StockTrace; showCost: boolean }) {
                 </span>
                 {last && (
                   <span className="block text-xs text-fg-subtle">
-                    Last bought {formatDate(last.date)}: {num(last.quantity)}{unitWord(l.unit)}{showCost && last.unitCost !== null ? ` at ${formatPrice(last.unitCost)}` : ""}
+                    Last bought {formatStoreDate(last.date)}: {num(last.quantity)}{unitWord(l.unit)}{showCost && last.unitCost !== null ? ` at ${formatPrice(last.unitCost)}` : ""}
                   </span>
                 )}
               </span>
@@ -136,7 +136,7 @@ function WaitingOrders({ t }: { t: StockTrace }) {
               <li key={`${o.orderId}-${idx}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2.5" data-testid="stock-trace-order">
                 <span className="min-w-0">
                   <Link href={`/admin/orders/${o.orderId}`} className="font-medium text-fg underline-offset-4 hover:underline">{o.orderNumber}</Link>
-                  <span className="block text-xs text-fg-muted">{formatDate(o.placedAt)} · {num(o.units)} bottle{o.units === 1 ? "" : "s"}</span>
+                  <span className="block text-xs text-fg-muted">{formatStoreDate(o.placedAt)} · {num(o.units)} bottle{o.units === 1 ? "" : "s"}</span>
                 </span>
                 <Badge variant={READINESS[o.status].variant}>
                   {o.status === "PARTLY_FILLED" ? `${num(o.filled)} of ${num(o.units)} filled` : o.status === "READY" ? READINESS.READY.label : `${num(o.toFill)} to fill`}

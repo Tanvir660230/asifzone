@@ -54,7 +54,7 @@ export default function SalesIntelligencePage() {
           </CardHeader>
           <CardContent>
             <RankedBarList
-              items={toBarItems(statusCounts?.counts, { key: (c) => c.status, label: (c) => orderStatusLabel(c.status), value: (c) => c.count, valueLabel: (c) => c.count.toLocaleString(DISPLAY_LOCALE) })}
+              items={toBarItems(statusCounts && [...statusCounts.counts].sort((x, y) => y.count - x.count), { key: (c) => c.status, label: (c) => orderStatusLabel(c.status), value: (c) => c.count, valueLabel: (c) => c.count.toLocaleString(DISPLAY_LOCALE) })}
               emptyLabel="No orders yet."
             />
           </CardContent>

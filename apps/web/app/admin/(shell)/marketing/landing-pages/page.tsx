@@ -132,6 +132,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
       label: "Actions",
       hideable: false,
       align: "right",
+      card: "actions",
       cell: (p) => (
         <span className="flex flex-wrap justify-end gap-1">
           <Link href={`/admin/marketing/landing-pages/${p.id}`} className={buttonVariants({ size: "sm", variant: "ghost" })}>
@@ -192,6 +193,7 @@ function ProductPages({ byPath }: { byPath: Map<string, string[]> }) {
       label: "Actions",
       hideable: false,
       align: "right",
+      card: "actions",
       cell: (p) => (
         <span className="flex flex-wrap justify-end gap-1">
           <LinkActions slug={p.slug} name={p.name} live />
@@ -220,7 +222,7 @@ function ProductPages({ byPath }: { byPath: Map<string, string[]> }) {
           icon={Megaphone}
           title={search ? `No published product matches “${search}”` : "No published products yet"}
           description={search ? undefined : "A product gets its landing page the moment it is published."}
-          action={search ? undefined : <Link href="/admin/products" className="text-sm font-medium text-accent hover:underline">Go to products</Link>}
+          action={search ? undefined : <Link href="/admin/products" className={buttonVariants({ size: "sm", variant: "outline" })}>Go to products</Link>}
         />
       }
     />

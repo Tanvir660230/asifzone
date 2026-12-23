@@ -55,7 +55,7 @@ const authApi = {
 };
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { ApiError } from "@/lib/api-client";
-import { formatDateShort, timeAgo } from "@/lib/format";
+import { formatStoreDate, timeAgo } from "@/lib/format";
 
 function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInviteInput) => Promise<void>; onCancel: () => void }) {
   const {
@@ -437,7 +437,7 @@ export default function AdminTeamPage() {
                   </TableCell>
                   <TableCell align="right" className="tabular-nums">{admin.activeSessions ?? 0}</TableCell>
                   <TableCell data-cell="badge">
-                    <Badge variant={admin.isActive ? "neutral" : "danger"}>{admin.isActive ? `Joined ${formatDateShort(new Date(admin.createdAt))}` : "Deactivated"}</Badge>
+                    <Badge variant={admin.isActive ? "neutral" : "danger"}>{admin.isActive ? `Joined ${formatStoreDate(admin.createdAt)}` : "Deactivated"}</Badge>
                   </TableCell>
                   <TableCell align="right" data-cell="action">
                     <MemberMenu
@@ -480,7 +480,7 @@ export default function AdminTeamPage() {
                       <span className="block text-xs text-fg-muted">{invite.email}</span>
                     </TableCell>
                     <TableCell>{ROLE_NAMES[invite.role] ?? invite.role}</TableCell>
-                    <TableCell className="text-fg-muted">{formatDateShort(new Date(invite.expiresAt))}</TableCell>
+                    <TableCell className="text-fg-muted">{formatStoreDate(invite.expiresAt)}</TableCell>
                     <TableCell align="right" data-cell="action">
                       <IconButton size="sm" variant="ghost" onClick={() => handleRevokeInvite(invite.id, invite.email)} aria-label={`Revoke the invite for ${invite.email}`}>
                         <Trash2 size={16} />

@@ -143,7 +143,7 @@ export default function StockPurchasesPage() {
             ? <EmptyState icon={PackageCheck} title="No possible duplicates on this page" description="A purchase that looks like one already entered shows here." />
             : simpleRows.length
               ? <EmptyState icon={PackageCheck} title="No purchases in the books yet" description="The purchases below were recorded before stock costing started." />
-              : <EmptyState icon={PackageCheck} title="No purchases yet" description="Record what arrived with Received goods — it adds the stock and what you paid." action={can("purchasing.receive") ? <Link href="/admin/stock/purchases/new" className="text-sm font-medium text-accent hover:underline">New purchase</Link> : undefined} />
+              : <EmptyState icon={PackageCheck} title="No purchases yet" description="Record what arrived — it adds the stock and what you paid." action={can("purchasing.receive") ? <Link href="/admin/stock/purchases/new" className={buttonVariants({ size: "sm" })}>New purchase</Link> : undefined} />
         }
       />
       {simpleRows.length > 0 && (

@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { useCapabilities } from "@/hooks/use-capability";
-import { formatDate } from "@/lib/format";
+import { formatStoreDate } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import * as storageApi from "@/lib/api/storage";
 
@@ -181,7 +181,7 @@ export default function StoragePage() {
                     {file.path}
                   </td>
                   <td className="whitespace-nowrap px-4 py-2 text-fg-muted">{formatBytes(file.size)}</td>
-                  <td className="whitespace-nowrap px-4 py-2 text-fg-muted">{formatDate(file.modifiedAt)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-fg-muted">{formatStoreDate(file.modifiedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -199,7 +199,7 @@ export default function StoragePage() {
                 {batch.files.length} file(s) · {formatBytes(batch.bytes)}
               </div>
               <div className="text-fg-muted">
-                Moved {formatDate(batch.movedAt)} · deleted for good in {daysLeft(batch.expiresAt)} day(s)
+                Moved {formatStoreDate(batch.movedAt)} · deleted for good in {daysLeft(batch.expiresAt)} day(s)
               </div>
             </div>
             <Button

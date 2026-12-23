@@ -10,7 +10,7 @@ import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { ConversionMetricCard } from "@/components/admin/conversion-metric-card";
 import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked-bar-list";
 import * as analyticsApi from "@/lib/api/admin-analytics";
-import { formatDate } from "@/lib/format";
+import { formatStoreDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
@@ -150,7 +150,7 @@ export default function SearchAnalyticsPage() {
                     <tr key={row.query} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">{row.query}</td>
                       <td className="py-2 pr-4 text-fg-muted">{row.count}</td>
-                      <td className="py-2 pr-4 text-fg-muted">{formatDate(row.lastSearchedAt)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{formatStoreDate(row.lastSearchedAt)}</td>
                       <td className="py-2">
                         {row.suggestion ? (
                           <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info-fg">{row.suggestion}</span>

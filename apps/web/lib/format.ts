@@ -103,12 +103,13 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
-/** A server business date ("2026-09-30", already in the store timezone — docs/METRICS_REGISTRY.md §1) as "Sep 30".
+/** A server business date ("2026-09-30", already in the store timezone — docs/METRICS_REGISTRY.md §1) as "30 Sept", day
+ * before month like every other date in the console (formatStoreDateTime, formatBookDate).
  * Formatted as a calendar date, never converted through the viewer's timezone (which could shift it a day). */
 export function formatBusinessDate(date: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }): string {
   const [y, m, d] = date.split("-").map(Number);
   if (!y || !m) return date;
-  return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
 }
 
 /** "partly received" → "Partly received": a lower-case label (written to sit inside sentences) shown on its own, as in a Badge. */

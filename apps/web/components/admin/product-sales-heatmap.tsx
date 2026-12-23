@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { ProductSalesHeatmap as ProductSalesHeatmapData } from "@/lib/api/admin-analytics";
 
 function formatDayLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString("en-GB", { month: "short", day: "numeric" });
 }
 
 /** Top-N-products × last-N-days units-sold grid — same sequential-hue, hover-updates-a-banner

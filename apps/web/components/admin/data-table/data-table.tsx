@@ -180,7 +180,8 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
   })();
 
   const titleColumn = visible.find((c) => c.card === "title") ?? visible[0];
-  const metaColumns = visible.filter((c) => c !== titleColumn && c.card !== "hidden");
+  const metaColumns = visible.filter((c) => c !== titleColumn && c.card !== "hidden" && c.card !== "actions");
+  const actionColumns = visible.filter((c) => c !== titleColumn && c.card === "actions");
   const cards = cardBelow ? CARD_CLASSES[cardBelow] : null;
 
   return (
@@ -293,6 +294,12 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                     </CardBody>
                     {rowActions && <RowActionsMenu row={row} id={`card-${id}`} actions={rowActions(row)} open={menuFor === `card-${id}`} onOpen={() => setMenuFor(`card-${id}`)} onClose={() => setMenuFor(null)} />}
                   </div>
+                  {/* Outside the card body: when the card opens a row, its buttons must not sit inside that button. */}
+                  {actionColumns.map((col) => (
+                    <div key={col.id} className="mt-2.5 border-t border-line pt-2.5">
+                      {col.cell(row)}
+                    </div>
+                  ))}
                 </li>
               );
             })
