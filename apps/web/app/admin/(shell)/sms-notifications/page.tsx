@@ -23,6 +23,8 @@ import { toast } from "@/components/ui/toast";
 import * as smsSettingsApi from "@/lib/api/sms-settings";
 import { ApiError } from "@/lib/api-client";
 import { useCapabilities } from "@/hooks/use-capability";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 
 const CUSTOMER_TOUCHPOINTS = [
   {
@@ -64,7 +66,7 @@ const CUSTOMER_TOUCHPOINTS = [
 
 export default function SmsNotificationsPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["sms-settings"], queryFn: smsSettingsApi.getSmsSettings });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["sms-settings"], queryFn: smsSettingsApi.getSmsSettings });
   const { can, ready: adminReady } = useCapabilities();
   const canManageSettings = can("settings.manage");
 
@@ -116,7 +118,8 @@ export default function SmsNotificationsPage() {
   const adminWeeklyReportEnabled = watch("adminWeeklyReportEnabled");
   const adminMonthlyReportEnabled = watch("adminMonthlyReportEnabled");
 
-  if (isLoading) return <p className="text-fg-subtle">Loading…</p>;
+  if (isLoading) return <Skeleton className="h-96 w-full rounded-2xl" />;
+  if (isError) return <ErrorState title="SMS settings couldn't be loaded" onRetry={() => void refetch()} />;
 
   if (adminReady && !canManageSettings) {
     return (

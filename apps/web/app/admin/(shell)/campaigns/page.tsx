@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { DataTable, type DataTableColumn, type DataTableRowAction } from "@/components/admin/data-table";
 import * as campaignsApi from "@/lib/api/admin-campaigns";
-import { formatCount, formatStoreDateTime } from "@/lib/format";
+import { formatCount, formatStoreDateTime, CAMPAIGN_CHANNEL_LABEL } from "@/lib/format";
 import { uploadEditorImage } from "@/lib/api/uploads";
 import { ApiError } from "@/lib/api-client";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
@@ -32,7 +32,7 @@ const RichTextEditor = dynamic(
   { ssr: false },
 );
 
-const CHANNEL_LABEL: Record<string, string> = { SMS: "SMS", EMAIL: "Email", PUSH: "App notification" };
+const CHANNEL_LABEL = CAMPAIGN_CHANNEL_LABEL;
 
 const STATUS_VARIANT: Record<Campaign["status"], "neutral" | "success" | "info" | "warning" | "danger" | "accent"> = {
   DRAFT: "neutral",

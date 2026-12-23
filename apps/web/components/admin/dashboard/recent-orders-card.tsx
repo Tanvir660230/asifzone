@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ShoppingBag } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/ui/empty-state";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { formatPrice, initials, orderStatusBadgeClass, orderStatusShortLabel, timeAgo } from "@/lib/format";
 
@@ -12,7 +13,7 @@ const LIMIT = 7;
 
 /** The newest orders at a glance — who, what, how much, where it stands — each row opening the order itself. */
 export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard-recent-orders"],
     queryFn: () => adminOrdersApi.listOrders({ page: 1, pageSize: LIMIT, sortBy: "createdAt", sortDir: "desc" }),
     enabled,
@@ -44,6 +45,8 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
             </li>
           ))}
         </ul>
+      ) : isError && !data ? (
+        <ErrorState title="Recent orders couldn't be loaded" onRetry={() => void refetch()} className="py-10" />
       ) : !data || data.items.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center max-sm:px-4">
           <ShoppingBag size={22} className="text-line-strong" />

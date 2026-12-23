@@ -18,10 +18,12 @@ import { toast } from "@/components/ui/toast";
 import { SOCIAL_PLATFORM_META, SocialIcon } from "@/components/social-icon";
 import * as socialLinksApi from "@/lib/api/admin-social-links";
 import { ApiError } from "@/lib/api-client";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 
 export default function SocialLinksPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["admin-social-links"], queryFn: socialLinksApi.listSocialLinks });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["admin-social-links"], queryFn: socialLinksApi.listSocialLinks });
   const [showCreate, setShowCreate] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -109,8 +111,15 @@ export default function SocialLinksPage() {
       </p>
 
       <div className="ui-card overflow-hidden">
-        {isLoading && <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading…</p>}
-        {!isLoading && links.length === 0 && (
+        {isLoading && (
+          <div className="space-y-2 p-6 max-sm:px-4 max-sm:py-5">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        )}
+        {isError && <ErrorState title="Social links couldn't be loaded" onRetry={() => void refetch()} />}
+        {!isLoading && !isError && links.length === 0 && (
           <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">No social links yet — add one to show its icon in the footer.</p>
         )}
         {links.length > 0 && (

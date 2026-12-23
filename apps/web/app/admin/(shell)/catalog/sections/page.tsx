@@ -10,11 +10,13 @@ import { SectionSettingsEditor } from "@/components/admin/section-settings-edito
 import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 
 export default function PageSectionsPage() {
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
-  const { data, isLoading } = useQuery({ queryKey: ["catalog-sections"], queryFn: catalogApi.getGlobalSections });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["catalog-sections"], queryFn: catalogApi.getGlobalSections });
 
   const [rows, setRows] = useState<SectionOverrideInput[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -46,7 +48,12 @@ export default function PageSectionsPage() {
 
       <div>
         {isLoading ? (
-          <p className="text-fg-subtle">Loading…</p>
+          <div className="space-y-3">
+            <Skeleton className="h-36 w-full rounded-2xl" />
+            <Skeleton className="h-36 w-full rounded-2xl" />
+          </div>
+        ) : isError ? (
+          <ErrorState title="Page sections couldn't be loaded" onRetry={() => void refetch()} />
         ) : (
           <fieldset disabled={!canManage} className="disabled:opacity-80">
             <SectionSettingsEditor
@@ -60,16 +67,19 @@ export default function PageSectionsPage() {
             />
           </fieldset>
         )}
-        <div className="mt-5 flex items-center gap-3">
-          {canManage ? (
-            <Button variant="brass" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
-              {save.isPending ? "Saving…" : "Save page sections"}
-            </Button>
-          ) : (
-            <p className="text-xs text-fg-subtle">Only the store owner can change the page sections.</p>
-          )}
-          {dirty && <span className="text-xs text-fg-subtle">Unsaved changes</span>}
-        </div>
+        {/* Nothing to save until the sections have loaded. */}
+        {data && (
+          <div className="mt-5 flex items-center gap-3">
+            {canManage ? (
+              <Button variant="brass" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+                {save.isPending ? "Saving…" : "Save page sections"}
+              </Button>
+            ) : (
+              <p className="text-xs text-fg-subtle">Only the store owner can change the page sections.</p>
+            )}
+            {dirty && <span className="text-xs text-fg-subtle">Unsaved changes</span>}
+          </div>
+        )}
       </div>
     </ListPage>
   );

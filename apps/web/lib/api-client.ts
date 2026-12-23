@@ -10,6 +10,15 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+/** The error text in a failed response's body. The API sends `{ error: "…" }`; a gateway or proxy in front of it may send
+ * `{ error: { message } }` or anything else — never let an object reach the screen as "[object Object]". */
+function bodyErrorText(data: unknown, fallback: string): string {
+  const error = data && typeof data === "object" ? (data as { error?: unknown }).error : undefined;
+  if (typeof error === "string" && error.trim()) return error;
+  const nested = error && typeof error === "object" ? (error as { message?: unknown }).message : undefined;
+  return typeof nested === "string" && nested.trim() ? nested : fallback;
+}
+
 export function getErrorMessage(err: unknown, fallback: string = "Something went wrong"): string {
   if (err instanceof ApiError || err instanceof Error) {
     return err.message || fallback;
@@ -152,7 +161,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}, _r
   const data = parsed === NOT_JSON ? {} : parsed;
 
   if (!res.ok) {
-    throw new ApiError(res.status, data.error ?? "Something went wrong", data.details);
+    throw new ApiError(res.status, bodyErrorText(data, "Something went wrong"), data.details);
   }
   // A success status with a body that isn't JSON — a captive portal's or proxy's HTML page, a response cut off on a weak
   // connection — is a failed request, not an empty result: resolving it to {} made callers crash on missing fields
@@ -176,7 +185,7 @@ export async function apiDownload(path: string, fallbackName: string, _retried =
   if (res.status === 401 && !_retried && (await refreshSession(path))) return apiDownload(path, fallbackName, true);
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.error ?? "Download failed", data.details);
+    throw new ApiError(res.status, bodyErrorText(data, "Download failed"), data.details);
   }
   const name = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
   const url = URL.createObjectURL(await res.blob());
@@ -213,7 +222,7 @@ export function apiUploadWithProgress<T>(path: string, body: FormData, onProgres
         // non-JSON error page (proxy timeout, too-large body rejected upstream) — fall through to the generic message
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
-      else reject(new ApiError(xhr.status, data.error ?? (xhr.status === 413 ? "File is too large" : "Upload failed"), data.details));
+      else reject(new ApiError(xhr.status, bodyErrorText(data, xhr.status === 413 ? "File is too large" : "Upload failed"), data.details));
     };
     xhr.onerror = () => reject(new ApiError(0, "Network error — check the connection and retry"));
     xhr.onabort = () => reject(new ApiError(0, "Upload cancelled"));

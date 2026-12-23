@@ -132,6 +132,9 @@ export function formatBookDate(date: string | null | undefined): string {
   return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
+/** A marketing campaign's channel as a person reads it. */
+export const CAMPAIGN_CHANNEL_LABEL: Record<string, string> = { SMS: "SMS", EMAIL: "Email", PUSH: "App notification" };
+
 /** "1 order", "3 orders" — never "order(s)". The word takes a plain -s. */
 export function countLabel(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
