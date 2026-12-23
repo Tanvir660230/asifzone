@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { labelName, labelText, readLabelWording, type Order, type OrderPaymentSummary, type StoreSettings } from "@clothing-brand/shared";
+import { labelColour, labelName, labelText, readLabelWording, type Order, type OrderPaymentSummary, type StoreSettings } from "@clothing-brand/shared";
 import { paymentStatusLabel } from "@/lib/format";
 import type { DetailLevel } from "@/lib/label-fit";
 import { BarcodeSvg } from "./barcode-svg";
@@ -33,12 +33,17 @@ export function buildView(order: LabelOrder, store: StoreSettings | undefined, p
       ...(withTime ? { hour: "numeric", minute: "2-digit", hour12: true } : {}),
       timeZone,
     }).format(d);
-  // The shop's own words for product names (Settings › Label names). Only the label changes: the order keeps its names.
+  // The shop's own words for product names and colours (Settings › Label names), when the person printing picked them
+  // (the print page passes the wording switched on or off). Only the label changes: the order keeps its names.
   const wording = readLabelWording(store?.labelWording);
   const worded: LabelOrder = wording.on
     ? {
         ...order,
-        items: order.items.map((item) => ({ ...item, productNameSnapshot: labelName(item.productNameSnapshot, wording) })),
+        items: order.items.map((item) => ({
+          ...item,
+          productNameSnapshot: labelName(item.productNameSnapshot, wording),
+          colorSnapshot: item.colorSnapshot ? labelColour(item.colorSnapshot, wording) : item.colorSnapshot,
+        })),
         courierNoteForLabel: order.courierNoteForLabel ? labelText(order.courierNoteForLabel, wording) : order.courierNoteForLabel,
       }
     : order;

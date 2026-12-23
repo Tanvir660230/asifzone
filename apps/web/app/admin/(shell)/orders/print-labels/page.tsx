@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Info, Loader2, Printer } from "lucide-react";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as settingsApi from "@/lib/api/settings";
+import { labelWordingTitle, readLabelWording } from "@clothing-brand/shared";
 import * as warehouseApi from "@/lib/api/warehouse";
 import { groupForPacking, isSeparatorId, packingSequence, separatorId } from "@/lib/packing-order";
 import { renderSeparatorImage } from "@/lib/label-separator";
@@ -185,10 +186,16 @@ export default function PrintLabelsPage() {
   // The cell size is in it because every label lays itself out for its cell (margin and orientation
   // change the layout, not just the scale); thermal/dpi are in it because they change the image.
   // Offsets and copies are not: they only move or repeat finished images in the PDF.
+  // The shop's own words for names and colours (Settings › Label names): offered here, used only when picked. Every
+  // visit starts on the shop's names, so a label never prints reworded by accident. In the key: it changes the image.
+  const wording = useMemo(() => readLabelWording(settingsData?.settings.labelWording), [settingsData]);
+  const wordingOffered = wording.on && wording.rules.length > 0;
+  const [ownWords, setOwnWords] = useState(false);
+  const useOwnWords = wordingOffered && ownWords;
   const captureKey = useMemo(
     () =>
-      `${template.id}:${geometry.cellWmm.toFixed(2)}x${geometry.cellHmm.toFixed(2)}:${options.thermal}:${options.printerDpi}:${selectedOrders.map((o) => o.id).join(",")}`,
-    [template.id, geometry.cellWmm, geometry.cellHmm, options.thermal, options.printerDpi, selectedOrders],
+      `${template.id}:${geometry.cellWmm.toFixed(2)}x${geometry.cellHmm.toFixed(2)}:${options.thermal}:${options.printerDpi}:${useOwnWords}:${selectedOrders.map((o) => o.id).join(",")}`,
+    [template.id, geometry.cellWmm, geometry.cellHmm, options.thermal, options.printerDpi, useOwnWords, selectedOrders],
   );
   // One "Printed …" time per batch, fixed for the generation so a recapture can't print two different times.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new time per capture generation, on purpose
@@ -245,8 +252,8 @@ export default function PrintLabelsPage() {
 
   const storeForRender = useMemo(() => {
     if (!settingsData) return undefined;
-    return { ...settingsData.settings, logoUrl: logo.dataUrl };
-  }, [settingsData, logo.dataUrl]);
+    return { ...settingsData.settings, logoUrl: logo.dataUrl, labelWording: { ...wording, on: useOwnWords } };
+  }, [settingsData, logo.dataUrl, wording, useOwnWords]);
 
   const readyToCapture = Boolean(settingsData) && logo.resolved && selectedOrders.length > 0;
 
@@ -487,6 +494,7 @@ export default function PrintLabelsPage() {
               orders={orders}
               options={options}
               onOptionsChange={handleOptionsChange}
+              words={wordingOffered ? { title: labelWordingTitle(wording), on: ownWords, onChange: setOwnWords } : undefined}
               onToggleOrder={handleToggleOrder}
               onToggleAll={handleToggleAll}
               captureState={captureState}
