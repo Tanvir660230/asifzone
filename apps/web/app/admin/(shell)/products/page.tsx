@@ -349,6 +349,7 @@ export default function ProductsPage() {
                   type="button"
                   onClick={() => open(p)}
                   disabled={trash}
+                  aria-label={`Edit ${p.name}`}
                   className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   <Thumb p={p} className="h-12 w-12 rounded-lg" />
@@ -374,6 +375,9 @@ export default function ProductsPage() {
                     <StockLine p={p} />
                   </span>
                 </button>
+                <span className="-mr-1.5 shrink-0">
+                  <RowMenu items={rowMenu(p)} />
+                </span>
               </li>
             );
           })}
