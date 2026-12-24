@@ -182,7 +182,18 @@ list, about seven rows on screen: checkbox, photo, name, "type · N variants", p
 stock", "Low · 5", "Out"); unpublished rows add the status tag and "Missing: images +2". The photo grid stays on the
 Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage toolbar).
 
-### Decisions and open items after D12 (2026-12-24)
+#### Open items closed (D13-D14, 2026-12-24)
+- Money: profit trend built (six months, owner-home `trend`). Costs by group were already on the month card.
+- Reports: "What changed" list and a delivered-sales line on Net sales built. A line on every tile was not added: the
+  only daily series that matches a tile is delivered sales; the others would show a different count than the tile.
+- Marketing performance home: not a new page. Ads already shows spend, orders and sales from ads (now with cost per
+  order) and Landing pages shows visits, orders and conversion per page.
+- Phone Orders, two chip rows: kept. Status is a multi-select filter and Views are work queues with an amber dot;
+  folding either into a menu puts daily work one more tap away (owner: daily tabs one tap away).
+- ListPage sort/layout: kept as two icon buttons; a menu would add a tap for no room saved.
+- Left for the owner: menu/tab consolidation (the Reports tabs, module merges).
+
+## Decisions and open items after D12 (2026-12-24)
 - Dashboard "Business" tier: not built as a new block. Profit (ProfitGlance), the Steadfast balance (health cards) and
   what is owed (Money overview, D5) already exist; a fourth copy would repeat them.
 - Still open, additive: profit trend line and costs-by-group card (Money); sparklines and a "What changed" list on
@@ -214,5 +225,6 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
 | D9 | Products | phone list layout: compact rows with price, stock line, missing item | 7a6f10d3 |
 | D10 | Inbox | conversation header shows the number's orders (delivered / returned / cancelled / open), Steadfast record and its open order, from the call-card lookup | 8010f10b |
 | D11 | Orders (phone) | select-all row shows only once an order is picked (consultation 2 open item); two chip rows still open | df44afd7 |
-| D12 | Marketing (phone) | SMS campaign and coupon cards as two quiet lines under the name; no back arrow on a page the section bar shows as a tab (Discounts, SMS campaigns, Coupons); Settings keeps its back | (this commit) |
-| D13 | Money + Reports | owner-home API carries six months of sales and profit (test); Money month card shows profit bars for six months; Reports scorecard gets a delivered-sales line on Net sales and a What changed list | (this commit) |
+| D12 | Marketing (phone) | SMS campaign and coupon cards as two quiet lines under the name; no back arrow on a page the section bar shows as a tab (Discounts, SMS campaigns, Coupons); Settings keeps its back | 405fd2d0 |
+| D13 | Money + Reports | owner-home API carries six months of sales and profit (test); Money month card shows profit bars for six months; Reports scorecard gets a delivered-sales line on Net sales and a What changed list | d4c6f164 |
+| D14 | Ads | ad cost per order beside spend, orders and sales from ads | (this commit) |

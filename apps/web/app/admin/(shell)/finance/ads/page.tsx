@@ -198,6 +198,8 @@ export default function AdSpendPage() {
               { label: "Spent in the period", value: formatPriceWhole(Math.round(d.totals.spend)), tone: "accent" },
               { label: "Orders from the ads", value: String(d.totals.orders) },
               { label: "Sales from the ads", value: formatPriceWhole(Math.round(d.totals.revenue)) },
+              // What one order cost in ads (design wave D14): the figure an ad is judged by before its profit settles.
+              { label: "Ad cost per order", value: d.totals.orders > 0 ? formatPriceWhole(Math.round(d.totals.spend / d.totals.orders)) : "—" },
             ]}
           />
           {(d.unlinkedTags?.length ?? 0) > 0 && d.campaigns.length > 0 && (
