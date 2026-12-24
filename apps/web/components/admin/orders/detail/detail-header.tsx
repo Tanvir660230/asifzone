@@ -11,7 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Popover } from "@/components/ui/popover";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
-import { formatStoreDateTime, orderStatusLabel } from "@/lib/format";
+import { formatPrice, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { OrderStatusBadge, PaymentBadges } from "../order-badges";
 import { OrderProgress } from "./order-progress";
 import { OrderHoldBanner, PutOnHoldButton } from "./order-hold";
@@ -86,6 +86,8 @@ export function DetailHeader({
             <OrderStatusBadge status={order.status} />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
+            {/* What the order is worth sits beside how it is paid, above the fold (design programme 2026-12-24, ChatGPT concept 03). */}
+            <span className="font-semibold tabular-nums text-fg" data-testid="order-header-total">{formatPrice(order.total)}</span>
             <span>Placed {formatStoreDateTime(order.createdAt)}</span>
             <PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" />
             {order.inHistory && (

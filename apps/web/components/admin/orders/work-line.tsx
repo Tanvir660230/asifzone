@@ -92,6 +92,9 @@ interface WorkLineProps {
   stages?: readonly OperationsStageId[];
   /** Hide the one-line hints (Home keeps the list short). */
   hints?: boolean;
+  /** "strip": the steps side by side as one pipeline, the next one to do marked (Home's Everything view, design programme
+   * 2026-12-24, ChatGPT concept 02). "list" (default): one step per row with its shortcut. */
+  layout?: "list" | "strip";
   className?: string;
 }
 
@@ -100,9 +103,10 @@ interface WorkLineProps {
  * each with its count and the one shortcut that does it (docs/WAREHOUSE_OPERATIONS.md §5). Zeros stay quiet. Every
  * number is the server's count of exactly the list it opens.
  */
-export function WorkLine({ counts, stages, hints = true, className }: WorkLineProps) {
+export function WorkLine({ counts, stages, hints = true, layout = "list", className }: WorkLineProps) {
   const { count, loading } = counts;
   const shown = stages ? OPERATIONS_STAGES.filter((s) => stages.includes(s.id)) : OPERATIONS_STAGES;
+  if (layout === "strip") return <WorkStrip counts={counts} shown={shown} className={className} />;
   return (
     <Card className={cn("divide-y divide-line-subtle overflow-hidden p-0", className)}>
       {shown.map((stage) => {
@@ -177,6 +181,56 @@ export function WorkLine({ counts, stages, hints = true, className }: WorkLinePr
           </section>
         );
       })}
+    </Card>
+  );
+}
+
+/** The work line as a pipeline: each step's count and name in a tile that opens where the work is done; the first step with
+ * work waiting is marked as the next one. Zeros stay quiet with a tick. Six tiles: three a row on a phone, all six from lg. */
+function WorkStrip({ counts, shown, className }: { counts: ReturnType<typeof useWorkLineCounts>; shown: typeof OPERATIONS_STAGES; className?: string }) {
+  const { count, loading } = counts;
+  const rows = shown.map((stage) => {
+    const main = count(stage.primary);
+    const extras = stage.more.map((m) => ({ ...m, n: count(m) })).filter((m) => m.n > 0);
+    return { stage, main, extras, idle: !loading && main === 0 && extras.length === 0 };
+  });
+  // Next: the first step whose own list has work; failing that, the first with anything waiting (escalated calls, a late handover).
+  const next = (rows.find((r) => r.main > 0) ?? rows.find((r) => !r.idle))?.stage.id;
+  return (
+    <Card className={cn("p-3 sm:p-4", className)}>
+      <ol className={cn("grid grid-cols-3 gap-2 sm:gap-3", shown.length >= 6 ? "lg:grid-cols-6" : shown.length >= 4 && "lg:grid-cols-4")}>
+        {rows.map(({ stage, main, extras, idle }) => {
+          const action = STAGE_ACTION[stage.id];
+          const href = stage.id === "confirm" ? callingModeHref("orders") : main === 0 && extras[0] && stage.id !== "returns" ? workItemHref(extras[0]) : (action.href ?? workItemHref(stage.primary));
+          const isNext = !loading && stage.id === next;
+          // Under the number: an exception first (amber), otherwise the step's other waiting work when its own list is empty.
+          const warn = extras.find((m) => "exception" in m);
+          const sub = warn ?? (main === 0 ? extras[0] : undefined);
+          return (
+            <li key={stage.id} className="min-w-0" data-testid={`work-step-${stage.id}`}>
+              <Link
+                href={href}
+                aria-label={`${stage.label}: ${formatCount(main)} ${stage.primary.label}${isNext ? " — next" : ""}`}
+                className={cn(
+                  "group flex h-full min-h-[4.5rem] flex-col justify-between gap-1 rounded-xl border px-3 py-2.5 transition-colors duration-fast ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
+                  isNext ? "border-success-line bg-success-soft hover:border-success-solid/40" : "border-line bg-surface hover:border-line-strong",
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className={cn("text-xs font-medium", isNext ? "text-success-fg" : "text-fg-subtle")}>{stage.label}</span>
+                  {idle ? <Check size={13} className="text-success-fg" aria-hidden="true" /> : isNext ? <span className="text-xs font-semibold text-success-fg">Next</span> : null}
+                </span>
+                {loading ? (
+                  <Skeleton className="h-6 w-10" />
+                ) : (
+                  <span className={cn("font-display text-2xl leading-none tabular-nums tracking-tight", idle ? "text-fg-subtle" : "text-fg")}>{formatCount(main)}</span>
+                )}
+                {sub && <span className={cn("truncate text-xs", warn ? "text-warning-fg" : "text-fg-muted")}>{formatCount(sub.n)} {sub.label}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
     </Card>
   );
 }

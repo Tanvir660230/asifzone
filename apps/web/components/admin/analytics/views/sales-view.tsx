@@ -7,7 +7,7 @@ import { Table } from "@/components/ui/table";
 import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked-bar-list";
 import * as analyticsApi from "@/lib/api/admin-analytics";
-import { formatPrice, formatPriceWhole, orderStatusLabel } from "@/lib/format";
+import { codeLabel, formatPrice, formatPriceWhole, orderStatusLabel } from "@/lib/format";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
@@ -54,7 +54,7 @@ export default function SalesIntelligencePage() {
           </CardHeader>
           <CardContent>
             <RankedBarList
-              items={toBarItems(statusCounts?.counts, { key: (c) => c.status, label: (c) => orderStatusLabel(c.status), value: (c) => c.count, valueLabel: (c) => c.count.toLocaleString(DISPLAY_LOCALE) })}
+              items={toBarItems(statusCounts && [...statusCounts.counts].sort((x, y) => y.count - x.count), { key: (c) => c.status, label: (c) => orderStatusLabel(c.status), value: (c) => c.count, valueLabel: (c) => c.count.toLocaleString(DISPLAY_LOCALE) })}
               emptyLabel="No orders yet."
             />
           </CardContent>
@@ -110,8 +110,8 @@ export default function SalesIntelligencePage() {
                 <tbody>
                   {returns.byTypeStatus.map((r) => (
                     <tr key={`${r.type}-${r.status}`} className="border-b border-surface-muted last:border-0">
-                      <td className="py-2 pr-4 text-fg">{r.type}</td>
-                      <td className="py-2 pr-4 text-fg-muted">{r.status}</td>
+                      <td className="py-2 pr-4 text-fg">{codeLabel(r.type)}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{codeLabel(r.status)}</td>
                       <td className="py-2 text-fg">{r.count}</td>
                     </tr>
                   ))}

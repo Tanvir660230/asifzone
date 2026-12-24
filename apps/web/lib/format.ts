@@ -103,25 +103,52 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
-/** A server business date ("2026-09-30", already in the store timezone — docs/METRICS_REGISTRY.md §1) as "Sep 30".
+/** A server business date ("2026-09-30", already in the store timezone — docs/METRICS_REGISTRY.md §1) as "30 Sept", day
+ * before month like every other date in the console (formatStoreDateTime, formatBookDate).
  * Formatted as a calendar date, never converted through the viewer's timezone (which could shift it a day). */
 export function formatBusinessDate(date: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }): string {
   const [y, m, d] = date.split("-").map(Number);
   if (!y || !m) return date;
-  return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+  return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
 }
 
-/** A books date ("2026-10-01" — a financial / business date, or an ISO instant's date part) as "1 Oct 2026", the same
- * day-month-year style as formatStoreDateTime. Never shifted through a timezone. */
 /** "partly received" → "Partly received": a lower-case label (written to sit inside sentences) shown on its own, as in a Badge. */
 export function upperFirst(text: string): string {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
-export function formatBookDate(date: string): string {
+/** A server code shown to a person: "PARTIAL_RETURN" → "Partial return". For values with no entry in the status
+ * registry (lib/status.ts) — a code is never printed raw. */
+export function codeLabel(code: string): string {
+  return upperFirst(code.toLowerCase().replace(/_/g, " "));
+}
+
+/** A books date ("2026-10-01" — a financial / business date, or an ISO instant's date part) as "1 Oct 2026", the same
+ * day-month-year style as formatStoreDateTime. Never shifted through a timezone. No date → "—". */
+export function formatBookDate(date: string | null | undefined): string {
+  if (!date) return "—";
   const [y, m, d] = date.slice(0, 10).split("-").map(Number);
   if (!y || !m) return date;
   return new Date(Date.UTC(y, m - 1, d || 1)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** A marketing campaign's channel as a person reads it. */
+export const CAMPAIGN_CHANNEL_LABEL: Record<string, string> = { SMS: "SMS", EMAIL: "Email", PUSH: "App notification" };
+
+/** "1 order", "3 orders" — never "order(s)". The word takes a plain -s. */
+export function countLabel(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** A span of month keys from the server ("2026-09 to 2026-11") as words: "Sept – Nov 2026". Anything else is returned as is. */
+export function formatMonthSpan(span: string): string {
+  const m = /^(\d{4})-(\d{2}) to (\d{4})-(\d{2})$/.exec(span.trim());
+  if (!m) return span;
+  const month = (y: string, mo: string, year: boolean) =>
+    new Date(Date.UTC(Number(y), Number(mo) - 1, 1)).toLocaleDateString("en-GB", { month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+  const [y1, m1, y2, m2] = m.slice(1) as [string, string, string, string];
+  if (y1 === y2 && m1 === m2) return month(y2, m2, true);
+  return `${month(y1, m1, y1 !== y2)} – ${month(y2, m2, true)}`;
 }
 
 /** "Aug 20" style — for a delivery-date estimate range, where the year is implied and two of

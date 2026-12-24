@@ -20,6 +20,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { PermissionState } from "@/components/admin/permission-state";
+import { countLabel } from "@/lib/format";
 
 /** A percentage 0–100 with at most 4 decimals — checked as text (the API stores it as a decimal, never a float). */
 const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
@@ -49,7 +50,7 @@ export default function TaxCodesPage() {
   });
   const setup = useMutation({
     mutationFn: purchasingApi.setupPurchasing,
-    onSuccess: (r) => { refresh(); toast.success(r.changes.length ? `Set up: ${r.changes.length} change(s)` : "Already set up"); },
+    onSuccess: (r) => { refresh(); toast.success(r.changes.length ? `Set up: ${countLabel(r.changes.length, "change")}` : "Already set up"); },
     onError: (err) => toast.error(getErrorMessage(err, "Set-up failed")),
   });
 

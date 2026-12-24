@@ -16,8 +16,10 @@ export interface DataTableColumn<Row> {
   /** Can be hidden from the column picker. Default true; the first column never hides. */
   hideable?: boolean;
   defaultHidden?: boolean;
-  /** In card mode: `title` heads the card, `meta` is listed, `wide` is listed full-width and wraps (long text), `hidden` is left out. Default `meta`. */
-  card?: "title" | "meta" | "wide" | "hidden";
+  /** In card mode: `title` heads the card, `meta` is listed, `wide` is listed full-width and wraps (long text), `actions`
+   * is a row of buttons along the card's foot (no label, never squeezed into a half-width cell), `hidden` is left out.
+   * Default `meta`. */
+  card?: "title" | "meta" | "wide" | "actions" | "hidden";
 }
 
 export interface DataTableRowAction<Row> {

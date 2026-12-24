@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { formatCourierError } from "@/lib/admin/courier-errors";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
-import { courierStatusDescription, formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
+import { courierStatusDescription, formatPrice, formatStoreDateTime, timeAgo, countLabel } from "@/lib/format";
 import { CourierCell } from "../order-badges";
 import { COURIER_PROVIDER_LABEL, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
@@ -38,7 +38,7 @@ function PartialDelivery({ order, detail, canManage }: { order: Order; detail: O
     const units = order.items.reduce((sum, i) => sum + i.returnedQuantity, 0);
     return (
       <Alert variant="success" title="Partial delivery reconciled">
-        {formatStoreDateTime(order.partialDeliveryReconciledAt)} — {units > 0 ? `${units} unit(s) recorded as returned.` : "the customer kept the full shipment."}
+        {formatStoreDateTime(order.partialDeliveryReconciledAt)} — {units > 0 ? `${countLabel(units, "unit")} recorded as returned.` : "the customer kept the full shipment."}
       </Alert>
     );
   }
@@ -156,7 +156,7 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
     <div className="space-y-3 rounded-xl border border-warning-line bg-warning-soft/50 p-3.5" data-testid="parcel-coming-back">
       <p className="flex items-start gap-2 text-sm text-warning-fg">
         <PackageX size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {customerReturn ? "A recorded return is on its way back." : "Cancelled after it shipped — the parcel is coming back."} {total} unit(s) go back into stock
+        {customerReturn ? "A recorded return is on its way back." : "Cancelled after it shipped — the parcel is coming back."} {countLabel(total, "unit")} {total === 1 ? "goes" : "go"} back into stock
         when you have it in hand. Check each item: damaged units are written off instead of restocked.
       </p>
       <ul className="space-y-2">
@@ -200,7 +200,7 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
       )}
       {canManage && (
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-          {waiting > 0 && <p className="text-xs text-fg-muted">{waiting} unit(s) stay outstanding</p>}
+          {waiting > 0 && <p className="text-xs text-fg-muted">{countLabel(waiting, "unit")} {waiting === 1 ? "stays" : "stay"} outstanding</p>}
           <Button size="sm" className="max-sm:w-full" disabled={nothing} loading={detail.receiveReturn.isPending} onClick={receive} data-testid="parcel-received">
             Receive — {summary}
           </Button>

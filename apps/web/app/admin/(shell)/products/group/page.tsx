@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -35,9 +35,7 @@ type SourceChoice = { color?: string; colorHex?: string | null };
  */
 export default function GroupProductsPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96" />}>
-      <GroupProducts />
-    </Suspense>
+    <GroupProducts />
   );
 }
 

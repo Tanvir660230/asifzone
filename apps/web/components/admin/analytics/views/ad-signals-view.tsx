@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const NAME: Record<SignalPlatform, string> = { META: "Meta", TIKTOK: "TikTok", GOOGLE: "Google Ads" };
 const n = (v: number) => Math.round(v).toLocaleString("en-US");
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
-const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 const MODE: Record<AdSignalsReport["platforms"][number]["mode"], { label: string; variant: "success" | "warning" | "info" | "neutral" }> = {
   live: { label: "Live", variant: "success" },

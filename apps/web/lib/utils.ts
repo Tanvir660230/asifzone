@@ -1,5 +1,12 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+/** The font sizes packages/ui-tokens adds to Tailwind's own (its `fontSize`; tests/unit/cn-font-sizes.test.ts keeps the two in
+ * step). Unknown to tailwind-merge, `text-figure-md` read as a colour, so `cn("text-figure-md", "text-fg")` dropped the size:
+ * the Money page's profit shrank to body text on a phone (design programme 2026-12-24). */
+export const TOKEN_FONT_SIZES = ["display-sm", "display-md", "display-lg", "display-xl", "caption", "2xs", "ios-body", "ios-footnote", "figure-md", "figure-lg"] as const;
+
+const twMerge = extendTailwindMerge({ extend: { classGroups: { "font-size": [{ text: [...TOKEN_FONT_SIZES] }] } } });
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

@@ -65,7 +65,7 @@ export default function SupplierAccountPage() {
     <RecordPage
       back={{ href: "/admin/finance/payables", label: "Payables" }}
       title={a.supplier.displayName}
-      subtitle={<>{a.supplier.code} · pays in {a.supplier.paymentTermsDays} days · as of {formatBookDate(a.asOf)}</>}
+      subtitle={<>{a.supplier.code} · {a.supplier.paymentTermsDays > 0 ? `pays in ${a.supplier.paymentTermsDays} day${a.supplier.paymentTermsDays === 1 ? "" : "s"}` : "pays on delivery"} · as of {formatBookDate(a.asOf)}</>}
       actions={
         <>
           {can("ap.manage") && <Button size="sm" onClick={() => setPaying(true)} data-testid="pay-supplier">Pay supplier</Button>}
@@ -85,14 +85,14 @@ export default function SupplierAccountPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="open-bills">
             {openingDue && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="opening-due">
-                <span className="min-w-0"><span className="text-fg">Owed when the books started</span> <span className="text-fg-muted">· {openingDue.date}</span>
+                <span className="min-w-0"><span className="text-fg">Owed when the books started</span> <span className="text-fg-muted">· {formatBookDate(openingDue.date)}</span>
                   <span className="block text-xs text-fg-muted">Payments not set against a bill pay this first.</span></span>
                 <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(openingDue.outstanding)}</span><span className="block text-xs text-fg-muted">of {formatPrice(openingDue.amount)}{openingDue.paid ? ` · ${formatPrice(openingDue.paid)} paid` : ""}</span></span>
               </div>
             )}
             {a.openBills.map((b) => (
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className="font-mono text-fg">{b.number}</span> <span className="text-fg-muted">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-fg" : undefined}>{b.dueDate}{b.overdue ? " (overdue)" : ""}</span></span>
+                <span className="min-w-0"><span className="font-mono text-fg">{b.number}</span> <span className="text-fg-muted">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-fg" : undefined}>{formatBookDate(b.dueDate)}{b.overdue ? " (overdue)" : ""}</span></span>
                   {b.awaitingApproval > 0 && <span className="block text-xs text-warning-fg">{formatPrice(b.awaitingApproval)} in a payment awaiting approval</span>}</span>
                 <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(b.outstanding)}</span><span className="block text-xs text-fg-muted">of {formatPrice(b.total)}{b.settled ? ` · ${formatPrice(b.settled)} settled` : ""}</span></span>
               </div>
@@ -147,7 +147,7 @@ export default function SupplierAccountPage() {
                 <tbody>
                   {a.statement.map((l) => (
                     <TableRow key={l.id} data-testid="statement-row">
-                      <TableCell className="whitespace-nowrap tabular-nums">{l.date}</TableCell>
+                      <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(l.date)}</TableCell>
                       <TableCell className="min-w-56">{l.description}{l.reference ? <span className="block text-xs text-fg-muted">{l.reference}</span> : null}</TableCell>
                       <TableCell align="right" className="tabular-nums">{l.owedMore ? formatPrice(l.owedMore) : "—"}</TableCell>
                       <TableCell align="right" className="tabular-nums">{l.owedLess ? formatPrice(l.owedLess) : "—"}</TableCell>

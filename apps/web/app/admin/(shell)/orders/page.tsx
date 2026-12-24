@@ -227,7 +227,13 @@ export default function OrdersPage() {
       descriptionOnPhone
       description={
         stats
-          ? `${formatCount(stats.pending)} pending or confirmed · ${formatCount(stats.needsAttention)} need attention · ${formatCount(stats.todayOrders)} placed today`
+          ? (
+              // Phones get the short form on one line, so the first order starts higher (design programme 2026-12-24).
+              <>
+                <span className="max-sm:hidden">{`${formatCount(stats.pending)} pending or confirmed · ${formatCount(stats.needsAttention)} need attention · ${formatCount(stats.todayOrders)} placed today`}</span>
+                <span className="sm:hidden">{`${formatCount(stats.pending)} open · ${formatCount(stats.needsAttention)} need attention · ${formatCount(stats.todayOrders)} today`}</span>
+              </>
+            )
           : statsError
             ? "Summary unavailable right now — it retries every minute."
             : "Loading today's summary…"

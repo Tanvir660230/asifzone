@@ -56,7 +56,7 @@ function TypeSelect({ id, value, onChange }: { id: string; value: mfg.MaterialTy
 }
 
 /** Materials (docs/MANUFACTURING.md §3): oil, bottles, boxes, fabric, trims, labels and packaging production uses. They are
- * stock like any item — bought on Stock › Received goods, counted, issued to fills and production — but never sold.
+ * stock like any item — bought on Stock › Record purchase, counted, issued to fills and production — but never sold.
  * Quantities are whole stock units (ml, cm, g, pcs…). */
 export default function MaterialsPage() {
   const { can, ready } = useCapabilities();
@@ -89,7 +89,7 @@ export default function MaterialsPage() {
   return (
     <ListPage
       title="Materials"
-      description="What you make products from — oil, bottles, boxes, stickers, fabric, trims, packaging. Bought on Received goods and used by recipes; never sold in the shop."
+      description="What you make products from — oil, bottles, boxes, stickers, fabric, trims, packaging. Bought with Record purchase and used by recipes; never sold in the shop."
       action={canManage && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-material"><Plus className="h-4 w-4" /> New material</Button>}
       className="space-y-6 max-sm:space-y-4"
     >
@@ -210,7 +210,7 @@ function MaterialModal({ onClose }: { onClose: () => void }) {
             </Alert>
           </div>
         )}
-        <Alert variant="info">It starts at 0. Add stock with Received goods (Stock › Received goods), valued at what you paid.</Alert>
+        <Alert variant="info">It starts at 0. Add stock with Record purchase (Stock › Record purchase), valued at what you paid.</Alert>
         <SizeRows rows={variants} onChange={setVariants} />
         <Button size="sm" variant="outline" onClick={() => setVariants((vs) => [...vs, { key: Math.max(...vs.map((x) => x.key)) + 1, sku: "", spec: "Standard", color: "" }])}><Plus className="h-4 w-4" /> Size</Button>
       </div>
@@ -331,7 +331,7 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
         </div>
         <div className="space-y-2">
           <p className="text-sm font-medium text-fg">You buy it as</p>
-          <p className="text-xs text-fg-muted">Received goods lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
+          <p className="text-xs text-fg-muted">Record purchase lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
           {units.map((u, i) => (
             <div key={u.key} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-end gap-2" data-testid="purchase-unit-row">
               <Field htmlFor={`pu-label-${u.key}`} label={i === 0 ? "Unit" : undefined}><Input id={`pu-label-${u.key}`} aria-label={`Purchase unit ${i + 1}`} value={u.label} maxLength={24} placeholder="litre" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, label: e.target.value } : x)))} /></Field>

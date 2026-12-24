@@ -10,7 +10,7 @@ import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { MetricDrillDown, type DrillTarget } from "@/components/admin/analytics/metric-drill-down";
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import * as biApi from "@/lib/api/bi";
-import { formatBusinessDate, formatPrice, formatPriceWhole } from "@/lib/format";
+import { formatBusinessDate, formatPrice, formatPriceWhole, countLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // Every number here is a registry metric computed by the server (docs/METRICS_REGISTRY.md); this page only formats them.
@@ -61,7 +61,7 @@ export default function FinancialAnalyticsPage() {
           separately. A refund first covers any overpayment, then merchandise (up to what is left of the order), then shipping and
           other charges.
           {overview && overview.merchandiseVatUnrecordedOrdersThisMonth > 0
-            ? ` ${overview.merchandiseVatUnrecordedOrdersThisMonth} order(s) this month have no VAT record, so their merchandise is shown as charged.`
+            ? ` ${countLabel(overview.merchandiseVatUnrecordedOrdersThisMonth, "order")} this month ${overview.merchandiseVatUnrecordedOrdersThisMonth === 1 ? "has" : "have"} no VAT record, so their merchandise is shown as charged.`
             : ""}
         </p>
       </section>
@@ -147,7 +147,7 @@ export default function FinancialAnalyticsPage() {
             <p className="mt-3 text-xs text-fg-subtle">
               Cost of goods and margin use the cost recorded on each order line when it was sold; margin excludes VAT. Lines with no recorded cost
               (sold before cost was recorded, or with no cost price) are left out rather than counted at zero
-              {profitTrend && profitTrend.costCoverage.missing > 0 ? ` — ${profitTrend.costCoverage.missing} such line(s) in this window` : ""}.
+              {profitTrend && profitTrend.costCoverage.missing > 0 ? ` — ${countLabel(profitTrend.costCoverage.missing, "such line")} in this window` : ""}.
             </p>
           </CardContent>
         </Card>

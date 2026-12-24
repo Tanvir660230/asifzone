@@ -243,3 +243,49 @@ export async function getPreviewLandingPage(id: string): Promise<PublicLandingPa
     content,
   };
 }
+
+export interface LandingPageStats {
+  days: number;
+  totals: { visits: number; orders: number };
+  /** By the page's slug. */
+  pages: Record<string, { visits: number; orders: number }>;
+}
+
+/**
+ * Each campaign page's results over the last `days` (design programme 2026-12-24): visits = browser sessions that opened
+ * /lp/<slug> (an ad's ?fbclid=… is the same page), orders = orders placed in the period whose session's FIRST landing page
+ * was this one, so an order is never counted for two pages. Read from the storefront's own PageView beacon.
+ */
+export async function landingPageStats(rawDays: unknown): Promise<LandingPageStats> {
+  const n = Number(rawDays);
+  const days = Number.isFinite(n) && n >= 1 ? Math.min(90, Math.floor(n)) : 7;
+  const since = new Date(Date.now() - days * 86_400_000);
+  const [pages, visits, orders] = await Promise.all([
+    prisma.landingPage.findMany({ select: { slug: true } }),
+    prisma.$queryRaw<Array<{ path: string; visits: bigint }>>`
+      SELECT split_part(p.path, '?', 1) AS path, COUNT(DISTINCT p."sessionId") AS visits
+      FROM "PageView" p
+      WHERE p.path LIKE '/lp/%' AND p."createdAt" >= ${since}
+      GROUP BY 1`,
+    prisma.$queryRaw<Array<{ path: string; orders: bigint }>>`
+      SELECT f.path, COUNT(*) AS orders
+      FROM "Order" o
+      JOIN LATERAL (
+        SELECT split_part(p.path, '?', 1) AS path FROM "PageView" p
+        WHERE p."sessionId" = o."sessionId" AND p.path LIKE '/lp/%'
+        ORDER BY p."createdAt" ASC, p.id ASC LIMIT 1
+      ) f ON true
+      WHERE o."sessionId" IS NOT NULL AND o."deletedAt" IS NULL AND o."createdAt" >= ${since}
+      GROUP BY 1`,
+  ]);
+  const v = new Map(visits.map((r) => [r.path, Number(r.visits)]));
+  const o = new Map(orders.map((r) => [r.path, Number(r.orders)]));
+  const out: LandingPageStats = { days, totals: { visits: 0, orders: 0 }, pages: {} };
+  for (const { slug } of pages) {
+    const row = { visits: v.get(`/lp/${slug}`) ?? 0, orders: o.get(`/lp/${slug}`) ?? 0 };
+    out.pages[slug] = row;
+    out.totals.visits += row.visits;
+    out.totals.orders += row.orders;
+  }
+  return out;
+}

@@ -316,6 +316,13 @@ function IntegrationCard({ definition, state, view }: { definition: IntegrationD
 }
 
 /** Settings › Integrations: every third-party service the store talks to, with its credentials saved per store. */
+/** Needs attention first, then connected, then not set up (design wave D8): what to act on leads each group. */
+function integrationRank(state: IntegrationState): 0 | 1 | 2 {
+  if (state.fields.some((f) => f.unreadable)) return 0;
+  if (state.configured) return 1;
+  return state.fields.some((f) => f.source !== "none") ? 0 : 2;
+}
+
 export function IntegrationsPane() {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: QUERY_KEY, queryFn: settingsApi.getIntegrations });
 
@@ -339,14 +346,32 @@ export function IntegrationsPane() {
     );
   }
 
+  const shown = data.integrations.filter((s) => INTEGRATIONS.some((i) => i.id === s.id));
+  const counts = [0, 0, 0];
+  for (const s of shown) counts[integrationRank(s)]! += 1;
+  const summary = [
+    counts[1] ? `${counts[1]} connected` : null,
+    counts[0] ? `${counts[0]} need${counts[0] === 1 ? "s" : ""} attention` : null,
+    counts[2] ? `${counts[2]} not set up` : null,
+  ].filter(Boolean);
+
   return (
     <div className="space-y-6 max-sm:space-y-4">
+      {summary.length > 0 && (
+        <p className="text-sm font-medium text-fg" data-testid="integrations-summary">
+          {summary.join(" · ")}
+        </p>
+      )}
       <p className="max-w-2xl text-sm text-fg-muted">
         Keys are stored encrypted for this store only and are never shown again after saving. A value saved here takes effect right away and replaces any
         value set on the server.
       </p>
       {GROUPS.map((group) => {
-        const definitions = INTEGRATIONS.filter((i) => i.group === group);
+        const rankOf = (id: string) => {
+          const s = data.integrations.find((x) => x.id === id);
+          return s ? integrationRank(s) : 3;
+        };
+        const definitions = INTEGRATIONS.filter((i) => i.group === group).sort((a, b) => rankOf(a.id) - rankOf(b.id));
         return (
           <FormSection key={group} title={INTEGRATION_GROUP_LABELS[group]}>
             <ul className="space-y-3">

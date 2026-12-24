@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ChevronDown, ClipboardList, MoreHorizontal, Package, PackageCheck, PackageOpen, Printer, RefreshCw, RotateCcw, ShieldCheck, Trash2, Truck, X } from "lucide-react";
+import { ChevronDown, ClipboardList, MoreHorizontal, Package, PackageCheck, PackageOpen, Printer, RefreshCw, RotateCcw, ShieldCheck, Trash2, Truck } from "lucide-react";
 import { courierBookingBlocker, type AdminOrderListItem, type OrderStatus } from "@clothing-brand/shared";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
 import { Button } from "@/components/ui/button";
@@ -61,10 +61,16 @@ export function OrdersBulkBar({
 
   return (
     <>
-      <BulkActionBar count={orders.length} itemLabel="orders">
-        <span className="text-sm tabular-nums text-fg-muted" data-testid="bulk-total" title="Total of the selected orders">
-          {formatPrice(total)}
-        </span>
+      <BulkActionBar
+        count={orders.length}
+        itemLabel="orders"
+        onClear={onClear}
+        summary={
+          <span data-testid="bulk-total" title="Total of the selected orders">
+            {formatPrice(total)}
+          </span>
+        }
+      >
         {view === "active" ? (
           <>
             {perms.manage && (
@@ -148,9 +154,6 @@ export function OrdersBulkBar({
             </Button>
           </>
         ) : null}
-        <IconButton onClick={onClear} aria-label="Clear selection" className="ml-auto">
-          <X size={16} />
-        </IconButton>
       </BulkActionBar>
       <BulkReceiveDialog open={receiving !== null} orderIds={receiving ?? []} onClose={() => setReceiving(null)} onDone={onClear} />
     </>

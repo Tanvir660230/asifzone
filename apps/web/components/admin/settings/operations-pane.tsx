@@ -6,8 +6,8 @@ import { Controller } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/tabs";
 import { FEATURE_FLAGS, FEATURE_GROUPS, OWNER_SWITCHABLE_FLAGS, isFeatureEnabled } from "@/lib/admin/features";
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
 import { useCapability } from "@/hooks/use-capability";
@@ -34,16 +34,34 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Label htmlFor="returnPolicyKind">What you offer</Label>
-            <Select id="returnPolicyKind" {...register("returnPolicyKind")}>
-              <option value="RETURN">Returns within the window below</option>
-              <option value="EXCHANGE">Exchange only — size exchange, defects at our cost, no refunds</option>
-            </Select>
-            <p className="ui-field-hint">
-              Exchange only: storefront and landing pages promise size exchange (customer pays courier) and free defect exchange, never refunds.
-            </p>
-          </div>
+          <Controller
+            control={control}
+            name="returnPolicyKind"
+            render={({ field }) => {
+              const kind = field.value === "EXCHANGE" ? "EXCHANGE" : "RETURN";
+              return (
+                <div className="sm:col-span-2">
+                  <p className="ui-label">What you offer</p>
+                  <SegmentedControl
+                    aria-label="What you offer"
+                    size="md"
+                    value={kind}
+                    onChange={(v) => field.onChange(v)}
+                    options={[
+                      { value: "RETURN", label: "Returns", testId: "policy-kind-return" },
+                      { value: "EXCHANGE", label: "Exchange only", testId: "policy-kind-exchange" },
+                    ]}
+                  />
+                  {/* The hint speaks for the choice made, not the other one. */}
+                  <p className="ui-field-hint" data-testid="policy-kind-hint">
+                    {kind === "EXCHANGE"
+                      ? "The storefront and landing pages promise a size exchange (the customer pays the courier) and a free exchange for a defect, never a refund."
+                      : "Customers can return or exchange within the window below; the storefront states it on product pages and in the FAQ."}
+                  </p>
+                </div>
+              );
+            }}
+          />
           <div>
             <Label htmlFor="returnWindowDays">Return window (days)</Label>
             <Input id="returnWindowDays" type="number" min={1} step={1} placeholder="e.g. 7" {...register("returnWindowDays", { valueAsNumber: true })} />
@@ -54,15 +72,16 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             <Input id="returnConditions" placeholder="e.g. Unused items in their original packaging" {...register("returnConditions")} />
             <p className="ui-field-hint">Read as “… can be returned or exchanged within N days of delivery.”</p>
           </div>
-          <div>
-            <Label htmlFor="handlingDaysMin">Dispatch time — from (business days)</Label>
-            <Input id="handlingDaysMin" type="number" min={1} step={1} placeholder="e.g. 1" {...register("handlingDaysMin", { valueAsNumber: true })} />
-          </div>
-          <div>
-            <Label htmlFor="handlingDaysMax">Dispatch time — to (business days)</Label>
-            <Input id="handlingDaysMax" type="number" min={1} step={1} placeholder="e.g. 2" {...register("handlingDaysMax", { valueAsNumber: true })} />
+          <fieldset className="sm:col-span-2">
+            <legend className="ui-label">Dispatch time</legend>
+            <div className="flex items-center gap-2">
+              <Input id="handlingDaysMin" aria-label="Dispatch time, from (business days)" className="w-20" type="number" min={1} step={1} placeholder="1" {...register("handlingDaysMin", { valueAsNumber: true })} />
+              <span aria-hidden className="text-fg-muted">–</span>
+              <Input id="handlingDaysMax" aria-label="Dispatch time, to (business days)" className="w-20" type="number" min={1} step={1} placeholder="2" {...register("handlingDaysMax", { valueAsNumber: true })} />
+              <span className="text-sm text-fg-muted">business days</span>
+            </div>
             {errors.handlingDaysMax && <p className="ui-field-error">{errors.handlingDaysMax.message}</p>}
-          </div>
+          </fieldset>
         </div>
         <p className="ui-field-hint mt-4">
           “Cash on Delivery available” follows your Cash on Delivery switch under Checkout; delivery times follow your delivery zones.

@@ -1108,10 +1108,20 @@ html:has([data-call-bar]) {
   .ui-settings-pill[data-active="true"] {
     @apply border-accent/30 bg-accent/10 text-accent shadow-sm;
   }
+  /* Chips that jump to a card in a long settings pane (components/admin/settings/section-jump.tsx); they stay under
+     the top bar while the pane scrolls, scrolling sideways on a phone. */
+  .ui-settings-jump {
+    @apply sticky z-raised -mx-4 mb-4 flex gap-2 overflow-x-auto bg-canvas px-4 py-2 [scrollbar-width:none] sm:mx-0 sm:px-0;
+    top: var(--density-chrome, 4rem);
+  }
+  .ui-settings-jump::-webkit-scrollbar {
+    display: none;
+  }
   /* Card container for a group of related settings fields. */
   .ui-settings-card {
     @apply rounded-2xl border border-line-subtle bg-surface p-4 shadow-sm sm:p-6;
-    scroll-margin-top: calc(var(--density-chrome, 4rem) + 1rem);
+    /* Room for the sticky jump chips above a card scrolled to. */
+    scroll-margin-top: calc(var(--density-chrome, 4rem) + 4.5rem);
   }
   .ui-settings-card-head {
     @apply mb-4 flex items-start justify-between gap-3 border-b border-line-subtle pb-3.5;

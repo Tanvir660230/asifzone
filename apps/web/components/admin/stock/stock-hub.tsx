@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Boxes, ClipboardCheck, Droplets, PackageCheck, PackageOpen, PackagePlus, PauseCircle, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, Boxes, ClipboardCheck, Droplets, Info, PackageCheck, PackageOpen, PackagePlus, PauseCircle, Truck, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -92,7 +92,7 @@ export function StockHub() {
   const [countFor, setCountFor] = useState<string[] | null>(null);
   // ?bought=<variant> / ?count=<variant> (from Materials' row actions) open that sheet once the overview is in, then
   // leave the URL so a reload doesn't open it again
-  // (?bought=new / ?fill=1 from Production home open an empty Received goods / Filled bottles)
+  // (?bought=new / ?fill=1 from Production home open an empty Record purchase / Filled bottles)
   const deepLink = params.get("bought") ?? params.get("count") ?? params.get("fill");
   const deepLinkKind = params.get("bought") ? "bought" : params.get("count") ? "count" : "fill";
   useEffect(() => {
@@ -101,7 +101,7 @@ export function StockHub() {
     for (const k of ["bought", "count", "fill"]) next.delete(k);
     const s = next.toString();
     router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
-    // Received goods works before go-live too (blueprint P1.4 simple mode); fills and counts wait for it
+    // Record purchase works before go-live too (blueprint P1.4 simple mode); fills and counts wait for it
     if (!overview.data.costingActive && deepLinkKind !== "bought") { toast.info(GO_LIVE); return; }
     if (deepLinkKind === "bought") { setBoughtStart(deepLink === "new" ? null : { supplierName: null, lines: [{ variantId: deepLink, qty: 1, lastUnitCost: null }] }); setSheet("bought"); }
     else if (deepLinkKind === "fill") setSheet("filled");
@@ -183,7 +183,7 @@ export function StockHub() {
   const incomplete = purchases.filter((p) => !p.complete);
   const groupOf = (key: stockApi.StockGroupKey) => data?.groups.find((g) => g.key === key)?.items ?? [];
   const actions = [
-    { key: "bought" as const, label: "Received goods", icon: PackagePlus, allowed: can("purchasing.receive"), variant: "primary" as const },
+    { key: "bought" as const, label: "Record purchase", icon: PackagePlus, allowed: can("purchasing.receive"), variant: "primary" as const },
     { key: "filled" as const, label: "Filled bottles", icon: Droplets, allowed: can("manufacturing.view") && groupOf("FILL_TO_ORDER").length > 0, variant: "outline" as const },
     { key: "counted" as const, label: "Count", icon: ClipboardCheck, allowed: can("inventory.adjust"), variant: "outline" as const },
   ].filter((a) => a.allowed);
@@ -230,8 +230,8 @@ export function StockHub() {
   });
 
   const summary = data ? [
-    // before costing is live there is no value to show (not ৳0); after, pieces without a cost are said, not hidden
-    data.totalValue !== null ? (data.costingActive ? `${formatPriceWhole(data.totalValue)} at cost` : "Stock value starts when costs are set") : null,
+    // before costing is live there is no value to show (not ৳0; the Stock value tile says so, not repeated here); after, pieces without a cost are said, not hidden
+    data.totalValue !== null && data.costingActive ? `${formatPriceWhole(data.totalValue)} at cost` : null,
     data.costingActive && data.unvalued && data.unvalued.pieces > 0 ? `${num(data.unvalued.pieces)} pcs without a cost` : null,
     data.lastCount ? `Last counted ${formatBookDate(data.lastCount)}` : "Not counted here yet",
   ].filter(Boolean).join(" · ") : " ";
@@ -248,9 +248,10 @@ export function StockHub() {
           action={actions.length ? (
             <>
               {can("purchasing.receive") && (
-                // Goods in: a delivery counted in on the phone (works before go-live, like Received goods)
+                // Count delivery (goods in): a delivery counted in on the phone, item by item, before the price is known; Record purchase
+                // adds what was paid. Names from the design programme 2026-12-24 (ChatGPT consultation 4): one flow, two steps.
                 <Button variant="outline" className="hidden sm:inline-flex" onClick={() => router.push("/admin/stock/goods-in")} data-testid="stock-action-goods-in">
-                  <PackageOpen className="h-4 w-4" aria-hidden="true" /> Goods came
+                  <PackageOpen className="h-4 w-4" aria-hidden="true" /> Count delivery
                 </Button>
               )}
               {actions.map((a) => (
@@ -271,17 +272,18 @@ export function StockHub() {
         />
       </div>
 
+      {/* Before go-live: one quiet pill instead of a banner over the page every day (design programme 2026-12-24); the why opens
+          on a tap. */}
       {data && !live && (
-        <div id="stock-golive" data-testid="stock-golive">
-          <Alert variant="info" title={GO_LIVE}>
-            {/* On a phone the title is enough; the rest opens on a tap, so Today stays in the first screen. */}
-            <details className="group sm:hidden">
-              <summary className="cursor-pointer list-none text-sm font-medium underline underline-offset-4">What this means</summary>
-              <span className="mt-1 block">Fills and counts are recorded here once the stock has been counted and valued. Received goods can be recorded now. Until then, the figures below are what the shop has now.</span>
-            </details>
-            <span className="hidden sm:inline">Fills and counts are recorded here once the stock has been counted and valued. Received goods can be recorded now: the stock goes in and what was paid is kept for the books. Until then, the figures below are what the shop has now.</span>
-          </Alert>
-        </div>
+        <details id="stock-golive" data-testid="stock-golive" className="group -mt-4 max-sm:-mt-1">
+          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-info-line bg-info-soft px-3 text-sm text-info-fg [&::-webkit-details-marker]:hidden">
+            <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-sm:hidden">{GO_LIVE}</span>
+            <span className="sm:hidden">Costing starts at go-live</span>
+            <span className="whitespace-nowrap font-medium underline underline-offset-2">Why?</span>
+          </summary>
+          <p className="mt-2 max-w-2xl text-sm text-fg-muted">Fills and counts are recorded here once the stock has been counted and valued. Record purchase can be recorded now: the stock goes in and what was paid is kept for the books. Until then, the figures below are what the shop has now.</p>
+        </details>
       )}
 
       {incomplete.map((p) => (
@@ -323,9 +325,12 @@ export function StockHub() {
                     <span className="ui-stock-kpi-label">{showCost && data.totalValue !== null ? "Stock value" : "Tracked items"}</span>
                     <span className="ui-stock-kpi-icon" aria-hidden="true"><Wallet className="h-4 w-4" /></span>
                   </div>
-                  <p className="ui-stock-kpi-value">{showCost && data.totalValue !== null ? formatPriceWhole(data.totalValue) : health.totalItems.toLocaleString("en-US")}</p>
+                  {/* Before costing starts the value is unknown, not ৳0 (design programme 2026-12-24, ChatGPT concept 04). */}
+                  <p className="ui-stock-kpi-value">{showCost && data.totalValue !== null ? (data.costingActive ? formatPriceWhole(data.totalValue) : "Not valued yet") : health.totalItems.toLocaleString("en-US")}</p>
                   <p className="ui-stock-kpi-sub">
-                    {showCost && data.totalValue !== null
+                    {showCost && data.totalValue !== null && !data.costingActive
+                      ? "Shows once the stock is counted and costed"
+                      : showCost && data.totalValue !== null
                       ? `Goods ${formatPriceWhole(health.finishedVal)} · Materials ${formatPriceWhole(health.materialVal)}`
                       : `${groupOf("FINISHED").length} products · ${groupOf("MATERIAL").length} materials`}
                   </p>

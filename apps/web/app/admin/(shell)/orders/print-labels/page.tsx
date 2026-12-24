@@ -38,6 +38,8 @@ import {
 } from "@/lib/label-print-prefs";
 import { usePrintPreferences } from "@/hooks/use-print-preferences";
 import { PrintPrefsBar } from "@/components/admin/print/print-prefs-bar";
+import { Button } from "@/components/ui/button";
+import { countLabel } from "@/lib/format";
 import { ordersListHref } from "@/lib/admin/orders-return";
 import { useLabelPrintLog } from "@/components/orders/use-label-print-log";
 import { PrintStockSplit } from "@/components/admin/print/print-stock-split";
@@ -439,7 +441,7 @@ export default function PrintLabelsPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl p-6 sm:p-10 max-sm:px-4 max-sm:py-5">
+      <div className="mx-auto max-w-7xl p-6 sm:p-10 max-sm:px-4 max-sm:pb-28 max-sm:pt-5">
         <PrintStockSplit
           orders={orders}
           check={{
@@ -530,6 +532,17 @@ export default function PrintLabelsPage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Phones: the Print button lived under every setting, a long scroll away (audit 2026-12-24). Kept here, above the tab
+          bar, so printing is one tap; the full set (current page, PDF) stays in the options card. */}
+      <div className="fixed inset-x-0 bottom-[calc(var(--admin-tab-bar-h,0px)+var(--call-lift,0px))] z-dock flex items-center gap-3 border-t border-line bg-white px-4 py-3 sm:hidden" data-hide-on-keyboard="">
+        <p className="min-w-0 flex-1 truncate text-sm text-fg-muted" aria-live="polite">
+          {captureState.phase === "capturing" ? "Getting labels ready…" : options.selectedOrderIds.size ? countLabel(options.selectedOrderIds.size, "order") + " selected" : "Select orders to print"}
+        </p>
+        <Button variant="brass" size="sm" disabled={captureState.phase === "capturing" || options.selectedOrderIds.size === 0} onClick={handlePrintAllPages} data-testid="print-labels-phone-print">
+          <Printer size={14} aria-hidden="true" /> Print
+        </Button>
       </div>
 
       {readyToCapture && (

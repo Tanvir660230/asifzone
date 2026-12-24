@@ -48,7 +48,7 @@ export function OrderProgress({ order }: { order: Order }) {
 
   return (
     <nav aria-label="Order progress" className="ui-card px-4 py-4 sm:px-5">
-      {/* All five steps on every width: a phone shows the dots only, with the current step named in one line below. */}
+      {/* All five steps on every width, each named (a phone uses the small size); the current step's time sits in one line below on a phone. */}
       <ol className="flex items-start">
         {STEPS.map((step, i) => {
           // A delivered order has finished the path: its last step is ticked, not left waiting as "current".
@@ -70,7 +70,7 @@ export function OrderProgress({ order }: { order: Order }) {
               >
                 {done ? <Check size={13} strokeWidth={3} aria-hidden /> : i + 1}
               </span>
-              <span className={cn("mt-2 text-sm max-sm:sr-only", here ? "font-semibold text-fg" : done ? "font-medium text-fg" : "text-fg-subtle")}>
+              <span className={cn("mt-2 text-sm max-sm:mt-1.5 max-sm:text-xs", here ? "font-semibold text-fg" : done ? "font-medium text-fg" : "text-fg-subtle")}>
                 {i === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : step.label}
               </span>
               <span className="mt-0.5 text-xs text-fg-subtle max-sm:hidden">{at ? formatStoreDateTime(at) : " "}</span>
@@ -81,7 +81,6 @@ export function OrderProgress({ order }: { order: Order }) {
       <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5 text-sm sm:hidden" aria-hidden>
         <span className="font-semibold text-fg">{currentLabel}</span>
         {reachedAt(current) && <span className="text-fg-muted">· {formatStoreDateTime(reachedAt(current)!)}</span>}
-        {current < STEPS.length - 1 && <span className="basis-full text-fg-subtle">Next: {STEPS[current + 1]!.label}</span>}
       </p>
     </nav>
   );

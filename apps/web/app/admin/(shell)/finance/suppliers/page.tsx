@@ -22,7 +22,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
 import type { Supplier, SupplierStatus } from "@/lib/api/purchasing";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 const STATUS_BADGE = { ACTIVE: "success", ON_HOLD: "warning", INACTIVE: "neutral" } as const;
@@ -99,7 +99,7 @@ export default function SuppliersPage() {
                   <TableCell align="right" className="whitespace-nowrap tabular-nums">{s.paymentTermsDays ? `${s.paymentTermsDays} days` : "on receipt"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{s.creditLimit === null ? "—" : formatPrice(s.creditLimit)}</TableCell>
                   <TableCell>
-                    <Badge variant={STATUS_BADGE[s.status]}>{STATUS_LABEL[s.status]}</Badge>
+                    <Badge variant={STATUS_BADGE[s.status]}>{upperFirst(STATUS_LABEL[s.status])}</Badge>
                     {s.statusReason && <span className="block text-xs text-fg-muted">{s.statusReason}</span>}
                   </TableCell>
                   <TableCell align="right">

@@ -13,12 +13,14 @@ import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 
 export default function SpecGroupsPage() {
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
-  const { data, isLoading } = useQuery({ queryKey: ["catalog-spec-groups"], queryFn: catalogApi.listSpecGroups });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["catalog-spec-groups"], queryFn: catalogApi.listSpecGroups });
   const groups = data?.specGroups ?? [];
 
   const [newName, setNewName] = useState("");
@@ -85,8 +87,15 @@ export default function SpecGroupsPage() {
       )}
 
       <div className="ui-card overflow-hidden">
-        {isLoading && <p className="p-4 text-sm text-fg-subtle">Loading…</p>}
-        {!isLoading && groups.length === 0 && <EmptyState icon={LayoutList} title="No spec groups yet" description="Add one, then assign template attributes to it." />}
+        {isLoading && (
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+          </div>
+        )}
+        {isError && <ErrorState title="Spec groups couldn't be loaded" onRetry={() => void refetch()} />}
+        {!isLoading && !isError && groups.length === 0 && <EmptyState icon={LayoutList} title="No spec groups yet" description="Add one, then assign template attributes to it." />}
         {groups.map((g) => (
           <div key={g.id} className={cn("flex items-center justify-between gap-3 border-t border-line-subtle px-4 py-3 first:border-t-0")}>
             {renaming?.id === g.id ? (

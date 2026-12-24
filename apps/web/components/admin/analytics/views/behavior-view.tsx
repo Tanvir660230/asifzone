@@ -8,6 +8,7 @@ import { Table } from "@/components/ui/table";
 import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked-bar-list";
 import * as analyticsApi from "@/lib/api/admin-analytics";
+import { codeLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
@@ -117,7 +118,7 @@ export default function UserBehaviorPage() {
                 <tbody>
                   {reviews.byStatus.map((s) => (
                     <tr key={s.status} className="border-b border-surface-muted last:border-0">
-                      <td className="py-2 pr-4 text-fg">{s.status}</td>
+                      <td className="py-2 pr-4 text-fg">{codeLabel(s.status)}</td>
                       <td className="py-2 pr-4 text-fg-muted">{s.count}</td>
                       <td className="py-2 text-fg-muted">{s.verified}</td>
                     </tr>

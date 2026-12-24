@@ -4,7 +4,7 @@ import { Table } from "@/components/ui/table";
 const MAX_OFFSET = 5;
 
 function formatCohortMonth(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  return new Date(dateStr).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 }
 
 /** Cohort-retention grid: rows are acquisition months, columns are "M0..M5" months since first

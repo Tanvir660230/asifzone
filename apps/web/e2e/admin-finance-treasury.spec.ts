@@ -251,11 +251,11 @@ test("CSV statement import: mapping, validation, invalid rows, import, duplicate
   await d.locator("#st-map-amount").fill("");
 
   await d.getByTestId("preview-import").click();
-  await expect(d.getByTestId("import-preview")).toContainText("5 row(s) · 4 new · 0 already imported · 1 not readable");
+  await expect(d.getByTestId("import-preview")).toContainText("5 rows · 4 new · 0 already imported · 1 not readable");
   await expect(d.getByText(/Line 6: "31\/02\/2026" isn't a DD\/MM\/YYYY date/)).toBeVisible();
   await shot(owner, "05-import-preview");
   await d.getByTestId("confirm-import").click();
-  await toast(owner, "4 line(s) imported · 0 already there · 1 not readable");
+  await toast(owner, "4 lines imported · 0 already there · 1 not readable");
 
   // The same file again: everything is already there — nothing to import.
   await owner.getByTestId("open-import").click();
@@ -274,7 +274,7 @@ test("CSV statement import: mapping, validation, invalid rows, import, duplicate
   await d.getByTestId("preview-import").click();
   await expect(d.getByTestId("import-preview")).toContainText("1 new · 2 already imported");
   await d.getByTestId("confirm-import").click();
-  await toast(owner, "1 line(s) imported · 2 already there");
+  await toast(owner, "1 line imported · 2 already there");
   await expect(owner.getByTestId("statement-line")).toHaveCount(5);
   expect((await accountByName(owner, names.bank)).currentBalance).toBe(93000); // statement lines never post
   await shot(owner, "06-statement-lines");
@@ -303,7 +303,7 @@ test("bank reconciliation: auto-match, partial match, unmatch, difference, expli
   await shot(owner, "07-reconciliation-start");
 
   await owner.getByRole("button", { name: "Auto-match" }).click();
-  await toast(owner, "2 line(s) matched automatically");
+  await toast(owner, "2 lines matched automatically");
 
   // Partial match: the 500 statement line against the 300 recorded; unmatch keeps history; re-match; resolve the 200.
   const lineRow = (text: string) => owner.getByTestId("reconciliation-line").filter({ hasText: text });

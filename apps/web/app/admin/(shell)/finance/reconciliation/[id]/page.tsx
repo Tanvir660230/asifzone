@@ -17,7 +17,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { BankTransaction } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate, countLabel } from "@/lib/format";
 
 /**
  * One bank reconciliation (docs/FINANCE_PHASE_2.md §6). Live figures while IN_PROGRESS; the frozen snapshot once completed
@@ -34,7 +34,7 @@ export default function ReconciliationRunPage() {
   const accounts = useQuery({ queryKey: financeApi.financeKeys.accounts(), queryFn: financeApi.listFinancialAccounts });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: financeApi.financeKeys.all });
 
-  const auto = useMutation({ mutationFn: () => financeApi.autoMatch(id), onSuccess: (r) => { refresh(); toast.success(`${r.matched} line(s) matched automatically`); }, onError: (err) => toast.error(getErrorMessage(err, "Auto-match failed")) });
+  const auto = useMutation({ mutationFn: () => financeApi.autoMatch(id), onSuccess: (r) => { refresh(); toast.success(`${countLabel(r.matched, "line")} matched automatically`); }, onError: (err) => toast.error(getErrorMessage(err, "Auto-match failed")) });
   const complete = useMutation({ mutationFn: () => financeApi.completeReconciliation(id, notes), onSuccess: () => { refresh(); toast.success("Reconciliation completed"); }, onError: (err) => toast.error(getErrorMessage(err, "Can't complete yet")) });
   const abandon = useMutation({ mutationFn: () => financeApi.abandonReconciliation(id, notes.trim() || "Abandoned from the reconciliation screen"), onSuccess: () => { refresh(); toast.success("Abandoned — kept in the history"); }, onError: (err) => toast.error(getErrorMessage(err, "Couldn't abandon")) });
 
@@ -78,7 +78,7 @@ export default function ReconciliationRunPage() {
       {inProgress && live && !live.canComplete && (
         <Alert variant="warning" title="Not reconciled yet">
           {live.statementGap !== 0 && <>The statement&apos;s lines don&apos;t add up from its opening to its closing balance ({formatPrice(live.statementGap)}) — a line is missing or doubled. </>}
-          {live.unmatchedCount > 0 && <>{live.unmatchedCount} statement line(s) still need matching or an adjustment. </>}
+          {live.unmatchedCount > 0 && <>{countLabel(live.unmatchedCount, "statement line")} still {live.unmatchedCount === 1 ? "needs" : "need"} matching or an adjustment. </>}
           {live.unexplainedDifference !== 0 && <>{formatPrice(live.unexplainedDifference)} of the difference isn&apos;t explained by any outstanding item.</>}
         </Alert>
       )}
@@ -94,7 +94,7 @@ export default function ReconciliationRunPage() {
           <ul className="divide-y divide-line-subtle text-sm">
             {d.statementLines.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2" data-testid="reconciliation-line">
-                <span className="w-24 text-fg-muted">{l.transactionDate}</span>
+                <span className="w-24 text-fg-muted">{formatBookDate(l.transactionDate)}</span>
                 <span className="flex-1 text-fg">{l.description}</span>
                 <span className={l.amount > 0 ? "tabular-nums text-success-fg" : "tabular-nums"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
                 <Badge variant={l.unmatchedAmount === 0 ? "success" : l.adjustmentRequired ? "danger" : "warning"}>{l.status.replace("_", " ").toLowerCase()}</Badge>
@@ -112,7 +112,7 @@ export default function ReconciliationRunPage() {
           <ul className="divide-y divide-line-subtle text-sm">
             {d.outstandingLedgerLines.map((l) => (
               <li key={l.journalLineId} className="flex items-center gap-3 px-4 py-2">
-                <span className="w-24 text-fg-muted">{l.entryDate}</span>
+                <span className="w-24 text-fg-muted">{formatBookDate(l.entryDate)}</span>
                 <span className="flex-1 text-fg">#{l.number} · {l.description}</span>
                 <span className="tabular-nums">{formatPrice(l.remaining)}</span>
               </li>

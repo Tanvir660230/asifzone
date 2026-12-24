@@ -36,8 +36,10 @@ export function SetupChecklist({ title, description, steps, testId }: { title: s
               <span className="min-w-0 flex-1">
                 <span className={cn("block text-sm font-medium", s.done ? "text-fg-muted" : "text-fg")}>{i + 1}. {s.title}</span>
                 <span className="block text-xs text-fg-muted">{s.detail}</span>
+                {/* On a phone the step's action sits under its text, so the title keeps the full width. */}
+                {current && (s.href || s.onSelect) && <span className="mt-1.5 block text-sm font-medium text-accent sm:hidden">{s.cta ?? "Start"}</span>}
               </span>
-              {current && (s.href || s.onSelect) && <span className="mt-0.5 shrink-0 text-sm font-medium text-accent">{s.cta ?? "Start"}</span>}
+              {current && (s.href || s.onSelect) && <span className="mt-0.5 shrink-0 text-sm font-medium text-accent max-sm:hidden">{s.cta ?? "Start"}</span>}
             </>
           );
           const cls = cn(

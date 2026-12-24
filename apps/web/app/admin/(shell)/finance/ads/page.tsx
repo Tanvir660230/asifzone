@@ -26,7 +26,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import * as booksApi from "@/lib/api/finance-books";
 import type { AdCampaign, UnlinkedAdTag } from "@/lib/api/finance-books";
-import { formatBookDate, formatPrice, formatPriceWhole } from "@/lib/format";
+import { formatBookDate, formatPrice, formatPriceWhole, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -44,12 +44,12 @@ function MissingDays({ month, canConfirm, onConfirm }: { month: string; canConfi
   const gaps = q.data?.adGaps ?? [];
   if (q.isLoading || q.isError || !gaps.length) return null;
   return (
-    <Alert variant="warning" title={`${month}: ${gaps.reduce((s, g) => s + g.missing.length, 0)} campaign day(s) without spend or a confirmed zero`} className="items-start">
+    <Alert variant="warning" title={`${month}: ${countLabel(gaps.reduce((s, g) => s + g.missing.length, 0), "campaign day")} without spend or a confirmed zero`} className="items-start">
       <p>The month stays Draft and can&rsquo;t be shared until each day has its spend, or someone confirms it spent nothing.</p>
       <ul className="mt-2 space-y-1.5" data-testid="ad-gaps">
         {gaps.map((g) => (
           <li key={g.campaignId} className="flex flex-wrap items-center gap-2">
-            <span className="min-w-0 flex-1 text-fg">{g.name} <span className="text-fg-muted">· {g.missing.length} day(s): {g.missing.slice(0, 4).map(formatBookDate).join(", ")}{g.missing.length > 4 ? "…" : ""}</span></span>
+            <span className="min-w-0 flex-1 text-fg">{g.name} <span className="text-fg-muted">· {countLabel(g.missing.length, "day")}: {g.missing.slice(0, 4).map(formatBookDate).join(", ")}{g.missing.length > 4 ? "…" : ""}</span></span>
             {canConfirm && <Button size="sm" variant="outline" onClick={() => onConfirm(g)}>Confirm no spend</Button>}
           </li>
         ))}
@@ -198,6 +198,8 @@ export default function AdSpendPage() {
               { label: "Spent in the period", value: formatPriceWhole(Math.round(d.totals.spend)), tone: "accent" },
               { label: "Orders from the ads", value: String(d.totals.orders) },
               { label: "Sales from the ads", value: formatPriceWhole(Math.round(d.totals.revenue)) },
+              // What one order cost in ads (design wave D14): the figure an ad is judged by before its profit settles.
+              { label: "Ad cost per order", value: d.totals.orders > 0 ? formatPriceWhole(Math.round(d.totals.spend / d.totals.orders)) : "—" },
             ]}
           />
           {(d.unlinkedTags?.length ?? 0) > 0 && d.campaigns.length > 0 && (
@@ -274,13 +276,13 @@ function ConfirmZeroModal({ gap, onClose, onDone }: { gap: { campaignId: string;
   const [reason, setReason] = useState("");
   const save = useMutation({
     mutationFn: () => booksApi.confirmZeroSpend(gap.campaignId, { dates: [...chosen].sort(), reason: reason.trim() }),
-    onSuccess: (r) => { toast.success(`${r.confirmed.length} day(s) confirmed as no spend`); onDone(); },
+    onSuccess: (r) => { toast.success(`${countLabel(r.confirmed.length, "day")} confirmed as no spend`); onDone(); },
     onError: (e) => toast.error(getErrorMessage(e, "The days couldn't be confirmed")),
   });
   const valid = chosen.size > 0 && reason.trim().length >= 3;
   return (
     <Modal open onClose={onClose} title={`No spend for ${gap.name}`} description="Only for days the campaign really spent nothing. A day with spend must have its figure entered instead." widthClassName="max-w-md"
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="confirm-zero-save">Confirm {chosen.size} day(s)</Button></>}>
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="confirm-zero-save">Confirm {countLabel(chosen.size, "day")}</Button></>}>
       <div className="space-y-4">
         <fieldset>
           <legend className="text-sm font-medium text-fg">Days</legend>
@@ -393,7 +395,7 @@ function SpendModal({ campaign, defaultRate, onClose, onDone }: { campaign: AdCa
         return "Spend saved — it replaces the budget for that day";
       }
       const r = await booksApi.recordPeriodSpend(campaign.id, { from, to, ...money });
-      return `${formatPrice(r.shared)} shared over ${r.sharedDays} day(s)${r.ownDays ? `; ${r.ownDays} day(s) kept their own figure` : ""}`;
+      return `${formatPrice(r.shared)} shared over ${countLabel(r.sharedDays, "day")}${r.ownDays ? `; ${countLabel(r.ownDays, "day")} kept their own figure` : ""}`;
     },
     onSuccess: (message) => { toast.success(message); onDone(); },
     onError: (e) => toast.error(getErrorMessage(e, "The spend couldn't be saved")),
@@ -444,14 +446,14 @@ function CsvModal({ adAccounts, defaultRate, onClose, onDone }: { adAccounts: fi
   const preview = useMutation({ mutationFn: () => booksApi.importAdCsv({ ...body, commit: false }), onError: (e) => toast.error(getErrorMessage(e, "The file couldn't be read")) });
   const commit = useMutation({
     mutationFn: () => booksApi.importAdCsv({ ...body, commit: true }),
-    onSuccess: (r) => { toast.success(`Imported: ${r.new} new day(s), ${r.replace} replaced, ${r.same} unchanged`); onDone(); },
+    onSuccess: (r) => { toast.success(`Imported: ${countLabel(r.new, "new day")}, ${r.replace} replaced, ${r.same} unchanged`); onDone(); },
     onError: (e) => toast.error(getErrorMessage(e, "Nothing was imported")),
   });
   const p = preview.data;
   const reset = () => preview.reset();
   return (
     <Modal open onClose={onClose} title="Import ad spend (CSV)" description="Export from Ads Manager with Day, Campaign name, Campaign ID and Amount spent. Check the preview, then import — all rows or none." widthClassName="max-w-2xl"
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{p ? <Button disabled={p.errors.length > 0 || p.rows === 0} loading={commit.isPending} onClick={() => commit.mutate()} data-testid="commit-ad-csv">Import {p.rows} row(s)</Button> : <Button disabled={!accountId || !csv} loading={preview.isPending} onClick={() => preview.mutate()} data-testid="preview-ad-csv">Preview</Button>}</>}>
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>{p ? <Button disabled={p.errors.length > 0 || p.rows === 0} loading={commit.isPending} onClick={() => commit.mutate()} data-testid="commit-ad-csv">Import {countLabel(p.rows, "row")}</Button> : <Button disabled={!accountId || !csv} loading={preview.isPending} onClick={() => preview.mutate()} data-testid="preview-ad-csv">Preview</Button>}</>}>
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field htmlFor="csv-acc" label="Ad account" required>
@@ -467,12 +469,12 @@ function CsvModal({ adAccounts, defaultRate, onClose, onDone }: { adAccounts: fi
         {p && (
           <div className="space-y-3" data-testid="ad-csv-preview">
             <p className="text-sm text-fg">
-              {p.rows} row(s) · <span className="tabular-nums">{formatPrice(p.total)}</span> · {p.new} new · {p.replace} replace · {p.same} unchanged
-              {p.newCampaigns.length > 0 && <> · new campaign(s): {p.newCampaigns.join(", ")}</>}
+              {countLabel(p.rows, "row")} · <span className="tabular-nums">{formatPrice(p.total)}</span> · {p.new} new · {p.replace} replace · {p.same} unchanged
+              {p.newCampaigns.length > 0 && <> · new {p.newCampaigns.length === 1 ? "campaign" : "campaigns"}: {p.newCampaigns.join(", ")}</>}
               {p.estimated > 0 && <> · {p.estimated} at the default rate (estimate)</>}
             </p>
             {p.errors.length > 0 && (
-              <Alert variant="danger" title={`${p.errors.length} line(s) can't be read — fix the file, nothing is imported until then`}>
+              <Alert variant="danger" title={`${countLabel(p.errors.length, "line")} can't be read — fix the file, nothing is imported until then`}>
                 <ul className="list-disc pl-5">{p.errors.slice(0, 8).map((e) => <li key={e.line}>Line {e.line}: {e.error}</li>)}</ul>
               </Alert>
             )}

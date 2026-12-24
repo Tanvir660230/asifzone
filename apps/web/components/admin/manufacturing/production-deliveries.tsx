@@ -19,7 +19,7 @@ import { formatUnitCost } from "@/components/admin/manufacturing/format";
 import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrder, ProductionReceiptSummary } from "@/lib/api/manufacturing";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
 const STATUS = { DRAFT: { variant: "neutral", label: "draft" }, POSTED: { variant: "success", label: "in stock" }, REVERSED: { variant: "neutral", label: "reversed" } } as const;
@@ -95,7 +95,7 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
           {order.receipts.map((r) => (
             <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className="font-mono text-xs text-fg">{r.number}<span className="ml-2 font-sans text-fg-muted">{r.receiptDate}{r.deliveryRef ? ` · ref ${r.deliveryRef}` : ""}</span></p>
+                <p className="font-mono text-xs text-fg">{r.number}<span className="ml-2 font-sans text-fg-muted">{formatBookDate(r.receiptDate)}{r.deliveryRef ? ` · ref ${r.deliveryRef}` : ""}</span></p>
                 <p className="text-xs text-fg-muted">{r.delivered} delivered · {r.accepted} accepted{r.rejected ? ` · ${r.rejected} rejected` : ""}{r.rework ? ` · ${r.rework} rework` : ""}{r.inspectionNotes ? ` · ${r.inspectionNotes}` : ""}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

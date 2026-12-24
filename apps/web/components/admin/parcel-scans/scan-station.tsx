@@ -12,7 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import { getOrderStats } from "@/lib/api/admin-orders";
 import * as scansApi from "@/lib/api/parcel-scans";
-import { formatCount, formatStoreTime } from "@/lib/format";
+import { formatCount, formatStoreTime, formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/modal";
 import { isSameLabelReread, recountScan, type LastRead } from "@/lib/scan-reread";
@@ -656,7 +656,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
 
       {automation?.run && (
         <p className="text-xs text-fg-muted" data-testid="courier-check">
-          Daily courier check {automation.run.day}: {automation.run.stuckInTransit} stuck in transit · {automation.run.returnOverdue} overdue return
+          Daily courier check {formatBookDate(automation.run.day)}: {automation.run.stuckInTransit} stuck in transit · {automation.run.returnOverdue} overdue return
           {automation.run.returnOverdue === 1 ? "" : "s"} · {automation.run.payoutsChecked} payout{automation.run.payoutsChecked === 1 ? "" : "s"} checked
           {automation.run.outcome !== "OK" && automation.run.message ? <span className="text-warning-fg"> — {automation.run.message}</span> : null}
         </p>
@@ -729,7 +729,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         )}
       </section>
 
-      <div className="sticky bottom-[var(--call-lift,0px)] -mx-4 border-t border-line bg-canvas/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="sticky bottom-[var(--call-lift,0px)] z-10 -mx-4 border-t border-line bg-canvas px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         {recount && (
           <div className={cn("mb-3 rounded-xl px-3.5 py-3 text-sm", recount.doubles.length ? "bg-danger-soft text-danger-fg" : "bg-surface-muted text-fg")} data-testid="recount-panel" role="status">
             <p className="font-semibold tabular-nums">

@@ -53,7 +53,7 @@ export function trustSummary(t: CourierTrust, checkedAt?: string | null): string
   return [`${COURIER_TRUST_LEVEL_LABEL[t.level]}: ${COURIER_TRUST_ADVICE_TEXT[t.advice]}`, ...t.reasons, checkedAt ? `Checked ${timeAgo(checkedAt)}` : ""].filter(Boolean).join("\n");
 }
 
-/** Compact badge for lists and the phone line: "86% · 13/15", coloured by level, a red dot when other merchants reported
+/** Compact badge for lists and the phone line: "86% · 13/15" ("2/3 delivered" while the record is thin; counts are every courier together), coloured by level, a red dot when other merchants reported
  * the number. `history`: this store's record with the phone, when the caller has it (the list's risk query). Tapping it
  * opens the why: the advice, the reasons and the couriers one by one — a phone has no hover for the tooltip. */
 export function CourierTrustBadge({
@@ -90,7 +90,12 @@ function ScoredTrustBadge({ score, history, onCheck, checking }: { score: Delive
   const [open, setOpen] = useState(false);
   const t = courierTrust({ score, history });
   const Icon = TRUST_ICON[t.level];
-  const label = t.pct === null ? COURIER_TRUST_LEVEL_LABEL[t.level] : `${t.pct}%${t.courier ? ` · ${t.courier.delivered}/${t.courier.parcels}` : ""}`;
+  // The count is every courier together, the same parcels the % is worked out from: "67% · 1/1" set an all-courier rate
+  // beside the Steadfast count alone (audit 2026-12-24). Under 5 parcels the % leans on the usual rate (1 of 3 delivered
+  // read 63%), so a thin record shows only its count; the % joins once there is enough history to stand on.
+  const delivered = (t.courier?.delivered ?? 0) + (t.others?.delivered ?? 0);
+  const parcels = (t.courier?.parcels ?? 0) + (t.others?.parcels ?? 0);
+  const label = t.pct === null || parcels === 0 ? COURIER_TRUST_LEVEL_LABEL[t.level] : parcels < 5 ? `${delivered}/${parcels} delivered` : `${t.pct}% · ${delivered}/${parcels}`;
   return (
     <>
     <button
@@ -477,7 +482,7 @@ export function CourierRecord({
           {/* This store */}
           {(t.store.delivered > 0 || t.store.refused > 0 || storeReasons.length > 0) && (
             <div className="space-y-1 border-t border-line-subtle pt-3 text-sm">
-              <p className="text-xs font-semibold text-fg">{t.store.delivered > 0 || t.store.refused > 0 ? "With this store" : "About this order"}</p>
+              <p className="text-xs font-semibold text-fg">{t.store.delivered > 0 || t.store.refused > 0 ? "With this store" : showHistory ? "Latest order" : "About this order"}</p>
               {(t.store.delivered > 0 || t.store.refused > 0) && (
                 <p className="text-fg">
                   <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered

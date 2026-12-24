@@ -82,7 +82,7 @@ export default function ProductCostsPage() {
                   <TableCell align="right" className={cn("tabular-nums", s.making === null && "text-warning-fg")}>{s.making === null ? "unknown" : formatPrice(s.making)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.selling)}</TableCell>
                   <TableCell align="right" className={cn("font-semibold tabular-nums", s.profit < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(s.profit)}{!s.complete && " −?"}</TableCell>
-                  <TableCell align="right" className="tabular-nums">{s.marginPct === null ? "—" : `${s.marginPct.toFixed(1)}%`}</TableCell>
+                  <TableCell align="right" className="tabular-nums" title={!s.complete ? "Not known until every cost is in" : undefined}>{s.marginPct === null || !s.complete ? "—" : `${s.marginPct.toFixed(1)}%`}</TableCell>
                   <TableCell>
                     <span className="flex flex-wrap gap-1">
                       {s.profit < 0 && <Badge variant="danger">Loss</Badge>}

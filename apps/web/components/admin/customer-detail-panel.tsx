@@ -18,6 +18,7 @@ import {
   History,
   Radar,
   Plus,
+  MoreHorizontal,
 } from "lucide-react";
 import { toBdInternationalDigits, type OrderStatus, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,13 +34,14 @@ import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { SmsComposer } from "@/components/admin/sms-composer";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
-import { formatPrice, formatStoreDate, formatStoreDateTime } from "@/lib/format";
+import { formatPrice, formatStoreDate, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { TAG_META } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
-import { CourierRecord } from "@/components/admin/orders/courier-record";
+import { CourierRecord, CourierTrustBadge } from "@/components/admin/orders/courier-record";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import { RecordTasks } from "@/components/admin/tasks/record-tasks";
 
@@ -64,6 +66,8 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   const [pointsDelta, setPointsDelta] = useState("");
   const [pointsReason, setPointsReason] = useState("");
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
   const [smsBody, setSmsBody] = useState("");
   const smsTextareaRef = useRef<HTMLTextAreaElement>(null);
   const hasAutoFocusedSms = useRef(false);
@@ -166,11 +170,19 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-sans text-2xl font-semibold tracking-tight text-fg sm:leading-10">{customer.name}</h1>
           </div>
+          {/* Phone first: most buyers here are a COD phone number, not an account (ChatGPT consultation 5). */}
           <p className="text-sm text-fg-muted">
-            {customer.email ?? "No email"} · Joined {formatStoreDate(customer.createdAt)}
+            {customer.phone && <span className="tabular-nums text-fg">{customer.phone}</span>}
+            {customer.phone && " · "}
+            {customer.email ? `${customer.email} · ` : ""}Joined {formatStoreDate(customer.createdAt)}
           </p>
-          {customer.tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
+          {(customer.phone || customer.tags.length > 0) && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {customer.phone && (
+                <span data-testid="customer-trust-line" className="inline-flex">
+                  <CourierTrustBadge score={customer.deliveryScore ?? null} onCheck={orderPerms.manage && orderPerms.courierConfigured ? () => scoreMutation.mutate() : undefined} checking={scoreMutation.isPending} />
+                </span>
+              )}
               {customer.tags.map((tag) => {
                 const meta = TAG_META[tag];
                 const Icon = meta.icon;
@@ -190,39 +202,48 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
           {/* The everyday reason to open a customer: they want something again. New order opens with their number, which
               fills their name and last address — only the product is left to pick. */}
           {customer.phone && orderPerms.manage && (
-            <Link href={`/admin/orders/new?phone=${encodeURIComponent(customer.phone)}`} className={buttonVariants({ size: "sm" })} data-testid="customer-new-order">
+            <Link href={`/admin/orders/new?phone=${encodeURIComponent(customer.phone)}`} className={cn(buttonVariants({ size: "sm" }), "max-sm:px-2.5")} data-testid="customer-new-order">
               <Plus size={14} aria-hidden="true" /> New order
             </Link>
           )}
           {customer.phone && (
             <>
-              <CallLink phone={customer.phone} name={customer.name} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <CallLink phone={customer.phone} name={customer.name} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:px-2.5")}>
                 <Phone size={14} /> Call
               </CallLink>
               <a href={waLink(customer.phone, `Hi ${customer.name.split(" ")[0]}, `)} target="_blank" rel="noreferrer">
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="max-sm:px-2.5">
                   <MessageCircle size={14} /> WhatsApp
                 </Button>
               </a>
             </>
           )}
+          {/* The rare, careful actions sit behind More so the row is the three everyday ones; a flag or block in force
+              still shows as a coloured chip in the tags. */}
           <Button
-            variant="outline"
-            size="sm"
-            disabled={fieldsMutation.isPending}
-            onClick={toggleCodRisk}
-            className={customer.codRisk ? "border-warning-line text-warning-fg" : undefined}
-          >
-            <ShieldAlert size={14} /> {customer.codRisk ? "Unflag COD risk" : "Flag COD risk"}
-          </Button>
-          <Button
+            ref={moreRef}
             variant={customer.isBlocked ? "destructive" : "outline"}
             size="sm"
+            aria-label="More actions"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
             disabled={fieldsMutation.isPending}
-            onClick={toggleBlocked}
+            onClick={() => setMoreOpen((v) => !v)}
+            data-testid="customer-more"
           >
-            <Ban size={14} /> {customer.isBlocked ? "Unblock" : "Block"}
+            <MoreHorizontal size={14} aria-hidden="true" />
+            {customer.isBlocked && <span>Blocked</span>}
           </Button>
+          <DropdownMenu
+            open={moreOpen}
+            onClose={() => setMoreOpen(false)}
+            anchorRef={moreRef}
+            label="More actions"
+            items={[
+              { label: customer.codRisk ? "Unflag COD risk" : "Flag COD risk", icon: ShieldAlert, onClick: toggleCodRisk },
+              { label: customer.isBlocked ? "Unblock" : "Block", icon: Ban, onClick: toggleBlocked, destructive: !customer.isBlocked },
+            ]}
+          />
         </div>
       </div>
     </>
@@ -385,7 +406,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Internal notes</CardTitle>
+          <CardTitle>Notes</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <Textarea
@@ -540,6 +561,9 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       )}
     </>
   );
+  // Two history cards told the same orders twice (audit 2026-12-24): with a phone, "Calls, chats and orders" has every order,
+  // so the second card keeps only what it alone knows — points and texts. Without a phone it stays the whole timeline.
+  const accountTimeline = customer.phone ? customer.timeline.filter((entry) => entry.type !== "ORDER") : customer.timeline;
   const timelineSection = (
     <>
       {customer.phone && (
@@ -555,23 +579,23 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         </Card>
       )}
 
-      {customer.timeline.length > 0 && (
+      {accountTimeline.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <RotateCcw size={16} className="text-fg-muted" /> Timeline
+              <RotateCcw size={16} className="text-fg-muted" /> {customer.phone ? "Points and texts" : "Timeline"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Timeline aria-label="Customer history">
-              {customer.timeline.slice(0, 25).map((entry, i, shown) => (
+              {accountTimeline.slice(0, 25).map((entry, i, shown) => (
                 <TimelineItem
                   key={i}
                   tone={entry.type === "ORDER" ? "info" : entry.type === "POINTS" ? "success" : "neutral"}
                   title={entry.label}
                   time={entry.date}
                   timeLabel={formatStoreDateTime(entry.date)}
-                  meta={entry.detail}
+                  meta={entry.type === "ORDER" && entry.detail ? `Now ${orderStatusLabel(entry.detail).toLowerCase()}` : entry.detail}
                   last={i === shown.length - 1}
                 />
               ))}
@@ -599,25 +623,34 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
     <div className={outerClassName}>
       {headerSection}
       {variant === "page" ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
-          <div className="min-w-0 space-y-5">
-            {riskSection}
-            {purchasesSection}
-            {ordersSection}
-            {smsSection}
-            {smsHistorySection}
-            {timelineSection}
+        // Phone (ChatGPT consultation 5): the trust chip is in the header, then Orders, the full Courier record, Calls and
+        // chats, the rest; Notes lead the side column. On a laptop the two wrappers are the two columns; below lg they are
+        // display:contents, so their parts become one column ordered by `order` — one copy of each card.
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start">
+          <div className="contents lg:block lg:min-w-0 lg:space-y-5">
+            <div className="order-1 min-w-0 space-y-5">
+              {riskSection}
+              {ordersSection}
+            </div>
+            <div className="order-3 min-w-0 space-y-5">
+              {timelineSection}
+              {purchasesSection}
+              {smsSection}
+              {smsHistorySection}
+            </div>
           </div>
-          <aside className="min-w-0 space-y-5">
-            {courierSection}
-            {balanceSection}
-            {addressesSection}
-            {pointsSection}
-            <RecordTasks type="CUSTOMER" id={customer.id} label={customer.name} />
-            {notesSection}
-            {favSection}
-            {wishlistSection}
-          </aside>
+          <div className="contents lg:block lg:min-w-0 lg:space-y-5">
+            {courierSection && <div className="order-2 min-w-0">{courierSection}</div>}
+            <aside className="order-4 min-w-0 space-y-5">
+              {notesSection}
+              {balanceSection}
+              {addressesSection}
+              {pointsSection}
+              <RecordTasks type="CUSTOMER" id={customer.id} label={customer.name} />
+              {favSection}
+              {wishlistSection}
+            </aside>
+          </div>
         </div>
       ) : (
         <>

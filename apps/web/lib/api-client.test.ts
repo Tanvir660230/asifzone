@@ -67,3 +67,16 @@ describe("apiFetch with a body that isn't JSON", () => {
     await expect(result).rejects.toBeInstanceOf(ApiError);
   });
 });
+
+describe("apiFetch error text", () => {
+  // A gateway or proxy in front of the API can answer with its own JSON shape; a person must never read "[object Object]".
+  it("reads a nested error message and never turns an object into text", async () => {
+    vi.stubGlobal("window", { location: { pathname: "/admin/inventory" } });
+    vi.stubGlobal("document", { cookie: "csrf_token=abc" });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { message: "Upstream timed out" } }), { status: 504 })));
+    const { apiFetch } = await import("./api-client");
+    await expect(apiFetch("/api/inventory/movements")).rejects.toMatchObject({ status: 504, message: "Upstream timed out" });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { code: 7 } }), { status: 500 })));
+    await expect(apiFetch("/api/inventory/movements")).rejects.toMatchObject({ status: 500, message: "Something went wrong" });
+  });
+});

@@ -314,6 +314,8 @@ export interface OwnerHome {
   booksStarted: boolean;
   month: OwnerMonth;
   lastMonth: OwnerMonth;
+  /** Six months ending with `month`, oldest first: sales and profit only (design wave D13). Optional while an older API answers. */
+  trend?: Array<{ month: string; sales: number; profit: number }>;
   money: {
     withUs: { cash: number; bank: number; wallets: number; total: number };
     owedToUs: { courier: number; gateways: number; customers: number };

@@ -17,6 +17,7 @@ import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
+import { countLabel } from "@/lib/format";
 
 interface Draft {
   name: string;
@@ -74,7 +75,7 @@ export default function CareGuidesPage() {
 
   async function handleDelete(g: catalogApi.CareGuideRow) {
     const uses = g.templateCount + g.productCount;
-    const note = uses > 0 ? ` It is used by ${g.templateCount} template(s) and ${g.productCount} product(s), which will fall back to no care guide.` : "";
+    const note = uses > 0 ? ` It is used by ${countLabel(g.templateCount, "template")} and ${countLabel(g.productCount, "product")}, which will fall back to no care guide.` : "";
     if (!(await confirm(`Delete the "${g.name}" care guide?${note}`))) return;
     await run(() => catalogApi.deleteCareGuide(g.id), "Care guide deleted");
   }
@@ -164,7 +165,7 @@ export default function CareGuidesPage() {
           <div>
             <Label htmlFor="care-steps">Care steps (one per line)</Label>
             <Textarea id="care-steps" rows={7} value={draft.stepsText} onChange={(e) => setDraft({ ...draft, stepsText: e.target.value })} placeholder={"Machine wash cold\nDo not bleach\nTumble dry low\nIron on low heat"} />
-            <p className="mt-1 text-xs text-fg-subtle">{parseSteps(draft.stepsText).length} step(s). Shown to customers as a list, in this order.</p>
+            <p className="mt-1 text-xs text-fg-subtle">{countLabel(parseSteps(draft.stepsText).length, "step")}. Shown to customers as a list, in this order.</p>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setEditing(null)}>

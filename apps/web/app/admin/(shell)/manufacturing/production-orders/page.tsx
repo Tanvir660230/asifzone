@@ -31,7 +31,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProducibleProduct, ProductionOrderStatus } from "@/lib/api/manufacturing";
 import * as purchasingApi from "@/lib/api/purchasing";
-import { formatPrice, upperFirst } from "@/lib/format";
+import { formatPrice, upperFirst, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
@@ -89,7 +89,7 @@ export default function ProductionOrdersPage() {
               </span>
               <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted tabular-nums">
                 <span>{o.plannedUnits.toLocaleString(DISPLAY_LOCALE)} pcs</span>
-                {o.expectedDate && <span>Due {o.expectedDate}</span>}
+                {o.expectedDate && <span>Due {formatBookDate(o.expectedDate)}</span>}
                 {showCost && o.planned && <span>{formatPrice(o.planned.totalCost)}</span>}
               </span>
             </Link>

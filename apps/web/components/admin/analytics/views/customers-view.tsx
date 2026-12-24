@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Wallet, Receipt, Info } from "lucide-react";
@@ -13,11 +12,9 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import * as biApi from "@/lib/api/bi";
 import * as customersApi from "@/lib/api/admin-customers";
 import { formatPrice, formatPriceWhole } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
-type RangeOption = 7 | 30 | 90 | "all";
-const RANGE_OPTIONS: RangeOption[] = [7, 30, 90, "all"];
 
 const DOW_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -32,9 +29,11 @@ function toBarItems<T>(rows: T[] | undefined, opts: { key: (r: T) => string; lab
 }
 
 export default function CustomerIntelligencePage() {
-  const [range, setRange] = useState<RangeOption>(30);
-  const apiDays = range === "all" ? undefined : range;
-  const legacyDays = range === "all" ? 365 : range;
+  // The Reports page's own date range (top right) drives this view too: it had its own 7D/30D/90D/All chips beside it, two
+  // period controls on one screen (audit 2026-12-24). These endpoints take a rolling "last N days", like Overview's funnel.
+  const { range } = useBiDateRange();
+  const apiDays = Math.max(1, Math.round((range.to.getTime() - range.from.getTime()) / 86_400_000) + 1);
+  const legacyDays = apiDays;
 
   const { data: overview } = useQuery({ queryKey: ["bi-customers-overview"], queryFn: biApi.getExecutiveOverview });
   const { data: stats } = useQuery({ queryKey: ["bi-customers-stats"], queryFn: customersApi.getCustomerStats });
@@ -54,25 +53,9 @@ export default function CustomerIntelligencePage() {
 
   return (
     <div className="space-y-8 max-sm:space-y-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="ui-heading">Customer insights</h2>
-          <p className="mt-1 text-sm text-fg-muted">Who buys, how often, what they prefer, and who needs attention.</p>
-        </div>
-        <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
-          {RANGE_OPTIONS.map((opt) => (
-            <button
-              key={opt}
-              onClick={() => setRange(opt)}
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-smooth",
-                range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
-              )}
-            >
-              {opt === "all" ? "All" : `${opt}D`}
-            </button>
-          ))}
-        </div>
+      <div>
+        <h2 className="ui-heading">Customer insights</h2>
+        <p className="mt-1 text-sm text-fg-muted">Who buys, how often, what they prefer, and who needs attention.</p>
       </div>
 
       {/* Value */}

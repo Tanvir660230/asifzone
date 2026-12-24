@@ -104,7 +104,7 @@ export default function ExpensesPage() {
                 <ul className="space-y-1.5 text-sm">
                   {c.schedule.map((p) => (
                     <li key={p.periodKey} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="tabular-nums text-fg">{p.dueDate}</span>
+                      <span className="tabular-nums text-fg">{formatBookDate(p.dueDate)}</span>
                       <span className="flex items-center gap-2">
                         <Badge variant={PERIOD_BADGE[p.status].variant}>{PERIOD_BADGE[p.status].label}</Badge>
                         {(p.status === "DUE" || p.status === "OVERDUE") && can("finance.transact") && <Button size="sm" variant="outline" onClick={() => setRecording({ commitment: c, period: p })}>Pay</Button>}

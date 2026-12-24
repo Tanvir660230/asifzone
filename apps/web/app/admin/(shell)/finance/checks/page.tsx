@@ -15,7 +15,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { CheckResult } from "@/lib/api/finance";
-import { formatPrice, formatStoreDateTime } from "@/lib/format";
+import { formatPrice, formatStoreDateTime, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 const STATUS_BADGE = { MATCHED: "success", DIFFERENCE: "danger", NOT_APPLICABLE: "neutral", ERROR: "danger" } as const;
@@ -35,7 +35,7 @@ export default function FinanceChecksPage() {
     onSuccess: (r) => {
       void queryClient.invalidateQueries({ queryKey: [...financeApi.financeKeys.all, "check-runs"] });
       if (r.ok) toast.success("Every check matches");
-      else toast.error(`${r.results.filter((x) => x.status === "DIFFERENCE" || x.status === "ERROR").length} check(s) need attention`);
+      else { const bad = r.results.filter((x) => x.status === "DIFFERENCE" || x.status === "ERROR").length; toast.error(`${countLabel(bad, "check")} ${bad === 1 ? "needs" : "need"} attention`); }
     },
     onError: (err) => toast.error(getErrorMessage(err, "The checks couldn't run")),
   });

@@ -20,7 +20,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { StatementSection } from "@/lib/api/finance";
 import { downloadCsv, toCsv } from "@/lib/csv";
-import { formatPrice } from "@/lib/format";
+import { formatBookDate, formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
 
@@ -87,8 +87,8 @@ export default function StatementsPage() {
         <>
           <Totals items={[{ label: "Revenue", value: sec(income.data.current.sections, "revenue") }, { label: "Gross profit", value: income.data.current.grossProfit, hint: income.data.current.grossMarginPct === null ? undefined : `${income.data.current.grossMarginPct}% margin` }, { label: "Operating profit", value: income.data.current.operatingProfit }, { label: "Net profit", value: income.data.current.netProfit, strong: true }]} />
           <StatementTable
-            title={`${income.data.period.from} to ${income.data.period.to}`}
-            compareLabel={`${income.data.prior.from} to ${income.data.prior.to}`}
+            title={`${formatBookDate(income.data.period.from)} to ${formatBookDate(income.data.period.to)}`}
+            compareLabel={`${formatBookDate(income.data.prior.from)} to ${formatBookDate(income.data.prior.to)}`}
             sections={income.data.current.sections}
             prior={income.data.priorPeriod.sections}
             subtotals={{ cogs: ["Gross profit", income.data.current.grossProfit, income.data.priorPeriod.grossProfit], expenses: ["Operating profit", income.data.current.operatingProfit, income.data.priorPeriod.operatingProfit], otherExpenses: ["Net profit", income.data.current.netProfit, income.data.priorPeriod.netProfit] }}
@@ -101,7 +101,7 @@ export default function StatementsPage() {
         <>
           <Totals items={[{ label: "Assets", value: balance.data.totalAssets }, { label: "Liabilities", value: sec(balance.data.sections, "liabilities") }, { label: "Equity", value: sec(balance.data.sections, "equity") }, { label: "Liabilities + equity", value: balance.data.totalLiabilitiesAndEquity, strong: true }]} />
           <Check ok={balance.data.balanced} okText="Assets equal liabilities plus equity." badText="The sheet doesn't balance — run Books health check → ledger integrity." />
-          <StatementTable title={`As at ${balance.data.asOf}`} sections={balance.data.sections} subtotals={{}} csvName={`balance-sheet-${balance.data.asOf}.csv`} />
+          <StatementTable title={`As at ${formatBookDate(balance.data.asOf)}`} sections={balance.data.sections} subtotals={{}} csvName={`balance-sheet-${balance.data.asOf}.csv`} />
         </>
       )}
 
@@ -109,7 +109,7 @@ export default function StatementsPage() {
         <>
           <Totals items={[{ label: "Net profit", value: cash.data.netProfit }, { label: "Cash from operations", value: cash.data.operatingCashFlow }, { label: "Net change in money", value: cash.data.netChange, strong: true }, { label: "Money at the end", value: cash.data.money.closing }]} />
           <Check ok={cash.data.reconciles} okText={`Explains the money accounts exactly: ${formatPrice(cash.data.money.opening)} → ${formatPrice(cash.data.money.closing)}.`} badText="The statement doesn't explain the money accounts' change — run the Books health check." />
-          <StatementTable title={`${cash.data.period.from} to ${cash.data.period.to}`} lead={["Net profit", cash.data.netProfit]} sections={cash.data.sections} subtotals={{ operating: ["Cash from operations", cash.data.operatingCashFlow] }} csvName={`cash-flow-${cash.data.period.from}-${cash.data.period.to}.csv`} />
+          <StatementTable title={`${formatBookDate(cash.data.period.from)} to ${formatBookDate(cash.data.period.to)}`} lead={["Net profit", cash.data.netProfit]} sections={cash.data.sections} subtotals={{ operating: ["Cash from operations", cash.data.operatingCashFlow] }} csvName={`cash-flow-${cash.data.period.from}-${cash.data.period.to}.csv`} />
         </>
       )}
 

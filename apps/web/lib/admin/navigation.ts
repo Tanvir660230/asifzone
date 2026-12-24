@@ -195,9 +195,10 @@ export const NAV_NODES: readonly NavNode[] = [
   },
   { id: "orders.all", label: "All orders", title: term("order"), kind: "page", parent: "orders", domain: "operate", route: "/admin/orders", capability: "orders.view", order: 0 },
   // One row of tabs in the order the day runs (owner 2026-12-17: the "Work line" second row hid Calls and Incomplete): All
-  // orders, Calls, Incomplete, Packing, Dispatch scan, Today's work — then After delivery (its own tabs, used less) and
-  // the archive. Every URL unchanged; only the menu moved.
-  { id: "orders.after", label: "After delivery", kind: "page", parent: "orders", domain: "operate", index: "/admin/orders/returns-in", order: 6, innerList: true, description: "Returns coming back, exchanges, part deliveries and collected-less settling.", keywords: ["returns", "exchange", "partial", "collected less", "refused"] },
+  // orders, Calls, Incomplete, Packing, Dispatch scan, Returns, Today's work, Courier, then the archive. Owner 2026-12-24:
+  // "order page ea return in nai keno" — parcels go out on Dispatch scan and come back on Returns in, so the two sit side
+  // by side and the tab says Returns (it was "After delivery", far right). Every URL unchanged; only the menu moved.
+  { id: "orders.after", label: "Returns", kind: "page", parent: "orders", domain: "operate", index: "/admin/orders/returns-in", order: 4.5, innerList: true, description: "Returns coming back, exchanges, part deliveries and collected-less settling.", keywords: ["returns", "exchange", "partial", "collected less", "refused"] },
   // Blueprint P1.5 / tab 2 §2: a saved view of All orders — the Order Operations "Ready to book" queue. ERP v2: hidden from the
   // Work line tabs — it only redirects to All orders' Ready to book chip, so a tab for it left the Work line.
   // Calls (2026-12-09 plan): every browser call in one list and the call-back queue, with the numbers still waiting as its badge.

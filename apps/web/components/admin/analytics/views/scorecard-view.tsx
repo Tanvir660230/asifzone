@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import { ErrorState } from "@/components/ui/empty-state";
 import * as targetsApi from "@/lib/api/targets";
 import { formatBookDate, formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { MonthTargets } from "@/components/admin/targets/month-targets";
+import { Sparkline } from "@/components/admin/sparkline";
+import { getRevenueSeries } from "@/lib/api/admin-analytics";
 
 const DOT: Record<targetsApi.ScorecardStatus, string> = {
   good: "bg-success-solid",
@@ -53,8 +56,8 @@ export default function ScorecardView() {
             <ChevronRight size={18} />
           </IconButton>
         </div>
-        <Button variant="outline" size="sm" onClick={() => window.print()} className="print:hidden">
-          <Printer size={14} aria-hidden /> Print / save as PDF
+        <Button variant="outline" size="sm" onClick={() => window.print()} className="print:hidden" aria-label="Print or save as PDF">
+          <Printer size={14} aria-hidden /> <span className="max-sm:hidden">Print / save as PDF</span>
         </Button>
       </div>
 
@@ -67,13 +70,14 @@ export default function ScorecardView() {
           ))}
         </div>
       ) : (
-        <ScorecardBody data={q.data} />
+        <ScorecardBody data={q.data} targets={month === current ? <MonthTargets /> : null} />
       )}
     </div>
   );
 }
 
-function ScorecardBody({ data }: { data: targetsApi.Scorecard }) {
+/** `targets`: this month's targets, under the sentence (the targets card follows today's month only, so a past month has none). */
+function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets: ReactNode }) {
   const fmt = (f: Pick<targetsApi.ScorecardFigure, "unit">, v: number | null) => {
     if (v === null) return "—";
     if (f.unit === "money") return formatPriceWhole(v, data.currency);
@@ -87,8 +91,60 @@ function ScorecardBody({ data }: { data: targetsApi.Scorecard }) {
     return `${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%`;
   };
 
+  // One sentence first (ChatGPT consultation 7): is the month going well, in the figures the owner checks at night.
+  const fig = (key: string) => data.figures.find((f) => f.key === key);
+  const lead = [fig("netSales"), fig("orders"), fig("profit")].filter((f): f is targetsApi.ScorecardFigure => Boolean(f));
+  const verdict = lead.some((f) => f.status === "bad") ? "bad" : lead.some((f) => f.status === "watch") ? "watch" : lead.some((f) => f.status === "good") ? "good" : "neutral";
+  const VERDICT = { good: "is on course", watch: "is a little behind", bad: "needs a look", neutral: "so far" } as const;
+  const sales = fig("netSales");
+  const orders = fig("orders");
+  const profit = fig("profit");
+  const moving = sales && sales.value ? sales : orders;
+  const moved = moving ? change(moving) : null;
+  const isCurrent = data.month === targetsApi.monthOf();
+  const monthWord = monthTitle(data.month).split(" ")[0];
+
+  // Delivered sales per day so far this month, as a line on the Net sales tile (design wave D13): the series is the
+  // same realised net sales the tile adds up. Past months keep the plain tile; a line with no movement is left out.
+  const daysSoFar = Math.max(1, Math.round((Date.parse(data.range.to) - Date.parse(data.range.from)) / 86_400_000) + 1);
+  const series = useQuery({ queryKey: ["analytics", "revenue", daysSoFar], queryFn: () => getRevenueSeries(daysSoFar), enabled: isCurrent, staleTime: 5 * 60_000 });
+  const salesLine = isCurrent ? series.data?.series.map((p) => p.revenue) : undefined;
+  const salesMoves = !!salesLine && salesLine.length > 1 && salesLine.some((v) => v !== salesLine[0]);
+
+  // What changed (ChatGPT consultation 7): the figures that moved most against the same days before, in words.
+  const movers = data.figures
+    .flatMap((f) => {
+      if (f.value === null || f.previous === null || f.previous === 0) return [];
+      const pct = ((f.value - f.previous) / Math.abs(f.previous)) * 100;
+      return Math.abs(pct) >= 5 ? [{ f, pct }] : [];
+    })
+    .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
+    .slice(0, 4);
+
   return (
     <>
+      <div
+        className={cn(
+          "rounded-2xl px-4 py-3.5 text-base text-fg sm:px-5",
+          verdict === "good" && "bg-success-soft",
+          verdict === "watch" && "bg-warning-soft",
+          verdict === "bad" && "bg-danger-soft",
+          verdict === "neutral" && "bg-surface-hover",
+        )}
+        data-testid="scorecard-summary"
+        data-verdict={verdict}
+      >
+        <span className="font-semibold">{monthWord} {verdict === "neutral" && !isCurrent ? "" : VERDICT[verdict]}</span>
+        {": "}
+        {orders && <>{fmt(orders, orders.value)} orders</>}
+        {sales && <>, {fmt(sales, sales.value)} net sales</>}
+        {profit && profit.value !== null && <>, profit {fmt(profit, profit.value)}</>}
+        {moved && moving && <> — {moving.label.toLowerCase()} <span className="font-semibold tabular-nums">{moved}</span> on the same days before</>}
+        .
+      </div>
+
+      {targets}
+
       <p className="text-sm text-fg-muted">
         {formatBookDate(data.range.from)} – {formatBookDate(data.range.to)}, compared with {formatBookDate(data.previousRange.from)} – {formatBookDate(data.previousRange.to)} (the same number of days just before).
       </p>
@@ -107,6 +163,9 @@ function ScorecardBody({ data }: { data: targetsApi.Scorecard }) {
               )}
             </div>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">{fmt(f, f.value)}</p>
+            {f.key === "netSales" && salesMoves && salesLine && (
+              <Sparkline data={salesLine} className="mt-2 h-8 w-full text-fg-muted" />
+            )}
             <p className="mt-auto pt-2 text-xs text-fg-muted tabular-nums">
               {f.previous !== null ? (
                 <>
@@ -120,6 +179,27 @@ function ScorecardBody({ data }: { data: targetsApi.Scorecard }) {
           </Card>
         ))}
       </div>
+
+      <section aria-label="What changed" data-testid="scorecard-changes">
+        <h3 className="ui-subheading mb-2">What changed</h3>
+        {movers.length ? (
+          <ul className="ui-card divide-y divide-line-subtle p-0">
+            {movers.map(({ f, pct }) => (
+              <li key={f.key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", DOT[f.status])} aria-hidden />
+                <span className="min-w-0 flex-1 text-fg">
+                  {f.label} {pct >= 0 ? "up" : "down"} <span className="font-semibold tabular-nums">{Math.abs(pct).toFixed(0)}%</span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-fg-muted">
+                  {fmt(f, f.previous)} → {fmt(f, f.value)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-fg-muted">Nothing moved more than 5% against the same days before.</p>
+        )}
+      </section>
 
       {data.money && (
         <section aria-label="Money now">

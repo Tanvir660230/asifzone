@@ -96,9 +96,15 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-fg">{m.customerName ?? m.phone}</span>
                 <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
-                  {m.customerName && <span className="tabular-nums">{m.phone}</span>}
-                  {m.rings > 1 && <span>· rang {m.rings} times</span>}
-                  {m.orderNumber && <span>· {m.orderNumber}</span>}
+                  {/* A dot only between parts: a number with no name opens on "rang 2 times", not "· rang 2 times". */}
+                  {[m.customerName ? m.phone : null, m.rings > 1 ? `rang ${m.rings} times` : null, m.orderNumber]
+                    .filter(Boolean)
+                    .map((part, i) => (
+                      <span key={i} className={i === 0 && m.customerName ? "tabular-nums" : undefined}>
+                        {i > 0 && "· "}
+                        {part}
+                      </span>
+                    ))}
                   {m.orderStatus && <StatusBadge domain="order" value={m.orderStatus} short />}
                 </span>
               </span>

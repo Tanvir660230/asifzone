@@ -53,7 +53,7 @@ function useHydrated(): boolean {
 }
 
 function formatShort(d: Date): string {
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" });
 }
 
 const PRESETS: { label: string; range: () => DateRange }[] = [
@@ -109,7 +109,7 @@ function MonthCalendar({
   return (
     <div className="w-[228px]">
       <p className="mb-2 text-center text-xs font-semibold text-fg">
-        {new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+        {new Date(year, month, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
       </p>
       <div className="grid grid-cols-7 text-center text-xs text-fg-subtle">
         {WEEKDAY_LABELS.map((label, i) => (

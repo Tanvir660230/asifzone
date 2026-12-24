@@ -29,10 +29,12 @@ import { ApiError } from "@/lib/api-client";
 import { scheduleStatus } from "@/lib/datetime-local";
 import { cn } from "@/lib/utils";
 import { resolveImageUrl } from "@/lib/image-url";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 
 export default function BannersPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["admin-banners"], queryFn: bannersApi.listBanners });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["admin-banners"], queryFn: bannersApi.listBanners });
   const [formOpen, setFormOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState<Banner | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -114,8 +116,14 @@ export default function BannersPage() {
       }
     >
 
-      {isLoading && <p className="text-fg-subtle">Loading…</p>}
-      {!isLoading && banners.length === 0 && (
+      {isLoading && (
+        <div className="space-y-3">
+          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
+      )}
+      {isError && <ErrorState title="Banners couldn't be loaded" onRetry={() => void refetch()} />}
+      {!isLoading && !isError && banners.length === 0 && (
         <p className="text-fg-subtle">No banners yet — the homepage hero uses a default layout until you add one.</p>
       )}
       {!isLoading && banners.length > 0 && (

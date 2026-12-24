@@ -73,4 +73,15 @@ describe("the owner's home", () => {
     expect(h.money.withUs.total).toBe(200);
     expect((await as("OWNER").get("/owner-home?month=2026-1")).status).toBe(400);
   });
+
+  it("carries six months of sales and profit, oldest first, ending with the month asked for", async () => {
+    const h = (await as("OWNER").get("/owner-home")).body;
+    expect(h.trend).toHaveLength(6);
+    expect(h.trend.at(-1)).toEqual({ month: h.month.month, sales: h.month.sales, profit: h.month.profit });
+    expect(h.trend.at(-2)).toEqual({ month: h.lastMonth.month, sales: h.lastMonth.sales, profit: h.lastMonth.profit });
+    const keys = h.trend.map((t: { month: string }) => t.month);
+    expect([...keys].sort()).toEqual(keys);
+    const asked = (await as("OWNER").get("/owner-home?month=2026-03")).body;
+    expect(asked.trend.map((t: { month: string }) => t.month)).toEqual(["2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03"]);
+  });
 });

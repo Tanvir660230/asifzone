@@ -238,7 +238,7 @@ describe("navigation manifest — derivation", () => {
     expect(breadcrumbsFor("/admin/orders/abc")).toEqual([{ label: "Orders", href: "/admin/orders" }, { label: "Order" }]);
     expect(breadcrumbsFor("/admin/catalog/sku").map((c) => c.label)).toEqual(["Products", "Catalog setup", "SKUs"]);
     expect(documentTitleFor("/admin/return-requests")).toBe("Return requests · Store Console");
-    expect(breadcrumbsFor("/admin/orders/exchanges").map((c) => c.label)).toEqual(["Orders", "After delivery", "Exchanges"]);
+    expect(breadcrumbsFor("/admin/orders/exchanges").map((c) => c.label)).toEqual(["Orders", "Returns", "Exchanges"]);
     expect(documentTitleFor("/admin/unknown")).toBe("Store Console");
   });
 
@@ -269,8 +269,8 @@ describe("navigation manifest — derivation", () => {
   it("section tabs: grouping page → its pages, a page → its siblings, a lone module → none", () => {
     expect(sectionTabsFor("/admin/catalog/types", access("OWNER")).map((t) => t.href)).toHaveLength(11);
     // Orders: one row in the order the day runs — Calls and Incomplete are Orders' own tabs, not a second row (owner
-    // 2026-12-17); only After delivery keeps tabs of its own.
-    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/today", "/admin/orders/courier", "/admin/orders/returns-in", "/admin/orders/history", "/admin/orders/product-labels"]);
+    // 2026-12-17); only Returns keeps tabs of its own.
+    expect(sectionTabsFor("/admin/orders/calls", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders", "/admin/orders/calls", "/admin/orders/incomplete", "/admin/orders/tonight", "/admin/orders/dispatch", "/admin/orders/returns-in", "/admin/orders/today", "/admin/orders/courier", "/admin/orders/history", "/admin/orders/product-labels"]);
     expect(sectionTabsFor("/admin/return-requests", access("OWNER")).map((t) => t.href)).toEqual(["/admin/orders/returns-in", "/admin/return-requests", "/admin/orders/partials", "/admin/orders/collected-less", "/admin/orders/exchanges", "/admin/orders/returns-history"]);
     // Marketing › Discounts: three pages as tabs (blueprint tab 2 §2)
     expect(sectionTabsFor("/admin/coupons", access("OWNER")).map((t) => t.href)).toEqual(["/admin/flash-sales", "/admin/coupons", "/admin/bundles"]);
@@ -291,7 +291,7 @@ describe("navigation manifest — derivation", () => {
     // A deeper page keeps its module-level tab: Catalog setup's pages light up "Catalog setup".
     const setup = sectionBarFor("/admin/catalog/materials", access("OWNER"));
     expect(setup?.tabs.find((t) => t.href === setup.activeHref)?.node.id).toBe("products.catalog-setup");
-    // a page inside an Orders group lights up its group (After delivery)
+    // a page inside an Orders group lights up its group (Returns)
     expect(sectionBarFor("/admin/return-requests", access("OWNER"))?.activeHref).toBe("/admin/orders/returns-in");
     expect(sectionBarFor("/admin/orders/calls", access("OWNER"))?.activeHref).toBe("/admin/orders/calls");
     expect(sectionBarFor("/admin/orders/new", access("OWNER"))).toBeNull();

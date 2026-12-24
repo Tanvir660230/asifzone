@@ -9,7 +9,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { PayRun, Payslip } from "@/lib/api/finance";
 import * as settingsApi from "@/lib/api/settings";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 
 const monthLabel = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -72,7 +72,7 @@ function PayslipDocument({ run, slip, storeName }: { run: PayRun; slip: Payslip;
         </div>
         <div className="text-sm text-fg-muted sm:text-right">
           <p>{run.number}</p>
-          <p>Pay date {run.payDate}</p>
+          <p>Pay date {formatBookDate(run.payDate)}</p>
           {run.status !== "POSTED" && <p className="font-semibold text-warning-fg">{run.status === "DRAFT" ? "Draft — not final" : "Reversed"}</p>}
         </div>
       </header>

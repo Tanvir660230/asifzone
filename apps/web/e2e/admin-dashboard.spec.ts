@@ -22,7 +22,7 @@ test.describe("admin dashboard", () => {
   });
 
   test("shows the cockpit sections", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Needs action now" })).toBeVisible();
     await expect(page.getByText("Today", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent orders" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Analytics" })).toBeVisible();

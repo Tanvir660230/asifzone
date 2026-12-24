@@ -23,7 +23,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { BudgetRow, CashForecast } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatMonthSpan, formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 type View = "forecast" | "budget";
@@ -63,7 +63,7 @@ function Forecast() {
         <Stat label="Cash now" value={formatPrice(f.opening)} hint={`${f.money.length} cash, bank and wallet account${f.money.length === 1 ? "" : "s"}`} />
         <Stat label="Lowest point" value={formatPrice(f.lowest.balance)} hint={f.lowest.week ? `week ${f.lowest.week} (to ${f.lowest.date})` : "today"} tone={f.lowest.balance < 0 ? "danger" : undefined} />
         <Stat label={`In ${f.weeks} weeks`} value={formatPrice(f.closing)} tone={f.closing < 0 ? "danger" : undefined} />
-        <Stat label="Runway" value={f.runway.months === null ? "Not falling" : `${f.runway.months} months`} hint={`${f.runway.averageMonthlyChange >= 0 ? "+" : ""}${formatPrice(f.runway.averageMonthlyChange)} a month, ${f.runway.basis}`} />
+        <Stat label="Runway" value={f.runway.months === null ? "Not falling" : `${f.runway.months} months`} hint={`${f.runway.averageMonthlyChange >= 0 ? "+" : ""}${formatPrice(f.runway.averageMonthlyChange)} a month over ${formatMonthSpan(f.runway.basis)}`} />
       </dl>
       {f.lowest.balance < 0 && <Alert variant="warning" title={`Cash runs short in week ${f.lowest.week}`}>Known payments exceed cash by {formatPrice(-f.lowest.balance)}. Expected sales aren&apos;t in this forecast — check what will come in before then.</Alert>}
       <div className="flex items-center justify-between gap-3">

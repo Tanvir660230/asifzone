@@ -20,7 +20,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { BankTransaction, BankTransactionStatus, MovementStatus } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const LINE_BADGE: Record<BankTransactionStatus, "success" | "warning" | "danger" | "neutral" | "info"> = {
@@ -138,7 +138,7 @@ export default function FinanceAccountPage() {
               <tbody>
                 {ledger.data?.lines.map((l) => (
                   <TableRow key={`${l.entryId}-${l.debit}-${l.credit}`}>
-                    <TableCell>{l.entryDate}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(l.entryDate)}</TableCell>
                     <TableCell className="text-fg-muted">#{l.number} · {l.kind.toLowerCase()}</TableCell>
                     <TableCell>{l.description}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.debit ? formatPrice(l.debit) : ""}</TableCell>
@@ -164,7 +164,7 @@ export default function FinanceAccountPage() {
               <tbody>
                 {movements.data?.movements.map((m) => (
                   <TableRow key={m.id}>
-                    <TableCell>{m.movementDate}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(m.movementDate)}</TableCell>
                     <TableCell className="text-fg-muted">
                       {m.kind.toLowerCase().replace("_", " ")} · {m.fromAccount?.name ?? m.counterAccount?.name ?? "—"} → {m.toAccount?.name ?? m.counterAccount?.name ?? "—"}
                     </TableCell>
@@ -206,7 +206,7 @@ export default function FinanceAccountPage() {
               <tbody>
                 {lines.data?.bankTransactions.map((l) => (
                   <TableRow key={l.id} data-testid="statement-line">
-                    <TableCell>{l.transactionDate}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(l.transactionDate)}</TableCell>
                     <TableCell>{l.description}{l.reference && <span className="ml-2 text-xs text-fg-muted">{l.reference}</span>}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.credit ? formatPrice(l.credit) : ""}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.debit ? formatPrice(l.debit) : ""}</TableCell>

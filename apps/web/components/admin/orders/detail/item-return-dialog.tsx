@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { MoneyOutcome } from "@/components/orders/adjustments/money-outcome";
 import * as adjustmentsApi from "@/lib/api/admin-order-adjustments";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, countLabel } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { adjustmentErrorOf } from "@/lib/order-adjustment-errors";
 import { cn } from "@/lib/utils";
@@ -108,7 +108,7 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
         confirming && p ? (
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" role="alert">
             <p className="text-sm text-fg">
-              Record {p.lines.reduce((n, l) => n + l.quantity, 0)} returned unit(s)? {consequence}
+              Record {countLabel(p.lines.reduce((n, l) => n + l.quantity, 0), "returned unit")}? {consequence}
             </p>
             <div className="flex shrink-0 justify-end gap-2">
               <Button variant="outline" onClick={() => setConfirming(false)} disabled={record.isPending}>

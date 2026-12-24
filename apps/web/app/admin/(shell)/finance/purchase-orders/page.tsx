@@ -30,7 +30,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import * as purchasingApi from "@/lib/api/purchasing";
 import type { PurchasableVariant, PurchaseOrderStatus } from "@/lib/api/purchasing";
-import { formatPrice, upperFirst } from "@/lib/format";
+import { formatPrice, upperFirst, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 
 
@@ -93,7 +93,7 @@ export default function PurchaseOrdersPage() {
                   <TableRow key={po.id} interactive data-testid="po-row">
                     <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/finance/purchase-orders/${po.id}`} className="underline-offset-4 hover:underline">{po.number}</Link></TableCell>
                     <TableCell>{po.supplier.displayName}</TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">{po.orderDate}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(po.orderDate)}</TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{po.expectedDate ?? "—"}</TableCell>
                     <TableCell align="right" className="tabular-nums">{ordered ? `${received} / ${ordered}` : "—"}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(po.total)}</TableCell>

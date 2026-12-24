@@ -30,7 +30,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as api from "@/lib/api/courier-costs";
 import type { Shipment } from "@/lib/api/courier-costs";
-import { formatPrice, formatStoreDateTime } from "@/lib/format";
+import { formatPrice, formatStoreDateTime, countLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 
@@ -79,7 +79,7 @@ export default function CourierCostsPage() {
       const confirmed = r.checks.reduce((s, c) => s + c.confirmed, 0);
       const flagged = r.checks.reduce((s, c) => s + c.flagged, 0);
       toast.success(`${r.payouts} payout${r.payouts === 1 ? "" : "s"} checked — ${confirmed} charge${confirmed === 1 ? "" : "s"} confirmed${flagged ? `, ${flagged} flagged for review` : ""}`);
-      if (r.problems.length) toast.error(`${r.problems.length} payout(s) couldn't be read`);
+      if (r.problems.length) toast.error(`${countLabel(r.problems.length, "payout")} couldn't be read`);
     },
     onError: (e) => toast.error(getErrorMessage(e, "Steadfast's payouts couldn't be read")),
   });

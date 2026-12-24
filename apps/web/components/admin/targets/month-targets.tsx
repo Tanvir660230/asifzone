@@ -85,7 +85,8 @@ export function MonthTargets({ className }: { className?: string }) {
         </p>
       )}
 
-      <div className={cn("mt-4 grid gap-4", rows.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
+      {/* Side by side at every width, a thin bar each — stacked, three targets made a phone-tall card (ChatGPT consultation 7). */}
+      <div className={cn("mt-4 grid gap-3 sm:gap-4", rows.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {rows.map(({ key, label, p, fmt }) => (
           <TargetRow key={key} label={label} p={p} fmt={fmt} />
         ))}
@@ -104,11 +105,12 @@ function TargetRow({ label, p, fmt }: { label: string; p: targetsApi.TargetProgr
     <div className="min-w-0" data-testid={`target-${label.toLowerCase().replace(/\s+/g, "-")}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-fg-muted">{label}</span>
-        {p.target !== null && <Badge variant={status.variant}>{status.label}</Badge>}
+        {/* the bar's colour carries the status on a phone */}
+        {p.target !== null && <Badge variant={status.variant} className="max-sm:hidden">{status.label}</Badge>}
       </div>
       <p className="mt-0.5 tabular-nums">
-        <span className="text-lg font-semibold text-fg">{fmt(p.actual)}</span>
-        {p.target !== null && <span className="text-sm text-fg-muted"> of {fmt(p.target)}</span>}
+        <span className="text-lg font-semibold text-fg max-sm:text-base">{fmt(p.actual)}</span>
+        {p.target !== null && <span className="text-sm text-fg-muted max-sm:block max-sm:text-xs"> of {fmt(p.target)}</span>}
       </p>
       {p.target !== null ? (
         <>
@@ -124,11 +126,11 @@ function TargetRow({ label, p, fmt }: { label: string; p: targetsApi.TargetProgr
             {pace !== null && pace > 0 && pace < 100 && <span className="absolute -top-1 h-4 w-0.5 rounded bg-fg" style={{ left: `${pace}%` }} title={`Steady pace today: ${fmt(p.expectedByToday ?? 0)}`} aria-hidden />}
           </div>
           <p className="mt-1.5 text-xs text-fg-muted tabular-nums">
-            {Math.round(p.percentDone ?? 0)}% done · {p.status === "met" || p.status === "missed" ? "final" : `heading for ${fmt(p.projected)}`}
+            {Math.round(p.percentDone ?? 0)}% done<span className="max-sm:hidden"> · {p.status === "met" || p.status === "missed" ? "final" : `heading for ${fmt(p.projected)}`}</span>
           </p>
         </>
       ) : (
-        <p className="mt-1.5 text-xs text-fg-muted tabular-nums">Heading for {fmt(p.projected)} this month</p>
+        <p className="mt-1.5 text-xs text-fg-muted tabular-nums">Heading for {fmt(p.projected)}<span className="max-sm:hidden"> this month</span></p>
       )}
     </div>
   );

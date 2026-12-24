@@ -19,13 +19,15 @@ import * as paymentMethodsApi from "@/lib/api/payment-methods";
 import * as settingsApi from "@/lib/api/settings";
 import { ApiError } from "@/lib/api-client";
 import { resolveImageUrl } from "@/lib/image-url";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 
 const QUERY_KEY = ["admin-payment-methods"];
 const SETTINGS_QUERY_KEY = ["settings"];
 
 export default function PaymentMethodsPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: QUERY_KEY, queryFn: paymentMethodsApi.listPaymentMethods });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: QUERY_KEY, queryFn: paymentMethodsApi.listPaymentMethods });
   const { data: settingsData } = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: settingsApi.getSettings });
   const [showCreate, setShowCreate] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -155,8 +157,15 @@ export default function PaymentMethodsPage() {
       </p>
 
       <div className="ui-card overflow-hidden">
-        {isLoading && <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading…</p>}
-        {!isLoading && methods.length === 0 && (
+        {isLoading && (
+          <div className="space-y-2 p-6 max-sm:px-4 max-sm:py-5">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        )}
+        {isError && <ErrorState title="Payment methods couldn't be loaded" onRetry={() => void refetch()} />}
+        {!isLoading && !isError && methods.length === 0 && (
           <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">No payment methods yet — add one to show its logo on the site.</p>
         )}
         {methods.length > 0 && (

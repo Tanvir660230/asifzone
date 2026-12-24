@@ -34,12 +34,12 @@ function compact(v: number, metric: ProfitMetric): string {
 const valueOf = (b: ProfitBucket, metric: ProfitMetric) => (metric === "profit" ? b.salesProfit : b[metric]);
 const format = (v: number, metric: ProfitMetric) => (metric === "orders" ? String(v) : money(v));
 
-/** "Oct 4", "Oct 4 – 10", "October" — a bucket's name. */
+/** "4 Oct", "4 – 10 Oct", "October" — a bucket's name. */
 export function bucketLabel(b: ProfitBucket, grain: Grain, long = false): string {
   if (grain === "month") return formatBusinessDate(b.from, { month: long ? "long" : "short", year: long ? "numeric" : undefined });
   if (grain === "week" && b.from !== b.to) {
     const sameMonth = b.from.slice(0, 7) === b.to.slice(0, 7);
-    return `${formatBusinessDate(b.from)} – ${sameMonth ? Number(b.to.slice(8)) : formatBusinessDate(b.to)}`;
+    return `${sameMonth ? Number(b.from.slice(8)) : formatBusinessDate(b.from)} – ${formatBusinessDate(b.to)}`;
   }
   return formatBusinessDate(b.from, long ? { weekday: "short", month: "short", day: "numeric" } : { month: "short", day: "numeric" });
 }

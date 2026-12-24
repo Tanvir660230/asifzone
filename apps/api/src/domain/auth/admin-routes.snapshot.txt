@@ -215,6 +215,7 @@ GET /api/inventory/reconciliation → inventory.read
 GET /api/landing-pages/ → promotions.manage
 GET /api/landing-pages/:id → promotions.manage
 GET /api/landing-pages/:id/preview → promotions.manage
+GET /api/landing-pages/stats → promotions.manage
 GET /api/notifications/ → (self)
 GET /api/orders/ → orders.read
 GET /api/orders/:id → orders.read

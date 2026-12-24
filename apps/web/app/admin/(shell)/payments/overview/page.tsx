@@ -11,8 +11,10 @@ import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import * as paymentsAdminApi from "@/lib/api/payments-admin";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { formatPrice } from "@/lib/format";
+import { codeLabel, formatPrice } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/empty-state";
 
 const SESSION_STATUS_BADGE: Record<string, "success" | "danger" | "warning" | "neutral"> = {
   SUCCEEDED: "success",
@@ -33,7 +35,7 @@ function timeAgo(iso: string): string {
 }
 
 export default function PaymentsOverviewPage() {
-  const { data: overview, isLoading } = useQuery({
+  const { data: overview, isLoading, isError, refetch } = useQuery({
     queryKey: ["payments-overview"],
     queryFn: paymentsAdminApi.getPaymentsOverview,
     refetchInterval: 60_000,
@@ -81,7 +83,7 @@ export default function PaymentsOverviewPage() {
                 searchResults.map((r) => (
                   <div key={r.sessionId} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <Badge variant={SESSION_STATUS_BADGE[r.status] ?? "neutral"}>{r.status}</Badge>
+                      <Badge variant={SESSION_STATUS_BADGE[r.status] ?? "neutral"}>{codeLabel(r.status)}</Badge>
                       <span className="font-medium text-fg">{r.customerName || "Unknown customer"}</span>
                       <span className="text-fg-subtle">{r.customerPhone}</span>
                       <span className="text-fg-subtle">{r.provider}</span>
@@ -109,6 +111,7 @@ export default function PaymentsOverviewPage() {
 
       {/* Today */}
       <section>
+        {isError && !overview && <ErrorState className="mb-4" title="Payments couldn't be loaded" onRetry={() => void refetch()} />}
         <h2 className="ui-group-label mb-3">Today</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {isLoading || !overview ? (
@@ -181,7 +184,10 @@ export default function PaymentsOverviewPage() {
         <h2 className="ui-group-label mb-3">Recent failures</h2>
         <Card className="divide-y divide-line-subtle">
           {isLoading || !overview ? (
-            <p className="p-5 text-sm text-fg-subtle">Loading…</p>
+            <div className="space-y-2 p-5">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
           ) : overview.recentFailures.length === 0 ? (
             <p className="p-5 text-sm text-fg-subtle">No failed payments recently.</p>
           ) : (

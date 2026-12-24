@@ -8,7 +8,7 @@ import { Table } from "@/components/ui/table";
 import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked-bar-list";
 import * as analyticsApi from "@/lib/api/admin-analytics";
-import { formatPrice, formatStoreDate } from "@/lib/format";
+import { formatPrice, formatStoreDate, CAMPAIGN_CHANNEL_LABEL, codeLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 
@@ -209,7 +209,7 @@ export default function MarketingIntelligencePage() {
                   {delivery.campaigns.map((c) => (
                     <tr key={c.id} className="border-b border-surface-muted last:border-0">
                       <td className="py-2 pr-4 font-medium text-fg">{c.name}</td>
-                      <td className="py-2 pr-4 text-fg-muted">{c.channel}</td>
+                      <td className="py-2 pr-4 text-fg-muted">{CAMPAIGN_CHANNEL_LABEL[c.channel] ?? codeLabel(c.channel)}</td>
                       <td className="py-2 pr-4 text-fg-muted">{c.sent}</td>
                       <td className={cn("py-2 pr-4", c.failed > 0 ? "font-medium text-danger-fg" : "text-fg-muted")}>{c.failed}</td>
                       <td className="py-2 text-fg">{c.total > 0 ? `${((c.sent / c.total) * 100).toFixed(0)}%` : "—"}</td>

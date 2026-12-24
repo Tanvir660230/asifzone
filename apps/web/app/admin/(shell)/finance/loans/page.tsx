@@ -23,7 +23,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { Loan, LoanRepaymentType } from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
 
@@ -128,7 +128,7 @@ export default function LoansPage() {
                     <ul className="space-y-1 border-t border-line pt-2 text-sm">
                       {l.repayments.map((r) => (
                         <li key={r.id} className="flex flex-wrap justify-between gap-2">
-                          <span className="tabular-nums text-fg">{r.paymentDate}{r.reference ? ` · ${r.reference}` : ""}</span>
+                          <span className="tabular-nums text-fg">{formatBookDate(r.paymentDate)}{r.reference ? ` · ${r.reference}` : ""}</span>
                           <span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(r.interestPart + r.principalPart)} <span className="text-xs text-fg-muted">({formatPrice(r.interestPart)} interest)</span></span>
                         </li>
                       ))}
@@ -245,7 +245,7 @@ function PlanModal({ loan, onClose }: { loan: Loan; onClose: () => void }) {
             {loan.schedule.map((s) => (
               <TableRow key={s.n}>
                 <TableCell className="tabular-nums">{s.n}</TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums">{s.dueDate}</TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(s.dueDate)}</TableCell>
                 <TableCell align="right" className="tabular-nums">{formatPrice(s.payment)}</TableCell>
                 <TableCell align="right" className="tabular-nums">{formatPrice(s.interest)}</TableCell>
                 <TableCell align="right" className="tabular-nums">{formatPrice(s.principal)}</TableCell>

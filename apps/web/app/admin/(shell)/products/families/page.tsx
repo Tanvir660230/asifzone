@@ -56,6 +56,7 @@ export default function ProductFamiliesPage() {
       label: "Actions",
       hideable: false,
       align: "right",
+      card: "actions",
       cell: (f) => (
         <Link href={editHref(f.id)} className={buttonVariants({ size: "sm", variant: "ghost" })}>
           Edit

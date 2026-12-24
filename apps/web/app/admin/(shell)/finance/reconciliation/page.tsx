@@ -20,7 +20,7 @@ import { ListPage } from "@/components/admin/patterns/list-page";
 import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatBookDate } from "@/lib/format";
 
 const STATUS_BADGE = { IN_PROGRESS: "warning", COMPLETED: "success", ABANDONED: "neutral" } as const;
 
@@ -105,7 +105,7 @@ export default function ReconciliationPage() {
                   <TableCell>
                     <Link href={`/admin/finance/reconciliation/${r.id}`} className="font-medium text-fg hover:underline">{byId.get(r.financialAccountId)?.name ?? "Account"}</Link>
                   </TableCell>
-                  <TableCell>{r.periodStart} → {r.periodEnd}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(r.periodStart)} → {formatBookDate(r.periodEnd)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(r.closingStatementBalance)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{r.ledgerBalance === null ? "—" : formatPrice(r.ledgerBalance)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{r.difference === null ? "—" : formatPrice(r.difference)}</TableCell>
