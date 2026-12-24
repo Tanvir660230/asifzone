@@ -155,6 +155,17 @@ stepper is the one period control); "Trends" replaces the second "Overview"; tar
 columns at every width, only for the current month; Print is an icon on a phone. Parked with D2 (menu moves, owner
 decides): the tab consolidation. Still open: sparklines on the KPI tiles, "What changed".
 
+### 8 · 2026-12-24 · Marketing & store · critique + landing pages phone concept
+Picture: `concept-08-landing-pages-phone.png`. ChatGPT: lead each landing page with results (visits, orders,
+conversion); name and Live/Draft chip together; the link small and secondary with a copy icon; product and ads below;
+Marketing home as a performance overview (spend, visits, orders, revenue, cost per order); one shared period.
+Built (D7): new `GET /api/landing-pages/stats?days=` (promotions.manage; visits = sessions that opened /lp/<slug>, an
+ad's ?fbclid=… counting as the same page; orders = orders whose session's first landing page was this one; 1-90 days,
+7 by default; integration test landing-page-stats.integration.test.ts). Landing pages list: a period select, Visits ·
+Orders · Converted strip, a results column ("1,240 visits · 41 orders · 3.3%", "Not live yet" for drafts), copy link
+as an icon; phone cards carry name + status, link, results, product · ads. Still open: Marketing performance home.
+Note: authorization test P0-04 fails on this demo DB on the base branch too (not this change).
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
@@ -172,4 +183,5 @@ decides): the tab consolidation. Still open: sparklines on the KPI tiles, "What 
 | D3 | Customer page | trust chip, three actions + More, phone order Orders → Courier → chats, Latest order wording, back to the list | cbf64620 |
 | D4 | Customers list | 6 figures → 4, New as quiet text, no separate view icon, No orders yet on cards; module back reads as its landing page | 469ca190 |
 | D5 | Money overview | books blocker first, one Cash position section, Left after dues, four keys; cn keeps token font sizes | c22dfd37 |
-| D6 | Reports overview | one-sentence lead, one period control, Trends name, compact targets under the sentence | (this commit) |
+| D6 | Reports overview | one-sentence lead, one period control, Trends name, compact targets under the sentence | 53f6f77d |
+| D7 | Landing pages | per-page visits/orders endpoint + results column, summary strip, period, compact phone cards | (this commit) |

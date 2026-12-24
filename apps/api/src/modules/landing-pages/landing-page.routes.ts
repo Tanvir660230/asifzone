@@ -12,6 +12,8 @@ const access = [requireAdmin, requirePermission("promotions.manage")];
 landingPageRouter.get("/public/:slug", controller.publicBySlug);
 
 landingPageRouter.get("/", ...access, controller.list);
+// before "/:id": visits and orders per page (the list's results)
+landingPageRouter.get("/stats", ...access, controller.stats);
 landingPageRouter.post("/", ...access, validate(createLandingPageSchema), controller.create);
 landingPageRouter.post("/upload-image", ...access, imageUpload.single("image"), controller.uploadImage);
 landingPageRouter.get("/:id", ...access, controller.getOne);

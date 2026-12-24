@@ -3,6 +3,17 @@ import { apiFetch } from "../api-client";
 
 // Campaign landing pages (docs/VARIANT_GROUPS_AND_LANDING_PAGES.md §2).
 
+/** Each campaign page's visits and orders over the last `days` (1-90), by slug. */
+export interface LandingPageStats {
+  days: number;
+  totals: { visits: number; orders: number };
+  pages: Record<string, { visits: number; orders: number }>;
+}
+
+export function getLandingPageStats(days: number) {
+  return apiFetch<LandingPageStats>(`/api/landing-pages/stats?days=${days}`);
+}
+
 export function listLandingPages() {
   return apiFetch<{ pages: LandingPageSummary[] }>("/api/landing-pages");
 }

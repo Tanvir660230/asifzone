@@ -62,3 +62,7 @@ export const uploadImage = asyncHandler(async (req: Request, res: Response) => {
   }
   res.status(201).json({ url: await processHomepageImage(req.file.buffer) });
 });
+
+export const stats = asyncHandler(async (req: Request, res: Response) => {
+  res.json(await service.landingPageStats(req.query.days));
+});
