@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DUPLICATE_COPY_OPTIONS, resolveDuplicateOptions, type DuplicateCopyKey, type DuplicateProductResult } from "@clothing-brand/shared";
@@ -29,14 +29,19 @@ export function DuplicateProductDialog({ product, onClose }: DuplicateProductDia
   const [result, setResult] = useState<DuplicateProductResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Reset during render, not in an effect: an effect runs after the dialog has painted with an empty name, so typing
+  // straight away could land before the "(copy)" default and be joined to it.
+  // Keyed on the id: the editor passes a new object on every render.
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  if ((product?.id ?? null) !== shownFor) {
+    setShownFor(product?.id ?? null);
     if (product) {
       setName(`${product.name} (copy)`);
       setCopy(defaults());
       setResult(null);
       setError(null);
     }
-  }, [product]);
+  }
 
   const mutation = useMutation({
     mutationFn: () => productsApi.duplicateProduct(product!.id, { name: name.trim() || undefined, copy }),
