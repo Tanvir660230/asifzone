@@ -98,7 +98,7 @@ function Results({ live, stat }: { live: boolean; stat?: { visits: number; order
 }
 
 function AdsCell({ names }: { names: string[] }) {
-  return names.length ? <span className="text-sm text-fg">{names.join(", ")}</span> : <Badge variant="outline">None yet</Badge>;
+  return names.length ? <span className="text-sm text-fg">{names.join(", ")}</span> : <span className="text-sm text-fg-subtle" title="No ad campaign has this page set as its landing page in Ads">—</span>;
 }
 
 function LinkActions({ slug, name, live }: { slug: string; name: string; live: boolean }) {
@@ -144,7 +144,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
             </div>
             <span className="block truncate font-mono text-xs text-fg-muted">{lpPath(p.slug)}</span>
             <span className="mt-1.5 block md:hidden" data-testid="lp-results-card"><Results live={p.status === "PUBLISHED"} stat={stats.data?.pages[p.slug]} /></span>
-            <span className="mt-1 block truncate text-xs text-fg-muted md:hidden">{p.productName} · {ads.length ? `${ads.length} ad${ads.length === 1 ? "" : "s"}` : "no ads yet"}</span>
+            <span className="mt-1 block truncate text-xs text-fg-muted md:hidden">{p.productName}{ads.length ? ` · ${ads.length} ad${ads.length === 1 ? "" : "s"}` : ""}</span>
           </div>
         );
       },

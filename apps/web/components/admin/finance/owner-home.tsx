@@ -141,8 +141,11 @@ const SHARES: Array<{ key: keyof Pick<OwnerMonth, "goods" | "delivery" | "ads" |
  * Six months of profit as small bars under the month (design wave D13): whether this month is the usual or an outlier,
  * without opening Reports. Bars grow up for profit and down for a loss from one line; the month in progress is lighter.
  */
-function ProfitTrend({ trend, current }: { trend: NonNullable<Home["trend"]>; current: boolean }) {
-  if (trend.length < 2 || trend.every((t) => t.sales === 0 && t.profit === 0)) return null;
+function ProfitTrend({ trend: all, current }: { trend: NonNullable<Home["trend"]>; current: boolean }) {
+  // Months before the books had any figures (books started part-way through the six) are left out, not drawn as gaps.
+  const start = all.findIndex((t) => t.sales !== 0 || t.profit !== 0);
+  const trend = start < 0 ? [] : all.slice(start);
+  if (trend.length < 2) return null;
   const max = Math.max(...trend.map((t) => Math.abs(t.profit)), 1);
   const anyLoss = trend.some((t) => t.profit < 0);
   const anyProfit = trend.some((t) => t.profit > 0);
@@ -285,6 +288,7 @@ function ActionKeys({ onAdd }: { onAdd: (a: Adding) => void }) {
 // ── cash position: what there is, what is coming, what is owed ─────────────────────────────────────────────────────────
 
 function CashPosition({ money }: { money: Home["money"] }) {
+  const adUnpaid = Math.max(0, -money.inBusiness.adAccounts);
   const accounts = [
     { label: "Cash", value: money.withUs.cash },
     { label: "Bank", value: money.withUs.bank },
@@ -299,13 +303,15 @@ function CashPosition({ money }: { money: Home["money"] }) {
     { label: "You owe suppliers", value: money.weOwe.suppliers, href: "/admin/finance/bills", always: true },
     { label: "You owe the owner", value: money.weOwe.owner, href: "/admin/finance/bills" },
     { label: "Loans to repay", value: money.weOwe.loans, href: "/admin/finance/bills" },
+    // Ad spend booked with no payment to the ad account recorded (card charges not entered yet): money that has gone or is owed.
+    { label: "Ad spend not paid yet", hint: "No card payment recorded", value: adUnpaid, href: "/admin/finance/ads" },
   ].filter((r) => r.always || Math.abs(r.value) >= 1);
   const inBusiness = [
     { label: "Goods in stock, at cost", value: money.inBusiness.stock, href: "/admin/stock" },
     { label: "Paid in advance", value: money.inBusiness.prepaid, href: "/admin/finance/prepaid" },
   ].filter((r) => Math.abs(r.value) >= 1);
   const comingTotal = money.owedToUs.courier + money.owedToUs.gateways + money.owedToUs.customers;
-  const oweTotal = money.weOwe.suppliers + money.weOwe.owner + money.weOwe.loans;
+  const oweTotal = money.weOwe.suppliers + money.weOwe.owner + money.weOwe.loans + adUnpaid;
   const left = money.withUs.total + comingTotal - oweTotal;
   const row = (r: { label: string; hint?: string; value: number; href: string }) => (
     <li key={r.label}>
@@ -340,7 +346,7 @@ function CashPosition({ money }: { money: Home["money"] }) {
           <ul>{coming.map(row)}</ul>
           <ul className="border-t border-line-subtle pt-2">{owe.map(row)}</ul>
         </div>
-        <div className="rounded-xl bg-success-soft p-4 text-success-fg" data-testid="owner-cash-left">
+        <div className={cn("rounded-xl p-4", left < 0 ? "bg-danger-soft text-danger-fg" : "bg-success-soft text-success-fg")} data-testid="owner-cash-left">
           <p className="text-sm font-medium">Left after dues</p>
           <p className={cn("mt-1 text-figure-md font-semibold tabular-nums", left < 0 && "text-danger-fg")}>{signed(left)}</p>
           <p className="mt-1 text-xs">What you have + money coming − what you owe</p>

@@ -97,7 +97,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     severity: a.severity,
     icon: a.key === "courier.unpaid" ? Truck : BookOpen,
     // The alert's own next step ("Start the books") is the card's verb when it is short enough for a button.
-    action: a.action && a.action.length <= 18 ? a.action : undefined,
+    action: a.action && a.action.length <= 10 ? a.action : undefined,
   }));
   const candidates: ActionItem[] = [
     {
