@@ -8,7 +8,6 @@ import {
   SlidersHorizontal,
   Users,
   UserPlus,
-  Eye,
   Phone,
   MessageCircle,
   Send,
@@ -295,6 +294,8 @@ export default function CustomersPage() {
   function renderTagBadge(customer: (typeof items)[number]) {
     const tone = primaryTag(customer.tags);
     const toneMeta = tone ? TAG_META[tone] : null;
+    // A chip only where it helps decide (ChatGPT consultation 5): "New" is nearly every row, so it is plain quiet text.
+    if (tone === "NEW") return <span className="text-xs text-fg-muted">New</span>;
     return toneMeta ? (
       <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", toneMeta.className)}>
         <toneMeta.icon size={11} /> {toneMeta.label}
@@ -304,19 +305,10 @@ export default function CustomersPage() {
     );
   }
 
-  /** `card`: the phone card, where tapping the name already opens the customer — no separate "view" button. */
-  function renderRowActions(customer: (typeof items)[number], card = false) {
+  /** Message and call. Tapping the name opens the customer, so there is no separate "view" button. */
+  function renderRowActions(customer: (typeof items)[number]) {
     return (
       <>
-        <button
-          hidden={card}
-          onClick={() => setDrawer({ id: customer.id })}
-          className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")}
-          aria-label="View customer"
-          title="View customer"
-        >
-          <Eye size={16} />
-        </button>
         {customer.phone && (
           <>
             <button
@@ -356,7 +348,7 @@ export default function CustomersPage() {
   return (
     <ListPage
       title="Customers"
-      description="Accounts registered on the storefront, with orders, spend, and marketing tools."
+      description="Everyone who ordered or signed up: their orders, delivery record and messages."
       action={
         <Button size="sm" onClick={() => setAddCustomerOpen(true)}>
           <UserPlus size={14} /> Add customer
@@ -370,9 +362,8 @@ export default function CustomersPage() {
           { label: "Total customers", value: stats?.totalCustomers.toLocaleString(DISPLAY_LOCALE) },
           { label: "New this month", value: stats?.newThisMonth.toLocaleString(DISPLAY_LOCALE) },
           { label: "Repeat customers", value: stats?.repeatCustomers.toLocaleString(DISPLAY_LOCALE) },
-          { label: "Lifetime realised net sales", value: stats ? formatPriceWhole(stats.lifetimeRevenue) : null, tone: "accent" },
-          { label: "VIP customers", value: stats?.vipCustomers.toLocaleString(DISPLAY_LOCALE) },
-          { label: "Inactive customers", value: stats?.inactive30.toLocaleString(DISPLAY_LOCALE), tone: stats && stats.inactive30 > 0 ? "warning" : "default" },
+          // VIP and Inactive are the filter chips right below; six figures made the strip a wall (design programme 2026-12-24)
+          { label: "Delivered sales, all time", value: stats ? formatPriceWhole(stats.lifetimeRevenue) : null, tone: "accent" },
         ]}
       />
 
@@ -644,7 +635,7 @@ export default function CustomersPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">{customer.phone ?? "—"}</td>
                     <td className="hidden max-w-[220px] truncate px-4 py-3.5 text-fg-muted 2xl:table-cell" title={customer.email ?? undefined}>{customer.email ?? "—"}</td>
-                    <td className="px-4 py-3.5 text-right tabular-nums text-fg">{customer.totalOrders}</td>
+                    <td className={cn("px-4 py-3.5 text-right tabular-nums", customer.totalOrders ? "text-fg" : "text-fg-subtle")}>{customer.totalOrders}</td>
                     <td className="px-4 py-3.5 text-right font-medium tabular-nums text-fg"><SpentValue customer={customer} /></td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">
                       {customer.lastOrderAt ? formatStoreDate(customer.lastOrderAt) : "—"}
@@ -716,11 +707,13 @@ export default function CustomersPage() {
                 the contact buttons — no ruled-off rows. */}
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[4.25rem] text-xs text-fg-muted">
               <span className="min-w-0">
-                {customer.totalOrders} order{customer.totalOrders === 1 ? "" : "s"} ·{" "}
-                {customer.lastOrderAt ? `last ${formatStoreDate(customer.lastOrderAt)}` : "no orders yet"}
+                {customer.totalOrders === 0
+                  ? "No orders yet"
+                  : `${customer.totalOrders} order${customer.totalOrders === 1 ? "" : "s"}${customer.lastOrderAt ? ` · last ${formatStoreDate(customer.lastOrderAt)}` : ""}`}
               </span>
-              {renderTagBadge(customer)}
-              <span className="ml-auto flex items-center gap-4 pr-1">{renderRowActions(customer, true)}</span>
+              {/* "No orders yet" already says new */}
+              {primaryTag(customer.tags) !== "NEW" && renderTagBadge(customer)}
+              <span className="ml-auto flex items-center gap-4 pr-1">{renderRowActions(customer)}</span>
             </div>
           </div>
         ))}

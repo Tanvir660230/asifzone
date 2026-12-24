@@ -129,8 +129,8 @@ order" is wrong on a customer. Inbox: lead with unread conversations, who, chann
 Built (D3): phone under the name, trust chip beside the tags, New order / Call / WhatsApp + a More menu (COD-risk flag,
 Block); phone order: Orders → Courier record → Calls and chats → the rest, Notes first in the side column (one copy of
 each card, display:contents columns); "Latest order" instead of "About this order" on a customer; back from any record
-goes to its list (a customer's back went to the inbox). Still open: the Customers list (fewer tiles, labelled row
-actions, meaningful status), inbox rows with customer history.
+goes to its list (a customer's back went to the inbox). D4 built the list: four figures, quiet "New", no eye button, "No orders yet" on cards. Still open: inbox
+rows with customer history.
 
 ## Decisions
 
@@ -146,4 +146,5 @@ actions, meaningful status), inbox rows with customer history.
 | audit 1-8 | all | see PR #338 | a8005446…0cd92161 |
 | D1 | Dashboard + Orders | lead action cards with verbs, Less urgent list, pipeline strip; orders phone summary one line, solid card action | 37040eee |
 | D2 | Order detail + Stock | header total, phone step names; Count delivery / Record purchase names; go-live pill; Not valued yet | d03a9967 |
-| D3 | Customer page | trust chip, three actions + More, phone order Orders → Courier → chats, Latest order wording, back to the list | (this commit) |
+| D3 | Customer page | trust chip, three actions + More, phone order Orders → Courier → chats, Latest order wording, back to the list | cbf64620 |
+| D4 | Customers list | 6 figures → 4, New as quiet text, no separate view icon, No orders yet on cards; module back reads as its landing page | (this commit) |

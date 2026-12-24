@@ -27,7 +27,10 @@ export function useMobileBack(): { label: string; href: string } | null {
     }
   }
   if (crumbs.length < 2 || !parent?.href) return null;
-  return { label: parent.label, href: parent.href };
+  // A module crumb ("Customers & inbox") reads as the page it opens on ("Conversations") when that name is shorter: the
+  // bar has room for about ten letters.
+  const landing = resolveNavNode(parent.href.split("?")[0] ?? parent.href)?.label;
+  return { label: landing && landing.length < parent.label.length ? landing : parent.label, href: parent.href };
 }
 
 /**
