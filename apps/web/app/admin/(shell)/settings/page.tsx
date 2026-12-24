@@ -240,6 +240,7 @@ import { SETTINGS_HISTORY_KEY, SettingsHistoryPane } from "@/components/admin/se
 
 
 import { SECTIONS, type SettingsPaneContext, type SettingsSection } from "@/components/admin/settings/settings-context";
+import { SectionJump } from "@/components/admin/settings/section-jump";
 
 
 
@@ -612,6 +613,7 @@ export default function SettingsPage() {
         <LabelNamesPane />
       ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
+          <SectionJump key={tab} sections={activeTabMeta.sections} />
           {/* ── 1. Store & branding ──────────────────────────────────────────────────── */}
           {tab === "branding" && <BrandingPane ctx={paneCtx} />}
 

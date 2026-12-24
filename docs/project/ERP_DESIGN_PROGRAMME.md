@@ -166,6 +166,14 @@ Orders · Converted strip, a results column ("1,240 visits · 41 orders · 3.3%"
 as an icon; phone cards carry name + status, link, results, product · ads. Still open: Marketing performance home.
 Note: authorization test P0-04 fails on this demo DB on the base branch too (not this change).
 
+### 9 · 2026-12-24 · Settings · critique + Orders & delivery phone concept
+Picture: `concept-09-settings-phone.png`. ChatGPT: chips under the title that jump to each card; cards keep their own save;
+paired fields on one row; a hint must speak for the option chosen; Integrations ordered needs attention → connected →
+not set up. Built (D8): SectionJump chips on panes with 3+ cards (sticky under the top bar, the card in view marked);
+"What you offer" as a Returns / Exchange only choice with a hint for the chosen option (the old hint always described
+Exchange only); dispatch time as one "1 – 2 business days" row; Integrations sorted per group with an "8 connected ·
+16 not set up" line. Not taken: one shared save bar for the whole pane (each card saving on its own is clearer here).
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
@@ -184,4 +192,5 @@ Note: authorization test P0-04 fails on this demo DB on the base branch too (not
 | D4 | Customers list | 6 figures → 4, New as quiet text, no separate view icon, No orders yet on cards; module back reads as its landing page | 469ca190 |
 | D5 | Money overview | books blocker first, one Cash position section, Left after dues, four keys; cn keeps token font sizes | c22dfd37 |
 | D6 | Reports overview | one-sentence lead, one period control, Trends name, compact targets under the sentence | 53f6f77d |
-| D7 | Landing pages | per-page visits/orders endpoint + results column, summary strip, period, compact phone cards | (this commit) |
+| D7 | Landing pages | per-page visits/orders endpoint + results column, summary strip, period, compact phone cards | 2be5b2a5 |
+| D8 | Settings | jump chips, policy choice with a matching hint, dispatch on one row, integrations ordered | (this commit) |
