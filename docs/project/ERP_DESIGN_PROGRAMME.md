@@ -182,6 +182,15 @@ list, about seven rows on screen: checkbox, photo, name, "type · N variants", p
 stock", "Low · 5", "Out"); unpublished rows add the status tag and "Missing: images +2". The photo grid stays on the
 Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage toolbar).
 
+### Decisions and open items after D12 (2026-12-24)
+- Dashboard "Business" tier: not built as a new block. Profit (ProfitGlance), the Steadfast balance (health cards) and
+  what is owed (Money overview, D5) already exist; a fourth copy would repeat them.
+- Still open, additive: profit trend line and costs-by-group card (Money); sparklines and a "What changed" list on
+  Reports KPIs; Marketing performance home (spend · visits · orders · cost per order); the two chip rows on the phone
+  Orders list; folding sort/layout into one menu in the shared ListPage toolbar.
+- For the owner: menu/tab consolidation (the Reports tabs, module merges).
+- Phone back arrow rule changed in D12 (tab pages have none): run e2e/admin-mobile-shell.spec.ts before merge.
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
