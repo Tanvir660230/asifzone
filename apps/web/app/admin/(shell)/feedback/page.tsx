@@ -18,6 +18,7 @@ import {
 import { CHANNEL_FILTERS, CHANNEL_META, ChannelIcon, INTENT_LABEL, replyChannelLabel, timeUntil } from "@/components/admin/inbox/channel";
 import { Select } from "@/components/ui/select";
 import { TemplatePicker } from "@/components/admin/inbox/template-picker";
+import { PhoneHistory } from "@/components/admin/inbox/phone-history";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -366,6 +367,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
                 <UserRound size={13} aria-hidden="true" /> Customer with this number: {thread.customer.name}
               </Link>
             )}
+            <PhoneHistory phone={thread.phone} />
           </div>
           <div className="flex flex-wrap items-center gap-1">
             {mobile && (

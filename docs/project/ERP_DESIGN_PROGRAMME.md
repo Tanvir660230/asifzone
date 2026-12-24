@@ -202,4 +202,5 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
 | D6 | Reports overview | one-sentence lead, one period control, Trends name, compact targets under the sentence | 53f6f77d |
 | D7 | Landing pages | per-page visits/orders endpoint + results column, summary strip, period, compact phone cards | 2be5b2a5 |
 | D8 | Settings | jump chips, policy choice with a matching hint, dispatch on one row, integrations ordered | 0daa7426 |
-| D9 | Products | phone list layout: compact rows with price, stock line, missing item | (this commit) |
+| D9 | Products | phone list layout: compact rows with price, stock line, missing item | 7a6f10d3 |
+| D10 | Inbox | conversation header shows the number's orders (delivered / returned / cancelled / open), Steadfast record and its open order, from the call-card lookup | (this commit) |
