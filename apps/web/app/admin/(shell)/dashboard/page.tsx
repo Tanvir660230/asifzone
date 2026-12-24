@@ -312,13 +312,23 @@ export default function DashboardPage() {
                   tone={orderStats.pending > 0 ? "attention" : "default"}
                   href="/admin/orders?status=PENDING,CONFIRMED"
                 />
-                <MetricCard
-                  label="Follow-up calls due"
-                  value={String(orderStats.followUpDue)}
-                  detail="Callback time reached"
-                  tone={orderStats.followUpDue > 0 ? "attention" : "default"}
-                  href="/admin/orders?queue=followUpDue"
-                />
+                {/* Profit sits beside today's sales (ChatGPT concept 02's Business row); follow-up calls are already in Needs action now. */}
+                {canBooks ? (
+                  <MetricCard
+                    label="Profit, last 30 days"
+                    value={profit ? formatPrice(Math.round(profit.totals.profit)) : "—"}
+                    detail={profit && profit.totals.marginPct !== null ? `${profit.totals.marginPct.toFixed(0)}% of sales, after every cost` : "From the books"}
+                    href="/admin/finance/profit?view=30d"
+                  />
+                ) : (
+                  <MetricCard
+                    label="Follow-up calls due"
+                    value={String(orderStats.followUpDue)}
+                    detail="Callback time reached"
+                    tone={orderStats.followUpDue > 0 ? "attention" : "default"}
+                    href="/admin/orders?queue=followUpDue"
+                  />
+                )}
               </>
             ) : (
               <>
@@ -331,7 +341,6 @@ export default function DashboardPage() {
           <MetricStrip
             className="mt-4"
             items={[
-              { label: "On the store now", value: activeVisitors ? String(activeVisitors.count) : "—", href: canAnalytics ? "/admin/analytics/marketing?view=visitors" : undefined },
               {
                 label: "Payment success today",
                 value: payments ? (payments.attemptsToday > 0 ? `${Math.round(payments.successRateTodayPct)}%` : "No attempts") : "—",
@@ -429,7 +438,7 @@ export default function DashboardPage() {
       {everything && canAnalytics && (
         <section aria-label="Last 30 days">
           <SectionHeader title="Last 30 days" action={<SectionLink href="/admin/analytics/overview">Open Analytics</SectionLink>} />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
               label="Net sales"
               value={summary ? formatPrice(summary.revenue30d) : "—"}
@@ -437,14 +446,6 @@ export default function DashboardPage() {
               trendLabel="vs previous 30 days"
               href="/admin/analytics/sales"
             />
-            {canBooks && (
-              <MetricCard
-                label="Profit"
-                value={profit ? formatPrice(Math.round(profit.totals.profit)) : "—"}
-                detail={profit && profit.totals.marginPct !== null ? `${profit.totals.marginPct.toFixed(0)}% of sales, after every cost` : undefined}
-                href="/admin/finance/profit?view=30d"
-              />
-            )}
             <MetricCard
               label="Orders"
               value={summary ? String(summary.orders30d) : "—"}

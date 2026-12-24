@@ -786,10 +786,10 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
 
                 {/* Where it stands, and the single most common next step one tap away — a solid button, the card's one clear next action
                     (design programme 2026-12-24, ChatGPT concept 01); everything else in the ⋯ menu. */}
-                {/* Two groups: where it stands (wraps under itself on a narrow phone) and the actions, which never get cut off. Both sit
+                {/* Two groups: where it stands (kept on one line, at least 13rem: on a narrow phone it takes its own line above the actions rather than stack one badge per line) and the actions, which never get cut off. Both sit
                     in the text column, so the name, the items, the status and the buttons share one left edge (Mail-style). */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-                  <div className="flex min-w-min flex-1 flex-wrap items-center gap-1.5">
+                  <div className="flex min-w-[13rem] flex-1 flex-wrap items-center gap-1.5">
                     <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} />
                     <HoldChip holdUntil={order.holdUntil} />
                     {order.courierConsignmentId && !courierEchoesStatus(order) && <CourierCell order={order} compact hideSyncError={hideSync(order)} />}

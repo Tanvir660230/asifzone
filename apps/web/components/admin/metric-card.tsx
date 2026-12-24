@@ -99,7 +99,7 @@ export function MetricCardSkeleton({ className }: { className?: string }) {
 /** A row of small live figures inside one card, divided by hairlines — for numbers that don't each deserve a card. */
 export function MetricStrip({ items, className }: { items: { label: string; value: string; href?: string; onClick?: () => void }[]; className?: string }) {
   return (
-    <div className={cn("ui-card grid grid-cols-1 divide-y divide-line-subtle sm:grid-cols-3 sm:divide-x sm:divide-y-0", className)}>
+    <div className={cn("ui-card grid grid-cols-1 divide-y divide-line-subtle sm:divide-x sm:divide-y-0", items.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3", className)}>
       {items.map((item) => {
         const inner = (
           <>
