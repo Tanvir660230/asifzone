@@ -321,7 +321,7 @@ export default function ProductsPage() {
   /* Phone list (design wave D9, ChatGPT consultation 10): one product per row, about seven on screen, so a
      product's price, stock and state can be looked up without opening it. The photo grid stays one tap away. */
   const renderPhoneList = () => (
-    <div className="sm:hidden">
+    <div className="lg:hidden">
       {isLoading && !data && (
         <div className="ui-card divide-y divide-line-subtle p-0">
           {Array.from({ length: 7 }).map((_, i) => (
@@ -486,7 +486,7 @@ export default function ProductsPage() {
         ) : (
           <>
           {renderPhoneList()}
-          <TableContainer className="hidden sm:block">
+          <TableContainer className="hidden lg:block">
             <Table aria-label="Products">
               <TableHead>
                 <tr>
