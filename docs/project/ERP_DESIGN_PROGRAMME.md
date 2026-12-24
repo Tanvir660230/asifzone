@@ -132,6 +132,18 @@ each card, display:contents columns); "Latest order" instead of "About this orde
 goes to its list (a customer's back went to the inbox). D4 built the list: four figures, quiet "New", no eye button, "No orders yet" on cards. Still open: inbox
 rows with customer history.
 
+### 6 · 2026-12-24 · Money & books · critique + desktop concept
+Picture: `concept-06-money-desktop.png`. ChatGPT: lead with cash position, not profit; one section instead of the two
+duplicate totals; Steadfast money apart from cash in hand; supplier dues beside it; "free to spend" with its working;
+profit never shrinks on a phone; a books blocker goes first as a slim row; four quick actions, not six.
+Built (D5): books blocker as an Alert at the top; "Cash position" (Total you have with Cash · Bank · bKash & Nagad,
+Coming from Steadfast / gateways / customers, You owe suppliers / owner / loans, "Left after dues" with its sum shown,
+goods in stock and prepaid as one "Also in the business" line); four keys (Add cost, Pay a bill, Move money, Close
+month; owner in/out and partner pay stay in New); the month card after them. Root cause of the shrunken phone figure:
+tailwind-merge took `text-figure-md` for a colour and `cn()` dropped it beside `text-fg` — `cn` now knows every
+token font size (lib/utils.ts TOKEN_FONT_SIZES, guarded by tests/cn-font-sizes.test.ts), which fixes the same silent
+drop for ios-body, 2xs, caption and display sizes everywhere. Still open: profit trend line and costs-by-group card.
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
@@ -147,4 +159,5 @@ rows with customer history.
 | D1 | Dashboard + Orders | lead action cards with verbs, Less urgent list, pipeline strip; orders phone summary one line, solid card action | 37040eee |
 | D2 | Order detail + Stock | header total, phone step names; Count delivery / Record purchase names; go-live pill; Not valued yet | d03a9967 |
 | D3 | Customer page | trust chip, three actions + More, phone order Orders → Courier → chats, Latest order wording, back to the list | cbf64620 |
-| D4 | Customers list | 6 figures → 4, New as quiet text, no separate view icon, No orders yet on cards; module back reads as its landing page | (this commit) |
+| D4 | Customers list | 6 figures → 4, New as quiet text, no separate view icon, No orders yet on cards; module back reads as its landing page | 469ca190 |
+| D5 | Money overview | books blocker first, one Cash position section, Left after dues, four keys; cn keeps token font sizes | (this commit) |

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, CalendarCheck, CheckCircle2, ChevronRight, FileText, HandCoins, Landmark, Plus, Receipt, Smartphone, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, CalendarCheck, CheckCircle2, ChevronRight, FileText, Plus, Receipt, type LucideIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -36,7 +36,7 @@ type Adding = { kind?: QuickAddKind; partnerId?: string };
 
 /**
  * The owner's home (docs/FINANCE_OWNER_HOME.md), in the Money "Liquid Glass" look (owner, 2026-10-31): the month on one
- * titanium card, the everyday entries as round keys (one tap each), the money in Wallet-style cards, then what needs
+ * titanium card, the everyday entries as round keys (one tap each); since 2026-12-24 the cash position leads, then what needs
  * doing and who is owed what. One call, plain words, every figure linking to the page behind it.
  */
 export function OwnerHome() {
@@ -56,6 +56,9 @@ export function OwnerHome() {
   // technical error ("No account is mapped to …").
   const errorCode = (q.error as { details?: { code?: string } } | null)?.details?.code;
   const notStarted = q.isError && (errorCode === "MAPPING_MISSING" || errorCode === "BOOKS_NOT_STARTED" || alerts.data?.alerts.some((a) => a.key === "books.not_started"));
+  // With figures on the page but the books not started, the blocker leads as one slim row instead of sitting last under
+  // "Needs you" (ChatGPT consultation 6).
+  const booksBlocker = d ? critical.find((a) => a.key === "books.not_started") : undefined;
 
   return (
     <div className="space-y-7" data-testid="owner-home">
@@ -85,19 +88,26 @@ export function OwnerHome() {
 
       {!d && !q.isError && <HomeSkeleton />}
 
+      {booksBlocker && (
+        <Alert
+          variant="danger"
+          title="The books haven't started"
+          action={<Link href={booksBlocker.href} className={buttonVariants({ size: "sm", className: "rounded-full" })} data-testid="owner-books-blocker-start">Start the books</Link>}
+        >
+          <span data-testid="owner-books-blocker" className="max-sm:sr-only">Profit and full accounts are worked out from the day you start them.</span>
+        </Alert>
+      )}
+
+      {/* Cash position first, then how the month went (ChatGPT consultation 6): the owner opens this page to know what
+          money there is and where, before profit. */}
       {d && (
         <>
+          <CashPosition money={d.money} />
+          <ActionKeys onAdd={setAdding} />
           <MonthCard month={d.month} last={d.lastMonth} current={current} stockGain={stockGain} />
-          <ActionKeys hasPartners={Boolean(d.people?.partners.length)} onAdd={setAdding} />
           <div className="grid gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            <div className="space-y-7">
-              <Wallet money={d.money} />
-              <Todo items={d.todo} critical={critical} onPay={(partnerId) => setAdding({ kind: "PAY_PARTNER", partnerId })} />
-            </div>
-            <div className="space-y-7">
-              <Money money={d.money} />
-              {d.people && (d.people.owner || d.people.partners.length > 0) && <People people={d.people} onAdd={setAdding} />}
-            </div>
+            <Todo items={d.todo} critical={critical.filter((a) => a.key !== "books.not_started")} onPay={(partnerId) => setAdding({ kind: "PAY_PARTNER", partnerId })} />
+            {d.people && (d.people.owner || d.people.partners.length > 0) && <People people={d.people} onAdd={setAdding} />}
           </div>
         </>
       )}
@@ -194,15 +204,13 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
 
 // ── one tap for each everyday entry ───────────────────────────────────────────────────────────────────────────────────
 
-function ActionKeys({ hasPartners, onAdd }: { hasPartners: boolean; onAdd: (a: Adding) => void }) {
+function ActionKeys({ onAdd }: { onAdd: (a: Adding) => void }) {
   const { can } = useCapabilities();
+  // Four everyday keys (ChatGPT consultation 6); putting money in, taking it out and paying a partner are in New.
   const keys: Array<{ label: string; icon: LucideIcon; kind?: QuickAddKind; href?: string; testId: string }> = [
     { label: "Add cost", icon: Receipt, kind: "EXPENSE", testId: "key-expense" },
-    { label: "Bills to pay", icon: FileText, href: "/admin/finance/bills", testId: "key-bills" },
+    { label: "Pay a bill", icon: FileText, href: "/admin/finance/bills", testId: "key-bills" },
     ...(can("finance.transact") ? [{ label: "Move money", icon: ArrowLeftRight, kind: "TRANSFER" as const, testId: "key-transfer" }] : []),
-    { label: "Put money in", icon: ArrowDownLeft, kind: "OWNER_IN", testId: "key-owner-in" },
-    { label: "Take money out", icon: ArrowUpRight, kind: "OWNER_OUT", testId: "key-owner-out" },
-    ...(hasPartners ? [{ label: "Pay partner", icon: HandCoins, kind: "PAY_PARTNER" as const, testId: "key-pay-partner" }] : []),
     { label: "Close month", icon: CalendarCheck, href: "/admin/finance/month-end", testId: "key-month-end" },
   ];
   return (
@@ -230,30 +238,78 @@ function ActionKeys({ hasPartners, onAdd }: { hasPartners: boolean; onAdd: (a: A
   );
 }
 
-// ── the money you hold: Wallet cards ──────────────────────────────────────────────────────────────────────────────────
+// ── cash position: what there is, what is coming, what is owed ─────────────────────────────────────────────────────────
 
-function Wallet({ money }: { money: Home["money"] }) {
-  const cards: Array<{ label: string; value: number; icon: LucideIcon; fill: string; mark: string }> = [
-    { label: "Cash", value: money.withUs.cash, icon: Banknote, fill: "var(--pass-cash)", mark: "var(--mark-cash)" },
-    { label: "Bank", value: money.withUs.bank, icon: Landmark, fill: "var(--pass-bank)", mark: "var(--mark-bank)" },
-    { label: "bKash & Nagad", value: money.withUs.wallets, icon: Smartphone, fill: "var(--pass-wallet)", mark: "var(--mark-wallet)" },
+function CashPosition({ money }: { money: Home["money"] }) {
+  const accounts = [
+    { label: "Cash", value: money.withUs.cash },
+    { label: "Bank", value: money.withUs.bank },
+    { label: "bKash & Nagad", value: money.withUs.wallets },
   ];
+  const coming = [
+    { label: "Coming from Steadfast", hint: "Collected, not paid out yet", value: money.owedToUs.courier, href: "/admin/finance/courier", always: true },
+    { label: "Coming from payment gateways", value: money.owedToUs.gateways, href: "/admin/finance/settlements" },
+    { label: "Customers still owe", value: money.owedToUs.customers, href: "/admin/finance/sales" },
+  ].filter((r) => r.always || Math.abs(r.value) >= 1);
+  const owe = [
+    { label: "You owe suppliers", value: money.weOwe.suppliers, href: "/admin/finance/bills", always: true },
+    { label: "You owe the owner", value: money.weOwe.owner, href: "/admin/finance/bills" },
+    { label: "Loans to repay", value: money.weOwe.loans, href: "/admin/finance/bills" },
+  ].filter((r) => r.always || Math.abs(r.value) >= 1);
+  const inBusiness = [
+    { label: "Goods in stock, at cost", value: money.inBusiness.stock, href: "/admin/stock" },
+    { label: "Paid in advance", value: money.inBusiness.prepaid, href: "/admin/finance/prepaid" },
+  ].filter((r) => Math.abs(r.value) >= 1);
+  const comingTotal = money.owedToUs.courier + money.owedToUs.gateways + money.owedToUs.customers;
+  const oweTotal = money.weOwe.suppliers + money.weOwe.owner + money.weOwe.loans;
+  const left = money.withUs.total + comingTotal - oweTotal;
+  const row = (r: { label: string; hint?: string; value: number; href: string }) => (
+    <li key={r.label}>
+      <Link href={r.href} className="flex min-h-11 items-center gap-3 rounded-lg py-1.5 text-sm hover:text-accent">
+        <span className="min-w-0 flex-1 text-fg-muted">{r.label}{r.hint && <span className="block text-xs text-fg-subtle">{r.hint}</span>}</span>
+        <span className="font-semibold tabular-nums text-fg">{signed(r.value)}</span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden="true" />
+      </Link>
+    </li>
+  );
   return (
-    <section aria-labelledby="wallet-title">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="wallet-title" className="ui-heading">Money you hold</h2>
-        <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(money.withUs.total)}</p>
+    <section aria-labelledby="cash-title" className="liquid p-5 sm:p-6" data-testid="owner-money">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <h2 id="cash-title" className="ui-heading">Cash position</h2>
+        <p className="text-sm text-fg-muted">What you have, what is coming and what you owe</p>
       </div>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {cards.map((c) => (
-          <li key={c.label}>
-            <Link href="/admin/finance/accounts" className="liquid flex min-h-[104px] flex-col justify-between p-4" style={{ background: c.fill }}>
-              <span className="flex items-center gap-2.5 text-sm text-fg-muted"><span className="grid h-7 w-7 place-items-center rounded-full text-white" style={{ background: c.mark }} aria-hidden="true"><c.icon className="h-3.5 w-3.5" /></span>{c.label}</span>
-              <span className="text-xl font-semibold tracking-tight tabular-nums text-fg">{signed(c.value)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-8">
+        <Link href="/admin/finance/accounts" className="group block min-w-0 rounded-xl" data-testid="owner-cash-total">
+          <span className="sr-only">Cash, bank and bKash: </span>
+          <span className="block text-sm text-fg-muted">Total you have</span>
+          <span className="mt-1 block text-figure-md font-semibold tabular-nums text-fg group-hover:text-accent">{signed(money.withUs.total)}</span>
+          <span className="mt-3 grid grid-cols-3 gap-3 border-t border-line-subtle pt-3">
+            {accounts.map((a) => (
+              <span key={a.label} className="min-w-0">
+                <span className="block truncate text-xs text-fg-muted">{a.label}</span>
+                <span className="block font-semibold tabular-nums text-fg">{signed(a.value)}</span>
+              </span>
+            ))}
+          </span>
+        </Link>
+        <div className="min-w-0 space-y-3 lg:border-l lg:border-line-subtle lg:pl-8">
+          <ul>{coming.map(row)}</ul>
+          <ul className="border-t border-line-subtle pt-2">{owe.map(row)}</ul>
+        </div>
+        <div className="rounded-xl bg-success-soft p-4 text-success-fg" data-testid="owner-cash-left">
+          <p className="text-sm font-medium">Left after dues</p>
+          <p className={cn("mt-1 text-figure-md font-semibold tabular-nums", left < 0 && "text-danger-fg")}>{signed(left)}</p>
+          <p className="mt-1 text-xs">What you have + money coming − what you owe</p>
+        </div>
+      </div>
+      {inBusiness.length > 0 && (
+        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-subtle pt-3 text-sm text-fg-muted">
+          <span>Also in the business:</span>
+          {inBusiness.map((r) => (
+            <Link key={r.label} href={r.href} className="hover:text-accent">{r.label} <span className="font-semibold tabular-nums text-fg">{signed(r.value)}</span></Link>
+          ))}
+        </p>
+      )}
     </section>
   );
 }
@@ -314,48 +370,6 @@ function Todo({ items: all, critical, onPay }: { items: Home["todo"]; critical: 
             )}
           </li>
         ))}
-      </ul>
-    </section>
-  );
-}
-
-// ── where the money is ────────────────────────────────────────────────────────────────────────────────────────────────
-
-function Money({ money }: { money: Home["money"] }) {
-  const rows = [
-    { label: "Steadfast will pay you", value: money.owedToUs.courier, href: "/admin/finance/courier" },
-    { label: "Payment gateways will pay you", value: money.owedToUs.gateways, href: "/admin/finance/settlements" },
-    { label: "Customers still owe", value: money.owedToUs.customers, href: "/admin/finance/sales" },
-    { label: "Goods in stock, at cost", value: money.inBusiness.stock, href: "/admin/stock" },
-    { label: "Paid in advance", hint: "hosting, domain, setup", value: money.inBusiness.prepaid, href: "/admin/finance/prepaid" },
-    { label: "Cash, bank and bKash", value: money.withUs.total, href: "/admin/finance/accounts" },
-  ].filter((r) => Math.abs(r.value) >= 1 || r.label.startsWith("Cash"));
-  const total = rows.reduce((s, r) => s + r.value, 0);
-  const owes = money.weOwe.suppliers + money.weOwe.owner + money.weOwe.loans;
-  return (
-    <section aria-labelledby="money-title" data-testid="owner-money">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="money-title" className="ui-heading">Where your money is</h2>
-        <p className="text-lg font-semibold tabular-nums text-fg">{formatPrice(total)}</p>
-      </div>
-      <ul className="liquid divide-y divide-line-subtle overflow-hidden">
-        {rows.map((r) => (
-          <li key={r.label}>
-            <Link href={r.href} className="flex min-h-12 items-center gap-3 px-5 py-2.5 text-sm hover:bg-white/60">
-              <span className="flex-1 text-fg">{r.label}{r.hint && <span className="block text-xs text-fg-muted">{r.hint}</span>}</span>
-              <span className="tabular-nums text-fg">{formatPrice(r.value)}</span>
-              <ChevronRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-        {owes >= 1 && (
-          <li>
-            <Link href="/admin/finance/bills" className="flex min-h-12 items-center gap-3 px-5 py-2.5 text-sm text-fg-muted hover:bg-white/60" data-testid="owner-money-owes">
-              <span className="flex-1">You owe <span className="tabular-nums text-fg">{formatPrice(owes)}</span> to suppliers, the owner or lenders — see Bills to pay</span>
-              <ChevronRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
-            </Link>
-          </li>
-        )}
       </ul>
     </section>
   );
