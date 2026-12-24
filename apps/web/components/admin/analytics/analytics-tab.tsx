@@ -15,6 +15,9 @@ export interface AnalyticsView {
   label: string;
   /** A React.lazy component — each view's code loads only when it is opened. */
   Component: ComponentType;
+  /** The view picks its own period (the month scorecard's < month >): the page's range picker hides, so there is one
+   * period control on screen, not two (ChatGPT consultation 7). */
+  ownPeriod?: boolean;
 }
 
 interface AnalyticsTabProps {
@@ -53,7 +56,7 @@ function AnalyticsTabInner({ title, description, views, lead }: AnalyticsTabProp
         action={
           <div className="flex items-center gap-2 print:hidden">
             <ReportsSheet />
-            <DateRangePicker value={range} onChange={setRange} />
+            {!current.ownPeriod && <DateRangePicker value={range} onChange={setRange} />}
           </div>
         }
       />

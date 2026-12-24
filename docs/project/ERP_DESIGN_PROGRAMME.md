@@ -144,6 +144,17 @@ tailwind-merge took `text-figure-md` for a colour and `cn()` dropped it beside `
 token font size (lib/utils.ts TOKEN_FONT_SIZES, guarded by tests/cn-font-sizes.test.ts), which fixes the same silent
 drop for ios-body, 2xs, caption and display sizes everywhere. Still open: profit trend line and costs-by-group card.
 
+### 7 · 2026-12-24 · Reports · critique + phone concept
+Picture: `concept-07-reports-phone.png`. ChatGPT: lead with a sentence, not a grid; one period control; rename the
+duplicate views; ten top tabs → keep Sales, Products, Customers, Marketing, Operations, move Custom into a builder,
+the price planner to Products & stock, Purchasing reports to Buying, the AI assistant into the reports as context;
+headline KPIs first; targets side by side even on a phone; a "What changed" list.
+Built (D6): "This month" view (was Scorecard) opens with one sentence ("December is on course: 18 orders, … net sales
++8% on the same days before"), tinted by the targets/rules; the page range picker hides on that view (its month
+stepper is the one period control); "Trends" replaces the second "Overview"; targets sit under the sentence, three
+columns at every width, only for the current month; Print is an icon on a phone. Parked with D2 (menu moves, owner
+decides): the tab consolidation. Still open: sparklines on the KPI tiles, "What changed".
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
@@ -160,4 +171,5 @@ drop for ios-body, 2xs, caption and display sizes everywhere. Still open: profit
 | D2 | Order detail + Stock | header total, phone step names; Count delivery / Record purchase names; go-live pill; Not valued yet | d03a9967 |
 | D3 | Customer page | trust chip, three actions + More, phone order Orders → Courier → chats, Latest order wording, back to the list | cbf64620 |
 | D4 | Customers list | 6 figures → 4, New as quiet text, no separate view icon, No orders yet on cards; module back reads as its landing page | 469ca190 |
-| D5 | Money overview | books blocker first, one Cash position section, Left after dues, four keys; cn keeps token font sizes | (this commit) |
+| D5 | Money overview | books blocker first, one Cash position section, Left after dues, four keys; cn keeps token font sizes | c22dfd37 |
+| D6 | Reports overview | one-sentence lead, one period control, Trends name, compact targets under the sentence | (this commit) |
