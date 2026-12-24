@@ -62,11 +62,14 @@ export async function ownerHome(q: { month?: string }, viewer: FinanceViewer) {
   const mappings = await prisma.accountMapping.findMany({ where: { businessId: business.id }, select: { key: true, accountId: true } });
   const keyOf = new Map(mappings.map((x) => [x.accountId, x.key]));
 
-  const [month, last, map] = await Promise.all([
-    monthStory(monthOf(key, today), viewer, keyOf, cur),
-    monthStory(monthOf(previousKey(key), today), viewer, keyOf, cur),
-    moneyMap({}, viewer),
-  ]);
+  // Six months ending with the one asked for (design wave D13): the asked month and the one before are the cards
+  // above; the four before them only feed the trend line, so only their sales and profit are kept.
+  const keys = [key];
+  while (keys.length < 6) keys.unshift(previousKey(keys[0]!));
+  const [stories, map] = await Promise.all([Promise.all(keys.map((k) => monthStory(monthOf(k, today), viewer, keyOf, cur))), moneyMap({}, viewer)]);
+  const month = stories[5]!;
+  const last = stories[4]!;
+  const trend = stories.map((s) => ({ month: s.month, sales: s.sales, profit: s.profit }));
   const t = map.totals;
   const money = {
     withUs: { cash: t.cash, bank: t.bank, wallets: t.wallets, total: toMajorNumber(toMinor(t.cash + t.bank + t.wallets, cur), cur) },
@@ -107,5 +110,5 @@ export async function ownerHome(q: { month?: string }, viewer: FinanceViewer) {
   const pending = await prisma.treasuryMovement.count({ where: { businessId: business.id, status: "PENDING_APPROVAL" } });
   if (pending) todo.push({ kind: "APPROVE_MONEY", count: pending, href: "/admin/finance/accounts" });
 
-  return { currency: cur, today, booksStarted: started, month, lastMonth: last, money, people, todo };
+  return { currency: cur, today, booksStarted: started, month, lastMonth: last, trend, money, people, todo };
 }

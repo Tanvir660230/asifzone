@@ -215,3 +215,4 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
 | D10 | Inbox | conversation header shows the number's orders (delivered / returned / cancelled / open), Steadfast record and its open order, from the call-card lookup | 8010f10b |
 | D11 | Orders (phone) | select-all row shows only once an order is picked (consultation 2 open item); two chip rows still open | df44afd7 |
 | D12 | Marketing (phone) | SMS campaign and coupon cards as two quiet lines under the name; no back arrow on a page the section bar shows as a tab (Discounts, SMS campaigns, Coupons); Settings keeps its back | (this commit) |
+| D13 | Money + Reports | owner-home API carries six months of sales and profit (test); Money month card shows profit bars for six months; Reports scorecard gets a delivered-sales line on Net sales and a What changed list | (this commit) |

@@ -104,7 +104,7 @@ export function OwnerHome() {
         <>
           <CashPosition money={d.money} />
           <ActionKeys onAdd={setAdding} />
-          <MonthCard month={d.month} last={d.lastMonth} current={current} stockGain={stockGain} />
+          <MonthCard month={d.month} last={d.lastMonth} current={current} stockGain={stockGain} trend={d.trend} />
           <div className="grid gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
             <Todo items={d.todo} critical={critical.filter((a) => a.key !== "books.not_started")} onPay={(partnerId) => setAdding({ kind: "PAY_PARTNER", partnerId })} />
             {d.people && (d.people.owner || d.people.partners.length > 0) && <People people={d.people} onAdd={setAdding} />}
@@ -137,7 +137,49 @@ const SHARES: Array<{ key: keyof Pick<OwnerMonth, "goods" | "delivery" | "ads" |
   { key: "other", label: "Other costs", color: "bg-line-strong", href: "/admin/finance/expenses" },
 ];
 
-function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; last: OwnerMonth; current: boolean; stockGain?: FinanceAlert }) {
+/**
+ * Six months of profit as small bars under the month (design wave D13): whether this month is the usual or an outlier,
+ * without opening Reports. Bars grow up for profit and down for a loss from one line; the month in progress is lighter.
+ */
+function ProfitTrend({ trend, current }: { trend: NonNullable<Home["trend"]>; current: boolean }) {
+  if (trend.length < 2 || trend.every((t) => t.sales === 0 && t.profit === 0)) return null;
+  const max = Math.max(...trend.map((t) => Math.abs(t.profit)), 1);
+  const anyLoss = trend.some((t) => t.profit < 0);
+  const anyProfit = trend.some((t) => t.profit > 0);
+  const half = anyLoss && anyProfit;
+  const H = 56;
+  const scale = (v: number) => Math.max(2, Math.round((Math.abs(v) / max) * (half ? H / 2 : H)));
+  return (
+    <div className="mt-6 border-t border-line-subtle pt-4" data-testid="owner-profit-trend">
+      <p className="text-sm font-medium text-fg">Profit, last {trend.length} months</p>
+      <ul className="sr-only">
+        {trend.map((t) => (
+          <li key={t.month}>
+            {monthName(t.month, { month: "long", year: "numeric" })}: {t.profit < 0 ? `loss ${formatPrice(-t.profit)}` : `profit ${formatPrice(t.profit)}`} from {formatPrice(t.sales)} in sales
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${trend.length}, minmax(0, 1fr))` }} aria-hidden="true">
+        {trend.map((t, i) => {
+          const live = current && i === trend.length - 1;
+          const tone = t.profit < 0 ? "bg-danger-solid" : "bg-success-solid";
+          return (
+            <div key={t.month} className="flex flex-col items-center" title={`${monthName(t.month, { month: "short", year: "numeric" })}: ${t.profit < 0 ? "−" : ""}${formatPrice(Math.abs(t.profit))}`}>
+              <div className="flex w-full max-w-10 flex-col" style={{ height: H }}>
+                <div className="flex flex-1 items-end">{t.profit > 0 && <span className={cn("w-full rounded-t-md", tone, live && "opacity-50")} style={{ height: scale(t.profit) }} />}</div>
+                {half && <span className="h-px w-full bg-line" />}
+                <div className={cn("flex items-start", half ? "flex-1" : "h-0")}>{t.profit < 0 && <span className={cn("w-full rounded-b-md", tone, live && "opacity-50")} style={{ height: scale(t.profit) }} />}</div>
+              </div>
+              <span className="mt-1.5 text-xs text-fg-muted">{monthName(t.month, { month: "short" })}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MonthCard({ month, last, current, stockGain, trend }: { month: OwnerMonth; last: OwnerMonth; current: boolean; stockGain?: FinanceAlert; trend?: Home["trend"] }) {
   const loss = month.profit < 0;
   const base = month.sales > 0 ? month.sales : 0;
   const per100 = (v: number) => (base ? Math.round((Math.max(0, v) / base) * 100) : 0);
@@ -188,6 +230,8 @@ function MonthCard({ month, last, current, stockGain }: { month: OwnerMonth; las
           <p className="text-sm text-fg-muted">No sales delivered in this month yet. Profit appears as orders are delivered.</p>
         )}
       </div>
+
+      {trend && <ProfitTrend trend={trend} current={current} />}
 
       {stockGain && (
         <Link href={stockGain.href} className="mt-6 flex items-start gap-2 rounded-2xl bg-warning-soft/90 px-4 py-3 text-sm text-warning-fg hover:bg-warning-100" data-testid="owner-month-stock-gain">

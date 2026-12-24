@@ -12,6 +12,8 @@ import * as targetsApi from "@/lib/api/targets";
 import { formatBookDate, formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MonthTargets } from "@/components/admin/targets/month-targets";
+import { Sparkline } from "@/components/admin/sparkline";
+import { getRevenueSeries } from "@/lib/api/admin-analytics";
 
 const DOT: Record<targetsApi.ScorecardStatus, string> = {
   good: "bg-success-solid",
@@ -102,6 +104,23 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
   const isCurrent = data.month === targetsApi.monthOf();
   const monthWord = monthTitle(data.month).split(" ")[0];
 
+  // Delivered sales per day so far this month, as a line on the Net sales tile (design wave D13): the series is the
+  // same realised net sales the tile adds up. Past months keep the plain tile; a line with no movement is left out.
+  const daysSoFar = Math.max(1, Math.round((Date.parse(data.range.to) - Date.parse(data.range.from)) / 86_400_000) + 1);
+  const series = useQuery({ queryKey: ["analytics", "revenue", daysSoFar], queryFn: () => getRevenueSeries(daysSoFar), enabled: isCurrent, staleTime: 5 * 60_000 });
+  const salesLine = isCurrent ? series.data?.series.map((p) => p.revenue) : undefined;
+  const salesMoves = !!salesLine && salesLine.length > 1 && salesLine.some((v) => v !== salesLine[0]);
+
+  // What changed (ChatGPT consultation 7): the figures that moved most against the same days before, in words.
+  const movers = data.figures
+    .flatMap((f) => {
+      if (f.value === null || f.previous === null || f.previous === 0) return [];
+      const pct = ((f.value - f.previous) / Math.abs(f.previous)) * 100;
+      return Math.abs(pct) >= 5 ? [{ f, pct }] : [];
+    })
+    .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))
+    .slice(0, 4);
+
   return (
     <>
       <div
@@ -144,6 +163,9 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
               )}
             </div>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">{fmt(f, f.value)}</p>
+            {f.key === "netSales" && salesMoves && salesLine && (
+              <Sparkline data={salesLine} className="mt-2 h-8 w-full text-fg-muted" />
+            )}
             <p className="mt-auto pt-2 text-xs text-fg-muted tabular-nums">
               {f.previous !== null ? (
                 <>
@@ -157,6 +179,27 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
           </Card>
         ))}
       </div>
+
+      <section aria-label="What changed" data-testid="scorecard-changes">
+        <h3 className="ui-subheading mb-2">What changed</h3>
+        {movers.length ? (
+          <ul className="ui-card divide-y divide-line-subtle p-0">
+            {movers.map(({ f, pct }) => (
+              <li key={f.key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", DOT[f.status])} aria-hidden />
+                <span className="min-w-0 flex-1 text-fg">
+                  {f.label} {pct >= 0 ? "up" : "down"} <span className="font-semibold tabular-nums">{Math.abs(pct).toFixed(0)}%</span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-fg-muted">
+                  {fmt(f, f.previous)} → {fmt(f, f.value)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-fg-muted">Nothing moved more than 5% against the same days before.</p>
+        )}
+      </section>
 
       {data.money && (
         <section aria-label="Money now">
