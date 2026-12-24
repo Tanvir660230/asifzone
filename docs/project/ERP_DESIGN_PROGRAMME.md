@@ -120,6 +120,18 @@ Built (D2): header total, phone step labels; renames across stock, materials, pu
 pill with "Why?"; "Not valued yet" tile, and the summary line no longer repeats it. Still open: customer-first summary
 card on order detail; linking Count delivery → Record purchase as one flow.
 
+### 5 · 2026-12-24 · Customers & inbox · critique + customer phone concept
+Picture: `concept-05-customer-phone.png`. ChatGPT: the three screens should work as one service flow. List: too many
+KPI tiles and chip rows, rows of zeros, "New customer" on nearly everyone, four unlabeled icons a row → lead with search,
+phone and useful history; show a status only when it helps decide (New, Repeat, Safe, Review, High return risk).
+Customer: lead with delivery trust ("Safe · 24/24 delivered · all couriers"), then Orders, Messages, Notes; "About this
+order" is wrong on a customer. Inbox: lead with unread conversations, who, channel and last message.
+Built (D3): phone under the name, trust chip beside the tags, New order / Call / WhatsApp + a More menu (COD-risk flag,
+Block); phone order: Orders → Courier record → Calls and chats → the rest, Notes first in the side column (one copy of
+each card, display:contents columns); "Latest order" instead of "About this order" on a customer; back from any record
+goes to its list (a customer's back went to the inbox). Still open: the Customers list (fewer tiles, labelled row
+actions, meaningful status), inbox rows with customer history.
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
@@ -133,4 +145,5 @@ card on order detail; linking Count delivery → Record purchase as one flow.
 |---|---|---|---|
 | audit 1-8 | all | see PR #338 | a8005446…0cd92161 |
 | D1 | Dashboard + Orders | lead action cards with verbs, Less urgent list, pipeline strip; orders phone summary one line, solid card action | 37040eee |
-| D2 | Order detail + Stock | header total, phone step names; Count delivery / Record purchase names; go-live pill; Not valued yet | (this commit) |
+| D2 | Order detail + Stock | header total, phone step names; Count delivery / Record purchase names; go-live pill; Not valued yet | d03a9967 |
+| D3 | Customer page | trust chip, three actions + More, phone order Orders → Courier → chats, Latest order wording, back to the list | (this commit) |

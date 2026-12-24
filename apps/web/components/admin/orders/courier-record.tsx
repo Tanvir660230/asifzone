@@ -482,7 +482,7 @@ export function CourierRecord({
           {/* This store */}
           {(t.store.delivered > 0 || t.store.refused > 0 || storeReasons.length > 0) && (
             <div className="space-y-1 border-t border-line-subtle pt-3 text-sm">
-              <p className="text-xs font-semibold text-fg">{t.store.delivered > 0 || t.store.refused > 0 ? "With this store" : "About this order"}</p>
+              <p className="text-xs font-semibold text-fg">{t.store.delivered > 0 || t.store.refused > 0 ? "With this store" : showHistory ? "Latest order" : "About this order"}</p>
               {(t.store.delivered > 0 || t.store.refused > 0) && (
                 <p className="text-fg">
                   <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
