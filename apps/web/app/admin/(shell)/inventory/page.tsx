@@ -160,7 +160,7 @@ export default function InventoryPage() {
 
       {/* sm and up: the table below. Below sm: a card list (below that) — same split as the other
           admin list pages. */}
-      <TableContainer className="hidden sm:block">
+      <TableContainer className="hidden lg:block">
         <Table>
             <TableHead>
               <tr>
@@ -222,7 +222,7 @@ export default function InventoryPage() {
         </Table>
       </TableContainer>
 
-      <div className="ui-card overflow-hidden sm:hidden">
+      <div className="ui-card overflow-hidden lg:hidden">
         {isLoading &&
           Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className={cn("animate-pulse border-t border-line-subtle p-3.5", i === 0 && "border-t-0")}>

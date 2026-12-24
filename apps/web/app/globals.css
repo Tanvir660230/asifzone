@@ -909,6 +909,9 @@ html:has([data-call-bar]) {
       min-width: 0;
     }
 
+  }
+  /* Stacked tables (phones always, large phones and tablets when the table is wider than its frame): see phone-tables.tsx. */
+  @media (max-width: 1023.98px) {
     /* Tables as card lists (components/admin/phone-tables.tsx labels the cells): one card per row, the first column as
        its title, the other values flowing after it as "label value" pairs — empty ones ("—") left out, the row's
        action buttons at the end of the last line. Sort buttons stay as chips above the cards. */
@@ -936,6 +939,8 @@ html:has([data-call-bar]) {
     }
     [data-surface="admin"] table[data-stack="on"] > tbody > tr {
       @apply flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3;
+      /* From sm up every console row has a fixed density height (a minimum in a table, a cap in a card): a card grows. */
+      height: auto !important;
     }
     [data-surface="admin"] table[data-stack="on"] > tbody > tr > td {
       @apply static inline-flex min-w-0 max-w-full items-baseline gap-1.5 whitespace-normal bg-transparent p-0 text-left text-[13px];

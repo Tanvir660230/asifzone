@@ -9,22 +9,27 @@ import { useMediaQuery } from "@/hooks/use-media-query";
  * layout is CSS (globals.css, `table[data-stack="on"]`); this only copies each column's header into its cells
  * (`data-label`) and keeps doing so as rows load. Sort buttons in the header stay, as a row of chips above the cards.
  * A table that must stay a grid (a cohort matrix) opts out with `data-no-stack` on itself or an ancestor.
+ * Large phones and tablets (640-1023px, no sidebar yet): only a table wider than its frame becomes cards — one that fits
+ * stays a table — so no column hides behind a sideways scroll or breaks an order number over four lines.
  */
 export function PhoneTables() {
   const phone = useMediaQuery("(max-width: 639px)");
+  const tablet = useMediaQuery("(min-width: 640px) and (max-width: 1023.98px)");
+  const mode = phone ? "phone" : tablet ? "tablet" : null;
 
   useEffect(() => {
-    if (!phone) {
-      document.querySelectorAll<HTMLTableElement>("table[data-stack]").forEach(unstack);
-      return;
-    }
+    // A new mode measures every table again (one that fitted a tablet may not fit a phone).
+    document.querySelectorAll<HTMLTableElement>("table[data-stack]").forEach(unstack);
+    if (!mode) return;
     let frame = 0;
     const apply = () => {
       frame = 0;
       // Tables in drawers and dialogs portal into <body>, so look there, not only in <main>.
       for (const table of document.body.querySelectorAll<HTMLTableElement>("table")) {
         if (table.closest("[data-no-stack]")) continue;
-        const columns = table.dataset.stack ? readColumns(table) : measure(table);
+        // On a tablet a table that fitted is looked at again as its rows arrive (an empty table always fits).
+        if (mode === "tablet" && table.dataset.stack === "off") delete table.dataset.stack;
+        const columns = table.dataset.stack ? readColumns(table) : measure(table, mode);
         if (!columns || table.dataset.stack !== "on") continue;
         for (const body of Array.from(table.tBodies)) {
           for (const row of Array.from(body.rows)) {
@@ -61,7 +66,7 @@ export function PhoneTables() {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [phone]);
+  }, [mode]);
 
   return null;
 }
@@ -93,10 +98,18 @@ interface Columns {
 
 /** First sight of a table on a phone: which columns it shows (some hide below sm) and what they're called. Measured
  * before the card layout applies, while the cells still have their own display. */
-function measure(table: HTMLTableElement): Columns | null {
+function measure(table: HTMLTableElement, mode: "phone" | "tablet"): Columns | null {
   const head = table.tHead?.rows[0];
   // Not on screen (a desktop-only table while the phone cards show): look again when it is.
   if (!head || table.offsetParent === null) return null;
+  if (mode === "tablet") {
+    const frame = table.parentElement;
+    // Wider than the frame it scrolls in: cards. Otherwise it stays a table.
+    if (!frame || table.offsetWidth <= frame.clientWidth + 4) {
+      table.dataset.stack = "off";
+      return null;
+    }
+  }
   const labels: string[] = [];
   const hidden: number[] = [];
   for (const th of Array.from(head.cells)) {

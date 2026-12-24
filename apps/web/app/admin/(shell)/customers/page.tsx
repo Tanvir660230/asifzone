@@ -542,7 +542,7 @@ export default function CustomersPage() {
           already-scrolling page made the mouse wheel scroll this small box first before the page
           would move, which read as broken/janky (see the same fix on the Orders page).
           sm and up: the table below. Below sm: a card list (below that). */}
-      <TableContainer className="mt-4 hidden sm:block">
+      <TableContainer className="mt-4 hidden lg:block">
         <Table>
             <TableHead>
               <tr>
@@ -658,7 +658,7 @@ export default function CustomersPage() {
       {/* Below sm: one continuous bordered list instead of the table above — same card-list pattern
           (and same reasoning: the sticky filter zone scrolls over it, so no floating-card shadow
           gets awkwardly clipped mid-scroll) as the Orders admin page. */}
-      <div className="ui-card mt-4 overflow-hidden sm:hidden">
+      <div className="ui-card mt-4 overflow-hidden lg:hidden">
         {isLoading && Array.from({ length: 4 }).map((_, i) => <CustomerCardSkeleton key={i} first={i === 0} />)}
         {!isLoading && items.length === 0 && (
           hasActiveFilters ? (

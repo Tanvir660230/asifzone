@@ -176,7 +176,7 @@ export default function AdminReturnRequestsPage() {
         {data && <span className="text-xs tabular-nums text-fg-subtle">{data.total} {data.total === 1 ? "request" : "requests"}</span>}
       </div>
 
-      <TableContainer className="hidden md:block">
+      <TableContainer className="hidden lg:block">
         <Table>
             <TableHead>
               <tr>
@@ -231,7 +231,7 @@ export default function AdminReturnRequestsPage() {
         </Table>
       </TableContainer>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-3 lg:hidden">
         {isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-36 rounded-xl ui-skeleton" aria-hidden="true" />)}
         {!isLoading && items.length === 0 && <div className="ui-card">{empty}</div>}
         {items.map((r) => (
