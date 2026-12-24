@@ -200,7 +200,7 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
   Reports KPIs; Marketing performance home (spend · visits · orders · cost per order); the two chip rows on the phone
   Orders list; folding sort/layout into one menu in the shared ListPage toolbar.
 - For the owner: menu/tab consolidation (the Reports tabs, module merges).
-- Phone back arrow rule changed in D12 (tab pages have none): run e2e/admin-mobile-shell.spec.ts before merge.
+- Phone back arrow rule changed in D12 (tab pages have none): e2e/admin-mobile-shell.spec.ts 6/6 and admin-section-bar.spec.ts 4/4 passed against the audit servers (2026-12-24).
 
 ## Decisions
 
@@ -227,4 +227,4 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
 | D11 | Orders (phone) | select-all row shows only once an order is picked (consultation 2 open item); two chip rows still open | df44afd7 |
 | D12 | Marketing (phone) | SMS campaign and coupon cards as two quiet lines under the name; no back arrow on a page the section bar shows as a tab (Discounts, SMS campaigns, Coupons); Settings keeps its back | 405fd2d0 |
 | D13 | Money + Reports | owner-home API carries six months of sales and profit (test); Money month card shows profit bars for six months; Reports scorecard gets a delivered-sales line on Net sales and a What changed list | d4c6f164 |
-| D14 | Ads | ad cost per order beside spend, orders and sales from ads | (this commit) |
+| D14 | Ads | ad cost per order beside spend, orders and sales from ads | 3f242d89 |
