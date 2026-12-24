@@ -4,13 +4,16 @@ import { type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, Search } from "lucide-react";
-import { breadcrumbsFor, pageTitleFor, resolveNavNode } from "@/lib/admin/navigation";
+import { breadcrumbsFor, pageTitleFor, resolveNavNode, sectionBarFor } from "@/lib/admin/navigation";
+import { isSettingsPath } from "@/lib/admin/settings-map";
+import { useNavAccess } from "@/hooks/use-nav-access";
 import { cn } from "@/lib/utils";
 
 /** The page the back button returns to: the nearest ancestor in the manifest that has a route. Null on a module's own
  * landing page, which is a tab-bar or More destination and has nowhere further up to go. */
 export function useMobileBack(): { label: string; href: string } | null {
   const pathname = usePathname().replace(/\/+$/, "");
+  const access = useNavAccess();
   const crumbs = breadcrumbsFor(pathname);
   // A group whose landing page is this page (Orders › Returns opens Returns in) is no step back: skip to the one above it.
   const parent = crumbs.slice(0, -1).reverse().find((c) => c.href && c.href !== pathname);
@@ -27,6 +30,14 @@ export function useMobileBack(): { label: string; href: string } | null {
     }
   }
   if (crumbs.length < 2 || !parent?.href) return null;
+  // A page the section bar shows as a tab (SMS campaigns, Discounts) or one of that tab's own pages (Coupons beside
+  // Flash sales) is a sibling, not a step down: no back arrow pointing at the module's first tab (design wave D12).
+  // Settings has no section bar; its list stays the way back.
+  if (node?.kind === "page" && access.ready && !isSettingsPath(pathname)) {
+    const bar = sectionBarFor(pathname, access);
+    const active = bar?.tabs.find((t) => t.href === bar.activeHref);
+    if (bar && (bar.activeHref.split("?")[0] === pathname || node.parent === active?.node.id)) return null;
+  }
   // A module crumb ("Customers & inbox") reads as the page it opens on ("Conversations") when that name is shorter: the
   // bar has room for about ten letters.
   const landing = resolveNavNode(parent.href.split("?")[0] ?? parent.href)?.label;

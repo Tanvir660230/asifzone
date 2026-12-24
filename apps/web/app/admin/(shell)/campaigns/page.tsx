@@ -160,23 +160,35 @@ export default function CampaignsPage() {
     await sendMutation.mutateAsync(campaign.id);
   }
 
+  const statusBadge = (c: Campaign) => <Badge variant={STATUS_VARIANT[c.status]}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge>;
+  const whenLabel = (c: Campaign) =>
+    c.sentAt ? `Sent ${formatStoreDateTime(c.sentAt)}` : c.scheduledAt ? `Goes ${formatStoreDateTime(c.scheduledAt)}` : `Made ${formatStoreDateTime(c.createdAt)}`;
+  const audienceLabel = (c: Campaign) => c.segment?.name.split(" — ")[1] ?? "Chosen customers";
   const columns: DataTableColumn<Campaign>[] = [
-    { id: "name", header: "Name", card: "title", cell: (c) => <span className="font-medium text-fg">{c.name}</span> },
-    { id: "channel", header: "Channel", cell: (c) => <span className="text-fg-muted">{CHANNEL_LABEL[c.channel] ?? c.channel}</span> },
-    // A message sent from the customer list has no saved audience: it went to the customers picked there.
-    { id: "audience", header: "Audience", cell: (c) => <span className="text-fg-muted">{c.segment?.name.split(" — ")[1] ?? "Chosen customers"}</span> },
-    { id: "recipients", header: "Recipients", align: "right", className: "w-28", cell: (c) => <span className="tabular-nums text-fg-muted">{c.recipientCount}</span> },
-    { id: "status", header: "Status", cell: (c) => <Badge variant={STATUS_VARIANT[c.status]}>{c.status.charAt(0) + c.status.slice(1).toLowerCase()}</Badge> },
     {
-      id: "scheduled",
-      header: "When",
-      card: "wide",
+      id: "name",
+      header: "Name",
+      card: "title",
+      // On a phone card (design wave D12) the name carries the rest in two quiet lines instead of a label grid.
       cell: (c) => (
-        <span className="text-fg-muted tabular-nums">
-          {c.sentAt ? `Sent ${formatStoreDateTime(c.sentAt)}` : c.scheduledAt ? `Goes ${formatStoreDateTime(c.scheduledAt)}` : `Made ${formatStoreDateTime(c.createdAt)}`}
+        <span className="block min-w-0">
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate font-medium text-fg">{c.name}</span>
+            <span className="shrink-0 md:hidden">{statusBadge(c)}</span>
+          </span>
+          <span className="mt-0.5 block text-sm text-fg-muted md:hidden">
+            {[CHANNEL_LABEL[c.channel] ?? c.channel, `${c.recipientCount} recipient${c.recipientCount === 1 ? "" : "s"}`, audienceLabel(c)].join(" · ")}
+          </span>
+          <span className="block text-xs tabular-nums text-fg-subtle md:hidden">{whenLabel(c)}</span>
         </span>
       ),
     },
+    { id: "channel", header: "Channel", card: "hidden", cell: (c) => <span className="text-fg-muted">{CHANNEL_LABEL[c.channel] ?? c.channel}</span> },
+    // A message sent from the customer list has no saved audience: it went to the customers picked there.
+    { id: "audience", header: "Audience", card: "hidden", cell: (c) => <span className="text-fg-muted">{audienceLabel(c)}</span> },
+    { id: "recipients", header: "Recipients", align: "right", className: "w-28", card: "hidden", cell: (c) => <span className="tabular-nums text-fg-muted">{c.recipientCount}</span> },
+    { id: "status", header: "Status", card: "hidden", cell: statusBadge },
+    { id: "scheduled", header: "When", card: "hidden", cell: (c) => <span className="text-fg-muted tabular-nums">{whenLabel(c)}</span> },
   ];
   const rowActions = (c: Campaign): DataTableRowAction<Campaign>[] => [
     ...(c.status === "DRAFT" || c.status === "SCHEDULED" ? [{ label: "Send now", icon: Send, onSelect: () => void handleSendNow(c) }] : []),

@@ -167,16 +167,37 @@ export default function CouponsPage() {
       id: "code",
       header: "Code",
       card: "title",
-      // plain text: on a phone the whole card is a button, so the copy action lives in the row menu
-      cell: (c) => <span className="font-medium text-fg">{c.code}</span>,
+      // plain text: on a phone the whole card is a button, so the copy action lives in the row menu. The phone card
+      // (design wave D12) reads as two lines under the code instead of a label grid.
+      cell: (c) => {
+        const status = statusOf(c);
+        return (
+          <span className="block min-w-0">
+            <span className="flex items-center gap-2">
+              <span className="font-medium text-fg">{c.code}</span>
+              <span className="md:hidden">
+                <Badge variant={status.variant}>{status.label}</Badge>
+              </span>
+            </span>
+            <span className="mt-0.5 block text-sm text-fg-muted md:hidden">
+              {discountLabel(c)}
+              {c.type === "FREE_SHIPPING" ? "" : " off"} · {targetLabel(c)}
+            </span>
+            <span className="block text-xs tabular-nums text-fg-subtle md:hidden">
+              {c.usageLimit === null ? `Used ${c.usedCount}` : `Used ${c.usedCount} of ${c.usageLimit}`} · {c.expiresAt ? `Ends ${formatStoreDate(c.expiresAt)}` : "No end date"}
+            </span>
+          </span>
+        );
+      },
     },
-    { id: "discount", header: "Discount", cell: (c) => discountLabel(c) },
-    { id: "target", header: "Applies to", cell: (c) => <span className="text-fg-muted">{targetLabel(c)}</span> },
-    { id: "usage", header: "Usage", cell: (c) => <UsageCell used={c.usedCount} limit={c.usageLimit} /> },
-    { id: "expires", header: "Expires", cell: (c) => <span className="text-fg-muted">{c.expiresAt ? formatStoreDate(c.expiresAt) : "—"}</span> },
+    { id: "discount", header: "Discount", card: "hidden", cell: (c) => discountLabel(c) },
+    { id: "target", header: "Applies to", card: "hidden", cell: (c) => <span className="text-fg-muted">{targetLabel(c)}</span> },
+    { id: "usage", header: "Usage", card: "hidden", cell: (c) => <UsageCell used={c.usedCount} limit={c.usageLimit} /> },
+    { id: "expires", header: "Expires", card: "hidden", cell: (c) => <span className="text-fg-muted">{c.expiresAt ? formatStoreDate(c.expiresAt) : "—"}</span> },
     {
       id: "status",
       header: "Status",
+      card: "hidden",
       cell: (c) => {
         const status = statusOf(c);
         return <Badge variant={status.variant}>{status.label}</Badge>;
