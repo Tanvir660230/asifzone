@@ -97,6 +97,20 @@ function Completeness({ value }: { value: ListedProduct["completeness"] }) {
   );
 }
 
+const STOCK_TONE = { success: "text-success-fg", warning: "text-warning-fg", danger: "text-danger-fg", neutral: "text-fg-muted" } as const;
+const STOCK_DOT = { success: "bg-success-solid", warning: "bg-warning-solid", danger: "bg-danger-solid", neutral: "bg-current" } as const;
+
+/** The stock line of a phone row: a coloured dot and words, lighter than a badge (design wave D9). */
+function StockLine({ p }: { p: ListedProduct }) {
+  const s = STOCK_BADGE[p.stockState];
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium", STOCK_TONE[s.variant])}>
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", STOCK_DOT[s.variant])} />
+      {p.stockState === "OUT_OF_STOCK" ? "Out" : s.label(p.totalStock)}
+    </span>
+  );
+}
+
 function StockBadge({ p }: { p: ListedProduct }) {
   const s = STOCK_BADGE[p.stockState];
   return (
@@ -304,6 +318,70 @@ export default function ProductsPage() {
             </ul>
           </div>
   );
+  /* Phone list (design wave D9, ChatGPT consultation 10): one product per row, about seven on screen, so a
+     product's price, stock and state can be looked up without opening it. The photo grid stays one tap away. */
+  const renderPhoneList = () => (
+    <div className="sm:hidden">
+      {isLoading && !data && (
+        <div className="ui-card divide-y divide-line-subtle p-0">
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-3 py-3">
+              <div className="ui-skeleton h-12 w-12 rounded-lg" />
+              <div className="flex-1 space-y-1.5">
+                <div className="ui-skeleton h-4 w-3/4" />
+                <div className="ui-skeleton h-3 w-1/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {data && items.length === 0 && <div className="ui-card">{empty}</div>}
+      {items.length > 0 && (
+        <ul className="ui-card divide-y divide-line-subtle p-0" data-testid="products-phone-list">
+          {items.map((p) => {
+            const on = selected.has(p.id);
+            const sizes = p.variants.filter((v) => v.isActive !== false).length;
+            const missing = p.status !== "PUBLISHED" && p.completeness?.missing.length ? p.completeness.missing : null;
+            return (
+              <li key={p.id} className={cn("flex items-center gap-3 px-3 py-2.5", on && "bg-accent/[0.04]")}>
+                <Checkbox checked={on} onChange={() => toggleOne(p.id)} aria-label={`Select ${p.name}`} />
+                <button
+                  type="button"
+                  onClick={() => open(p)}
+                  disabled={trash}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <Thumb p={p} className="h-12 w-12 rounded-lg" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-fg">{p.name}</span>
+                    <span className="block truncate text-xs text-fg-subtle">
+                      {[p.type?.name, `${sizes} variant${sizes === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+                    </span>
+                    {p.status !== "PUBLISHED" && (
+                      <span className="mt-1 flex min-w-0 items-center gap-1.5">
+                        <ProductStatusBadge status={p.status} />
+                        {missing && (
+                          <span className="truncate text-xs text-fg-muted">
+                            Missing: {missing[0]!.toLowerCase()}
+                            {missing.length > 1 ? ` +${missing.length - 1}` : ""}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-sm font-semibold tabular-nums text-fg">{priceLabel(p)}</span>
+                    <StockLine p={p} />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+
   const empty = (
     <EmptyState
       icon={trash ? ArchiveX : Package}
@@ -400,7 +478,7 @@ export default function ProductsPage() {
           renderGrid()
         ) : (
           <>
-          <div className="sm:hidden">{renderGrid()}</div>
+          {renderPhoneList()}
           <TableContainer className="hidden sm:block">
             <Table aria-label="Products">
               <TableHead>

@@ -174,6 +174,14 @@ not set up. Built (D8): SectionJump chips on panes with 3+ cards (sticky under t
 Exchange only); dispatch time as one "1 – 2 business days" row; Integrations sorted per group with an "8 connected ·
 16 not set up" line. Not taken: one shared save bar for the whole pane (each card saving on its own is clearer here).
 
+### 10 · 2026-12-24 · Products · critique + phone list concept
+Picture: `concept-10-products-phone.png`. ChatGPT: a true one-column list on phones (48px photo, name, type and variants,
+price, stock with a coloured word); status kept off the photo; the missing item named instead of a bare percent; one
+row of filter chips, sort and layout tucked away. Built (D9): on a phone the List layout (the default) is now a compact
+list, about seven rows on screen: checkbox, photo, name, "type · N variants", price, a stock line with a dot ("6 in
+stock", "Low · 5", "Out"); unpublished rows add the status tag and "Missing: images +2". The photo grid stays on the
+Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage toolbar).
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
@@ -193,4 +201,5 @@ Exchange only); dispatch time as one "1 – 2 business days" row; Integrations s
 | D5 | Money overview | books blocker first, one Cash position section, Left after dues, four keys; cn keeps token font sizes | c22dfd37 |
 | D6 | Reports overview | one-sentence lead, one period control, Trends name, compact targets under the sentence | 53f6f77d |
 | D7 | Landing pages | per-page visits/orders endpoint + results column, summary strip, period, compact phone cards | 2be5b2a5 |
-| D8 | Settings | jump chips, policy choice with a matching hint, dispatch on one row, integrations ordered | (this commit) |
+| D8 | Settings | jump chips, policy choice with a matching hint, dispatch on one row, integrations ordered | 0daa7426 |
+| D9 | Products | phone list layout: compact rows with price, stock line, missing item | (this commit) |
