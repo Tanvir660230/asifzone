@@ -74,10 +74,52 @@ Weak:
 
 (each entry: date, module, what was asked, the answer in short, the picture file, our decision)
 
+### 1 · 2026-12-24 · whole ERP · audit + IA + ideas (full text: erp-design/chatgpt-01-audit.md, chat "Redesign Admin UX")
+Sent 10 screens + module list. Answer in short:
+- Keep the visual language; fix hierarchy, workflow and phone density. Every screen answers: what is happening, what
+  needs attention, what do I do next. One obvious primary action per page.
+- Top problems: dashboard mixes urgent and routine (split into Needs action now / Today / Business, max 3-5 urgent,
+  each with an action verb); phone order card too tall (keep name+phone, product, total+COD, status + one contextual
+  next action; rest behind expand); order detail should put status, value, payment, risk, destination and next action
+  above the fold; packing should read as one live 4-stage flow; stock value ৳0 vs "costing not started" confusing;
+  money overview should lead with cash position and what is stuck (courier, supplier dues); reports need a narrative
+  ("profit fell because…", only when data supports it); staff need a task-first home.
+- IA: 7 top areas (Home, Orders, Products & stock, Customers, Money, Growth & reports, Settings); merge Products with
+  Stock & buying; merge Marketing with Reports; My work folds into Home; role-based phone tab bar.
+- Ideas: next-best-action, live ops counts, risk scoring, one-tap confirmation, smart replenishment, stock movement
+  timeline, courier reconciliation assistant, month-end assistant, profit per delivered order for ads, anomaly
+  detection, rule builder, command palette, page-aware AI that only suggests.
+- Order: Orders → Dashboard → Customers → Stock → Money → Reports → Growth → Settings.
+
+Our check against what exists (don't rebuild what is there): risk scoring, calling mode, command palette (Ctrl K),
+camera scanner, courier reconciliation (Steadfast check), month-end, rules, role permissions, and the phone tab bar
+Home/Orders/Inbox/Stock/More are BUILT. Real gaps: dashboard tiers + action verbs; phone order card density and one
+contextual next action; orders filter area (3 rows); order detail summary above the fold; stock receive wording;
+money overview duplicate cards; reports narrative.
+
+### 2 · 2026-12-24 · Orders (phone) · concept image
+Picture: `.playwright-mcp/erp-design/concept-01-orders-phone.png` (owner's repo root, not committed). Title, one row
+of stage chips, a one-line summary, short cards: name + phone / total + COD, product with thumbnail, risk chip, one
+solid contextual action on the right. Built so far: one-line phone summary, solid card action. Still open: select-all
+row and the two chip rows on a phone.
+
+### 3 · 2026-12-24 · Dashboard (desktop) · concept image
+Picture: `.playwright-mcp/erp-design/concept-02-dashboard-desktop.png`. Greeting; "Needs action now" as up to 4
+tinted cards (dot, big number, reason, verb button); "Today" as a 5-step pipeline with the next step marked;
+"Business" KPIs (delivered sales, profit, money with Steadfast, supplier dues) + sales line + "Less urgent" list.
+Built: lead cards + Less urgent list (ActionCenter, QueueActionCard), pipeline strip (WorkLine layout="strip").
+Still open: the Business tier (money with Steadfast, supplier dues beside sales and profit).
+
 ## Decisions
+
+- D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
+  design system); changes go through tokens.
+- D2: module merges (Products+Stock, Marketing+Reports, My work into Home) are a big menu change two weeks after the
+  ERP v2 menu; parked until Orders and Dashboard are done, then decided with the owner.
 
 ## Progress
 
 | Wave | Module | What changed | Commit |
 |---|---|---|---|
 | audit 1-8 | all | see PR #338 | a8005446…0cd92161 |
+| D1 | Dashboard + Orders | lead action cards with verbs, Less urgent list, pipeline strip; orders phone summary one line, solid card action | (this commit) |

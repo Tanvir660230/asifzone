@@ -13,6 +13,8 @@ export interface QueueItemData {
   href: string;
   severity: QueueSeverity;
   icon: LucideIcon;
+  /** The verb on the button when the item leads Home ("Review", "Call", "Refund"); "Open" when not given. */
+  action?: string;
 }
 
 export const QUEUE_SEVERITY_ORDER: Record<QueueSeverity, number> = { critical: 0, warning: 1, info: 2 };
@@ -47,6 +49,35 @@ export function QueueItem({ item }: { item: QueueItemData }) {
         </span>
         <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums", style.count)}>{item.count}</span>
         <ChevronRight size={16} aria-hidden className="shrink-0 text-line-strong transition-transform duration-150 ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" />
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * A lead item on Home (design programme 2026-12-24, ChatGPT concept 02): the few things that need a person now, as cards with
+ * the count large, the reason in one line and a verb — "38 · COD orders waiting over 48 h · Review". The tint is the severity.
+ * The whole card is the link; the verb is drawn as a button inside it, not a second control. A list item, like QueueItem.
+ */
+export function QueueActionCard({ item }: { item: QueueItemData }) {
+  return (
+    <li className="min-w-0" data-testid={`action-${item.key}`}>
+      <Link
+        href={item.href}
+        className={cn(
+          "group flex h-full flex-col gap-1.5 rounded-xl border p-3.5 transition-colors duration-fast ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:p-4",
+          item.severity === "critical" ? "border-danger-line bg-danger-soft/60 hover:bg-danger-soft" : item.severity === "warning" ? "border-warning-line bg-warning-soft/60 hover:bg-warning-soft" : "border-line bg-surface-muted/60 hover:bg-surface-hover",
+        )}
+      >
+        <span className="flex items-center gap-2">
+          <span className={cn("h-2 w-2 shrink-0 rounded-full", item.severity === "critical" ? "bg-danger-solid" : item.severity === "warning" ? "bg-warning-solid" : "bg-info-solid")} aria-hidden="true" />
+          <span className="text-2xl font-semibold leading-none tabular-nums text-fg">{item.count}</span>
+        </span>
+        <span className="line-clamp-3 flex-1 text-sm text-fg">{item.label}</span>
+        <span className="mt-1 inline-flex min-h-8 items-center gap-1 self-start rounded-full border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors duration-fast group-hover:border-line-strong">
+          {item.action ?? "Open"}
+          <ChevronRight size={14} aria-hidden="true" className="transition-transform duration-fast ease-smooth group-hover:translate-x-0.5" />
+        </span>
       </Link>
     </li>
   );

@@ -21,7 +21,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { QueueItem, QUEUE_SEVERITY_ORDER, type QueueItemData } from "@/components/admin/queue-item";
+import { QueueActionCard, QueueItem, QUEUE_SEVERITY_ORDER, type QueueItemData } from "@/components/admin/queue-item";
 import { cn } from "@/lib/utils";
 import type { OrderStats } from "@/lib/api/admin-orders";
 import type { PaymentsOverview } from "@/lib/api/payments-admin";
@@ -30,6 +30,31 @@ import { formatPrice } from "@/lib/format";
 
 type ActionItem = QueueItemData;
 const SEVERITY_ORDER = QUEUE_SEVERITY_ORDER;
+
+/** The verb on a lead card (design programme 2026-12-24): what doing the item means, in one word. */
+const ACTION_VERB: Record<string, string> = {
+  "cancelled-paid": "Refund",
+  "refund-due": "Refund",
+  "payment-failures": "Check",
+  "site-errors": "Check",
+  "risky-courier": "Verify",
+  "cod-pending-48h": "Review",
+  "parcels-to-receive": "Follow up",
+  "parcels-to-inspect": "Inspect",
+  "duplicate-purchases": "Check",
+  "count-losses": "Approve",
+  "fill-failures": "Fix",
+  "follow-up": "Call",
+  "courier-issue": "Resolve",
+  returns: "Decide",
+  "eps-queue": "Reconcile",
+  pending: "Confirm",
+  "low-stock": "Restock",
+  reviews: "Moderate",
+  feedback: "Reply",
+};
+/** At most this many lead the queue as cards; the rest sit under them as a quiet list (ChatGPT audit: 3-5 urgent at most). */
+const LEAD_MAX = 4;
 
 interface ActionCenterProps {
   orderStats?: OrderStats;
@@ -71,6 +96,8 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     href: a.href,
     severity: a.severity,
     icon: a.key === "courier.unpaid" ? Truck : BookOpen,
+    // The alert's own next step ("Start the books") is the card's verb when it is short enough for a button.
+    action: a.action && a.action.length <= 18 ? a.action : undefined,
   }));
   const candidates: ActionItem[] = [
     {
@@ -258,14 +285,20 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     },
   ];
 
-  const items = candidates.filter((i) => i.count > 0).sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+  const items = candidates
+    .filter((i) => i.count > 0)
+    .map((i) => ({ ...i, action: i.action ?? ACTION_VERB[i.key] ?? (i.key.startsWith("finance-") ? "Open" : undefined) }))
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const urgent = items.filter((i) => i.severity === "critical").length;
+  // Lead: the critical and warning items, most urgent first, up to LEAD_MAX. Info items never lead — they wait in the list.
+  const lead = items.filter((i) => i.severity !== "info").slice(0, LEAD_MAX);
+  const rest = items.filter((i) => !lead.includes(i));
 
   return (
     <Card id="work-queue" className="scroll-mt-20 overflow-hidden" data-testid="work-queue">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <h2 className="ui-heading">Needs your attention</h2>
+          <h2 className="ui-heading">Needs action now</h2>
           {!loading && items.length > 0 && (
             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-accent-fg">{items.length}</span>
           )}
@@ -304,12 +337,26 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
           </div>
         </div>
       ) : (
-        // gap-px over a tinted background draws hairline dividers between cells in any column count.
-        <ul className={cn("grid grid-cols-1 gap-px bg-line-subtle", items.length > 1 && "md:grid-cols-2")}>
-          {items.map((item) => (
-            <QueueItem key={item.key} item={item} />
-          ))}
-        </ul>
+        <>
+          {lead.length > 0 && (
+            <ul className={cn("grid grid-cols-2 gap-2.5 p-4 sm:gap-3 sm:p-5", lead.length >= 3 && "lg:grid-cols-4", lead.length === 3 && "max-lg:[&>li:last-child]:col-span-2")} aria-label="Most urgent">
+              {lead.map((item) => (
+                <QueueActionCard key={item.key} item={item} />
+              ))}
+            </ul>
+          )}
+          {rest.length > 0 && (
+            <>
+              <p className={cn("px-5 pb-1.5 text-xs font-medium text-fg-muted sm:px-6", lead.length > 0 ? "border-t border-line-subtle pt-3" : "pt-4")}>{lead.length > 0 ? "Less urgent" : "Waiting on you"}</p>
+              {/* gap-px over a tinted background draws hairline dividers between cells in any column count. */}
+              <ul className={cn("grid grid-cols-1 gap-px bg-line-subtle", rest.length > 1 && "md:grid-cols-2")}>
+                {rest.map((item) => (
+                  <QueueItem key={item.key} item={item} />
+                ))}
+              </ul>
+            </>
+          )}
+        </>
       )}
     </Card>
   );

@@ -176,7 +176,7 @@ export default function DashboardPage() {
       {workCounts.failed ? (
         <ErrorState description="The work counts didn't load. The orders list still works." onRetry={workCounts.refetch} />
       ) : (
-        <WorkLine counts={workCounts} stages={workStages} hints={!everything} />
+        <WorkLine counts={workCounts} stages={workStages} hints={!everything} layout={everything ? "strip" : "list"} />
       )}
       {focus === "calls" && (
         <ShortcutRow

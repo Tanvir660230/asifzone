@@ -783,7 +783,8 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                     </span>
                   </button>
 
-                {/* Where it stands, and the single most common next step one tap away; everything else in the ⋯ menu. */}
+                {/* Where it stands, and the single most common next step one tap away — a solid button, the card's one clear next action
+                    (design programme 2026-12-24, ChatGPT concept 01); everything else in the ⋯ menu. */}
                 {/* Two groups: where it stands (wraps under itself on a narrow phone) and the actions, which never get cut off. Both sit
                     in the text column, so the name, the items, the status and the buttons share one left edge (Mail-style). */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">
@@ -824,16 +825,15 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                   ) : canConfirm ? (
                     // Opens the order on its call panel: a confirmation is recorded with its call outcome (Change status still
                     // confirms without one).
-                    <Button variant="outline" size="sm" onClick={() => onOpen(order.id)}>
+                    <Button size="sm" onClick={() => onOpen(order.id)}>
                       <Check size={13} /> Confirm
                     </Button>
                   ) : canPack ? (
-                    <Button variant="outline" size="sm" disabled={commands.pending.pack} onClick={() => commands.markPacked([order])} data-testid="card-mark-packed">
+                    <Button size="sm" disabled={commands.pending.pack} onClick={() => commands.markPacked([order])} data-testid="card-mark-packed">
                       <PackageCheck size={13} /> Packed
                     </Button>
                   ) : canBook ? (
                     <Button
-                      variant="outline"
                       size="sm"
                       disabled={commands.pending.book}
                       onClick={() => (perms.courier ? commands.bookCourier(order) : commands.explainCourierNotConnected())}
