@@ -74,7 +74,7 @@ export function QueueActionCard({ item }: { item: QueueItemData }) {
           <span className="text-2xl font-semibold leading-none tabular-nums text-fg">{item.count}</span>
         </span>
         <span className="line-clamp-3 flex-1 text-sm text-fg">{item.label}</span>
-        <span className="mt-1 inline-flex min-h-8 items-center gap-1 self-start rounded-full border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors duration-fast group-hover:border-line-strong">
+        <span className="mt-1 inline-flex min-h-8 max-w-full items-center gap-1 self-start whitespace-nowrap rounded-full border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors duration-fast group-hover:border-line-strong">
           {item.action ?? "Open"}
           <ChevronRight size={14} aria-hidden="true" className="transition-transform duration-fast ease-smooth group-hover:translate-x-0.5" />
         </span>

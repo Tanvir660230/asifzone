@@ -354,9 +354,16 @@ export default function ProductsPage() {
                 >
                   <Thumb p={p} className="h-12 w-12 rounded-lg" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-fg">{p.name}</span>
-                    <span className="block truncate text-xs text-fg-subtle">
-                      {[p.type?.name, `${sizes} variant${sizes === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+                    {/* The name takes the row's width (two lines): a store's names often share a long start ("Haven Full-Sleeve
+                        Jacket – …"), so the end that tells them apart must show. Price beside it, stock under it. */}
+                    <span className="flex items-start gap-2">
+                      <span className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-medium leading-snug text-fg">{p.name}</span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-fg">{priceLabel(p)}</span>
+                    </span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
+                      <StockLine p={p} />
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{`${sizes} variant${sizes === 1 ? "" : "s"}`}</span>
                     </span>
                     {p.status !== "PUBLISHED" && (
                       <span className="mt-1 flex min-w-0 items-center gap-1.5">
@@ -369,10 +376,6 @@ export default function ProductsPage() {
                         )}
                       </span>
                     )}
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-sm font-semibold tabular-nums text-fg">{priceLabel(p)}</span>
-                    <StockLine p={p} />
                   </span>
                 </button>
                 <span className="-mr-1.5 shrink-0">
