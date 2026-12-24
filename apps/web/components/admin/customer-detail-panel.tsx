@@ -540,6 +540,9 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
       )}
     </>
   );
+  // Two history cards told the same orders twice (audit 2026-12-24): with a phone, "Calls, chats and orders" has every order,
+  // so the second card keeps only what it alone knows — points and texts. Without a phone it stays the whole timeline.
+  const accountTimeline = customer.phone ? customer.timeline.filter((entry) => entry.type !== "ORDER") : customer.timeline;
   const timelineSection = (
     <>
       {customer.phone && (
@@ -555,16 +558,16 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         </Card>
       )}
 
-      {customer.timeline.length > 0 && (
+      {accountTimeline.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <RotateCcw size={16} className="text-fg-muted" /> Timeline
+              <RotateCcw size={16} className="text-fg-muted" /> {customer.phone ? "Points and texts" : "Timeline"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Timeline aria-label="Customer history">
-              {customer.timeline.slice(0, 25).map((entry, i, shown) => (
+              {accountTimeline.slice(0, 25).map((entry, i, shown) => (
                 <TimelineItem
                   key={i}
                   tone={entry.type === "ORDER" ? "info" : entry.type === "POINTS" ? "success" : "neutral"}
@@ -599,8 +602,12 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
     <div className={outerClassName}>
       {headerSection}
       {variant === "page" ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
-          <div className="min-w-0 space-y-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:grid-rows-[auto_1fr]">
+          {/* Below lg the two columns stack, which left the Courier record under the whole history; it is the first thing
+              read before sending a parcel, so on a phone it comes right after the header (audit 2026-12-24). */}
+          {/* One copy: first on a phone, top of the side column on a laptop (rows: courier, then the rest of the aside). */}
+          {courierSection && <div className="min-w-0 lg:col-start-2 lg:row-start-1">{courierSection}</div>}
+          <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
             {riskSection}
             {purchasesSection}
             {ordersSection}
@@ -608,8 +615,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             {smsHistorySection}
             {timelineSection}
           </div>
-          <aside className="min-w-0 space-y-5">
-            {courierSection}
+          <aside className={cn("min-w-0 space-y-5 lg:col-start-2", courierSection ? "lg:row-start-2" : "lg:row-span-2 lg:row-start-1")}>
             {balanceSection}
             {addressesSection}
             {pointsSection}

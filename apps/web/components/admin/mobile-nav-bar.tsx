@@ -10,8 +10,10 @@ import { cn } from "@/lib/utils";
 /** The page the back button returns to: the nearest ancestor in the manifest that has a route. Null on a module's own
  * landing page, which is a tab-bar or More destination and has nowhere further up to go. */
 export function useMobileBack(): { label: string; href: string } | null {
-  const crumbs = breadcrumbsFor(usePathname());
-  const parent = crumbs.slice(0, -1).reverse().find((c) => c.href);
+  const pathname = usePathname().replace(/\/+$/, "");
+  const crumbs = breadcrumbsFor(pathname);
+  // A group whose landing page is this page (Orders › Returns opens Returns in) is no step back: skip to the one above it.
+  const parent = crumbs.slice(0, -1).reverse().find((c) => c.href && c.href !== pathname);
   return crumbs.length >= 2 && parent?.href ? { label: parent.label, href: parent.href } : null;
 }
 

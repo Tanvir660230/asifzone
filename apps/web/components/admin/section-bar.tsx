@@ -26,9 +26,31 @@ export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "
 
   // Keep the current page's tab in view on narrow screens, where the row scrolls.
   const activeHref = bar?.activeHref;
+  // The badges (Calls 20) arrive after the first paint and widen the tabs before the current one, which pushed it back off
+  // the edge (audit 2026-12-24): it is brought back whenever a tab changes size, until the person scrolls the row.
   useEffect(() => {
-    const el = scrollRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const row = scrollRef.current?.querySelector<HTMLElement>("a")?.parentElement;
+    if (!row) return;
+    let touched = false;
+    const bring = () => {
+      const el = row.querySelector<HTMLElement>('[aria-current="page"]');
+      if (touched || !el || row.scrollWidth <= row.clientWidth) return;
+      const left = el.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+      if (left < row.scrollLeft || left + el.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, left - 16);
+    };
+    bring();
+    const onTouch = () => {
+      touched = true;
+    };
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(bring);
+    for (const child of Array.from(row.children)) resize?.observe(child);
+    row.addEventListener("pointerdown", onTouch, { passive: true });
+    row.addEventListener("wheel", onTouch, { passive: true });
+    return () => {
+      resize?.disconnect();
+      row.removeEventListener("pointerdown", onTouch);
+      row.removeEventListener("wheel", onTouch);
+    };
   }, [activeHref]);
 
   if (!bar) return null;
