@@ -24,16 +24,16 @@ import { cn } from "@/lib/utils";
 import { ExpectedOrders } from "@/components/admin/stock/expected-orders";
 
 const PAGE_SIZE = 50;
-/** What the stock hub's quick "Received goods" writes as a direct receipt's reason (domain/stock/purchase.service.ts). */
+/** What the stock hub's quick "Record purchase" writes as a direct receipt's reason (domain/stock/purchase.service.ts). */
 const QUICK_REASON = "Bought — stock hub";
 type Filter = "ALL" | "DUPLICATES";
 
-const pathOf = (r: GoodsReceipt) => (r.purchaseOrder ? `Order ${r.purchaseOrder.number}` : r.directReason === QUICK_REASON ? "Received goods" : "Without an order");
+const pathOf = (r: GoodsReceipt) => (r.purchaseOrder ? `Order ${r.purchaseOrder.number}` : r.directReason === QUICK_REASON ? "Record purchase" : "Without an order");
 const unitsOf = (r: GoodsReceipt) => r.lines.reduce((s, l) => s + l.qtyAccepted, 0);
 
 /**
  * Stock › Purchases (blueprint tab 2 §2, P0.3): every purchase in one list, whichever way it was entered — the everyday
- * Received goods form or the formal purchase-order path (both write a goods receipt) — so a buyer checks one place before
+ * Record purchase form or the formal purchase-order path (both write a goods receipt) — so a buyer checks one place before
  * buying again. A receipt that looked like one already entered carries its warning (and the reason given), never a block.
  */
 export default function StockPurchasesPage() {

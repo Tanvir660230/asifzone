@@ -110,6 +110,16 @@ tinted cards (dot, big number, reason, verb button); "Today" as a 5-step pipelin
 Built: lead cards + Less urgent list (ActionCenter, QueueActionCard), pipeline strip (WorkLine layout="strip").
 Still open: the Business tier (money with Steadfast, supplier dues beside sales and profit).
 
+### 4 · 2026-12-24 · Order detail (phone) + Stock (desktop) · concept images
+Pictures: `concept-03-order-detail-phone.png`, `concept-04-stock-desktop.png`. Order detail: total beside the status
+at the top, step names readable on a phone, customer-first summary card, one sticky next action. Stock: plain names
+for the two inbound jobs — "Count delivery" (staff count what arrived; stock goes up when the count is confirmed) and
+"Record purchase" (owner adds supplier, qty, paid; the cost goes to the books, not stock again) — one linked two-step
+flow; the go-live warning becomes a small pill; no ৳0 stock value before costing.
+Built (D2): header total, phone step labels; renames across stock, materials, purchases and the action hint; go-live
+pill with "Why?"; "Not valued yet" tile, and the summary line no longer repeats it. Still open: customer-first summary
+card on order detail; linking Count delivery → Record purchase as one flow.
+
 ## Decisions
 
 - D1 (2026-12-24): follow ChatGPT's order — Orders first, then Dashboard. Visual language stays (it matches the
@@ -122,4 +132,5 @@ Still open: the Business tier (money with Steadfast, supplier dues beside sales 
 | Wave | Module | What changed | Commit |
 |---|---|---|---|
 | audit 1-8 | all | see PR #338 | a8005446…0cd92161 |
-| D1 | Dashboard + Orders | lead action cards with verbs, Less urgent list, pipeline strip; orders phone summary one line, solid card action | (this commit) |
+| D1 | Dashboard + Orders | lead action cards with verbs, Less urgent list, pipeline strip; orders phone summary one line, solid card action | 37040eee |
+| D2 | Order detail + Stock | header total, phone step names; Count delivery / Record purchase names; go-live pill; Not valued yet | (this commit) |

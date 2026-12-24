@@ -180,7 +180,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     {
       key: "duplicate-purchases",
       label: "Possible duplicate purchases",
-      hint: "Received goods that look like a purchase already entered — check before paying twice",
+      hint: "Purchases that look like one already entered — check before paying twice",
       count: possibleDuplicatePurchases ?? 0,
       href: "/admin/finance/goods-receipts",
       severity: "warning",

@@ -335,7 +335,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     });
   };
 
-  const title = ordering ? "Ordered goods" : asPage ? "New purchase" : "Received goods";
+  const title = ordering ? "Ordered goods" : asPage ? "New purchase" : "Record purchase";
   const description = ordering ? "What you ordered and its price. Stock goes up when it arrives." : "What arrived, what you paid and who paid it — one item or many.";
   const footer = guard.prompt ?? (
     <>

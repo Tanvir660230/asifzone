@@ -46,7 +46,7 @@ test("buy oil, fill a bottle and count — the stock follows each", async ({ pag
 
   // ── Bought: 10 ml of oil for ৳300, paid from the owner's own money ──────────────────────────────────────────────────
   await page.getByTestId("stock-action-bought").click();
-  const bought = page.getByRole("dialog", { name: "Received goods" });
+  const bought = page.getByRole("dialog", { name: "Record purchase" });
   await bought.getByTestId("bought-search").fill(oil!.productName);
   await bought.getByTestId("bought-choices").getByRole("button", { name: new RegExp(oil!.productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
   await bought.getByTestId("bought-qty").fill("10");
@@ -125,9 +125,9 @@ test("before stock costing is live, Received goods opens in simple mode: nothing
   await expect(page.getByTestId("stock-list")).toBeVisible(NAV);
   test.skip((await overview(page)).costingActive, "stock costing is live on this database — purchases are booked there");
   // blueprint P1.4 (owner decision Q-F): fills and counts wait for go-live, Received goods doesn't
-  await expect(page.getByTestId("stock-golive")).toContainText("Received goods can be recorded now");
+  await expect(page.getByTestId("stock-golive")).toContainText("Record purchase can be recorded now");
   await page.getByTestId("stock-action-bought").click();
-  const bought = page.getByRole("dialog", { name: "Received goods" });
+  const bought = page.getByRole("dialog", { name: "Record purchase" });
   await expect(bought.getByTestId("bought-simple")).toContainText("Stock costing hasn't started");
   await expect(bought.getByTestId("bought-catalog-cost")).toBeChecked();
   await bought.getByRole("button", { name: "Cancel" }).click();
@@ -255,7 +255,7 @@ test("Reorder opens the buy list; Record purchase opens Received goods with its 
   await expect(sheet.getByTestId("buy-plan-line").first()).toBeVisible(NAV);
   const group = sheet.getByTestId("buy-plan-group").first();
   await group.getByTestId("buy-plan-record").click();
-  const bought = page.getByRole("dialog", { name: "Received goods" });
+  const bought = page.getByRole("dialog", { name: "Record purchase" });
   await expect(bought).toBeVisible(NAV);
   await expect(bought.getByTestId("bought-line").first()).toBeVisible();
 

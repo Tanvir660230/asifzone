@@ -38,7 +38,7 @@ export function GoodsInHome() {
       action={
         canStart ? (
           <Button onClick={() => setStarting(true)} data-testid="goods-in-start">
-            <Plus size={16} aria-hidden="true" /> Goods came
+            <Plus size={16} aria-hidden="true" /> Count delivery
           </Button>
         ) : undefined
       }
@@ -61,7 +61,7 @@ export function GoodsInHome() {
                 icon={PackageOpen}
                 title="Nothing being counted"
                 description="When a delivery arrives, start here and count it on your phone."
-                action={canStart ? <Button onClick={() => setStarting(true)}>Goods came</Button> : undefined}
+                action={canStart ? <Button onClick={() => setStarting(true)}>Count delivery</Button> : undefined}
               />
             ) : (
               <ul className="space-y-2">
@@ -148,7 +148,7 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
     <Modal
       open
       onClose={onClose}
-      title="Goods came"
+      title="Count delivery"
       description="Count them next — scan stickers or tap + per size."
       widthClassName="max-w-lg"
       footer={

@@ -25,7 +25,7 @@ const COVER = [3, 5, 7, 14, 30];
  * sales (recent days weigh more), each supplier's real delivery time, and what customers are waiting for. Say how many
  * days to cover, or how many pieces you will bring ("32"): the pieces go to the waiting orders first, then to what runs
  * out soonest. Every line says why it is there. Copy a supplier's list (Bangla or English) to send it; when the goods
- * come, Record purchase opens Received goods with the lines filled in.
+ * come, Record purchase opens the purchase form with the lines filled in.
  */
 export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSettings: boolean; onRecord: (start: BoughtStart) => void; onClose: () => void }) {
   const qc = useQueryClient();
