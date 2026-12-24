@@ -720,14 +720,15 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
 
       {layout !== "table" && (
       <div className="mt-3 xl:hidden" aria-busy={props.isFetching || undefined}>
-        {!isLoading && items.length > 0 && (
+        {/* Design wave D11: the select-all row shows once an order is picked (a card's checkbox), not as a
+            standing row above every list; the order count already sits in the status chips, and the selection bar counts what is picked. */}
+        {!isLoading && items.length > 0 && (readOnly || items.some((o) => selected.has(o.id))) && (
           readOnly ? (
             <p className="mb-1.5 flex min-h-[40px] items-center px-1 text-sm tabular-nums text-fg-subtle">{formatCount(props.total ?? items.length)} orders</p>
           ) : (
             <label className="mb-1.5 flex min-h-[40px] items-center gap-2.5 px-1 text-sm text-fg-muted">
               <Checkbox checked={allSelected} onChange={onToggleAll} />
               Select all on this page
-              <span className="ml-auto tabular-nums text-fg-subtle">{formatCount(props.total ?? items.length)} orders</span>
             </label>
           )
         )}
