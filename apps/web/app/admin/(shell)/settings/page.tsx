@@ -456,6 +456,7 @@ export default function SettingsPage() {
       confirmationMaxUnreached: s.confirmationMaxUnreached ?? 4,
       confirmationEscalateHours: s.confirmationEscalateHours ?? 72,
       confirmationRetryMinutes: s.confirmationRetryMinutes ?? 120,
+      confirmationFreshMinutes: s.confirmationFreshMinutes ?? 60,
       confirmationNextDayHour: s.confirmationNextDayHour ?? 10,
       confirmationCancelUnreached: s.confirmationCancelUnreached ?? false,
       shippedSmsTrigger: s.shippedSmsTrigger ?? "BOOKING",

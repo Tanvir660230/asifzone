@@ -116,6 +116,12 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             {errors.confirmationRetryMinutes && <p className="ui-field-error">{errors.confirmationRetryMinutes.message}</p>}
           </div>
           <div>
+            <Label htmlFor="confirmationFreshMinutes">Call new orders first for (minutes)</Label>
+            <Input id="confirmationFreshMinutes" type="number" min={0} max={720} step={5} aria-describedby="confirmationFreshMinutes-hint" {...register("confirmationFreshMinutes", { valueAsNumber: true })} />
+            <p id="confirmationFreshMinutes-hint" className="ui-field-hint">Take next call gives a new order before older ones. 0 is oldest first.</p>
+            {errors.confirmationFreshMinutes && <p className="ui-field-error">{errors.confirmationFreshMinutes.message}</p>}
+          </div>
+          <div>
             <Label htmlFor="confirmationNextDayHour">Later retries: next day at (hour, store time)</Label>
             <Input id="confirmationNextDayHour" type="number" min={6} max={21} step={1} {...register("confirmationNextDayHour", { valueAsNumber: true })} />
             {errors.confirmationNextDayHour && <p className="ui-field-error">{errors.confirmationNextDayHour.message}</p>}

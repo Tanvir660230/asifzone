@@ -131,6 +131,17 @@ describe("retries and escalation", () => {
     expect(big).toBeGreaterThan(small); // 5 h + 10 beats 12 h + 1.6
   });
 
+  it("a new order goes before older ones, after a due callback; 0 minutes is oldest first", () => {
+    const now = new Date("2026-10-29T06:00:00Z");
+    const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
+    const fresh = { followUpAt: null, createdAt: hoursAgo(0.2), total: 500 };
+    const oldest = { followUpAt: null, createdAt: hoursAgo(90), total: 9000 };
+    expect(callPriority(fresh, now)).toBeGreaterThan(callPriority(oldest, now));
+    expect(callPriority({ ...fresh, total: 9000 }, now)).toBeLessThan(callPriority({ followUpAt: hoursAgo(0.1), createdAt: hoursAgo(0.5), total: 0 }, now));
+    expect(callPriority({ ...fresh, createdAt: hoursAgo(1.1) }, now)).toBeLessThan(callPriority(oldest, now));
+    expect(callPriority(fresh, now, 0)).toBeLessThan(callPriority(oldest, now, 0));
+  });
+
   it("the next-morning retry uses the hour customers answer most, when the call log shows one", () => {
     const policy = { ...DEFAULT_CONFIRMATION_POLICY, nextDayHour: 15 };
     expect(suggestedRetryAt(3, new Date("2026-10-29T06:00:00Z"), "Asia/Dhaka", policy).toISOString()).toBe("2026-10-30T09:00:00.000Z");
@@ -237,6 +248,28 @@ describe("operators", () => {
     const next = await claimNextConfirmation(staffB);
     expect(next!.orderId).toBe(order.id);
     await recordConfirmationAttempt(order.id, staffB, { outcome: "CONFIRMED" }, { canCancel: true });
+  });
+
+  it("Take next call: a new order comes before a long queue of older ones, unless the store turns that off", async () => {
+    // Assigned to one operator, so other suites' waiting orders stay out of the way.
+    const orders = [];
+    for (let i = 0; i < 22; i++) orders.push(await pendingOrder());
+    const fresh = orders.pop()!;
+    const ids = orders.map((o) => o.id);
+    try {
+      await prisma.order.updateMany({ where: { id: { in: [...ids, fresh.id] } }, data: { confirmationAssigneeId: staffB } });
+      await prisma.order.updateMany({ where: { id: { in: ids } }, data: { createdAt: new Date(Date.now() - 20 * 3_600_000) } });
+      expect((await claimNextConfirmation(staffB))!.orderId).toBe(fresh.id);
+
+      await prisma.order.updateMany({ where: { confirmationClaimedById: staffB }, data: { confirmationClaimedById: null, confirmationClaimedAt: null } });
+      await prisma.storeSetting.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, confirmationFreshMinutes: 0 }, update: { confirmationFreshMinutes: 0 } });
+      await invalidateSettingsCache();
+      expect(ids).toContain((await claimNextConfirmation(staffB))!.orderId);
+    } finally {
+      await prisma.storeSetting.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, confirmationFreshMinutes: 60 }, update: { confirmationFreshMinutes: 60 } });
+      await invalidateSettingsCache();
+      await prisma.order.updateMany({ where: { id: { in: [...ids, fresh.id] } }, data: { confirmationAssigneeId: null, confirmationClaimedById: null, confirmationClaimedAt: null } });
+    }
   });
 });
 
