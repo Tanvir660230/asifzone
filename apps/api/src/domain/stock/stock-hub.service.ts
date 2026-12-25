@@ -60,6 +60,9 @@ export interface StockHubItem {
   purchaseUnits: Array<{ id: string; label: string; factor: number }>;
   avgCost: number | null;
   value: number | null;
+  /** What one costs by the catalog (the size's cost price, else the product's): stands in for the average until costing
+   * is live. Null without costing.read or when nobody entered one. */
+  costPrice: number | null;
   usedPerDay: number | null;
   daysLeft: number | null;
   low: boolean;
@@ -73,8 +76,8 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
   const variants = await prisma.productVariant.findMany({
     where: { product: { deletedAt: null, trackInventory: true }, OR: [{ isActive: true }, { stock: { not: 0 } }] },
     select: {
-      id: true, sku: true, size: true, color: true, stock: true, createdAt: true, stockPolicy: true,
-      product: { select: { id: true, name: true, kind: true, stockUnit: true, fillToOrder: true, stockPolicy: true, backorderLimit: true, purchaseUnits: { where: { archivedAt: null }, select: { id: true, label: true, factor: true }, orderBy: { sortOrder: "asc" } } } },
+      id: true, sku: true, size: true, color: true, stock: true, createdAt: true, stockPolicy: true, costPrice: true,
+      product: { select: { id: true, name: true, kind: true, costPrice: true, stockUnit: true, fillToOrder: true, stockPolicy: true, backorderLimit: true, purchaseUnits: { where: { archivedAt: null }, select: { id: true, label: true, factor: true }, orderBy: { sortOrder: "asc" } } } },
       costState: { select: { avgUnitCost: true, value: true, unvaluedQty: true } },
     },
     orderBy: [{ product: { name: "asc" } }, { sortOrder: "asc" }, { sku: "asc" }],
@@ -133,6 +136,7 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
             : null,
       avgCost: viewer.canSeeCost && v.costState?.avgUnitCost != null ? Number(v.costState.avgUnitCost) : null,
       value: valueMinor === null ? null : toMajorNumber(valueMinor, cur),
+      costPrice: viewer.canSeeCost ? Number(v.costPrice ?? v.product.costPrice ?? 0) || null : null,
       usedPerDay: used > 0 ? Math.round((used / window) * 100) / 100 : null,
       daysLeft,
       unvaluedQty,

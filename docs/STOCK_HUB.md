@@ -302,6 +302,23 @@ counts and every gain are booked at once, as before. While a loss waits, that it
 Inventory in the sidebar: **Stock**, **Stock levels** (movements, write-offs) and **Production**, whose pages — Overview,
 Production orders, Bills of materials, Materials — are tabs on it.
 
+### The page's top: stock at a glance (2026-12-26)
+
+`GET /stock/glance?days=14` (`inventory.read`; every figure about cost needs `costing.read`, else null) —
+`domain/stock/stock-glance.service.ts`. Finished goods only: oil in ml and stickers don't add up to pieces.
+
+- **In stock now** = on the shelf = free to sell + kept for orders not packed yet.
+- **Worth at cost**: the books' value once costing is live; before that each product's cost price (`basis: COST_PRICE`), and
+  pieces with no cost price are counted and said. **Sells for** = today's prices. The list's worth column follows the same rule.
+- **Where all your goods are**: shelf, packed, with the courier (Shipped), coming back (the Orders "Coming back" queue).
+  Each piece is in exactly one. Pieces not back after the store's follow-up days are said below, with their cost.
+- **Every size**: product × size, coloured by the list's own status. A tap opens the item.
+- **Day by day**: last night + in − sold + back ± count = left (free to sell). Sold = ordered, less cancelled before it left;
+  back = parcels received back. Sent is what left with the courier and is not part of the sum.
+- **Needs attention** counts by the list's status (days to arrive), so the tile and the list agree.
+- Home shows the first figures. Product labels › **Returned** loads one sticker per piece that came back in the last 1, 3 or
+  7 days, at most what the shelf holds: a returned packet is torn open, so its old sticker is gone.
+
 ## 8. How it's stocked (2026-10-25)
 
 Each product says how it is stocked — on its page (Pricing & Inventory › How it's stocked), `GET|PUT
