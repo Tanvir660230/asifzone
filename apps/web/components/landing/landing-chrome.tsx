@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown, Phone } from "lucide-react";
+import { ChevronDown, MessageCircle, Phone } from "lucide-react";
 import type { StoreSettings } from "@clothing-brand/shared";
 import { StoreLogoImage } from "@/components/store-logo-image";
 import { resolveImageUrl } from "@/lib/image-url";
@@ -7,10 +7,10 @@ import { resolveImageUrl } from "@/lib/image-url";
 /* The frame every landing page shares — the product's automatic page and campaign pages alike: a slim header (logo,
    "call us"), a minimal footer, and the FAQ list. No menu, bag or search: nothing to wander off into from an ad. */
 
-export function LandingHeader({ settings, tel }: { settings: Pick<StoreSettings, "storeName" | "logoUrl" | "logoOnDarkUrl">; tel: string | null }) {
+export function LandingHeader({ settings, tel, whatsapp = null }: { settings: Pick<StoreSettings, "storeName" | "logoUrl" | "logoOnDarkUrl">; tel: string | null; whatsapp?: string | null }) {
   const wordmark = <span className="truncate font-display text-lg text-fg">{settings.storeName}</span>;
   const logo = (url: string) => (
-    <StoreLogoImage src={resolveImageUrl(url)} alt={settings.storeName} className="h-8 w-32 object-contain object-left" fallback={wordmark} />
+    <StoreLogoImage src={resolveImageUrl(url)} alt={settings.storeName} className="h-8 w-32 [&>img]:object-left" fallback={wordmark} />
   );
   const onDark = settings.logoOnDarkUrl ?? settings.logoUrl;
   return (
@@ -26,11 +26,21 @@ export function LandingHeader({ settings, tel }: { settings: Pick<StoreSettings,
             wordmark
           )}
         </Link>
-        {tel && (
-          <a href={tel} className="ui-tap-min inline-flex h-10 items-center gap-2 rounded-[var(--control-radius)] bg-surface-muted px-4 text-sm font-semibold text-fg" lang="bn">
-            <Phone size={16} aria-hidden="true" />
-            কল করুন
-          </a>
+        {(tel || whatsapp) && (
+          <div className="flex shrink-0 items-center gap-2" lang="bn">
+            {/* Many shoppers would rather ask than fill a form; the chat opens with the product already named. */}
+            {whatsapp && (
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-এ মেসেজ দিন" className="ui-tap-min inline-flex h-10 w-10 items-center justify-center rounded-[var(--control-radius)] bg-surface-muted text-fg" data-testid="landing-header-whatsapp">
+                <MessageCircle size={18} aria-hidden="true" />
+              </a>
+            )}
+            {tel && (
+              <a href={tel} className="ui-tap-min inline-flex h-10 items-center gap-2 rounded-[var(--control-radius)] bg-surface-muted px-4 text-sm font-semibold text-fg">
+                <Phone size={16} aria-hidden="true" />
+                কল করুন
+              </a>
+            )}
+          </div>
         )}
       </div>
     </header>
@@ -57,11 +67,11 @@ export function LandingFaqList({ faqs }: { faqs: { q: string; a: string }[] }) {
     <div className="divide-y divide-line rounded-xl border border-line bg-surface">
       {faqs.map(({ q, a }) => (
         <details key={q} className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-semibold text-fg [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 text-base sm:px-5 font-semibold text-fg [&::-webkit-details-marker]:hidden">
             {q}
             <ChevronDown size={18} className="shrink-0 text-fg-muted transition-transform duration-base group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <p className="whitespace-pre-line px-5 pb-4 text-sm leading-relaxed text-fg-muted">{a}</p>
+          <p className="whitespace-pre-line px-4 pb-4 sm:px-5 text-sm leading-relaxed text-fg-muted">{a}</p>
         </details>
       ))}
     </div>

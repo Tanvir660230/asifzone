@@ -71,10 +71,14 @@ export function LandingStickyCta({ price: pagePrice, was: pageWas, imageUrl: pag
             {price}
             {was && <span className="ml-1.5 text-xs font-normal text-fg-muted line-through">{was}</span>}
           </p>
-          {picked && (
+          {/* Until a size is chosen the photo already says the colour; what an ad visitor needs to know is that they pay at
+              the door. After that, what they chose. */}
+          {size && picked ? (
             <p className="truncate text-xs text-fg-muted" lang="en">
               {picked}
             </p>
+          ) : (
+            <p className="truncate text-xs text-fg-muted">ক্যাশ অন ডেলিভারি</p>
           )}
         </div>
         <a

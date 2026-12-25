@@ -68,7 +68,8 @@ export function TrackingConsentBanner() {
   const onProductPage = pathname?.startsWith("/product/") ?? false;
   const position = onProductPage
     ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-6"
-    : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)] sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]";
+    : // Closer to the order bar on an ad page: the price is right above it.
+      cn(bangla ? "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.375rem)]" : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)]", "sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]");
 
   if (storeLayout() === "tahafi") {
     // The tahafi preset: one calm row above the dock — two short lines and two buttons, a fixed height so a font swap
@@ -80,7 +81,7 @@ export function TrackingConsentBanner() {
         aria-label={copy.label}
         lang={bangla ? "bn" : undefined}
         data-consent-banner
-        className={cn("solid-panel fixed inset-x-3 z-50 mx-auto flex h-[3.75rem] max-w-xl items-center gap-2 rounded-full py-2 pl-4 pr-2 shadow-floatLg", position)}
+        className={cn("solid-panel fixed inset-x-3 z-50 mx-auto flex max-w-xl items-center gap-2 rounded-full pl-4 pr-2 shadow-floatLg", bangla ? "h-[3.25rem] py-1 sm:h-[3.75rem] sm:py-2" : "h-[3.75rem] py-2", position)}
       >
         <p className="line-clamp-2 min-w-0 flex-1 text-[0.8125rem] leading-snug text-fg-muted">
           {copy.short}{" "}

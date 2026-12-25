@@ -92,7 +92,7 @@ async function AutomaticLandingView({ product }: { product: Product }) {
     <LandingSelectionProvider product={product}>
       <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} variantIds={product.variants.filter((v) => v.isActive !== false).map((v) => v.id)} price={Number(shown.price)} />
 
-      <LandingHeader settings={settings} tel={tel} />
+      <LandingHeader settings={settings} tel={tel} whatsapp={whatsapp} />
 
       <main id="main-content" className="flex-1 pb-28 lg:pb-20" lang="bn">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12 lg:px-4 lg:pt-8">

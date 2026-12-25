@@ -10,6 +10,10 @@ import { ReviewPhotoStrip } from "@/components/storefront/review-photos";
 import { StarRating } from "@/components/storefront/star-rating";
 
 const PAGE_SIZE = 6;
+/** Shown before "more": enough to trust, short enough that the questions and the footer stay a thumb away. */
+const FIRST_SHOWN = 3;
+/** The same tone as the star beside the product's name, so every rating on the page reads as one. */
+const STAR_FILL = "fill-sale-500 text-sale-500";
 
 /** The page's reviews, newest first. The highlight above the form and the list below ask for the same first page, so the
  * browser fetches it once. */
@@ -28,7 +32,7 @@ export function LandingReviewHighlight({ productId }: { productId: string }) {
   return (
     <figure className="mt-5 rounded-xl border border-line bg-surface p-4" lang="bn" data-testid="landing-review-highlight">
       <div className="flex items-center justify-between gap-3">
-        <StarRating value={review.rating} />
+        <StarRating value={review.rating} fill={STAR_FILL} />
         <a href="#reviews" className="ui-hit text-sm font-medium text-fg underline underline-offset-4">
           সব রিভিউ ({bn(data.breakdown.count)})
         </a>
@@ -72,8 +76,8 @@ function ReviewAge({ iso }: { iso: string }) {
  * the website's (English) job, not an ad page's. Renders nothing until there is something to show.
  */
 export function LandingReviews({ productId, anchor = true }: { productId: string; /** false when a surrounding band already is #reviews */ anchor?: boolean }) {
-  const [count, setCount] = useState(PAGE_SIZE);
-  const { data, isError } = useLandingReviews(productId, count);
+  const [shown, setShown] = useState(FIRST_SHOWN);
+  const { data, isError } = useLandingReviews(productId, Math.max(PAGE_SIZE, shown));
   if (isError || !data || data.breakdown.count === 0) return null;
   const { average, count: total } = data.breakdown;
 
@@ -85,16 +89,16 @@ export function LandingReviews({ productId, anchor = true }: { productId: string
       <div className="mt-3 flex items-center gap-3">
         <span className="text-3xl font-bold tabular-nums text-fg">{bn(average.toFixed(1))}</span>
         <span>
-          <StarRating value={average} size={18} />
+          <StarRating value={average} size={18} fill={STAR_FILL} />
           <span className="mt-0.5 block text-sm text-fg-muted">{bn(total)}টি রিভিউ</span>
         </span>
       </div>
 
-      <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-surface">
-        {data.items.map((r) => (
+      <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+        {data.items.slice(0, shown).map((r) => (
           <li key={r.id} className="p-4">
             <div className="flex items-center justify-between gap-3">
-              <StarRating value={r.rating} />
+              <StarRating value={r.rating} fill={STAR_FILL} />
               <ReviewAge iso={r.createdAt} />
             </div>
             {r.title && <p className="mt-2 text-base font-semibold text-fg">{r.title}</p>}
@@ -108,10 +112,10 @@ export function LandingReviews({ productId, anchor = true }: { productId: string
         ))}
       </ul>
 
-      {data.total > count && (
+      {data.total > shown && (
         <button
           type="button"
-          onClick={() => setCount((c) => c + PAGE_SIZE)}
+          onClick={() => setShown((c) => c + PAGE_SIZE)}
           className="mt-4 flex h-12 w-full items-center justify-center rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg"
         >
           আরও রিভিউ দেখুন

@@ -99,13 +99,22 @@ function IconSelect({ id, value, onChange }: { id: string; value: LandingIcon | 
   );
 }
 
-type Item = { icon?: LandingIcon; title: string; text?: string };
-function ItemFields({ id, item, set }: { id: string; item: Item; set: (i: Item) => void }) {
+type Item = { icon?: LandingIcon; title: string; text?: string; imageUrl?: string };
+function ItemFields({ id, item, set, photo = false }: { id: string; item: Item; set: (i: Item) => void; /** Offer a photo of the detail (features only). */ photo?: boolean }) {
   return (
     <div className="space-y-2">
       <IconSelect id={id} value={item.icon} onChange={(icon) => set({ ...item, icon })} />
       <Input aria-label="Title" placeholder="Title" value={item.title} maxLength={80} onChange={(e) => set({ ...item, title: e.target.value })} lang="bn" />
       <Input aria-label="Text" placeholder="Short line (optional)" value={item.text ?? ""} maxLength={240} onChange={(e) => set({ ...item, text: e.target.value })} lang="bn" />
+      {photo && (
+        <ImageUploadField
+          label="Photo (optional)"
+          value={item.imageUrl}
+          onChange={(url) => set({ ...item, imageUrl: url || undefined })}
+          upload={uploadLandingImage}
+          hint="A close-up of this detail. It takes the icon's place."
+        />
+      )}
     </div>
   );
 }
@@ -152,7 +161,7 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
             blank={{ icon: "badge", title: "" }}
             addLabel="Add item"
             onChange={(items) => onChange({ ...s, items } as LandingSection)}
-            render={(item, set, i) => <ItemFields id={id(`icon-${i}`)} item={item} set={set} />}
+            render={(item, set, i) => <ItemFields id={id(`icon-${i}`)} item={item} set={set} photo={s.type === "features"} />}
           />
         );
         return s.type === "features" ? (

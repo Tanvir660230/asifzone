@@ -1355,6 +1355,12 @@ html:has([data-call-bar]) {
       font-size: 0.8125rem;
       line-height: 1.5;
     }
+    /* An English name (a colour under its photo) has no vowel signs to clear, so it keeps the Latin size: "Navy Blue" stays
+       on one line and the row of colours keeps one baseline. */
+    [data-landing] main .ui-fine-print[lang="en"] {
+      font-size: 0.6875rem;
+      line-height: 1.25;
+    }
     [data-landing] main .text-sm {
       font-size: 0.9375rem;
       line-height: 1.6;

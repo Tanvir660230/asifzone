@@ -14,6 +14,7 @@ import {
   type PublicProductFamily,
   variantShipsFree,
   type SizeAssist,
+  bdZoneChoiceLabel,
 } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -200,6 +201,13 @@ export function LandingOrderForm({
   const unitWas = shown.was !== null && Number(shown.was) > Number(shown.price) ? Number(shown.was) : null;
   const savings = unitWas !== null ? (unitWas - Number(shown.price)) * qty : 0;
 
+  // Both possible totals before the address says which: the server's own charge for each zone, on its own subtotal.
+  const zones = quote?.zoneChoices;
+  const placeTotals =
+    quote && zones?.length === 2 && zones[0]!.charged !== zones[1]!.charged
+      ? zones.map((z) => ({ key: z.key, label: bdZoneChoiceLabel(z, zones, "bn"), total: Number(quote.total) - Number(quote.shipping?.resolved ? quote.shipping.charged : 0) + Number(z.charged) }))
+      : null;
+
   // InitiateCheckout once, when the shopper starts on the form: the landing page's equivalent of opening checkout.
   const started = useRef(false);
   function onStart() {
@@ -334,7 +342,7 @@ export function LandingOrderForm({
               fieldError("lp-phone", errors.customerPhone.message)
             ) : (
               <p id="lp-phone-hint" className="mt-1 text-xs text-fg-muted">
-                এই নম্বরে ফোন করে অর্ডার কনফার্ম করা হবে। অর্ডার শেষ না হলে সাহায্যের জন্য আমরা এই তথ্য রাখি।
+                এই নম্বরে ফোন করে অর্ডার কনফার্ম করব। অর্ডার শেষ না হলেও সাহায্যের জন্য তথ্যটা রাখি।
               </p>
             )}
             <PhoneReadback value={customerPhoneValue} lang="bn" movedSecond={phoneSplit.movedSecond} onUseSuggestion={(v) => setValue("customerPhone", v, { shouldValidate: true })} />
@@ -422,11 +430,20 @@ export function LandingOrderForm({
               <dd className="font-medium tabular-nums">{formatPrice(savings)}</dd>
             </div>
           )}
-          <div className="flex items-baseline justify-between gap-4 pt-2 text-fg">
-            <dt className="text-base font-semibold">সর্বমোট</dt>
+          <div className="flex items-baseline justify-between gap-4 border-t border-line pt-2.5 text-fg">
+            <dt className="shrink-0 text-base font-semibold">সর্বমোট</dt>
             {quote && shipping?.resolved && !zoneOpen ? (
               <dd className={cn("text-xl font-bold tabular-nums transition-opacity duration-base", quoting && "opacity-50")} data-testid="landing-total">
                 {formatPrice(quote.total)}
+              </dd>
+            ) : placeTotals ? (
+              // No address yet: what they will pay at the door, whichever side of Dhaka they live on.
+              <dd className="text-right text-sm text-fg-muted" data-testid="landing-total-range">
+                {placeTotals.map((t) => (
+                  <span key={t.key} className="block whitespace-nowrap">
+                    {t.label} <span className="ml-1 text-base font-bold tabular-nums text-fg">{formatPrice(t.total)}</span>
+                  </span>
+                ))}
               </dd>
             ) : (
               // Until the district is known: the products' price and that delivery comes on top — not a bare dash.
@@ -461,8 +478,9 @@ export function LandingOrderForm({
             ctaText || "অর্ডার কনফার্ম করুন"
           )}
         </button>
-        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-fg-muted">
-          <Lock size={13} className="shrink-0" aria-hidden="true" />
+        <p className="text-balance text-center text-xs text-fg-muted">
+          {/* Inside the line, not beside the block: on two lines it would stand alone at the edge. */}
+          <Lock size={13} className="-mt-0.5 mr-1.5 inline" aria-hidden="true" />
           এখন কোনো টাকা দিতে হবে না। পণ্য হাতে পেয়ে মূল্য পরিশোধ করবেন।
         </p>
       </div>
@@ -520,6 +538,8 @@ function OptionPickers({
     "flex min-h-11 min-w-11 items-center justify-center rounded-[var(--chip-radius)] border px-4 text-sm font-medium transition-[border-color,background-color,color] duration-base ease-smooth active:scale-[0.97]";
   const chipState = (selected: boolean, ok: boolean) =>
     selected ? "border-ink-900 bg-ink-900 text-cream-50" : ok ? "border-line bg-surface text-fg hover:border-ink-900" : "cursor-not-allowed border-dashed border-line text-fg-muted line-through";
+  // A few short sizes fill the row in equal columns; long or many ones wrap as they need.
+  const evenSizes = options.sizes.length >= 3 && options.sizes.length <= 6 && options.sizes.every((s) => s.length <= 4 && !product.variants.some((v) => v.size === s && v.sizeLabel));
   const anySoldOut = options.sizes.some((s) => !sellable(s, null));
   const [chartOpen, setChartOpen] = useState(false);
   const guide = product.resolved?.sizeGuide;
@@ -547,12 +567,12 @@ function OptionPickers({
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className={cn(evenSizes ? "grid gap-2" : "flex flex-wrap gap-2")} style={evenSizes ? { gridTemplateColumns: `repeat(${options.sizes.length}, minmax(0, 1fr))` } : undefined}>
             {options.sizes.map((s) => {
               const ok = sellable(s, null);
               const label = product.variants.find((v) => v.size === s)?.sizeLabel;
               return (
-                <button key={s} type="button" onClick={() => onSize(s)} disabled={!ok} aria-pressed={size === s} aria-label={ok ? s : `${s}, স্টকে নেই`} className={cn(chip, chipState(size === s, ok))}>
+                <button key={s} type="button" onClick={() => onSize(s)} disabled={!ok} aria-pressed={size === s} aria-label={ok ? s : `${s}, স্টকে নেই`} className={cn(chip, evenSizes && "px-1", chipState(size === s, ok))}>
                   {label ? `${s} (${label})` : s}
                 </button>
               );

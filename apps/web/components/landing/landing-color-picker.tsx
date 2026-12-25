@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import type { PublicProductFamily } from "@clothing-brand/shared";
 import { PHOTO_TILE_WIDTH, PhotoTileBody } from "@/components/storefront/photo-tile";
@@ -35,6 +36,9 @@ export function useHasColorChoice(families: PublicProductFamily[] = []): boolean
 export function LandingColorPicker({ families = [], placement }: { families?: PublicProductFamily[]; placement: "photos" | "form" }) {
   const { product, options, size, color, setColor, sellable } = useLandingSelection();
   const label = landingColorLabel(options.colorLabel);
+  // A page that opens with a colour chosen needs no heading over its photos on a phone: the ring and the bold name say
+  // which one it is, and the line saved brings the price onto the first screen. Decided once, so nothing jumps on a tap.
+  const [openedChosen] = useState(color !== null);
   const familyShown = families.filter((f) => familyTiles(f, product.id) !== null);
   // A family product usually has one colour of its own: the family tiles are the choice then.
   const ownColors = options.showColors && !(familyShown.length > 0 && options.colors.length <= 1);
@@ -42,6 +46,8 @@ export function LandingColorPicker({ families = [], placement }: { families?: Pu
 
   const photos = options.colors.map((c) => colorImage(product, c));
   const byPhoto = photos.length > 1 && photos.every(Boolean);
+  // Five or six colours share one row on a phone, so none hides past the edge; more than that swipe.
+  const oneRow = photos.length === 5 || photos.length === 6;
   function pick(c: string) {
     setColor(c);
     pixelFunnel("SelectColor", product.id, { color: c });
@@ -55,7 +61,7 @@ export function LandingColorPicker({ families = [], placement }: { families?: Pu
       {ownColors && (
         // min-w-0: a fieldset is min-content wide by default, which would let the photo strip widen the page.
         <fieldset className="min-w-0">
-          <legend className="mb-2.5 flex w-full items-baseline gap-2 text-sm">
+          <legend className={cn("mb-2.5 flex w-full items-baseline gap-2 text-sm", placement === "photos" && byPhoto && openedChosen && "max-sm:sr-only")}>
             <span className="font-semibold text-fg">{label}</span>
             {color ? (
               <span className="text-fg-muted" lang="en">
@@ -66,7 +72,14 @@ export function LandingColorPicker({ families = [], placement }: { families?: Pu
             )}
           </legend>
           {byPhoto ? (
-            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" data-testid="landing-color-photos">
+            <div
+              className={cn(
+                oneRow
+                  ? cn("grid max-w-[34rem] gap-2 p-1 sm:gap-3", photos.length === 5 ? "grid-cols-5" : "grid-cols-6")
+                  : "-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden",
+              )}
+              data-testid="landing-color-photos"
+            >
               {options.colors.map((c, i) => {
                 const ok = sellable(size, c);
                 return (
@@ -77,7 +90,7 @@ export function LandingColorPicker({ families = [], placement }: { families?: Pu
                     disabled={!ok}
                     aria-pressed={color === c}
                     aria-label={ok ? c : `${c}, স্টকে নেই`}
-                    className={cn(PHOTO_TILE_WIDTH, "text-left transition-transform duration-base active:scale-[0.97]", !ok && "cursor-not-allowed")}
+                    className={cn(oneRow ? "min-w-0 self-start text-center" : cn(PHOTO_TILE_WIDTH, "text-left"), "transition-transform duration-base active:scale-[0.97]", !ok && "cursor-not-allowed")}
                   >
                     <PhotoTileBody imageUrl={photos[i]!.url} label={c} selected={color === c} unavailable={!ok} tick={false} />
                   </button>

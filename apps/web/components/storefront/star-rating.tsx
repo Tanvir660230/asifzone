@@ -9,6 +9,8 @@ interface StarRatingProps {
   value: number;
   size?: number;
   className?: string;
+  /** The filled stars' colour classes (a landing page matches them to its own rating star). */
+  fill?: string;
 }
 
 /** The lucide star (same shape as the `Star` icon the picker below uses), in its 24-unit box. */
@@ -20,7 +22,7 @@ const STAR_POINTS = "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 
  * rating. It used to be ten separate icons a rating; a listing card carries one, so a home page of 20 cards sent 200
  * star icons (~73 KB of HTML). Same size, 2px gap and colours as before.
  */
-export function StarRating({ value, size = 14, className }: StarRatingProps) {
+export function StarRating({ value, size = 14, className, fill = "fill-brass-400 text-brass-400" }: StarRatingProps) {
   const id = `star${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const gap = 48 / size; // 2px in the star's 24-unit box
   const step = 24 + gap;
@@ -45,7 +47,7 @@ export function StarRating({ value, size = 14, className }: StarRatingProps) {
         </defs>
         <g className="text-ink-200">{stars}</g>
         <svg width={starFillWidth(value, step)} height={24} overflow="hidden">
-          <g className="fill-brass-400 text-brass-400">{stars}</g>
+          <g className={fill}>{stars}</g>
         </svg>
       </svg>
     </div>
