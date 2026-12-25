@@ -5,7 +5,7 @@ import Image from "next/image";
 import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import { bn } from "@/lib/landing-content";
-import { percentOffLabel, variantDisplayPrice } from "@/lib/pricing-display";
+import { variantDisplayPrice } from "@/lib/pricing-display";
 import { cn, isPaleColor } from "@/lib/utils";
 import { LANDING_COLORS_ID } from "./landing-color-picker";
 import { colorHex, colorImage, useLandingSelection } from "./landing-selection";
@@ -18,16 +18,18 @@ export function LandingLivePrice() {
   const cheapest = variant ?? [...product.variants].sort((a, b) => Number(variantDisplayPrice(product, a.id).price) - Number(variantDisplayPrice(product, b.id).price))[0];
   const shown = variantDisplayPrice(product, cheapest?.id);
   const hasWas = shown.was !== null && Number(shown.was) > Number(shown.price);
-  const off = hasWas ? percentOffLabel(shown.price, shown.was!) : null;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-4">
       <span className="text-3xl font-bold tabular-nums text-fg" data-testid="landing-price">
         {formatPrice(shown.price)}
       </span>
       {hasWas && (
         <>
           <span className="text-lg tabular-nums text-fg-muted line-through">{formatPrice(shown.was!)}</span>
-          {off !== null && <span className="rounded-[var(--chip-radius)] bg-sale-500 px-2.5 py-1 text-sm font-bold text-white">{bn(off)}% ছাড়</span>}
+          {/* The amount, not a percentage: what the shopper keeps in their pocket, in the same money as the price beside it. */}
+          <span className="rounded-full bg-sale-500 px-3 py-1 text-sm font-bold tabular-nums text-white" data-testid="landing-saving">
+            {formatPrice(Number(shown.was) - Number(shown.price))} সাশ্রয়
+          </span>
         </>
       )}
     </div>

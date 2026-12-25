@@ -10,6 +10,8 @@ import { ReviewPhotoStrip } from "@/components/storefront/review-photos";
 import { StarRating } from "@/components/storefront/star-rating";
 
 const PAGE_SIZE = 6;
+/** Shown before "more": enough to trust, short enough that the questions and the footer stay a thumb away. */
+const FIRST_SHOWN = 3;
 
 /** The page's reviews, newest first. The highlight above the form and the list below ask for the same first page, so the
  * browser fetches it once. */
@@ -72,8 +74,8 @@ function ReviewAge({ iso }: { iso: string }) {
  * the website's (English) job, not an ad page's. Renders nothing until there is something to show.
  */
 export function LandingReviews({ productId, anchor = true }: { productId: string; /** false when a surrounding band already is #reviews */ anchor?: boolean }) {
-  const [count, setCount] = useState(PAGE_SIZE);
-  const { data, isError } = useLandingReviews(productId, count);
+  const [shown, setShown] = useState(FIRST_SHOWN);
+  const { data, isError } = useLandingReviews(productId, Math.max(PAGE_SIZE, shown));
   if (isError || !data || data.breakdown.count === 0) return null;
   const { average, count: total } = data.breakdown;
 
@@ -91,7 +93,7 @@ export function LandingReviews({ productId, anchor = true }: { productId: string
       </div>
 
       <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-surface">
-        {data.items.map((r) => (
+        {data.items.slice(0, shown).map((r) => (
           <li key={r.id} className="p-4">
             <div className="flex items-center justify-between gap-3">
               <StarRating value={r.rating} />
@@ -108,10 +110,10 @@ export function LandingReviews({ productId, anchor = true }: { productId: string
         ))}
       </ul>
 
-      {data.total > count && (
+      {data.total > shown && (
         <button
           type="button"
-          onClick={() => setCount((c) => c + PAGE_SIZE)}
+          onClick={() => setShown((c) => c + PAGE_SIZE)}
           className="mt-4 flex h-12 w-full items-center justify-center rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg"
         >
           আরও রিভিউ দেখুন

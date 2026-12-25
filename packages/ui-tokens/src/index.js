@@ -349,6 +349,9 @@ const componentTokens = {
   // which one shows. A theme's dark colour mode swaps them.
   "--mode-light-art": "contents",
   "--mode-dark-art": "none",
+  // A helping row that offers a hand, such as the size finder: its fill and its words. Never the sale red — that reads as a warning.
+  "--help-tint": "rgb(var(--color-surface-muted))",
+  "--help-ink": "rgb(var(--color-fg))",
   // The honey preset's one coloured ground, behind the top offer and the product photo; other themes never render it.
   "--offer-tint": "rgb(var(--color-surface))",
   // The dark bag bar's action word (honey preset, sticky-cart-bar.tsx); other themes never render it.
@@ -598,6 +601,9 @@ const themeDefinitions = {
       "--eyebrow-weight": "600",
     },
     components: {
+      // Olive helper rows: this theme's sale tone is the brand olive, not a warning red.
+      "--help-tint": "rgb(var(--color-sale-50))",
+      "--help-ink": "rgb(var(--color-sale-600))",
       "--color-accent": "28 28 26",
       "--color-accent-hover": "58 58 54",
       "--accent-hover": "rgb(58 58 54)",

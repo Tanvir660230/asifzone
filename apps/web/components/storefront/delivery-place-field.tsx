@@ -28,7 +28,7 @@ const COPY = {
   en: {
     label: "Thana & district",
     optional: "Optional",
-    help: "Helps the courier reach you a day sooner. Write it in your address and we fill it in.",
+    help: "Helps the courier find you. Write it in your address and we fill it in.",
     placeholder: "Search thana, e.g. Demra",
     fromAddress: "Taken from your address",
     which: (name: string) => `Which ${name}?`,
@@ -43,7 +43,7 @@ const COPY = {
   bn: {
     label: "থানা ও জেলা",
     optional: "ঐচ্ছিক",
-    help: "এটা দিলে কুরিয়ার এক দিন আগে পৌঁছাতে পারে। ঠিকানায় থানা লিখলে আমরা নিজেই বসিয়ে দেবো।",
+    help: "এটা দিলে কুরিয়ার সহজে আপনাকে খুঁজে পায়। ঠিকানায় থানা লিখলে আমরা নিজেই বসিয়ে দেবো।",
     placeholder: "থানা খুঁজুন, যেমন ডেমরা",
     fromAddress: "আপনার ঠিকানা থেকে নেওয়া",
     which: (name: string) => `কোন ${name}?`,

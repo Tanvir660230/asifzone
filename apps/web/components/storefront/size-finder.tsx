@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Minus, PersonStanding, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Minus, PersonStanding, Plus } from "lucide-react";
 import { formatHeight, profileAsksBelly, recommendSize, type FitProfile, type FitResult, type SizeGuideData } from "@clothing-brand/shared";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -213,16 +213,21 @@ export function SizeFinder({ fit, chart, offered, sellable, onSelect, openReques
   return (
     <>
       {trigger === "card" ? (
-        <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-muted p-3" data-testid="size-finder-card">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-fg">
-            <PersonStanding size={20} aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-fg">{T.cardTitle}</p>
-            <button type="button" onClick={() => setOpen(true)} className="min-h-11 text-left text-sm font-semibold text-fg underline underline-offset-4" data-testid="size-finder-open">
-              {T.open}
-            </button>
-          </div>
+        // One tappable row in the store's soft accent: the question and the way out of it, not a card with a link in it.
+        <div data-testid="size-finder-card">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-[var(--help-tint)] px-4 py-2.5 text-left transition-transform duration-base active:scale-[0.99]"
+            data-testid="size-finder-open"
+          >
+            <PersonStanding size={22} className="shrink-0 text-[color:var(--help-ink)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-fg-muted">{T.cardTitle}</span>
+              <span className="block text-sm font-semibold text-[color:var(--help-ink)]">{T.open}</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-[color:var(--help-ink)]" aria-hidden="true" />
+          </button>
         </div>
       ) : (
         <button

@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import DOMPurify from "isomorphic-dompurify";
-import { BadgeCheck, Banknote, Package, Phone, RotateCcw, Ruler, ShieldCheck, Sparkles, Star, Truck, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Banknote, ChevronRight, Package, Phone, RotateCcw, Ruler, ShieldCheck, Shirt, Sparkles, Star, Truck, type LucideIcon } from "lucide-react";
 import {
   landingVariants,
   mergeLandingProducts,
@@ -124,6 +124,13 @@ export async function CampaignLandingView({ page, product, previewBanner }: { pa
     // Gallery & price followed straight by the order form: from 1024px the form sits beside the photos, as on the
     // product's own landing page, instead of below them.
     const next = sections[i + 1];
+    // Features between the two ("why this jacket", then the form) keep the pairing: they read above the form, in its column.
+    const afterFeatures = sections[i + 2];
+    if (s.type === "product" && next?.type === "features" && afterFeatures?.type === "order") {
+      blocks.push(<ProductSection key={s.id} section={s} ctx={ctx} features={next} order={afterFeatures} />);
+      i += 2;
+      continue;
+    }
     if (s.type === "product" && next?.type === "order") {
       blocks.push(<ProductSection key={s.id} section={s} ctx={ctx} order={next} />);
       i++;
@@ -180,7 +187,7 @@ interface SectionContext {
 
 function Band({ section, children, className, id, label }: { section: LandingSection; children: ReactNode; className?: string; id?: string; label?: string }) {
   return (
-    <section id={id ?? `s-${section.id}`} aria-label={label} className={cn("scroll-mt-16 py-10 sm:py-14", BACKGROUNDS[section.background], className)} data-section={section.type}>
+    <section id={id ?? `s-${section.id}`} aria-label={label} className={cn("scroll-mt-16 py-7 sm:py-14", BACKGROUNDS[section.background], className)} data-section={section.type}>
       {children}
     </section>
   );
@@ -238,24 +245,7 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
         <Band section={s}>
           <div className="mx-auto max-w-5xl px-4">
             <Title ctx={ctx}>{s.title}</Title>
-            <ul className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-              {s.items.map((item, i) => {
-                const Icon = item.icon ? ICONS[item.icon] : null;
-                return (
-                  <li key={i} className="flex gap-4">
-                    {Icon && (
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-muted text-fg">
-                        <Icon size={20} aria-hidden="true" />
-                      </span>
-                    )}
-                    <span>
-                      <span className="block text-base font-semibold text-fg">{item.title}</span>
-                      {item.text && <span className="mt-1 block text-sm leading-relaxed text-fg-muted">{item.text}</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <FeatureList items={s.items} className="sm:grid-cols-2 sm:gap-x-8" />
           </div>
         </Band>
       );
@@ -334,6 +324,7 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
                 </div>
               ))}
             </dl>
+            <SizeReassurance product={product} />
           </div>
         </Band>
       );
@@ -418,8 +409,57 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
 }
 
 type OrderSection = Extract<LandingSection, { type: "order" }>;
+type FeaturesSection = Extract<LandingSection, { type: "features" }>;
 
-function OrderBlock({ section, ctx }: { section: OrderSection; ctx: SectionContext }) {
+/** What the product has, one row each. With photos: the detail itself beside its words, divided by hairlines; an item
+ * without a photo keeps its icon in the same column, so the words still line up. */
+function FeatureList({ items, className }: { items: FeaturesSection["items"]; className?: string }) {
+  const photos = items.some((item) => item.imageUrl);
+  return (
+    <ul className={cn("mt-6 grid", photos ? "mt-4" : "gap-y-6", className)}>
+      {items.map((item, i) => {
+        const Icon = item.icon ? ICONS[item.icon] : null;
+        return (
+          <li key={i} className={cn("flex gap-4", photos && "items-center border-b border-line py-3.5 last:border-b-0")}>
+            {item.imageUrl ? (
+              <span className="relative h-[5.5rem] w-[6.5rem] shrink-0 overflow-hidden rounded-xl bg-surface-muted">
+                <Image src={resolveImageUrl(item.imageUrl)} alt="" fill sizes="104px" className="object-cover" />
+              </span>
+            ) : Icon ? (
+              <span className={cn("flex shrink-0 items-center justify-center", photos ? "w-[6.5rem]" : "")}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-muted text-fg">
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+              </span>
+            ) : null}
+            <span className="min-w-0">
+              <span className="block text-base font-semibold text-fg">{item.title}</span>
+              {item.text && <span className="mt-1 block text-sm leading-relaxed text-fg-muted">{item.text}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The last worry before a Cash on Delivery order, answered next to delivery: the sizes on sale, and the way to the size
+ * finder. Only where the size guide has fit rules, as the finder itself. */
+function SizeReassurance({ product }: { product: Product }) {
+  if (!product.resolved?.sizeGuide?.chart?.fit?.enabled) return null;
+  return (
+    <a href="#landing-options" className="mt-4 flex items-center gap-4 rounded-xl border border-line bg-[var(--help-tint)] p-4 transition-transform duration-base active:scale-[0.99]" data-testid="landing-size-reassurance">
+      <Shirt size={26} className="shrink-0 text-[color:var(--help-ink)]" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold text-fg">সাইজ নিয়ে চিন্তা নেই</span>
+        <span className="mt-0.5 block text-sm font-medium text-[color:var(--help-ink)]">উচ্চতা ও ওজন দিয়ে সাইজ খুঁজে নিন</span>
+      </span>
+      <ChevronRight size={18} className="shrink-0 text-[color:var(--help-ink)]" aria-hidden="true" />
+    </a>
+  );
+}
+
+function OrderBlock({ section, ctx, colorsAbove = ctx.colorsAbove }: { section: OrderSection; ctx: SectionContext; /** false: the photos are far above by now, so the form offers the colours itself. */ colorsAbove?: boolean }) {
   return (
     <>
       <h2 id="order-title" className={cn(ctx.heading, "text-xl font-bold text-fg sm:text-2xl")}>
@@ -430,7 +470,7 @@ function OrderBlock({ section, ctx }: { section: OrderSection; ctx: SectionConte
         <LandingOrderForm
           codEnabled={ctx.settings.codEnabled}
           ctaText={section.ctaText}
-          colorsAbove={ctx.colorsAbove}
+          colorsAbove={colorsAbove}
           deliveryFees={{ insideDhaka: ctx.money(ctx.settings.shippingFeeDhaka), outsideDhaka: ctx.money(ctx.settings.shippingFeeOutsideDhaka) }}
         />
       </div>
@@ -439,7 +479,7 @@ function OrderBlock({ section, ctx }: { section: OrderSection; ctx: SectionConte
   );
 }
 
-function ProductSection({ section: s, ctx, order }: { section: Extract<LandingSection, { type: "product" }>; ctx: SectionContext; order?: OrderSection }) {
+function ProductSection({ section: s, ctx, order, features }: { section: Extract<LandingSection, { type: "product" }>; ctx: SectionContext; order?: OrderSection; features?: FeaturesSection }) {
   const { product, settings } = ctx;
   return (
     <Band section={s} className="pt-0 sm:pt-0 lg:pt-8">
@@ -448,7 +488,7 @@ function ProductSection({ section: s, ctx, order }: { section: Extract<LandingSe
           <LandingSelectionGallery />
           <LandingColorPicker placement="photos" />
         </div>
-        <div className="px-4 pt-5 lg:px-0 lg:pt-0">
+        <div className="px-4 pt-4 lg:px-0 lg:pt-0">
           <LandingProductIntro
             product={product}
             settings={settings}
@@ -459,9 +499,15 @@ function ProductSection({ section: s, ctx, order }: { section: Extract<LandingSe
             showPromises={s.showPromises}
             videoHref={ctx.videoAnchor ? `#${ctx.videoAnchor}` : null}
           />
+          {features && (
+            <section id={`s-${features.id}`} className="mt-8 scroll-mt-16" aria-label={features.title} data-section="features">
+              <h2 className={cn(ctx.heading, "text-xl font-bold text-fg sm:text-2xl")}>{features.title}</h2>
+              <FeatureList items={features.items} />
+            </section>
+          )}
           {order ? (
             <section id="order" className={cn("-mx-4 mt-6 scroll-mt-16 px-4 py-6 shadow-float sm:mx-0 sm:rounded-2xl sm:p-6", BACKGROUNDS[order.background === "canvas" ? "surface" : order.background])} aria-labelledby="order-title">
-              <OrderBlock section={order} ctx={ctx} />
+              <OrderBlock section={order} ctx={ctx} colorsAbove={!features} />
             </section>
           ) : (
             <a

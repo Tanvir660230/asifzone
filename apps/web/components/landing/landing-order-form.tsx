@@ -14,6 +14,7 @@ import {
   type PublicProductFamily,
   variantShipsFree,
   type SizeAssist,
+  bdZoneChoiceLabel,
 } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -200,6 +201,13 @@ export function LandingOrderForm({
   const unitWas = shown.was !== null && Number(shown.was) > Number(shown.price) ? Number(shown.was) : null;
   const savings = unitWas !== null ? (unitWas - Number(shown.price)) * qty : 0;
 
+  // Both possible totals before the address says which: the server's own charge for each zone, on its own subtotal.
+  const zones = quote?.zoneChoices;
+  const placeTotals =
+    quote && zones?.length === 2 && zones[0]!.charged !== zones[1]!.charged
+      ? zones.map((z) => ({ key: z.key, label: bdZoneChoiceLabel(z, zones, "bn"), total: Number(quote.total) - Number(quote.shipping?.resolved ? quote.shipping.charged : 0) + Number(z.charged) }))
+      : null;
+
   // InitiateCheckout once, when the shopper starts on the form: the landing page's equivalent of opening checkout.
   const started = useRef(false);
   function onStart() {
@@ -334,7 +342,7 @@ export function LandingOrderForm({
               fieldError("lp-phone", errors.customerPhone.message)
             ) : (
               <p id="lp-phone-hint" className="mt-1 text-xs text-fg-muted">
-                এই নম্বরে ফোন করে অর্ডার কনফার্ম করা হবে। অর্ডার শেষ না হলে সাহায্যের জন্য আমরা এই তথ্য রাখি।
+                এই নম্বরে ফোন করে অর্ডার কনফার্ম করব। অর্ডার শেষ না হলেও সাহায্যের জন্য তথ্যটা রাখি।
               </p>
             )}
             <PhoneReadback value={customerPhoneValue} lang="bn" movedSecond={phoneSplit.movedSecond} onUseSuggestion={(v) => setValue("customerPhone", v, { shouldValidate: true })} />
@@ -422,11 +430,20 @@ export function LandingOrderForm({
               <dd className="font-medium tabular-nums">{formatPrice(savings)}</dd>
             </div>
           )}
-          <div className="flex items-baseline justify-between gap-4 pt-2 text-fg">
-            <dt className="text-base font-semibold">সর্বমোট</dt>
+          <div className="flex items-baseline justify-between gap-4 border-t border-line pt-2.5 text-fg">
+            <dt className="shrink-0 text-base font-semibold">সর্বমোট</dt>
             {quote && shipping?.resolved && !zoneOpen ? (
               <dd className={cn("text-xl font-bold tabular-nums transition-opacity duration-base", quoting && "opacity-50")} data-testid="landing-total">
                 {formatPrice(quote.total)}
+              </dd>
+            ) : placeTotals ? (
+              // No address yet: what they will pay at the door, whichever side of Dhaka they live on.
+              <dd className="text-right text-sm text-fg-muted" data-testid="landing-total-range">
+                {placeTotals.map((t) => (
+                  <span key={t.key} className="block whitespace-nowrap">
+                    {t.label} <span className="ml-1 text-base font-bold tabular-nums text-fg">{formatPrice(t.total)}</span>
+                  </span>
+                ))}
               </dd>
             ) : (
               // Until the district is known: the products' price and that delivery comes on top — not a bare dash.

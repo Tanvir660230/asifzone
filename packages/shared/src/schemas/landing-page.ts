@@ -28,6 +28,8 @@ const base = {
 };
 
 const item = z.object({ icon: landingIconEnum.optional(), title: text(80).min(1), text: optionalText(240) });
+/** A feature can show the detail it talks about (the lining, the pocket) instead of an icon. */
+const featureItem = item.extend({ imageUrl: optionalMedia });
 
 export const landingSectionSchema = z.discriminatedUnion("type", [
   /** A headline over a photograph (the product's first photo when none is chosen), with a button down to the order form. */
@@ -51,7 +53,7 @@ export const landingSectionSchema = z.discriminatedUnion("type", [
   }),
   /** One tile per colour offered, with that colour's own photo; a tap chooses it and goes to the order form. */
   z.object({ ...base, type: z.literal("colors"), title: text(80).min(1), subtitle: optionalText(200) }),
-  z.object({ ...base, type: z.literal("features"), title: text(80).min(1), items: z.array(item).min(1).max(8) }),
+  z.object({ ...base, type: z.literal("features"), title: text(80).min(1), items: z.array(featureItem).min(1).max(8) }),
   z.object({
     ...base,
     type: z.literal("specs"),

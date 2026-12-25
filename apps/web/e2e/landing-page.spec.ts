@@ -33,6 +33,8 @@ test.describe("product landing page", () => {
     await page.goto(`/lp/${product.slug}`);
     await expect(page.getByRole("heading", { level: 1, name: product.name })).toBeVisible();
     await expect(page.getByTestId("landing-order-form")).toBeVisible();
+    // The price is on the first screen, clear of the order bar (landing redesign 2026-12-25).
+    await expect(page.getByTestId("landing-price")).toBeVisible();
     await expect(page.getByText("ক্যাশ অন ডেলিভারি").first()).toBeVisible();
     // Nothing to wander off into: no bag, no search, no menu.
     await expect(page.locator('a[href="/cart"]')).toHaveCount(0);

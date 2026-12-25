@@ -11,15 +11,19 @@ export const bn = (value: number | string) => String(value).replace(/\d/g, (d) =
 export const banglaLabel = (label: string | null | undefined, fallback: string) => (label && /[\u0980-\u09FF]/.test(label) ? label : fallback);
 export const bnRange = ([a, b]: readonly [number, number]) => (a === b ? bn(a) : `${bn(a)}-${bn(b)}`);
 
-export function landingPromises(policy: StorePolicy): { icon: LucideIcon; title: string; text: string }[] {
-  const { insideDhaka, outsideDhaka } = policy.deliveryDays;
+export function landingPromises(
+  settings: Pick<StoreSettings, "shippingFeeDhaka" | "shippingFeeOutsideDhaka">,
+  policy: StorePolicy,
+  money: (v: string | number) => string,
+): { icon: LucideIcon; title: string; text: string }[] {
   return [
-    { icon: Truck, title: "সারা দেশে হোম ডেলিভারি", text: `${bnRange([Math.min(insideDhaka[0], outsideDhaka[0]), Math.max(insideDhaka[1], outsideDhaka[1])])} দিনে পৌঁছে যাবে` },
+    // The charge, not the days: it is what a Cash on Delivery shopper asks first; the days are in the delivery section.
+    { icon: Truck, title: "সারা দেশে হোম ডেলিভারি", text: `ঢাকায় ${money(settings.shippingFeeDhaka)}, বাইরে ${money(settings.shippingFeeOutsideDhaka)}` },
     { icon: Banknote, title: "ক্যাশ অন ডেলিভারি", text: "পণ্য হাতে পেয়ে দাম দিন" },
     ...(policy.returns
       ? [{ icon: RotateCcw, title: `${bn(policy.returns.days)} দিনের সহজ রিটার্ন`, text: "পছন্দ না হলে বদলে নিন" }]
       : policy.exchange
-        ? [{ icon: RotateCcw, title: "সহজ সাইজ এক্সচেঞ্জ", text: "সাইজ না মিললে বদলে নিন" }]
+        ? [{ icon: RotateCcw, title: "সাইজ এক্সচেঞ্জ সুবিধা", text: "ডেলিভারি চার্জ আপনার" }]
         : []),
   ];
 }

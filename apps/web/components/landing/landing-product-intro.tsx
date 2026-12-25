@@ -1,5 +1,6 @@
 import { MessageCircle, Phone, PlayCircle, Star } from "lucide-react";
 import { storePolicy, type Product, type StoreSettings } from "@clothing-brand/shared";
+import { formatPriceWhole } from "@/lib/format";
 import { bn, landingPromises } from "@/lib/landing-content";
 import { cn } from "@/lib/utils";
 import { LandingLivePrice } from "./campaign-client";
@@ -40,10 +41,10 @@ export function LandingProductIntro({
         {product.name}
       </Name>
       {rated && (
-        <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-fg-muted">
+        <a href="#reviews" className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-fg-muted sm:mt-2">
           <Star size={16} className="fill-current text-sale-500" aria-hidden="true" />
           <span className="font-semibold text-fg">{bn(product.avgRating.toFixed(1))}</span>
-          <span>({bn(product.reviewCount)}টি রিভিউ)</span>
+          <span className="underline decoration-line-strong underline-offset-4">{bn(product.reviewCount)}টি রিভিউ</span>
         </a>
       )}
       <LandingLivePrice />
@@ -64,7 +65,7 @@ export function LandingProductIntro({
       )}
       {showPromises && (
         <ul className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface" aria-label="আমাদের প্রতিশ্রুতি">
-          {landingPromises(storePolicy(settings)).map(({ icon: Icon, title, text }) => (
+          {landingPromises(settings, storePolicy(settings), (v) => formatPriceWhole(v, settings.currency)).map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex flex-col items-center gap-1 px-2 py-3 text-center">
               <Icon size={20} className="text-fg" aria-hidden="true" />
               <span className="text-xs font-semibold leading-tight text-fg sm:text-sm">{title}</span>

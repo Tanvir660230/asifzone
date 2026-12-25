@@ -80,6 +80,9 @@ Admin › Marketing › **Landing pages** › Campaign pages (`promotions.manage
   never a price change), description, reviews, delivery & payment (from store settings), FAQ (own + standard answers),
   trust badges, order form (required), more products, video (a YouTube, Shorts or Vimeo link, or an .mp4; YouTube's player
   loads only when the shopper taps the thumbnail). Backgrounds are theme tokens only; no custom HTML or scripts.
+- **Feature photos**: each item of a features section can carry its own close-up photo, shown beside the words in place of
+  the icon. Features placed between gallery & price and the order form sit in the form's column on a wide screen.
+- **Totals before an address**: the order summary shows the total for inside and outside Dhaka until an address settles it.
 - **Draft / Publish / Unpublish / Duplicate / Delete**. Visitors see only what was published; later edits show as
   "Unpublished changes" until *Publish changes*. Renaming a live page's address adds a redirect from the old one.
   Only an unpublished page can be deleted. A page only publishes for a published product, and disappears if the
