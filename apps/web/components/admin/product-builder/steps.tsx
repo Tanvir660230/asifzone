@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Controller } from "react-hook-form";
 import { AlertTriangle, Check, ExternalLink, ImageIcon, Layers, LayoutTemplate, MonitorSmartphone, Ruler, Search, Share2, Sparkles } from "lucide-react";
-import { isBlankAttributeValue, slugify, type Category, type SectionOverrideInput } from "@clothing-brand/shared";
+import { boughtToOrder, isBlankAttributeValue, slugify, type Category, type SectionOverrideInput } from "@clothing-brand/shared";
 import { TagInput } from "@/components/admin/tag-input";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -432,7 +432,7 @@ export function PricingStep({ state, categories }: StepProps & { categories: Cat
       )}
 
       <FormSection title="Show as sold out" description="Take the product, or only some variants (e.g. the 6ml), off sale without changing the stock.">
-        <SoldOutField form={form} />
+        <SoldOutField form={form} boughtToOrder={Boolean(initial && boughtToOrder(initial))} />
       </FormSection>
 
       {simple && (

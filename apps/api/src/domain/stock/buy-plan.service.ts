@@ -103,9 +103,9 @@ export async function buyPlan(opts: { coverDays?: number; pieces?: number | null
   // a size that can't sell past its shelf: a day it had none says nothing about demand
   const shelfOnly = bought.filter((i) => (i.policy?.policy ?? "TRACKED") === "TRACKED").map((i) => i.variantId);
   // A size the owner stopped selling (marked sold out, on the variant or the whole product) is not bought again for demand,
-  // only to cover customers already owed one (Tahafi 2026-12-11, Light Ash XL).
+  // only to cover customers already owed one (Tahafi 2026-12-11, Light Ash XL). Nor is a size that sells what is left.
   const [stoppedRows, costRows] = await Promise.all([
-    prisma.productVariant.findMany({ where: { id: { in: ids }, OR: [{ markedSoldOut: true }, { product: { markedSoldOut: true } }] }, select: { id: true } }),
+    prisma.productVariant.findMany({ where: { id: { in: ids }, OR: [{ markedSoldOut: true }, { product: { markedSoldOut: true } }, { stockPolicy: "TRACKED", product: { fillToOrder: false, stockPolicy: { not: "TRACKED" } } }] }, select: { id: true } }),
     prisma.productVariant.findMany({ where: { id: { in: ids } }, select: { id: true, costPrice: true, product: { select: { costPrice: true } } } }),
   ]);
   const stopped = new Set(stoppedRows.map((v) => v.id));

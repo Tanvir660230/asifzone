@@ -123,13 +123,13 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
       stock: v.stock, reserved: waiting, expectedOnShelf: expectedOnShelf(v.stock, waiting), makeable,
       materialKind: key === "MATERIAL" ? materialRole(unitOf(v.product)) : null,
       purchaseUnits: key === "MATERIAL" ? v.product.purchaseUnits.map((u) => ({ id: u.id, label: u.label, factor: Number(u.factor) })) : [],
-      // Fill to order per size; a finished product (sold from the shelf) by one product-wide rule — bought to order when it
-      // sells past the shelf, and what it owes is covered by the next goods receipt.
+      // Fill to order per size; a finished product (sold from the shelf) by its product's rule — bought to order when it
+      // sells past the shelf, and what it owes is covered by the next goods receipt — except a size that sells what is left.
       policy:
         key === "FILL_TO_ORDER"
           ? { policy: v.stockPolicy ?? v.product.stockPolicy, overridden: v.stockPolicy !== null, backorderLimit: v.product.backorderLimit, owed: Math.max(0, -v.stock) }
           : key === "FINISHED"
-            ? { policy: v.product.stockPolicy, overridden: false, backorderLimit: v.product.backorderLimit, owed: Math.max(0, -v.stock) }
+            ? { policy: v.stockPolicy ?? v.product.stockPolicy, overridden: v.stockPolicy !== null, backorderLimit: v.product.backorderLimit, owed: Math.max(0, -v.stock) }
             : null,
       avgCost: viewer.canSeeCost && v.costState?.avgUnitCost != null ? Number(v.costState.avgUnitCost) : null,
       value: valueMinor === null ? null : toMajorNumber(valueMinor, cur),

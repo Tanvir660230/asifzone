@@ -49,7 +49,7 @@ import {
   sellingPriceWhere,
 } from "../../domain/storefront/read-model.service";
 import { notifyReplenished, notifyStockMoved, recordInitialStock, setVariantStockCount, setVariantStockFromForm, zeroVariantStock } from "../inventory/inventory.service";
-import { applyCapacity, fillCapacity, fillToOrderInStockIds } from "../../domain/stock/fill-capacity.service";
+import { applyCapacity, fillCapacity, fillCapacityChanged, fillToOrderInStockIds } from "../../domain/stock/fill-capacity.service";
 import { activeCostingInTx } from "../../domain/finance/costing.service";
 import { variantsWithoutAnyCost } from "../../domain/finance/cost-estimate";
 import { loadCostingState } from "../../domain/finance/cost-resolver";
@@ -1964,6 +1964,8 @@ export async function updateProduct(
     throw err;
   }
 
+  // A size's own selling rule changed: the shop's capacity memo reads it.
+  if (input.variants?.some((v) => v.stockPolicy !== undefined)) fillCapacityChanged();
   await invalidateCache({ productId: id, slug: newSlug ?? existing.slug, previousSlug: newSlug && newSlug !== existing.slug ? existing.slug : undefined });
 
   // Turning "Show as sold out" off puts stock back on sale: customers waiting for it are told, exactly as for a restock.

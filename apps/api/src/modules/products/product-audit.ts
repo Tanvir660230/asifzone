@@ -61,6 +61,7 @@ export interface AuditSnapshot {
     compareAtPrice?: unknown;
     isActive?: boolean;
     markedSoldOut?: boolean;
+    stockPolicy?: string | null;
     images?: { imageId: string; sortOrder: number }[];
     stock: number;
   }[];
@@ -120,6 +121,7 @@ export function diffProduct(before: AuditSnapshot, after: AuditSnapshot): AuditE
       if (old.sku !== v.sku) changes.push({ field: "variant SKU", from: old.sku, to: v.sku });
       if ((old.isActive ?? true) !== (v.isActive ?? true)) changes.push({ field: `variant ${v.sku} active`, from: old.isActive ?? true, to: v.isActive ?? true });
       if ((old.markedSoldOut ?? false) !== (v.markedSoldOut ?? false)) changes.push({ field: `variant ${v.sku} shown as sold out`, from: old.markedSoldOut ?? false, to: v.markedSoldOut ?? false });
+      if ((old.stockPolicy === "TRACKED") !== (v.stockPolicy === "TRACKED")) changes.push({ field: `variant ${v.sku} sells only what is left`, from: old.stockPolicy === "TRACKED", to: v.stockPolicy === "TRACKED" });
       const gallery = (x: typeof v) => (x.images ?? []).map((i) => i.imageId).join(",");
       if (gallery(old) !== gallery(v)) {
         changes.push({ field: `variant ${v.sku} images`, from: `${old.images?.length ?? 0} image(s)`, to: `${v.images?.length ?? 0} image(s)` });

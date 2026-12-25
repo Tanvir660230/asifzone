@@ -73,6 +73,9 @@ export const createVariantSchema = z.object({
   freeDelivery: z.boolean().nullable().optional(),
   /** Shown and sold as sold out whatever its stock (withMarkedSoldOut). */
   markedSoldOut: z.boolean().optional(),
+  /** "Sell what's left": this size sells only what is on the shelf even when its product sells past it (a size that is not
+   * made again). null = follow the product; left out = unchanged. Rules that sell past the shelf are set on the Stock page. */
+  stockPolicy: z.literal("TRACKED").nullable().optional(),
   /** Legacy single image. Sent alone (older clients) it means "this variant's gallery is exactly this image". */
   imageId: nullableCuid(),
   /** The variant's gallery in display order; the first is its primary image. Wins over `imageId` when present. */

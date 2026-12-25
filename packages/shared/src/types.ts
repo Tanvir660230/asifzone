@@ -132,6 +132,8 @@ export interface ProductVariant {
   freeDelivery?: boolean | null;
   /** Shown and sold as sold out whatever its stock (withMarkedSoldOut). */
   markedSoldOut?: boolean;
+  /** Admin reads only: this variant's own selling rule; null/absent = the product's. */
+  stockPolicy?: "TRACKED" | "UNLIMITED" | "BACKORDER" | null;
   imageId: string | null;
   /** The variant's own gallery, in display order (first = primary). */
   images?: { imageId: string; sortOrder: number }[];
@@ -210,6 +212,8 @@ export interface Product {
   /** Admin reads only: filled to order (attar) — stock is filled bottles, the shop also sells what the recipe can make
    * (docs/STOCK_HUB.md). Set by the stock go-live, not by the product form. */
   fillToOrder?: boolean;
+  /** Admin reads only: how it sells past its shelf (sellsPastShelf). */
+  stockPolicy?: "TRACKED" | "UNLIMITED" | "BACKORDER";
   /** Admin reads only: courier-note rules ticked on this product. */
   courierNoteRuleIds?: string[];
   lowStockThreshold: number;
