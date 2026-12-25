@@ -15,6 +15,7 @@ import { InstallAppCard } from "@/components/storefront/install-app-card";
 import { GuestExchangeCard } from "@/components/storefront/guest-exchange-card";
 import { trackOrder, retryPayment } from "@/lib/api/orders";
 import { ApiError } from "@/lib/api-client";
+import { isDeliveryLate, isOrderOnItsWay, orderHeadline } from "@/lib/account";
 import { formatDateShort } from "@/lib/format";
 import { pixelPurchase } from "@/lib/pixels";
 import { useCartStore } from "@/store/cart";
@@ -189,11 +190,26 @@ export default function OrderConfirmationPage() {
 
   const deliveryEstimate = estimateDelivery(order.shippingDistrict, new Date(order.createdAt));
 
+  // Tracking opens this page too: past the first step it says where the order is, not "thank you" again.
+  const justPlaced = order.status === "PENDING";
+  const onItsWay = isOrderOnItsWay(order.status);
+  const headline = orderHeadline(order.status);
+
   return (
     <StorefrontPage>
       {/* Tahafi: the order on one success card (presets/tahafi/order-tag.tsx) in place of the page heading. */}
       {storeLayout() === "tahafi" ? (
         <TahafiOrderTag order={order} arrives={deliveryEstimate} />
+      ) : !justPlaced ? (
+        <StorefrontPageHeader
+          eyebrow="Your order"
+          title={headline.title}
+          description={
+            <>
+              Order <span className="text-ink-900">{order.orderNumber}</span>. {headline.detail}
+            </>
+          }
+        />
       ) : (
       <StorefrontPageHeader
         eyebrow={<StatusLabel icon={<CheckCircle2 size={14} aria-hidden="true" />} text="Order placed" tone="success" />}
@@ -206,31 +222,53 @@ export default function OrderConfirmationPage() {
         }
       />
       )}
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
-        <OrderSummaryCard order={order} />
-        <aside className="space-y-4">
+      {/* On a phone what happens next comes before the receipt: it used to sit a full screen down. Beside it from 1024px. */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-4">
           {/* What happens next — the call is coming, so the shopper answers it (unanswered calls are the commonest cancel). */}
-          <section className="rounded-2xl bg-surface p-4 ring-1 ring-inset ring-line-subtle" aria-labelledby="next-steps" data-testid="order-next-steps">
+          {onItsWay && (
+          <section className="lg:col-start-2 rounded-2xl bg-surface p-4 ring-1 ring-inset ring-line-subtle" aria-labelledby="next-steps" data-testid="order-next-steps">
             <h2 id="next-steps" className="text-sm font-semibold text-fg">What happens next</h2>
             <ol className="mt-2 space-y-2 text-sm text-fg-muted">
               <li>
-                <span className="font-medium text-fg">1.</span> We call <span className="tabular-nums text-fg">{order.customerPhone}</span> to confirm before we ship. Please keep your phone close.
+                <span className="font-medium text-fg">1.</span>{" "}
+                {justPlaced ? (
+                  <>We call <span className="tabular-nums text-fg">{order.customerPhone}</span> to confirm before we ship. Please keep your phone close.</>
+                ) : (
+                  <>Keep <span className="tabular-nums text-fg">{order.customerPhone}</span> close, so the rider can reach you.</>
+                )}
               </li>
               <li>
                 <span className="font-medium text-fg">2.</span> {order.paymentMethod === "COD" ? "You pay cash when the parcel arrives." : "Your payment is recorded with the order."}
               </li>
               <li>
-                <span className="font-medium text-fg">3.</span> Delivery by {formatDateShort(deliveryEstimate.maxDate)}.
+                <span className="font-medium text-fg">3.</span>{" "}
+                {isDeliveryLate(deliveryEstimate.maxDate) ? (
+                  <>
+                    This is taking longer than planned.{" "}
+                    <Link href="/contact" className="font-medium text-fg underline underline-offset-2">
+                      Contact us
+                    </Link>{" "}
+                    and we&rsquo;ll check it.
+                  </>
+                ) : (
+                  <>Delivery by {formatDateShort(deliveryEstimate.maxDate)}.</>
+                )}
               </li>
             </ol>
           </section>
+          )}
+        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <OrderSummaryCard order={order} />
+        </div>
+        <aside className="space-y-4 lg:col-start-2">
           {/* Once the parcel has arrived: ask to swap a size without an account (the phone already proved the order). */}
           {EXCHANGE_STAGES.has(order.status) && confirmedPhone && <GuestExchangeCard orderNumber={order.orderNumber} phone={confirmedPhone} />}
           <Link href="/" className={buttonVariants({ variant: "primary", size: "lg", className: "w-full" })}>
             Continue shopping
           </Link>
-          <Link href="/track-order" className={buttonVariants({ variant: "outline", size: "lg", className: "w-full" })}>
-            Track an order
+          {/* The order number goes along, so only the phone is left to type. */}
+          <Link href={`/track-order?order=${encodeURIComponent(order.orderNumber)}`} className={buttonVariants({ variant: "outline", size: "lg", className: "w-full" })}>
+            Track this order
           </Link>
           {/* Right after an order is when a home-screen shortcut is most useful: tracking it, and coming back. */}
           <InstallAppCard />
