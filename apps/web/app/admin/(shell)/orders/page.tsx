@@ -17,6 +17,7 @@ import { OrdersFilterBar } from "@/components/admin/orders/orders-filter-bar";
 import { OrdersList } from "@/components/admin/orders/orders-list";
 import { OrdersBulkBar } from "@/components/admin/orders/orders-bulk-bar";
 import { countArrivals } from "@/components/admin/orders/new-arrivals";
+import { PutAwayBar } from "@/components/admin/orders/put-away-bar";
 import { PackScanBar } from "@/components/admin/orders/pack-scan-bar";
 import { ScheduledBoard } from "@/components/admin/orders/scheduled-board";
 import { orderKeys, prefetchOrder, useOrderPermissions } from "@/components/admin/orders/order-domain";
@@ -282,6 +283,8 @@ export default function OrdersPage() {
       )}
 
       {state.queue === "callNow" && perms.manage && <MissedCallsCard />}
+
+      {state.queue === "inspectionPending" && perms.returns && <PutAwayBar orderIds={items.map((o) => o.id)} />}
 
       {/* To pack: the packing table scans each label as it goes on, and that order becomes Packed. */}
       {state.queue === "toPack" && perms.manage && <PackScanBar />}

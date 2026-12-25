@@ -25,7 +25,7 @@ export function bulkReceiveParcels(input: Omit<BulkReceiveParcelsInput, "note"> 
   return apiFetch<{ rows: BulkReceiveRow[] }>("/api/parcel-scans/receive-bulk", {
     method: "POST",
     body: input,
-    ...(input.dryRun ? {} : { idempotencyKey: idempotencyKeyFor("parcel-receive-bulk", { orderIds: input.orderIds, condition: input.condition }) }),
+    ...(input.dryRun ? {} : { idempotencyKey: idempotencyKeyFor("parcel-receive-bulk", { orderIds: input.orderIds, condition: input.condition, alreadyCounted: input.alreadyCounted }) }),
   });
 }
 

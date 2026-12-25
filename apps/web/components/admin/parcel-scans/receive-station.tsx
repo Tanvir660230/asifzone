@@ -18,8 +18,9 @@ import { formatCount, formatPrice, formatStoreDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CameInsteadPicker } from "./came-instead-picker";
 import { CameraScanner } from "./camera-scanner";
+import { CountedSinceQuestion } from "./counted-since-question";
 import { ParcelHeader, ParcelHistory } from "./parcel-card";
-import { Counts, EMPTY, FINDINGS, Feedback, View, keptLikely, capOf, validate, summarise, FormState, emptyForm } from "./receive-model";
+import { Counts, EMPTY, FINDINGS, Feedback, View, keptLikely, capOf, countedGood, validate, summarise, FormState, emptyForm } from "./receive-model";
 import { Stepper, NotDeliveredPanel, MoneyPanel, UnknownCode, CorrectionDialog } from "./receive-panels";
 import { ScannerBar } from "./scanner-bar";
 import { useScannerSound, useScannerVoice, type ScannerTone } from "./scanner-sound";
@@ -212,6 +213,7 @@ export function ReceiveStation() {
           note: c.note.trim() || null,
         };
       }),
+      ...(countedGood(parcel, form) && form.alreadyCounted !== null ? { alreadyCounted: form.alreadyCounted } : {}),
       ...(plan.money ? { money: plan.money } : {}),
       ...(plan.notDelivered ? { notDelivered: plan.notDelivered } : {}),
       note: form.note.trim() || null,
@@ -648,6 +650,10 @@ export function ReceiveStation() {
               })}
             </ul>
           </div>
+
+          {parcel.countedSince && countedGood(parcel, form) && (
+            <CountedSinceQuestion at={parcel.countedSince.at} parcels={1} value={form.alreadyCounted} onChange={(alreadyCounted) => setForm((f) => ({ ...f, alreadyCounted }))} />
+          )}
 
           {parcel.receive.mode !== "NOTHING" && parcel.receive.mode !== "NOT_DELIVERED" && parcel.money && <MoneyPanel parcel={parcel} form={form} setForm={setForm} plan={plan} />}
 

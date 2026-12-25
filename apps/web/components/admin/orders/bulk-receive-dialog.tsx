@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
+import { CountedSinceQuestion } from "@/components/admin/parcel-scans/counted-since-question";
 import { getErrorMessage } from "@/lib/api-client";
+import { formatStoreDate } from "@/lib/format";
 import { bulkReceiveParcels } from "@/lib/api/parcel-scans";
 import { settleIdempotencyKey } from "@/lib/idempotency";
 import { toast } from "@/components/ui/toast";
@@ -27,6 +29,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [alreadyCounted, setAlreadyCounted] = useState<boolean | null>(null);
 
   // A string key: the caller builds a new array every render, and the preview must not refetch on each one.
   const idsKey = orderIds.join(",");
@@ -36,6 +39,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
     setRows(null);
     setError(null);
     setDone(false);
+    setAlreadyCounted(null);
     bulkReceiveParcels({ orderIds: idsKey.split(","), condition, dryRun: true })
       .then((r) => live && setRows(r.rows))
       .catch((e) => live && setError(getErrorMessage(e, "Couldn't check these parcels")));
@@ -46,11 +50,17 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
 
   const toReceive = rows?.filter((r) => r.action === "RECEIVE") ?? [];
   const units = toReceive.reduce((s, r) => s + r.units, 0);
+  // Counted on the shelf after they were scanned back: a person says whether that count had them.
+  const counted = toReceive.filter((r) => r.countedOn);
+  const countedAt = counted.reduce<string | null>((latest, r) => (!latest || r.countedOn! > latest ? r.countedOn : latest), null);
+  const countedUnits = counted.reduce((s, r) => s + r.countedUnits, 0);
+  const added = condition === "DAMAGED" ? 0 : units - (alreadyCounted ? countedUnits : 0);
+  const waitingForAnswer = counted.length > 0 && alreadyCounted === null;
 
   async function confirm() {
     setBusy(true);
     try {
-      const result = await bulkReceiveParcels({ orderIds: toReceive.map((r) => r.orderId), condition, dryRun: false });
+      const result = await bulkReceiveParcels({ orderIds: toReceive.map((r) => r.orderId), condition, ...(counted.length && alreadyCounted !== null ? { alreadyCounted } : {}), dryRun: false });
       settleIdempotencyKey("parcel-receive-bulk");
       setRows(result.rows);
       setDone(true);
@@ -72,7 +82,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
       open={open}
       onClose={onClose}
       title="These parcels came back"
-      description="The customer kept nothing. Every unit still out comes back into stock as you choose below."
+      description="The customer kept nothing. Choose the condition everything came back in."
       footer={
         done ? (
           <Button onClick={onClose}>Done</Button>
@@ -81,7 +91,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={confirm} loading={busy} disabled={!toReceive.length} data-testid="bulk-receive-confirm">
+            <Button onClick={confirm} loading={busy} disabled={!toReceive.length || waitingForAnswer} data-testid="bulk-receive-confirm">
               {toReceive.length ? `Receive ${toReceive.length} parcel${toReceive.length === 1 ? "" : "s"}` : "Nothing to receive"}
             </Button>
           </>
@@ -111,9 +121,10 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
       )}
       {rows && (
         <>
+          {!done && countedAt && <CountedSinceQuestion at={countedAt} parcels={counted.length} value={alreadyCounted} onChange={setAlreadyCounted} />}
           {!done && (
             <p className="mt-3 text-sm text-fg" data-testid="bulk-receive-summary">
-              {toReceive.length ? `${toReceive.length} parcel${toReceive.length === 1 ? "" : "s"}, ${units} unit${units === 1 ? "" : "s"} will be received.` : "None of these can be received in bulk."}
+              {toReceive.length ? `${toReceive.length} parcel${toReceive.length === 1 ? "" : "s"}, ${units} unit${units === 1 ? "" : "s"} will be received.${waitingForAnswer ? "" : condition === "DAMAGED" ? " Nothing is added to stock." : added > 0 ? ` Stock goes up by ${added}.` : " Stock stays as it is."}` : "None of these can be received in bulk."}
             </p>
           )}
           <ul className="ui-inset mt-2 max-h-80 divide-y divide-line-subtle overflow-y-auto" aria-label="Parcels">
@@ -122,6 +133,7 @@ export function BulkReceiveDialog({ open, orderIds, onClose, onDone }: { open: b
                 <div className="min-w-0">
                   <p className="font-medium text-fg">{r.orderNumber ?? r.orderId}</p>
                   {r.reason && <p className="text-xs text-fg-muted">{r.reason}</p>}
+                  {!r.reason && r.countedOn && <p className="text-xs text-fg-muted">Counted {formatStoreDate(r.countedOn)}</p>}
                 </div>
                 <Badge variant={r.action === "RECEIVED" || r.action === "RECEIVE" ? "success" : r.action === "FAILED" ? "danger" : "neutral"} className="shrink-0">
                   {r.action === "RECEIVE" ? `${r.units} unit${r.units === 1 ? "" : "s"}` : r.action === "RECEIVED" ? "Received" : r.action === "FAILED" ? "Not received" : "Left for you"}

@@ -16,6 +16,8 @@ type Viewer = Pick<AdminIdentity, "adminId" | "permissions">;
  *   - the courier collected at least the price of one of its items, or more than a refused parcel's charge
  *     (doorCollectionLooksRefused) — the customer may have kept something, perhaps at a price agreed at the door: which
  *     item is a person's call, on the receive screen.
+ * A parcel whose items were counted after it was scanned back is received as good only with `alreadyCounted` answered, so
+ * a piece the count already found isn't added a second time.
  * `dryRun` answers the same rows without receiving anything (the preview). Money is never recorded here: a refused
  * parcel's return charge settles from the courier's payout by itself.
  */
@@ -27,18 +29,18 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
       select: { orderNumber: true, courierCollectedAmount: true, deletedAt: true, total: true, shippingFee: true, items: { select: { priceSnapshot: true } } },
     });
     if (!order || order.deletedAt) {
-      rows.push({ orderId, orderNumber: order?.orderNumber ?? null, action: "SKIP", units: 0, collected: null, reason: "Order not found" });
+      rows.push({ orderId, orderNumber: order?.orderNumber ?? null, action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: "Order not found" });
       continue;
     }
     const view = await getParcelView(orderId, viewer);
     const base = { orderId, orderNumber: order.orderNumber };
     if (view.receive.mode === "NOTHING") {
-      rows.push({ ...base, action: "SKIP", units: 0, collected: null, reason: view.receive.message });
+      rows.push({ ...base, action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: view.receive.message });
       continue;
     }
     // Marked delivered: reversing the sale is a person's decision, one parcel at a time.
     if (view.receive.mode === "NOT_DELIVERED") {
-      rows.push({ ...base, action: "SKIP", units: 0, collected: null, reason: "Marked delivered — open it on its own to mark it not delivered" });
+      rows.push({ ...base, action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: "Marked delivered — open it on its own to mark it not delivered" });
       continue;
     }
     const decides = view.receive.mode === "DECIDE_OUTCOME" || view.receive.mode === "RECONCILE";
@@ -47,15 +49,19 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
       .filter((l) => l.units > 0);
     const units = lines.reduce((s, l) => s + l.units, 0);
     if (!units) {
-      rows.push({ ...base, action: "SKIP", units: 0, collected: null, reason: "Nothing is still out for this parcel" });
+      rows.push({ ...base, action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: "Nothing is still out for this parcel" });
       continue;
     }
     // The customer said something was wrong with an item (torn, stain…): a person checks it — never "all good" in bulk.
     if (input.condition === "GOOD" && view.reportedIssues.length > 0) {
       const what = view.reportedIssues.map((i) => i.kindLabel.toLowerCase()).join(", ");
-      rows.push({ ...base, action: "SKIP", units, collected: null, reason: `The customer reported a problem (${what}) — check it on its own.` });
+      rows.push({ ...base, action: "SKIP", units, collected: null, countedOn: null, countedUnits: 0, reason: `The customer reported a problem (${what}) — check it on its own.` });
       continue;
     }
+    // Counted on the shelf after it was scanned back: received as good only with a person's answer (alreadyCounted).
+    const countedIds = new Set(view.countedSince?.orderItemIds ?? []);
+    const countedUnits = input.condition === "GOOD" ? lines.reduce((s, l) => s + (countedIds.has(l.orderItemId) ? l.units : 0), 0) : 0;
+    const countedOn = countedUnits > 0 ? view.countedSince!.at : null;
     const paidOut = await courierPaidOutFor(prisma, orderId);
     const collectedDec = paidOut ?? order.courierCollectedAmount;
     const collected = collectedDec === null ? null : Number(collectedDec);
@@ -64,11 +70,15 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
     // much as an item: the customer may have kept something, possibly at a price agreed at the door.
     const moreThanACharge = collected !== null && collected > 0 && !doorCollectionLooksRefused(collected, Number(order.total), Number(order.shippingFee));
     if (decides && collected !== null && collected > 0 && (collected >= cheapest || moreThanACharge)) {
-      rows.push({ ...base, action: "SKIP", units, collected, reason: `The courier collected ${collected} — the customer may have kept an item. Receive it on its own.` });
+      rows.push({ ...base, action: "SKIP", units, collected, countedOn, countedUnits, reason: `The courier collected ${collected} — the customer may have kept an item. Receive it on its own.` });
       continue;
     }
     if (input.dryRun) {
-      rows.push({ ...base, action: "RECEIVE", units, collected, reason: null });
+      rows.push({ ...base, action: "RECEIVE", units, collected, countedOn, countedUnits, reason: null });
+      continue;
+    }
+    if (countedOn && input.alreadyCounted === undefined) {
+      rows.push({ ...base, action: "SKIP", units, collected, countedOn, countedUnits, reason: "Counted since it was scanned back — say whether that count included it" });
       continue;
     }
     try {
@@ -78,6 +88,7 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
           version: view.version,
           outcome: view.receive.mode === "DECIDE_OUTCOME" ? "FULL_RETURN" : undefined,
           note: input.note ?? null,
+          ...(countedOn ? { alreadyCounted: input.alreadyCounted } : {}),
           lines: lines.map((l) => ({
             orderItemId: l.orderItemId,
             kept: 0,
@@ -91,9 +102,9 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
         viewer,
         `${batchKey}:${orderId}`,
       );
-      rows.push({ ...base, action: "RECEIVED", units, collected, reason: null });
+      rows.push({ ...base, action: "RECEIVED", units, collected, countedOn, countedUnits, reason: null });
     } catch (err) {
-      rows.push({ ...base, action: "FAILED", units, collected, reason: err instanceof AppError ? err.message : "Could not receive this parcel" });
+      rows.push({ ...base, action: "FAILED", units, collected, countedOn, countedUnits, reason: err instanceof AppError ? err.message : "Could not receive this parcel" });
     }
   }
   return { rows };
