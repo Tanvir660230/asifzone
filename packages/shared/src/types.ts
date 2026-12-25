@@ -718,6 +718,8 @@ export interface Order {
   handedOverAt?: string | null;
   receivedBackAt?: string | null;
   returnInspectedAt?: string | null;
+  /** Items counted on the shelf after the parcel was scanned back (the order page only). */
+  countedSince?: { at: string; orderItemIds: string[] } | null;
   followUpAt: string | null;
   callAttempts: number;
   /** Order hold (docs/ORDER_HOLD.md): the customer asked us to wait until this date. Admin reads. */

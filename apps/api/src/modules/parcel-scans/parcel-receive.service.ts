@@ -43,6 +43,7 @@ import {
   runTransitionSideEffects,
   type OrderTransitionOutcome,
 } from "../orders/order.service";
+import { countedSince, offsetCountedInTx } from "./counted-since";
 
 /**
  * Receive and inspect (docs/ORDER_OPERATIONS.md "Receive and inspect"; owner decisions D1–D6, 2026-10-31). A parcel in
@@ -268,11 +269,12 @@ async function closeReportedIssues(input: ReceiveParcelInput) {
 export async function getParcelView(orderId: string, viewer: Viewer): Promise<ParcelView> {
   const o = await prisma.order.findUnique({ where: { id: orderId }, select: ORDER_VIEW });
   if (!o) throw AppError.notFound("Order not found");
-  const [receipts, money, scans, reportedIssues] = await Promise.all([
+  const [receipts, money, scans, reportedIssues, counted] = await Promise.all([
     prisma.parcelReceipt.findMany({ where: { orderId }, include: { admin: { select: { name: true } } }, orderBy: { createdAt: "desc" } }),
     prisma.payment.findMany({ where: COURIER_MONEY_WHERE(orderId), orderBy: { settledAt: "asc" }, select: { id: true, amount: true, purpose: true, provider: true, settledAt: true } }),
     prisma.parcelScanEvent.findMany({ where: { orderId, voidedAt: null }, orderBy: { createdAt: "desc" }, take: 20, include: { admin: { select: { name: true } } } }),
     reportedIssuesForParcel(orderId),
+    countedSince(prisma, orderId, o.receivedBackAt),
   ]);
   const plan = receivePlan(o);
   const outcomeKnown = !["SHIPPED"].includes(o.status) && !(o.status === "PARTIALLY_DELIVERED" && !o.partialDeliveryReconciledAt) && !PRE_SHIP.includes(o.status) && o.status !== "CANCELLED";
@@ -328,6 +330,7 @@ export async function getParcelView(orderId: string, viewer: Viewer): Promise<Pa
         }
       : null,
     receipts: receipts.map(receiptView),
+    countedSince: counted ? { at: counted.at.toISOString(), orderItemIds: counted.orderItemIds } : null,
     reportedIssues,
     scans: scans.map((e) => ({ id: e.id, kind: e.kind as ParcelScanKind, result: e.result as ParcelScanResult, code: e.code, at: e.createdAt.toISOString(), by: e.admin?.name ?? null })),
     version: versionOf(o, receipts.length, money.length),
@@ -427,6 +430,13 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         }
         if (accounted === 0) throw AppError.badRequest("Say what came back — good, damaged, missing, wrong or other", { code: "NOTHING_ENTERED" });
 
+        // Counted on the shelf since it was scanned back: whether these units were in that count is a person's answer.
+        const counted = await countedSince(tx, o.id, o.receivedBackAt);
+        const countedGood = lines.filter((l) => l.good > 0 && counted?.orderItemIds.includes(l.item.id));
+        if (counted && countedGood.length && input.alreadyCounted === undefined) {
+          throw new AppError(409, `${countedGood[0]!.item.productNameSnapshot} was counted on ${formatDateTime(counted.at, timeZone)}, after this parcel was scanned back — say whether that count included it`, { code: "COUNTED_SINCE", countedAt: counted.at });
+        }
+
         // ─── 1–2. The outcome ───
         if (plan.mode === "DECIDE_OUTCOME") {
           if (fullReturn) {
@@ -490,6 +500,18 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
             );
           }
         }
+
+        // ─── 3c. Already in a later count: back on the order, nothing added to the shelf. ───
+        const countedMovements = new Map<string, string>();
+        if (input.alreadyCounted) {
+          for (const l of countedGood) {
+            const variantId = inspected.released.find((r) => r.orderItemId === l.item.id)!.variantId;
+            const off = await offsetCountedInTx(tx, { variantId, units: l.good, adminId: viewer.adminId, sourceId: `${idempotencyKey}:${l.item.id}`, note: `${o.orderNumber}: already in the stock count of ${formatDateTime(counted!.at, timeZone)}` });
+            adjusted.push(off.result);
+            countedMovements.set(l.item.id, off.movementId);
+          }
+        }
+        const countedVariants = new Set(inspected.released.filter((r) => countedMovements.has(r.orderItemId)).map((r) => r.variantId));
 
         // ─── 4. Money ───
         const paymentIds: string[] = [];
@@ -560,6 +582,7 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
               note: l.note ?? null,
               cameInstead: instead.get(l.item.id) ?? [],
               damagedMovementIds: damagedMovements.get(l.item.id) ?? [],
+              ...(countedMovements.has(l.item.id) ? { countedUnits: l.good, countedMovementId: countedMovements.get(l.item.id) } : {}),
             })) as unknown as Prisma.InputJsonValue,
             expectedCod: money || expectedCod ? expectedCod : null,
             actualCollected: money ? money.actualCollected : (input.notDelivered?.collected ?? null),
@@ -572,7 +595,8 @@ export async function receiveParcel(input: ReceiveParcelInput, viewer: Viewer, i
         return {
           receiptId: receipt.id,
           transitions,
-          replenished: inspected.replenished,
+          // Units a count had already found aren't new on the shelf: nobody is told the size is back.
+          replenished: inspected.replenished.filter((v) => !countedVariants.has(v)),
           moved: [...inspected.moved, ...adjusted.map((a) => a.variant.id)],
           recordedMoney: recordedMoney || notDelivered,
           adjusted,
@@ -646,10 +670,10 @@ export async function correctParcelReceipt(receiptId: string, input: CorrectParc
 
       // What this receipt (with its earlier corrections) counts as good / damaged per line, and its live damage write-offs.
       const corrections = await tx.parcelReceipt.findMany({ where: { correctsReceiptId: receiptId }, orderBy: { createdAt: "asc" } });
-      type Line = { orderItemId: string; good?: number; damaged?: number; damagedMovementIds?: string[]; from?: string; to?: string; quantity?: number; movementIds?: string[] };
-      const state = new Map<string, { good: number; damaged: number; damagedMovements: string[] }>();
+      type Line = { orderItemId: string; countedUnits?: number; countedMovementId?: string; good?: number; damaged?: number; damagedMovementIds?: string[]; from?: string; to?: string; quantity?: number; movementIds?: string[] };
+      const state = new Map<string, { good: number; damaged: number; damagedMovements: string[]; counted: number; countedMovement: string | null }>();
       for (const l of (original.lines as unknown as Line[]) ?? []) {
-        state.set(l.orderItemId, { good: l.good ?? 0, damaged: l.damaged ?? 0, damagedMovements: [...(l.damagedMovementIds ?? [])] });
+        state.set(l.orderItemId, { good: l.good ?? 0, damaged: l.damaged ?? 0, damagedMovements: [...(l.damagedMovementIds ?? [])], counted: l.countedUnits ?? 0, countedMovement: l.countedMovementId ?? null });
       }
       for (const c of corrections) {
         for (const l of (c.lines as unknown as Line[]) ?? []) {
@@ -660,6 +684,10 @@ export async function correctParcelReceipt(receiptId: string, input: CorrectParc
           if (l.to === "GOOD") s.good += l.quantity;
           if (l.to === "DAMAGED") s.damaged += l.quantity;
           s.damagedMovements = [...(l.damagedMovementIds ?? s.damagedMovements)];
+          if (l.countedUnits !== undefined) {
+            s.counted = l.countedUnits;
+            s.countedMovement = l.countedMovementId ?? null;
+          }
         }
       }
 
@@ -712,11 +740,26 @@ export async function correctParcelReceipt(receiptId: string, input: CorrectParc
           }
         }
         if (l.to === "UNRESOLVED") {
+          // Units received as "already in the count" added nothing to the shelf, so taking them off the order must take
+          // nothing off it either: their offset is undone, and made again for the units that stay.
+          if (s.countedMovement) {
+            const r = await reverseStockMovementInTx(tx, s.countedMovement, { reason: `Scanner receipt correction: ${reason}`, acknowledgeLaterCount: true }, reverseActor);
+            adjusted.push(r);
+            movementIds.push(r.movement.id);
+            s.counted = Math.max(0, s.counted - l.quantity);
+            s.countedMovement = null;
+            if (s.counted > 0) {
+              const off = await offsetCountedInTx(tx, { variantId: item.variantId, units: s.counted, adminId: viewer.adminId, sourceId: `${key ?? r.movement.id}:${item.id}`, note: `${locked.orderNumber}: already in the stock count (receipt corrected)` });
+              adjusted.push(off.result);
+              movementIds.push(off.movementId);
+              s.countedMovement = off.movementId;
+            }
+          }
           for (const v of await unreceiveOrderLines(tx, original.orderId, [{ orderItemId: item.id, quantity: l.quantity }], { adminId: viewer.adminId, note: `Never in the parcel — scanner receipt correction: ${reason}` })) movedVariants.add(v);
           unresolved += l.quantity;
         }
         movedVariants.add(item.variantId);
-        out.push({ orderItemId: l.orderItemId, from: l.from, to: l.to, quantity: l.quantity, movementIds, damagedMovementIds: s.damagedMovements });
+        out.push({ orderItemId: l.orderItemId, from: l.from, to: l.to, quantity: l.quantity, movementIds, damagedMovementIds: s.damagedMovements, countedUnits: s.counted, countedMovementId: s.countedMovement ?? undefined });
       }
 
       const summary = input.lines.map((l) => `${l.quantity} ${l.from.toLowerCase()} → ${l.to.toLowerCase()}`).join(", ");

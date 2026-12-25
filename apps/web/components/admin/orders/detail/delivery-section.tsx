@@ -18,6 +18,7 @@ import { CourierCell } from "../order-badges";
 import { COURIER_PROVIDER_LABEL, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 import { BlockedHint, DetailSection, Fact } from "./detail-section";
+import { CountedSinceQuestion } from "@/components/admin/parcel-scans/counted-since-question";
 import { SteadfastBridge } from "./steadfast-bridge";
 import { AlternateCourierBooking } from "./alternate-courier";
 import { CourierNotePanel } from "./courier-note-panel";
@@ -106,8 +107,10 @@ const RETURN_RECEIPT_STATUSES: Order["status"][] = ["DELIVERED", "PARTIALLY_DELI
 function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: OrderDetailCommands; canManage: boolean }) {
   const [lines, setLines] = useState<Record<string, ParcelLine>>({});
   const [damageNote, setDamageNote] = useState("");
+  const [alreadyCounted, setAlreadyCounted] = useState<boolean | null>(null);
   useEffect(() => {
     setLines({});
+    setAlreadyCounted(null);
     setDamageNote("");
   }, [order.id]);
 
@@ -128,8 +131,10 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
   let damaged = 0;
   let lost = 0;
   let waiting = 0;
+  let countedGood = 0;
   for (const { item, units } of out) {
     const l = lineOf(item.id, units);
+    if (order.countedSince?.orderItemIds.includes(item.id)) countedGood += l.back - l.damaged;
     good += l.back - l.damaged;
     damaged += l.damaged;
     if (l.lost) lost += units - l.back;
@@ -148,16 +153,18 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
           })
           .filter((l) => l.quantity + l.lost > 0),
         damageNote: damaged ? damageNote.trim() || null : null,
+        ...(countedGood > 0 && alreadyCounted !== null ? { alreadyCounted } : {}),
       },
       { onSuccess: () => setLines({}) },
     );
 
   return (
     <div className="space-y-3 rounded-xl border border-warning-line bg-warning-soft/50 p-3.5" data-testid="parcel-coming-back">
-      <p className="flex items-start gap-2 text-sm text-warning-fg">
+      <p className="flex items-start gap-2 text-pretty text-sm text-warning-fg">
         <PackageX size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {customerReturn ? "A recorded return is on its way back." : "Cancelled after it shipped — the parcel is coming back."} {countLabel(total, "unit")} {total === 1 ? "goes" : "go"} back into stock
-        when you have it in hand. Check each item: damaged units are written off instead of restocked.
+        {order.receivedBackAt
+          ? `This parcel is back in the shop. Check each item: good units go into stock, damaged ones are written off.`
+          : `${customerReturn ? "A recorded return is on its way back." : "Cancelled after it shipped — the parcel is coming back."} ${countLabel(total, "unit")} ${total === 1 ? "goes" : "go"} back into stock when you have it in hand. Check each item: damaged units are written off instead of restocked.`}
       </p>
       <ul className="space-y-2">
         {out.map(({ item, units }) => {
@@ -168,7 +175,7 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
             <li key={item.id} className="ui-card space-y-2.5 p-2.5 text-sm" data-testid="parcel-line">
               <div className="min-w-0">
                 <p className="truncate font-medium text-fg">{item.productNameSnapshot}</p>
-                <p className="text-xs text-fg-muted">{[variant, customerReturn ? `${units} on the way back` : `${units} out with the courier`].filter(Boolean).join(" · ")}</p>
+                <p className="text-xs text-fg-muted">{[variant, order.receivedBackAt ? `${units} to check` : customerReturn ? `${units} on the way back` : `${units} out with the courier`].filter(Boolean).join(" · ")}</p>
               </div>
               {canManage && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-muted">
@@ -198,10 +205,11 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
           <Input id="parcel-damage-note" placeholder="e.g. box crushed, bottle leaked" maxLength={200} value={damageNote} onChange={(e) => setDamageNote(e.target.value)} />
         </Field>
       )}
+      {canManage && countedGood > 0 && order.countedSince && <CountedSinceQuestion at={order.countedSince.at} parcels={1} units={countedGood} value={alreadyCounted} onChange={setAlreadyCounted} />}
       {canManage && (
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
           {waiting > 0 && <p className="text-xs text-fg-muted">{countLabel(waiting, "unit")} {waiting === 1 ? "stays" : "stay"} outstanding</p>}
-          <Button size="sm" className="max-sm:w-full" disabled={nothing} loading={detail.receiveReturn.isPending} onClick={receive} data-testid="parcel-received">
+          <Button size="sm" className="max-sm:min-h-[44px] max-sm:w-full" disabled={nothing || (countedGood > 0 && alreadyCounted === null)} loading={detail.receiveReturn.isPending} onClick={receive} data-testid="parcel-received">
             Receive — {summary}
           </Button>
         </div>
