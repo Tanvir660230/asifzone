@@ -59,16 +59,24 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
   // Pending however it was moved (Change status, the phone's bottom button, the call panel).
   const [dealt, setDealt] = useState<string | null>(null);
   const seenStatus = useRef<{ id: string; status: string } | null>(null);
+  // Hidden for this order: the refetched status (PENDING → CONFIRMED) often lands after the call outcome already showed
+  // the bar, and must not bring it back once it was hidden.
+  const hiddenFor = useRef<string | null>(null);
   const status = data?.order.status;
   useEffect(() => {
     if (!status) return;
     const prev = seenStatus.current;
-    if (prev?.id === orderId && prev.status === "PENDING" && status !== "PENDING") setDealt(status === "CONFIRMED" ? "Confirmed" : status === "CANCELLED" ? "Cancelled" : "Done");
-    if (prev?.id !== orderId) setDealt(null);
+    if (prev?.id === orderId && prev.status === "PENDING" && status !== "PENDING" && hiddenFor.current !== orderId) setDealt(status === "CONFIRMED" ? "Confirmed" : status === "CANCELLED" ? "Cancelled" : "Done");
+    if (prev?.id !== orderId) {
+      setDealt(null);
+      hiddenFor.current = null;
+    }
     seenStatus.current = { id: orderId, status };
   }, [orderId, status]);
-  const recorded = (outcome: ConfirmationOutcome | "SCHEDULED") =>
+  const recorded = (outcome: ConfirmationOutcome | "SCHEDULED") => {
+    hiddenFor.current = null;
     setDealt(outcome === "CONFIRMED" ? "Confirmed" : outcome === "DECLINED" ? "Cancelled" : outcome === "SCHEDULED" ? "Scheduled" : `${CONFIRMATION_OUTCOME_LABELS[outcome]} — saved`);
+  };
 
   const outer = variant === "page" ? "space-y-5" : "space-y-4 p-4 sm:p-5";
 
@@ -188,7 +196,10 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
       )}
 
       {dealt && perms.manage ? (
-        <NextCallBar done={dealt} variant={variant} onOpenOrder={onOpenOrder} onDismiss={() => setDealt(null)} />
+        <NextCallBar done={dealt} variant={variant} onOpenOrder={onOpenOrder} onDismiss={() => {
+          hiddenFor.current = orderId;
+          setDealt(null);
+        }} />
       ) : (
         variant === "page" && <OrderPhoneActionBar order={order} perms={perms} commands={commands} />
       )}
