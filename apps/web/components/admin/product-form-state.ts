@@ -174,6 +174,8 @@ function defaultValuesFor(initial?: Product): Partial<CreateProductInput> {
       isActive: v.isActive ?? true,
       freeDelivery: v.freeDelivery ?? null,
       markedSoldOut: v.markedSoldOut ?? false,
+      // Only the tightening is the form's; an attar size's own UNLIMITED / BACKORDER is never sent back (left as it is).
+      ...(v.stockPolicy === "TRACKED" ? { stockPolicy: "TRACKED" as const } : {}),
       imageId: v.imageId,
       // The variant's own gallery, in order (falling back to its single legacy image).
       imageIds: v.images?.length ? [...v.images].sort((a, b) => a.sortOrder - b.sortOrder).map((i) => i.imageId) : v.imageId ? [v.imageId] : [],

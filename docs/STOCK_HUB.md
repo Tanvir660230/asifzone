@@ -416,7 +416,10 @@ could work for them. A **stock-tracked product sold from the shelf** may now tak
 | Keep selling (UNLIMITED) | never sold out | below zero = sold, not yet bought ("owed") |
 | A few extra (BACKORDER) | sells the shelf + N per size | at most −N |
 
-- One rule for the whole product (per-size rules stay with fill to order); refused for untracked products and materials.
+- One rule for the whole product; refused for untracked products and materials. One exception per size (2026-12-25), set in
+  Product › Show as sold out › By size: **Sell what’s left**, for a size that is not made again. It sells the shelf, shows
+  sold out at zero and comes back on sale by itself when a return or a count adds a piece (`ProductVariant.stockPolicy =
+  TRACKED`). The buying plan never buys it for demand. “Sold out” still hides a size whatever its stock.
 - What is owed is a costing deficit: an order exit beyond valued stock is unbooked at the moving average, or — never valued
   yet — at the owner's cost price (variant, else product: the supplier price). The goods receipt that covers it posts
   actual − provisional, so the books match without anyone entering a correction.
