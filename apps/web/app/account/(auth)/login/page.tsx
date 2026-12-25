@@ -11,14 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordInput } from "@/components/account/password-input";
-import { GoogleButton } from "@/components/account/google-button";
+import { GoogleSignIn } from "@/components/account/google-sign-in";
 import { PhoneOtpForm } from "@/components/account/phone-otp-form";
-import { OrDivider } from "@/components/account/or-divider";
 import { AuthModeToggle } from "@/components/account/auth-mode-toggle";
 import { enterSignedIn, loginCustomer, loginWithGoogle } from "@/lib/customer-auth";
 import { mergeGuestWishlist } from "@/lib/wishlist-merge";
 import { ApiError } from "@/lib/api-client";
-import { publicRuntimeConfig } from "@/lib/runtime-config";
 
 export default function AccountLoginPage() {
   return (
@@ -82,12 +80,7 @@ function LoginForm() {
         {cameFromRedirect ? "Sign in to continue." : "Access your orders, addresses, and wishlist."}
       </p>
 
-      {publicRuntimeConfig().googleClientId && (
-        <>
-          <GoogleButton onCredential={onGoogleCredential} onError={setServerError} />
-          <OrDivider />
-        </>
-      )}
+      <GoogleSignIn onCredential={onGoogleCredential} onError={setServerError} />
       {serverError && (
         <p role="alert" aria-live="polite" className="mt-3 text-sm text-danger-600">
           {serverError}
@@ -154,6 +147,13 @@ function LoginForm() {
         New here?{" "}
         <Link href="/account/register" className="text-ink-700 underline hover:text-ink-900">
           Create an account
+        </Link>
+      </p>
+      {/* Most orders are placed without an account: those shoppers have nothing to sign in to, only an order to find. */}
+      <p className="mt-2 text-center text-sm text-ink-500">
+        Ordered without an account?{" "}
+        <Link href="/track-order" className="text-ink-700 underline hover:text-ink-900">
+          Track your order
         </Link>
       </p>
     </div>
