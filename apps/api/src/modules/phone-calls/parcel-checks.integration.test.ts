@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { parcelCheckMessage } from "@clothing-brand/shared";
+import { formatMoney, parcelCheckMessage } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { asOwner, cleanupFixtures, createStockedProduct, ownerId, placeOrder } from "../../test-fixtures";
 import { parcelsToCheck, recordParcelCheck } from "./parcel-checks.service";
@@ -77,8 +77,8 @@ describe("parcels to check", () => {
 describe("the WhatsApp message", () => {
   it("names the store, the item and the amount; no amount on a prepaid parcel", () => {
     const p = { customerName: "রহিম", items: [{ name: "Boxy Tee", size: "L", color: "Black", quantity: 1 }], toCollect: 1690, trackingLink: "https://example.test/t" };
-    const text = parcelCheckMessage(p, "Test Shop");
+    const text = parcelCheckMessage(p, "Test Shop", formatMoney(p.toCollect, "BDT"));
     for (const part of ["রহিম", "Test Shop", "Boxy Tee", "৳1,690", "https://example.test/t"]) expect(text).toContain(part);
-    expect(parcelCheckMessage({ ...p, toCollect: 0, trackingLink: null }, "Test Shop")).not.toMatch(/৳|http/);
+    expect(parcelCheckMessage({ ...p, toCollect: 0, trackingLink: null }, "Test Shop", formatMoney(0, "BDT"))).not.toMatch(/৳|http/);
   });
 });

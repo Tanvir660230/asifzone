@@ -116,7 +116,7 @@ function ParcelRow({ parcel: p, storeName, selected, answering, busy, callDisabl
   const first = p.items[0];
   const product = first ? [first.name, formatVariantLabel(first.size, first.color)].filter(Boolean).join(", ") : "";
   const more = p.items.length - 1;
-  const message = parcelCheckMessage(p, storeName);
+  const message = parcelCheckMessage(p, storeName, formatPrice(p.toCollect));
   const answersId = `parcel-answers-${p.orderId}`;
   return (
     <li className={cn("px-4 py-3.5 transition-colors", selected && "bg-accent/[0.035]")} data-testid="parcel-check-row">

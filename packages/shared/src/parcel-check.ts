@@ -46,13 +46,14 @@ export interface ParcelsToCheck {
   items: ParcelToCheck[];
 }
 
-/** The WhatsApp message (Bangla, like every message to a customer): the rider is coming, keep the phone on, tell us if not. */
-export function parcelCheckMessage(p: Pick<ParcelToCheck, "customerName" | "items" | "toCollect" | "trackingLink">, storeName: string): string {
+/** The WhatsApp message (Bangla, like every message to a customer): the rider is coming, keep the phone on, tell us if not.
+ * `amount` is what to pay at the door, written in the store's currency. */
+export function parcelCheckMessage(p: Pick<ParcelToCheck, "customerName" | "items" | "toCollect" | "trackingLink">, storeName: string, amount: string): string {
   const product = p.items[0]?.name;
   const more = p.items.length > 1 ? " সহ" : "";
   return [
     `আসসালামু আলাইকুম ${p.customerName}, ${storeName} থেকে বলছি।`,
-    `আপনার ${product ? `অর্ডারটি (${product}${more})` : "অর্ডারটি"} কুরিয়ারে আছে। রাইডার ফোন করলে দয়া করে ধরবেন${p.toCollect > 0 ? `, পার্সেল নেওয়ার সময় ৳${Math.round(p.toCollect).toLocaleString("en-US")} দেবেন` : ""}।`,
+    `আপনার ${product ? `অর্ডারটি (${product}${more})` : "অর্ডারটি"} কুরিয়ারে আছে। রাইডার ফোন করলে দয়া করে ধরবেন${p.toCollect > 0 ? `, পার্সেল নেওয়ার সময় ${amount} দেবেন` : ""}।`,
     "কবে নিতে পারবেন, বা কোনো সমস্যা থাকলে, এখানে জানালে আমরা কুরিয়ারকে বলে দেব।",
     ...(p.trackingLink ? [`পার্সেল কোথায় আছে দেখুন: ${p.trackingLink}`] : []),
   ].join("\n");
