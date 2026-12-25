@@ -68,8 +68,8 @@ export function LandingProductIntro({
           {landingPromises(settings, storePolicy(settings), (v) => formatPriceWhole(v, settings.currency)).map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex flex-col items-center gap-1 px-2 py-3 text-center">
               <Icon size={20} className="text-fg" aria-hidden="true" />
-              <span className="text-xs font-semibold leading-tight text-fg sm:text-sm">{title}</span>
-              <span className="ui-fine-print leading-tight text-fg-muted sm:text-xs">{text}</span>
+              <span className="text-balance text-xs font-semibold leading-tight text-fg sm:text-sm">{title}</span>
+              <span className="ui-fine-print text-balance leading-tight text-fg-muted sm:text-xs">{text}</span>
             </li>
           ))}
         </ul>
@@ -82,21 +82,24 @@ export function LandingProductIntro({
 /** Order by phone or WhatsApp instead of the form — under the form on every landing page. */
 export function LandingContactButtons({ tel, whatsapp }: { tel: string | null; whatsapp: string | null }) {
   if (!tel && !whatsapp) return null;
-  const button = "flex h-12 items-center justify-center gap-2 rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg sm:flex-1";
+  const button = "flex h-12 items-center justify-center gap-2 rounded-[var(--control-radius)] border border-line bg-surface text-sm font-semibold text-fg";
   return (
-    <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+    <div className="mt-6 border-t border-line pt-5">
+      <p className="mb-3 text-center text-sm text-fg-muted">ফর্ম পূরণ করতে অসুবিধা? আমরাই অর্ডার লিখে নেব।</p>
+      <div className={cn("grid gap-2", tel && whatsapp && "grid-cols-2")}>
       {tel && (
         <a href={tel} className={button}>
           <Phone size={16} aria-hidden="true" />
-          ফোনে অর্ডার দিন
+          ফোন করুন
         </a>
       )}
       {whatsapp && (
         <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={button}>
           <MessageCircle size={16} aria-hidden="true" />
-          WhatsApp-এ মেসেজ দিন
+          <span lang="en">WhatsApp</span>
         </a>
       )}
+      </div>
     </div>
   );
 }

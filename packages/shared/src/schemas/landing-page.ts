@@ -121,6 +121,8 @@ export const landingDesignSchema = z.object({
   stickyCta: z.boolean().default(true),
   /** "Call us" in the slim header (when the store has a phone number). */
   headerCall: z.boolean().default(true),
+  /** A WhatsApp button in the slim header (when the store has a WhatsApp link). */
+  headerWhatsapp: z.boolean().default(true),
 });
 export type LandingDesign = z.infer<typeof landingDesignSchema>;
 
@@ -340,7 +342,7 @@ export function landingTemplateContent(key: LandingTemplateKey, productId: strin
     productId,
     extraProductIds: [],
     variantIds: [],
-    design: { headingFont: "display", stickyCta: true, headerCall: true },
+    design: { headingFont: "display", stickyCta: true, headerCall: true, headerWhatsapp: true },
     sections: LANDING_TEMPLATES[key].sections.map(defaultLandingSection),
   };
 }

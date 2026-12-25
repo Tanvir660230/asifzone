@@ -397,6 +397,7 @@ function Editor({ initial }: { initial: LandingPageDetail }) {
               </div>
               <ToggleRow label="Order bar at the bottom on phones" checked={draft.content.design.stickyCta} onChange={(stickyCta) => setContent({ design: { ...draft.content.design, stickyCta } })} />
               <ToggleRow label="“Call us” in the header" checked={draft.content.design.headerCall} onChange={(headerCall) => setContent({ design: { ...draft.content.design, headerCall } })} />
+              <ToggleRow label="WhatsApp in the header" checked={draft.content.design.headerWhatsapp !== false} onChange={(headerWhatsapp) => setContent({ design: { ...draft.content.design, headerWhatsapp } })} />
             </div>
           </Panel>
 

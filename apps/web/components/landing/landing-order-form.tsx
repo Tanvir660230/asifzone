@@ -478,8 +478,9 @@ export function LandingOrderForm({
             ctaText || "অর্ডার কনফার্ম করুন"
           )}
         </button>
-        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-fg-muted">
-          <Lock size={13} className="shrink-0" aria-hidden="true" />
+        <p className="text-balance text-center text-xs text-fg-muted">
+          {/* Inside the line, not beside the block: on two lines it would stand alone at the edge. */}
+          <Lock size={13} className="-mt-0.5 mr-1.5 inline" aria-hidden="true" />
           এখন কোনো টাকা দিতে হবে না। পণ্য হাতে পেয়ে মূল্য পরিশোধ করবেন।
         </p>
       </div>
@@ -537,6 +538,8 @@ function OptionPickers({
     "flex min-h-11 min-w-11 items-center justify-center rounded-[var(--chip-radius)] border px-4 text-sm font-medium transition-[border-color,background-color,color] duration-base ease-smooth active:scale-[0.97]";
   const chipState = (selected: boolean, ok: boolean) =>
     selected ? "border-ink-900 bg-ink-900 text-cream-50" : ok ? "border-line bg-surface text-fg hover:border-ink-900" : "cursor-not-allowed border-dashed border-line text-fg-muted line-through";
+  // A few short sizes fill the row in equal columns; long or many ones wrap as they need.
+  const evenSizes = options.sizes.length >= 3 && options.sizes.length <= 6 && options.sizes.every((s) => s.length <= 4 && !product.variants.some((v) => v.size === s && v.sizeLabel));
   const anySoldOut = options.sizes.some((s) => !sellable(s, null));
   const [chartOpen, setChartOpen] = useState(false);
   const guide = product.resolved?.sizeGuide;
@@ -564,12 +567,12 @@ function OptionPickers({
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className={cn(evenSizes ? "grid gap-2" : "flex flex-wrap gap-2")} style={evenSizes ? { gridTemplateColumns: `repeat(${options.sizes.length}, minmax(0, 1fr))` } : undefined}>
             {options.sizes.map((s) => {
               const ok = sellable(s, null);
               const label = product.variants.find((v) => v.size === s)?.sizeLabel;
               return (
-                <button key={s} type="button" onClick={() => onSize(s)} disabled={!ok} aria-pressed={size === s} aria-label={ok ? s : `${s}, স্টকে নেই`} className={cn(chip, chipState(size === s, ok))}>
+                <button key={s} type="button" onClick={() => onSize(s)} disabled={!ok} aria-pressed={size === s} aria-label={ok ? s : `${s}, স্টকে নেই`} className={cn(chip, evenSizes && "px-1", chipState(size === s, ok))}>
                   {label ? `${s} (${label})` : s}
                 </button>
               );

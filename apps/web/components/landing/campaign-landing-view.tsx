@@ -143,7 +143,7 @@ export async function CampaignLandingView({ page, product, previewBanner }: { pa
     <LandingSelectionProvider product={product} defaultColor={content.defaultColor} defaultSize={content.defaultSize}>
       <TrackProductView productId={product.id} productName={product.name} categoryId={product.categoryId} variantIds={product.variants.filter((v) => v.isActive !== false).map((v) => v.id)} price={Number(shown.price)} />
       {previewBanner}
-      <LandingHeader settings={settings} tel={content.design.headerCall ? tel : null} />
+      <LandingHeader settings={settings} tel={content.design.headerCall ? tel : null} whatsapp={content.design.headerWhatsapp !== false ? whatsapp : null} />
       <main id="main-content" className={cn("flex-1", content.design.stickyCta ? "pb-28 lg:pb-0" : "")} lang="bn" data-testid="campaign-landing">
         {blocks}
       </main>
@@ -194,7 +194,7 @@ function Band({ section, children, className, id, label }: { section: LandingSec
 }
 
 function Title({ children, ctx, className }: { children: ReactNode; ctx: SectionContext; className?: string }) {
-  return <h2 className={cn(ctx.heading, "text-2xl font-bold leading-tight text-fg sm:text-3xl", className)}>{children}</h2>;
+  return <h2 className={cn(ctx.heading, "text-xl font-bold leading-tight text-fg sm:text-3xl", className)}>{children}</h2>;
 }
 
 function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: SectionContext }) {
@@ -254,9 +254,9 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
         <Band section={s}>
           <div className="mx-auto max-w-3xl px-4">
             <Title ctx={ctx}>{s.title}</Title>
-            <dl className="mt-6 divide-y divide-line rounded-xl border border-line bg-surface">
+            <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
               {s.rows.map((row, i) => (
-                <div key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-5 py-3.5 text-sm">
+                <div key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-4 py-3.5 text-sm sm:px-5">
                   <dt className="text-fg-muted">{row.label}</dt>
                   <dd className="font-medium text-fg">{row.value}</dd>
                 </div>
@@ -305,7 +305,7 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
       const rows = [
         { label: "ঢাকার ভেতরে", value: `${ctx.money(settings.shippingFeeDhaka)} · ${bnRange(insideDhaka)} দিন` },
         { label: "ঢাকার বাইরে", value: `${ctx.money(settings.shippingFeeOutsideDhaka)} · ${bnRange(outsideDhaka)} দিন` },
-        { label: "পেমেন্ট", value: "ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে দাম দিন" },
+        { label: "পেমেন্ট", value: "ক্যাশ অন ডেলিভারি" },
         ...(policy.returns
           ? [{ label: "রিটার্ন", value: `ডেলিভারির ${bn(policy.returns.days)} দিনের মধ্যে` }]
           : policy.exchange
@@ -316,9 +316,9 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
         <Band section={s}>
           <div className="mx-auto max-w-3xl px-4">
             <Title ctx={ctx}>{s.title}</Title>
-            <dl className="mt-6 divide-y divide-line rounded-xl border border-line bg-surface">
+            <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
               {rows.map((row) => (
-                <div key={row.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-5 py-3.5 text-sm">
+                <div key={row.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-4 py-3.5 text-sm sm:px-5">
                   <dt className="text-fg-muted">{row.label}</dt>
                   <dd className="font-medium tabular-nums text-fg">{row.value}</dd>
                 </div>
@@ -335,7 +335,7 @@ function SectionBlock({ section: s, ctx }: { section: LandingSection; ctx: Secti
       return (
         <Band section={s}>
           <div className="mx-auto max-w-3xl px-4">
-            <Title ctx={ctx} className="mb-5">
+            <Title ctx={ctx} className="mb-4">
               {s.title}
             </Title>
             <LandingFaqList faqs={faqs} />
@@ -416,7 +416,7 @@ type FeaturesSection = Extract<LandingSection, { type: "features" }>;
 function FeatureList({ items, className }: { items: FeaturesSection["items"]; className?: string }) {
   const photos = items.some((item) => item.imageUrl);
   return (
-    <ul className={cn("mt-6 grid", photos ? "mt-4" : "gap-y-6", className)}>
+    <ul className={cn("mt-6 grid", photos ? "mt-1" : "gap-y-6", className)}>
       {items.map((item, i) => {
         const Icon = item.icon ? ICONS[item.icon] : null;
         return (

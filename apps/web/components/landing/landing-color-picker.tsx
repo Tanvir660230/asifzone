@@ -75,7 +75,7 @@ export function LandingColorPicker({ families = [], placement }: { families?: Pu
             <div
               className={cn(
                 oneRow
-                  ? cn("grid max-w-[34rem] gap-2 py-1 sm:gap-3", photos.length === 5 ? "grid-cols-5" : "grid-cols-6")
+                  ? cn("grid max-w-[34rem] gap-2 p-1 sm:gap-3", photos.length === 5 ? "grid-cols-5" : "grid-cols-6")
                   : "-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden",
               )}
               data-testid="landing-color-photos"

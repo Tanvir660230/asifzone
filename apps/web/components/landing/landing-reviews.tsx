@@ -12,6 +12,8 @@ import { StarRating } from "@/components/storefront/star-rating";
 const PAGE_SIZE = 6;
 /** Shown before "more": enough to trust, short enough that the questions and the footer stay a thumb away. */
 const FIRST_SHOWN = 3;
+/** The same tone as the star beside the product's name, so every rating on the page reads as one. */
+const STAR_FILL = "fill-sale-500 text-sale-500";
 
 /** The page's reviews, newest first. The highlight above the form and the list below ask for the same first page, so the
  * browser fetches it once. */
@@ -30,7 +32,7 @@ export function LandingReviewHighlight({ productId }: { productId: string }) {
   return (
     <figure className="mt-5 rounded-xl border border-line bg-surface p-4" lang="bn" data-testid="landing-review-highlight">
       <div className="flex items-center justify-between gap-3">
-        <StarRating value={review.rating} />
+        <StarRating value={review.rating} fill={STAR_FILL} />
         <a href="#reviews" className="ui-hit text-sm font-medium text-fg underline underline-offset-4">
           সব রিভিউ ({bn(data.breakdown.count)})
         </a>
@@ -87,16 +89,16 @@ export function LandingReviews({ productId, anchor = true }: { productId: string
       <div className="mt-3 flex items-center gap-3">
         <span className="text-3xl font-bold tabular-nums text-fg">{bn(average.toFixed(1))}</span>
         <span>
-          <StarRating value={average} size={18} />
+          <StarRating value={average} size={18} fill={STAR_FILL} />
           <span className="mt-0.5 block text-sm text-fg-muted">{bn(total)}টি রিভিউ</span>
         </span>
       </div>
 
-      <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
         {data.items.slice(0, shown).map((r) => (
           <li key={r.id} className="p-4">
             <div className="flex items-center justify-between gap-3">
-              <StarRating value={r.rating} />
+              <StarRating value={r.rating} fill={STAR_FILL} />
               <ReviewAge iso={r.createdAt} />
             </div>
             {r.title && <p className="mt-2 text-base font-semibold text-fg">{r.title}</p>}
