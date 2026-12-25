@@ -103,7 +103,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <div className="w-full max-lg:contents lg:w-56 lg:shrink-0">
             <h2 className="sr-only">Refine</h2>
             <CategoryStockPanel overview={stockOverview} />
-            <FacetFilters facets={facets} toolbarExtra={<SortSelect className="w-44" />} />
+            <FacetFilters facets={facets} resultCount={result.total} toolbarExtra={<SortSelect className="w-44" />} />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="sr-only">Products</h2>

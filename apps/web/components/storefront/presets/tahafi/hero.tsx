@@ -70,11 +70,12 @@ export function TahafiHero({
           <>
             {/* The phone photograph starts under the header's floating logo and buttons and is shown whole, at its own
                 9:14 shape (1080×1680). A fixed-height frame cut it, and pinning it to the top put the head under the logo
-                (owner, 2026-11-27). Behind the header row the same photograph, blurred, carries the picture up to the edge. */}
+                (owner, 2026-11-27). On a short phone (360×640) the whole photograph would push the button under
+                the dock, so there only its foot, below the jacket, is trimmed: header row + dock + a gap = 9rem. Behind the header row the same photograph, blurred, carries the picture up to the edge. */}
             {mobileImageUrl && (
               <>
                 <Image src={resolveImageUrl(mobileImageUrl)} alt="" aria-hidden fill priority sizes="(min-width: 640px) 1px, 100vw" className="scale-110 object-cover object-top blur-xl sm:hidden" />
-                <div className="relative aspect-[9/14] sm:hidden">
+                <div className="relative aspect-[9/14] max-h-[max(26rem,calc(100svh-9rem))] sm:hidden">
                   <Image src={resolveImageUrl(mobileImageUrl)} alt={alt} fill priority sizes="(min-width: 640px) 1px, 100vw" className="object-cover object-top" />
                 </div>
               </>

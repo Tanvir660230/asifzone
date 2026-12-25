@@ -89,7 +89,7 @@ export default async function SearchPage({ searchParams }: Props) {
       </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-10">
         <h2 className="sr-only">Refine</h2>
-        <FacetFilters facets={facets} toolbarExtra={<SortSelect hasQuery={Boolean(query)} className="w-44" />} />
+        <FacetFilters facets={facets} resultCount={result.total} toolbarExtra={<SortSelect hasQuery={Boolean(query)} className="w-44" />} />
         <div className="min-w-0 flex-1">
           <h2 className="sr-only">Products</h2>
           {result.items.length > 0 && (

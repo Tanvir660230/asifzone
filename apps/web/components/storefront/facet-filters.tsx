@@ -8,11 +8,13 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import { CLOSE_PANELS_EVENT } from "@/store/panels";
+import { Button } from "@/components/ui/button";
+import { storeLayout } from "@/lib/theme-layout";
 import { cn, isPaleColor } from "@/lib/utils";
 
 /** `toolbarExtra` sits beside the Filters button in the phone toolbar (the sort control), so both stay pinned under the
  * header while the shopper scrolls the grid. */
-export function FacetFilters({ facets, toolbarExtra }: { facets: StorefrontFacets; toolbarExtra?: ReactNode }) {
+export function FacetFilters({ facets, toolbarExtra, resultCount }: { facets: StorefrontFacets; toolbarExtra?: ReactNode; /** Products matching now — named on the phone sheet's button. */ resultCount?: number }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -88,6 +90,9 @@ export function FacetFilters({ facets, toolbarExtra }: { facets: StorefrontFacet
 
   const evenSizeRows = facets.sizes.length > 4 && facets.sizes.some((s) => s.length > 3);
 
+  // Tahafi's colours are close to each other (black, dark ash, coffee): each dot carries its name.
+  const namedColors = storeLayout() === "tahafi";
+
   const panel = (
     <div className="space-y-8">
       {facets.sizes.length > 0 && (
@@ -101,7 +106,7 @@ export function FacetFilters({ facets, toolbarExtra }: { facets: StorefrontFacet
                 key={size}
                 onClick={() => toggleListParam("sizes", size)}
                 className={cn(
-                  "h-9 min-w-9 rounded-[var(--chip-radius)] border text-sm transition-all duration-200 ease-smooth active:scale-95",
+                  "ui-tap-h-sm min-w-9 rounded-[var(--chip-radius)] border text-sm transition-all duration-200 ease-smooth active:scale-95",
                   evenSizeRows ? "whitespace-nowrap px-1" : "px-2.5",
                   activeSizes.includes(size)
                     ? "glossy border-ink-900 bg-ink-900 text-cream-50 shadow-sm"
@@ -118,8 +123,22 @@ export function FacetFilters({ facets, toolbarExtra }: { facets: StorefrontFacet
       {facets.colors.length > 0 && (
         <div>
           <h3 className="mb-3 text-xs ui-caps text-ink-500">Color</h3>
-          <div className="flex flex-wrap gap-3">
-            {facets.colors.map(({ color, colorHex }) => (
+          <div className={cn("flex flex-wrap", namedColors ? "gap-2" : "gap-3")}>
+            {facets.colors.map(({ color, colorHex }) => namedColors ? (
+              <button
+                key={color}
+                type="button"
+                onClick={() => toggleListParam("colors", color)}
+                aria-pressed={activeColors.includes(color)}
+                className={cn(
+                  "ui-tap-h-sm flex items-center gap-2 rounded-[var(--chip-radius)] border pl-2 pr-3 text-sm transition-colors duration-200 ease-smooth active:scale-95",
+                  activeColors.includes(color) ? "glossy border-ink-900 bg-ink-900 text-cream-50 shadow-sm" : "border-ink-200 hover:border-ink-900",
+                )}
+              >
+                <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full border border-ink-200" style={{ backgroundColor: colorHex ?? "#d4d4d4" }} />
+                {color}
+              </button>
+            ) : (
               <button
                 key={color}
                 onClick={() => toggleListParam("colors", color)}
@@ -223,6 +242,13 @@ export function FacetFilters({ facets, toolbarExtra }: { facets: StorefrontFacet
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6">{panel}</div>
+            {resultCount !== undefined && (
+              <div className="border-t border-ink-100 px-4 py-3">
+                <Button type="button" size="lg" className="w-full" onClick={() => setMobileOpen(false)} data-testid="filters-show-results">
+                  <span aria-live="polite">{resultCount === 0 ? "No products match" : `Show ${resultCount} product${resultCount === 1 ? "" : "s"}`}</span>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}

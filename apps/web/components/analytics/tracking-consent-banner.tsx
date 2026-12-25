@@ -66,7 +66,10 @@ export function TrackingConsentBanner() {
   // 2026-12-20; 68% of visits start on a product page). There it sits under the header instead, over the top edge of
   // the photo. From 1024px there is no buying bar and it goes back to the bottom.
   const onProductPage = pathname?.startsWith("/product/") ?? false;
-  const position = onProductPage
+  // Tahafi's home page is the same story on a phone: its first screen ends in the "Shop jackets" button, which the notice
+  // half covered (390×780, 2026-12-26).
+  const onTahafiHome = storeLayout() === "tahafi" && pathname === "/";
+  const position = onProductPage || onTahafiHome
     ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-6"
     : // Closer to the order bar on an ad page: the price is right above it.
       cn(bangla ? "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.375rem)]" : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)]", "sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]");
