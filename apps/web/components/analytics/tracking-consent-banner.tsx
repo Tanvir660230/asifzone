@@ -59,8 +59,7 @@ export function TrackingConsentBanner() {
     setAdTrackingConsent(decision);
   };
 
-  // Where it sits. Everywhere but the product page: above whatever is docked at the bottom, a landing page's order bar
-  // included (`--bottom-bar`, globals.css). On a phone's product page
+  // Where it sits. Everywhere but the pages below: above whatever is docked at the bottom. On a phone's product page
   // the bottom is the buying bar (price, Add to Cart, Buy Now) with the product's name just above it — the notice used
   // to cover all of it, so a visitor from an ad saw a photo and a cookie question and nothing to buy with (360×640,
   // 2026-12-20; 68% of visits start on a product page). There it sits under the header instead, over the top edge of
@@ -69,10 +68,13 @@ export function TrackingConsentBanner() {
   // Tahafi's home page is the same story on a phone: its first screen ends in the "Shop jackets" button, which the notice
   // half covered (390×780, 2026-12-26).
   const onTahafiHome = storeLayout() === "tahafi" && pathname === "/";
-  const position = onProductPage || onTahafiHome
-    ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-6"
-    : // Closer to the order bar on an ad page: the price is right above it.
-      cn(bangla ? "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.375rem)]" : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)]", "sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]");
+  // An ad landing page too: above its order bar the notice sat on the price and the saving, and further down on the order
+  // form's fields (390×780, 2026-12-26). From 1024px it goes back above that bar (`--bottom-bar`, globals.css).
+  const position = bangla
+    ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]"
+    : onProductPage || onTahafiHome
+      ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-6"
+      : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)] sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]";
 
   if (storeLayout() === "tahafi") {
     // The tahafi preset: one calm row above the dock — two short lines and two buttons, a fixed height so a font swap
