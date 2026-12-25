@@ -428,8 +428,14 @@ export const validateCouponSchema = z.object({
   items: z.array(couponCartItemSchema).max(50).optional(),
 });
 
+/** An order number as a customer types or pastes it ("#ord-20261225-xxl9i5 ", spaces inside, a long dash) → the stored
+ * form, which is always capitals (apps/api/src/lib/order-number.ts). */
+export function tidyOrderNumber(raw: string): string {
+  return raw.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[\s#]+/g, "").toUpperCase();
+}
+
 export const trackOrderSchema = z.object({
-  orderNumber: z.string().min(1).max(64),
+  orderNumber: z.string().max(64).transform(tidyOrderNumber).pipe(z.string().min(1)),
   phone: bdPhoneSchema(),
 });
 

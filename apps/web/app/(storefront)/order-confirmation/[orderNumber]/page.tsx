@@ -133,9 +133,9 @@ export default function OrderConfirmationPage() {
         <form onSubmit={handleSubmit} className="max-w-[26rem] space-y-4 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-inset ring-line-subtle sm:p-8">
           <div>
             <Label htmlFor="phone">Phone number</Label>
-            <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" />
+            <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" type="tel" inputMode="tel" autoComplete="tel" />
           </div>
-          {error && <p className="text-sm text-danger-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
           <Button type="submit" variant="brass" className="w-full">
             View order
           </Button>
