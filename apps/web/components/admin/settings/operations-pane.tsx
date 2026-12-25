@@ -89,6 +89,42 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
         {sectionFooter("policy")}
       </section>
 
+      <section id="settings-section-productOrder" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Product order</h2>
+            <p className="ui-settings-card-desc">The order categories and All products open in. Shoppers can still pick another.</p>
+          </div>
+        </div>
+        <Controller
+          control={control}
+          name="defaultProductSort"
+          render={({ field }) => {
+            const value = field.value === "best_selling" ? "best_selling" : "newest";
+            return (
+              <div>
+                <SegmentedControl
+                  aria-label="Product order"
+                  size="md"
+                  value={value}
+                  onChange={(v) => field.onChange(v)}
+                  options={[
+                    { value: "newest", label: "Newest first", testId: "product-order-newest" },
+                    { value: "best_selling", label: "Best selling first", testId: "product-order-best" },
+                  ]}
+                />
+                <p className="ui-field-hint">
+                  {value === "best_selling"
+                    ? "Most units ordered in the last 30 days come first, updated every 15 minutes. Products without orders follow, newest first."
+                    : "The product added last comes first."}
+                </p>
+              </div>
+            );
+          }}
+        />
+        {sectionFooter("productOrder")}
+      </section>
+
       <section id="settings-section-confirmation" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>

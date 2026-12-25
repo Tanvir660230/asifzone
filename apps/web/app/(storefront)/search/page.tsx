@@ -46,11 +46,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const resolvedSearchParams = await searchParams;
+  const [resolvedSearchParams, { settings }] = await Promise.all([searchParams, getSiteSettings()]);
+  const defaultSort = settings.defaultProductSort ?? "newest";
   const query = resolvedSearchParams.q?.trim();
   // Relevance only makes sense once there's a query to be relevant *to* — a bare browse-all-products
-  // visit (no `q`) keeps defaulting to newest-first, same as before.
-  const sort = (resolvedSearchParams.sort as ProductSort) || (query ? "relevance" : "newest");
+  // visit (no `q`) opens in the store's own order (Settings › Operations › Product order).
+  const sort = (resolvedSearchParams.sort as ProductSort) || (query ? "relevance" : defaultSort);
   const page = Number(resolvedSearchParams.page) || 1;
   const sizes = resolvedSearchParams.sizes?.split(",").filter(Boolean);
   const colors = resolvedSearchParams.colors?.split(",").filter(Boolean);
@@ -80,7 +81,7 @@ export default async function SearchPage({ searchParams }: Props) {
         eyebrow={query ? "Search" : "Shop"}
         title={query ? <>Results for &ldquo;{query}&rdquo;</> : "All products"}
         description={countLine}
-        actions={<SortSelect hasQuery={Boolean(query)} />}
+        actions={<SortSelect hasQuery={Boolean(query)} defaultSort={defaultSort} />}
         actionsClassName="max-lg:hidden"
       />
       {/* Refine the search where the results start, at the page's left edge like every other control. */}
@@ -89,7 +90,7 @@ export default async function SearchPage({ searchParams }: Props) {
       </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-10">
         <h2 className="sr-only">Refine</h2>
-        <FacetFilters facets={facets} resultCount={result.total} toolbarExtra={<SortSelect hasQuery={Boolean(query)} className="w-44" />} />
+        <FacetFilters facets={facets} resultCount={result.total} toolbarExtra={<SortSelect hasQuery={Boolean(query)} defaultSort={defaultSort} className="w-44" />} />
         <div className="min-w-0 flex-1">
           <h2 className="sr-only">Products</h2>
           {result.items.length > 0 && (

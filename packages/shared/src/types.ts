@@ -1183,6 +1183,8 @@ export interface StoreSettings {
   confirmationRetryMinutes?: number;
   confirmationNextDayHour?: number;
   confirmationCancelUnreached?: boolean;
+  /** The order a category and "All products" open in. */
+  defaultProductSort?: "newest" | "best_selling";
   /** When the "shipped" SMS goes: at courier booking (default) or at the dispatch (handover) scan. */
   shippedSmsTrigger?: "BOOKING" | "HANDOVER";
   /** Courier automation (phase 5): days before a parcel is stuck in transit / a return overdue. */

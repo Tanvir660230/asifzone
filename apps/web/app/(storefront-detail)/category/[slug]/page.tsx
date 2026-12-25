@@ -61,12 +61,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const [{ slug }, resolvedSearchParams] = await Promise.all([params, searchParams]);
-  const data = await loadCategory(slug);
+  const [data, { settings }] = await Promise.all([loadCategory(slug), getSiteSettings()]);
   if (!data) notFound();
+  const defaultSort = settings.defaultProductSort ?? "newest";
 
   const { category, breadcrumb } = data;
   const page = Number(resolvedSearchParams.page) || 1;
-  const sort = (resolvedSearchParams.sort as ProductSort) || "newest";
+  const sort = (resolvedSearchParams.sort as ProductSort) || defaultSort;
   const sizes = resolvedSearchParams.sizes?.split(",").filter(Boolean);
   const colors = resolvedSearchParams.colors?.split(",").filter(Boolean);
   const minPrice = resolvedSearchParams.minPrice ? Number(resolvedSearchParams.minPrice) : undefined;
@@ -91,7 +92,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       <StorefrontPageHeader
         breadcrumb={categoryBreadcrumbTrail(breadcrumb, category)}
         title={category.name}
-        actions={!isEmptyCategory ? <SortSelect /> : undefined}
+        actions={!isEmptyCategory ? <SortSelect defaultSort={defaultSort} /> : undefined}
         actionsClassName="max-lg:hidden"
       />
 
@@ -103,7 +104,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <div className="w-full max-lg:contents lg:w-56 lg:shrink-0">
             <h2 className="sr-only">Refine</h2>
             <CategoryStockPanel overview={stockOverview} />
-            <FacetFilters facets={facets} resultCount={result.total} toolbarExtra={<SortSelect className="w-44" />} />
+            <FacetFilters facets={facets} resultCount={result.total} toolbarExtra={<SortSelect defaultSort={defaultSort} className="w-44" />} />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="sr-only">Products</h2>

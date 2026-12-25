@@ -3384,6 +3384,8 @@ model StoreSetting {
   stuckInTransitDays           Int              @default(6)
   /// Owner decision Q-B: the store's one follow-up deadline for parcels coming back (FinanceBusiness.returnFollowUpDays was folded in).
   returnNotBackDays            Int              @default(14)
+  /// The order a category and "All products" open in: newest, or best_selling (units ordered in the last 30 days).
+  defaultProductSort           String           @default("newest")
   updatedAt                    DateTime         @updatedAt
 }
 
