@@ -21,6 +21,11 @@ export const RUNTIME_CONFIG_ELEMENT_ID = "__runtime_config";
 const isServer = typeof window === "undefined";
 let serverConfig: ServerRuntimeConfig | null = null;
 let browserConfig: PublicRuntimeConfig | null = null;
+/** Server, client-component render: the config <RuntimeConfig> was handed. Client components are rendered on the server
+ * from their own copy of this module, which never sees `setIntegrationIds` (called by the root layout in the server
+ * components' copy) — without this they would render without the ids saved in Settings while the browser has them, and
+ * the page would not match on hydration (React #418, e.g. the Google button on the sign-in page). */
+let ssrConfig: PublicRuntimeConfig | null = null;
 /** Pixel / sign-in / push ids saved in Settings › Integrations — they win over this installation's environment. */
 let integrationIds: Partial<PublicIntegrationIds> | null = null;
 
@@ -46,12 +51,13 @@ export function setIntegrationIds(ids: Partial<PublicIntegrationIds> | undefined
 
 /** Called by <RuntimeConfig> while it renders, before any child reads a value. */
 export function setPublicRuntimeConfig(value: PublicRuntimeConfig): void {
-  if (!isServer) browserConfig = value;
+  if (isServer) ssrConfig = value;
+  else browserConfig = value;
 }
 
 /** The public configuration — on the server straight from the environment, in the browser as the layout handed it over. */
 export function publicRuntimeConfig(): PublicRuntimeConfig {
-  if (isServer) return mergePublicIntegrationIds(serverRuntimeConfig().public, integrationIds);
+  if (isServer) return ssrConfig ?? mergePublicIntegrationIds(serverRuntimeConfig().public, integrationIds);
   if (browserConfig) return browserConfig;
   const element = document.getElementById(RUNTIME_CONFIG_ELEMENT_ID);
   if (element?.textContent) {
