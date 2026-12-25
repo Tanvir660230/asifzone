@@ -29,11 +29,20 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
       select: { orderNumber: true, courierCollectedAmount: true, deletedAt: true, total: true, shippingFee: true, items: { select: { priceSnapshot: true } } },
     });
     if (!order || order.deletedAt) {
-      rows.push({ orderId, orderNumber: order?.orderNumber ?? null, action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: "Order not found" });
+      rows.push({ orderId, orderNumber: order?.orderNumber ?? null, customerName: null, items: [], action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: "Order not found" });
       continue;
     }
     const view = await getParcelView(orderId, viewer);
-    const base = { orderId, orderNumber: order.orderNumber };
+    const decides = view.receive.mode === "DECIDE_OUTCOME" || view.receive.mode === "RECONCILE";
+    const stillOut = (l: (typeof view.lines)[number]) => (decides ? l.ordered - l.received : l.awaiting);
+    // Nothing left to come back: the row still says what the parcel was.
+    const shown = view.lines.some((l) => stillOut(l) > 0) ? stillOut : (l: (typeof view.lines)[number]) => l.ordered;
+    const base = {
+      orderId,
+      orderNumber: order.orderNumber,
+      customerName: view.customerName,
+      items: view.lines.map((l) => ({ name: l.name, size: l.size, color: l.color, units: shown(l) })).filter((l) => l.units > 0),
+    };
     if (view.receive.mode === "NOTHING") {
       rows.push({ ...base, action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: view.receive.message });
       continue;
@@ -43,9 +52,8 @@ export async function bulkReceiveParcels(input: BulkReceiveParcelsInput, viewer:
       rows.push({ ...base, action: "SKIP", units: 0, collected: null, countedOn: null, countedUnits: 0, reason: "Marked delivered — open it on its own to mark it not delivered" });
       continue;
     }
-    const decides = view.receive.mode === "DECIDE_OUTCOME" || view.receive.mode === "RECONCILE";
     const lines = view.lines
-      .map((l) => ({ orderItemId: l.orderItemId, units: decides ? l.ordered - l.received : l.awaiting }))
+      .map((l) => ({ orderItemId: l.orderItemId, units: stillOut(l) }))
       .filter((l) => l.units > 0);
     const units = lines.reduce((s, l) => s + l.units, 0);
     if (!units) {

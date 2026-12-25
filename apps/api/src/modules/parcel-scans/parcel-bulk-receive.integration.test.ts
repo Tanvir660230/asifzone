@@ -50,6 +50,8 @@ describe("bulk receive", () => {
 
     const preview = await bulkReceiveParcels({ orderIds: ids, condition: "GOOD", dryRun: true }, viewer, "bulk:preview");
     expect(preview.rows.map((r) => r.action)).toEqual(["RECEIVE", "RECEIVE", "SKIP", "SKIP", "SKIP"]);
+    // Every row names what is in the parcel, so it can be matched by eye.
+    expect(preview.rows.every((r) => r.customerName && r.items.length > 0 && r.items.every((i) => i.name && i.units > 0))).toBe(true);
     expect(preview.rows[2]!.reason).toMatch(/may have kept/);
     expect(preview.rows[4]!.reason).toMatch(/may have kept/);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: refused.id } })).status).toBe("SHIPPED");
@@ -124,10 +126,16 @@ describe("bulk receive", () => {
     const o = await shipped();
     await prisma.order.update({ where: { id: o.id }, data: { receivedBackAt: new Date(Date.now() - 60_000) } });
     await recordStockCount({ variantId: o.variantId, counted: await stockOf(o.variantId) }, { type: "ADMIN", adminId: owner, label: "test", permissions: viewer.permissions });
+    const shelf = await stockOf(o.variantId);
     await prisma.productVariant.update({ where: { id: o.variantId }, data: { stock: -3 } });
-    const res = await bulkReceiveParcels({ orderIds: [o.id], condition: "GOOD", alreadyCounted: true, dryRun: false }, viewer, `bulk:neg-${Date.now()}`);
-    expect(res.rows[0]).toMatchObject({ action: "RECEIVED" });
-    expect(await stockOf(o.variantId)).toBe(-3);
+    try {
+      const res = await bulkReceiveParcels({ orderIds: [o.id], condition: "GOOD", alreadyCounted: true, dryRun: false }, viewer, `bulk:neg-${Date.now()}`);
+      expect(res.rows[0]).toMatchObject({ action: "RECEIVED" });
+      expect(await stockOf(o.variantId)).toBe(-3);
+    } finally {
+      // Other suites add up every unit owed in this database (the stock cutover's deficit).
+      await prisma.productVariant.update({ where: { id: o.variantId }, data: { stock: shelf } });
+    }
   });
 
   it("asks the same on the order page's Receive", async () => {

@@ -19,9 +19,12 @@ export function PutAwayBar({ orderIds }: { orderIds: string[] }) {
     <>
       {ids.length > 0 && (
         <div className="ui-card mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="put-away-bar">
-          <p className="min-w-0 flex-1 basis-60 text-sm text-fg-muted">These parcels are back in the shop, but their pieces aren&apos;t in stock until you finish them. Open one on its own if something is damaged or missing.</p>
+          <div className="min-w-0 flex-1 basis-60 text-sm">
+            <p className="font-medium text-fg">Back in the shop, not in stock yet</p>
+            <p className="mt-0.5 text-fg-muted">Something damaged or missing? Open that order on its own.</p>
+          </div>
           <Button onClick={() => setReceiving(ids)} className="min-h-[44px] max-sm:w-full" data-testid="put-away-all">
-            <PackageCheck size={16} aria-hidden="true" /> Finish {ids.length === 1 ? "this parcel" : `these ${ids.length}`}
+            <PackageCheck size={16} aria-hidden="true" /> Finish {ids.length === 1 ? "this parcel" : `${ids.length} parcels`}
           </Button>
         </div>
       )}

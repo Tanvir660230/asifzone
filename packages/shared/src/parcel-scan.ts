@@ -421,6 +421,9 @@ export type BulkReceiveParcelsInput = z.infer<typeof bulkReceiveParcelsSchema>;
 export interface BulkReceiveRow {
   orderId: string;
   orderNumber: string | null;
+  customerName: string | null;
+  /** What should be in the parcel, to match it by eye. */
+  items: Array<{ name: string; size: string; color: string; units: number }>;
   /** RECEIVE: would be received (preview). RECEIVED / FAILED: what happened. SKIP: left for a person (`reason`). */
   action: "RECEIVE" | "RECEIVED" | "SKIP" | "FAILED";
   units: number;

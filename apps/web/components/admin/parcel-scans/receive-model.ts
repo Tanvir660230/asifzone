@@ -42,7 +42,7 @@ export function capOf(l: ParcelLineView, c: Counts, parcel: ParcelView) {
 
 /** Good units of an item counted on the shelf after this parcel was scanned back (the server refuses them unanswered). */
 export function countedGood(parcel: ParcelView, form: FormState) {
-  return (parcel.countedSince?.orderItemIds ?? []).some((id) => (form.lines[id]?.good ?? 0) > 0);
+  return (parcel.countedSince?.orderItemIds ?? []).reduce((n, id) => n + (form.lines[id]?.good ?? 0), 0);
 }
 
 export function validate(parcel: ParcelView, form: FormState) {
@@ -70,7 +70,7 @@ export function validate(parcel: ParcelView, form: FormState) {
     kept += c.kept;
   }
   if (form.outcome === "PARTIAL" && parcel.receive.mode === "DECIDE_OUTCOME" && kept === 0) return fail("Say what the customer kept, or choose “Kept nothing”.");
-  if (countedGood(parcel, form) && form.alreadyCounted === null) return fail("Say whether your stock count included this parcel.");
+  if (countedGood(parcel, form) > 0 && form.alreadyCounted === null) return fail("Say whether your stock count included this parcel.");
   if (accounted === 0) return fail("Count what came back — good, damaged, missing, wrong or other.");
   let money: ReceiveParcelInput["money"] | null = null;
   if (form.money.actual.trim() !== "") {

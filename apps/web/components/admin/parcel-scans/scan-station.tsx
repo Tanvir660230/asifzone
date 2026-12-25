@@ -546,12 +546,12 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       {finished && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-line bg-success-soft px-4 py-3 text-sm text-success-fg">
           <span className="flex items-center gap-2">
-            <CheckCircle2 size={16} aria-hidden="true" /> {copy.done}: {finished.accepted} parcel{finished.accepted === 1 ? "" : "s"} ({formatStoreTime(finished.confirmedAt ?? finished.createdAt)}).
+            <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" /> {copy.done}: {finished.accepted} parcel{finished.accepted === 1 ? "" : "s"} ({formatStoreTime(finished.confirmedAt ?? finished.createdAt)}).
           </span>
           <div className="flex flex-wrap gap-2 max-sm:w-full">
             {finishIds.length > 0 && (
               <Button className="min-h-[44px] max-sm:flex-1" onClick={() => setFinishing(finishIds)} data-testid="finish-batch">
-                All good, finish {finishIds.length === 1 ? "it" : `all ${finishIds.length}`}
+                Finish {finishIds.length === 1 ? "this parcel" : `${finishIds.length} parcels`}
               </Button>
             )}
             <Button className="min-h-[44px]" variant="outline" onClick={() => setFinished(null)}>

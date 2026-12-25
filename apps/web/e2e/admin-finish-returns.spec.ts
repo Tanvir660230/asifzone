@@ -96,6 +96,8 @@ const noSideways = (page: Page) => page.evaluate(() => document.documentElement.
 
 test("finishes a scanned batch at once, and never adds a counted piece twice", async ({ page }, info) => {
   test.setTimeout(120_000);
+  // The narrowest phone: anything that wraps or moves under a press shows here first.
+  if (info.project.name === "mobile") await page.setViewportSize({ width: 375, height: 812 });
   await login(page);
   // The station resumes this admin's open batch — start from a clean one.
   const open = (await adminFetch(page, "/api/parcel-scans/batches/current?kind=RETURN", "GET")).body?.batch as { id: string } | null;
@@ -113,7 +115,7 @@ test("finishes a scanned batch at once, and never adds a counted piece twice", a
     await page.getByTestId("finish-batch").click();
     await expect(page.getByTestId("bulk-receive-summary")).toContainText("Stock goes up by 1.");
     await page.getByTestId("bulk-receive-confirm").click();
-    await expect(page.getByTestId("bulk-receive-row").getByText("Received")).toBeVisible();
+    await expect(page.getByTestId("bulk-receive-row")).toHaveAttribute("data-action", "RECEIVED");
     await page.getByRole("button", { name: "Done" }).click();
     expect((await findVariant(page, variant.id)).stock).toBe(out + 1);
 
@@ -141,14 +143,17 @@ test("finishes a scanned batch at once, and never adds a counted piece twice", a
     await page.screenshot({ path: info.outputPath(`to-inspect-${info.project.name}.png`) });
     await page.getByTestId("put-away-all").click();
     await expect(page.getByTestId("bulk-receive-confirm")).toBeDisabled();
+    await page.waitForTimeout(400); // the sheet has slid in before the picture
     await page.screenshot({ path: info.outputPath(`question-${info.project.name}.png`) });
     await page.getByTestId("already-counted-yes").click();
-    await expect(page.getByTestId("bulk-receive-summary")).toContainText("Stock stays as it is.");
+    await expect(page.getByTestId("already-counted-yes")).toContainText("Adds nothing");
+    await expect(page.getByTestId("bulk-receive-confirm")).toBeEnabled();
     await expect(page.getByTestId("already-counted-yes")).toHaveAttribute("aria-pressed", "true");
     await page.waitForTimeout(400); // the picked button finishes its colour change before the picture
     await page.screenshot({ path: info.outputPath(`answered-${info.project.name}.png`) });
     await page.getByTestId("bulk-receive-confirm").click();
-    await expect(page.getByTestId("bulk-receive-row").filter({ hasText: orders[2]!.orderNumber }).getByText("Received")).toBeVisible();
+    await expect(page.getByTestId("bulk-receive-row").filter({ hasText: orders[2]!.orderNumber })).toHaveAttribute("data-action", "RECEIVED");
+    await page.screenshot({ path: info.outputPath(`finished-${info.project.name}.png`) });
     expect((await findVariant(page, variant.id)).stock).toBe(before);
   } finally {
     for (const o of orders) {

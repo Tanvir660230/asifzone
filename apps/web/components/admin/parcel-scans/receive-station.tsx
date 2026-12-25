@@ -213,7 +213,7 @@ export function ReceiveStation() {
           note: c.note.trim() || null,
         };
       }),
-      ...(countedGood(parcel, form) && form.alreadyCounted !== null ? { alreadyCounted: form.alreadyCounted } : {}),
+      ...(countedGood(parcel, form) > 0 && form.alreadyCounted !== null ? { alreadyCounted: form.alreadyCounted } : {}),
       ...(plan.money ? { money: plan.money } : {}),
       ...(plan.notDelivered ? { notDelivered: plan.notDelivered } : {}),
       note: form.note.trim() || null,
@@ -651,8 +651,8 @@ export function ReceiveStation() {
             </ul>
           </div>
 
-          {parcel.countedSince && countedGood(parcel, form) && (
-            <CountedSinceQuestion at={parcel.countedSince.at} parcels={1} value={form.alreadyCounted} onChange={(alreadyCounted) => setForm((f) => ({ ...f, alreadyCounted }))} />
+          {parcel.countedSince && countedGood(parcel, form) > 0 && (
+            <CountedSinceQuestion at={parcel.countedSince.at} parcels={1} units={countedGood(parcel, form)} value={form.alreadyCounted} onChange={(alreadyCounted) => setForm((f) => ({ ...f, alreadyCounted }))} />
           )}
 
           {parcel.receive.mode !== "NOTHING" && parcel.receive.mode !== "NOT_DELIVERED" && parcel.money && <MoneyPanel parcel={parcel} form={form} setForm={setForm} plan={plan} />}
