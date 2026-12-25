@@ -122,24 +122,27 @@ describe("retries and escalation", () => {
   it("calls a due callback first, then the older order, with value as a nudge", () => {
     const now = new Date("2026-10-29T06:00:00Z");
     const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
-    const callback = callPriority({ followUpAt: hoursAgo(0.1), createdAt: hoursAgo(1), total: 500 }, now);
-    const old = callPriority({ followUpAt: null, createdAt: hoursAgo(20), total: 800 }, now);
-    const big = callPriority({ followUpAt: null, createdAt: hoursAgo(5), total: 6000 }, now);
-    const small = callPriority({ followUpAt: null, createdAt: hoursAgo(12), total: 800 }, now);
+    const callback = callPriority({ followUpAt: hoursAgo(0.1), createdAt: hoursAgo(1), total: 500, callAttempts: 1 }, now);
+    const old = callPriority({ followUpAt: null, createdAt: hoursAgo(20), total: 800, callAttempts: 0 }, now);
+    const big = callPriority({ followUpAt: null, createdAt: hoursAgo(5), total: 6000, callAttempts: 0 }, now);
+    const small = callPriority({ followUpAt: null, createdAt: hoursAgo(12), total: 800, callAttempts: 0 }, now);
     expect(callback).toBeGreaterThan(old);
     expect(old).toBeGreaterThan(big);
     expect(big).toBeGreaterThan(small); // 5 h + 10 beats 12 h + 1.6
   });
 
-  it("a new order goes before older ones, after a due callback; 0 minutes is oldest first", () => {
+  it("a new order nobody has called goes before everything else, also after its wait for the confirm link; 0 minutes is off", () => {
     const now = new Date("2026-10-29T06:00:00Z");
     const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
-    const fresh = { followUpAt: null, createdAt: hoursAgo(0.2), total: 500 };
-    const oldest = { followUpAt: null, createdAt: hoursAgo(90), total: 9000 };
-    expect(callPriority(fresh, now)).toBeGreaterThan(callPriority(oldest, now));
-    expect(callPriority({ ...fresh, total: 9000 }, now)).toBeLessThan(callPriority({ followUpAt: hoursAgo(0.1), createdAt: hoursAgo(0.5), total: 0 }, now));
-    expect(callPriority({ ...fresh, createdAt: hoursAgo(1.1) }, now)).toBeLessThan(callPriority(oldest, now));
-    expect(callPriority(fresh, now, 0)).toBeLessThan(callPriority(oldest, now, 0));
+    const fresh = { followUpAt: null, createdAt: hoursAgo(0.4), total: 0, callAttempts: 0 };
+    const oldestRetry = { followUpAt: hoursAgo(1), createdAt: hoursAgo(90), total: 9000, callAttempts: 2 };
+    expect(callPriority(fresh, now)).toBeGreaterThan(callPriority(oldestRetry, now));
+    // The confirm link's wait set a callback time; it is over, and still nobody has called.
+    expect(callPriority({ ...fresh, followUpAt: hoursAgo(0.1) }, now)).toBeGreaterThan(callPriority(oldestRetry, now));
+    // Called once, or no longer new: an ordinary order.
+    expect(callPriority({ ...fresh, callAttempts: 1 }, now)).toBeLessThan(callPriority(oldestRetry, now));
+    expect(callPriority({ ...fresh, createdAt: hoursAgo(1.1) }, now)).toBeLessThan(callPriority(oldestRetry, now));
+    expect(callPriority(fresh, now, 0)).toBeLessThan(callPriority(oldestRetry, now, 0));
   });
 
   it("the next-morning retry uses the hour customers answer most, when the call log shows one", () => {
@@ -259,9 +262,12 @@ describe("operators", () => {
     try {
       await prisma.order.updateMany({ where: { id: { in: [...ids, fresh.id] } }, data: { confirmationAssigneeId: staffB } });
       await prisma.order.updateMany({ where: { id: { in: ids } }, data: { createdAt: new Date(Date.now() - 20 * 3_600_000) } });
+      // As a website order: its wait for the confirm link has just ended.
+      await prisma.order.update({ where: { id: fresh.id }, data: { followUpAt: new Date(Date.now() - 60_000) } });
       expect((await claimNextConfirmation(staffB))!.orderId).toBe(fresh.id);
 
       await prisma.order.updateMany({ where: { confirmationClaimedById: staffB }, data: { confirmationClaimedById: null, confirmationClaimedAt: null } });
+      await prisma.order.update({ where: { id: fresh.id }, data: { followUpAt: null } });
       await prisma.storeSetting.upsert({ where: { id: SINGLETON_ID }, create: { id: SINGLETON_ID, confirmationFreshMinutes: 0 }, update: { confirmationFreshMinutes: 0 } });
       await invalidateSettingsCache();
       expect(ids).toContain((await claimNextConfirmation(staffB))!.orderId);

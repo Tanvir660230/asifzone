@@ -147,7 +147,8 @@ one order ever ships as several parcels; the app has no split shipments today.
 | --- | --- | --- |
 | Shipped SMS trigger | Booking | When the "shipped" SMS goes out. Moving it to Handover (the dispatch scan) is an owner decision after the scanning pilot. |
 | Confirmation: unanswered limit / escalate after / retry gap / next-day hour | 4 / 72 h / 120 min / 10:00 | Customer confirmation calls (phase 3). |
-| Call new orders first for | 60 min | Take next call and calling mode give a due callback first, then an order placed within this many minutes that nobody has called, then the oldest. 0 is oldest first. The Call now list keeps its own order. |
+| Call new orders first for | 60 min | Take next call and calling mode give an order placed within this many minutes that nobody has called, then a due callback, then the oldest. 0 turns it off. The Call now list keeps its own order. |
+| Wait for the SMS confirm link | 15 min | A new order whose SMS carries the confirm link stays in Call later this long before it comes up in Call now (was a fixed 120 minutes). |
 | Stuck in transit / Return overdue | 6 / 14 days | Parcel monitoring (phase 5). |
 
 The Handover pending queue covers bookings from the last 7 days, so parcels shipped before scanning started don't fill it.

@@ -3377,6 +3377,8 @@ model StoreSetting {
   confirmationNextDayHour      Int              @default(10)
   /// Take next call: a new order goes before older ones for this many minutes (0 = oldest first).
   confirmationFreshMinutes     Int              @default(60)
+  /// A new order whose SMS carries the confirm link waits this long before anyone calls.
+  confirmationLinkWaitMinutes  Int              @default(15)
   /// After the last unanswered call: false = escalate to an owner or manager; true = cancel an unpaid, unbooked order.
   confirmationCancelUnreached  Boolean          @default(false)
   /// When the customer's "shipped" SMS goes: BOOKING (today) or HANDOVER (at the dispatch scan — after the pilot, plan M4).

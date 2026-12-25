@@ -47,6 +47,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   confirmationMaxUnreached: { label: "Unanswered calls before escalating", pane: "operations", kind: "number" },
   confirmationEscalateHours: { label: "Escalate unconfirmed after", pane: "operations", kind: "hours" },
   confirmationRetryMinutes: { label: "Call again after", pane: "operations", kind: "minutes" },
+  confirmationLinkWaitMinutes: { label: "Wait for the confirm link", pane: "operations", kind: "minutes" },
   confirmationFreshMinutes: { label: "Call new orders first for", pane: "operations", kind: "minutes" },
   confirmationNextDayHour: { label: "Next-day calls start at (hour)", pane: "operations", kind: "number" },
   shippedSmsTrigger: { label: "Shipped SMS goes at", pane: "operations" },
