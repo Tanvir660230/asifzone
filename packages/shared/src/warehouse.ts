@@ -46,8 +46,9 @@ export const printRunListQuerySchema = z.object({
 });
 
 /** Stickers from stock (print & packing phase 3): "shelf" = every piece on the shelf (pieces kept for orders not yet
- * packed included); "new" = pieces restocked or received in the last `days` that have no product sticker printed yet. */
-export const STICKER_FILL_MODES = ["shelf", "new"] as const;
+ * packed included); "new" = pieces restocked or received in the last `days` that have no product sticker printed yet; "returned" = pieces that came back in the last
+ * `days` and are on the shelf now — their packet was torn open, so the old sticker is gone (owner 2026-12-25). */
+export const STICKER_FILL_MODES = ["shelf", "new", "returned"] as const;
 export type StickerFillMode = (typeof STICKER_FILL_MODES)[number];
 export const stickerFillQuerySchema = z.object({
   mode: z.enum(STICKER_FILL_MODES),

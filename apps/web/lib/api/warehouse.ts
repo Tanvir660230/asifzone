@@ -13,8 +13,8 @@ export function getPickList(orderIds: string[]) {
 }
 
 /** Stickers from stock: new pieces not stickered yet, or every piece on the shelf (print & packing phase 3). */
-export function getStickerFill(mode: StickerFillMode, { signal }: FetchSignal = {}) {
-  return apiFetch<{ lines: StickerFillLine[] }>(`/api/warehouse/sticker-fill?mode=${mode}`, { signal });
+export function getStickerFill(mode: StickerFillMode, { signal, days }: FetchSignal & { days?: number } = {}) {
+  return apiFetch<{ lines: StickerFillLine[] }>(`/api/warehouse/sticker-fill?mode=${mode}${days ? `&days=${days}` : ""}`, { signal });
 }
 
 /** Which of these orders have every piece on the shelf (print in-stock orders first, docs/WAREHOUSE_OPERATIONS.md §3.5). */

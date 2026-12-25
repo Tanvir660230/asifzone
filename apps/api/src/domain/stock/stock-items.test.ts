@@ -153,15 +153,15 @@ describe("isIdleStock & compareStockItems", () => {
       name: sku,
       label: sku,
       sku,
-      value: null as number | null,
+      worth: null as number | null,
       usedPerDay: null as number | null,
       stock: 10,
       ...over,
     });
     const rows = [
-      row("Beta", { value: 500, daysLeft: 25, usedPerDay: 1.5, stock: 30 }),
-      row("Alpha", { value: 9000, daysLeft: 4, usedPerDay: 4.2, stock: 5 }),
-      row("Gamma", { value: 1200, daysLeft: null, usedPerDay: 0, stock: 18 }),
+      row("Beta", { worth: 500, daysLeft: 25, usedPerDay: 1.5, stock: 30 }),
+      row("Alpha", { worth: 9000, daysLeft: 4, usedPerDay: 4.2, stock: 5 }),
+      row("Gamma", { worth: 1200, daysLeft: null, usedPerDay: 0, stock: 18 }),
     ];
     expect([...rows].sort((a, b) => compareStockItems(a, b, "value_desc", true)).map((r) => r.sku)).toEqual(["Alpha", "Gamma", "Beta"]);
     expect([...rows].sort((a, b) => compareStockItems(a, b, "value_desc", false)).map((r) => r.sku)).toEqual(["Alpha", "Beta", "Gamma"]);

@@ -131,9 +131,9 @@ function ItemDetail({ item, showCost, canAdjust, actions }: { item: StockListIte
           sub={!attar ? paceLabel : undefined}
         />
         <Figure
-          label={showCost && item.value !== null ? "Stock value" : "Average cost"}
-          value={showCost ? (item.value !== null ? formatPriceWhole(item.value) : item.avgCost !== null ? formatPrice(item.avgCost) : "—") : "—"}
-          sub={showCost && item.value !== null && item.avgCost !== null ? `Avg ${formatPrice(item.avgCost)}` : undefined}
+          label={showCost && item.worth != null ? "Worth at cost" : "Average cost"}
+          value={showCost ? (item.worth != null ? formatPriceWhole(item.worth) : item.avgCost !== null ? formatPrice(item.avgCost) : "—") : "—"}
+          sub={showCost && item.worth != null ? (item.avgCost !== null ? `Avg ${formatPrice(item.avgCost)}` : item.costPrice ? `${formatPrice(item.costPrice)} each, cost price` : undefined) : undefined}
         />
       </dl>
 

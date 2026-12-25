@@ -184,8 +184,13 @@ test.describe("product stickers", () => {
     // Print & packing phase 3. The first two sizes came in new (3 + 1); the shelf holds 2 of every size.
     const fresh = VARIANTS.slice(0, 2).map((variant, i) => ({ variant, quantity: i === 0 ? 3 : 1 }));
     const shelf = VARIANTS.map((variant) => ({ variant, quantity: 2 }));
-    await page.route("**/api/warehouse/sticker-fill?**", (route) => route.fulfill({ json: { lines: new URL(route.request().url()).searchParams.get("mode") === "new" ? fresh : shelf } }));
+    await page.route("**/api/warehouse/sticker-fill?**", (route) => route.fulfill({ json: { lines: new URL(route.request().url()).searchParams.get("mode") === "new" ? fresh : new URL(route.request().url()).searchParams.get("mode") === "returned" ? fresh.slice(0, Number(new URL(route.request().url()).searchParams.get("days")) > 3 ? 2 : 1) : shelf } }));
     await page.reload();
+    // returned pieces: their packet was torn open, so each needs a new sticker (3 days to start with, or a week)
+    await page.getByTestId("fill-returned").click();
+    await expect(page.getByRole("button", { name: "Print 3 labels" })).toBeEnabled();
+    await page.getByRole("group", { name: "Returned in the last" }).or(page.getByRole("tablist", { name: "Returned in the last" })).or(page.getByRole("radiogroup", { name: "Returned in the last" })).getByText("7 days").click();
+    await expect(page.getByTestId("fill-returned")).toContainText("4 pcs");
     await page.getByTestId("fill-new").click();
     await expect(page.getByRole("button", { name: "Print 4 labels" })).toBeEnabled();
     await page.getByTestId("fill-shelf").click();
