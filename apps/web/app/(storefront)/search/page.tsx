@@ -50,7 +50,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const defaultSort = settings.defaultProductSort ?? "newest";
   const query = resolvedSearchParams.q?.trim();
   // Relevance only makes sense once there's a query to be relevant *to* — a bare browse-all-products
-  // visit (no `q`) opens in the store's own order (Settings › Operations › Product order).
+  // visit (no `q`) opens in the store's own order (Settings › Orders & delivery › Product order).
   const sort = (resolvedSearchParams.sort as ProductSort) || (query ? "relevance" : defaultSort);
   const page = Number(resolvedSearchParams.page) || 1;
   const sizes = resolvedSearchParams.sizes?.split(",").filter(Boolean);

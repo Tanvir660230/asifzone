@@ -12,7 +12,7 @@ const BASE_OPTIONS = [
 
 const RELEVANCE_OPTION = { value: "relevance", label: "Relevance" };
 
-/** `defaultSort`: what the page opens in without a choice — the store's own setting (Settings › Operations › Product order).
+/** `defaultSort`: what the page opens in without a choice — the store's own setting (Settings › Orders & delivery › Product order).
  * `hasQuery`: only the search page (with an actual `q`) has anything for "Relevance" to be
  * relevant to — a plain category browse doesn't get the option. */
 export function SortSelect({ hasQuery = false, defaultSort = "newest", className = "w-48" }: { hasQuery?: boolean; defaultSort?: string; className?: string } = {}) {

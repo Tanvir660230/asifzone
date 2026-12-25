@@ -284,7 +284,7 @@ const TABS: readonly SettingsTabDef[] = [
     value: "operations",
     label: "Orders & delivery",
     shortLabel: "Orders",
-    description: "Return policy, calls, courier & production",
+    description: "Return policy, product order, calls, courier & production",
     icon: Truck,
     sections: ["policy", "productOrder", "confirmation", "dispatch", "courierFees", "production", "features"],
   },
