@@ -57,10 +57,12 @@ export interface ConfirmationPolicy {
   retryMinutes: number;
   /** Store-local hour of the next-day retry from the 3rd unanswered call on (plan: 10). */
   nextDayHour: number;
+  /** A new order nobody has called goes before older ones for this many minutes (0 = oldest first). */
+  freshMinutes: number;
   /** The last unanswered call cancels the order instead of escalating it (off unless the store turns it on). */
   cancelUnreached?: boolean;
 }
-export const DEFAULT_CONFIRMATION_POLICY: ConfirmationPolicy = { maxUnreached: 4, escalateAfterHours: 72, retryMinutes: 120, nextDayHour: 10, cancelUnreached: false };
+export const DEFAULT_CONFIRMATION_POLICY: ConfirmationPolicy = { maxUnreached: 4, escalateAfterHours: 72, retryMinutes: 120, nextDayHour: 10, freshMinutes: 60, cancelUnreached: false };
 
 /** The cancel reason written on an order that nobody answered for. */
 export function unreachedCancelNote(calls: number): string {
@@ -237,12 +239,15 @@ export interface OrderConfirmationState {
 
 /**
  * Who to call next in Call now ("Take next call" / Start calling): a due callback first (the customer is waiting for it),
- * then the older order (closer to the age escalation), with the order's value as a nudge — ৳500 counts as an hour of
- * age, up to ten hours. Higher is sooner.
+ * then a new order (the customer still has the phone in hand: the sooner the call, the more of them answer), then the
+ * older order (closer to the age escalation), with the order's value as a nudge — ৳500 counts as an hour of age, up to
+ * ten hours. Higher is sooner.
  */
-export function callPriority(order: { followUpAt: Date | null; createdAt: Date; total: number }, now: Date): number {
+export function callPriority(order: { followUpAt: Date | null; createdAt: Date; total: number }, now: Date, freshMinutes: number = DEFAULT_CONFIRMATION_POLICY.freshMinutes): number {
   const due = order.followUpAt !== null && order.followUpAt.getTime() <= now.getTime() ? 100 : 0;
   const ageHours = Math.min(72, Math.max(0, (now.getTime() - order.createdAt.getTime()) / 3_600_000));
   const value = Math.min(10, Math.max(0, order.total) / 500);
+  // Above any waiting order (at most 72 + 10), below a due callback (100 or more).
+  if (order.followUpAt === null && ageHours * 60 < freshMinutes) return 85 + value;
   return due + ageHours + value;
 }
