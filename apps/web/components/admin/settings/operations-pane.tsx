@@ -154,6 +154,12 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
+            <Label htmlFor="parcelCheckDays">Ask the customer about a parcel after (days)</Label>
+            <Input id="parcelCheckDays" type="number" min={1} max={14} step={1} aria-describedby="parcelCheckDays-hint" {...register("parcelCheckDays", { valueAsNumber: true })} />
+            <p id="parcelCheckDays-hint" className="ui-field-hint">Still with the courier by then: it shows in Calls › Parcels.</p>
+            {errors.parcelCheckDays && <p className="ui-field-error">{errors.parcelCheckDays.message}</p>}
+          </div>
+          <div>
             <Label htmlFor="stuckInTransitDays">Flag stuck in transit after (days)</Label>
             <Input id="stuckInTransitDays" type="number" min={2} max={30} step={1} {...register("stuckInTransitDays", { valueAsNumber: true })} />
             {errors.stuckInTransitDays && <p className="ui-field-error">{errors.stuckInTransitDays.message}</p>}

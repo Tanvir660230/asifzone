@@ -119,6 +119,7 @@ export const updateSettingsSchema = z.object({
   shippedSmsTrigger: z.enum(["BOOKING", "HANDOVER"]).optional(),
   // Courier automation (phase 5, plan M8): days before a parcel counts as stuck in transit / a return as overdue.
   stuckInTransitDays: z.coerce.number().int().min(2, "At least 2 days").max(30, "At most 30 days").optional(),
+  parcelCheckDays: z.coerce.number().int().min(1, "At least 1 day").max(14, "At most 14 days").optional(),
   returnNotBackDays: z.coerce.number().int().min(3, "At least 3 days").max(60, "At most 60 days").optional(),
 }).refine((s) => s.handlingDaysMin == null || s.handlingDaysMax == null || s.handlingDaysMin <= s.handlingDaysMax, {
   message: "The handling time's minimum can't be more than its maximum",

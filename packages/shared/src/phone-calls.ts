@@ -248,6 +248,8 @@ export interface PhoneCallsLive {
   byStaff: Array<{ adminId: string | null; name: string; calls: number; answered: number }>;
   /** Numbers that rang unanswered in the last 30 days and are not yet called back or dismissed. */
   missedOpen: number;
+  /** Parcels out for days without a result (Calls > Parcels). */
+  parcelsToCheck: number;
 }
 
 /**

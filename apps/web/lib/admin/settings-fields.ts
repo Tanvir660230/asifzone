@@ -49,6 +49,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   confirmationRetryMinutes: { label: "Call again after", pane: "operations", kind: "minutes" },
   confirmationNextDayHour: { label: "Next-day calls start at (hour)", pane: "operations", kind: "number" },
   shippedSmsTrigger: { label: "Shipped SMS goes at", pane: "operations" },
+  parcelCheckDays: { label: "Call about a parcel after", pane: "operations", kind: "days" },
   stuckInTransitDays: { label: "Stuck in transit after", pane: "operations", kind: "days" },
   returnNotBackDays: { label: "Return overdue after", pane: "operations", kind: "days" },
   productionEnabled: { label: "Production", pane: "operations", kind: "bool" },

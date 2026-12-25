@@ -1190,6 +1190,7 @@ export interface StoreSettings {
   /** Courier automation (phase 5): days before a parcel is stuck in transit / a return overdue. */
   stuckInTransitDays?: number;
   returnNotBackDays?: number;
+  parcelCheckDays?: number;
   /** Phase 12 D-4 (derived, read-only): which online gateways this deployment can actually use. Checkout offers a gateway
    * only when the store's own toggle is on AND this is true. Absent on old API responses → treated as available. */
   onlineGateways?: { SSLCOMMERZ: boolean; EPS_PG: boolean };

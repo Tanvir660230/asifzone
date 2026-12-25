@@ -28,6 +28,7 @@ import { getSmsSettings } from "../sms-settings/sms-settings.service";
 import { selfConfirmCode } from "../orders/self-confirm-code";
 import type { Prisma } from "@prisma/client";
 import { SAME_RING_MS, numbersToCallBack } from "./call-followups.service";
+import { countParcelsToCheck } from "./parcel-checks.service";
 import { agentNames, callerByLabel } from "./call-agents";
 
 /**
@@ -487,7 +488,7 @@ const STALE_OPEN_CALL_MS = 60 * 60_000;
 export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCallsLive> {
   const timeZone = await getTimezone();
   const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
-  const [open, today, missed] = await Promise.all([
+  const [open, today, missed, parcels] = await Promise.all([
     prisma.phoneCall.findMany({
       // On a call: dialling out, or an incoming call that was picked up (a ringing line isn't anyone's call yet).
       where: { endedAt: null, startedAt: { gt: new Date(now.getTime() - STALE_OPEN_CALL_MS) }, OR: [{ direction: "OUT" }, { answeredAt: { not: null } }] },
@@ -499,6 +500,7 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
       select: { adminId: true, direction: true, result: true, durationSec: true, admin: { select: { name: true } } },
     }),
     numbersToCallBack(now),
+    countParcelsToCheck(now),
   ]);
   const staff = new Map<string, PhoneCallsLive["byStaff"][number]>();
   const totals = { calls: 0, answered: 0, talkSec: 0 };
@@ -518,5 +520,6 @@ export async function phoneCallsLive(now: Date = new Date()): Promise<PhoneCalls
     today: totals,
     byStaff: [...staff.values()].sort((a, b) => b.calls - a.calls),
     missedOpen: missed,
+    parcelsToCheck: parcels,
   };
 }

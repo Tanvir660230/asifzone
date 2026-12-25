@@ -6,6 +6,8 @@
  *
  *   tsx scripts/with-test-db.ts npx tsx scripts/e2e/mark-booked.ts <orderId> [...]
  *
+ * E2E_BOOKED_DAYS_AGO=4 books them that many days ago (a parcel long on its way).
+ *
  * Prints {"<orderId>": "<label barcode>"} as JSON.
  */
 import { prisma } from "../../src/config/prisma";
@@ -19,6 +21,7 @@ async function main() {
   if (db !== "clothing_brand_test" && !ciThrowaway) throw new Error(`mark-booked refuses database "${db}" — run it through scripts/with-test-db.ts`);
   const out: Record<string, string> = {};
   let n = 0;
+  const bookedAt = new Date(Date.now() - Number(process.env.E2E_BOOKED_DAYS_AGO ?? 0) * 86_400_000);
   for (const id of process.argv.slice(2)) {
     const order = await prisma.order.findUniqueOrThrow({ where: { id } });
     if (order.status === "PENDING") await changeOrderStatus(id, { status: "CONFIRMED", note: "E2E fixture" });
@@ -27,7 +30,7 @@ async function main() {
     const consignment = order.courierConsignmentId ?? `9${Date.now().toString().slice(-8)}${n++}`;
     await prisma.order.update({
       where: { id },
-      data: { trackingNumber: code, courierConsignmentId: consignment, courierBookedAt: new Date(), courierTrackingLink: order.courierTrackingLink ?? `https://steadfast.com.bd/tl/E2e${id.slice(-12)}` },
+      data: { trackingNumber: code, courierConsignmentId: consignment, courierBookedAt: bookedAt, courierTrackingLink: order.courierTrackingLink ?? `https://steadfast.com.bd/tl/E2e${id.slice(-12)}` },
     });
     const now = await prisma.order.findUniqueOrThrow({ where: { id }, select: { status: true } });
     if (["CONFIRMED", "PROCESSING"].includes(now.status)) await changeOrderStatus(id, { status: "PACKED", note: "E2E fixture" });

@@ -1649,6 +1649,12 @@ model Order {
   holdCount         Int         @default(0)
   holds             OrderHold[]
 
+  /// Calls > Parcels: the last time someone asked the customer about a parcel still out with the courier, what they said
+  /// (PARCEL_CHECK_RESULTS) and when it is asked again. No next time with a result = not asked again.
+  parcelCheckAt     DateTime?
+  parcelCheckResult String?
+  parcelCheckNextAt DateTime?
+
   /// The ad click and browser behind a storefront order (docs/AD_PIXELS.md, "Delivered purchases"); none for phone/chat orders.
   attribution OrderAttribution?
   /// What the ERP reported to the ad platforms about this order (lib/ad-signals/).
@@ -3384,6 +3390,8 @@ model StoreSetting {
   stuckInTransitDays           Int              @default(6)
   /// Owner decision Q-B: the store's one follow-up deadline for parcels coming back (FinanceBusiness.returnFollowUpDays was folded in).
   returnNotBackDays            Int              @default(14)
+  /// A parcel out with the courier this many days without a result is on Calls > Parcels, to call the customer.
+  parcelCheckDays              Int              @default(3)
   updatedAt                    DateTime         @updatedAt
 }
 
