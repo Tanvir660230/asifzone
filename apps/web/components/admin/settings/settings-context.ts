@@ -14,7 +14,7 @@ export const SECTIONS = {
   identity: ["legalName", "legalJurisdiction", "addressLine", "addressCity", "addressRegion", "addressPostalCode", "addressCountry", "supportHours"],
   policy: ["returnWindowDays", "returnPolicyKind", "returnConditions", "handlingDaysMin", "handlingDaysMax"],
   confirmation: ["confirmationMaxUnreached", "confirmationEscalateHours", "confirmationRetryMinutes", "confirmationNextDayHour", "confirmationCancelUnreached"],
-  dispatch: ["shippedSmsTrigger", "stuckInTransitDays", "returnNotBackDays"],
+  dispatch: ["shippedSmsTrigger", "parcelCheckDays", "stuckInTransitDays", "returnNotBackDays"],
   courierFees: ["courierReturnFeeDhaka", "courierReturnFeeOutsideDhaka"],
   production: ["productionEnabled"],
   features: ["featureOverrides"],

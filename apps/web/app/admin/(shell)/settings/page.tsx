@@ -459,6 +459,7 @@ export default function SettingsPage() {
       confirmationNextDayHour: s.confirmationNextDayHour ?? 10,
       confirmationCancelUnreached: s.confirmationCancelUnreached ?? false,
       shippedSmsTrigger: s.shippedSmsTrigger ?? "BOOKING",
+      parcelCheckDays: s.parcelCheckDays ?? 3,
       stuckInTransitDays: s.stuckInTransitDays ?? 6,
       returnNotBackDays: s.returnNotBackDays ?? 14,
     });

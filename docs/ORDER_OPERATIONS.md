@@ -147,6 +147,7 @@ one order ever ships as several parcels; the app has no split shipments today.
 | --- | --- | --- |
 | Shipped SMS trigger | Booking | When the "shipped" SMS goes out. Moving it to Handover (the dispatch scan) is an owner decision after the scanning pilot. |
 | Confirmation: unanswered limit / escalate after / retry gap / next-day hour | 4 / 72 h / 120 min / 10:00 | Customer confirmation calls (phase 3). |
+| Ask the customer about a parcel after | 3 days | Calls › Parcels lists parcels still with the courier after this many days. Staff call or send the ready WhatsApp message and record what the customer said; the parcel comes back on the list after 48 h (will take it), 24 h (messaged) or 4 h (no answer) if it is still out. Order status, stock, money and the courier are never changed. |
 | Stuck in transit / Return overdue | 6 / 14 days | Parcel monitoring (phase 5). |
 
 The Handover pending queue covers bookings from the last 7 days, so parcels shipped before scanning started don't fill it.

@@ -27,11 +27,12 @@ import { getCallbackReport } from "@/lib/api/phone-calls";
 import { CallbackList } from "./callback-list";
 import { CallLogList } from "./call-log-list";
 import { CustomerPane } from "./customer-pane";
+import { ParcelCheckList } from "./parcel-check-list";
 import { storeDayStartIso, type SelectedNumber } from "./call-format";
 import { cn } from "@/lib/utils";
 
-type Tab = "callback" | "today" | "all" | "mine";
-const TABS: readonly Tab[] = ["callback", "today", "all", "mine"];
+type Tab = "callback" | "parcels" | "today" | "all" | "mine";
+const TABS: readonly Tab[] = ["callback", "parcels", "today", "all", "mine"];
 /** Results worth filtering by (RINGING is a call in progress, ELSEWHERE never shows). */
 const RESULTS = PHONE_CALL_RESULTS.filter((r) => r !== "RINGING" && r !== "ELSEWHERE");
 
@@ -103,16 +104,20 @@ export function CallsCenter() {
   }
 
   const waiting = live.data?.missedOpen ?? 0;
+  const parcels = live.data?.parcelsToCheck ?? 0;
   const tabOptions = [
     { value: "callback" as const, label: waiting > 0 ? <>Call back <span className="tabular-nums text-warning-fg">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
+    { value: "parcels" as const, label: parcels > 0 ? <>Parcels <span className="tabular-nums text-warning-fg">{parcels}</span></> : "Parcels", testId: "calls-tab-parcels" },
     { value: "today" as const, label: "Today", testId: "calls-tab-today" },
-    { value: "all" as const, label: "All calls", testId: "calls-tab-all" },
-    { value: "mine" as const, label: "My calls", testId: "calls-tab-mine" },
+    { value: "all" as const, label: "All", testId: "calls-tab-all" },
+    { value: "mine" as const, label: "Mine", testId: "calls-tab-mine" },
   ];
 
   const list =
     tab === "callback" ? (
       <CallbackList meId={me} selected={selected?.phone ?? null} onSelect={setSelected} />
+    ) : tab === "parcels" ? (
+      <ParcelCheckList selected={selected?.phone ?? null} onSelect={setSelected} />
     ) : (
       <CallLogList filters={filters} selected={selected?.phone ?? null} onSelect={setSelected} searching={Boolean(q || direction || result)} />
     );
@@ -120,7 +125,7 @@ export function CallsCenter() {
   return (
     <ListPage loadErrors
       title="Calls"
-      description="Who is waiting for a call back, and every call on the store line."
+      description="Who is waiting for a call back, parcels to ask about, and every call on the store line."
       action={
         softphone ? (
           <Button onClick={() => softphone.openDialPad()} data-testid="calls-dial">
@@ -131,7 +136,7 @@ export function CallsCenter() {
       filters={
         <>
           <SegmentedControl aria-label="Which calls" options={tabOptions} value={tab} onChange={setTab} />
-          {tab !== "callback" && (
+          {tab !== "callback" && tab !== "parcels" && (
             <>
               <SearchInput value={search} onChange={setSearch} placeholder="Number, name or order" aria-label="Search calls" wrapperClassName="min-w-0 flex-1 basis-56 sm:max-w-xs" />
               <Select aria-label="Direction" value={direction} onChange={(e) => setDirection(e.target.value as "" | "IN" | "OUT")} className="w-auto">
