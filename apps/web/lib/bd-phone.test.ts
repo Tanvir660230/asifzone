@@ -4,7 +4,8 @@ import {
   bdPhoneProblemMessage,
   bdPhonesIn,
   checkoutRequestSchema,
-  looksLikePhoneQuery,
+  phoneSearchDigits,
+  searchTextForms,
   moveSecondPhoneToAlt,
   normalizeBdPhone,
   parseBdPhone,
@@ -135,10 +136,21 @@ describe("messages and helpers", () => {
     expect(bdMobileOperator("0171234567")).toBeNull();
   });
 
-  it("knows a phone search from a name", () => {
-    expect(looksLikePhoneQuery("০১৭১২")).toBe(true);
-    expect(looksLikePhoneQuery("+880 17")).toBe(true);
-    expect(looksLikePhoneQuery("Rahim")).toBe(false);
+  it("reads a searched number however it is written", () => {
+    for (const typed of [N, "+88 01712-345678", "+8801712345678", "008801712345678", "০১৭১২-৩৪৫৬৭৮", "+৮৮ ০১৭১২ ৩৪৫৬৭৮", "\u202a+88 01712\u2011345678\u202c", "+881712345678"]) {
+      expect(phoneSearchDigits(typed), typed).toEqual([typed === "+881712345678" ? "1712345678" : N]);
+    }
+    expect(phoneSearchDigits("+880 17")).toEqual(["017"]);
+    expect(phoneSearchDigits("345-678")).toEqual(["345678"]);
+    // Could be the country code or the middle of a number.
+    expect(phoneSearchDigits("88012")).toEqual(["012", "88012"]);
+    for (const typed of ["Rahim", "TH-1024", "রহিম", "+", ""]) expect(phoneSearchDigits(typed), typed).toEqual([]);
+  });
+
+  it("searches a Bangla name in both spellings of the same letter", () => {
+    expect(searchTextForms("\u09B9\u09C3\u09A6\u09AF\u09BC")).toContain("\u09B9\u09C3\u09A6\u09DF");
+    expect(searchTextForms("\u09B9\u09C3\u09A6\u09DF")).toContain("\u09B9\u09C3\u09A6\u09AF\u09BC");
+    expect(searchTextForms(" Rahim ")).toEqual(["Rahim"]);
   });
 
   it("converts digits of every script", () => {

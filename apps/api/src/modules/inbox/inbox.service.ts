@@ -16,6 +16,7 @@ import {
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { paginate } from "../../lib/paginate";
+import { phoneMatches, textMatches } from "../../lib/contact-search";
 import { recordOutboxEvents } from "../../domain/outbox/outbox";
 import type { TemplateSend } from "../../providers/social/meta-graph";
 import { resolveTemplateReply } from "../social-inbox/templates.service";
@@ -56,9 +57,9 @@ export async function listConversations(query: ConversationListQuery, adminId?: 
     ...(query.search
       ? {
           OR: [
-            { contactName: { contains: query.search, mode: "insensitive" } },
+            ...textMatches(query.search).map((text) => ({ contactName: text })),
             { email: { contains: query.search, mode: "insensitive" } },
-            { phone: { contains: query.search } },
+            ...phoneMatches(query.search).map((phone) => ({ phone })),
             { subject: { contains: query.search, mode: "insensitive" } },
             { messages: { some: { body: { contains: query.search, mode: "insensitive" } } } },
           ],

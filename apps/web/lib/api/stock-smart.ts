@@ -34,6 +34,8 @@ export interface StockListItem extends StockItem {
   settings: ItemSettings;
   /** On the shelf = free to sell + kept for orders; owed = sold past the shelf. Never negative. */
   figures: { onShelf: number; forOrders: number; freeToSell: number; owed: number };
+  /** Worth at cost: the books' value once costing is live, else the shelf at the catalog cost price. */
+  worth?: number | null;
   /** The last day it was counted; null = never. */
   lastCountedOn: string | null;
   /** In a count that isn't final yet: what was counted so far. */
@@ -106,7 +108,28 @@ export interface StockApproval {
   decisionNote: string | null;
 }
 
+export interface StockPlace { pieces: number; orders: number; cost: number | null }
+export interface StockGlanceDay { date: string; cameIn: number; sold: number; back: number; other: number; sent: number; left: number }
+export interface StockGlanceSize { variantId: string; sku: string; size: string | null; color: string | null; onShelf: number; freeToSell: number; owed: number; daysLeft: number | null; status: StockStatus }
+export interface StockGlanceProduct { productId: string; name: string; imageUrl: string | null; onShelf: number; owed: number; perDay: number; cost: number | null; sizes: StockGlanceSize[] }
+/** The whole shop's stock in one read (finished goods; materials don't add up to pieces). */
+export interface StockGlance {
+  today: string;
+  pieces: { onShelf: number; forOrders: number; freeToSell: number; owed: number; sizes: number; products: number };
+  /** Null without costing.read. COST_PRICE: costing isn't live, so the catalog's cost prices are used. */
+  worth: { basis: "BOOKS" | "COST_PRICE"; cost: number; sells: number; margin: number; piecesWithoutCost: number } | null;
+  places: { shelf: StockPlace; packed: StockPlace; courier: StockPlace; comingBack: StockPlace & { late: StockPlace & { days: number } } };
+  owned: { pieces: number; cost: number | null };
+  /** Sizes and materials to act on, by the list's own status. */
+  attention: { owed: number; out: number; low: number };
+  pace: { perDay: number; daysLeft: number | null };
+  /** Newest first. */
+  days: StockGlanceDay[];
+  products: StockGlanceProduct[];
+}
+
 export const smartKeys = {
+  glance: (days: number) => [...stockKeys.all, "glance", days] as const,
   today: () => [...stockKeys.all, "today"] as const,
   list: (q: Omit<StockListQuery, "cursor">) => [...stockKeys.all, "list", q] as const,
   approvals: () => [...stockKeys.all, "approvals"] as const,
@@ -120,6 +143,7 @@ const qs = (q: Record<string, string | number | undefined>) => {
   return s ? `?${s}` : "";
 };
 
+export const getStockGlance = (days = 14) => apiFetch<StockGlance>(`${BASE}/glance${qs({ days })}`);
 export const getStockToday = () => apiFetch<StockToday>(`${BASE}/today`);
 export const listStockItems = (q: StockListQuery) =>
   apiFetch<StockListPage>(

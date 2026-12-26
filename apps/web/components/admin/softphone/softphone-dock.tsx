@@ -7,7 +7,7 @@ import { urlParam } from "@/lib/url-state";
 import { callerOrderToOpen, orderToConfirmAfterCall } from "@/lib/admin/caller-order";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { AlertTriangle, ChevronDown, GripVertical, Grid3x3, Mic, MicOff, Moon, PanelRight, Phone, PhoneIncoming, PhoneOff, PictureInPicture2, WifiOff, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, GripVertical, Grid3x3, Mic, MicOff, Moon, PanelRight, Phone, PhoneIncoming, PhoneOff, PictureInPicture2, RotateCcw, WifiOff, X } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,8 @@ import { CallScript } from "./call-script";
 import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
 import { CallOutcomeQuick } from "./call-outcome-quick";
+import { CallAbout, orderOfCall } from "./call-about";
+import { itemsInShort } from "@/lib/admin/call-items";
 import { UnansweredMessage } from "./unanswered-message";
 import { useDockDrag } from "./use-dock-drag";
 import { useOrderOnScreen, useShellCovered } from "./call-surface";
@@ -80,6 +82,8 @@ interface SoftphoneDockProps {
   onTone: (tone: string) => void;
   onCallAnyway: () => void;
   onClose: () => void;
+  /** Ring the same number again, once the call is over. */
+  onCallAgain: () => void;
 }
 
 /**
@@ -88,7 +92,7 @@ interface SoftphoneDockProps {
  * it floats above the tab bar, and once the customer picks up it shrinks to one slim bar (name, timer, mute, hang up)
  * so the order underneath stays usable; a tap opens it again.
  */
-export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, onCallAnyway, onClose }: SoftphoneDockProps) {
+export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, onCallAnyway, onClose, onCallAgain }: SoftphoneDockProps) {
   const [keypad, setKeypad] = useState(false);
   const [frozen, setFrozen] = useState("");
   const [expanded, setExpanded] = useState(true);
@@ -216,6 +220,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const unreached = call.phase === "ended" && (call.result === "NO_ANSWER" || call.result === "BUSY");
   const failed = call.phase === "ended" && Boolean(call.error) && !unreached;
   const title = call.name ?? call.number;
+  const about = orderOfCall(call.caller, call.orderId);
+  const canCallAgain = call.phase === "ended" && call.number !== "Unknown";
   // Got through and the order still waits for its confirmation: say what happened right here.
   // Answered (still talking or just ended) and the order still waits for its confirmation: say what happened right here.
   const toConfirm = (call.phase === "active" || call.phase === "ended") && call.answeredAt ? orderToConfirmAfterCall(call.caller, call.orderId) : null;
@@ -238,7 +244,10 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <span className="absolute inset-0 rounded-full bg-success-solid motion-safe:animate-ping opacity-60" />
             <span className="relative h-2.5 w-2.5 rounded-full bg-success-600" />
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold leading-tight text-fg">{title}</span>
+            {about && about.items.length > 0 && <span className="block truncate text-xs leading-tight text-fg-muted">{itemsInShort(about.items)}</span>}
+          </span>
           <span className="shrink-0 text-sm tabular-nums text-fg-muted">{call.phase === "active" ? elapsed : statusText(call, elapsed)}</span>
         </button>
         <Button
@@ -340,12 +349,14 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         )}
       </div>
 
+      {about && <CallAbout order={about} />}
+
       {/* The caller card while the call is live (both directions); scrolls inside the dock so the controls stay put. */}
       {(call.phase === "incoming" || call.phase === "connecting" || call.phase === "ringing" || call.phase === "active") && (
         <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
           {/* Calling about an order: what to read back (items, size, amount, address) comes first, then who they are. */}
           {call.direction === "out" && call.orderId && (call.phase === "ringing" || call.phase === "active") && <CallScript orderId={call.orderId} />}
-          {call.caller === undefined ? <CallerCardSkeleton /> : <CallerCardPanel card={call.caller} number={call.number} />}
+          {call.caller === undefined ? <CallerCardSkeleton /> : <CallerCardPanel card={call.caller} number={call.number} aboutId={about?.id} />}
         </div>
       )}
 
@@ -387,11 +398,18 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         </div>
       )}
 
+      {/* Nobody picked up, busy, dropped: ring the same customer again without finding or typing anything. */}
+      {canCallAgain && !toConfirm && (
+        <Button variant={unreached || failed || call.direction === "in" ? "primary" : "outline"} className="mt-3 h-11 w-full shrink-0 rounded-full" onClick={onCallAgain} data-testid="call-again">
+          <RotateCcw size={16} aria-hidden="true" /> {call.direction === "in" ? "Call back" : "Call again"}
+        </Button>
+      )}
+
       {/* Didn't get through: leave a message they can answer. */}
       {unreached && <UnansweredMessage number={call.number} orderId={call.orderId} />}
 
       {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} since={call.answeredAt!} onSaved={onOutcomeSaved} />}
-      {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
+      {call.phase === "ended" && call.answeredAt && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}
 
       {call.phase === "incoming" && (
         <div className="mt-4 grid grid-cols-2 gap-2">

@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Grid3x3, History, PhoneOff } from "lucide-react";
+import { History, Phone, PhoneOff } from "lucide-react";
 import { dialableNumber } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { useSoftphone } from "@/components/admin/softphone/softphone-provider";
 import { PHONE_CALL_RESULTS, PHONE_CALL_RESULT_LABELS, type PhoneCallResult } from "@clothing-brand/shared";
 import { ListPage } from "@/components/admin/patterns/list-page";
-import { Drawer } from "@/components/ui/drawer";
+import { ListDetail } from "@/components/ui/list-detail";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
@@ -47,7 +47,7 @@ function useDebounced<T>(value: T, ms: number): T {
 
 /**
  * The Calls page (2026-12-09 plan): the call-back queue and every browser call in one place, with a number's whole
- * history beside the list (in a drawer on a phone). The tab lives in the URL (`?tab=`) so the sidebar badge can open
+ * history beside the list (on a tablet once a call is picked; in a drawer on a phone). The tab lives in the URL (`?tab=`) so the sidebar badge can open
  * the queue and a list can be shared.
  */
 export function CallsCenter() {
@@ -125,11 +125,12 @@ export function CallsCenter() {
   return (
     <ListPage loadErrors
       title="Calls"
+      titleInBar={!softphone}
       description="Who is waiting for a call back, parcels to ask about, and every call on the store line."
       action={
         softphone ? (
           <Button onClick={() => softphone.openDialPad()} data-testid="calls-dial">
-            <Grid3x3 size={16} aria-hidden="true" /> Call a number
+            <Phone size={16} aria-hidden="true" /> Call someone
           </Button>
         ) : undefined
       }
@@ -171,9 +172,9 @@ export function CallsCenter() {
           </p>
         )}
       </div>
+      {desktop ? (
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="min-w-0">{list}</div>
-        {desktop && (
           <aside
             aria-label="Customer"
             className={cn(
@@ -188,16 +189,15 @@ export function CallsCenter() {
               <EmptyState variant="bordered" icon={History} title="Pick a call" description="Their orders, earlier calls, notes and chats show here." />
             )}
           </aside>
-        )}
       </div>
-      {!desktop && (
-        <Drawer open={selected !== null} onClose={() => setSelected(null)} title={selected ? (selected.name ?? selected.phone) : ""}>
+      ) : (
+        <ListDetail openKey={selected?.phone ?? null} onClose={() => setSelected(null)} title={selected ? (selected.name ?? selected.phone) : ""} list={<div className="group-data-[split]/split:mt-3">{list}</div>}>
           {selected && (
             <div className="p-5">
               <CustomerPane number={selected} showHeader={false} />
             </div>
           )}
-        </Drawer>
+        </ListDetail>
       )}
     </ListPage>
   );

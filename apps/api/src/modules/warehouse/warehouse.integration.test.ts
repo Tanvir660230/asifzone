@@ -163,6 +163,24 @@ describe("stickers from stock (print & packing phase 3)", () => {
   });
 });
 
+describe("stickers for returned pieces (owner 2026-12-25: the packet is torn open)", () => {
+  it("counts parcels received back, not orders cancelled before they left, and never more than the shelf holds", async () => {
+    const { product, variants } = await createStockedProduct({ stocks: [5, 5], basePrice: 450 });
+    const [a, b] = [variants[0]!.id, variants[1]!.id];
+    const refused = await placeOrder([{ variantId: a, quantity: 2 }]);
+    const early = await placeOrder([{ variantId: b, quantity: 1 }]);
+    await prisma.order.update({ where: { id: refused.id }, data: { receivedBackAt: new Date() } });
+    await prisma.stockMovement.createMany({ data: [
+      { variantId: a, change: 2, reason: "CANCELLATION", orderId: refused.id },
+      { variantId: b, change: 1, reason: "CANCELLATION", orderId: early.id },
+    ] });
+    const lines = await stickerFill({ mode: "returned", productId: product.id });
+    expect(lines.map((l) => [l.variant.variantId, l.quantity])).toEqual([[a, 2]]);
+    await prisma.productVariant.update({ where: { id: a }, data: { stock: -1 } }); // one on the shelf now (2 kept for the order)
+    expect((await stickerFill({ mode: "returned", productId: product.id })).map((l) => l.quantity)).toEqual([1]);
+  });
+});
+
 describe("product labels", () => {
   it("reads the variant's own barcode, else its SKU, and records labels per variant", async () => {
     const { variants } = await createStockedProduct({ stocks: [5, 5], basePrice: 450 });

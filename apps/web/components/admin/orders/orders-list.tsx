@@ -61,6 +61,8 @@ export interface OrdersListProps {
   sortDir: "asc" | "desc";
   onSort: (column: SortColumn) => void;
   onOpen: (id: string) => void;
+  /** The order open beside the list (tablet), marked in it. */
+  openId?: string | null;
   commands: OrderCommands;
   perms: OrderPermissions;
   empty: ReactNode;
@@ -178,7 +180,7 @@ function CardItems({ summary }: { summary: OrderListItemSummary }) {
   const extra = summary.totalItems - 1;
   const variant = [size, color].filter(Boolean).join(" · ");
   return (
-    <span className="mt-2 flex items-center gap-2.5">
+    <span className="flex items-center gap-2.5">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line-subtle bg-surface-muted">
         {imageUrl ? (
           <Thumbnail src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -196,7 +198,7 @@ function CardItems({ summary }: { summary: OrderListItemSummary }) {
 }
 
 /** The status pill doubles as the status control: it lists only the moves the shared state machine allows from here. */
-function StatusPicker({ order, commands, canManage, canCancel }: { order: AdminOrderListItem; commands: OrderCommands; canManage: boolean; canCancel: boolean }) {
+function StatusPicker({ order, commands, canManage, canCancel, card = false }: { order: AdminOrderListItem; commands: OrderCommands; canManage: boolean; canCancel: boolean; /** On a phone card the word and colour are enough: without its icon the whole row fits one line at 375px. */ card?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const next = nextStatusesFor(order.status, { cancel: canCancel });
@@ -213,9 +215,10 @@ function StatusPicker({ order, commands, canManage, canCancel }: { order: AdminO
         className={cn(
           "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium transition-opacity duration-fast hover:opacity-85",
           orderStatusBadgeClass(order.status),
+          card && "max-sm:gap-1 max-sm:px-2",
         )}
       >
-        <OrderStatusIcon status={order.status} size={12} className="shrink-0" />
+        <OrderStatusIcon status={order.status} size={12} className={cn("shrink-0", card && "max-sm:hidden")} />
         {orderStatusShortLabel(order.status)}
         <ChevronDown size={11} className="opacity-60" aria-hidden="true" />
       </button>
@@ -323,10 +326,17 @@ function MovedLine({ order }: { order: AdminOrderListItem }) {
   );
 }
 
+/** "25 Dec" — the year only when it isn't this one, so number, time and COD share one line on a phone. */
+function cardDate(iso: string): string {
+  const text = formatStoreDate(iso);
+  const year = ` ${formatStoreDate(new Date()).split(" ").pop()}`;
+  return text.endsWith(year) ? text.slice(0, -year.length) : text;
+}
+
 /** What about the order needs attention, in words (the first item, "+n" for more; the full list is in the detail view).
  * A tooltip-only icon said nothing on a phone and, on every row, nothing at all. `hideSyncError`: the list's banner
  * already covers a sync failure shared by many orders. */
-function AttentionMarker({ order, hideSyncError = false }: { order: AdminOrderListItem; hideSyncError?: boolean }) {
+function AttentionMarker({ order, hideSyncError = false, short = false }: { order: AdminOrderListItem; hideSyncError?: boolean; /** On a card: the word alone, the order it repeats is in the detail. */ short?: boolean }) {
   const items = orderAttention(order).filter((i) => i.tone !== "info" && !(hideSyncError && i.key === "courier-sync"));
   if (items.length === 0) return null;
   const urgent = items.some((i) => i.tone === "danger");
@@ -343,7 +353,7 @@ function AttentionMarker({ order, hideSyncError = false }: { order: AdminOrderLi
     >
       <AlertCircle size={11} className="shrink-0" aria-hidden="true" />
       <span className="sr-only">Needs attention: {text}</span>
-      <span className="truncate" aria-hidden="true">{first.label}</span>
+      <span className="truncate" aria-hidden="true">{short && first.key === "possible-duplicate" ? "Duplicate" : first.label}</span>
       {items.length > 1 && <span className="shrink-0" aria-hidden="true">+{items.length - 1}</span>}
     </span>
   );
@@ -458,7 +468,7 @@ export function OrdersList(props: OrdersListProps) {
 
 /** ≥xl: the data table. Below xl: cards — a compressed table on a touch tablet reads worse than fewer, larger cards. */
 const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
-  const { items, isLoading, selected, onToggle, onToggleAll, onOpen, commands, empty, density = "standard", hiddenColumns, readOnly = false } = props;
+  const { items, isLoading, selected, onToggle, onToggleAll, onOpen, commands, empty, density = "standard", hiddenColumns, readOnly = false, openId } = props;
   // Read-only (Order history): nothing that changes an order is offered — no status picker, booking or confirm.
   const perms = readOnly ? { ...props.perms, manage: false, cancel: false, courier: false, courierNotConnected: false, trash: false } : props.perms;
   const pad = DENSITY_PAD[density];
@@ -732,7 +742,7 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
             </label>
           )
         )}
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-3">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-3 group-data-[split]/split:md:grid-cols-1">
           {isLoading &&
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="ui-card h-36 ui-skeleton" aria-hidden="true" />
@@ -750,47 +760,59 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
               <div key={order.id} className="ui-list-lazy -m-1 flex p-1">
               <article
                 aria-label={`Order ${order.orderNumber}`}
+                aria-current={openId === order.id ? "true" : undefined}
+                data-detail-key={order.id}
                 data-testid="order-card"
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-surface p-3 shadow",
+                  "relative flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-surface p-3 shadow",
+                  // Opened beside the list (tablet): its row scrolls clear of the pinned filter bar and is marked.
+                  "scroll-mb-4 scroll-mt-[calc(var(--density-chrome)+var(--orders-toolbar-h,0px)+1rem)]",
+                  openId === order.id && "border-accent bg-accent/[0.03]",
                   selected.has(order.id) && "ring-2 ring-accent/40",
                 )}
               >
-                {/* A Mail-style row: who and how much, then the order and when, then what they bought. The whole block opens
-                    the order; the checkbox beside it selects for a bulk action. */}
+                {/* A Mail-style row: who and how much, then the order and when, then what they bought. The name's button
+                    stretches over the card, so a tap anywhere opens the order; the controls sit above it. */}
                 <div className="flex items-start gap-1">
                   {/* 44px hit area around the 16px box: selecting cards for a bulk action is a thumb job. */}
                   {!readOnly && (
-                    <label className="-my-2.5 -ml-2.5 flex h-11 w-10 shrink-0 cursor-pointer items-center justify-center">
+                    <label className="relative z-[1] -my-2.5 -ml-2.5 flex h-11 w-10 shrink-0 cursor-pointer items-center justify-center">
                       <Checkbox checked={selected.has(order.id)} onChange={() => onToggle(order.id)} aria-label={`Select ${order.orderNumber}`} />
                     </label>
                   )}
                   <div className="min-w-0 flex-1">
-                  <button type="button" onClick={() => onOpen(order.id)} className="block w-full text-left">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-base font-semibold text-fg">{order.customerName}</span>
-                      <span className="shrink-0 text-base font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
-                    </span>
-                    {/* Source, the order number (never cut), when (shortens first), then how it is paid — which drops to its own line rather than cut the number. */}
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-fg-subtle">
-                      <span className="flex empty:hidden"><OrderSourceMark source={order.source} size={16} /></span>
-                      <span className="whitespace-nowrap tabular-nums">{order.orderNumber}</span>
-                      <span className="min-w-[4.5rem] flex-1 basis-0 truncate">· {formatStoreDate(order.createdAt)}, {formatStoreTime(order.createdAt)}</span>
-                      <span className="ml-auto"><PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" quiet /></span>
-                    </span>
-                    <CardItems summary={order.itemsSummary} />
-                    <span className="mt-1.5 flex empty:hidden">
-                      <AttentionMarker order={order} hideSyncError={hideSync(order)} />
-                    </span>
-                  </button>
+                    <button type="button" onClick={() => onOpen(order.id)} className="block w-full text-left after:absolute after:inset-0 after:rounded-xl">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-base font-semibold text-fg">{order.customerName}</span>
+                        <span className="shrink-0 text-base font-semibold tabular-nums text-fg">{formatPrice(order.total)}</span>
+                      </span>
+                      {/* Source, the order number (never cut), when (shortens first), then how it is paid — which drops to its own line rather than cut the number. */}
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-fg-subtle">
+                        <span className="flex empty:hidden"><OrderSourceMark source={order.source} size={16} /></span>
+                        <span className="whitespace-nowrap tabular-nums">{order.orderNumber}</span>
+                        <span className="min-w-[3.5rem] flex-1 basis-0 truncate">· {cardDate(order.createdAt)}, {formatStoreTime(order.createdAt)}</span>
+                        <span className="ml-auto"><PaymentBadges method={order.paymentMethod} status={order.paymentStatus} layout="inline" quiet /></span>
+                      </span>
+                    </button>
+                    {/* The goods, then what to watch for, then the rest of the actions: one line, so a card is four lines. */}
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      <span className="min-w-0 flex-1"><CardItems summary={order.itemsSummary} /></span>
+                      <span className="flex max-w-[45%] shrink-0 items-center gap-1 empty:hidden">
+                        <OrderRiskBadge risk={risk[order.id]} iconOnly />
+                        <AttentionMarker order={order} hideSyncError={hideSync(order)} short />
+                      </span>
+                      <span className="relative z-[1] -mr-1.5 shrink-0">
+                        <RowActionsMenu order={order} commands={commands} perms={perms} onOpen={onOpen} readOnly={readOnly} />
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
-                {/* Where it stands, and the single most common next step one tap away — a solid button, the card's one clear next action
-                    (design programme 2026-12-24, ChatGPT concept 01); everything else in the ⋯ menu. */}
-                {/* Two groups: where it stands (kept on one line, at least 13rem: on a narrow phone it takes its own line above the actions rather than stack one badge per line) and the actions, which never get cut off. Both sit
-                    in the text column, so the name, the items, the status and the buttons share one left edge (Mail-style). */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-                  <div className="flex min-w-[13rem] flex-1 flex-wrap items-center gap-1.5">
-                    <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} />
+                {/* Where it stands on the left; on the right a call and the one most common next step, a solid button
+                    (ChatGPT concept 12). The row has the card's full width, so both fit on one line. */}
+                <div className="relative z-[1] mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                    <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} card />
                     <HoldChip holdUntil={order.holdUntil} />
                     {order.courierConsignmentId && !courierEchoesStatus(order) && <CourierCell order={order} compact hideSyncError={hideSync(order)} />}
                     {/* Every card shows the score (or the check); nothing only when no courier is connected and it was never checked. */}
@@ -802,7 +824,6 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                         checking={commands.pending.scoreOrderId === order.id}
                       />
                     )}
-                    <OrderRiskBadge risk={risk[order.id]} />
                   </div>
                   <div className="ml-auto flex shrink-0 items-center gap-1">
                   {!order.deletedAt && (
@@ -817,6 +838,8 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                       <Phone size={16} aria-hidden="true" />
                     </CallLink>
                   )}
+                  {/* Beside an open order the narrow list is for choosing; the open order has the buttons. */}
+                  <span className="flex empty:hidden group-data-[split]/split:hidden">
                   {order.deletedAt ? (
                     perms.trash ? (
                       <Button variant="outline" size="sm" onClick={() => commands.restore(order)}>
@@ -827,7 +850,7 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                     // Opens the order on its call panel: a confirmation is recorded with its call outcome (Change status still
                     // confirms without one).
                     <Button size="sm" onClick={() => onOpen(order.id)}>
-                      <Check size={13} /> Confirm
+                      <Check size={13} className="max-sm:hidden" /> Confirm
                     </Button>
                   ) : canPack ? (
                     <Button size="sm" disabled={commands.pending.pack} onClick={() => commands.markPacked([order])} data-testid="card-mark-packed">
@@ -842,9 +865,7 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                       <Truck size={13} /> Book courier
                     </Button>
                   ) : null}
-                  <RowActionsMenu order={order} commands={commands} perms={perms} onOpen={onOpen} readOnly={readOnly} />
-                  </div>
-                </div>
+                  </span>
                   </div>
                 </div>
               </article>

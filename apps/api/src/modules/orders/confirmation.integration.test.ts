@@ -245,6 +245,16 @@ describe("operators", () => {
     await recordConfirmationAttempt(b!.orderId, staffB, { outcome: "BUSY" }, { canCancel: true });
   });
 
+  it("the same operator asking twice at once (a double tap) holds one customer, not two or none", async () => {
+    const orders = [await pendingOrder(), await pendingOrder()];
+    await prisma.order.updateMany({ where: { id: { in: orders.map((o) => o.id) } }, data: { confirmationAssigneeId: staffB } });
+    const asked = await Promise.all(Array.from({ length: 4 }, () => claimNextConfirmation(staffB)));
+    expect(new Set(asked.map((n) => n?.orderId)).size).toBe(1);
+    expect(await prisma.order.count({ where: { confirmationClaimedById: staffB } })).toBe(1);
+    await recordConfirmationAttempt(asked[0]!.orderId, staffB, { outcome: "CONFIRMED" }, { canCancel: true });
+    await prisma.order.updateMany({ where: { id: { in: orders.map((o) => o.id) } }, data: { confirmationAssigneeId: null } });
+  });
+
   it("an assigned order is offered to its operator first", async () => {
     const order = await pendingOrder();
     await decideConfirmation(order.id, owner, { action: "assign", assigneeId: staffB }, { canDecideEscalations: true });

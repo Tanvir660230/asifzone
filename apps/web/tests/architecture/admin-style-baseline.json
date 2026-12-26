@@ -180,9 +180,6 @@
   "components/admin/softphone/call-script.tsx": {
     "statusStep": 2
   },
-  "components/admin/softphone/dial-pad.tsx": {
-    "statusStep": 2
-  },
   "components/admin/softphone/phone-menu.tsx": {
     "paletteGrey": 1,
     "statusStep": 3

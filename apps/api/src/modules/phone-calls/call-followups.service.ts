@@ -1,6 +1,7 @@
-import { dialableNumber, type MissedCallEntry } from "@clothing-brand/shared";
+import { dialableNumber, orderItemLines, type MissedCallEntry } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
+import { CALL_ITEMS } from "./caller-card.service";
 
 /**
  * After a call (2026-12-03 plan, PR 4; Calls page 2026-12-09, PR 1): the call-back list of numbers nobody reached, who
@@ -87,7 +88,7 @@ export async function missedCallsToReturn(now: Date = new Date()): Promise<Misse
     where: { deletedAt: null, OR: [{ customerPhone: { in: phones } }, { altPhone: { in: phones } }] },
     orderBy: { createdAt: "desc" },
     take: phones.length * 5,
-    select: { id: true, orderNumber: true, status: true, customerName: true, customerPhone: true, altPhone: true },
+    select: { id: true, orderNumber: true, status: true, customerName: true, customerPhone: true, altPhone: true, items: CALL_ITEMS },
   });
   const latestOrder = new Map<string, (typeof orders)[number]>();
   for (const o of orders) {
@@ -113,6 +114,7 @@ export async function missedCallsToReturn(now: Date = new Date()): Promise<Misse
         customerName: o?.customerName ?? null,
         orderId: o?.id ?? null,
         orderNumber: o?.orderNumber ?? null,
+        items: o ? orderItemLines(o.items) : [],
         orderStatus: o?.status ?? null,
       };
     });
