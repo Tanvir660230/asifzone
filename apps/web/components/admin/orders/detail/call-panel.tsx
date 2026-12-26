@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BadgePercent, CalendarClock, Check, ChevronDown, PenLine, Phone, PhoneCall, PhoneOff, UserRound, X } from "lucide-react";
 import {
+  BROWSER_CALL_NOTE,
   CALLBACK_OUTCOMES,
   CONFIRMATION_ESCALATION_LABELS,
   CONFIRMATION_OUTCOME_LABELS,
@@ -125,7 +126,7 @@ export function CallPanel({
     void refetch();
   };
   const record = useMutation({
-    mutationFn: (input: { outcome: ConfirmationOutcome; note?: string; callbackAt?: string }) => adminOrdersApi.recordConfirmationAttempt(order.id, input),
+    mutationFn: (input: { outcome: ConfirmationOutcome; note?: string; callbackAt?: string; redial?: boolean }) => adminOrdersApi.recordConfirmationAttempt(order.id, input),
     onSuccess: (s, input) => {
       onDone(s);
       onRecorded?.(input.outcome);
@@ -159,7 +160,7 @@ export function CallPanel({
   const autoRecordable = pending && perms.manage && Boolean(state) && !(state?.escalatedAt || state?.staleEscalated);
   useCallEnded((e) => {
     if (e.orderId !== order.id || e.direction !== "out" || !autoRecordable || record.isPending) return;
-    if (e.result === "NO_ANSWER" || e.result === "BUSY") record.mutate({ outcome: e.result, note: "Browser call" });
+    if (e.result === "NO_ANSWER" || e.result === "BUSY") record.mutate({ outcome: e.result, note: BROWSER_CALL_NOTE, redial: e.redial });
   });
 
   if (!pending && !(state && state.attempts.length > 0)) return null;

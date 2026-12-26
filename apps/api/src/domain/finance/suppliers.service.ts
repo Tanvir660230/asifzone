@@ -6,6 +6,7 @@
 import type { Prisma, Supplier } from "@prisma/client";
 import type { SupplierCreateInput, SupplierUpdateInput } from "@clothing-brand/shared";
 import { prisma, type AppTransactionClient } from "../../config/prisma";
+import { phoneMatches } from "../../lib/contact-search";
 import { recordFinanceAudit, type FinanceActor } from "./finance-audit";
 import { getFinanceContext } from "./finance-context";
 import { financeError, toDecimal, toMajorNumber, toMinor } from "./finance-values";
@@ -129,7 +130,7 @@ export async function listSuppliers(q: { q?: string; status?: Supplier["status"]
   const where: Prisma.SupplierWhereInput = {
     businessId: business.id,
     status: q.status,
-    ...(q.q ? { OR: [{ code: { contains: q.q, mode: "insensitive" } }, { displayName: { contains: q.q, mode: "insensitive" } }, { legalName: { contains: q.q, mode: "insensitive" } }, { phone: { contains: q.q } }] } : {}),
+    ...(q.q ? { OR: [{ code: { contains: q.q, mode: "insensitive" } }, { displayName: { contains: q.q, mode: "insensitive" } }, { legalName: { contains: q.q, mode: "insensitive" } }, ...phoneMatches(q.q).map((phone) => ({ phone }))] } : {}),
   };
   const [total, rows] = await Promise.all([
     prisma.supplier.count({ where }),

@@ -49,6 +49,16 @@ async function toast(page: Page, text: string | RegExp) {
   await expect(page.getByRole("status").filter({ hasText: text, visible: true }).or(page.getByRole("alert").filter({ hasText: text, visible: true })).first()).toBeVisible({ timeout: 15_000 });
 }
 
+/** Closes the notices. On a phone they cover the page's top buttons, and one with the test's mouse resting on it never
+ * leaves by itself (hovering pauses it). */
+async function clearToasts(page: Page) {
+  const dismiss = page.getByRole("button", { name: "Dismiss", exact: true });
+  await expect(async () => {
+    if (await dismiss.count()) await dismiss.first().click({ timeout: 1_000 });
+    await expect(dismiss).toHaveCount(0, { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+}
+
 /** The open dialog, once it has finished arriving. On a phone it is a sheet sliding up from the bottom; a click while it
  * still moves can land below its buttons (a slow CI runner can report the sheet "stable" mid-slide). */
 async function sheet(page: Page) {
@@ -118,6 +128,7 @@ test("money accounts: create with details, opening balance waits for a second ow
   await toast(owner, "its opening balance waits for approval");
 
   for (const [kind, name] of [["CASH", names.cash], ["MOBILE_WALLET", names.wallet]] as const) {
+    await clearToasts(owner);
     await owner.getByRole("button", { name: "New account" }).click();
     d = await sheet(owner);
     await d.locator("#fa-kind").selectOption(kind);

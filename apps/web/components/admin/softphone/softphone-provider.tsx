@@ -38,6 +38,7 @@ export interface CallState {
   number: string;
   name?: string;
   orderId?: string;
+  redial?: boolean;
   answeredAt?: number;
   /** Final result once ended. */
   result?: PhoneCallResult;
@@ -58,11 +59,14 @@ export interface CallEnded {
   result: PhoneCallResult;
   /** The other side's number, as it was dialled or shown. */
   number: string;
+  /** "Call again" straight after an unanswered call: the same try, not one more. */
+  redial?: boolean;
 }
 
 export interface CallOptions {
   name?: string;
   orderId?: string;
+  redial?: boolean;
 }
 
 /** This browser's hold on the line: off (no line, or calls off), connecting, ready to ring, or lost (retrying). */
@@ -159,7 +163,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const lingerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listenersRef = useRef(new Set<(e: CallEnded) => void>());
   /** The call being logged: its PhoneCall id (once created), result so far, when it started ringing, who it is for. */
-  const logRef = useRef<{ id: Promise<string | null>; rowId?: string; result?: PhoneCallResult; sipCode?: number; ringingSince: number; orderId?: string; number: string; direction: "out" | "in"; answered: boolean; done: boolean } | null>(null);
+  const logRef = useRef<{ id: Promise<string | null>; rowId?: string; result?: PhoneCallResult; sipCode?: number; ringingSince: number; orderId?: string; redial?: boolean; number: string; direction: "out" | "in"; answered: boolean; done: boolean } | null>(null);
   /** Each dial gets a number; cancelling while it connects moves the number on, and the dial stops at its next step. */
   const attemptRef = useRef(0);
   /** A call is connecting, ringing or live — an incoming ring meanwhile is refused as busy. */
@@ -209,8 +213,8 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Starts the log row for a call; never blocks or fails the call itself. */
-  const beginLog = useCallback((direction: "out" | "in", number: string, orderId?: string) => {
-    const log: NonNullable<typeof logRef.current> = { id: Promise.resolve(null), ringingSince: Date.now(), orderId, number, direction, answered: false, done: false };
+  const beginLog = useCallback((direction: "out" | "in", number: string, orderId?: string, redial?: boolean) => {
+    const log: NonNullable<typeof logRef.current> = { id: Promise.resolve(null), ringingSince: Date.now(), orderId, redial, number, direction, answered: false, done: false };
     log.id = callsApi
       .startPhoneCall({ direction: direction === "out" ? "OUT" : "IN", phone: number, orderId })
       .then((r) => {
@@ -249,7 +253,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
         // An incoming call carries the order caller ID found, so it shows on that order.
         const orderId = log.direction === "in" ? log.orderId : undefined;
         if (id && result !== "RINGING") void callsApi.finishPhoneCall(id, { result, sipCode, answered: log.answered, orderId }).then(refreshLive, () => {});
-        const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result, number: log.number };
+        const event: CallEnded = { callId: id, orderId: log.orderId, direction: log.direction, result, number: log.number, redial: log.redial };
         // Rings this browser never handled (answered elsewhere, missed) have no note to write.
         if (id && result !== "ELSEWHERE" && result !== "MISSED") setCall((c) => (c && c.phase === "ended" && c.callId === undefined ? { ...c, callId: id } : c));
         listenersRef.current.forEach((l) => l(event));
@@ -293,7 +297,11 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
           stopQualityRef.current?.();
           stopQualityRef.current = pc ? watchCallQuality(pc, (quality) => setCall((c) => (c ? { ...c, quality } : c))) : null;
         } else if (state === sip.SessionState.Terminated) {
-          finish("CANCELLED");
+          // sip.js ends the session first and says why (busy, no answer) right after: wait for the reason, or every
+          // unanswered call is written down as cancelled.
+          queueMicrotask(() => {
+            if (sessionRef.current === session) finish("CANCELLED");
+          });
         }
       });
     },
@@ -451,11 +459,11 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
 
   const dial = useCallback(
     (number: string, options: CallOptions) => {
-      setCall({ phase: "connecting", direction: "out", number, name: options.name, orderId: options.orderId, muted: false });
+      setCall({ phase: "connecting", direction: "out", number, name: options.name, orderId: options.orderId, redial: options.redial, muted: false });
       // The same caller card on an outgoing call, so staff see what is open before the customer picks up.
       callsApi
         .lookupCaller(number)
-        .then((caller) => setCall((c) => (c?.number === number && c.direction === "out" ? { ...c, caller } : c)))
+        .then((caller) => setCall((c) => (c?.number === number && c.direction === "out" ? { ...c, caller, name: c.name ?? caller.contact?.name ?? caller.customerName ?? undefined } : c)))
         .catch(() => setCall((c) => (c?.number === number && c.direction === "out" ? { ...c, caller: null } : c)));
       const attempt = ++attemptRef.current;
       const cancelled = () => attempt !== attemptRef.current;
@@ -473,7 +481,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
           const target = sip.UserAgent.makeURI(`sip:${number}@${line.domain}`);
           if (!target) throw new Error("This phone number can't be dialled.");
           const inviter: Inviter = new sip.Inviter(ua, target, { earlyMedia: true, sessionDescriptionHandlerOptions: AUDIO_ONLY });
-          beginLog("out", number, options.orderId);
+          beginLog("out", number, options.orderId, options.redial);
           watch(inviter, sip);
           await inviter.invite({
             requestDelegate: {
@@ -806,6 +814,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
       <DialPad
         open={dialPad.open}
         initialNumber={dialPad.number}
+        busy={Boolean(call && call.phase !== "ended")}
         onClose={() => setDialPad((d) => ({ ...d, open: false }))}
         onCall={(number, options) => {
           setDialPad({ open: false, number: "" });
@@ -821,6 +830,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
           onTone={sendTone}
           onCallAnyway={callAnyway}
           onClose={() => setCall(null)}
+          onCallAgain={() => startCall(call.number, { name: call.name, orderId: call.orderId, redial: call.direction === "out" && (call.result === "NO_ANSWER" || call.result === "BUSY") })}
         />
       )}
     </SoftphoneContext.Provider>
