@@ -12,6 +12,7 @@ import {
   businessDate,
   businessDayStartUtc,
   formatVariantLabel,
+  customerDetailsEditBlocker,
   orderModificationBlocker,
   priceAdjustmentBlocker,
   type ConfirmationOutcome,
@@ -35,9 +36,11 @@ import { invalidateOrderQueries, orderKeys, type OrderPermissions } from "../ord
 import type { OrderCommands } from "../use-order-commands";
 import { DetailSection } from "./detail-section";
 import { ScheduleSheet } from "./schedule-sheet";
+import { CallAddress, CallAddressForm } from "./call-address";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
 import { CustomerHistoryButton } from "@/components/admin/softphone/customer-timeline";
+import { CancelReasonChips, chosenCancelReason } from "@/components/admin/orders/cancel-reason-chips";
 import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
@@ -104,8 +107,13 @@ export function CallPanel({
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  /** The address is open for correcting: the outcome buttons wait, so a call is never confirmed over an unsaved one. */
+  const [fixingAddress, setFixingAddress] = useState(false);
   const [moreOutcomes, setMoreOutcomes] = useState(false);
-  useEffect(() => setDraft(null), [order.id]);
+  useEffect(() => {
+    setDraft(null);
+    setFixingAddress(false);
+  }, [order.id]);
   const { data: me } = useCurrentAdmin();
   const onDone = (s: OrderConfirmationState) => {
     queryClient.setQueryData(orderKeys.confirmation(order.id), s);
@@ -219,17 +227,19 @@ export function CallPanel({
               </CallLink>
               <ReadBack
                 order={order}
+                fixingAddress={fixingAddress}
+                onFixAddress={customerDetailsEditBlocker(order) ? undefined : setFixingAddress}
                 onChangeOrder={onChangeOrder && !orderModificationBlocker(order, "ADMIN") ? onChangeOrder : undefined}
                 onAdjustPrice={onAdjustPrice && perms.adjustPrice && !priceAdjustmentBlocker(order, Number(order.payment?.paid ?? 0)) ? onAdjustPrice : undefined}
               />
               {draft ? (
-                <DraftForm draft={draft} setDraft={setDraft} busy={busy} onSave={() => record.mutate({ outcome: draft.outcome, note: draft.note.trim() || undefined, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : undefined })} />
+                <DraftForm draft={draft} setDraft={setDraft} busy={busy} onNoAnswer={state.limit - state.unreached > 1 ? () => record.mutate({ outcome: "NO_ANSWER" }) : undefined} onSave={() => record.mutate({ outcome: draft.outcome, note: draft.note.trim() || undefined, callbackAt: draft.callbackAt ? new Date(draft.callbackAt).toISOString() : undefined })} />
               ) : (
                 // Two columns on the order page: the panel sits in a ~360px side column there, where three overflowed.
                 // Calling mode (compact) has the full width: three columns, and on a phone the buttons stay pinned to the
                 // bottom of the screen while the read-back scrolls behind them — no scrolling to say what happened.
                 <div
-                  className={cn("grid gap-2", compact ? "grid-cols-3 max-lg:sticky max-lg:bottom-0 max-lg:z-raised max-lg:-mx-4 max-lg:border-t max-lg:border-line-subtle max-lg:bg-surface max-lg:px-4 max-lg:py-2.5" : "grid-cols-2")}
+                  className={cn(fixingAddress ? "hidden" : "grid gap-2", compact ? "grid-cols-3 max-lg:sticky max-lg:bottom-0 max-lg:z-raised max-lg:-mx-4 max-lg:border-t max-lg:border-line-subtle max-lg:bg-surface max-lg:px-4 max-lg:py-2.5" : "grid-cols-2")}
                   role="group"
                   aria-label="What happened on the call?"
                 >
@@ -291,8 +301,19 @@ export function CallPanel({
  * it goes — with the two changes customers ask for most on the call (another size, a better price) one tap away, so the
  * operator never leaves the call to find them.
  */
-function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onChangeOrder?: () => void; onAdjustPrice?: () => void }) {
-  const address = [order.shippingAddressLine, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ");
+function ReadBack({
+  order,
+  fixingAddress,
+  onFixAddress,
+  onChangeOrder,
+  onAdjustPrice,
+}: {
+  order: Order;
+  fixingAddress: boolean;
+  onFixAddress?: (open: boolean) => void;
+  onChangeOrder?: () => void;
+  onAdjustPrice?: () => void;
+}) {
   const atDoor = order.paymentMethod === "COD" && order.payment ? Number(order.payment.codToCollect) : null;
   return (
     <div className="ui-inset bg-surface-muted p-3" data-testid="call-readback">
@@ -315,8 +336,8 @@ function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onCha
         <span className="text-fg-muted">{atDoor !== null ? "Pays at the door" : "Order total"}</span>
         <span className="text-base font-semibold tabular-nums text-fg">{formatPrice(atDoor ?? order.total)}</span>
       </p>
-      {address && <p className="mt-1 text-xs text-fg-muted">{address}</p>}
-      {(onChangeOrder || onAdjustPrice) && (
+      {fixingAddress && onFixAddress ? <CallAddressForm order={order} onClose={() => onFixAddress(false)} /> : <CallAddress order={order} onFix={onFixAddress ? () => onFixAddress(true) : undefined} />}
+      {!fixingAddress && (onChangeOrder || onAdjustPrice) && (
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           {onChangeOrder && (
             <Button variant="outline" size="sm" className="min-h-[40px] px-2" onClick={onChangeOrder} data-testid="call-change-order">
@@ -358,10 +379,13 @@ function CallSummary({ state, pending, onClear, clearing }: { state: OrderConfir
   );
 }
 
-function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: (d: Draft | null) => void; busy: boolean; onSave: () => void }) {
+function DraftForm({ draft, setDraft, busy, onSave, onNoAnswer }: { draft: Draft; setDraft: (d: Draft | null) => void; busy: boolean; onSave: () => void; onNoAnswer?: () => void }) {
   const needsTime = CALLBACK_OUTCOMES.includes(draft.outcome);
   // Declined = the order is cancelled (the normal cancel transition, stock released there) — the reason is required.
   const needsNote = draft.outcome === "OTHER" || draft.outcome === "DECLINED";
+  const declined = draft.outcome === "DECLINED";
+  // Somebody who never picked up is not a refusal: "No answer" keeps the order and calls again (not after the last try).
+  const notReached = declined && chosenCancelReason(draft.note) === "no_answer";
   const picks = [
     { label: "+30 min", at: () => new Date(Date.now() + 1_800_000) },
     { label: "+1 h", at: () => new Date(Date.now() + 3_600_000) },
@@ -375,7 +399,7 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
   return (
     <div className="ui-inset space-y-2.5 bg-surface-muted p-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-fg">{CONFIRMATION_OUTCOME_LABELS[draft.outcome]}</p>
+        <p className="text-sm font-medium text-fg">{declined ? "Why is it cancelled?" : CONFIRMATION_OUTCOME_LABELS[draft.outcome]}</p>
         <button type="button" aria-label="Back to outcomes" className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => setDraft(null)}>
           <X size={16} />
         </button>
@@ -400,10 +424,19 @@ function DraftForm({ draft, setDraft, busy, onSave }: { draft: Draft; setDraft: 
           ))}
         </div>
       )}
+      {declined && <CancelReasonChips note={draft.note} onChange={(note) => setDraft({ ...draft, note })} />}
+      {notReached && onNoAnswer && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-warning-fg" role="status">
+          <span>This cancels the order. &ldquo;No answer&rdquo; keeps it and calls again.</span>
+          <Button type="button" variant="outline" size="sm" className="max-sm:min-h-[44px]" disabled={busy} onClick={onNoAnswer}>
+            Save as No answer
+          </Button>
+        </div>
+      )}
       <Textarea
         aria-label="Call note"
         rows={2}
-        placeholder={draft.outcome === "DECLINED" ? "Why did the customer decline? (required — the order will be cancelled)" : needsNote ? "What happened? (required)" : "Note (optional) — e.g. asked to call after 6 pm"}
+        placeholder={draft.outcome === "DECLINED" ? "More detail, or another reason" : needsNote ? "What happened? (required)" : "Note (optional) — e.g. asked to call after 6 pm"}
         value={draft.note}
         maxLength={500}
         onChange={(e) => setDraft({ ...draft, note: e.target.value })}

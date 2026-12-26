@@ -1649,6 +1649,12 @@ model Order {
   holdCount         Int         @default(0)
   holds             OrderHold[]
 
+  /// Calls > Parcels: the last time someone asked the customer about a parcel still out with the courier, what they said
+  /// (PARCEL_CHECK_RESULTS) and when it is asked again. No next time with a result = not asked again.
+  parcelCheckAt     DateTime?
+  parcelCheckResult String?
+  parcelCheckNextAt DateTime?
+
   /// The ad click and browser behind a storefront order (docs/AD_PIXELS.md, "Delivered purchases"); none for phone/chat orders.
   attribution OrderAttribution?
   /// What the ERP reported to the ad platforms about this order (lib/ad-signals/).
@@ -3375,6 +3381,10 @@ model StoreSetting {
   confirmationEscalateHours    Int              @default(72)
   confirmationRetryMinutes     Int              @default(120)
   confirmationNextDayHour      Int              @default(10)
+  /// Take next call: a new order goes before older ones for this many minutes (0 = oldest first).
+  confirmationFreshMinutes     Int              @default(60)
+  /// A new order whose SMS carries the confirm link waits this long before anyone calls.
+  confirmationLinkWaitMinutes  Int              @default(15)
   /// After the last unanswered call: false = escalate to an owner or manager; true = cancel an unpaid, unbooked order.
   confirmationCancelUnreached  Boolean          @default(false)
   /// When the customer's "shipped" SMS goes: BOOKING (today) or HANDOVER (at the dispatch scan — after the pilot, plan M4).
@@ -3386,6 +3396,8 @@ model StoreSetting {
   returnNotBackDays            Int              @default(14)
   /// The order a category and "All products" open in: newest, or best_selling (units ordered in the last 30 days).
   defaultProductSort           String           @default("newest")
+  /// A parcel out with the courier this many days without a result is on Calls > Parcels, to call the customer.
+  parcelCheckDays              Int              @default(3)
   updatedAt                    DateTime         @updatedAt
 }
 

@@ -1,3 +1,4 @@
+import { unansweredCallMessage } from "@clothing-brand/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getProviders } from "../../providers/registry";
 import request from "supertest";
@@ -209,6 +210,38 @@ describe("message after an unanswered call", () => {
       send.mockRestore();
       await owner.patch("/api/settings/integrations", { values: { IPCALL_UNANSWERED_SMS: null } });
     }
+  });
+});
+
+describe("the message after an unanswered confirmation call", () => {
+  it("names the order and carries the confirm link when the store has it on; the SMS stays within two parts", async () => {
+    const owner = await asOwner();
+    const state = async () => (await owner.get(`/api/orders/${orderId}/confirmation`)).body.unansweredMessage;
+    const before = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    const sms = await owner.get("/api/sms-settings");
+    const was = sms.body.settings.customerSelfConfirmEnabled;
+    try {
+      await prisma.order.update({ where: { id: orderId }, data: { status: "PENDING", paymentMethod: "COD" } });
+      await owner.patch("/api/sms-settings", { customerSelfConfirmEnabled: true });
+      const on = await state();
+      expect(on.hasLink).toBe(true);
+      for (const text of [on.whatsapp, on.sms]) {
+        expect(text).toContain(before.orderNumber);
+        expect(text).toContain(`/c/${before.orderNumber}.`);
+      }
+      await owner.patch("/api/sms-settings", { customerSelfConfirmEnabled: false });
+      const off = await state();
+      expect(off.hasLink).toBe(false);
+      expect(off.whatsapp).toContain(before.orderNumber);
+      expect(off.sms).not.toContain("/c/");
+      await prisma.order.update({ where: { id: orderId }, data: { status: "CONFIRMED" } });
+      expect(await state()).toBeNull();
+    } finally {
+      await prisma.order.update({ where: { id: orderId }, data: { status: before.status, paymentMethod: before.paymentMethod } });
+      await owner.patch("/api/sms-settings", { customerSelfConfirmEnabled: was });
+    }
+    const text = unansweredCallMessage({ storeName: "Nasihamart", customerName: "A", orderNumber: "NM-26-ABCDEF", confirmLink: "https://nasihamart.com/c/NM-26-ABCDEF.AbCdEfGhIj" });
+    expect(text.sms.length).toBeLessThanOrEqual(134);
   });
 });
 

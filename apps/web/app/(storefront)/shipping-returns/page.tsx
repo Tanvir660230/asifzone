@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Banknote, Truck, MapPin, Wallet, PackageCheck, Ban } from "lucide-react";
-import { BD_DELIVERY_TIME_TEXT, dayRange, storePolicy, type StorePolicy, type StoreSettings } from "@clothing-brand/shared";
+import { EXCHANGE_SENTENCE, BD_DELIVERY_TIME_TEXT, dayRange, storePolicy, type StorePolicy, type StoreSettings } from "@clothing-brand/shared";
 import { getSiteSettings } from "@/lib/api/storefront";
 import { formatPrice } from "@/lib/format";
 import { getSiteUrl, buildOpenGraph, storeShareImages } from "@/lib/seo";
@@ -122,7 +122,7 @@ export default async function ShippingReturnsPage() {
         </section>
 
         <section>
-          <h2 className="mb-6 text-xs ui-caps tracking-[calc(0.2em*var(--caps-spread))] text-ink-400">Returns &amp; Exchanges</h2>
+          <h2 className="mb-6 text-xs ui-caps tracking-[calc(0.2em*var(--caps-spread))] text-ink-400">{policy.exchange ? "Exchanges" : "Returns & Exchanges"}</h2>
 
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-ink-100 bg-cream-50 p-6">
             <PackageCheck size={20} className="mt-0.5 shrink-0 text-ink-400" />
@@ -132,6 +132,8 @@ export default async function ShippingReturnsPage() {
                   {policy.returns.conditions ?? "Items"} can be returned or exchanged within{" "}
                   <strong className="font-semibold text-ink-900">{policy.returns.days} days</strong> of delivery.
                 </>
+              ) : policy.exchange ? (
+                `${EXCHANGE_SENTENCE} We don't refund delivered orders.`
               ) : (
                 "Get in touch about a return or exchange and we'll help you with the next steps."
               )}
@@ -153,7 +155,7 @@ export default async function ShippingReturnsPage() {
           <div className="flex items-start gap-3 rounded-2xl border border-dashed border-ink-200 p-5">
             <Ban size={18} className="mt-0.5 shrink-0 text-ink-400" />
             <p className="text-sm leading-relaxed text-ink-500">
-              Items marked <strong className="font-medium text-ink-700">final sale</strong> are not eligible for return or exchange.
+              Items marked <strong className="font-medium text-ink-700">final sale</strong> are not eligible for {policy.exchange ? "exchange" : "return or exchange"}.
             </p>
           </div>
         </section>

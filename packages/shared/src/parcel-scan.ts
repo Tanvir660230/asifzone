@@ -300,6 +300,9 @@ export interface ParcelView {
     canRecordCharge: boolean;
   } | null;
   receipts: ParcelReceiptView[];
+  /** Items counted on the shelf after this parcel was scanned back: their units may already be in the count, so receiving
+   * them as good would add them twice. Null when nothing was counted since (or the parcel was never scanned back). */
+  countedSince: { at: string; orderItemIds: string[] } | null;
   /** Problems the customer reported (torn, stain…) still open on this order — or, for a door-swap replacement's parcel,
    * on the original order whose item comes back in it. The receiver checks these units and keeps damaged ones off the shelf. */
   reportedIssues: ParcelReportedIssue[];
@@ -386,6 +389,9 @@ export const receiveParcelSchema = z
       })
       .optional(),
     lines: z.array(receiveParcelLineSchema).min(1).max(200),
+    /** The answer to `countedSince`: true = these units were on the shelf when it was counted, so they come back on the
+     * order without adding stock; false = they weren't. Needed before good units of a counted item are received. */
+    alreadyCounted: z.boolean().optional(),
     /** Money the courier handed over for this parcel (payments.record). Omitted = none recorded here. */
     money: z
       .object({
@@ -405,6 +411,8 @@ export type ReceiveParcelInput = z.infer<typeof receiveParcelSchema>;
 export const bulkReceiveParcelsSchema = z.object({
   orderIds: z.array(z.string().min(1)).min(1).max(100),
   condition: z.enum(["GOOD", "DAMAGED"]),
+  /** For the parcels whose items were counted after they were scanned back (`countedOn` in the preview). */
+  alreadyCounted: z.boolean().optional(),
   dryRun: z.boolean().default(true),
   note: z.string().trim().max(500).nullish(),
 });
@@ -413,11 +421,18 @@ export type BulkReceiveParcelsInput = z.infer<typeof bulkReceiveParcelsSchema>;
 export interface BulkReceiveRow {
   orderId: string;
   orderNumber: string | null;
+  customerName: string | null;
+  /** What should be in the parcel, to match it by eye. */
+  items: Array<{ name: string; size: string; color: string; units: number }>;
   /** RECEIVE: would be received (preview). RECEIVED / FAILED: what happened. SKIP: left for a person (`reason`). */
   action: "RECEIVE" | "RECEIVED" | "SKIP" | "FAILED";
   units: number;
   /** What the courier paid out (or reported) for it, if anything. */
   collected: number | null;
+  /** Its items were counted after it was scanned back (ISO time of that count) — see `alreadyCounted`. */
+  countedOn: string | null;
+  /** How many of `units` are of those counted items. */
+  countedUnits: number;
   reason: string | null;
 }
 

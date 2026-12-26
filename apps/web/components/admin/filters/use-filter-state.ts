@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { clearFiltersPatch, filterSchema, type FilterDefinition, type FilterValues } from "@/lib/admin/filters";
 import { urlParam, type UrlAliases, type UrlSchema } from "@/lib/url-state";
 import { useUrlState } from "@/hooks/use-url-state";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSearchInUrl } from "@/hooks/use-search-in-url";
 
 /**
  * A list screen's search + filters + paging, persisted in the URL (P1.6 / P1.8): `q`, one `f.*` per filter definition,
@@ -24,14 +24,7 @@ export function useFilterState(
   const [state, setState] = useUrlState(schema, { aliases: aliases as UrlAliases<UrlSchema> | undefined });
   const values = state as unknown as FilterValues & { q: string; page: number; size: number };
 
-  const [search, setSearch] = useState(values.q);
-  const debounced = useDebouncedValue(search, 350);
-  useEffect(() => {
-    if (debounced !== values.q) setState({ q: debounced } as never);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced]);
-  // Back/forward or a view switch changed q underneath the box.
-  useEffect(() => setSearch(values.q), [values.q]);
+  const [search, setSearch] = useSearchInUrl(values.q, (q) => setState({ q } as never));
 
   return {
     values,

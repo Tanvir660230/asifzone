@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallPushSubscriptionInput, PhoneCallHeartbeatInput, PhoneCallPresenceView, CallbackReport, CallerCard, CustomerTimeline, MissedCallEntry, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallPushSubscriptionInput, PhoneCallHeartbeatInput, PhoneCallPresenceView, CallbackReport, CallerCard, CustomerTimeline, MissedCallEntry, ParcelCheckResult, ParcelsToCheck, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -29,6 +29,18 @@ export function getCustomerTimeline(phone: string, limit = 20) {
 
 export function getMissedCalls() {
   return apiFetch<{ items: MissedCallEntry[] }>("/api/phone-calls/missed");
+}
+
+export const parcelsToCheckKey = ["phone-calls-parcels"] as const;
+
+/** Parcels out for days without a result, to call before they come back (Calls > Parcels). */
+export function getParcelsToCheck() {
+  return apiFetch<ParcelsToCheck>("/api/phone-calls/parcels");
+}
+
+export function recordParcelCheck(orderId: string, result: ParcelCheckResult) {
+  // keepalive: tapping WhatsApp leaves the page as this is sent.
+  return apiFetch<{ nextAt: string | null }>(`/api/phone-calls/parcels/${orderId}`, { method: "POST", body: { result }, keepalive: true });
 }
 
 export function setCallNote(id: string, note: string) {

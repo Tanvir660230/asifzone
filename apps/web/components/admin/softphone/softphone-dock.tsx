@@ -7,9 +7,9 @@ import { urlParam } from "@/lib/url-state";
 import { callerOrderToOpen, orderToConfirmAfterCall } from "@/lib/admin/caller-order";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { AlertTriangle, ChevronDown, GripVertical, Grid3x3, MessageCircle, Mic, MicOff, Moon, PanelRight, Phone, PhoneIncoming, PhoneOff, PictureInPicture2, WifiOff, X } from "lucide-react";
-import { PHONE_CALL_RESULT_LABELS, toBdInternationalDigits } from "@clothing-brand/shared";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { AlertTriangle, ChevronDown, GripVertical, Grid3x3, Mic, MicOff, Moon, PanelRight, Phone, PhoneIncoming, PhoneOff, PictureInPicture2, WifiOff, X } from "lucide-react";
+import { PHONE_CALL_RESULT_LABELS } from "@clothing-brand/shared";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { CallState } from "./softphone-provider";
@@ -17,6 +17,7 @@ import { CallScript } from "./call-script";
 import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
 import { CallOutcomeQuick } from "./call-outcome-quick";
+import { UnansweredMessage } from "./unanswered-message";
 import { useDockDrag } from "./use-dock-drag";
 import { useOrderOnScreen, useShellCovered } from "./call-surface";
 
@@ -31,9 +32,6 @@ export const CALL_RAIL_SLOT_ID = "call-rail-slot";
 const ORDER_DRAWER_URL = { open: urlParam.string() };
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
-
-/** Sent after an unanswered call (ad landing pages and customer messages are Bangla; owner 2026-11-04). */
-const MISSED_CALL_TEXT = "আসসালামু আলাইকুম, আপনার অর্ডারটি কনফার্ম করতে আমরা কল করেছিলাম। সুবিধামতো সময়ে কল ব্যাক করবেন বা এখানে রিপ্লাই দিবেন। ধন্যবাদ।";
 
 function useElapsed(since?: number): string {
   const [now, setNow] = useState(() => Date.now());
@@ -390,21 +388,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
       )}
 
       {/* Didn't get through: leave a message they can answer. */}
-      {unreached && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <a
-            href={`https://wa.me/${toBdInternationalDigits(call.number)}?text=${encodeURIComponent(MISSED_CALL_TEXT)}`}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <MessageCircle size={14} aria-hidden="true" /> WhatsApp
-          </a>
-          <a href={`sms:${call.number}?body=${encodeURIComponent(MISSED_CALL_TEXT)}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            SMS
-          </a>
-        </div>
-      )}
+      {unreached && <UnansweredMessage number={call.number} orderId={call.orderId} />}
 
       {toConfirm && <CallOutcomeQuick key={toConfirm.id} order={toConfirm} since={call.answeredAt!} onSaved={onOutcomeSaved} />}
       {call.phase === "ended" && call.callId && <CallNoteField key={call.callId} callId={call.callId} />}

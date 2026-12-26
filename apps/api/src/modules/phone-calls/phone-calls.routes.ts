@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { callPushSubscriptionSchema, callPushUnsubscribeSchema, callbackReportQuerySchema, finishPhoneCallSchema, phoneCallAvailabilitySchema, phoneCallHeartbeatSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, phoneCallRingReleaseSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
+import { callPushSubscriptionSchema, callPushUnsubscribeSchema, callbackReportQuerySchema, finishPhoneCallSchema, phoneCallAvailabilitySchema, phoneCallHeartbeatSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, phoneCallRingReleaseSchema, parcelCheckSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
@@ -11,6 +11,7 @@ import { callbackReport } from "./callback-report";
 import { callPushKey, presenceView, recordHeartbeat, sendTestCallPush, setAvailability, subscribeCallPush, unsubscribeCallPush } from "./call-presence.service";
 import { customerTimeline } from "./customer-timeline.service";
 import { claimCallback, dismissCallback, missedCallsToReturn, releaseCallback, setPhoneCallNote } from "./call-followups.service";
+import { parcelsToCheck, recordParcelCheck } from "./parcel-checks.service";
 import { releaseRing } from "./line-watch.runner";
 import { recordingFor } from "./pbx-sync.service";
 import { autoCallSummary } from "./auto-confirm-call.service";
@@ -55,6 +56,21 @@ phoneCallsRouter.get(
     const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : undefined;
     // Chat text only for staff who may read the inbox.
     res.json(await customerTimeline(typeof req.query.phone === "string" ? req.query.phone : "", limit, can(req.admin, "content.manage")));
+  }),
+);
+
+// Parcels out for days without a result: call the customer before the parcel comes back.
+phoneCallsRouter.get(
+  "/parcels", requireAdmin, requirePermission("orders.read"),
+  asyncHandler(async (_req, res) => {
+    res.json(await parcelsToCheck());
+  }),
+);
+
+phoneCallsRouter.post(
+  "/parcels/:orderId", requireAdmin, requirePermission("orders.read"), validate(parcelCheckSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await recordParcelCheck(String(req.params.orderId), req.body.result, adminIdOf(req)));
   }),
 );
 

@@ -283,7 +283,7 @@ export function Footer({ categories = [], settings, socialLinks = [], paymentMet
                 Terms
               </Link>
               <Link href="/shipping-returns" className="inline-block py-1 transition-colors hover:text-cream-50">
-                Refund policy
+                {settings.returnPolicyKind === "EXCHANGE" ? "Exchange policy" : "Refund policy"}
               </Link>
               {showTracking && (
                 <button type="button" onClick={openTrackingPreferences} className="inline-block py-1 transition-colors hover:text-cream-50">

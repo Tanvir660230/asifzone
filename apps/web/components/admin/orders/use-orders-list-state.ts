@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   LIST_DEFAULT_PAGE_SIZE,
   LIST_PAGE_SIZES,
@@ -14,7 +14,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from "@clothing-brand/shared";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSearchInUrl } from "@/hooks/use-search-in-url";
 import { useListPreferences } from "@/hooks/use-list-preferences";
 import { useUrlState } from "@/hooks/use-url-state";
 import type { AdminOrderListParams, OrderOpsEvent } from "@/lib/api/admin-orders";
@@ -132,15 +132,7 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
     [display.prefs.hiddenColumns],
   );
 
-  // The search box types into local state; the URL gets the debounced value. Back/Forward (or a cleared search) moves
-  // the URL underneath the box, so it follows.
-  const [search, setSearchRaw] = useState(url.q);
-  const debouncedSearch = useDebouncedValue(search, 350);
-  useEffect(() => {
-    if (debouncedSearch !== url.q) replace({ q: debouncedSearch });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch]);
-  useEffect(() => setSearchRaw(url.q), [url.q]);
+  const [search, setSearchRaw] = useSearchInUrl(url.q, (q) => replace({ q }));
 
   const set = (patch: Partial<typeof url>) => push(patch);
   const clearMorePatch = Object.fromEntries(MORE_KEYS.map((k) => [k, ""])) as Partial<typeof url>;

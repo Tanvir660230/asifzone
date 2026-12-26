@@ -35,7 +35,7 @@ function flashFor(outcome: ConfirmationOutcome | "SCHEDULED", order: Order): Fla
 
 /**
  * Orders waiting for their confirmation call, one at a time. Each customer is claimed for this operator (Take next call:
- * due call-backs first, then older and bigger orders), so two people never ring the same customer. Writing down what
+ * new orders first, then due call-backs, then older and bigger ones), so two people never ring the same customer. Writing down what
  * happened moves straight on to the next; Skip passes one over for this run and lets a colleague take it.
  */
 export function OrderQueue({ autoDial, onDone }: { autoDial: boolean; onDone: () => void }) {
