@@ -86,7 +86,7 @@ test("suppliers: create with an automatic permanent code, edit, hold with a reas
 test("tax codes: create, the rate is permanent, deactivate", async () => {
   await owner.goto("/admin/finance/tax-codes");
   await expect(owner.getByRole("heading", { name: "Purchase tax codes" })).toBeVisible(NAV);
-  await owner.getByTestId("new-tax-code").click();
+  await owner.getByRole("button", { name: "New tax code" }).click();
   const d = owner.getByRole("dialog");
   await d.locator("#tc-code").fill(`VAT${RUN}`.slice(0, 20));
   await d.locator("#tc-name").fill("VAT 15%");
@@ -105,7 +105,7 @@ test("tax codes: create, the rate is permanent, deactivate", async () => {
   await toast(owner, /deactivated/);
   await expect(row).toContainText("inactive");
   // A bad rate is refused — in the form, and by the API.
-  await owner.getByTestId("new-tax-code").click();
+  await owner.getByRole("button", { name: "New tax code" }).click();
   await owner.getByRole("dialog").locator("#tc-code").fill(`BAD${RUN}`.slice(0, 20));
   await owner.getByRole("dialog").locator("#tc-name").fill("Too high");
   await owner.getByRole("dialog").locator("#tc-rate").fill("150");
