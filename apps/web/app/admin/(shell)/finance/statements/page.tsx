@@ -68,10 +68,13 @@ export default function StatementsPage() {
   return (
     <ListPage title="Financial statements" description="Profit, financial position and cash — straight from the posted books." className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <SegmentedControl aria-label="Statement" options={VIEWS} value={view} onChange={setView} className="w-full overflow-x-auto sm:w-auto" />
+        {/* Four statements don't fit a phone's width: the row swipes, without a scrollbar drawn inside the control. */}
+        <div data-chip-row className="w-full overflow-x-auto [scrollbar-width:none] sm:w-auto [&::-webkit-scrollbar]:hidden">
+          <SegmentedControl aria-label="Statement" options={VIEWS} value={view} onChange={setView} />
+        </div>
         {view !== "balance" && <Field htmlFor="st-from" label="From" className="w-[calc(50%-6px)] sm:w-40"><Input id="st-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>}
         {brands.length > 1 && view !== "trial" && (
-          <Field htmlFor="st-brand" label="Brand" className="w-full sm:w-48">
+          <Field htmlFor="st-brand" label="Brand" className="w-full max-sm:order-last sm:w-48">
             <Select id="st-brand" value={brandId} onChange={(e) => setBrandId(e.target.value)} data-testid="statement-brand">
               <option value="">Whole business</option>
               {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}

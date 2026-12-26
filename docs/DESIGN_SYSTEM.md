@@ -242,9 +242,28 @@ what is missing, linking to the fix. Permission: hidden in navigation; reached b
 buttons are 40px; a scan field is 48px (`!h-12`). The title is the first thing on the page, so a label or date goes under
 it, never above. Cards share one padding and heading size (`--card-px`, `[data-card-title]`).
 
+**Fields (2026-12-26).** One control height, set by `--density-control`: 34px with a mouse, 40px on a touch tablet,
+44px on a phone, where the text is 16px and the label 15px. Never give a field its own `h-N`; buttons beside it follow
+the same variable. A field has five looks and each must be told from the others at a glance:
+
+| Look | How it reads |
+|---|---|
+| Placeholder | `fg-subtle` grey, regular weight. An example or a format, never the label |
+| Typed text | `fg`, regular weight, same size as the placeholder. Never bold, never tinted |
+| Dropdown on its empty choice ("Choose…") | Placeholder grey; turns `fg` once something is chosen |
+| Read-only | Muted surface, no inner shadow, text fully readable, no focus ring |
+| Disabled | Muted surface, dimmed text, not-allowed cursor |
+
+Browser autofill keeps the field's own colours (no tinted fill). Number fields have no spinner arrows and let go of
+focus on a wheel turn, so an amount never changes without typing. A customer's name, email and address on staff forms
+take `autoComplete="off"` (the browser would offer the staff member's own details). A searchable dropdown shows the
+current choice as the grey hint while its list is open.
+
 **Phone.** Bottom bar Home, Orders, Inbox, Stock, More; lists become cards; quick sheets full screen with a large Save;
 tables over four columns get a column picker, never a horizontal page scroll; touch targets at least 44 px. Every page
-works at 375 px. Two ways to reach 44 px without redesigning a dense row: an isolated inline text action (a row's
+works at 375 px. On a touch screen every button, switch, tab, row icon and table link already answers across 44 px
+(globals.css, "Touch targets": an invisible layer, nothing moves; a row of chips that swipes sideways takes
+`data-chip-row` so the layer is not cut off). Two ways to reach 44 px for what that rule leaves out: an isolated inline text action (a row's
 "Count", a name link) takes `tap-target` (globals.css: an invisible 44 × 44 px hit area on touch screens, nothing moves);
 icon buttons that sit next to each other (Edit / Delete, Move up / down, drag and expand) grow for real on touch —
 `[@media(pointer:coarse)]:p-…` — so their hit areas never overlap. Never put `tap-target` on neighbouring controls.

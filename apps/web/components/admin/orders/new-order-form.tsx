@@ -539,6 +539,8 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 <Label htmlFor="customerName">Full name</Label>
                 <Input
                   id="customerName"
+                  autoComplete="off"
+                  autoCapitalize="words"
                   aria-invalid={!!errors.customerName}
                   {...register("customerName")}
                 />
@@ -584,7 +586,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               </div>
               <div className="sm:col-span-2">
                 <Label htmlFor="customerEmail">Email (optional)</Label>
-                <Input id="customerEmail" type="email" {...register("customerEmail")} />
+                <Input id="customerEmail" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} {...register("customerEmail")} />
               </div>
             </div>
           </div>
@@ -600,6 +602,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 <Label htmlFor="shippingAddressLine">Address</Label>
                 <Textarea
                   id="shippingAddressLine"
+                  autoComplete="off"
                   rows={2}
                   placeholder="House, road, area, thana, district — Bangla or English"
                   aria-invalid={!!errors.shippingAddressLine}

@@ -148,6 +148,7 @@ export function NavTabs({ tabs, scrollable = false, className, "aria-label": ari
     <nav
       ref={navRef}
       aria-label={ariaLabel}
+      data-chip-row
       // Phones keep the tabs on one line that scrolls sideways — wrapped, they stack into a second row of tabs.
       className={cn("flex gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", scrollable ? "overflow-x-auto" : "flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto", className)}
     >
