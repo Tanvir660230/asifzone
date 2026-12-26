@@ -23,6 +23,7 @@ import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { applyOrderTransition, runTransitionSideEffects } from "./order.service";
 import { callNowWhere, getConfirmationPolicy, staleWhere } from "./confirmation-queues";
+import { unansweredMessageFor } from "./unanswered-message";
 import { learnedCallingHour } from "../phone-calls/phone-calls.service";
 
 /**
@@ -172,15 +173,17 @@ export async function claimNextConfirmation(adminId: string, opts: { skip?: stri
 
   const free: Prisma.OrderWhereInput = { OR: [{ confirmationClaimedAt: null }, { confirmationClaimedAt: { lt: new Date(now.getTime() - claimTtlMs) } }] };
   for (const assignee of [{ confirmationAssigneeId: adminId }, { confirmationAssigneeId: null }]) {
-    const fetched = await prisma.order.findMany({
-      where: { AND: [live, free, assignee] },
-      orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }],
-      take: 20,
-      select: { id: true, orderNumber: true, followUpAt: true, createdAt: true, total: true },
-    });
-    // Best first (callPriority: due callback, then age, then value); the database order breaks ties.
-    const candidates = fetched
-      .map((c, i) => ({ c, i, p: callPriority({ followUpAt: c.followUpAt, createdAt: c.createdAt, total: Number(c.total) }, now) }))
+    const select = { id: true, orderNumber: true, followUpAt: true, createdAt: true, total: true, callAttempts: true } as const;
+    const [waiting, fresh] = await Promise.all([
+      prisma.order.findMany({ where: { AND: [live, free, assignee] }, orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }], take: 20, select }),
+      // The newest ones on their own: behind a long queue they would not be among the first 20.
+      policy.freshMinutes > 0
+        ? prisma.order.findMany({ where: { AND: [live, free, assignee, { callAttempts: 0, createdAt: { gt: new Date(now.getTime() - policy.freshMinutes * 60_000) } }] }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 20, select })
+        : [],
+    ]);
+    // Best first (callPriority: new order, due callback, then age and value); the database order breaks ties.
+    const candidates = [...new Map([...waiting, ...fresh].map((c) => [c.id, c])).values()]
+      .map((c, i) => ({ c, i, p: callPriority({ followUpAt: c.followUpAt, createdAt: c.createdAt, total: Number(c.total), callAttempts: c.callAttempts }, now, policy.freshMinutes) }))
       .sort((a, b) => b.p - a.p || a.i - b.i)
       .map((x) => x.c);
     for (const c of candidates) {
@@ -292,6 +295,11 @@ export async function getConfirmationState(orderId: string): Promise<OrderConfir
     where: { id: orderId },
     select: {
       id: true,
+      orderNumber: true,
+      customerName: true,
+      status: true,
+      paymentMethod: true,
+      deletedAt: true,
       createdAt: true,
       followUpAt: true,
       confirmationUnreached: true,
@@ -328,6 +336,7 @@ export async function getConfirmationState(orderId: string): Promise<OrderConfir
     claimExpiresAt: claimLive ? new Date(order.confirmationClaimedAt!.getTime() + claimTtlMs).toISOString() : null,
     suggestedRetryAt: suggestedRetryAt(order.confirmationUnreached + 1, now, timeZone, policy).toISOString(),
     policy,
+    unansweredMessage: await unansweredMessageFor(order),
   };
 }
 

@@ -718,6 +718,8 @@ export interface Order {
   handedOverAt?: string | null;
   receivedBackAt?: string | null;
   returnInspectedAt?: string | null;
+  /** Items counted on the shelf after the parcel was scanned back (the order page only). */
+  countedSince?: { at: string; orderItemIds: string[] } | null;
   followUpAt: string | null;
   callAttempts: number;
   /** Order hold (docs/ORDER_HOLD.md): the customer asked us to wait until this date. Admin reads. */
@@ -1182,12 +1184,15 @@ export interface StoreSettings {
   confirmationEscalateHours?: number;
   confirmationRetryMinutes?: number;
   confirmationNextDayHour?: number;
+  confirmationFreshMinutes?: number;
+  confirmationLinkWaitMinutes?: number;
   confirmationCancelUnreached?: boolean;
   /** When the "shipped" SMS goes: at courier booking (default) or at the dispatch (handover) scan. */
   shippedSmsTrigger?: "BOOKING" | "HANDOVER";
   /** Courier automation (phase 5): days before a parcel is stuck in transit / a return overdue. */
   stuckInTransitDays?: number;
   returnNotBackDays?: number;
+  parcelCheckDays?: number;
   /** Phase 12 D-4 (derived, read-only): which online gateways this deployment can actually use. Checkout offers a gateway
    * only when the store's own toggle is on AND this is true. Absent on old API responses → treated as available. */
   onlineGateways?: { SSLCOMMERZ: boolean; EPS_PG: boolean };

@@ -116,6 +116,18 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             {errors.confirmationRetryMinutes && <p className="ui-field-error">{errors.confirmationRetryMinutes.message}</p>}
           </div>
           <div>
+            <Label htmlFor="confirmationFreshMinutes">Call new orders first for (minutes)</Label>
+            <Input id="confirmationFreshMinutes" type="number" min={0} max={720} step={5} aria-describedby="confirmationFreshMinutes-hint" {...register("confirmationFreshMinutes", { valueAsNumber: true })} />
+            <p id="confirmationFreshMinutes-hint" className="ui-field-hint">Take next call gives a new order before all others. 0 turns this off.</p>
+            {errors.confirmationFreshMinutes && <p className="ui-field-error">{errors.confirmationFreshMinutes.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="confirmationLinkWaitMinutes">Wait for the SMS confirm link (minutes)</Label>
+            <Input id="confirmationLinkWaitMinutes" type="number" min={0} max={720} step={5} aria-describedby="confirmationLinkWaitMinutes-hint" {...register("confirmationLinkWaitMinutes", { valueAsNumber: true })} />
+            <p id="confirmationLinkWaitMinutes-hint" className="ui-field-hint">A new order stays in Call later this long, so the customer can confirm it first.</p>
+            {errors.confirmationLinkWaitMinutes && <p className="ui-field-error">{errors.confirmationLinkWaitMinutes.message}</p>}
+          </div>
+          <div>
             <Label htmlFor="confirmationNextDayHour">Later retries: next day at (hour, store time)</Label>
             <Input id="confirmationNextDayHour" type="number" min={6} max={21} step={1} {...register("confirmationNextDayHour", { valueAsNumber: true })} />
             {errors.confirmationNextDayHour && <p className="ui-field-error">{errors.confirmationNextDayHour.message}</p>}
@@ -153,6 +165,12 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="parcelCheckDays">Ask the customer about a parcel after (days)</Label>
+            <Input id="parcelCheckDays" type="number" min={1} max={14} step={1} aria-describedby="parcelCheckDays-hint" {...register("parcelCheckDays", { valueAsNumber: true })} />
+            <p id="parcelCheckDays-hint" className="ui-field-hint">Still with the courier by then: it shows in Calls › Parcels.</p>
+            {errors.parcelCheckDays && <p className="ui-field-error">{errors.parcelCheckDays.message}</p>}
+          </div>
           <div>
             <Label htmlFor="stuckInTransitDays">Flag stuck in transit after (days)</Label>
             <Input id="stuckInTransitDays" type="number" min={2} max={30} step={1} {...register("stuckInTransitDays", { valueAsNumber: true })} />

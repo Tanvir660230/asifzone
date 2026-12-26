@@ -9,7 +9,7 @@ the code (M1, M7; M6 is resolved), and how to release it. The design reasons liv
 | --- | --- |
 | Orders (`/admin/orders`) | The daily work list. Finished orders are left out; a search still finds every order. Queues: Needs action, Call now / Call later / Escalated, Ready to book, Handover pending, Coming back, To inspect, Discrepancy, Stuck in transit, Return overdue, Courier issues, refund queues. |
 | Dispatch scan (`/admin/orders/dispatch`) | Scan parcels into the courier's hands; confirming the batch records the handover. The last parcel scanned opens beside the batch with its items; **Check contents** ticks each item as its SKU is scanned. |
-| Returns in (`/admin/orders/returns-in`) | **Receive and inspect** (default, `returns.manage`): scan a parcel that came back, say what is in it, confirm — see [Receive and inspect](#receive-and-inspect). **Quick receipt (batch)**: records only that parcels are back; inspect them later. |
+| Returns in (`/admin/orders/returns-in`) | **Receive and inspect** (default, `returns.manage`): scan a parcel that came back, say what is in it, confirm — see [Receive and inspect](#receive-and-inspect). **Quick receipt (batch)**: records that parcels are back; "Finish N parcels" then puts them into stock together, or finish them later from Orders › To inspect. When the shelf was counted after a parcel was scanned back, every way of receiving it asks whether that count had it — answered yes, the order is closed and stock stays as counted. |
 | Order history (`/admin/orders/history`) | Finished orders, read-only, searchable by order number, phone, tracking or consignment code, with date / payment / status filters. |
 | System health › Courier | Webhook health (Phase 0): events received, refused calls, poll pace. |
 | Home › Parcels to receive / to inspect | Counts of Coming back, Return overdue and To inspect, linking to those queues — the one list of parcels on their way back (blueprint P1.5). Coming back includes a parcel cancelled after it shipped without a Steadfast booking. Overdue = longer than `returnNotBackDays` (Settings › Dispatch, 14 days by default) since the courier reported the return. |
@@ -147,6 +147,9 @@ one order ever ships as several parcels; the app has no split shipments today.
 | --- | --- | --- |
 | Shipped SMS trigger | Booking | When the "shipped" SMS goes out. Moving it to Handover (the dispatch scan) is an owner decision after the scanning pilot. |
 | Confirmation: unanswered limit / escalate after / retry gap / next-day hour | 4 / 72 h / 120 min / 10:00 | Customer confirmation calls (phase 3). |
+| Ask the customer about a parcel after | 3 days | Calls › Parcels lists parcels still with the courier after this many days. Staff call or send the ready WhatsApp message and record what the customer said; the parcel comes back on the list after 48 h (will take it), 24 h (messaged) or 4 h (no answer) if it is still out. Order status, stock, money and the courier are never changed. |
+| Call new orders first for | 60 min | Take next call and calling mode give an order placed within this many minutes that nobody has called, then a due callback, then the oldest. 0 turns it off. The Call now list keeps its own order. |
+| Wait for the SMS confirm link | 15 min | A new order whose SMS carries the confirm link stays in Call later this long before it comes up in Call now (was a fixed 120 minutes). |
 | Stuck in transit / Return overdue | 6 / 14 days | Parcel monitoring (phase 5). |
 
 The Handover pending queue covers bookings from the last 7 days, so parcels shipped before scanning started don't fill it.

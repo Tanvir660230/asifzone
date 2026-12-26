@@ -132,6 +132,41 @@ test.describe("customer confirmation calls", () => {
     }
   });
 
+  test("Declined: one tap writes the reason; somebody who never picked up goes back to No answer", async ({ page }, info) => {
+    if (info.project.name === "mobile") await page.setViewportSize({ width: 375, height: 812 });
+    const order = await pendingOrder(page, `Reason ${Date.now().toString(36)}`);
+    try {
+      await page.goto(`/admin/orders/${order.id}`);
+      await outcome(page, "Declined").click();
+      const chip = (name: string) => panel(page).getByTestId("cancel-reason-chips").getByRole("button", { name });
+      const note = panel(page).getByRole("textbox", { name: "Call note" });
+      const save = panel(page).getByRole("button", { name: "Cancel the order" });
+      await expect(save).toBeDisabled();
+
+      // Not reached is not a refusal: one tap keeps the order.
+      await chip("Not reached").click();
+      await chip("Not reached").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath(`reasons-${info.project.name}.png`) });
+      await panel(page).getByRole("button", { name: "Save as No answer" }).click();
+      await expect(panel(page).getByTestId("call-attempt").first()).toContainText("No answer");
+      expect((await adminFetch(page, `/api/orders/${order.id}`, "GET")).body?.order).toMatchObject({ status: "PENDING" });
+
+      // A real refusal: the reason, a detail after it, and another reason keeps the detail.
+      await outcome(page, "Declined").click();
+      await chip("Said no").click();
+      await note.fill("Customer declined: wanted XL");
+      await chip("Size problem").click();
+      await expect(note).toHaveValue("Size problem: wanted XL");
+      await expect(chip("Size problem")).toHaveAttribute("aria-pressed", "true");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      await save.click();
+      await expect.poll(async () => ((await adminFetch(page, `/api/orders/${order.id}`, "GET")).body?.order as { status: string }).status).toBe("CANCELLED");
+    } finally {
+      await adminFetch(page, `/api/orders/${order.id}`, "DELETE");
+      await adminFetch(page, `/api/orders/${order.id}/permanent`, "DELETE");
+    }
+  });
+
   test("calling mode: one customer at a time, Skip passes over, Confirmed moves on by itself; the order page offers the next", async ({ page }) => {
     test.setTimeout(120_000);
     const name = `Calling ${Date.now().toString(36)}`;
@@ -157,6 +192,28 @@ test.describe("customer confirmation calls", () => {
       await expect(card.filter({ hasText: name })).toHaveCount(0);
       await page.getByRole("button", { name: "Close calling mode" }).click();
       await expect(page).toHaveURL(/\/admin\/orders(\?|$)/);
+    } finally {
+      await adminFetch(page, `/api/orders/${order.id}`, "DELETE");
+      await adminFetch(page, `/api/orders/${order.id}/permanent`, "DELETE");
+    }
+  });
+
+  test("the address is corrected on the call, without leaving it; the thana fills itself", async ({ page }) => {
+    const order = await pendingOrder(page, `Address ${Date.now().toString(36)}`);
+    try {
+      await adminFetch(page, `/api/orders/${order.id}/details`, "PATCH", { shippingAddressLine: "Bazar", shippingArea: "" });
+      await page.goto(`/admin/orders/${order.id}`);
+      await expect(panel(page).getByTestId("call-address")).toContainText("Ask for");
+      await panel(page).getByRole("button", { name: "Fix the address" }).click();
+      // Nothing can be confirmed over an address that is not saved yet.
+      await expect(outcome(page, "Confirmed")).toBeHidden();
+      await panel(page).getByRole("textbox", { name: "Address" }).fill("House 12, Road 5, Demra, Dhaka");
+      await expect(panel(page).getByTestId("place-from-address")).toContainText("Demra, Dhaka");
+      await panel(page).getByRole("button", { name: "Save address" }).click();
+      await expect(panel(page).getByTestId("call-address")).toContainText("House 12, Road 5, Demra, Dhaka");
+      await expect(panel(page).getByTestId("call-address")).not.toContainText("Ask for");
+      await expect(outcome(page, "Confirmed")).toBeVisible();
+      expect((await adminFetch(page, `/api/orders/${order.id}`, "GET")).body?.order).toMatchObject({ shippingArea: "Demra", shippingDistrict: "Dhaka", shippingDivision: "Dhaka", status: "PENDING" });
     } finally {
       await adminFetch(page, `/api/orders/${order.id}`, "DELETE");
       await adminFetch(page, `/api/orders/${order.id}/permanent`, "DELETE");

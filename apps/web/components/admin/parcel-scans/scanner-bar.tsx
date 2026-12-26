@@ -31,8 +31,11 @@ export function ScannerBar({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="scanner-bar">
+      {/* One line that never wraps: pressing any button takes focus off the scan box, which changes these words — a second
+          line would push the button out from under the pointer and lose the press. */}
+      <div className="flex min-w-0 items-center gap-x-3 max-sm:basis-full">
       <span
-        className={cn("flex items-center gap-1.5 text-xs font-medium", !online ? "text-info-fg" : ready ? "text-success-fg" : "text-warning-fg")}
+        className={cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium", !online ? "text-info-fg" : ready ? "text-success-fg" : "text-warning-fg")}
         data-testid="scanner-ready"
         data-ready={ready && online ? "true" : "false"}
       >
@@ -53,6 +56,7 @@ export function ScannerBar({
           Last: <span className="font-mono text-fg">{lastCode.length > 40 ? `${lastCode.slice(0, 40)}…` : lastCode}</span>
         </span>
       )}
+      </div>
 
       <div className="ml-auto flex items-center gap-1.5">
         {voiceSupported && onVoice && (

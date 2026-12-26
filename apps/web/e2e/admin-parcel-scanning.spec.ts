@@ -185,7 +185,7 @@ test.describe("parcel scanning", () => {
       await expect(page).toHaveURL(/\/admin\/orders\/returns-in/);
       await expect(page.locator('[data-testid="scan-row"][data-result="ACCEPTED"]')).toHaveCount(1);
       await page.getByTestId("confirm-batch").click();
-      await expect(page.getByRole("status").filter({ hasText: "Received back" })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "Back in the shop, not in stock yet" })).toBeVisible();
       const order = (await adminFetch(page, `/api/orders/${id}`, "GET")).body?.order as { receivedBackAt: string | null; status: string; items: Array<{ restockedQuantity: number }> };
       expect(order.receivedBackAt).toBeTruthy();
       expect(order.status).toBe("CANCELLED");

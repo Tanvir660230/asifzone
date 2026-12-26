@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   formatDateTime,
   formatMoney,
@@ -76,7 +77,8 @@ import { isUnclaimedPlaceholder } from "../customers/customer-identity";
 import { clearCart } from "../cart/cart.service";
 import { startPaymentSession } from "../payments/payment.service";
 import { csvCell } from "../../lib/csv";
-import { notifyReplenished, notifyStockMoved, recordReturnDecision, recordSale, releaseOrderLines, reReserveOrderLines, writeOffParcelUnits } from "../inventory/inventory.service";
+import { countedSince, offsetCountedInTx } from "../parcel-scans/counted-since";
+import { afterAdjustment, notifyReplenished, notifyStockMoved, recordReturnDecision, recordSale, releaseOrderLines, reReserveOrderLines, writeOffParcelUnits } from "../inventory/inventory.service";
 import { applyCapacity, fillCapacity, fillShortfall, fillToOrderFloors } from "../../domain/stock/fill-capacity.service";
 import { computeMetrics } from "../../domain/metrics/metrics.service";
 import {
@@ -949,8 +951,8 @@ export async function getOrderById(id: string) {
 /** The admin order detail's related records — return/exchange requests, the courier-loss ledger, whether this order is an
  * exchange replacement, and the customer's cached delivery score. Read-only, and only for the admin detail view (not every
  * internal getOrderById caller). */
-export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string; sessionId?: string | null; heardFrom?: string | null; conversationId?: string | null }) {
-  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources] = await Promise.all([
+export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string; sessionId?: string | null; heardFrom?: string | null; conversationId?: string | null; receivedBackAt?: Date | null }) {
+  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources, counted] = await Promise.all([
     prisma.returnRequest.findMany({
       where: { orderId: order.id },
       orderBy: { createdAt: "desc" },
@@ -964,8 +966,11 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     order.customerPhone ? courierCheckPoints(order.customerPhone).catch(() => []) : Promise.resolve([]),
     // Where the order came from — advisory; a failed lookup is logged and never blocks the order page.
     orderSourcesOrNothing([{ id: order.id, sessionId: order.sessionId ?? null, heardFrom: order.heardFrom ?? null, conversationId: order.conversationId ?? null }]),
+    countedSince(prisma, order.id, order.receivedBackAt ?? null),
   ]);
   return {
+    /** Items counted on the shelf after the parcel was scanned back — asked when it is received (parcel-scans/counted-since.ts). */
+    countedSince: counted ? { at: counted.at.toISOString(), orderItemIds: counted.orderItemIds } : null,
     /** Where the order came from (order-source.ts); null when nothing is known, left out when the lookup failed. */
     source: sources ? (sources.get(order.id) ?? null) : undefined,
     /** The phone's stored Steadfast checks, newest first (the Courier record card's trend). */
@@ -2163,13 +2168,38 @@ export async function receiveReturnedParcel(
   adminId: string,
   input: ReceiveReturnedParcelInput,
 ) {
-  const { order, replenished, moved } = await prisma.$transaction((tx) => inspectReturnedParcelInTx(tx, orderId, adminId, input));
+  const timeZone = await getTimezone();
+  const { order, replenished, moved, adjusted } = await prisma.$transaction(async (tx) => {
+    // The lock comes first: a count or a second receipt can't slip in between the question and the answer.
+    const [before] = await tx.$queryRaw<Array<{ orderNumber: string; receivedBackAt: Date | null }>>`SELECT "orderNumber", "receivedBackAt" FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
+    const counted = await countedSince(tx, orderId, before?.receivedBackAt ?? null);
+    const inspected = await inspectReturnedParcelInTx(tx, orderId, adminId, input);
+    const goodOf = (r: { orderItemId: string; quantity: number }) => {
+      const line = input.lines?.find((l) => l.orderItemId === r.orderItemId);
+      return r.quantity - (line?.damaged ?? 0) - (line?.lost ?? 0);
+    };
+    const inCount = inspected.released.filter((r) => counted?.orderItemIds.includes(r.orderItemId) && goodOf(r) > 0);
+    if (!counted || !inCount.length) return { ...inspected, adjusted: [] };
+    const on = formatDateTime(counted.at, timeZone);
+    if (input.alreadyCounted === undefined) {
+      throw new AppError(409, `Stock was counted on ${on}, after this parcel was scanned back — say whether that count included it`, { code: "COUNTED_SINCE", countedAt: counted.at });
+    }
+    if (!input.alreadyCounted) return { ...inspected, adjusted: [] };
+    const adjusted = [];
+    for (const r of inCount) {
+      const off = await offsetCountedInTx(tx, { variantId: r.variantId, units: goodOf(r), adminId, sourceId: randomUUID(), note: `${before!.orderNumber}: already in the stock count of ${on}` });
+      adjusted.push(off.result);
+    }
+    const variants = new Set(inCount.map((r) => r.variantId));
+    return { ...inspected, replenished: inspected.replenished.filter((v) => !variants.has(v)), adjusted };
+  });
+  for (const a of adjusted) afterAdjustment(a);
   notifyReplenished(replenished);
   notifyStockMoved(moved);
   return order;
 }
 
-type ReceiveReturnedParcelInput = { lines?: Array<{ orderItemId: string; quantity: number; damaged?: number; lost?: number }>; note?: string | null; damageNote?: string | null };
+type ReceiveReturnedParcelInput = { lines?: Array<{ orderItemId: string; quantity: number; damaged?: number; lost?: number }>; note?: string | null; damageNote?: string | null; alreadyCounted?: boolean };
 
 /** The body of receiveReturnedParcel, in the caller's transaction (the scanner's receipt runs it after deciding the
  * outcome, scan-receive.service). `allowNothing`: a parcel in hand whose every unit is missing still records the receipt

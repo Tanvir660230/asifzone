@@ -40,6 +40,11 @@ export function capOf(l: ParcelLineView, c: Counts, parcel: ParcelView) {
   return decides(parcel) ? Math.max(0, l.ordered - l.received - c.kept) : l.awaiting;
 }
 
+/** Good units of an item counted on the shelf after this parcel was scanned back (the server refuses them unanswered). */
+export function countedGood(parcel: ParcelView, form: FormState) {
+  return (parcel.countedSince?.orderItemIds ?? []).reduce((n, id) => n + (form.lines[id]?.good ?? 0), 0);
+}
+
 export function validate(parcel: ParcelView, form: FormState) {
   const fail = (problem: string) => ({ ok: false as const, problem, money: null, notDelivered: null, expected: parcel.money?.expectedCod ?? 0 });
   const expected = parcel.money?.expectedCod ?? 0;
@@ -65,6 +70,7 @@ export function validate(parcel: ParcelView, form: FormState) {
     kept += c.kept;
   }
   if (form.outcome === "PARTIAL" && parcel.receive.mode === "DECIDE_OUTCOME" && kept === 0) return fail("Say what the customer kept, or choose “Kept nothing”.");
+  if (countedGood(parcel, form) > 0 && form.alreadyCounted === null) return fail("Say whether your stock count included this parcel.");
   if (accounted === 0) return fail("Count what came back — good, damaged, missing, wrong or other.");
   let money: ReceiveParcelInput["money"] | null = null;
   if (form.money.actual.trim() !== "") {
@@ -95,6 +101,8 @@ export function summarise(lines: Array<{ good?: number; damaged?: number; missin
 export type FormState = {
   outcome: "FULL_RETURN" | "PARTIAL" | null;
   lines: Record<string, Counts>;
+  /** The answer to `parcel.countedSince`; null until the person says. */
+  alreadyCounted: boolean | null;
   money: { actual: string; charge: string; reason: ParcelMoneyReason | ""; note: string };
   /** NOT_DELIVERED: what the rider collected (prefilled from Steadfast) and why the parcel is back. */
   notDelivered: { collected: string; reason: string; note: string };
@@ -107,6 +115,7 @@ export function emptyForm(parcel: ParcelView | null): FormState {
   return {
     outcome: parcel && keptLikely(parcel) !== null ? "PARTIAL" : null,
     lines: Object.fromEntries((parcel?.lines ?? []).map((l) => [l.orderItemId, { ...EMPTY }])),
+    alreadyCounted: null,
     money: { actual: "", charge: "", reason: "", note: "" },
     notDelivered: { collected: String(parcel?.receive.notDelivered?.collected ?? 0), reason: "", note: "" },
     note: "",

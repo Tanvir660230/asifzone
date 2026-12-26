@@ -262,6 +262,7 @@ GET /api/phone-calls/live → orders.read
 GET /api/phone-calls/log → orders.read
 GET /api/phone-calls/lookup → orders.read
 GET /api/phone-calls/missed → orders.read
+GET /api/phone-calls/parcels → orders.read
 GET /api/phone-calls/presence → orders.read
 GET /api/phone-calls/push-key → orders.read
 GET /api/phone-calls/stats → audit.read
@@ -707,6 +708,7 @@ POST /api/phone-calls/ → orders.read
 POST /api/phone-calls/:id/answered → orders.read
 POST /api/phone-calls/missed/:phone/claim → orders.read
 POST /api/phone-calls/missed/:phone/dismiss → orders.read
+POST /api/phone-calls/parcels/:orderId → orders.read
 POST /api/phone-calls/presence/heartbeat → orders.read
 POST /api/phone-calls/push-subscriptions → orders.read
 POST /api/phone-calls/push-subscriptions/remove → orders.read

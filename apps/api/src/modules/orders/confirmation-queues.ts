@@ -20,6 +20,8 @@ export async function getConfirmationPolicy(): Promise<ConfirmationPolicy> {
     maxUnreached: num(s.confirmationMaxUnreached, DEFAULT_CONFIRMATION_POLICY.maxUnreached),
     escalateAfterHours: num(s.confirmationEscalateHours, DEFAULT_CONFIRMATION_POLICY.escalateAfterHours),
     retryMinutes: num(s.confirmationRetryMinutes, DEFAULT_CONFIRMATION_POLICY.retryMinutes),
+    linkWaitMinutes: num(s.confirmationLinkWaitMinutes, DEFAULT_CONFIRMATION_POLICY.linkWaitMinutes),
+    freshMinutes: num(s.confirmationFreshMinutes, DEFAULT_CONFIRMATION_POLICY.freshMinutes),
     nextDayHour: num(s.confirmationNextDayHour, DEFAULT_CONFIRMATION_POLICY.nextDayHour),
     cancelUnreached: s.confirmationCancelUnreached === true,
   };

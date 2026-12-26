@@ -6,7 +6,8 @@ import { getSettings } from "../modules/settings/settings.service";
 import { captureError } from "./observability/error-capture";
 import { getProviders } from "../providers/registry";
 import { env } from "../config/env";
-import { SELF_CONFIRM_WAIT_MINUTES, selfConfirmCode } from "../modules/orders/self-confirm-code";
+import { selfConfirmCode } from "../modules/orders/self-confirm-code";
+import { getConfirmationPolicy } from "../modules/orders/confirmation-queues";
 import { prisma } from "../config/prisma";
 
 export type CustomerTouchpoint = CustomerSmsTouchpoint;
@@ -58,10 +59,12 @@ export async function deliverCustomerOrderSms(order: OrderSmsFacts, touchpoint: 
   await getProviders().sms.send({ to: order.customerPhone, body });
   if (confirmLink) {
     // Give the customer time to confirm before anyone calls: the order waits in Call later, then comes up in Call now if
-    // it's still pending. Only an order nobody has scheduled yet — a staff follow-up time is never moved.
+    // it's still pending. Most who will confirm do it within minutes, and the longer the wait the fewer answer the call,
+    // so the wait is short (a setting). Only an order nobody has scheduled yet — a staff follow-up time is never moved.
+    const { linkWaitMinutes } = await getConfirmationPolicy();
     await prisma.order.updateMany({
       where: { orderNumber: order.orderNumber, status: "PENDING", followUpAt: null },
-      data: { followUpAt: new Date(Date.now() + SELF_CONFIRM_WAIT_MINUTES * 60_000) },
+      data: { followUpAt: new Date(Date.now() + linkWaitMinutes * 60_000) },
     });
   }
   return "sent";

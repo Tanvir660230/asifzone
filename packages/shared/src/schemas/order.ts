@@ -419,6 +419,8 @@ export const receiveReturnedParcelSchema = z.object({
     .optional(),
   note: z.string().trim().max(300).optional().nullable(),
   damageNote: z.string().trim().max(200).optional().nullable(),
+  /** The stock was counted after the parcel was scanned back: true = that count included it (nothing is added to stock). */
+  alreadyCounted: z.boolean().optional(),
 });
 export type ReceiveReturnedParcelInput = z.infer<typeof receiveReturnedParcelSchema>;
 
