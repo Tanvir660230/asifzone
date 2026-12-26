@@ -12,6 +12,7 @@ import {
   businessDate,
   businessDayStartUtc,
   formatVariantLabel,
+  customerDetailsEditBlocker,
   orderModificationBlocker,
   priceAdjustmentBlocker,
   type ConfirmationOutcome,
@@ -35,6 +36,7 @@ import { invalidateOrderQueries, orderKeys, type OrderPermissions } from "../ord
 import type { OrderCommands } from "../use-order-commands";
 import { DetailSection } from "./detail-section";
 import { ScheduleSheet } from "./schedule-sheet";
+import { CallAddress, CallAddressForm } from "./call-address";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
 import { CustomerHistoryButton } from "@/components/admin/softphone/customer-timeline";
@@ -104,8 +106,13 @@ export function CallPanel({
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  /** The address is open for correcting: the outcome buttons wait, so a call is never confirmed over an unsaved one. */
+  const [fixingAddress, setFixingAddress] = useState(false);
   const [moreOutcomes, setMoreOutcomes] = useState(false);
-  useEffect(() => setDraft(null), [order.id]);
+  useEffect(() => {
+    setDraft(null);
+    setFixingAddress(false);
+  }, [order.id]);
   const { data: me } = useCurrentAdmin();
   const onDone = (s: OrderConfirmationState) => {
     queryClient.setQueryData(orderKeys.confirmation(order.id), s);
@@ -219,6 +226,8 @@ export function CallPanel({
               </CallLink>
               <ReadBack
                 order={order}
+                fixingAddress={fixingAddress}
+                onFixAddress={customerDetailsEditBlocker(order) ? undefined : setFixingAddress}
                 onChangeOrder={onChangeOrder && !orderModificationBlocker(order, "ADMIN") ? onChangeOrder : undefined}
                 onAdjustPrice={onAdjustPrice && perms.adjustPrice && !priceAdjustmentBlocker(order, Number(order.payment?.paid ?? 0)) ? onAdjustPrice : undefined}
               />
@@ -229,7 +238,7 @@ export function CallPanel({
                 // Calling mode (compact) has the full width: three columns, and on a phone the buttons stay pinned to the
                 // bottom of the screen while the read-back scrolls behind them — no scrolling to say what happened.
                 <div
-                  className={cn("grid gap-2", compact ? "grid-cols-3 max-lg:sticky max-lg:bottom-0 max-lg:z-raised max-lg:-mx-4 max-lg:border-t max-lg:border-line-subtle max-lg:bg-surface max-lg:px-4 max-lg:py-2.5" : "grid-cols-2")}
+                  className={cn(fixingAddress ? "hidden" : "grid gap-2", compact ? "grid-cols-3 max-lg:sticky max-lg:bottom-0 max-lg:z-raised max-lg:-mx-4 max-lg:border-t max-lg:border-line-subtle max-lg:bg-surface max-lg:px-4 max-lg:py-2.5" : "grid-cols-2")}
                   role="group"
                   aria-label="What happened on the call?"
                 >
@@ -291,8 +300,19 @@ export function CallPanel({
  * it goes — with the two changes customers ask for most on the call (another size, a better price) one tap away, so the
  * operator never leaves the call to find them.
  */
-function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onChangeOrder?: () => void; onAdjustPrice?: () => void }) {
-  const address = [order.shippingAddressLine, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ");
+function ReadBack({
+  order,
+  fixingAddress,
+  onFixAddress,
+  onChangeOrder,
+  onAdjustPrice,
+}: {
+  order: Order;
+  fixingAddress: boolean;
+  onFixAddress?: (open: boolean) => void;
+  onChangeOrder?: () => void;
+  onAdjustPrice?: () => void;
+}) {
   const atDoor = order.paymentMethod === "COD" && order.payment ? Number(order.payment.codToCollect) : null;
   return (
     <div className="ui-inset bg-surface-muted p-3" data-testid="call-readback">
@@ -315,8 +335,8 @@ function ReadBack({ order, onChangeOrder, onAdjustPrice }: { order: Order; onCha
         <span className="text-fg-muted">{atDoor !== null ? "Pays at the door" : "Order total"}</span>
         <span className="text-base font-semibold tabular-nums text-fg">{formatPrice(atDoor ?? order.total)}</span>
       </p>
-      {address && <p className="mt-1 text-xs text-fg-muted">{address}</p>}
-      {(onChangeOrder || onAdjustPrice) && (
+      {fixingAddress && onFixAddress ? <CallAddressForm order={order} onClose={() => onFixAddress(false)} /> : <CallAddress order={order} onFix={onFixAddress ? () => onFixAddress(true) : undefined} />}
+      {!fixingAddress && (onChangeOrder || onAdjustPrice) && (
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           {onChangeOrder && (
             <Button variant="outline" size="sm" className="min-h-[40px] px-2" onClick={onChangeOrder} data-testid="call-change-order">

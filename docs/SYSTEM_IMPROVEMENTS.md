@@ -7,6 +7,7 @@ Add to this list whenever a task needs a workaround. Business rules, live prices
 
 | Date | Gap | Evidence | Fix |
 |---|---|---|---|
+| 2026-12-26 | The address could not be corrected from the call screen, though about one website order in five needs it, nearly always before confirming | Operators opened the full order to edit it during the call | “Fix” beside the address in the read-back, with the thana filled from the words, and a line saying what to ask for |
 | 2026-11-06 | Courier estimates were re-booked every sweep while a parcel waited for the order status | About 1,700 journals a day, one parcel at 14 revisions, amounts unchanged | A waiting estimate keeps its date; a new one takes the courier's first report for that booking |
 | 2026-11-06 | A partial push with `cod_amount` equal to the booked COD could be taken as money collected | 999 pushed, rider collected 100 | That figure is ignored; the payout line says what was collected |
 | 2026-11-06 | The same return charge could be entered twice | HV2NHQ 120 twice; CUFVSN 100 + 60 | A second charge through the courier is refused, entered or re-marked |

@@ -163,6 +163,28 @@ test.describe("customer confirmation calls", () => {
     }
   });
 
+  test("the address is corrected on the call, without leaving it; the thana fills itself", async ({ page }) => {
+    const order = await pendingOrder(page, `Address ${Date.now().toString(36)}`);
+    try {
+      await adminFetch(page, `/api/orders/${order.id}/details`, "PATCH", { shippingAddressLine: "Bazar", shippingArea: "" });
+      await page.goto(`/admin/orders/${order.id}`);
+      await expect(panel(page).getByTestId("call-address")).toContainText("Ask for");
+      await panel(page).getByRole("button", { name: "Fix the address" }).click();
+      // Nothing can be confirmed over an address that is not saved yet.
+      await expect(outcome(page, "Confirmed")).toBeHidden();
+      await panel(page).getByRole("textbox", { name: "Address" }).fill("House 12, Road 5, Demra, Dhaka");
+      await expect(panel(page).getByTestId("place-from-address")).toContainText("Demra, Dhaka");
+      await panel(page).getByRole("button", { name: "Save address" }).click();
+      await expect(panel(page).getByTestId("call-address")).toContainText("House 12, Road 5, Demra, Dhaka");
+      await expect(panel(page).getByTestId("call-address")).not.toContainText("Ask for");
+      await expect(outcome(page, "Confirmed")).toBeVisible();
+      expect((await adminFetch(page, `/api/orders/${order.id}`, "GET")).body?.order).toMatchObject({ shippingArea: "Demra", shippingDistrict: "Dhaka", shippingDivision: "Dhaka", status: "PENDING" });
+    } finally {
+      await adminFetch(page, `/api/orders/${order.id}`, "DELETE");
+      await adminFetch(page, `/api/orders/${order.id}/permanent`, "DELETE");
+    }
+  });
+
   test("the order page offers the next customer once a pending order is dealt with", async ({ page }) => {
     const order = await pendingOrder(page, `Bar ${Date.now().toString(36)}`);
     try {
