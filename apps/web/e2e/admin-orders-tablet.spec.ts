@@ -123,6 +123,10 @@ test.describe("Orders on a phone", () => {
       const third = await cards.nth(2).boundingBox();
       expect(third!.y).toBeLessThan(tabBar!.y);
       await expect(page.getByTestId("orders-phone-pills").getByRole("button", { name: /^All/ })).toBeVisible();
+      // The pills never cover each other: the queues' menu opens although the statuses follow it in the same row.
+      await page.getByRole("button", { name: "More views" }).click();
+      await expect(page.getByRole("menu", { name: "More views" })).toBeVisible();
+      await page.keyboard.press("Escape");
       await page.getByTestId("orders-toolbar").getByRole("link", { name: "Create order" }).click();
       await expect(page).toHaveURL(/\/admin\/orders\/new/);
     });
