@@ -10,6 +10,7 @@ import {
   type ProductLabelVariant,
   type RecordPrintRunInput,
   type StickerFillLine,
+  type StickerFillMode,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { allStockItems } from "../../domain/stock/stock-items.service";
@@ -483,9 +484,11 @@ const RECEIVED_REASONS = ["RESTOCK", "PURCHASE_RECEIPT", "PRODUCTION_RECEIPT"] a
  * Stickers from stock (print & packing phase 3). "shelf": every size with pieces on the shelf — what the owner can
  * touch, so pieces kept for orders not yet packed count too (stock-items figures.onShelf). "new": pieces that came in
  * (restock, goods receipt, production) in the last days less the product stickers printed for that size since.
+ * "returned": pieces that came back in the last days, no more than are on the shelf now; stickers printed since are not
+ * taken off, because a returned packet is always torn open and the shop also prints ahead.
  * Materials are never stickered. Ordered like the label search: product, then size order.
  */
-export async function stickerFill(q: { mode: "shelf" | "new"; productId?: string; days?: number }): Promise<StickerFillLine[]> {
+export async function stickerFill(q: { mode: StickerFillMode; productId?: string; days?: number }): Promise<StickerFillLine[]> {
   const want = new Map<string, number>();
   if (q.mode === "shelf") {
     const { items } = await allStockItems({ canSeeCost: false });
@@ -493,6 +496,19 @@ export async function stickerFill(q: { mode: "shelf" | "new"; productId?: string
       if (i.group === "MATERIAL" || (q.productId && i.productId !== q.productId)) continue;
       if (i.figures.onShelf > 0) want.set(i.variantId, i.figures.onShelf);
     }
+  } else if (q.mode === "returned") {
+    const since = new Date(Date.now() - (q.days ?? 3) * 86_400_000);
+    const back = await prisma.stockMovement.findMany({
+      where: { reason: { in: ["RETURN", "CANCELLATION"] }, createdAt: { gte: since }, orderId: { not: null }, ...(q.productId ? { variant: { productId: q.productId } } : {}) },
+      select: { variantId: true, change: true, reason: true, orderId: true },
+    });
+    // a cancellation puts the pieces back at once when nothing had left; only a parcel received back was opened
+    const cancelled = [...new Set(back.filter((m) => m.reason === "CANCELLATION").map((m) => m.orderId!))];
+    const received = new Set((await prisma.order.findMany({ where: { id: { in: cancelled }, receivedBackAt: { not: null } }, select: { id: true } })).map((o) => o.id));
+    for (const m of back) if (m.reason === "RETURN" || received.has(m.orderId!)) want.set(m.variantId, (want.get(m.variantId) ?? 0) + m.change);
+    const { items } = await allStockItems({ canSeeCost: false });
+    const shelf = new Map(items.filter((i) => i.group !== "MATERIAL").map((i) => [i.variantId, i.figures.onShelf]));
+    for (const [id, n] of want) want.set(id, Math.min(n, shelf.get(id) ?? 0));
   } else {
     const since = new Date(Date.now() - (q.days ?? 14) * 86_400_000);
     const variantWhere = q.productId ? { variant: { productId: q.productId } } : {};
