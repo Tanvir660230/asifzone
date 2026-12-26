@@ -14,7 +14,7 @@ Target: Android phones 360–430 px wide, one hand, often on mobile data. The fu
 | Dialogs are bottom sheets; menus are action sheets | `.ui-modal-panel` phone rules | `e2e/admin-mobile-shell.spec.ts` |
 | Sticky bars step aside for the keyboard | `data-hide-on-keyboard` | Manual |
 | The right keyboard opens | `inputMode="tel" / "decimal" / "numeric" / "email"` on the field | Manual, per form |
-| A long page has a way to jump | Chips, search or grouping (roadmap step 3) | Not yet met on 8 pages (audit §6) |
+| A long page has a way to jump | `JumpChips` (components/admin/jump-chips.tsx) pinned under the top bars, sections marked `ui-jump-section`; a search box where rows have names | `e2e/admin-jump-chips.spec.ts`. Done: Account mapping. Still to do: Books health check, Page sections, Activity log, Reports › Customers, Dashboard, Stock, Operations |
 | Loading, empty and error states on every page | `ListPage` / `RecordPage` / `FormPage` | Review |
 
 Known gaps (from the audit, in roadmap order): row checkboxes are 24 px (the WCAG minimum, not 44); a few plain text

@@ -791,6 +791,12 @@ html:has([data-call-bar]) {
     }
   }
 
+  /* A section a row of jump chips (components/admin/jump-chips.tsx) scrolls to: its heading lands below the page's
+     pinned bars and the chip row, not under them. */
+  [data-surface="admin"] .ui-jump-section {
+    scroll-margin-top: calc(var(--density-chrome) + 3.75rem);
+  }
+
   /* Touch targets (ERP audit 2026-12-26 §6: 91 of 102 controls on Customers were under 44px). On a touch screen every
      button, switch, tab, row icon and table link in the console answers to a finger across at least 44 × 44px, through
      the same invisible layer as `.tap-target` — so nothing is redrawn, resized or moved, and a mouse sees no change.

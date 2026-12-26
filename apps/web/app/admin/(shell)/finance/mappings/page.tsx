@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Waypoints } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { JumpChips } from "@/components/admin/jump-chips";
 import { ModuleTabs } from "@/components/admin/module-tabs";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -46,6 +49,8 @@ export default function AccountMappingPage() {
   const allowed = can("finance.view");
   const mappings = useQuery({ queryKey: financeApi.mappingKeys.all, queryFn: financeApi.listMappings, enabled: allowed });
   const chart = useQuery({ queryKey: financeApi.ledgerKeys.chart(), queryFn: financeApi.listChart, enabled: allowed });
+  const [search, setSearch] = useState("");
+  const query = useDeferredValue(search).trim().toLowerCase();
 
   if (ready && !allowed) {
     return (
@@ -57,6 +62,9 @@ export default function AccountMappingPage() {
   }
   const all = mappings.data?.mappings ?? [];
   const unmapped = all.filter((m) => !m.account).length;
+  // Found by what the entry is called, its key, or the account it posts to.
+  const shown = query ? all.filter((m) => `${humanise(m.key)} ${m.key} ${m.account ? `${m.account.code} ${m.account.name}` : "not mapped"}`.toLowerCase().includes(query)) : all;
+  const groups = SECTIONS.map((sec) => ({ ...sec, rows: shown.filter((m) => m.key.split(".")[0] === sec.prefix) })).filter((g) => g.rows.length);
   return (
     <ListPage
       title="Account mapping"
@@ -72,11 +80,12 @@ export default function AccountMappingPage() {
       ) : (
         <>
           {unmapped > 0 && <Alert variant="warning" title={`${countLabel(unmapped, "mapping")} ${unmapped === 1 ? "has" : "have"} no account`}>Entries that need them will wait until an account is chosen.</Alert>}
-          {SECTIONS.map((sec) => {
-            const rows = all.filter((m) => m.key.split(".")[0] === sec.prefix);
-            if (!rows.length) return null;
+          <SearchInput value={search} onChange={setSearch} placeholder="Find an entry or an account" aria-label="Find a mapping" wrapperClassName="sm:max-w-sm" />
+          <JumpChips aria-label="Mapping sections" sections={groups.map((g) => ({ id: `map-section-${g.prefix}`, label: g.title, count: g.rows.length }))} />
+          {groups.length === 0 && <EmptyState icon={Waypoints} title="No mapping matches" description={`Nothing is called "${search.trim()}". Try the account's code or a shorter word.`} action={<Button size="sm" variant="outline" onClick={() => setSearch("")}>Show all mappings</Button>} />}
+          {groups.map(({ rows, ...sec }) => {
             return (
-              <section key={sec.prefix} aria-labelledby={`map-${sec.prefix}`}>
+              <section key={sec.prefix} id={`map-section-${sec.prefix}`} className="ui-jump-section" aria-labelledby={`map-${sec.prefix}`}>
                 <h2 id={`map-${sec.prefix}`} className="ui-subheading mb-2">{sec.title}</h2>
                 <Card className="divide-y divide-line-subtle p-0">
                   {rows.map((m) => <MappingRow key={m.key} mapping={m} type={sec.type} isGroup={sec.prefix === "group"} accounts={chart.data?.accounts ?? []} canEdit={can("finance.configure")} />)}
