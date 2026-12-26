@@ -112,6 +112,7 @@ export default function StatementsPage() {
         <>
           <Totals items={[{ label: "Net profit", value: cash.data.netProfit }, { label: "Cash from operations", value: cash.data.operatingCashFlow }, { label: "Net change in money", value: cash.data.netChange, strong: true }, { label: "Money at the end", value: cash.data.money.closing }]} />
           <Check ok={cash.data.reconciles} okText={`Explains the money accounts exactly: ${formatPrice(cash.data.money.opening)} → ${formatPrice(cash.data.money.closing)}.`} badText="The statement doesn't explain the money accounts' change — run the Books health check." />
+          <MoneyPlaces closing={cash.data.money.closing} places={cash.data.money.closingByPlace} />
           <StatementTable title={`${formatBookDate(cash.data.period.from)} to ${formatBookDate(cash.data.period.to)}`} lead={["Net profit", cash.data.netProfit]} sections={cash.data.sections} subtotals={{ operating: ["Cash from operations", cash.data.operatingCashFlow] }} csvName={`cash-flow-${cash.data.period.from}-${cash.data.period.to}.csv`} />
         </>
       )}
@@ -166,6 +167,20 @@ function Check({ ok, okText, badText }: { ok: boolean; okText: string; badText: 
   return (
     <p className={ok ? "flex items-center gap-2 text-sm text-success-fg" : "flex items-center gap-2 text-sm text-danger-fg"} data-testid="statement-check">
       {ok ? <CheckCircle2 aria-hidden className="h-4 w-4" /> : <CircleAlert aria-hidden className="h-4 w-4" />}{ok ? okText : badText}
+    </p>
+  );
+}
+
+/** "Money at the end" counts every money account, so it says how much of it is not in hand: collected by a courier or a
+ * payment gateway and not yet paid out, or sitting in another account such as an ad balance (audit 2026-12-26, F2).
+ * Nothing to say when all of it is in cash, bank and wallets. */
+function MoneyPlaces({ closing, places }: { closing: number; places?: { inHand: number; withCouriersAndGateways: number; other: number } }) {
+  if (!places || (!places.withCouriersAndGateways && !places.other)) return null;
+  return (
+    <p className="text-sm text-fg-muted" data-testid="money-places">
+      Of the {formatPrice(closing)} at the end, <span className="font-medium tabular-nums text-fg">{formatPrice(places.inHand)}</span> is in cash, bank and wallets
+      {places.withCouriersAndGateways !== 0 && <>, <span className="font-medium tabular-nums text-fg">{formatPrice(places.withCouriersAndGateways)}</span> is with couriers and payment gateways, not yet paid out</>}
+      {places.other !== 0 && <>, <span className="font-medium tabular-nums text-fg">{formatPrice(places.other)}</span> is in other accounts such as ad balances</>}.
     </p>
   );
 }

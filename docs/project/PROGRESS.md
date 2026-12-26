@@ -34,7 +34,7 @@ Branch `feat/erp-ux-fields`, worktree `C:/dev/asifzone-erp-ux`, PR #363 against 
 | 2 Touch targets | Done: every small admin control answers across 44px on touch |
 | 3 Long pages | Done: Account mapping (chips + search), Page sections (chips), Books health check (filter), Activity log (search, read-only API option), Product fields (search). Reports, Dashboard and Stock left as they are |
 | 4 Laptop density on Orders and Customers | Not started: needs the owner's taste decision |
-| 5 Finance check on live books | Not started: needs access, and the owner's answers to F1, F2, F4 |
+| 5 Finance check on live books | F2 done as presentation only (the cash-flow statement says where the closing money is). F1 and F4 left as they are, reasons in the audit §7. The check on live books still needs access |
 | 6 Finance pages on a phone | Started: statement filters. Profit and Ledger looked at and left as they are |
 | 7 Hand-built pages onto shared patterns | Not started |
 | 8 Navigation changes | Not started: owner approval only |

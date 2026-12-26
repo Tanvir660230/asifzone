@@ -393,6 +393,18 @@ describe("financial statements (E6) — tie to the trial balance", () => {
     const restricted = await balanceSheet({ asOf: today }, { sensitive: false });
     expect(restricted.totalAssets).toBe(bs.totalAssets);
     expect(restricted.totalLiabilitiesAndEquity).toBe(bs.totalLiabilitiesAndEquity);
+
+    // "Money at the end" says where it is: in hand, or collected by a courier or gateway and not yet paid out (audit F2).
+    const cents = (n: number) => Math.round(n * 100);
+    const split = (c: typeof cf) => cents(c.money.closingByPlace.inHand) + cents(c.money.closingByPlace.withCouriersAndGateways) + cents(c.money.closingByPlace.other);
+    expect(split(cf)).toBe(cents(cf.money.closing));
+    await createFinancialAccount({ kind: "COURIER", name: `AP courier ${Date.now() % 100000}`, openingBalance: { amount: 700, date: "2026-10-02" } } as never, OWNER);
+    const after = await cashFlow({ from: "2026-10-01", to: today });
+    expect(cents(after.money.closing)).toBe(cents(cf.money.closing) + 70000); // the total still counts it…
+    expect(cents(after.money.closingByPlace.withCouriersAndGateways)).toBe(cents(cf.money.closingByPlace.withCouriersAndGateways) + 70000); // …and says it isn't in hand
+    expect(after.money.closingByPlace.inHand).toBe(cf.money.closingByPlace.inHand);
+    expect(split(after)).toBe(cents(after.money.closing));
+    expect(after.reconciles).toBe(true);
   });
 });
 
