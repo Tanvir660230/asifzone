@@ -118,10 +118,11 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
                 </span>
               </button>
               {softphone && (
+                // The narrow column beside an open caller leaves it out: that number needs the room, and the caller has Call.
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-11 w-11 shrink-0 rounded-full text-success-fg"
+                  className="h-11 w-11 shrink-0 rounded-full text-success-fg group-data-[split]/split:hidden"
                   disabled={softphone.busy}
                   onClick={() => softphone.call(c.phone, { name: c.customerName ?? undefined, orderId: c.orderId ?? undefined })}
                   aria-label={`Call ${c.customerName ?? c.phone}`}
