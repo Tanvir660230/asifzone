@@ -83,14 +83,14 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
         const busy = (callBack.isPending && callBack.variables?.phone === m.phone) || (dismiss.isPending && dismiss.variables === m.phone);
         const isSelected = selected === m.phone;
         return (
-          <li key={m.phone} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors", isSelected && "bg-accent/[0.035]")}>
+          <li key={m.phone} data-detail-key={m.phone} className={cn("flex items-center gap-x-3 px-4 py-3 transition-colors max-sm:gap-x-2 max-sm:pl-3.5 max-sm:pr-2 group-data-[split]/split:gap-x-1 group-data-[split]/split:pr-2", isSelected && "bg-accent/[0.035]")}>
             <button
               type="button"
               onClick={() => onSelect({ phone: m.phone, name: m.customerName, orderId: m.orderId })}
               aria-pressed={isSelected}
-              className="flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger-fg" aria-hidden="true">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger-fg max-sm:hidden group-data-[split]/split:hidden" aria-hidden="true">
                 <PhoneMissed size={16} />
               </span>
               <span className="min-w-0 flex-1">
@@ -119,8 +119,9 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
                   <Hand size={12} aria-hidden="true" /> {m.claimedBy!.name.split(" ")[0]} is calling
                 </span>
               ) : (
-                <Button size="sm" className="min-h-[36px]" disabled={softphone?.busy || busy} loading={callBack.isPending && callBack.variables?.phone === m.phone} onClick={() => callBack.mutate(m)}>
-                  <Phone size={14} aria-hidden="true" /> Call back
+                // A phone or the narrow column beside an open caller: the button is the handset alone, so a caller stays one row.
+                <Button size="sm" className="min-h-[36px] max-sm:min-h-[44px] max-sm:w-11 max-sm:px-0 group-data-[split]/split:min-h-[44px] group-data-[split]/split:w-11 group-data-[split]/split:px-0" disabled={softphone?.busy || busy} loading={callBack.isPending && callBack.variables?.phone === m.phone} onClick={() => callBack.mutate(m)}>
+                  <Phone size={16} aria-hidden="true" /> <span className="max-sm:sr-only group-data-[split]/split:sr-only">Call back</span>
                 </Button>
               )}
               {mine && !softphone?.busy && (
@@ -131,7 +132,7 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 text-fg-subtle hover:text-fg"
+                className="h-9 w-9 text-fg-subtle hover:text-fg max-sm:h-11"
                 aria-label={`Dismiss ${m.customerName ?? m.phone}`}
                 title="Dismiss: no call needed"
                 disabled={busy}

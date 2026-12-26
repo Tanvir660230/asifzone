@@ -339,7 +339,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
       ) : (
         <>
           {lead.length > 0 && (
-            <ul className={cn("grid grid-cols-2 gap-2.5 p-4 sm:gap-3 sm:p-5", lead.length >= 3 && "lg:grid-cols-4", lead.length === 3 && "max-lg:[&>li:last-child]:col-span-2")} aria-label="Most urgent">
+            <ul className={cn("grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:gap-3 sm:p-5", lead.length >= 3 && "lg:grid-cols-4", lead.length === 3 && "sm:max-lg:[&>li:last-child]:col-span-2")} aria-label="Most urgent">
               {lead.map((item) => (
                 <QueueActionCard key={item.key} item={item} />
               ))}

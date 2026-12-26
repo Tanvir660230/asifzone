@@ -88,7 +88,7 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
           const isSelected = selected === c.phone;
           const who = c.direction === "IN" && c.result === "MISSED" ? "Nobody picked up" : c.adminName;
           return (
-            <li key={c.id}>
+            <li key={c.id} data-detail-key={c.phone}>
               <button
                 type="button"
                 onClick={() => onSelect({ phone: c.phone, name: c.customerName, orderId: c.orderId })}

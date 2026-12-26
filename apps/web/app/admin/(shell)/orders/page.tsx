@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArchiveX, ArrowUp, Download, PhoneCall, Plus, RefreshCw, SearchX, ShoppingBag } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Drawer } from "@/components/ui/drawer";
+import { ListDetail } from "@/components/ui/list-detail";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { toast } from "@/components/ui/toast";
@@ -224,17 +224,11 @@ export default function OrdersPage() {
   return (
     <ListPage
       dense
+      titleInBar
       title="Orders"
-      descriptionOnPhone
       description={
         stats
-          ? (
-              // Phones get the short form on one line, so the first order starts higher (design programme 2026-12-24).
-              <>
-                <span className="max-sm:hidden">{`${formatCount(stats.pending)} pending or confirmed · ${formatCount(stats.needsAttention)} need attention · ${formatCount(stats.todayOrders)} placed today`}</span>
-                <span className="sm:hidden">{`${formatCount(stats.pending)} to confirm · ${formatCount(stats.needsAttention)} need attention · ${formatCount(stats.todayOrders)} today`}</span>
-              </>
-            )
+          ? `${formatCount(stats.pending)} pending or confirmed · ${formatCount(stats.needsAttention)} need attention · ${formatCount(stats.todayOrders)} placed today`
           : statsError
             ? "Summary unavailable right now — it retries every minute."
             : "Loading today's summary…"
@@ -247,10 +241,8 @@ export default function OrdersPage() {
               loading={exporting}
               onClick={exportCsv}
               title="Export the current filtered list as CSV"
-              aria-label="Export CSV"
-              className="max-sm:w-10 max-sm:px-0"
             >
-              {!exporting && <Download size={16} />} <span className="max-sm:hidden">Export CSV</span>
+              {!exporting && <Download size={16} />} Export CSV
             </Button>
           )}
           {perms.manage && (
@@ -262,7 +254,7 @@ export default function OrdersPage() {
       }
     >
 
-      <OrdersFilterBar ref={searchRef} state={state} stats={stats} canSeeTrash={perms.trash} />
+      <OrdersFilterBar ref={searchRef} state={state} stats={stats} canSeeTrash={perms.trash} canCreate={perms.manage} onExport={perms.exportCsv ? exportCsv : undefined} exporting={exporting} />
 
       <PriceApprovalsWaiting />
 
@@ -331,55 +323,9 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {/* Scheduled: a board by send day (overdue, today, tomorrow, this week, later) instead of the table. */}
-      {state.queue === "onHold" ? (
-        <ScheduledBoard canManage={perms.manage} />
-      ) : (
-      <>
-      <OrdersList
-        items={items}
-        total={data?.total}
-        isLoading={isLoading || !state.pageSizeReady}
-        density={state.density}
-        hiddenColumns={state.hiddenColumns}
-        isFetching={isFetching}
-        selected={selected}
-        onToggle={toggle}
-        onToggleAll={() => setSelected(allSelected ? new Set() : new Set(items.map((o) => o.id)))}
-        sortBy={state.sortBy}
-        sortDir={state.sortDir}
-        onSort={state.toggleSort}
-        onOpen={setDrawerOrderId}
-        commands={commands}
-        perms={perms}
-        empty={empty}
-      />
-
-      {/* From xl the pages and the history note share one row under the table — the workspace keeps its height for rows. */}
-      <div className="xl:flex xl:flex-row-reverse xl:items-center xl:justify-between xl:gap-4">
-      <Pagination page={page} totalPages={totalPages} onChange={state.setPage} className="xl:mt-3" />
-
-      {/* The work list leaves finished orders out; say where they went (a search still finds every order). */}
-      {filterParams.scope === "active" && (
-        <p className="mt-4 text-center text-sm text-fg-muted xl:mt-3 xl:text-left" data-testid="orders-history-hint">
-          Finished orders — delivered and settled, or cancelled with nothing left to do — are in{" "}
-          <Link href="/admin/orders/history" className="font-medium text-accent underline-offset-2 hover:underline">
-            Order history
-          </Link>
-          .
-        </p>
-      )}
-      </div>
-      </>
-      )}
-
-      {/* Room for the floating bulk bar, so it never covers the last row or the pagination. */}
-      {selectedOrders.length > 0 && <div className="h-28 sm:h-20" aria-hidden="true" />}
-
-      <OrdersBulkBar orders={selectedOrders} view={state.view} commands={commands} perms={perms} onClear={() => setSelected(new Set())} />
-
-      <Drawer
-        open={Boolean(drawerOrderId)}
+      {/* The order opens beside the list on a tablet, in the drawer on phones and desktops. */}
+      <ListDetail
+        openKey={drawerOrderId}
         onClose={() => {
           setDrawerOrderId(null);
           setStepAnnouncement("");
@@ -393,9 +339,60 @@ export default function OrdersPage() {
         navLabel={drawerIndex !== -1 ? `${drawerIndex + 1} of ${items.length}` : undefined}
         navItemLabel="order"
         announcement={stepAnnouncement}
+        list={
+          <>
+            {/* Scheduled: a board by send day (overdue, today, tomorrow, this week, later) instead of the table. */}
+            {state.queue === "onHold" ? (
+              <ScheduledBoard canManage={perms.manage} />
+            ) : (
+            <>
+            <OrdersList
+              items={items}
+              total={data?.total}
+              isLoading={isLoading || !state.pageSizeReady}
+              density={state.density}
+              hiddenColumns={state.hiddenColumns}
+              isFetching={isFetching}
+              selected={selected}
+              onToggle={toggle}
+              onToggleAll={() => setSelected(allSelected ? new Set() : new Set(items.map((o) => o.id)))}
+              sortBy={state.sortBy}
+              sortDir={state.sortDir}
+              onSort={state.toggleSort}
+              onOpen={setDrawerOrderId}
+              openId={drawerOrderId}
+              commands={commands}
+              perms={perms}
+              empty={empty}
+            />
+
+            {/* From xl the pages and the history note share one row under the table — the workspace keeps its height for rows. */}
+            <div className="xl:flex xl:flex-row-reverse xl:items-center xl:justify-between xl:gap-4">
+            <Pagination page={page} totalPages={totalPages} onChange={state.setPage} className="xl:mt-3" />
+
+            {/* The work list leaves finished orders out; say where they went (a search still finds every order). */}
+            {filterParams.scope === "active" && (
+              <p className="mt-4 text-center text-sm text-fg-muted xl:mt-3 xl:text-left" data-testid="orders-history-hint">
+                Finished orders — delivered and settled, or cancelled with nothing left to do — are in{" "}
+                <Link href="/admin/orders/history" className="font-medium text-accent underline-offset-2 hover:underline">
+                  Order history
+                </Link>
+                .
+              </p>
+            )}
+            </div>
+            </>
+            )}
+          </>
+        }
       >
         {drawerOrderId && <OrderDetailPanel orderId={drawerOrderId} onClose={() => setDrawerOrderId(null)} onOpenOrder={setDrawerOrderId} variant="drawer" />}
-      </Drawer>
+      </ListDetail>
+
+      {/* Room for the floating bulk bar, so it never covers the last row or the pagination. */}
+      {selectedOrders.length > 0 && <div className="h-28 sm:h-20" aria-hidden="true" />}
+
+      <OrdersBulkBar orders={selectedOrders} view={state.view} commands={commands} perms={perms} onClear={() => setSelected(new Set())} />
 
       {commands.dialogs}
     </ListPage>
