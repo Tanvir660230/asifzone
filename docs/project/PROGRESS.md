@@ -22,3 +22,24 @@
 - W1 backend, frontend, tests, browser verification
 - W1b Production switch (PR #285)
 - W5 P1 phone-first runs, P2 stages, P3 tailor accounts, P4 made to order (branch feat/erp-os-production-p1)
+
+## ERP UX audit track (separate from the waves above)
+
+Branch `feat/erp-ux-fields`, worktree `C:/dev/asifzone-erp-ux`, PR #363 against `release/all-1226`. Audit and roadmap:
+`ERP_AUDIT_2026-12-26.md`; phone rules: `MOBILE_UX_GUIDELINES.md`; what to run: `REGRESSION_TESTS.md`.
+
+| Roadmap step | State (2026-12-26) |
+|---|---|
+| 1 Fields | Done: 44px fields with regular 16px text on a phone, five field looks, no autofill tint, no number spinners |
+| 2 Touch targets | Done: every small admin control answers across 44px on touch |
+| 3 Long pages | Done: Account mapping (chips + search), Page sections (chips), Books health check (filter), Activity log (search, read-only API option), Product fields (search). Reports, Dashboard and Stock left as they are |
+| 4 Laptop density on Orders and Customers | Not started: needs the owner's taste decision |
+| 5 Finance check on live books | Not started: needs access, and the owner's answers to F1, F2, F4 |
+| 6 Finance pages on a phone | Started: statement filters. Profit and Ledger looked at and left as they are |
+| 7 Hand-built pages onto shared patterns | Not started |
+| 8 Navigation changes | Not started: owner approval only |
+
+Local setup for this track: its own Postgres data folder `C:/dev/_data/erp-ux-pg` on port 5499 (database `clothing_brand_test`,
+migrated and seeded), API on 4399, web on 3399. The shared test database on 5497 belongs to another worktree: the finance
+test file wipes the finance tables, so never run the API suite against it from here. Redis is not running locally: the two
+queue tests fail for that reason only.

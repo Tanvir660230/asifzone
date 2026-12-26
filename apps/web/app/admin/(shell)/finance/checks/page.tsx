@@ -111,7 +111,7 @@ export default function FinanceChecksPage() {
         </div>
       )}
       {all.length > 0 && !runs.isLoading && (
-        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div data-chip-row className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <SegmentedControl
             aria-label="Show checks"
             value={show}

@@ -108,3 +108,18 @@ test("Activity log: the search box narrows the changes", async ({ page }) => {
   await page.getByRole("button", { name: "Show all changes" }).click();
   await expect.poll(() => rows.count()).toBe(total);
 });
+
+test("Product fields: the search box finds a field by name", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/catalog/attributes");
+  const box = page.getByRole("searchbox", { name: "Find a field" });
+  await expect(box.or(page.getByText("No product fields yet"))).toBeVisible(NAV);
+  test.skip(!(await box.isVisible()), "too few product fields in this database for the search box to show");
+  await box.fill("zzz no such field");
+  // The list draws its empty state twice (table and phone cards); one of them is on screen.
+  const none = page.getByText("No field matches").filter({ visible: true });
+  await expect(none).toHaveCount(1);
+  await page.getByRole("button", { name: "Show all fields" }).filter({ visible: true }).click();
+  await expect(none).toHaveCount(0);
+  await expect(box).toHaveValue("");
+});
