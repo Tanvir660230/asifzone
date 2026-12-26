@@ -772,6 +772,59 @@ html:has([data-call-bar]) {
       font-size: 16px;
     }
   }
+  /* A field is as tall as its text needs (ERP audit 2026-12-26 §5.1). 16px text in the laptop's 34px box under a 13px
+     label made a typed name the largest, darkest thing on a phone screen — it read as bold or already chosen. On phones
+     every control takes the touch size (`--density-tap`, 44px); on touch tablets the title-row size (40px). The small
+     buttons and icon buttons beside a field follow, because they size from the same variable. Labels step up to the
+     field's reading size so label and value read as one pair. */
+  @media (hover: none) and (pointer: coarse) {
+    :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) {
+      --density-control: var(--density-control-lg);
+    }
+  }
+  @media (max-width: 767px) {
+    :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) {
+      --density-control: var(--density-tap);
+    }
+    :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) .ui-label {
+      @apply text-sm;
+    }
+  }
+
+  /* The five looks of a field, so nobody has to guess what they are looking at:
+     placeholder — lighter grey (`fg-subtle`, from .ui-control); typed text — `fg`, regular weight; a dropdown still on
+     its empty choice — the placeholder grey; read-only — flat on the muted surface, no inner shadow, readable; disabled —
+     muted and dimmed (.ui-control:disabled). */
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) select.ui-control:has(> option[value=""]:checked):not(:disabled) {
+    @apply text-fg-subtle;
+  }
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) select.ui-control > :is(option, optgroup) {
+    @apply text-fg;
+  }
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) :is(input, textarea).ui-control[readonly]:not(:disabled) {
+    @apply cursor-default border-line-subtle bg-surface-muted shadow-none;
+  }
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) :is(input, textarea).ui-control[readonly]:not(:disabled):focus {
+    @apply border-line ring-0;
+  }
+  /* A value the browser filled in keeps the field's own colours. Chrome's tinted fill made a customer's name look
+     selected, and its own text colour and weight differ from typed text. */
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) .ui-control:is(:-webkit-autofill, :autofill) {
+    -webkit-text-fill-color: rgb(var(--color-fg));
+    caret-color: rgb(var(--color-fg));
+    box-shadow: inset 0 0 0 100vmax rgb(var(--color-surface));
+    transition: background-color 100000s ease-in-out 0s;
+  }
+  /* Number fields: no spinner arrows (a stray tap or scroll changed an amount). The keyboard stays numeric. */
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) input[type="number"]::-webkit-inner-spin-button,
+  :is([data-surface="admin"], body:has([data-surface="admin"]) .ui-modal-panel) input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
   @media (max-width: 767px) {
     /* The navigation bar's back button (components/admin/mobile-nav-bar.tsx) replaces the page's own "Back to …". */
     [data-shell][data-nav-back] [data-back-link] {
