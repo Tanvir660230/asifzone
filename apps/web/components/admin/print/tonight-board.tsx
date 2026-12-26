@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 /**
  * Tonight (docs/WAREHOUSE_OPERATIONS.md §3.6): the evening's packing as four steps in the order they happen — goods in,
  * print, pack, hand over — plus the orders waiting for a piece. Nothing here is required: the Orders list → Print labels
- * way works as before; this only saves the picking. Every button opens the page that already does the job.
+ * way works as before; this only saves the picking. The step to do next carries the one black button; the others stay quiet. Every button opens the page that already does the job.
  */
 export function TonightBoard() {
   const router = useRouter();
@@ -56,12 +56,24 @@ export function TonightBoard() {
   const packNoStock = t.waiting.filter((o) => o.printedAt);
   const toPack = [...t.printedToPack, ...packNoStock];
   const unbooked = toPrint.filter((o) => !o.booked).length;
+  // The next thing to do: print before pack before hand over. Goods in never blocks it (it can come after the print).
+  const next = toPrint.length > 0 ? 2 : toPack.length > 0 ? 3 : t.toHandOver > 0 ? 4 : null;
   const goodsInTonight = t.lastStockIn ? new Date(t.lastStockIn.at) >= new Date(t.since) : false;
 
   return (
     <div className="space-y-6 max-sm:space-y-4">
       <Card className="divide-y divide-line-subtle overflow-hidden p-0">
-        <Step n={1} done={goodsInTonight} label="Goods in">
+        <Step
+          n={1}
+          done={goodsInTonight}
+          label="Goods in"
+          action={
+            <Link href="/admin/stock" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <PackagePlus size={14} aria-hidden="true" /> Receive
+              <span className="sr-only"> goods</span>
+            </Link>
+          }
+        >
           <p className="text-fg">
             {t.lastStockIn ? (
               <>
@@ -75,14 +87,21 @@ export function TonightBoard() {
           {!goodsInTonight && t.waiting.length > 0 && (
             <p className="mt-1 text-sm text-fg-muted">Goods came today? Receive them — before or after the print, both work.</p>
           )}
-          <StepAction>
-            <Link href="/admin/stock" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full sm:w-auto")}>
-              <PackagePlus size={14} /> Receive goods
-            </Link>
-          </StepAction>
         </Step>
 
-        <Step n={2} done={toPrint.length === 0} label="Print">
+        <Step
+          n={2}
+          done={toPrint.length === 0}
+          current={next === 2}
+          label="Print"
+          action={
+            toPrint.length > 0 && (
+              <Button className="max-sm:h-12 max-sm:w-full" onClick={() => print(toPrint)} data-testid="tonight-print">
+                <Printer size={16} aria-hidden="true" /> Print {toPrint.length} label{toPrint.length === 1 ? "" : "s"}
+              </Button>
+            )
+          }
+        >
           {toPrint.length === 0 ? (
             <p className="text-fg-muted">Nothing new to print</p>
           ) : (
@@ -104,16 +123,21 @@ export function TonightBoard() {
                 </p>
               )}
               <OrderList orders={toPrint} label="See the orders" />
-              <StepAction>
-                <Button size="sm" className="w-full sm:w-auto" onClick={() => print(toPrint)} data-testid="tonight-print">
-                  <Printer size={14} /> Print {toPrint.length} label{toPrint.length === 1 ? "" : "s"}
-                </Button>
-              </StepAction>
             </>
           )}
         </Step>
 
-        <Step n={3} done={toPack.length === 0 && toPrint.length === 0} label="Pack">
+        <Step
+          n={3}
+          done={toPack.length === 0 && toPrint.length === 0}
+          current={next === 3}
+          label="Pack"
+          action={
+            <Link href="/admin/orders?queue=toPack" className={next === 3 ? cn(buttonVariants({ variant: "primary" }), "max-sm:h-12 max-sm:w-full") : buttonVariants({ variant: "outline", size: "sm" })}>
+              <ScanLine size={next === 3 ? 16 : 14} aria-hidden="true" /> Pack scan
+            </Link>
+          }
+        >
           <p className="text-fg">
             <Big n={t.packedTonight} /> <span className="text-fg-muted">packed tonight</span>
           </p>
@@ -129,35 +153,31 @@ export function TonightBoard() {
                   item goes on today&apos;s count.
                 </p>
               )}
-              <OrderList orders={toPack} label="Labels to find" showPrinted open />
+              <OrderList orders={toPack} label="Labels to find" showPrinted open={next === 3} />
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => print(toPack)}>
+                <RotateCw size={14} aria-hidden="true" /> Print again
+              </Button>
             </>
           )}
-          <StepAction>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              {toPack.length > 0 && (
-                <Button variant="outline" size="sm" onClick={() => print(toPack)}>
-                  <RotateCw size={14} /> Print again
-                </Button>
-              )}
-              <Link href="/admin/orders?queue=toPack" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <ScanLine size={14} /> Pack scan
-              </Link>
-            </div>
-          </StepAction>
         </Step>
 
-        <Step n={4} done={t.toHandOver === 0} label="Hand over">
+        <Step
+          n={4}
+          done={t.toHandOver === 0}
+          current={next === 4}
+          label="Hand over"
+          action={
+            t.toHandOver > 0 && (
+              <Link href="/admin/orders?queue=handoverPending" className={next === 4 ? cn(buttonVariants({ variant: "primary" }), "max-sm:h-12 max-sm:w-full") : buttonVariants({ variant: "outline", size: "sm" })}>
+                <Truck size={next === 4 ? 16 : 14} aria-hidden="true" /> Hand over
+              </Link>
+            )
+          }
+        >
           <p className="text-fg">
             <Big n={t.toHandOver} /> <span className="text-fg-muted">packed, not given to the courier</span>
           </p>
           {t.handedOverTonight > 0 && <p className="mt-1 text-sm text-fg-muted">{formatCount(t.handedOverTonight)} given to the courier tonight</p>}
-          {t.toHandOver > 0 && (
-            <StepAction>
-              <Link href="/admin/orders?queue=handoverPending" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full sm:w-auto")}>
-                <Truck size={14} /> Hand over
-              </Link>
-            </StepAction>
-          )}
         </Step>
       </Card>
 
@@ -166,29 +186,30 @@ export function TonightBoard() {
   );
 }
 
-function Step({ n, done, label, children }: { n: number; done: boolean; label: string; children: ReactNode }) {
+/** One step. Its button sits at the right; on a phone the step to do next has it full width under the text. */
+function Step({ n, done, current = false, label, action, children }: { n: number; done: boolean; current?: boolean; label: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={label} className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 sm:px-6">
+    <section
+      aria-label={label}
+      aria-current={current ? "step" : undefined}
+      className={cn("flex items-start gap-x-3 gap-y-3 px-4 py-3.5 sm:gap-x-4 sm:px-6 sm:py-4", current && "bg-accent/[0.03] max-sm:flex-wrap")}
+    >
       <span
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums",
-          done ? "bg-success-100 text-success-fg" : "bg-accent/[0.06] text-fg",
+          done ? "bg-success-100 text-success-fg" : current ? "bg-accent text-accent-fg" : "bg-accent/[0.06] text-fg",
         )}
         aria-hidden="true"
       >
         {done ? <Check size={15} /> : n}
       </span>
-      <div className="min-w-0 flex-1 basis-60">
-        <p className="text-xs font-medium text-fg-subtle">{label}</p>
+      <div className={cn("min-w-0 flex-1", current && "max-sm:basis-[calc(100%-2.75rem)]")}>
+        <p className={cn("text-xs font-medium", current ? "text-fg" : "text-fg-subtle")}>{current ? `${label} · do this next` : label}</p>
         <div className="mt-0.5">{children}</div>
       </div>
+      {action && <div className={cn("shrink-0", current && "max-sm:w-full")}>{action}</div>}
     </section>
   );
-}
-
-/** The step's buttons: a row under the text on a phone, at the right on a wide screen. */
-function StepAction({ children }: { children: ReactNode }) {
-  return <div className="mt-3 flex">{children}</div>;
 }
 
 function Big({ n }: { n: number }) {

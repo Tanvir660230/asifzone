@@ -13,8 +13,9 @@ export type QuickAction = "fill" | "reorder" | "count";
 
 /** The one thing to do with an item now, by its status. */
 export function quickActionOf(i: StockListItem): { action: QuickAction; label: string } {
-  if (i.status === "NEEDS_FILL") return { action: "fill", label: "Fill" };
-  if ((i.status === "OUT" || i.status === "LOW") && i.group !== "FILL_TO_ORDER") return { action: "reorder", label: "Reorder" };
+  // owed means bottles to fill for an attar, goods to buy for anything else
+  if (i.status === "NEEDS_FILL" && i.group === "FILL_TO_ORDER") return { action: "fill", label: "Fill" };
+  if ((i.status === "NEEDS_FILL" || i.status === "OUT" || i.status === "LOW") && i.group !== "FILL_TO_ORDER") return { action: "reorder", label: "Reorder" };
   return { action: "count", label: "Count" };
 }
 

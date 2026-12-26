@@ -7,7 +7,7 @@ import { Archive, Download, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { paymentMethodEnum, paymentStatusEnum, type OrderStatus, type PaymentMethod, type PaymentStatus } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { Drawer } from "@/components/ui/drawer";
+import { ListDetail } from "@/components/ui/list-detail";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
@@ -220,8 +220,23 @@ export default function OrderHistoryPage() {
         {data ? `${formatCount(data.total)} ${data.total === 1 ? "finished order" : "finished orders"}` : ""}
       </p>
 
+      {/* The order opens beside the list on a tablet, in the drawer on phones and desktops. */}
+      <ListDetail
+        openKey={drawerOrderId}
+        onClose={() => state.openOrder(null)}
+        title="Order details"
+        widthClassName="max-w-3xl"
+        onPrev={() => step(-1)}
+        onNext={() => step(1)}
+        prevDisabled={drawerIndex <= 0}
+        nextDisabled={drawerIndex === -1 || drawerIndex >= items.length - 1}
+        navLabel={drawerIndex !== -1 ? `${drawerIndex + 1} of ${items.length}` : undefined}
+        navItemLabel="order"
+        list={
+          <>
       <OrdersList
         readOnly
+        openId={drawerOrderId}
         items={items}
         total={data?.total}
         isLoading={isLoading || !state.pageSizeReady}
@@ -241,21 +256,11 @@ export default function OrderHistoryPage() {
       />
 
       <Pagination page={page} totalPages={totalPages} onChange={state.setPage} />
-
-      <Drawer
-        open={Boolean(drawerOrderId)}
-        onClose={() => state.openOrder(null)}
-        title="Order details"
-        widthClassName="max-w-3xl"
-        onPrev={() => step(-1)}
-        onNext={() => step(1)}
-        prevDisabled={drawerIndex <= 0}
-        nextDisabled={drawerIndex === -1 || drawerIndex >= items.length - 1}
-        navLabel={drawerIndex !== -1 ? `${drawerIndex + 1} of ${items.length}` : undefined}
-        navItemLabel="order"
+          </>
+        }
       >
         {drawerOrderId && <OrderDetailPanel orderId={drawerOrderId} onClose={() => state.openOrder(null)} variant="drawer" />}
-      </Drawer>
+      </ListDetail>
 
       {commands.dialogs}
     </ListPage>

@@ -14,6 +14,7 @@ import {
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
+import { orderSearchOr } from "../../lib/contact-search";
 import type { AdminIdentity } from "../../domain/auth/authorization";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { parcelQueueWhere } from "../orders/parcel-queues";
@@ -56,14 +57,7 @@ const CORRECTION_BUCKET = { GOOD: "good", DAMAGED: "damaged", UNRESOLVED: "missi
 
 /** The order filter for a search: order number, phone (any way it's written) or name. */
 function searchWhere(q: string): Prisma.OrderWhereInput {
-  const digits = q.replace(/\D/g, "");
-  return {
-    OR: [
-      { orderNumber: { contains: q, mode: "insensitive" } },
-      { customerName: { contains: q, mode: "insensitive" } },
-      ...(digits.length >= 6 ? [{ customerPhone: { contains: digits.slice(-10) } }] : []),
-    ],
-  };
+  return { OR: orderSearchOr(q) };
 }
 
 export async function returnsHistory(query: ReturnsHistoryQuery, viewer: Viewer): Promise<ReturnsHistory> {

@@ -411,7 +411,7 @@ export function getConfirmation(id: string) {
   return apiFetch<OrderConfirmationState>(`/api/orders/${id}/confirmation`);
 }
 
-export function recordConfirmationAttempt(id: string, input: { outcome: ConfirmationOutcome; note?: string; callbackAt?: string }) {
+export function recordConfirmationAttempt(id: string, input: { outcome: ConfirmationOutcome; note?: string; callbackAt?: string; redial?: boolean }) {
   return apiFetch<OrderConfirmationState>(`/api/orders/${id}/confirmation-attempts`, { method: "POST", body: input });
 }
 

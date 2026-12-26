@@ -191,6 +191,27 @@ describe("aggregation (§4)", () => {
     expect(by("customer")).toBe(sum("net_sales", orders));
     expect(by("product")).toBe(sum("net_sales", orders));
   });
+  it("the business groupings (size, colour, district, division, source, weekday, hour) each sum to the total", () => {
+    const groups = (metric: string, g: Parameters<typeof groupKeyOf>[1]) => {
+      const m = new Map<string, { label: string; amount: number }>();
+      for (const c of contributions(metric, orders, SEPT)) {
+        const k = groupKeyOf(c, g, TZ);
+        m.set(k.key, { label: k.label, amount: (m.get(k.key)?.amount ?? 0) + c.amount });
+      }
+      return m;
+    };
+    const total = (m: Map<string, { amount: number }>) => [...m.values()].reduce((a, b) => a + b.amount, 0);
+    for (const g of ["size", "color"] as const) expect(total(groups("units_sold", g)), g).toBe(sum("units_sold", orders));
+    for (const g of ["district", "division", "source", "weekday", "hour"] as const) expect(total(groups("orders_placed", g)), g).toBe(sum("orders_placed", orders));
+    // every order and line lands in a named group: its own value, or a plain "not recorded" one
+    const sizes = new Set(orders.flatMap((o) => o.lines.map((l) => l.size || "not_recorded")));
+    for (const k of groups("units_ordered", "size").keys()) expect(sizes.has(k), k).toBe(true);
+    const districts = new Set(orders.map((o) => o.shippingDistrict || "not_recorded"));
+    for (const k of groups("orders_placed", "district").keys()) expect(districts.has(k), k).toBe(true);
+    // weekday and hour are read in the store's timezone, and are labelled in words
+    for (const [k, v] of groups("orders_placed", "weekday")) { expect(k).toMatch(/^[0-6]$/); expect(v.label).toMatch(/day$/); }
+    for (const [k, v] of groups("orders_placed", "hour")) { expect(k).toMatch(/^([01]\d|2[0-3])$/); expect(v.label).toMatch(/^\d{1,2} (am|pm)$/); }
+  });
   it("customer metrics are a grouping of the same facts", () => {
     const s = customerStats(orders, SEPT);
     expect(s.customersWithOrders).toBe(3); // cust1 (pending), c1, c2

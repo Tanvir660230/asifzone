@@ -257,6 +257,7 @@ GET /api/phone-calls/ → orders.read
 GET /api/phone-calls/:id/recording → orders.read
 GET /api/phone-calls/auto-confirm/summary → orders.read
 GET /api/phone-calls/callback-report → audit.read
+GET /api/phone-calls/find → orders.read
 GET /api/phone-calls/line-balance → orders.read
 GET /api/phone-calls/live → orders.read
 GET /api/phone-calls/log → orders.read
@@ -414,6 +415,7 @@ GET /api/v1/finance/stock/count-sessions → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/:id/catalog → inventory.adjust
 GET /api/v1/finance/stock/count-sessions/suggestions → inventory.adjust
+GET /api/v1/finance/stock/glance → inventory.read
 GET /api/v1/finance/stock/goods-in → inventory.adjust
 GET /api/v1/finance/stock/health → inventory.read
 GET /api/v1/finance/stock/insights/shrinkage → inventory.read

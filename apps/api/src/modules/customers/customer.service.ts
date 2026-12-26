@@ -25,6 +25,8 @@ import {
   type ChangeCustomerPasswordInput,
   formatDate,
   formatMoney,
+  phoneSearchDigits,
+  searchTextForms,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { firstImageByVariant } from "./account-summary.service";
@@ -721,9 +723,10 @@ export async function listCustomersAdmin(query: CustomerListQuery) {
   await syncCustomerFacts();
   const conditions: Prisma.Sql[] = [];
   if (query.search) {
-    const like = likePattern(query.search);
+    const like = Prisma.sql`ANY(${searchTextForms(query.search).map(likePattern)}::text[])`;
+    const phones = phoneSearchDigits(query.search).map(likePattern);
     // Also an order number — an admin searching an order ID from a support chat should land on the customer.
-    conditions.push(Prisma.sql`(c."name" ILIKE ${like} OR c."email" ILIKE ${like} OR c."phone" LIKE ${like}
+    conditions.push(Prisma.sql`(c."name" ILIKE ${like} OR c."email" ILIKE ${like} OR c."phone" LIKE ANY(${phones}::text[])
       OR EXISTS (SELECT 1 FROM "Order" o WHERE o."customerId" = c."id" AND o."orderNumber" ILIKE ${like}))`);
   }
   if (query.tag) conditions.push(Prisma.sql`${query.tag} = ANY(f."tags")`);

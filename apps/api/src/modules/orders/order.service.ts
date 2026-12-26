@@ -27,7 +27,7 @@ import {
   clampNonNegative,
   subtract,
   transitionNeedsReason,
-  transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, shiftDay } from "@clothing-brand/shared";
+  transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, searchTextForms, shiftDay } from "@clothing-brand/shared";
 import { priceCutNeedsApproval, type PriceCutPolicy } from "@clothing-brand/shared";
 import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
 import type {
@@ -61,6 +61,7 @@ import { namespace } from "../../config/installation";
 import { AppError } from "../../lib/app-error";
 import { generateOrderNumber } from "../../lib/order-number";
 import { paginate } from "../../lib/paginate";
+import { orderSearchOr } from "../../lib/contact-search";
 import { notify } from "../../lib/notify";
 import type { CustomerTouchpoint } from "../../lib/order-sms";
 import { recordOutboxEvents, type OutboxIntent } from "../../domain/outbox/outbox";
@@ -1180,13 +1181,11 @@ function buildOrderWhere(query: OrderListQuery, ctx: OrderWhereContext) {
     ...(query.search
       ? {
           OR: [
-            { orderNumber: { contains: query.search, mode: "insensitive" as const } },
-            { customerName: { contains: query.search, mode: "insensitive" as const } },
-            { customerPhone: { contains: query.search } },
+            ...orderSearchOr(query.search),
             // A scanned or pasted parcel code finds its order: exact, indexed matches on the label barcode
             // (trackingNumber) and the courier's consignment id.
-            { trackingNumber: query.search },
-            { courierConsignmentId: query.search },
+            { trackingNumber: { in: searchTextForms(query.search) } },
+            { courierConsignmentId: { in: searchTextForms(query.search) } },
           ],
         }
       : {}),

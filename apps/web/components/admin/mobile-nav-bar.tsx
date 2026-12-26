@@ -54,6 +54,8 @@ export function MobileNavBar({ scrollRoot, onSearch, actions }: { scrollRoot: HT
   const back = useMobileBack();
   const title = pageTitleFor(pathname) ?? "";
   const [largeTitleVisible, setLargeTitleVisible] = useState(true);
+  // A page whose title lives in this bar on phones (PageHeader `titleInBar`): always shown, one size larger.
+  const [titleInBar, setTitleInBar] = useState(false);
 
   useEffect(() => {
     if (!scrollRoot) return;
@@ -67,7 +69,9 @@ export function MobileNavBar({ scrollRoot, onSearch, actions }: { scrollRoot: HT
       if (heading === observed) return;
       observer?.disconnect();
       observed = heading;
-      if (!heading) {
+      const inBar = Boolean(heading?.hasAttribute("data-title-in-bar"));
+      setTitleInBar(inBar);
+      if (!heading || inBar) {
         setLargeTitleVisible(false);
         return;
       }
@@ -114,6 +118,7 @@ export function MobileNavBar({ scrollRoot, onSearch, actions }: { scrollRoot: HT
         className={cn(
           "pointer-events-none min-w-0 flex-1 truncate px-1.5 text-ios-body font-semibold text-fg transition-[opacity,transform] duration-base ease-smooth",
           back ? "text-center" : "text-left",
+          titleInBar && "text-lg",
           largeTitleVisible ? "translate-y-1 opacity-0" : "translate-y-0 opacity-100",
         )}
       >

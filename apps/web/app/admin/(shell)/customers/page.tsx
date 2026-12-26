@@ -24,7 +24,7 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { Drawer } from "@/components/ui/drawer";
+import { ListDetail } from "@/components/ui/list-detail";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { TableSkeleton } from "@/components/admin/table-skeleton";
@@ -34,6 +34,7 @@ import { SummaryStrip } from "@/components/admin/summary-strip";
 import { EmptyState } from "@/components/admin/empty-state";
 import { CustomerDetailPanel } from "@/components/admin/customer-detail-panel";
 import { SmsComposer } from "@/components/admin/sms-composer";
+import { useStickyToolbarHeight } from "@/components/admin/orders/use-sticky-toolbar";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import type { AdminCustomerListParams } from "@/lib/api/admin-customers";
@@ -150,6 +151,7 @@ function SortableHeader({
 }
 
 export default function CustomersPage() {
+  const barRef = useStickyToolbarHeight<HTMLDivElement>();
   const { sms: smsAvailable } = useProviderCapabilities(); // Phase 12 D-4: SMS actions only when SMS is configured
   const [search, setSearch] = useState("");
   const [tag, setTag] = useState<CustomerTag | "">("");
@@ -348,6 +350,7 @@ export default function CustomersPage() {
   return (
     <ListPage
       title="Customers"
+      titleInBar
       description="Everyone who ordered or signed up: their orders, delivery record and messages."
       action={
         <Button size="sm" onClick={() => setAddCustomerOpen(true)}>
@@ -356,6 +359,11 @@ export default function CustomersPage() {
       }
       tabs={false}
     >
+      {/* Phones: the figures are one quiet line, so the list starts on the first screen. */}
+      <p className="-mt-1 min-h-5 text-sm tabular-nums text-fg-muted sm:hidden">
+        {stats && `${countLabel(stats.totalCustomers, "customer")} · ${stats.newThisMonth.toLocaleString(DISPLAY_LOCALE)} new this month · ${stats.repeatCustomers.toLocaleString(DISPLAY_LOCALE)} repeat`}
+      </p>
+      <div className="max-sm:hidden">
       <SummaryStrip
         loading={!stats}
         figures={[
@@ -366,15 +374,16 @@ export default function CustomersPage() {
           { label: "Delivered sales, all time", value: stats ? formatPriceWhole(stats.lifetimeRevenue) : null, tone: "accent" },
         ]}
       />
+      </div>
 
       {/* Fully opaque, not `.glass` — same reasoning as notification-bell.tsx and the Orders page's
           equivalent bar: this floats over the scrolling customer rows, and translucency there let
           row text visibly bleed/cut through the bar's bottom edge as it scrolled underneath. */}
-      <div className="sticky top-chrome z-10 -mx-4 space-y-3 border-b border-line bg-canvas px-4 pb-3 pt-3 sm:-mx-page sm:px-page">
+      <div ref={barRef} className="sticky top-chrome z-10 -mx-4 space-y-3 border-b border-line bg-canvas px-4 pb-3 pt-3 sm:-mx-page sm:px-page">
         {/* Search, more filters, page size — the same toolbar row as the Orders list. */}
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
-            wrapperClassName="min-w-0 flex-1 basis-48 sm:w-72 sm:flex-none sm:basis-auto"
+            wrapperClassName="min-w-0 flex-1 basis-40 sm:w-72 sm:flex-none sm:basis-auto"
             placeholder="Name, phone, email or order"
             aria-label="Search customers"
             value={search}
@@ -383,12 +392,16 @@ export default function CustomersPage() {
               setPage(1);
             }}
           />
-          <Button variant="outline" size="sm" onClick={() => setShowMoreFilters((v) => !v)} aria-expanded={showMoreFilters}>
-            <SlidersHorizontal size={14} /> <span className="sm:hidden">Filters</span>
+          <Button variant="outline" size="sm" onClick={() => setShowMoreFilters((v) => !v)} aria-expanded={showMoreFilters} aria-label="More filters" className="max-sm:h-11 max-sm:px-3.5">
+            <SlidersHorizontal size={16} aria-hidden="true" />
             <span className="max-sm:hidden">More filters</span>
             {activeMoreFiltersCount > 0 && (
               <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{activeMoreFiltersCount}</span>
             )}
+          </Button>
+          {/* Phones: the title is in the top bar, so adding a customer sits here, beside the search. */}
+          <Button className="h-11 w-11 px-0 md:hidden" onClick={() => setAddCustomerOpen(true)} aria-label="Add customer">
+            <UserPlus size={18} aria-hidden="true" />
           </Button>
           {/* Phones keep the default page size; the row stays search + Filters. */}
           <div className="ml-auto max-sm:hidden">
@@ -402,8 +415,10 @@ export default function CustomersPage() {
           </div>
         </div>
 
+        {/* Phones: tags and views share one row that swipes. */}
+        <div className="space-y-3 max-sm:flex max-sm:items-center max-sm:gap-1.5 max-sm:space-y-0 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
         {/* Segments: the customer tags as quiet tabs (the colour stays on each row's tag). */}
-        <div role="group" aria-label="Filter by tag" className="flex flex-nowrap items-center gap-1 overflow-x-auto py-0.5">
+        <div role="group" aria-label="Filter by tag" className="flex flex-nowrap items-center gap-1 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible">
           <button
             type="button"
             aria-pressed={!tag}
@@ -432,8 +447,8 @@ export default function CustomersPage() {
         </div>
 
         {/* Views: one-click slices of the list. */}
-        <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5">
-          <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted">Views</span>
+        <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible max-sm:border-l max-sm:border-line max-sm:pl-2.5">
+          <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:sr-only">Views</span>
           {QUICK_FILTERS.map((f) => (
             <button
               key={f.id}
@@ -448,6 +463,8 @@ export default function CustomersPage() {
               {f.label}
             </button>
           ))}
+        </div>
+
         </div>
 
         {showMoreFilters && (
@@ -538,11 +555,19 @@ export default function CustomersPage() {
         )}
       </div>
 
+      {/* The customer opens beside the list on a tablet, in the drawer on phones and desktops. */}
+      <ListDetail
+        openKey={drawer?.id ?? null}
+        onClose={() => setDrawer(null)}
+        title="Customer details"
+        widthClassName="max-w-2xl"
+        list={
+          <>
       {/* No bounded inner scroll box here — nesting a second vertical-scroll region inside the
           already-scrolling page made the mouse wheel scroll this small box first before the page
           would move, which read as broken/janky (see the same fix on the Orders page).
           sm and up: the table below. Below sm: a card list (below that). */}
-      <TableContainer className="mt-4 hidden lg:block">
+      <TableContainer className="mt-4 hidden lg:block group-data-[split]/split:hidden">
         <Table>
             <TableHead>
               <tr>
@@ -658,7 +683,7 @@ export default function CustomersPage() {
       {/* Below sm: one continuous bordered list instead of the table above — same card-list pattern
           (and same reasoning: the sticky filter zone scrolls over it, so no floating-card shadow
           gets awkwardly clipped mid-scroll) as the Orders admin page. */}
-      <div className="ui-card mt-4 overflow-hidden lg:hidden">
+      <div className="ui-card mt-3 overflow-hidden lg:hidden group-data-[split]/split:block">
         {isLoading && Array.from({ length: 4 }).map((_, i) => <CustomerCardSkeleton key={i} first={i === 0} />)}
         {!isLoading && items.length === 0 && (
           hasActiveFilters ? (
@@ -684,7 +709,7 @@ export default function CustomersPage() {
           </div>
         )}
         {items.map((customer) => (
-          <div key={customer.id} data-testid="customer-row" className="border-t border-line-subtle p-3.5 first:border-t-0">
+          <div key={customer.id} data-testid="customer-row" data-detail-key={customer.id} className={cn("scroll-mb-4 scroll-mt-[calc(var(--density-chrome)+var(--orders-toolbar-h,0px)+1rem)] border-t border-line-subtle p-3.5 first:border-t-0", drawer?.id === customer.id && "bg-accent/[0.035]")}>
             <div className="flex items-center gap-2.5">
               <Checkbox
                 checked={selected.has(customer.id)}
@@ -713,15 +738,17 @@ export default function CustomersPage() {
               </span>
               {/* "No orders yet" already says new */}
               {primaryTag(customer.tags) !== "NEW" && renderTagBadge(customer)}
-              <span className="ml-auto flex items-center gap-4 pr-1">{renderRowActions(customer)}</span>
+              {/* SMS is in the customer itself; the card keeps WhatsApp and call, so tag and buttons stay on one line. */}
+              <span className="ml-auto flex items-center gap-4 pr-1 [&>button]:hidden">{renderRowActions(customer)}</span>
             </div>
           </div>
         ))}
       </div>
 
       <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-
-      <Drawer open={Boolean(drawer)} onClose={() => setDrawer(null)} title="Customer details" widthClassName="max-w-2xl">
+          </>
+        }
+      >
         {drawer && (
           <CustomerDetailPanel
             customerId={drawer.id}
@@ -730,7 +757,7 @@ export default function CustomersPage() {
             focusSms={drawer.focusSms}
           />
         )}
-      </Drawer>
+      </ListDetail>
 
       <Modal open={bulkSmsOpen} onClose={() => setBulkSmsOpen(false)} title={`Send SMS to ${countLabel(selected.size, "customer")}`}>
         <div className="space-y-4">

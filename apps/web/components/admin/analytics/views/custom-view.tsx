@@ -37,6 +37,7 @@ const PRESET_LABELS: Record<(typeof METRIC_PRESETS)[number], string> = {
 };
 const GROUP_LABELS: Record<MetricGrouping, string> = {
   day: "Day", month: "Month", year: "Year", payment_method: "Payment method", product: "Product", category: "Category", brand: "Brand", customer: "Customer",
+  size: "Size", color: "Colour", district: "District", division: "Division", source: "Where they heard of us", weekday: "Day of the week", hour: "Hour of the day",
 };
 
 /** Starter reports every store has; saved ones sit beside them. */
@@ -45,6 +46,12 @@ const STARTERS: ListView[] = [
   { id: "starter-top-products", label: "Top products", query: "g=product&m=net_units_sold,net_merchandise_sales&p=last_30_days" },
   { id: "starter-payments", label: "Payment methods", query: "g=payment_method&m=orders_placed,payments_received&p=last_30_days" },
   { id: "starter-health", label: "Cancels & returns", query: "c=1&m=orders_placed,orders_cancelled,return_rate,refunds&p=last_30_days" },
+  // The questions a clothing shop asks every week: what to restock, where parcels come back from, when to run ads.
+  { id: "starter-sizes", label: "Sizes: sold & returned", query: "g=size&m=units_sold,units_returned,net_merchandise_sales&p=last_90_days" },
+  { id: "starter-colours", label: "Colours: sold & returned", query: "g=color&m=units_sold,units_returned,net_merchandise_sales&p=last_90_days" },
+  { id: "starter-districts", label: "Districts", query: "g=district&m=orders_placed,orders_cancelled,orders_realised,realised_net_sales&p=last_90_days" },
+  { id: "starter-weekday", label: "Day of the week", query: "g=weekday&m=orders_placed,orders_cancelled,orders_realised&p=last_90_days" },
+  { id: "starter-hour", label: "Hour of the day", query: "g=hour&m=orders_placed,orders_cancelled&p=last_30_days" },
 ];
 
 function formatValue(def: MetricDefinition | undefined, v: number | null | undefined): string {

@@ -247,7 +247,8 @@ async function buildGroups(
     const names = new Map((await prisma.customer.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })).map((c) => [c.id, c.name]));
     list = list.map((g) => ({ ...g, label: g.key === "guest" ? "Guest" : (names.get(g.key) ?? g.key) }));
   }
-  if (isTime) list.sort((a, b) => a.key.localeCompare(b.key));
+  // Days of the week and hours of the day read in calendar order, like a time series; the rest by the first figure.
+  if (isTime || grouping === "weekday" || grouping === "hour") list.sort((a, b) => a.key.localeCompare(b.key));
   else {
     const first = req.metrics[0]!;
     list.sort((a, b) => (b.minor[first] ?? 0) - (a.minor[first] ?? 0));

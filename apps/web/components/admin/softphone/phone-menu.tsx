@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BellRing, Grid3x3, Phone, PhoneOff, RefreshCw } from "lucide-react";
+import { BellRing, Phone, PhoneOff, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +12,7 @@ import { callPresenceKey, getCallPresence, testCallPush } from "@/lib/api/phone-
 import { callPushSupport, currentCallPush, disableCallPush, enableCallPush, type CallPushSupport } from "@/lib/admin/call-push";
 import { useCapabilities } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
+import { CallFinder } from "./call-finder";
 import { useSoftphone, type LineStatus } from "./softphone-provider";
 
 function statusOf(line: LineStatus): { label: string; tone: "ok" | "off" | "wait" | "bad" } {
@@ -37,7 +38,7 @@ const SUPPORT_HINT: Record<Exclude<CallPushSupport, "ready">, string> = {
 };
 
 /**
- * The toolbar's Phone menu (2026-12-09): this admin's calls on/off, the dial pad, call notifications for this phone or
+ * The toolbar's Phone menu (2026-12-09): who to call (your last calls, or anyone found by name or number), calls on/off, call notifications for this phone or
  * computer, who on the team takes calls right now, and whether the server is listening on the line. Shown once the
  * store has an IP Call BD line.
  */
@@ -130,7 +131,16 @@ export function PhoneMenu({ className }: { className?: string }) {
             )}
           </div>
 
-          <label className="flex items-start gap-3">
+          <CallFinder
+            recentCount={3}
+            busy={softphone.busy}
+            onCall={(number, options) => {
+              setOpen(false);
+              softphone.call(number, options);
+            }}
+          />
+
+          <label className="flex items-start gap-3 border-t border-line-subtle pt-3">
             <span className="min-w-0 flex-1">
               <span className="block font-medium text-fg">Take incoming calls</span>
               <span className="block text-xs text-fg-muted">
@@ -139,18 +149,6 @@ export function PhoneMenu({ className }: { className?: string }) {
             </span>
             <Switch checked={line.available} onChange={line.setAvailable} aria-label="Take incoming calls" />
           </label>
-
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              setOpen(false);
-              softphone.openDialPad();
-            }}
-            data-testid="phone-menu-dial"
-          >
-            <Grid3x3 size={16} aria-hidden="true" /> Call a number
-          </Button>
 
           <div className="border-t border-line-subtle pt-3">
             <div className="flex items-start gap-3">

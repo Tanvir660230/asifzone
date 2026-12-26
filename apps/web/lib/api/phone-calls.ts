@@ -1,4 +1,4 @@
-import type { AdminPhoneLineInput, CallPushSubscriptionInput, PhoneCallHeartbeatInput, PhoneCallPresenceView, CallbackReport, CallerCard, CustomerTimeline, MissedCallEntry, ParcelCheckResult, ParcelsToCheck, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
+import type { AdminPhoneLineInput, CallPushSubscriptionInput, PhoneCallHeartbeatInput, PhoneCallPresenceView, CallbackReport, CallFindEntry, CallerCard, CustomerTimeline, MissedCallEntry, ParcelCheckResult, ParcelsToCheck, FinishPhoneCallInput, PhoneCallEntry, PhoneCallLogPage, PhoneCallResult, PhoneCallStats, PhoneCallsLive, StartPhoneCallInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The browser softphone's call log (apps/api modules/phone-calls). */
@@ -21,6 +21,11 @@ export function listOrderCalls(orderId: string) {
 
 export function lookupCaller(phone: string) {
   return apiFetch<CallerCard>(`/api/phone-calls/lookup?phone=${encodeURIComponent(phone)}`);
+}
+
+/** Someone to call, by name, number (any form) or order number. */
+export function findToCall(q: string, { signal }: { signal?: AbortSignal } = {}) {
+  return apiFetch<{ items: CallFindEntry[] }>(`/api/phone-calls/find?q=${encodeURIComponent(q)}`, { signal });
 }
 
 export function getCustomerTimeline(phone: string, limit = 20) {

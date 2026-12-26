@@ -2,8 +2,10 @@ import {
   bestCallingHour,
   dialableNumber,
   isBdMobileLocal,
-  bdLocalDigitsFragment, toAsciiDigits,
+  orderItemLines,
+  phoneSearchDigits,
   toBdInternationalDigits,
+  type CallFindEntry,
   type CallerLookup,
   type FinishPhoneCallInput,
   type PhoneCallEntry,
@@ -28,6 +30,8 @@ import type { Prisma } from "@prisma/client";
 import { SAME_RING_MS, numbersToCallBack } from "./call-followups.service";
 import { countParcelsToCheck } from "./parcel-checks.service";
 import { agentNames, callerByLabel } from "./call-agents";
+import { CALL_ITEMS } from "./caller-card.service";
+import { orderSearchOr, textMatches } from "../../lib/contact-search";
 
 /**
  * The browser softphone's call log (components/admin/softphone). The admin's browser opens a row when a call starts and
@@ -289,15 +293,10 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
   const q = query.q?.trim();
   if (q) {
     const or: Prisma.PhoneCallWhereInput[] = [];
-    const ascii = toAsciiDigits(q);
-    const digits = ascii.replace(/\D/g, "");
-    if (digits.length >= 3 && /^[\d\s+\-()]+$/.test(ascii)) {
-      // A whole number in any form (+880…, 880…) as calls store it; a few digits as typed.
-      or.push({ phone: { contains: bdLocalDigitsFragment(dialableNumber(ascii) ?? digits) } });
-    }
+    or.push(...phoneSearchDigits(q).filter((d) => d.length >= 3).map((d) => ({ phone: { contains: d } })));
     if (q.length >= 2) {
       const orders = await prisma.order.findMany({
-        where: { deletedAt: null, OR: [{ customerName: { contains: q, mode: "insensitive" } }, { orderNumber: { contains: q, mode: "insensitive" } }] },
+        where: { deletedAt: null, OR: textMatches(q).flatMap((text) => [{ customerName: text }, { orderNumber: text }]) },
         orderBy: { createdAt: "desc" },
         take: 200,
         select: { id: true, customerPhone: true, altPhone: true },
@@ -315,7 +314,7 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
     orderBy: [{ startedAt: "desc" }, { id: "desc" }],
     take: query.limit + 1,
     ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    include: { admin: { select: { name: true } }, order: { select: { orderNumber: true, customerName: true } }, _count: { select: { pbxRecords: { where: { recordingUrl: { not: null }, durationSec: { gt: 0 }, status: "ANSWERED" } } } } },
+    include: { admin: { select: { name: true } }, order: { select: { orderNumber: true, customerName: true, items: CALL_ITEMS } }, _count: { select: { pbxRecords: { where: { recordingUrl: { not: null }, durationSec: { gt: 0 }, status: "ANSWERED" } } } } },
   });
   const more = rows.length > query.limit;
   const names = agentNames();
@@ -330,19 +329,19 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
 
   // Calls without an order of their own still name the number's customer (their latest order).
   const unnamed = [...new Set(shown.filter((r) => !r.order).map((r) => r.phone))];
-  const nameOf = new Map<string, string>();
+  const latestOf = new Map<string, { customerName: string; items: string[] }>();
   if (unnamed.length > 0) {
     const variants = unnamed.flatMap(phoneVariants);
     const orders = await prisma.order.findMany({
       where: { deletedAt: null, OR: [{ customerPhone: { in: variants } }, { altPhone: { in: variants } }] },
       orderBy: { createdAt: "desc" },
       take: unnamed.length * 5,
-      select: { customerName: true, customerPhone: true, altPhone: true },
+      select: { customerName: true, customerPhone: true, altPhone: true, items: CALL_ITEMS },
     });
     for (const o of orders) {
       for (const p of [o.customerPhone, o.altPhone]) {
         const local = p ? dialableNumber(p) : null;
-        if (local && !nameOf.has(local)) nameOf.set(local, o.customerName);
+        if (local && !latestOf.has(local)) latestOf.set(local, { customerName: o.customerName, items: orderItemLines(o.items) });
       }
     }
   }
@@ -356,7 +355,8 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
         phone: r.phone,
         orderId: r.orderId,
         orderNumber: r.order?.orderNumber ?? null,
-        customerName: r.order?.customerName ?? nameOf.get(r.phone) ?? null,
+        customerName: r.order?.customerName ?? latestOf.get(r.phone)?.customerName ?? null,
+        items: r.order ? orderItemLines(r.order.items) : (latestOf.get(r.phone)?.items ?? []),
         adminId: missed ? null : r.adminId,
         adminName: missed ? null : callerByLabel(r.admin?.name, r.agentExtension, names),
         result: r.result as PhoneCallResult,
@@ -368,6 +368,46 @@ export async function phoneCallLog(query: PhoneCallLogQuery, meId: string): Prom
     }),
     nextCursor: more ? page[page.length - 1]!.id : null,
   };
+}
+
+/** How many orders a name may match before the list of people is cut from them, and how many people it shows. */
+const FIND_ORDERS = 60;
+const FIND_PEOPLE = 8;
+
+/** Someone to call, by name, number or order number: one row per phone, on their newest matching order, with what they
+ * ordered and how the last call went. */
+export async function findToCall(q: string): Promise<CallFindEntry[]> {
+  const orders = await prisma.order.findMany({
+    where: { deletedAt: null, OR: orderSearchOr(q) },
+    orderBy: { createdAt: "desc" },
+    take: FIND_ORDERS,
+    select: { id: true, orderNumber: true, status: true, customerName: true, customerPhone: true, altPhone: true, items: CALL_ITEMS },
+  });
+  const digits = phoneSearchDigits(q);
+  const people = new Map<string, (typeof orders)[number]>();
+  for (const o of orders) {
+    // Searched by their other number: that is the one to ring.
+    const byAlt = o.altPhone && digits.some((d) => o.altPhone!.includes(d)) && !digits.some((d) => o.customerPhone.includes(d));
+    const phone = dialableNumber(byAlt ? o.altPhone! : o.customerPhone);
+    if (phone && !people.has(phone)) people.set(phone, o);
+  }
+  const shown = [...people].slice(0, FIND_PEOPLE);
+  const calls = await prisma.phoneCall.findMany({
+    where: { phone: { in: shown.map(([phone]) => phone) }, result: { not: "ELSEWHERE" } },
+    orderBy: { startedAt: "desc" },
+    distinct: ["phone"],
+    select: { phone: true, startedAt: true, direction: true, result: true },
+  });
+  const lastCall = new Map(calls.map((c) => [c.phone, { startedAt: c.startedAt.toISOString(), direction: c.direction as "OUT" | "IN", result: c.result as PhoneCallResult }]));
+  return shown.map(([phone, o]) => ({
+    phone,
+    customerName: o.customerName,
+    orderId: o.id,
+    orderNumber: o.orderNumber,
+    orderStatus: o.status,
+    items: orderItemLines(o.items),
+    lastCall: lastCall.get(phone) ?? null,
+  }));
 }
 
 /** Incoming caller ID: the customer behind a number and their latest order. */

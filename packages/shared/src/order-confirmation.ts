@@ -172,11 +172,20 @@ export function confirmationEffect(
   return { unreached: state.unreached, followUpAt: input.callbackAt ?? null, escalate: null, transition: null };
 }
 
+/** "Call again" within this long of an unanswered call is the same try, not one more towards the limit. */
+export const SAME_TRY_MS = 15 * 60_000;
+/** An unanswered browser call writes itself down with this note; a person tapping what happened within SAME_CALL_MS of it
+ * describes that same call. */
+export const BROWSER_CALL_NOTE = "Browser call";
+export const SAME_CALL_MS = 3 * 60_000;
+
 export const recordConfirmationAttemptSchema = z
   .object({
     outcome: z.enum(CONFIRMATION_OUTCOMES),
     note: z.string().trim().max(500).optional(),
     callbackAt: z.coerce.date().optional(),
+    /** Called again straight after an unanswered call: the two count as one try (SAME_TRY_MS). */
+    redial: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (CALLBACK_OUTCOMES.includes(v.outcome) && !v.callbackAt) ctx.addIssue({ code: "custom", path: ["callbackAt"], message: "Pick when to call back" });

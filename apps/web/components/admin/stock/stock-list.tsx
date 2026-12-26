@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { writeStockQuery } from "@/components/admin/stock/stock-url";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowUpDown, PauseCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -96,8 +97,6 @@ export function StockList({
 }) {
   // Status, kind, sort and idle filters live in the URL (?status=&kind=&sort=&idle=1),
   // synced bidirectionally so Back, shared links and top KPI cards all stay consistent.
-  const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
   const readEnum = <T extends string>(key: string, allowed: readonly T[], fallback: T): T => {
     const v = params.get(key) as T | null;
@@ -128,15 +127,14 @@ export function StockList({
     if (nextPatch.sort !== undefined) setSort(nextSort);
     if (nextPatch.idle !== undefined) setIdle(nextIdle);
 
-    const next = new URLSearchParams(params.toString());
-    const put = (k: string, v: string, empty: string) => (v && v !== empty ? next.set(k, v) : next.delete(k));
-    put("status", nextStatus, "ALL");
-    put("kind", nextGroup, "ALL");
-    put("sort", nextSort, "urgency");
-    if (nextIdle) next.set("idle", "1");
-    else next.delete("idle");
-    const s = next.toString();
-    if (s !== params.toString()) router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+    writeStockQuery((next) => {
+      const put = (k: string, v: string, empty: string) => (v && v !== empty ? next.set(k, v) : next.delete(k));
+      put("status", nextStatus, "ALL");
+      put("kind", nextGroup, "ALL");
+      put("sort", nextSort, "urgency");
+      if (nextIdle) next.set("idle", "1");
+      else next.delete("idle");
+    });
   }
 
   const effectiveSort: StockSort = !showCost && sort === "value_desc" ? "urgency" : sort;
@@ -303,11 +301,11 @@ export function StockList({
                     {showCost && (
                       <span className="hidden min-w-0 text-right md:block">
                         <span className="block truncate text-sm tabular-nums text-fg">
-                          {i.value !== null ? formatPriceWhole(i.value) : "—"}
+                          {i.worth != null ? formatPriceWhole(i.worth) : "—"}
                         </span>
-                        {i.avgCost !== null && (
+                        {(i.avgCost ?? i.costPrice) != null && (
                           <span className="block truncate text-xs tabular-nums text-fg-subtle">
-                            {formatPriceWhole(i.avgCost)}/{i.unit === "pcs" ? "pc" : spacedUnit(i.unit)}
+                            {formatPriceWhole((i.avgCost ?? i.costPrice)!)}/{i.unit === "pcs" ? "pc" : spacedUnit(i.unit)}
                           </span>
                         )}
                       </span>
@@ -327,7 +325,7 @@ export function StockList({
                     <span className="col-span-2 col-start-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-0.5 md:hidden">
                       <span className="text-xs font-medium tabular-nums text-fg">
                         {figureOf(i)}
-                        {showCost && i.value !== null && <span className="ml-1.5 font-normal text-fg-muted">· {formatPriceWhole(i.value)}</span>}
+                        {showCost && i.worth != null && <span className="ml-1.5 font-normal text-fg-muted">· {formatPriceWhole(i.worth)}</span>}
                       </span>
                       <Lasts item={i} compact />
                     </span>

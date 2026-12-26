@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Boxes, ClipboardCheck, Droplets, Info, PackageCheck, PackageOpen, PackagePlus, PauseCircle, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, Boxes, ClipboardCheck, Droplets, Info, PackageOpen, PackagePlus, PauseCircle, Truck, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/empty-state";
@@ -15,13 +16,15 @@ import { toast } from "@/components/ui/toast";
 import { ModuleTabs } from "@/components/admin/module-tabs";
 import { PageHeader } from "@/components/admin/page-header";
 import { useCapabilities } from "@/hooks/use-capability";
+import { writeStockQuery } from "@/components/admin/stock/stock-url";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import * as stockApi from "@/lib/api/stock";
+import * as purchasingApi from "@/lib/api/purchasing";
 import type { StockProblem, StockPurchase } from "@/lib/api/stock";
-import { getStockActivity, getStockToday, retryAutoFill, smartKeys, type StockListItem } from "@/lib/api/stock-smart";
+import { getStockActivity, getStockToday, retryAutoFill, smartKeys, type StockListItem, getStockGlance, listStockItems } from "@/lib/api/stock-smart";
 import { cn } from "@/lib/utils";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { formatBookDate, formatPrice, formatPriceWhole } from "@/lib/format";
@@ -37,6 +40,9 @@ import { ActivityPanel } from "./activity-panel";
 import { ItemPanel, ItemRail, type ItemActions } from "./item-panel";
 import { StockSearchBox, type QuickAction } from "./stock-search-box";
 import { PolicySheet } from "./policy-sheet";
+import { SizeGrid } from "./size-grid";
+import { StockDays } from "./stock-days";
+import { StockGlanceCard } from "./stock-glance-card";
 import { StockList } from "./stock-list";
 import { TodayList } from "./today-list";
 import { TraceSheet } from "./trace-sheet";
@@ -51,6 +57,14 @@ const GO_LIVE = "Stock costing starts at go-live";
 
 /** /admin/stock (docs/STOCK_HUB.md §7): Today — what to fill, reorder, count and approve — then every item in one
  * searchable list, sorted by what needs doing. A row opens the item; an attar size goes on to its trace. */
+/** Who is owed, most first: "YG Fashion ৳10,890 · 2 more". */
+function supplierLine(a: purchasingApi.PayablesAgeing): string {
+  const open = a.suppliers.filter((s) => s.balance !== 0).sort((x, y) => Math.abs(y.balance) - Math.abs(x.balance));
+  if (!open.length) return "Nothing to pay";
+  const first = open[0]!;
+  return [`${first.supplier.displayName}${open.length > 1 ? ` ${formatPriceWhole(first.balance)}` : ""}`, open.length > 1 ? `${open.length - 1} more` : null, a.totals.overdue > 0 ? `${formatPriceWhole(a.totals.overdue)} overdue` : null].filter(Boolean).join(" · ");
+}
+
 export function StockHub() {
   const { can, ready } = useCapabilities();
   const allowed = can("inventory.view");
@@ -72,20 +86,17 @@ export function StockHub() {
     onSuccess: () => { toast.success("Bottles recorded as filled"); void qc.invalidateQueries({ queryKey: stockApi.stockKeys.all }); },
     onError: (e) => toast.error(getErrorMessage(e, "The fill still couldn't be recorded")),
   });
+  const glance = useQuery({ queryKey: smartKeys.glance(14), queryFn: () => getStockGlance(14), enabled: allowed });
+  const owedQ = useQuery({ queryKey: purchasingApi.payablesKeys.ageing(), queryFn: purchasingApi.payablesAgeing, enabled: allowed && can("ap.view"), retry: false });
   const activity = useQuery({ queryKey: smartKeys.activity(30), queryFn: () => getStockActivity(30), enabled: allowed });
   // the search lives in the URL (?q=) beside the list's filters
   const params = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
   const [search, setSearch] = useState(() => params.get("q") ?? "");
   const debouncedSearch = useDebouncedValue(search.trim(), 250);
   useEffect(() => {
-    const next = new URLSearchParams(params.toString());
-    if (debouncedSearch) next.set("q", debouncedSearch);
-    else next.delete("q");
-    const s = next.toString();
-    if (s !== params.toString()) router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
-  }, [debouncedSearch, params, pathname, router]);
+    writeStockQuery((next) => (debouncedSearch ? next.set("q", debouncedSearch) : next.delete("q")));
+  }, [debouncedSearch, params]);
   // Two columns (the list beside the item / activity) activate from 1280px (laptop) and widen at 1440px+ via .ui-stock-workspace.
   const wide = useMediaQuery("(min-width: 1280px)");
   const [phoneView, setPhoneView] = useState<"stock" | "activity">("stock");
@@ -97,16 +108,13 @@ export function StockHub() {
   const deepLinkKind = params.get("bought") ? "bought" : params.get("count") ? "count" : "fill";
   useEffect(() => {
     if (!deepLink || !overview.data) return;
-    const next = new URLSearchParams(params.toString());
-    for (const k of ["bought", "count", "fill"]) next.delete(k);
-    const s = next.toString();
-    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+    writeStockQuery((next) => ["bought", "count", "fill"].forEach((k) => next.delete(k)));
     // Record purchase works before go-live too (blueprint P1.4 simple mode); fills and counts wait for it
     if (!overview.data.costingActive && deepLinkKind !== "bought") { toast.info(GO_LIVE); return; }
     if (deepLinkKind === "bought") { setBoughtStart(deepLink === "new" ? null : { supplierName: null, lines: [{ variantId: deepLink, qty: 1, lastUnitCost: null }] }); setSheet("bought"); }
     else if (deepLinkKind === "fill") setSheet("filled");
     else { setCountFor([deepLink]); setSheet("guided-count"); }
-  }, [deepLink, deepLinkKind, overview.data, params, pathname, router]);
+  }, [deepLink, deepLinkKind, overview.data]);
   // ?open=filled|bought|counted opens that sheet once the stock has loaded — Finance's old Quick refill address lands
   // on Filled bottles this way (admin audit phase 3).
   const opened = useRef(false);
@@ -127,29 +135,12 @@ export function StockHub() {
     const all = data.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.key })));
     let finishedVal = 0;
     let materialVal = 0;
-    let fillCount = 0;
-    let outCount = 0;
-    let lowCount = 0;
-    let reservedUnits = 0;
-    let reservedItems = 0;
     let idleCount = 0;
     let idleValue = 0;
     for (const i of all) {
       if (i.value !== null) {
         if (i.group === "MATERIAL") materialVal += i.value;
         else finishedVal += i.value;
-      }
-      const owed = i.policy?.owed ?? 0;
-      if (owed > 0) {
-        fillCount++;
-      } else {
-        const canSell = i.makeable === null ? Math.max(0, i.stock) : i.makeable;
-        if (canSell === 0 && ((i.usedPerDay ?? 0) > 0 || i.reserved > 0)) outCount++;
-        else if (i.low && canSell > 0) lowCount++;
-      }
-      if (i.reserved > 0) {
-        reservedUnits += i.reserved;
-        reservedItems++;
       }
       if (i.group !== "FILL_TO_ORDER" && i.stock > 0 && (i.usedPerDay ?? 0) <= 0 && i.reserved === 0) {
         idleCount++;
@@ -163,12 +154,6 @@ export function StockHub() {
       totalItems: all.length,
       finishedVal,
       materialVal,
-      fillCount,
-      outCount,
-      lowCount,
-      attentionCount: fillCount + outCount + lowCount,
-      reservedUnits,
-      reservedItems,
       idleCount,
       idleValue,
       expectedCount: expectedOrders.length,
@@ -176,6 +161,10 @@ export function StockHub() {
       expectedUnits,
     };
   }, [data, expectedQ.data]);
+
+  const waits = glance.data?.attention;
+  const attention = { fill: waits?.owed ?? 0, out: waits?.out ?? 0, low: waits?.low ?? 0 };
+  const attentionCount = attention.fill + attention.out + attention.low;
 
   if (ready && !allowed) return <div><ModuleTabs /><PermissionState icon={Boxes} page="Stock" /></div>;
 
@@ -189,26 +178,34 @@ export function StockHub() {
   ].filter((a) => a.allowed);
 
   function jumpToList(nextOpts: { status?: string; idle?: boolean; sort?: string; kind?: string }) {
-    const next = new URLSearchParams(params.toString());
-    next.delete("q");
     setSearch("");
-    if (nextOpts.status && nextOpts.status !== "ALL") next.set("status", nextOpts.status);
-    else next.delete("status");
-    if (nextOpts.kind && nextOpts.kind !== "ALL") next.set("kind", nextOpts.kind);
-    else next.delete("kind");
-    if (nextOpts.idle) next.set("idle", "1");
-    else next.delete("idle");
-    if (nextOpts.sort && nextOpts.sort !== "urgency") next.set("sort", nextOpts.sort);
-    else next.delete("sort");
-    const s = next.toString();
-    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+    writeStockQuery((next) => {
+      next.delete("q");
+      if (nextOpts.status && nextOpts.status !== "ALL") next.set("status", nextOpts.status);
+      else next.delete("status");
+      if (nextOpts.kind && nextOpts.kind !== "ALL") next.set("kind", nextOpts.kind);
+      else next.delete("kind");
+      if (nextOpts.idle) next.set("idle", "1");
+      else next.delete("idle");
+      if (nextOpts.sort && nextOpts.sort !== "urgency") next.set("sort", nextOpts.sort);
+      else next.delete("sort");
+    });
     if (!wide) setPhoneView("stock");
     requestAnimationFrame(() => document.getElementById("stock-all")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
   const activeStatusParam = params.get("status") ?? "ALL";
   const activeIdleParam = params.get("idle") === "1";
-  const activeSortParam = params.get("sort") ?? "urgency";
+
+  /** A size tapped in the size table: the same item panel the list opens. */
+  async function openSize(sku: string, variantId: string) {
+    try {
+      const found = (await qc.fetchQuery({ queryKey: smartKeys.list({ q: sku, limit: 20 }), queryFn: () => listStockItems({ q: sku, limit: 20 }), staleTime: 15_000 })).items.find((i) => i.variantId === variantId);
+      if (found) setItemOf(found);
+    } catch (e) {
+      toast.error(getErrorMessage(e, "That size couldn't be opened"));
+    }
+  }
 
   /** The one thing to do with an item, from the search box or the item itself. */
   function doAction(i: StockListItem, a: QuickAction) {
@@ -314,31 +311,18 @@ export function StockHub() {
         <>
           {health && (
             <section aria-label="Stock health summary" className="space-y-3" data-testid="stock-kpi-strip">
+              <StockGlanceCard
+                glance={glance.data}
+                isLoading={glance.isLoading}
+                isError={glance.isError}
+                onRetry={() => glance.refetch()}
+                books={showCost && data.costingActive && data.totalValue !== null ? { total: data.totalValue, goods: health.finishedVal, materials: health.materialVal } : null}
+                onWorth={() => jumpToList({ sort: "value_desc" })}
+              />
               <div className="ui-stock-kpi-grid">
                 <button
                   type="button"
-                  onClick={() => jumpToList({ sort: showCost && data.totalValue !== null ? "value_desc" : "urgency" })}
-                  data-active={activeSortParam === "value_desc" && !activeIdleParam ? "true" : undefined}
-                  className="ui-stock-kpi ui-stock-kpi-interactive"
-                >
-                  <div className="ui-stock-kpi-head">
-                    <span className="ui-stock-kpi-label">{showCost && data.totalValue !== null ? "Stock value" : "Tracked items"}</span>
-                    <span className="ui-stock-kpi-icon" aria-hidden="true"><Wallet className="h-4 w-4" /></span>
-                  </div>
-                  {/* Before costing starts the value is unknown, not ৳0 (design programme 2026-12-24, ChatGPT concept 04). */}
-                  <p className="ui-stock-kpi-value">{showCost && data.totalValue !== null ? (data.costingActive ? formatPriceWhole(data.totalValue) : "Not valued yet") : health.totalItems.toLocaleString("en-US")}</p>
-                  <p className="ui-stock-kpi-sub">
-                    {showCost && data.totalValue !== null && !data.costingActive
-                      ? "Shows once the stock is counted and costed"
-                      : showCost && data.totalValue !== null
-                      ? `Goods ${formatPriceWhole(health.finishedVal)} · Materials ${formatPriceWhole(health.materialVal)}`
-                      : `${groupOf("FINISHED").length} products · ${groupOf("MATERIAL").length} materials`}
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => jumpToList({ status: health.fillCount > 0 ? "NEEDS_FILL" : health.outCount > 0 ? "OUT" : health.lowCount > 0 ? "LOW" : "ALL" })}
+                  onClick={() => jumpToList({ status: attention.fill > 0 ? "NEEDS_FILL" : attention.out > 0 ? "OUT" : attention.low > 0 ? "LOW" : "ALL" })}
                   data-active={["NEEDS_FILL", "OUT", "LOW"].includes(activeStatusParam) ? "true" : undefined}
                   className="ui-stock-kpi ui-stock-kpi-interactive"
                 >
@@ -347,35 +331,35 @@ export function StockHub() {
                     <span
                       className={cn(
                         "ui-stock-kpi-icon",
-                        health.outCount > 0 ? "bg-danger-100 text-danger-fg" : health.attentionCount > 0 ? "bg-warning-100 text-warning-fg" : "bg-success-100 text-success-fg",
+                        attention.out > 0 ? "bg-danger-100 text-danger-fg" : attentionCount > 0 ? "bg-warning-100 text-warning-fg" : "bg-success-100 text-success-fg",
                       )}
                       aria-hidden="true"
                     >
                       <AlertTriangle className="h-4 w-4" />
                     </span>
                   </div>
-                  <p className="ui-stock-kpi-value">{health.attentionCount.toLocaleString("en-US")}</p>
+                  <p className="ui-stock-kpi-value">{waits ? attentionCount.toLocaleString("en-US") : "—"}</p>
                   <p className="ui-stock-kpi-sub">
-                    {health.attentionCount === 0
+                    {!waits ? "Checking" : attentionCount === 0
                       ? "All items healthy"
                       : [
-                          health.outCount ? `${health.outCount} out` : null,
-                          health.lowCount ? `${health.lowCount} low` : null,
-                          health.fillCount ? `${health.fillCount} to fill` : null,
+                          attention.out ? `${attention.out} out` : null,
+                          attention.low ? `${attention.low} low` : null,
+                          attention.fill ? groupOf("FILL_TO_ORDER").length > 0 ? `${attention.fill} to fill` : `${attention.fill} owed` : null,
                         ].filter(Boolean).join(" · ")}
                   </p>
                 </button>
 
-                <div className="ui-stock-kpi">
-                  <div className="ui-stock-kpi-head">
-                    <span className="ui-stock-kpi-label">Reserved for orders</span>
-                    <span className="ui-stock-kpi-icon bg-info-100 text-info-fg" aria-hidden="true"><PackageCheck className="h-4 w-4" /></span>
-                  </div>
-                  <p className="ui-stock-kpi-value">{health.reservedUnits.toLocaleString("en-US")}</p>
-                  <p className="ui-stock-kpi-sub">
-                    {health.reservedItems > 0 ? `Across ${health.reservedItems} ${health.reservedItems === 1 ? "item" : "items"} waiting to ship` : "No unshipped holds"}
-                  </p>
-                </div>
+                {owedQ.data && (
+                  <Link href="/admin/finance/payables" className="ui-stock-kpi ui-stock-kpi-interactive" data-testid="stock-supplier-due">
+                    <div className="ui-stock-kpi-head">
+                      <span className="ui-stock-kpi-label">{owedQ.data.totals.balance < 0 ? "Paid ahead to suppliers" : "You owe suppliers"}</span>
+                      <span className={cn("ui-stock-kpi-icon", owedQ.data.totals.overdue > 0 && "bg-warning-100 text-warning-fg")} aria-hidden="true"><Wallet className="h-4 w-4" /></span>
+                    </div>
+                    <p className="ui-stock-kpi-value">{formatPriceWhole(Math.abs(owedQ.data.totals.balance))}</p>
+                    <p className="ui-stock-kpi-sub">{supplierLine(owedQ.data)}</p>
+                  </Link>
+                )}
 
                 {health.expectedCount > 0 ? (
                   <button
@@ -453,6 +437,7 @@ export function StockHub() {
                 />
               )}
               {!search.trim() && live && can("purchasing.view") && <ExpectedOrders canReceive={can("purchasing.receive")} canPay={can("finance.transact")} />}
+              {!search.trim() && glance.data && glance.data.products.length > 0 && <SizeGrid products={glance.data.products} showCost={showCost} onOpen={openSize} />}
               <StockList
                 hasFillToOrder={groupOf("FILL_TO_ORDER").length > 0}
                 showCost={showCost}
@@ -467,7 +452,10 @@ export function StockHub() {
               {wide && itemOf ? (
                 <ItemRail item={itemOf} showCost={showCost} canAdjust={can("inventory.adjust")} actions={itemActions(itemOf)} onClose={() => setItemOf(null)} />
               ) : (
-                <ActivityPanel />
+                <div className="space-y-8 max-sm:space-y-6">
+                  {glance.data && <StockDays days={glance.data.days} today={glance.data.today} />}
+                  <ActivityPanel />
+                </div>
               )}
             </aside>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { AudioLines, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, SearchX } from "lucide-react";
+import { AudioLines, Phone, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, SearchX } from "lucide-react";
 import { PHONE_CALL_RESULT_LABELS, type PhoneCallLogEntry, type PhoneCallResult } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getCallLog, type CallLogFilters } from "@/lib/api/phone-calls";
 import { formatStoreDate, formatStoreTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
+import { itemsInShort } from "@/lib/admin/call-items";
+import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
 import { talkTime, type SelectedNumber } from "./call-format";
 
 export const callLogKey = (filters: CallLogFilters) => ["phone-calls", "log", filters] as const;
@@ -58,6 +59,7 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
     refetchInterval: 30_000,
     placeholderData: (prev) => prev,
   });
+  const softphone = useSoftphone();
   useCallEnded(() => setTimeout(() => void query.refetch(), 1200));
 
   if (query.isPending) {
@@ -88,16 +90,17 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
           const isSelected = selected === c.phone;
           const who = c.direction === "IN" && c.result === "MISSED" ? "Nobody picked up" : c.adminName;
           return (
-            <li key={c.id}>
+            <li key={c.id} data-detail-key={c.phone} className={cn("flex items-center gap-1 pr-3 transition-colors hover:bg-accent/[0.025]", isSelected && "bg-accent/[0.035]")}>
               <button
                 type="button"
                 onClick={() => onSelect({ phone: c.phone, name: c.customerName, orderId: c.orderId })}
                 aria-pressed={isSelected}
-                className={cn("flex w-full items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent/[0.025] focus-visible:bg-accent/[0.04]", isSelected && "bg-accent/[0.035]")}
+                className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left outline-none focus-visible:bg-accent/[0.04]"
               >
                 <CallGlyph call={c} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-fg">{c.customerName ?? c.phone}</span>
+                  {c.items.length > 0 && <span className="line-clamp-2 text-sm text-fg">{itemsInShort(c.items)}</span>}
                   <span className="block truncate text-xs text-fg-muted">
                     {[c.customerName ? c.phone : null, c.orderNumber, who, c.durationSec ? talkTime(c.durationSec) : null].filter(Boolean).join(" · ")}
                     {c.recording && (
@@ -114,6 +117,20 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
                   <Badge variant={RESULT_VARIANT[c.result] ?? "neutral"}>{PHONE_CALL_RESULT_LABELS[c.result]}</Badge>
                 </span>
               </button>
+              {softphone && (
+                // The narrow column beside an open caller leaves it out: that number needs the room, and the caller has Call.
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-11 w-11 shrink-0 rounded-full text-success-fg group-data-[split]/split:hidden"
+                  disabled={softphone.busy}
+                  onClick={() => softphone.call(c.phone, { name: c.customerName ?? undefined, orderId: c.orderId ?? undefined })}
+                  aria-label={`Call ${c.customerName ?? c.phone}`}
+                  title="Call"
+                >
+                  <Phone size={18} aria-hidden="true" />
+                </Button>
+              )}
             </li>
           );
         })}

@@ -191,7 +191,12 @@ export async function cashFlow(q: { from?: string; to?: string; brandId?: string
   if (from > to) throw financeError(400, "PERIOD_RANGE", "The period starts before it ends");
   const ctx = await load({ from, to, brandId: q.brandId });
   const cur = ctx.business.baseCurrency;
-  const moneyIds = new Set((await prisma.financialAccount.findMany({ where: { businessId: ctx.business.id }, select: { ledgerAccountId: true } })).map((f) => f.ledgerAccountId));
+  const moneyAccounts = await prisma.financialAccount.findMany({ where: { businessId: ctx.business.id }, select: { ledgerAccountId: true, kind: true } });
+  const moneyIds = new Set(moneyAccounts.map((f) => f.ledgerAccountId));
+  // Where the closing money is (audit F2): the total is unchanged, but money a courier or gateway has collected and not
+  // yet paid out is not money in hand, and an ad account's balance is already paid away. Presentation only.
+  const placeOf = new Map(moneyAccounts.map((f) => [f.ledgerAccountId, f.kind === "CASH" || f.kind === "BANK" || f.kind === "MOBILE_WALLET" ? "inHand" as const : f.kind === "COURIER" || f.kind === "PAYMENT_GATEWAY" ? "withCouriersAndGateways" as const : "other" as const]));
+  const byPlace = { inHand: 0, withCouriersAndGateways: 0, other: 0 };
   let net = 0;
   let moneyOpen = 0;
   let moneyChange = 0;
@@ -200,7 +205,7 @@ export async function cashFlow(q: { from?: string; to?: string; brandId?: string
     const a = ctx.byId.get(s.accountId)!;
     const od = toMinor(s.openDebit, cur), oc = toMinor(s.openCredit, cur), pd = toMinor(s.periodDebit, cur), pc = toMinor(s.periodCredit, cur);
     if (PL_TYPES.includes(a.type)) { net += pc - pd; continue; }
-    if (moneyIds.has(a.id)) { moneyOpen += od - oc; moneyChange += pd - pc; continue; }
+    if (moneyIds.has(a.id)) { moneyOpen += od - oc; moneyChange += pd - pc; byPlace[placeOf.get(a.id)!] += od - oc + pd - pc; continue; }
     changes.set(a.id, pc - pd); // a debit-side increase (asset up) uses cash; a credit-side increase (liability / equity up) provides it
   }
   const code = (id: string) => ctx.groups.get(id)!.code;
@@ -219,7 +224,10 @@ export async function cashFlow(q: { from?: string; to?: string; brandId?: string
     sections: secs,
     operatingCashFlow: toMajorNumber(net + t("operating"), cur),
     netChange: toMajorNumber(explained, cur),
-    money: { opening: toMajorNumber(moneyOpen, cur), change: toMajorNumber(moneyChange, cur), closing: toMajorNumber(moneyOpen + moneyChange, cur) },
+    money: {
+      opening: toMajorNumber(moneyOpen, cur), change: toMajorNumber(moneyChange, cur), closing: toMajorNumber(moneyOpen + moneyChange, cur),
+      closingByPlace: { inHand: toMajorNumber(byPlace.inHand, cur), withCouriersAndGateways: toMajorNumber(byPlace.withCouriersAndGateways, cur), other: toMajorNumber(byPlace.other, cur) },
+    },
     /** The statement explains the money accounts' change exactly when the books balance. */
     reconciles: explained === moneyChange,
   };

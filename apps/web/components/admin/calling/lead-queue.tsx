@@ -185,7 +185,8 @@ function LeadCallCard({
   // A browser call to this shopper that nobody answered (or that was busy) is written down by itself and the next
   // shopper comes up — the operator only taps what was said on calls that got through. Never closes on a real talk.
   useCallEnded((e) => {
-    if (e.direction !== "out" || act.isPending || step !== "outcomes") return;
+    // Called again straight after nobody picked up: still the one try already written down.
+    if (e.direction !== "out" || e.redial || act.isPending || step !== "outcomes") return;
     if (toBdInternationalDigits(e.number) !== toBdInternationalDigits(lead.phone)) return;
     if (e.result === "NO_ANSWER" || e.result === "BUSY") act.mutate({ action: "NO_ANSWER", note: e.result === "BUSY" ? "Busy (browser call)" : "Browser call" });
   });

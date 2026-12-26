@@ -399,6 +399,33 @@ describe("financial core — transactional audit trail", () => {
     expect(res.status).toBe(200);
     expect(res.body.total).toBeGreaterThan(0);
   });
+
+  it("the audit trail can be searched: every word must appear in who, what, the record or the reason", async () => {
+    type Row = { id: string; actorLabel: string; action: string; entityType: string; reason: string | null };
+    const { business } = await getFinanceContext();
+    const all = { entries: (await prisma.financeAuditEntry.findMany({ where: { businessId: business.id }, orderBy: { createdAt: "desc" } })) as Row[] };
+    const sample = all.entries.find((e) => e.action.includes("."))!;
+    const [area, verb] = sample.action.split(/[._]/) as [string, string];
+    // The page shows "journal.post" as "Journal · post": the words are typed in any order and any case.
+    const res = await owner.get(`/audit?pageSize=200&q=${encodeURIComponent(`${verb.toUpperCase()}  ${area}`)}`);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const found = res.body as { total: number; entries: Row[] };
+    expect(found.entries.map((e) => e.id)).toContain(sample.id);
+    for (const e of found.entries) {
+      const text = `${e.actorLabel} ${e.action} ${e.entityType} ${e.reason ?? ""}`.toLowerCase();
+      expect(text).toContain(area.toLowerCase());
+      expect(text).toContain(verb.toLowerCase());
+    }
+    expect(found.total).toBe(all.entries.filter((e) => [area, verb].every((w) => `${e.actorLabel} ${e.action} ${e.entityType} ${e.reason ?? ""}`.toLowerCase().includes(w.toLowerCase()))).length);
+
+    const withReason = all.entries.find((e) => e.reason)!;
+    const byReason = await owner.get(`/audit?q=${encodeURIComponent(withReason.reason!.slice(0, 12))}`);
+    expect((byReason.body.entries as Row[]).map((e) => e.id)).toContain(withReason.id);
+
+    expect((await owner.get("/audit?q=zzz-no-such-word")).body.total).toBe(0);
+    // % and _ are searched as written, not as wildcards.
+    expect((await owner.get(`/audit?q=${encodeURIComponent("%")}`)).body.total).toBe(all.entries.filter((e) => `${e.actorLabel} ${e.action} ${e.entityType} ${e.reason ?? ""}`.includes("%")).length);
+  });
 });
 
 describe("financial core — periods", () => {

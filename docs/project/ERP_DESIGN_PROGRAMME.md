@@ -228,3 +228,12 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
 | D12 | Marketing (phone) | SMS campaign and coupon cards as two quiet lines under the name; no back arrow on a page the section bar shows as a tab (Discounts, SMS campaigns, Coupons); Settings keeps its back | 405fd2d0 |
 | D13 | Money + Reports | owner-home API carries six months of sales and profit (test); Money month card shows profit bars for six months; Reports scorecard gets a delivered-sales line on Net sales and a What changed list | d4c6f164 |
 | D14 | Ads | ad cost per order beside spend, orders and sales from ads | 3f242d89 |
+| P1 | Orders (phone, tablet) | consultation 11: title in the top bar, one filter row, four-line cards (four on a first screen); on a tablet the order opens beside the list (`ListDetail`) | bb0d107d |
+| P2 | Customers, Calls, Packing, Home (phone, tablet) | customers and callers open beside the list on a tablet; one-row callers with a handset button; packing steps with the next one marked and carrying the only black button; urgent Home items as rows on a phone | this branch |
+| P3 | Products, Order history, all list pages | products in columns on a tablet, one toolbar row on a phone; history uses `ListDetail`; a list page with no action shows its title in the top bar on phones | this branch |
+
+## Consultation 11 (2026-12-26): phones and tablets
+
+Asked for phone and tablet concepts only (the earlier ones were laptop screens). Advice taken: compact rows on Home, one filter row and short order cards, list beside the record at about 40/60 on a tablet, packing as numbered steps with the next one dominant, the page action beside the search.
+
+Still open: Stock with the search first and smaller figures (waits for PR #348, which changes the same files), Settings (waits for PR #349), two-column forms on tablets.

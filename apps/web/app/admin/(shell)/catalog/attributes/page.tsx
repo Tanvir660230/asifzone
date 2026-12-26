@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
+import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -55,6 +56,10 @@ export default function AttributesCatalogPage() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { data, isLoading, error: loadError, refetch } = useQuery({ queryKey: ["catalog-attributes"], queryFn: catalogApi.listAttributeDefinitions });
   const attributes = data?.attributes ?? [];
+  // The list grows to dozens of fields; find one by its name, its key or one of its choices.
+  const [search, setSearch] = useState("");
+  const find = search.trim().toLowerCase();
+  const shown = find ? attributes.filter((a) => [a.label, a.key, ...a.options.map((o) => o.value)].some((t) => t.toLowerCase().includes(find))) : attributes;
 
   const [editing, setEditing] = useState<catalogApi.AttributeDefinitionRow | "new" | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -190,17 +195,24 @@ export default function AttributesCatalogPage() {
           make them appear for a product type. (Color and size variant options are managed under Products → Variant options.)
         </>
       }
+      filters={attributes.length > 8 && <SearchInput value={search} onChange={setSearch} placeholder="Find a field" aria-label="Find a field" wrapperClassName="w-full sm:max-w-sm" />}
       footnote={!canManage && "Only the store owner can change catalog setup."}
     >
       <DataTable<catalogApi.AttributeDefinitionRow>
         caption="Product fields"
         columns={columns}
-        rows={isLoading ? undefined : attributes}
+        rows={isLoading ? undefined : shown}
         getRowId={(row) => row.id}
         loading={isLoading}
         error={loadError}
         onRetry={() => void refetch()}
-        empty={<EmptyState icon={ListChecks} title="No product fields yet" description="Add fields like Material or Fit, then attach them to a template." variant="bordered" />}
+        empty={
+          find ? (
+            <EmptyState icon={ListChecks} title="No field matches" description={`No field has "${search.trim()}" in its name or choices.`} action={<Button size="sm" variant="outline" onClick={() => setSearch("")}>Show all fields</Button>} variant="bordered" />
+          ) : (
+            <EmptyState icon={ListChecks} title="No product fields yet" description="Add fields like Material or Fit, then attach them to a template." variant="bordered" />
+          )
+        }
         density="dense"
         onRowOpen={canManage ? openEditor : undefined}
         rowActions={canManage ? rowActions : undefined}

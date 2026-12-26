@@ -16,6 +16,8 @@ import {
   type CheckoutLeadDto,
   type CheckoutLeadSummary,
   type RecordCheckoutLeadActionInput,
+  phoneSearchDigits,
+  searchTextForms,
 } from "@clothing-brand/shared";
 import { SearchInput } from "@/components/ui/search-input";
 import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
@@ -357,8 +359,8 @@ function matchesFilter(lead: CheckoutLeadDto, filter: LeadFilter, now: number): 
 function matchesSearch(lead: CheckoutLeadDto, search: string): boolean {
   const q = search.trim().toLowerCase();
   if (!q) return true;
-  const digits = q.replace(/\D/g, "");
-  return (lead.name ?? "").toLowerCase().includes(q) || (digits.length >= 3 && lead.phone.replace(/\D/g, "").includes(digits));
+  const name = (lead.name ?? "").toLowerCase();
+  return searchTextForms(q).some((form) => name.includes(form)) || phoneSearchDigits(q).some((digits) => digits.length >= 3 && lead.phone.includes(digits));
 }
 
 function NotInterestedDialog({ busy, onClose, onSave }: { busy: boolean; onClose: () => void; onSave: (input: RecordCheckoutLeadActionInput) => void }) {

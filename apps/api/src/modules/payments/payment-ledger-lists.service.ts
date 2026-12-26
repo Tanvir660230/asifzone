@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { looksLikePhoneQuery, normalizeBdPhone } from "@clothing-brand/shared";
+import { phoneSearchDigits, searchTextForms } from "@clothing-brand/shared";
 import type {
   PaymentSessionListQuery,
   PaymentSessionRow,
@@ -10,6 +10,7 @@ import type {
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { paginate } from "../../lib/paginate";
+import { orderSearchOr } from "../../lib/contact-search";
 
 /**
  * Finance › Transactions and Refunds (Blueprint V2 §M) — read-only lists over the payment ledger's Payment and Refund
@@ -20,13 +21,7 @@ const orderRef = { select: { id: true, orderNumber: true, customerName: true, cu
 
 function orderSearch(search: string | undefined): Prisma.OrderWhereInput | undefined {
   if (!search) return undefined;
-  return {
-    OR: [
-      { orderNumber: { contains: search, mode: "insensitive" } },
-      { customerName: { contains: search, mode: "insensitive" } },
-      { customerPhone: { contains: search } },
-    ],
-  };
+  return { OR: orderSearchOr(search) };
 }
 
 function between(from?: Date, to?: Date) {
@@ -39,8 +34,6 @@ function between(from?: Date, to?: Date) {
  */
 export async function listPaymentSessions(query: PaymentSessionListQuery) {
   const s = query.search;
-  // A phone typed any way (+880…, 01…, Bangla digits) matches the stored local form.
-  const phone = s && looksLikePhoneQuery(s) ? normalizeBdPhone(s) : s;
   const where: Prisma.PaymentSessionWhereInput = {
     ...(query.status ? { status: query.status } : {}),
     ...(query.provider ? { provider: query.provider } : {}),
@@ -51,10 +44,9 @@ export async function listPaymentSessions(query: PaymentSessionListQuery) {
             { gatewayTransactionRef: { contains: s, mode: "insensitive" } },
             { providerTransactionId: { contains: s, mode: "insensitive" } },
             { order: orderSearch(s) },
-            ...(phone ? [{ order: { customerPhone: { contains: phone } } }] : []),
             // A checkout that never became an order: the customer is in its snapshot (PendingCheckoutPayload).
-            { checkoutPayload: { path: ["input", "customerPhone"], string_contains: phone } },
-            { checkoutPayload: { path: ["input", "customerName"], string_contains: s } },
+            ...phoneSearchDigits(s).map((phone) => ({ checkoutPayload: { path: ["input", "customerPhone"], string_contains: phone } })),
+            ...searchTextForms(s).map((name) => ({ checkoutPayload: { path: ["input", "customerName"], string_contains: name } })),
           ],
         }
       : {}),

@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { callPushSubscriptionSchema, callPushUnsubscribeSchema, callbackReportQuerySchema, finishPhoneCallSchema, phoneCallAvailabilitySchema, phoneCallHeartbeatSchema, phoneCallLogQuerySchema, phoneCallNoteSchema, phoneCallRingReleaseSchema, parcelCheckSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
+import { callPushSubscriptionSchema, callPushUnsubscribeSchema, callbackReportQuerySchema, finishPhoneCallSchema, phoneCallAvailabilitySchema, phoneCallHeartbeatSchema, phoneCallFindQuerySchema, phoneCallLogQuerySchema, phoneCallNoteSchema, phoneCallRingReleaseSchema, parcelCheckSchema, startPhoneCallSchema, type PhoneCallLogQuery } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { validate } from "../../middlewares/validate";
 import { can } from "../../domain/auth/authorization";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
-import { finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallLog, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
+import { findToCall, finishPhoneCall, listPhoneCalls, markPhoneCallAnswered, phoneCallLog, phoneCallStats, phoneCallsLive, startPhoneCall } from "./phone-calls.service";
 import { callerCard } from "./caller-card.service";
 import { callbackReport } from "./callback-report";
 import { callPushKey, presenceView, recordHeartbeat, sendTestCallPush, setAvailability, subscribeCallPush, unsubscribeCallPush } from "./call-presence.service";
@@ -46,6 +46,14 @@ phoneCallsRouter.get(
   "/lookup", requireAdmin, requirePermission("orders.read"),
   asyncHandler(async (req, res) => {
     res.json(await callerCard(typeof req.query.phone === "string" ? req.query.phone : ""));
+  }),
+);
+
+// Someone to call, by name, number or order number (the Phone menu and the dial pad).
+phoneCallsRouter.get(
+  "/find", requireAdmin, requirePermission("orders.read"), validate(phoneCallFindQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json({ items: await findToCall((req.query as unknown as { q: string }).q) });
   }),
 );
 

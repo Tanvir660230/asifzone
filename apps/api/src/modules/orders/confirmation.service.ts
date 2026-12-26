@@ -1,11 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import {
+  BROWSER_CALL_NOTE,
+  SAME_CALL_MS,
   CONFIRMATION_CLAIM_MINUTES,
   callPriority,
   CONFIRMATION_ESCALATION_LABELS,
   CONFIRMATION_OUTCOME_LABELS,
   UNREACHED_OUTCOMES,
   MONEY_HELD_PAYMENT_STATUSES,
+  SAME_TRY_MS,
   unreachedCancelNote,
   businessDate,
   businessDayStartUtc,
@@ -93,9 +96,18 @@ export async function recordConfirmationAttempt(orderId: string, adminId: string
       throw new AppError(409, `${who} is on this call right now`, { code: "CONFIRMATION_CLAIMED" });
     }
 
+    // One try can be written down twice: called again straight after an unanswered call, or tapped by hand after the
+    // browser already noted it. Neither uses up another of the calls an order gets before it is escalated or cancelled.
+    let sameTry = false;
+    if (row.confirmationUnreached > 0 && UNREACHED_OUTCOMES.includes(input.outcome)) {
+      const last = await tx.orderConfirmationAttempt.findFirst({ where: { orderId }, orderBy: { createdAt: "desc" }, select: { outcome: true, note: true, createdAt: true } });
+      const age = last ? now.getTime() - last.createdAt.getTime() : Infinity;
+      const byHandAfterBrowser = last?.note === BROWSER_CALL_NOTE && input.note !== BROWSER_CALL_NOTE && age < SAME_CALL_MS;
+      sameTry = Boolean(last && UNREACHED_OUTCOMES.includes(last.outcome as ConfirmationOutcome) && ((input.redial && age < SAME_TRY_MS) || byHandAfterBrowser));
+    }
     let effect = confirmationEffect(
       { outcome: input.outcome, callbackAt: input.callbackAt ?? null },
-      { unreached: row.confirmationUnreached, extraAttempts: row.confirmationExtraAttempts },
+      { unreached: row.confirmationUnreached - (sameTry ? 1 : 0), extraAttempts: row.confirmationExtraAttempts },
       { now, timeZone, policy },
     );
     // The store's "cancel after the last unanswered call" never touches an order with money taken or a parcel booked:
@@ -165,37 +177,41 @@ export async function claimNextConfirmation(adminId: string, opts: { skip?: stri
   }
   const live: Prisma.OrderWhereInput = { deletedAt: null, ...queue, ...(skip.length ? { id: { notIn: skip } } : {}) };
 
-  const mine = await prisma.order.findFirst({
-    where: { ...live, confirmationClaimedById: adminId, confirmationClaimedAt: { gt: new Date(now.getTime() - claimTtlMs) } },
-    select: { id: true, orderNumber: true },
-  });
-  if (mine) return { orderId: mine.id, orderNumber: mine.orderNumber };
+  return prisma.$transaction(async (tx) => {
+    // One request at a time per operator: a double tap gets the same customer twice, never two customers or "nobody".
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`confirmation-next:${adminId}`}))`;
+    const mine = await tx.order.findFirst({
+      where: { ...live, confirmationClaimedById: adminId, confirmationClaimedAt: { gt: new Date(now.getTime() - claimTtlMs) } },
+      select: { id: true, orderNumber: true },
+    });
+    if (mine) return { orderId: mine.id, orderNumber: mine.orderNumber };
 
-  const free: Prisma.OrderWhereInput = { OR: [{ confirmationClaimedAt: null }, { confirmationClaimedAt: { lt: new Date(now.getTime() - claimTtlMs) } }] };
-  for (const assignee of [{ confirmationAssigneeId: adminId }, { confirmationAssigneeId: null }]) {
-    const select = { id: true, orderNumber: true, followUpAt: true, createdAt: true, total: true, callAttempts: true } as const;
-    const [waiting, fresh] = await Promise.all([
-      prisma.order.findMany({ where: { AND: [live, free, assignee] }, orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }], take: 20, select }),
-      // The newest ones on their own: behind a long queue they would not be among the first 20.
-      policy.freshMinutes > 0
-        ? prisma.order.findMany({ where: { AND: [live, free, assignee, { callAttempts: 0, createdAt: { gt: new Date(now.getTime() - policy.freshMinutes * 60_000) } }] }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 20, select })
-        : [],
-    ]);
-    // Best first (callPriority: new order, due callback, then age and value); the database order breaks ties.
-    const candidates = [...new Map([...waiting, ...fresh].map((c) => [c.id, c])).values()]
-      .map((c, i) => ({ c, i, p: callPriority({ followUpAt: c.followUpAt, createdAt: c.createdAt, total: Number(c.total), callAttempts: c.callAttempts }, now, policy.freshMinutes) }))
-      .sort((a, b) => b.p - a.p || a.i - b.i)
-      .map((x) => x.c);
-    for (const c of candidates) {
-      // The same conditions again, atomically: whoever's update lands first holds the claim.
-      const { count } = await prisma.order.updateMany({
-        where: { AND: [{ id: c.id }, live, free] },
-        data: { confirmationClaimedById: adminId, confirmationClaimedAt: now },
-      });
-      if (count === 1) return { orderId: c.id, orderNumber: c.orderNumber };
+    const free: Prisma.OrderWhereInput = { OR: [{ confirmationClaimedAt: null }, { confirmationClaimedAt: { lt: new Date(now.getTime() - claimTtlMs) } }] };
+    for (const assignee of [{ confirmationAssigneeId: adminId }, { confirmationAssigneeId: null }]) {
+      const select = { id: true, orderNumber: true, followUpAt: true, createdAt: true, total: true, callAttempts: true } as const;
+      const [waiting, fresh] = await Promise.all([
+        tx.order.findMany({ where: { AND: [live, free, assignee] }, orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }], take: 20, select }),
+        // The newest ones on their own: behind a long queue they would not be among the first 20.
+        policy.freshMinutes > 0
+          ? tx.order.findMany({ where: { AND: [live, free, assignee, { callAttempts: 0, createdAt: { gt: new Date(now.getTime() - policy.freshMinutes * 60_000) } }] }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 20, select })
+          : [],
+      ]);
+      // Best first (callPriority: new order, due callback, then age and value); the database order breaks ties.
+      const candidates = [...new Map([...waiting, ...fresh].map((c) => [c.id, c])).values()]
+        .map((c, i) => ({ c, i, p: callPriority({ followUpAt: c.followUpAt, createdAt: c.createdAt, total: Number(c.total), callAttempts: c.callAttempts }, now, policy.freshMinutes) }))
+        .sort((a, b) => b.p - a.p || a.i - b.i)
+        .map((x) => x.c);
+      for (const c of candidates) {
+        // The same conditions again, atomically: whoever's update lands first holds the claim.
+        const { count } = await tx.order.updateMany({
+          where: { AND: [{ id: c.id }, live, free] },
+          data: { confirmationClaimedById: adminId, confirmationClaimedAt: now },
+        });
+        if (count === 1) return { orderId: c.id, orderNumber: c.orderNumber };
+      }
     }
-  }
-  return null;
+    return null;
+  });
 }
 
 /** Release this operator's claim without recording a call (they put the phone down / opened the wrong order). */

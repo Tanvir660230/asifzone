@@ -35,6 +35,8 @@ export interface StockItem {
   purchaseUnits: Array<{ id: string; label: string; factor: number }>;
   avgCost: number | null;
   value: number | null;
+  /** The catalog's cost price, standing in for the average until costing is live; null without costing.read or when not entered. */
+  costPrice?: number | null;
   usedPerDay: number | null;
   daysLeft: number | null;
   low: boolean;

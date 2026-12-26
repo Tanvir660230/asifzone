@@ -56,6 +56,8 @@ export interface StockListItem extends StockHubItem {
   reorder: { suggested: number; orderBy: string } | null;
   settings: ItemSettings;
   figures: StockFigures;
+  /** What the pieces are worth at cost: the books' value once costing is live, else the shelf at the catalog cost price. */
+  worth: number | null;
   /** The last day it was counted (a recorded count, or a count session made final); null = never. */
   lastCountedOn: string | null;
   /** In a count that isn't final yet: what was counted so far, so the page can show it beside the books. */
@@ -239,6 +241,7 @@ async function computeStockItems(viewer: { canSeeCost: boolean }): Promise<AllSt
       label: itemLabel(i, i.group),
       status: belowReorderPoint(classify(own), available, s.reorderPoint),
       figures: stockFigures(i),
+      worth: hub.costingActive ? i.value : i.costPrice !== null ? Math.round(stockFigures(i).onShelf * i.costPrice * 100) / 100 : null,
       lastCountedOn: lastCounted.get(i.variantId) ?? null,
       counting: counting.get(i.variantId) ?? null,
       canSell: canSellOf(i),
@@ -264,8 +267,8 @@ export function isIdleStock(i: Pick<StockListItem, "group" | "stock" | "usedPerD
 
 /** Deterministic comparator for server-side sorting across cursor pages. */
 export function compareStockItems(
-  a: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "value" | "usedPerDay" | "stock">,
-  b: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "value" | "usedPerDay" | "stock">,
+  a: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "worth" | "usedPerDay" | "stock">,
+  b: Pick<StockListItem, "status" | "policy" | "daysLeft" | "name" | "label" | "sku" | "worth" | "usedPerDay" | "stock">,
   sort: StockSort,
   canSeeCost: boolean,
 ): number {
@@ -282,8 +285,8 @@ export function compareStockItems(
   }
   if (sort === "value_desc") {
     if (!canSeeCost) return tie();
-    const va = a.value ?? -1;
-    const vb = b.value ?? -1;
+    const va = a.worth ?? -1;
+    const vb = b.worth ?? -1;
     return vb !== va ? vb - va : tie();
   }
   if (sort === "pace_desc") {

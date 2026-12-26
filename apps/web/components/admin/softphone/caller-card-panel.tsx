@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatPriceWhole, timeAgo } from "@/lib/format";
 import { TAG_META } from "@/lib/customer-tags";
 import { cn } from "@/lib/utils";
+import { itemsInShort } from "@/lib/admin/call-items";
 import { CustomerHistoryButton } from "./customer-timeline";
 import { CourierTrustBadge } from "@/components/admin/orders/courier-record";
 
@@ -86,6 +87,7 @@ function OrderRow({ order }: { order: CallerOrderSummary }) {
               · {formatPriceWhole(order.total)}
             </span>
           </span>
+          {order.items.length > 0 && <span className="block truncate text-xs text-fg">{itemsInShort(order.items)}</span>}
           <span className="block truncate text-xs text-fg-muted">
             {timeAgo(order.createdAt)}
             {order.courierStatus
@@ -143,9 +145,12 @@ export function CallerCardSkeleton() {
 export function CallerCardPanel({
   card,
   number,
+  aboutId,
 }: {
   card: CallerCard | null;
   number: string;
+  /** The order already shown at the top of the call: not repeated below. */
+  aboutId?: string;
 }) {
   const [more, setMore] = useState(false);
 
@@ -162,13 +167,15 @@ export function CallerCardPanel({
   }
 
   const known = card.orderCount > 0;
+  const openOrders = card.openOrders.filter((o) => o.id !== aboutId);
+  const earlierOrders = card.recentOrders.filter((o) => o.id !== aboutId);
   const risky = card.tags.some(
     (t) => t === "SUSPICIOUS" || t === "COD_RISK" || t === "BLOCKED",
   );
   const otherNames = card.names.filter((n) => n !== card.customerName);
   // Anything below the fold on a phone? A brand-new number has nothing more to show.
   const hasMore = Boolean(
-    card.recentOrders.length ||
+    earlierOrders.length ||
     otherNames.length ||
     card.lastPlace ||
     card.courierScore != null ||
@@ -254,13 +261,13 @@ export function CallerCardPanel({
         </div>
       )}
 
-      {card.openOrders.length > 0 && (
+      {openOrders.length > 0 && (
         <section aria-label="Open orders">
           <h3 className="mb-0.5 px-2 text-caption font-medium text-fg-subtle">
-            Open
+            {aboutId ? "Also open" : "Open"}
           </h3>
           <ul>
-            {card.openOrders.map((o) => (
+            {openOrders.map((o) => (
               <OrderRow key={o.id} order={o} />
             ))}
           </ul>
@@ -284,13 +291,13 @@ export function CallerCardPanel({
       )}
 
       <div className={cn("space-y-3", !more && "hidden lg:block")}>
-        {card.recentOrders.length > 0 && (
+        {earlierOrders.length > 0 && (
           <section aria-label="Earlier orders">
             <h3 className="mb-0.5 px-2 text-caption font-medium text-fg-subtle">
               Earlier
             </h3>
             <ul>
-              {card.recentOrders.map((o) => (
+              {earlierOrders.map((o) => (
                 <OrderRow key={o.id} order={o} />
               ))}
             </ul>

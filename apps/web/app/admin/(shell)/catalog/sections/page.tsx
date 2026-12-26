@@ -55,9 +55,11 @@ export default function PageSectionsPage() {
         ) : isError ? (
           <ErrorState title="Page sections couldn't be loaded" onRetry={() => void refetch()} />
         ) : (
-          <fieldset disabled={!canManage} className="disabled:opacity-80">
+          // min-w-0: a fieldset is otherwise as wide as its widest row, and the chip row is one long line
+          <fieldset disabled={!canManage} className="min-w-0 disabled:opacity-80">
             <SectionSettingsEditor
               level="store"
+              jumpChips
               base={{}}
               value={rows}
               onChange={(next) => {

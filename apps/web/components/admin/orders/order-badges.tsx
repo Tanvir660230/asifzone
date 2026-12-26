@@ -152,7 +152,7 @@ function riskLabel(risk: OrderRisk): string {
 
 /** COD risk from the phone's history at this store (§4.8). Nothing for a low-risk order — only what's worth a look — and
  * nothing when the only reason is the courier's score, which the courier record badge (CourierTrustBadge) already shows beside it. */
-export function OrderRiskBadge({ risk }: { risk: OrderRisk | undefined }) {
+export function OrderRiskBadge({ risk, iconOnly = false }: { risk: OrderRisk | undefined; /** The triangle alone (phone cards); the words stay for screen readers and in the tooltip. */ iconOnly?: boolean }) {
   if (!risk || risk.level === "low") return null;
   if (risk.reasons.every((r) => r.startsWith("Courier success rate"))) return null;
   const why = risk.reasons.join(" · ");
@@ -166,7 +166,7 @@ export function OrderRiskBadge({ risk }: { risk: OrderRisk | undefined }) {
     >
       <AlertTriangle size={11} aria-hidden="true" />
       <span className="sr-only">{risk.level === "high" ? "High" : "Some"} COD risk: {why}. </span>
-      <span aria-hidden="true">{riskLabel(risk)}</span>
+      {!iconOnly && <span aria-hidden="true">{riskLabel(risk)}</span>}
     </span>
   );
 }

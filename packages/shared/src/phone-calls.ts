@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isBdMobileLocal, normalizeBdPhone, toAsciiDigits } from "./country/bd";
+import { formatVariantLabel } from "./config/product-types";
 import type { DeliveryScore } from "./types";
 
 /** Calls made or taken in the admin's browser softphone (IP Call BD). See apps/api modules/phone-calls. */
@@ -59,6 +60,7 @@ export interface MissedCallEntry {
   orderId: string | null;
   orderNumber: string | null;
   orderStatus: string | null;
+  items: string[];
 }
 
 
@@ -83,6 +85,26 @@ export interface PhoneCallLogEntry extends PhoneCallEntry {
   orderNumber: string | null;
   /** The call's order's customer, else the latest order's customer on this number. */
   customerName: string | null;
+  /** What that order is for, one line each: "Oxford Shirt · M / Black × 2". */
+  items: string[];
+}
+
+/** GET /api/phone-calls/find?q= — someone to call, by name, number or order number. */
+export interface CallFindEntry {
+  phone: string;
+  customerName: string;
+  orderId: string;
+  orderNumber: string;
+  orderStatus: string;
+  items: string[];
+  lastCall: { startedAt: string; direction: "OUT" | "IN"; result: PhoneCallResult } | null;
+}
+
+export const phoneCallFindQuerySchema = z.object({ q: z.string().trim().min(2).max(80) });
+
+/** An order's lines as staff say them on a call. */
+export function orderItemLines(items: Array<{ productNameSnapshot: string; sizeSnapshot: string; colorSnapshot: string; quantity: number }>): string[] {
+  return items.map((i) => [i.productNameSnapshot, formatVariantLabel(i.sizeSnapshot, i.colorSnapshot)].filter(Boolean).join(" · ") + (i.quantity > 1 ? ` × ${i.quantity}` : ""));
 }
 
 export interface PhoneCallLogPage {
@@ -171,6 +193,8 @@ export interface CallerOrderSummary {
   courierTrackingLink: string | null;
   /** The number called is this order's other number, not its main one. */
   viaAltPhone: boolean;
+  /** What was ordered, one line each. */
+  items: string[];
 }
 
 /** Everything staff see when a number rings or is dialled (GET /api/phone-calls/lookup). Extends CallerLookup. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
@@ -8,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SegmentedControl } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/admin/empty-state";
 import { toast } from "@/components/ui/toast";
 import { ModuleTabs } from "@/components/admin/module-tabs";
 import { ListPage } from "@/components/admin/patterns/list-page";
@@ -20,6 +23,7 @@ import { PermissionState } from "@/components/admin/permission-state";
 
 const STATUS_BADGE = { MATCHED: "success", DIFFERENCE: "danger", NOT_APPLICABLE: "neutral", ERROR: "danger" } as const;
 const STATUS_LABEL = { MATCHED: "matches", DIFFERENCE: "difference", NOT_APPLICABLE: "not applicable", ERROR: "error" } as const;
+type Show = "all" | "problems" | "notRun" | "matched";
 type OrderDiff = { orderNumber: string | null; orderId: string; dashboard: number; ledger: number; difference: number };
 
 /** Finance checks (docs/FINANCE_PHASE_3.md §9): the books proved against the dashboard's own engine and against
@@ -28,6 +32,7 @@ export default function FinanceChecksPage() {
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
+  const [show, setShow] = useState<Show>("all");
   const checks = useQuery({ queryKey: [...financeApi.financeKeys.all, "checks"], queryFn: financeApi.reconciliationChecks, enabled: allowed });
   const runs = useQuery({ queryKey: [...financeApi.financeKeys.all, "check-runs"], queryFn: () => financeApi.listCheckRuns({ pageSize: 100 }), enabled: allowed });
   const run = useMutation({
@@ -68,6 +73,10 @@ export default function FinanceChecksPage() {
     return !r ? 1 : r.status === "DIFFERENCE" || r.status === "ERROR" ? 0 : 2;
   };
   const ordered = [...all].sort((a, b) => rank(a.key) - rank(b.key));
+  // rank is 0 for a difference or an error, 1 for a check never run, 2 for a match
+  const SHOW_RANK: Record<Exclude<Show, "all">, number> = { problems: 0, notRun: 1, matched: 2 };
+  const shown = show === "all" ? ordered : ordered.filter((c) => rank(c.key) === SHOW_RANK[show]);
+  const count = (n: number) => <span className="tabular-nums text-fg-subtle">{n}</span>;
   const loading = checks.isLoading || runs.isLoading;
   const failed = checks.error ?? runs.error;
 
@@ -101,8 +110,32 @@ export default function FinanceChecksPage() {
           ))}
         </div>
       )}
+      {all.length > 0 && !runs.isLoading && (
+        <div data-chip-row className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <SegmentedControl
+            aria-label="Show checks"
+            value={show}
+            onChange={setShow}
+            options={[
+              { value: "all" as const, label: "All" },
+              { value: "problems" as const, label: <>Attention {count(tally.problems)}</>, ariaLabel: `Need attention ${tally.problems}` },
+              { value: "notRun" as const, label: <>Not run {count(tally.notRun)}</> },
+              { value: "matched" as const, label: <>Match {count(tally.matched)}</> },
+            ]}
+          />
+        </div>
+      )}
+      {all.length > 0 && !runs.isLoading && shown.length === 0 && (
+        <EmptyState
+          variant="bordered"
+          icon={ShieldCheck}
+          title={show === "problems" ? "No check needs attention" : show === "notRun" ? "Every check has been run" : "No check matches yet"}
+          description={show === "problems" ? "Every check that has run matches the books." : undefined}
+          action={<Button size="sm" variant="outline" onClick={() => setShow("all")}>Show all checks</Button>}
+        />
+      )}
       <div className="space-y-3" data-testid="check-list">
-        {ordered.map((c) => {
+        {shown.map((c) => {
           const r = latest.get(c.key);
           const details = (r?.details ?? {}) as Record<string, unknown>;
           const orders = Array.isArray(details.orders) ? (details.orders as OrderDiff[]) : [];

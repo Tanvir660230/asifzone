@@ -16,6 +16,7 @@ import { LowStockTable } from "@/components/admin/low-stock-table";
 import { DemandForecastTable } from "@/components/admin/demand-forecast-table";
 import { ActionCenter } from "@/components/admin/dashboard/action-center";
 import { RecentOrdersCard } from "@/components/admin/dashboard/recent-orders-card";
+import { StockLine } from "@/components/admin/dashboard/stock-line";
 import { CourierHealthCard, PaymentsHealthCard } from "@/components/admin/dashboard/health-cards";
 import { InsightsStrip } from "@/components/admin/dashboard/insights-strip";
 import { AbandonedCartsDrawer } from "@/components/admin/dashboard/abandoned-carts-drawer";
@@ -356,6 +357,8 @@ export default function DashboardPage() {
           />
         </section>
       )}
+
+      {everything && canInventory && <StockLine />}
 
       {everything && canAnalytics && (
         <section aria-label="This month's targets">

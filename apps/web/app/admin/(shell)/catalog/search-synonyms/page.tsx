@@ -31,8 +31,8 @@ interface Draft {
 function TermChips({ terms }: { terms: readonly string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {terms.map((t) => (
-        <span key={t} className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-fg ring-1 ring-inset ring-line-subtle">
+      {terms.map((t, i) => (
+        <span key={`${t}-${i}`} className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-fg ring-1 ring-inset ring-line-subtle">
           {t}
         </span>
       ))}
@@ -204,8 +204,8 @@ export default function SearchSynonymsPage() {
             Search already knows these. A group you add above that uses one of these words covers all of that word&rsquo;s spellings too.
           </p>
           <ul className="mt-3 space-y-2">
-            {data.builtIn.map((group) => (
-              <li key={group.join("|")}>
+            {data.builtIn.map((group, i) => (
+              <li key={`${i}-${group.join("|")}`}>
                 <TermChips terms={group} />
               </li>
             ))}

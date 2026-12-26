@@ -3,7 +3,7 @@
 import { forwardRef, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CalendarClock, Camera, ChevronDown, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, Users, X } from "lucide-react";
 import {
   BD_DISTRICTS_BY_DIVISION,
   BD_DIVISIONS,
@@ -17,7 +17,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from "@clothing-brand/shared";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover } from "@/components/ui/popover";
@@ -34,6 +34,7 @@ import { SaveViewButton, applyQuery, currentViewQuery, useSavedViews } from "@/c
 import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { ORDER_STATUSES } from "./order-domain";
 import { type OrdersListState } from "./use-orders-list-state";
 import { OrdersDisplayMenu } from "./orders-display-menu";
@@ -62,9 +63,20 @@ const viewBase = "flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-
 const viewOff = "border-line bg-surface text-fg hover:border-line-strong";
 const viewOn = "border-accent bg-accent text-accent-fg";
 
+interface OrdersFilterBarProps {
+  state: OrdersListState;
+  stats: OrderStats | undefined;
+  canSeeTrash: boolean;
+  /** Phones: the page header's actions live here (Create beside the search, Export in the filter sheet). */
+  canCreate?: boolean;
+  onExport?: () => void;
+  exporting?: boolean;
+}
+
 /** Sticky control zone of the Orders list. Stateless: everything lives in useOrdersListState. */
-export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListState; stats: OrderStats | undefined; canSeeTrash: boolean }>(
-  function OrdersFilterBar({ state, stats, canSeeTrash }, searchRef) {
+export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps>(
+  function OrdersFilterBar({ state, stats, canSeeTrash, canCreate = false, onExport, exporting = false }, searchRef) {
+    const phone = useMediaQuery("(max-width: 639px)");
     const [moreOpen, setMoreOpen] = useState(false);
     // Scan a parcel label / tracking code / order QR with the phone to find its order.
     const [scanning, setScanning] = useState(false);
@@ -112,12 +124,152 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
     // On the active list the status pills and the views row already show (pressed) what these chips would say.
     const chips = active ? state.chips.filter((c) => !c.key.startsWith("f.status:") && !c.key.startsWith("f.queue:")) : state.chips;
 
+    // Status: multi-select toggles (one status → `status`, several → `statusIn`). A divider separates in-flight statuses
+    // from outcomes.
+    const allPill = (
+      <button
+        type="button"
+        aria-pressed={state.statuses.length === 0 && !state.queue}
+        onClick={state.clearStatuses}
+        className={cn(tabBase, state.statuses.length === 0 && !state.queue ? tabOn : tabOff)}
+      >
+        All <CountBadge value={statusTotal} />
+      </button>
+    );
+    const statusPills = (
+      <>
+        {ORDER_STATUSES.map((s) => {
+          const on = state.statuses.includes(s);
+          return (
+            <span key={s} className="flex shrink-0 items-center gap-1.5">
+              {s === FIRST_OUTCOME_STATUS && <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />}
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => state.toggleStatus(s)}
+                className={cn(tabBase, on ? tabOn : tabOff)}
+              >
+                {orderStatusShortLabel(s)}
+                <CountBadge value={stats?.statusCounts[s]} />
+              </button>
+              {/* Scheduled (owner 2026-12-02): orders the customer wants on a later day, a step of their own. */}
+              {s === "PENDING" && (
+                <button
+                  type="button"
+                  aria-pressed={scheduledOn}
+                  onClick={() => state.selectQueue("onHold")}
+                  data-testid="orders-scheduled-pill"
+                  className={cn(tabBase, scheduledOn ? tabOn : tabOff)}
+                >
+                  <CalendarClock size={14} aria-hidden="true" className={scheduledOn ? "text-fg" : "text-fg-subtle"} />
+                  Scheduled
+                  <CountBadge value={scheduledCount} />
+                </button>
+              )}
+            </span>
+          );
+        })}
+      </>
+    );
+    const viewPills = (
+      <>
+        <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:hidden">Views</span>
+        {/* Which queues have work is only known once the counts load — hold the row's place until then. */}
+        {!stats && <span className="ui-skeleton h-8 w-32 shrink-0 rounded-full" aria-hidden="true" />}
+        {shownQueues.map((id) => {
+          const on = state.queue === id;
+          const count = queueCount(id);
+          return (
+            <button key={id} type="button" aria-pressed={on} onClick={() => state.selectQueue(id)} className={cn(viewBase, on ? viewOn : viewOff)}>
+              {!on && QUEUE_NEEDS_PERSON.has(id) && (count ?? 0) > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />}
+              {ORDER_QUEUE_LABELS[id]}
+              <CountBadge value={count} inverted={on} />
+            </button>
+          );
+        })}
+        {returnsPending > 0 && (
+          <Link href="/admin/return-requests" className={cn(viewBase, viewOff)}>
+            <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />
+            Returns to review
+            <CountBadge value={returnsPending} />
+          </Link>
+        )}
+        {stats && (moreQueues.length > 0 || returnsPending === 0) && (
+          <>
+            <button
+              ref={viewsRef}
+              type="button"
+              onClick={() => setViewsOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={viewsOpen}
+              className={cn(viewBase, viewOff, "text-fg-muted")}
+            >
+              More views <ChevronDown size={13} aria-hidden="true" />
+            </button>
+            <Popover open={viewsOpen} onClose={() => setViewsOpen(false)} anchorRef={viewsRef} align="start" role="menu" aria-label="More views" className="w-64 p-1.5">
+              {moreQueues.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setViewsOpen(false);
+                    state.selectQueue(id);
+                  }}
+                  className="ui-menu-item justify-between"
+                >
+                  {ORDER_QUEUE_LABELS[id]}
+                  <span className="tabular-nums opacity-70">{formatCount(queueCount(id) ?? 0)}</span>
+                </button>
+              ))}
+              {returnsPending === 0 && (
+                <Link href="/admin/return-requests" role="menuitem" className="ui-menu-item justify-between">
+                  Returns to review
+                  <span className="tabular-nums opacity-70">0</span>
+                </Link>
+              )}
+            </Popover>
+          </>
+        )}
+        {saved.views.map((v) => {
+          const on = matchingSaved?.id === v.id;
+          return (
+            <span key={v.id} className="flex shrink-0 items-center">
+              <button
+                type="button"
+                aria-pressed={on}
+                title={v.shared && !v.mine && v.createdBy ? `Shared by ${v.createdBy}` : undefined}
+                onClick={() => applyQuery(on ? "" : v.query)}
+                className={cn(viewBase, on ? viewOn : viewOff)}
+              >
+                {v.shared && <Users size={12} aria-label="Shared" />}
+                {v.label}
+              </button>
+              {v.mine && (
+                <button
+                  type="button"
+                  onClick={() => saved.remove(v.id)}
+                  aria-label={`Delete view ${v.label}`}
+                  className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
+                >
+                  <X size={12} aria-hidden="true" />
+                </button>
+              )}
+            </span>
+          );
+        })}
+        {currentQuery && !matchingSaved && (
+          <SaveViewButton saving={saved.saving} onSave={(label, shared) => saved.save(label, currentQuery, shared)} />
+        )}
+      </>
+    );
+
     return (
       // Opaque (not glass): it floats over scrolling rows, and translucency let row text bleed through its edge.
       // Sticky from sm up (on a phone the pill rows would pin ~40% of the screen, so there it scrolls away). Its measured
       // height places the table's sticky column titles right under it (use-sticky-toolbar.ts).
       <div ref={barRef} data-pinned-top="" className="z-sticky -mx-4 space-y-2.5 border-b border-line bg-canvas px-4 pb-3 pt-1 sm:sticky sm:space-y-2 sm:pb-2.5 sm:pt-1 sm:top-chrome sm:-mx-page sm:px-page">
-        <div className="flex flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5">
+        <div className="flex flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5" data-testid="orders-toolbar">
           {canSeeTrash && (
             <div className="hidden sm:block">
             <SegmentedControl
@@ -160,11 +312,18 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
             onClick={() => setMoreOpen((v) => !v)}
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
+            className="max-sm:px-2.5"
           >
-            <SlidersHorizontal size={14} /> Filters
+            <SlidersHorizontal size={14} /> <span className="max-sm:sr-only">Filters</span>
             {more.count > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{more.count}</span>}
             {!active && <span className="text-xs font-semibold text-accent sm:hidden">Trash</span>}
           </Button>
+          {/* Phones: the page title is in the top bar, so Create order sits here, still one tap away. */}
+          {canCreate && (
+            <Link href="/admin/orders/new" aria-label="Create order" className={cn(buttonVariants({ size: "sm" }), "shrink-0 px-2.5 md:hidden")}>
+              <Plus size={16} aria-hidden="true" />
+            </Link>
+          )}
           <div className="ml-auto hidden items-center gap-2 sm:flex">
             <div>
               <OrdersDisplayMenu state={state} />
@@ -190,6 +349,11 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
               )}
               <PageSizeSelect value={state.pageSize} onChange={state.setPageSize} />
             </div>
+            {onExport && (
+              <Button variant="outline" size="sm" loading={exporting} onClick={onExport} className="mb-4 w-full md:hidden">
+                {!exporting && <Download size={14} />} Export this list (CSV)
+              </Button>
+            )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Payment status" htmlFor="f-payment-status">
                 <Select id="f-payment-status" value={more.paymentStatus} onChange={(e) => more.setPaymentStatus(e.target.value as PaymentStatus | "")}>
@@ -291,144 +455,30 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, { state: OrdersListS
 
         {active && (
           <>
-            {/* Status: multi-select toggles (one status → `status`, several → `statusIn`). A divider separates in-flight
-                statuses from outcomes. */}
-            <HScrollShadow className="overflow-x-auto">
-              <div role="group" aria-label="Filter by status (select several)" className="flex flex-nowrap items-center gap-1.5 py-0.5">
-                <button
-                  type="button"
-                  aria-pressed={state.statuses.length === 0 && !state.queue}
-                  onClick={state.clearStatuses}
-                  className={cn(tabBase, state.statuses.length === 0 && !state.queue ? tabOn : tabOff)}
-                >
-                  All <CountBadge value={statusTotal} />
-                </button>
-                {ORDER_STATUSES.map((s) => {
-                  const on = state.statuses.includes(s);
-                  return (
-                    <span key={s} className="flex shrink-0 items-center gap-1.5">
-                      {s === FIRST_OUTCOME_STATUS && <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />}
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => state.toggleStatus(s)}
-                        className={cn(tabBase, on ? tabOn : tabOff)}
-                      >
-                        {orderStatusShortLabel(s)}
-                        <CountBadge value={stats?.statusCounts[s]} />
-                      </button>
-                      {/* Scheduled (owner 2026-12-02): orders the customer wants on a later day, a step of their own. */}
-                      {s === "PENDING" && (
-                        <button
-                          type="button"
-                          aria-pressed={scheduledOn}
-                          onClick={() => state.selectQueue("onHold")}
-                          data-testid="orders-scheduled-pill"
-                          className={cn(tabBase, scheduledOn ? tabOn : tabOff)}
-                        >
-                          <CalendarClock size={14} aria-hidden="true" className={scheduledOn ? "text-fg" : "text-fg-subtle"} />
-                          Scheduled
-                          <CountBadge value={scheduledCount} />
-                        </button>
-                      )}
-                    </span>
-                  );
-                })}
-              </div>
-            </HScrollShadow>
-
-            <HScrollShadow className="overflow-x-auto">
-              <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 py-0.5">
-                <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:hidden">Views</span>
-                {/* Which queues have work is only known once the counts load — hold the row's place until then. */}
-                {!stats && <span className="ui-skeleton h-8 w-32 shrink-0 rounded-full" aria-hidden="true" />}
-                {shownQueues.map((id) => {
-                  const on = state.queue === id;
-                  const count = queueCount(id);
-                  return (
-                    <button key={id} type="button" aria-pressed={on} onClick={() => state.selectQueue(id)} className={cn(viewBase, on ? viewOn : viewOff)}>
-                      {!on && QUEUE_NEEDS_PERSON.has(id) && (count ?? 0) > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />}
-                      {ORDER_QUEUE_LABELS[id]}
-                      <CountBadge value={count} inverted={on} />
-                    </button>
-                  );
-                })}
-                {returnsPending > 0 && (
-                  <Link href="/admin/return-requests" className={cn(viewBase, viewOff)}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />
-                    Returns to review
-                    <CountBadge value={returnsPending} />
-                  </Link>
-                )}
-                {stats && (moreQueues.length > 0 || returnsPending === 0) && (
-                  <>
-                    <button
-                      ref={viewsRef}
-                      type="button"
-                      onClick={() => setViewsOpen((v) => !v)}
-                      aria-haspopup="menu"
-                      aria-expanded={viewsOpen}
-                      className={cn(viewBase, viewOff, "text-fg-muted")}
-                    >
-                      More views <ChevronDown size={13} aria-hidden="true" />
-                    </button>
-                    <Popover open={viewsOpen} onClose={() => setViewsOpen(false)} anchorRef={viewsRef} align="start" role="menu" aria-label="More views" className="w-64 p-1.5">
-                      {moreQueues.map((id) => (
-                        <button
-                          key={id}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setViewsOpen(false);
-                            state.selectQueue(id);
-                          }}
-                          className="ui-menu-item justify-between"
-                        >
-                          {ORDER_QUEUE_LABELS[id]}
-                          <span className="tabular-nums opacity-70">{formatCount(queueCount(id) ?? 0)}</span>
-                        </button>
-                      ))}
-                      {returnsPending === 0 && (
-                        <Link href="/admin/return-requests" role="menuitem" className="ui-menu-item justify-between">
-                          Returns to review
-                          <span className="tabular-nums opacity-70">0</span>
-                        </Link>
-                      )}
-                    </Popover>
-                  </>
-                )}
-                {saved.views.map((v) => {
-                  const on = matchingSaved?.id === v.id;
-                  return (
-                    <span key={v.id} className="flex shrink-0 items-center">
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        title={v.shared && !v.mine && v.createdBy ? `Shared by ${v.createdBy}` : undefined}
-                        onClick={() => applyQuery(on ? "" : v.query)}
-                        className={cn(viewBase, on ? viewOn : viewOff)}
-                      >
-                        {v.shared && <Users size={12} aria-label="Shared" />}
-                        {v.label}
-                      </button>
-                      {v.mine && (
-                        <button
-                          type="button"
-                          onClick={() => saved.remove(v.id)}
-                          aria-label={`Delete view ${v.label}`}
-                          className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
-                        >
-                          <X size={12} aria-hidden="true" />
-                        </button>
-                      )}
-                    </span>
-                  );
-                })}
-                {currentQuery && !matchingSaved && (
-                  <SaveViewButton saving={saved.saving} onSave={(label, shared) => saved.save(label, currentQuery, shared)} />
-                )}
-              </div>
-            </HScrollShadow>
+            {phone ? (
+              // One row on a phone (ChatGPT concept 12): the work queues first, then the statuses, so the first order
+              // starts one row higher and every pill keeps its count.
+              <HScrollShadow className="overflow-x-auto">
+                <div role="group" aria-label="Filter by status (select several)" className="flex flex-nowrap items-center gap-1.5 py-0.5" data-testid="orders-phone-pills">
+                  {allPill}
+                  <div role="group" aria-label="Quick filters" className="flex shrink-0 flex-nowrap items-center gap-1.5">{viewPills}</div>
+                  <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden="true" />
+                  {statusPills}
+                </div>
+              </HScrollShadow>
+            ) : (
+              <>
+                <HScrollShadow className="overflow-x-auto">
+                  <div role="group" aria-label="Filter by status (select several)" className="flex flex-nowrap items-center gap-1.5 py-0.5">
+                    {allPill}
+                    {statusPills}
+                  </div>
+                </HScrollShadow>
+                <HScrollShadow className="overflow-x-auto">
+                  <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 py-0.5">{viewPills}</div>
+                </HScrollShadow>
+              </>
+            )}
           </>
         )}
 

@@ -167,12 +167,13 @@ export function SearchableSelect({
             "ui-control pr-9",
             className,
           )}
-          placeholder={placeholder}
+          // While the list is open the field is a search box: the current choice stays readable as the grey hint, so
+          // it is neither wiped nor shown highlighted as if it were about to be typed over.
+          placeholder={open && value ? value : placeholder}
           value={open ? query : value}
-          onFocus={(e) => {
+          onFocus={() => {
             setOpen(true);
             setQuery("");
-            e.target.select();
           }}
           onChange={(e) => {
             setQuery(e.target.value);

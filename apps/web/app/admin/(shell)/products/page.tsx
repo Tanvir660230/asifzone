@@ -8,7 +8,8 @@ import { ArchiveX, ArrowUpDown, Copy, FileSpreadsheet, ImageOff, LayoutGrid, Lin
 import { PRODUCT_STATUSES, type Product, type ProductListExtras, type ProductStatus } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -319,7 +320,8 @@ export default function ProductsPage() {
           </div>
   );
   /* Phone list (design wave D9, ChatGPT consultation 10): one product per row, about seven on screen, so a
-     product's price, stock and state can be looked up without opening it. The photo grid stays one tap away. */
+     product's price, stock and state can be looked up without opening it. The photo grid stays one tap away.
+     Tablets: the same row in columns (name and stock, state, price), so nothing sits far from what it belongs to. */
   const renderPhoneList = () => (
     <div className="lg:hidden">
       {isLoading && !data && (
@@ -353,20 +355,22 @@ export default function ProductsPage() {
                   className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   <Thumb p={p} className="h-12 w-12 rounded-lg" />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 md:flex md:items-center md:gap-5">
+                    <span className="block min-w-0 md:flex-1">
                     {/* The name takes the row's width (two lines): a store's names often share a long start ("Haven Full-Sleeve
                         Jacket – …"), so the end that tells them apart must show. Price beside it, stock under it. */}
                     <span className="flex items-start gap-2">
                       <span className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-medium leading-snug text-fg">{p.name}</span>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums text-fg">{priceLabel(p)}</span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums text-fg md:hidden">{priceLabel(p)}</span>
                     </span>
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
                       <StockLine p={p} />
                       <span aria-hidden="true">·</span>
                       <span className="truncate">{`${sizes} variant${sizes === 1 ? "" : "s"}`}</span>
                     </span>
+                    </span>
                     {p.status !== "PUBLISHED" && (
-                      <span className="mt-1 flex min-w-0 items-center gap-1.5">
+                      <span className="mt-1 flex min-w-0 items-center gap-1.5 md:mt-0 md:w-56 md:shrink-0">
                         <ProductStatusBadge status={p.status} />
                         {missing && (
                           <span className="truncate text-xs text-fg-muted">
@@ -376,6 +380,7 @@ export default function ProductsPage() {
                         )}
                       </span>
                     )}
+                    <span className="hidden w-24 shrink-0 text-right text-sm font-semibold tabular-nums text-fg md:block">{priceLabel(p)}</span>
                   </span>
                 </button>
                 <span className="-mr-1.5 shrink-0">
@@ -409,12 +414,11 @@ export default function ProductsPage() {
   return (
     <ListPage
       title="Products"
-      descriptionOnPhone
+      titleInBar
       description={data ? `${formatCount(data.total)} ${trash ? "in Trash" : `product${data.total === 1 ? "" : "s"}`}` : undefined}
       action={
         <div className="flex items-center gap-2">
-          {/* Phones reach Import / export from the section bar above; the header keeps the one primary action. */}
-          <Link href="/admin/products/import" className="max-sm:hidden">
+          <Link href="/admin/products/import">
             <Button variant="outline">
               <FileSpreadsheet size={16} /> Import / export
             </Button>
@@ -466,7 +470,17 @@ export default function ProductsPage() {
                 ))}
               </Select>
               </span>
+              {/* Phones: one button that switches the layout, so the row holds the Add button too. */}
+              <IconButton
+                variant="outline"
+                className="sm:hidden"
+                onClick={() => setView({ layout: view.layout === "grid" ? "list" : "grid" })}
+                aria-label={view.layout === "grid" ? "Show as a list" : "Show as photos"}
+              >
+                {view.layout === "grid" ? <List size={16} aria-hidden="true" /> : <LayoutGrid size={16} aria-hidden="true" />}
+              </IconButton>
               <SegmentedControl
+                className="max-sm:hidden"
                 aria-label="Layout"
                 value={view.layout}
                 onChange={(v) => setView({ layout: v })}
@@ -475,6 +489,10 @@ export default function ProductsPage() {
                   { value: "grid", label: <LayoutGrid size={16} aria-hidden="true" />, ariaLabel: "Grid" },
                 ]}
               />
+              {/* Phones: the title is in the top bar, so adding a product sits here. */}
+              <Link href={PRODUCT_NEW_HREF} aria-label="Add product" className={cn(buttonVariants(), "h-11 w-11 px-0 md:hidden")}>
+                <Plus size={18} aria-hidden="true" />
+              </Link>
             </>
           }
         />
