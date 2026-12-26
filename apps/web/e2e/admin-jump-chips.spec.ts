@@ -24,7 +24,7 @@ test("Account mapping: a chip jumps to its section, and search narrows the list"
   const total = await rows.count();
   expect(total).toBeGreaterThan(10);
 
-  const chip = chips.getByRole("button", { name: /Owners' equity/ });
+  const chip = chips.getByRole("link", { name: /Owners' equity/ });
   await chip.click();
   await expect(chip).toHaveAttribute("aria-current", "true");
   // The heading sits just below the pinned chip row: on screen, and not hidden under it.
@@ -45,4 +45,46 @@ test("Account mapping: a chip jumps to its section, and search narrows the list"
   await expect(page.getByText("No mapping matches")).toBeVisible();
   await page.getByRole("button", { name: "Show all mappings" }).click();
   await expect.poll(() => rows.count()).toBe(total);
+});
+
+test("Page sections: a chip brings its section up under the pinned row", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/catalog/sections");
+  const chips = page.getByRole("navigation", { name: "Sections" });
+  await expect(chips).toBeVisible(NAV);
+  const last = chips.getByRole("link").last();
+  const id = (await last.getAttribute("href"))!.slice(1);
+  await last.click();
+  await expect(last).toHaveAttribute("aria-current", "true");
+  await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const section = await page.locator(`[id="${id}"]`).boundingBox();
+      const row = await chips.boundingBox();
+      return section && row ? section.y - (row.y + row.height) : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
+  // The long chip row never widens the page: the section still fits the screen after the jump.
+  const box = (await page.locator(`[id="${id}"]`).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test("Books health check: the filter shows one kind of result at a time", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/finance/checks");
+  const filter = page.getByRole("group", { name: "Show checks" });
+  await expect(filter).toBeVisible(NAV);
+  const cards = page.locator(`[data-testid="check-list"] > *`);
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(1);
+  // The three counts add up: every check is in exactly one group.
+  const numbers = await filter.getByRole("button").evaluateAll((els) => els.map((el) => Number(el.textContent!.match(/\d+$/)?.[0] ?? -1)));
+  expect(numbers[1]! + numbers[2]! + numbers[3]!).toBe(total);
+  for (const [i, name] of [/Need attention/, /Not run/, /Match/].entries()) {
+    await filter.getByRole("button", { name }).click();
+    await expect.poll(() => cards.count()).toBe(numbers[i + 1]);
+  }
+  await filter.getByRole("button", { name: /^All/ }).click();
+  await expect.poll(() => cards.count()).toBe(total);
 });

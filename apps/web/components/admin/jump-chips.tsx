@@ -70,11 +70,13 @@ export function JumpChips({ sections, "aria-label": ariaLabel, className }: { se
       )}
     >
       {sections.map((section) => (
-        <button
+        // A link, not a button: it still jumps inside a form that is switched off for a read-only viewer.
+        <a
           key={section.id}
-          type="button"
+          href={`#${section.id}`}
           aria-current={active === section.id ? "true" : undefined}
-          onClick={() => {
+          onClick={(e) => {
+            e.preventDefault();
             tappedAt.current = Date.now();
             setActive(section.id);
             document.getElementById(section.id)?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -83,7 +85,7 @@ export function JumpChips({ sections, "aria-label": ariaLabel, className }: { se
         >
           {section.label}
           {section.count !== undefined && <span className="tabular-nums text-fg-subtle">{section.count}</span>}
-        </button>
+        </a>
       ))}
     </nav>
   );
