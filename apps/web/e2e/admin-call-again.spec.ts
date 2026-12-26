@@ -11,30 +11,30 @@ test.use({ launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake
 
 const api = process.env.E2E_API_URL ?? "http://localhost:4000";
 
-function send(page: Page, path: string, body?: unknown) {
+function send(page: Page, path: string, body?: unknown, method = body ? "POST" : "GET") {
   return page.evaluate(
-    async ({ url, body }) => {
+    async ({ url, body, method }) => {
       const csrf = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/)?.[1];
       const res = await fetch(url, {
-        method: body ? "POST" : "GET",
+        method,
         credentials: "include",
         headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID(), ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
-      return res.json();
+      return res.json().catch(() => null);
     },
-    { url: `${api}${path}`, body },
+    { url: `${api}${path}`, body, method },
   );
 }
 
 /** A new order on a number of its own: two of one item. */
-async function placeOrder(page: Page, phone: string): Promise<{ id: string; items: Array<{ productNameSnapshot: string }> }> {
+async function placeOrder(page: Page, name: string, phone: string): Promise<{ id: string; items: Array<{ productNameSnapshot: string }> }> {
   const catalog = (await send(page, "/api/products/storefront?pageSize=60")) as { items: Array<{ trackInventory: boolean; variants: Array<{ id: string; stock: number; isActive?: boolean }> }> };
   const variant = catalog.items.flatMap((p) => p.variants.filter((v) => v.isActive !== false && (!p.trackInventory || v.stock >= 3)))[0];
   expect(variant, "a product with stock").toBeTruthy();
   const placed = await send(page, "/api/orders/admin", {
     items: [{ variantId: variant!.id, quantity: 2 }],
-    customerName: "Call Again",
+    customerName: name,
     customerPhone: phone,
     shippingDivision: "Dhaka",
     shippingDistrict: "Dhaka",
@@ -91,37 +91,44 @@ test("a customer found by a hyphenated +88 number is called, and called again wi
   await expect(page).toHaveURL(/\/admin\/dashboard/, { timeout: 30_000 });
 
   const phone = `019${String(Date.now()).slice(-8)}`;
-  const order = await placeOrder(page, phone);
+  const name = `Again ${Date.now().toString(36)}`;
+  const order = await placeOrder(page, name, phone);
   const product = order.items[0]!.productNameSnapshot;
 
-  await page.getByTestId("phone-menu").filter({ visible: true }).click();
-  const menu = page.getByTestId("phone-menu-panel");
-  await menu.getByTestId("dial-pad-input").fill(`+88 ${phone.slice(0, 5)}-${phone.slice(5)}`);
-  const person = menu.getByTestId("call-person").first();
-  await expect(person).toContainText("Call Again");
-  await expect(person).toContainText(product);
-  await person.getByRole("button", { name: /^Call/ }).click();
-  await ringing(page);
+  try {
+    await page.getByTestId("phone-menu").filter({ visible: true }).click();
+    const menu = page.getByTestId("phone-menu-panel");
+    await menu.getByTestId("dial-pad-input").fill(`+88 ${phone.slice(0, 5)}-${phone.slice(5)}`);
+    const person = menu.getByTestId("call-person").first();
+    await expect(person).toContainText(name);
+    await expect(person).toContainText(product);
+    await person.getByRole("button", { name: /^Call/ }).click();
+    await ringing(page);
 
-  const panel = page.getByTestId("call-panel");
-  await expect(panel).toContainText(/Ringing|No answer/);
-  // What they ordered is there while it rings, and still there once nobody picked up.
-  await expect(panel.getByTestId("call-about")).toContainText(product);
-  const again = panel.getByTestId("call-again");
-  await expect(again).toBeVisible({ timeout: 15_000 });
-  await expect(panel.getByTestId("call-about")).toContainText(product);
-  await expect(panel).toContainText("No answer");
+    const panel = page.getByTestId("call-panel");
+    await expect(panel).toContainText(/Ringing|No answer/);
+    // What they ordered is there while it rings, and still there once nobody picked up.
+    await expect(panel.getByTestId("call-about")).toContainText(product);
+    const again = panel.getByTestId("call-again");
+    await expect(again).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByTestId("call-about")).toContainText(product);
+    await expect(panel).toContainText("No answer");
 
-  await again.click();
-  await ringing(page);
-  await expect.poll(() => dialled).toEqual([phone, phone]);
-  await expect(panel.getByTestId("call-again")).toBeVisible({ timeout: 15_000 });
-  await panel.getByRole("button", { name: "Close" }).click();
+    await again.click();
+    await ringing(page);
+    await expect.poll(() => dialled).toEqual([phone, phone]);
+    await expect(panel.getByTestId("call-again")).toBeVisible({ timeout: 15_000 });
+    await panel.getByRole("button", { name: "Close" }).click();
 
-  // Later, from the Phone menu: the last call is there with its button, nothing to type.
-  await page.getByTestId("phone-menu").filter({ visible: true }).click();
-  await expect(menu.getByTestId("call-person").first()).toContainText("No answer");
-  await menu.getByTestId("call-person").first().getByRole("button", { name: /^Call again/ }).click();
-  await ringing(page);
-  await expect.poll(() => dialled.length).toBe(3);
+    // Later, from the Phone menu: the last call is there with its button, nothing to type.
+    await page.getByTestId("phone-menu").filter({ visible: true }).click();
+    await expect(menu.getByTestId("call-person").first()).toContainText("No answer");
+    await menu.getByTestId("call-person").first().getByRole("button", { name: /^Call again/ }).click();
+    await ringing(page);
+    await expect.poll(() => dialled.length).toBe(3);
+  } finally {
+    // Left behind, it would wait in the calling queue other suites work through.
+    await send(page, `/api/orders/${order.id}`, undefined, "DELETE");
+    await send(page, `/api/orders/${order.id}/permanent`, undefined, "DELETE");
+  }
 });
