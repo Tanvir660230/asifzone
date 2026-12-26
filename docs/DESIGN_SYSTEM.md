@@ -114,11 +114,11 @@ Presentation that differs between brands is a CSS variable in `componentTokens` 
 | Busy indicator | `Spinner` |
 | Form field | `Field` (label + control + hint + error, wires `aria-describedby`/`aria-invalid`); `Label` (`required`); `FieldError` |
 | Controls | `Input`, `Textarea`, `Select` (native), `SearchableSelect`, `IconPicker`, `Checkbox`, `Switch`, `SearchInput` |
-| Layout | `PageHeader` (`size="lg"` page / `"md"` sub-page), `FormSection`, `Card` (+Header/Title/Description/Content/Footer; `variant`, `interactive`) |
+| Layout | `PageHeader` (`size="lg"` page / `"md"` sub-page; `titleInBar`: on a phone the title sits in the top bar and the page offers its action beside the search; `ListPage` does this by itself when the header has no action or kept description), `FormSection`, `Card` (+Header/Title/Description/Content/Footer; `variant`, `interactive`) |
 | Navigation | `NavTabs` (route tabs; `scrollable`), `SegmentedControl` (in-place view switch), `Breadcrumb`, `BackLink`, `Pagination` / `paginationItemVariants` |
 | Data | `TableContainer`, `Table`, `TableHead`, `TableHeaderCell`, `TableRow` (`interactive`), `TableCell` (`align`), `TableMessageRow`, `TableSkeleton`, `BulkActionBar`, `HScrollShadow` |
 | Status | `Badge` (meaning-based variants, `dot`), `Alert` (inline, persistent), `toast.success/error/info/warning` (transient) |
-| Overlays | `Modal` (`description`, `footer`), `Drawer` (prev/next stepping), `Popover`, `DropdownMenu`, `Tooltip`, `useConfirmDialog` |
+| Overlays | `Modal` (`description`, `footer`), `Drawer` (prev/next stepping), `ListDetail` (a list and the record opened from it: side by side on a tablet, the Drawer on phones and desktops), `Popover`, `DropdownMenu`, `Tooltip`, `useConfirmDialog` |
 | States | `Skeleton` / `SkeletonText`, `EmptyState` (`plain` / `bordered`, `tone`), `ErrorState` (`onRetry`) |
 | Storefront motion & layout | `Reveal` (scroll-driven CSS reveal, `index` staggers; no JS, off under reduced motion), `ProductCarousel` (the one product rail: snap row, 4 per desktop row, arrows, "View all"), `HeaderShell` (scroll-aware header; publishes `--sticky-top` for anything pinned under it), `categoryTileLayout` in `lib/category-tile-layout.ts` (bento spans, one cell per category) |
 | Product page | `DeliveryEstimate` (the checkout's own estimate and the store's delivery fee, inside/outside Dhaka), `ShareButton` (share sheet or copy link), `WhatsAppOrderButton` (prefilled order message, `lib/whatsapp.ts`), usual-size hint (`lib/size-memory.ts`: a dot on the pill, never pre-selected), `ReviewPhotoPicker` / `ReviewPhotoStrip` |

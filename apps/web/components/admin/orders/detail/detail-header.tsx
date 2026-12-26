@@ -41,7 +41,7 @@ export function DetailHeader({
   const menuRef = useRef<HTMLButtonElement>(null);
   const deleted = Boolean(order.deletedAt);
   const canChangeStatus = perms.manage && !deleted;
-  const { primary, show: canPrimary, run: runPrimary } = usePrimaryOrderAction(order, perms, commands);
+  const { primary, show: canPrimary, run: runPrimary, callFirst } = usePrimaryOrderAction(order, perms, commands);
   const allowed = canChangeStatus ? nextStatusesFor(order.status, perms) : [];
   const Heading = variant === "page" ? "h1" : "h2";
 
@@ -106,7 +106,7 @@ export function DetailHeader({
           </div>
         </div>
         {variant === "drawer" && (
-          <span className="hidden items-center gap-1.5 text-xs text-fg-subtle sm:flex" aria-hidden="true">
+          <span className="hidden items-center gap-1.5 text-xs text-fg-subtle xl:flex" aria-hidden="true">
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">↑</kbd>
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">↓</kbd> next / previous ·
             <kbd className="rounded border border-line px-1 py-0.5 font-sans">Esc</kbd> close
@@ -119,14 +119,15 @@ export function DetailHeader({
       <OrderHoldBanner order={order} perms={perms} />
       <PriceApprovalNotice orderId={order.id} />
 
-      <div data-phone-row="" className="flex flex-wrap items-center gap-2" data-testid="order-actions">
+      <div data-phone-row="" className="flex flex-wrap items-center gap-2 group-data-[split]/split:flex-nowrap group-data-[split]/split:overflow-x-auto group-data-[split]/split:[scrollbar-width:none] group-data-[split]/split:[&>*]:shrink-0" data-testid="order-actions">
         {/* On a phone's order page the same action is pinned at the bottom (OrderPhoneActionBar) — once is enough. */}
         {primary && canPrimary && (
           <Button
             size="sm"
             onClick={runPrimary}
             loading={primary.kind === "book_courier" && commands.pending.book}
-            className={variant === "page" ? "max-md:hidden" : undefined}
+            // Beside the list on a tablet a pending order's call card is right below, with the same button.
+            className={variant === "page" ? "max-md:hidden" : callFirst ? "group-data-[split]/split:hidden" : undefined}
           >
             {primary.label} <ArrowRight size={14} aria-hidden="true" />
           </Button>

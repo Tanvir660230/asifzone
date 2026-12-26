@@ -90,7 +90,7 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
           const isSelected = selected === c.phone;
           const who = c.direction === "IN" && c.result === "MISSED" ? "Nobody picked up" : c.adminName;
           return (
-            <li key={c.id} className={cn("flex items-center gap-1 pr-3 transition-colors hover:bg-accent/[0.025]", isSelected && "bg-accent/[0.035]")}>
+            <li key={c.id} data-detail-key={c.phone} className={cn("flex items-center gap-1 pr-3 transition-colors hover:bg-accent/[0.025]", isSelected && "bg-accent/[0.035]")}>
               <button
                 type="button"
                 onClick={() => onSelect({ phone: c.phone, name: c.customerName, orderId: c.orderId })}
