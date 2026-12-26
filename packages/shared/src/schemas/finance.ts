@@ -438,6 +438,8 @@ export const financialEventListQuerySchema = z.object({
 export const financeAuditQuerySchema = z.object({
   entityType: z.string().trim().max(64).optional(),
   entityId: id.optional(),
+  /** Words to find, in any order: each must appear in who did it, what was done, the kind of record or the reason. */
+  q: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });

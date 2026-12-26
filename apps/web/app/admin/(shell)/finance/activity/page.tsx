@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
 import { Pagination } from "@/components/ui/pagination";
+import { SearchInput } from "@/components/ui/search-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
@@ -18,6 +19,7 @@ import { EmptyState } from "@/components/admin/empty-state";
 import { ModuleTabs } from "@/components/admin/module-tabs";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { useCapabilities } from "@/hooks/use-capability";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { FinancialEventStatus } from "@/lib/api/finance";
@@ -65,12 +67,32 @@ export default function FinanceActivityPage() {
 
 function Changes() {
   const [page, setPage] = useState(1);
-  const q = useQuery({ queryKey: financeApi.activityKeys.audit({ page }), queryFn: () => financeApi.listFinanceAudit({ page, pageSize: PAGE_SIZE }), placeholderData: keepPreviousData });
-  if (q.isLoading) return <Skeleton className="h-96 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="The activity log couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
-  if (q.data.entries.length === 0) return <EmptyState variant="bordered" icon={History} title="No changes yet" description="Everything done in Finance will be listed here." />;
+  const [search, setSearch] = useState("");
+  const find = useDebouncedValue(search.trim(), 300);
+  const q = useQuery({ queryKey: financeApi.activityKeys.audit({ page, find }), queryFn: () => financeApi.listFinanceAudit({ page, pageSize: PAGE_SIZE, q: find || undefined }), placeholderData: keepPreviousData });
+  const searchBox = (
+    <SearchInput
+      value={search}
+      onChange={(v) => { setSearch(v); setPage(1); }}
+      placeholder="Find by person, action or reason"
+      aria-label="Find a change"
+      wrapperClassName="sm:max-w-sm"
+    />
+  );
+  if (q.isLoading) return <>{searchBox}<Skeleton className="h-96 w-full" /></>;
+  if (q.isError || !q.data) return <>{searchBox}<Alert variant="danger" title="The activity log couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert></>;
+  if (q.data.entries.length === 0) {
+    if (!find) return <EmptyState variant="bordered" icon={History} title="No changes yet" description="Everything done in Finance will be listed here." />;
+    return (
+      <>
+        {searchBox}
+        <EmptyState variant="bordered" icon={History} title="No change matches" description={`Nothing in the log has "${find}".`} action={<Button size="sm" variant="outline" onClick={() => setSearch("")}>Show all changes</Button>} testId="audit-empty" />
+      </>
+    );
+  }
   return (
     <>
+      {searchBox}
       <Card className="overflow-hidden p-0">
         <HScrollShadow>
           <Table>

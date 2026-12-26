@@ -438,7 +438,7 @@ export const activityKeys = {
 export const listFinancialEvents = (q: { status?: FinancialEventStatus; page?: number; pageSize?: number } = {}) =>
   apiFetch<{ total: number; page: number; pageSize: number; events: FinancialEventRow[] }>(`${BASE}/events${qs(q)}`);
 export const retryFinancialEvent = (id: string) => apiFetch<{ outcome: unknown }>(`${BASE}/events/${id}/retry`, { method: "POST", body: {} });
-export const listFinanceAudit = (q: { entityType?: string; page?: number; pageSize?: number } = {}) =>
+export const listFinanceAudit = (q: { entityType?: string; q?: string; page?: number; pageSize?: number } = {}) =>
   apiFetch<{ total: number; page: number; pageSize: number; entries: FinanceAuditRow[] }>(`${BASE}/audit${qs(q)}`);
 /** How a sale with no recorded cost is booked (blueprint P0.2): never, after a person approves an estimate, or at an
  * automatic labelled estimate (book average → recipe → last purchase → catalog). */

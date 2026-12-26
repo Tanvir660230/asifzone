@@ -88,3 +88,23 @@ test("Books health check: the filter shows one kind of result at a time", async 
   await filter.getByRole("button", { name: /^All/ }).click();
   await expect.poll(() => cards.count()).toBe(total);
 });
+
+test("Activity log: the search box narrows the changes", async ({ page }) => {
+  await login(page);
+  await page.goto("/admin/finance/activity");
+  const rows = page.getByTestId("audit-row");
+  const box = page.getByRole("searchbox", { name: "Find a change" });
+  await expect(rows.first().or(page.getByText("No changes yet"))).toBeVisible(NAV);
+  test.skip((await rows.count()) === 0, "this database has no finance changes yet");
+  const total = await rows.count();
+  // The first rows action, as the page words it ("Journal · post"), typed back in finds that row.
+  const what = (await rows.first().locator("td").nth(2).locator("span").first().innerText()).replace("·", " ");
+  await box.fill(what);
+  await expect.poll(async () => (await rows.count()) > 0 && (await rows.count()) <= total).toBe(true);
+  await expect(rows.first()).toContainText(what.split(/\s+/)[0]!, { ignoreCase: true });
+
+  await box.fill("zzz no such change");
+  await expect(page.getByText("No change matches")).toBeVisible();
+  await page.getByRole("button", { name: "Show all changes" }).click();
+  await expect.poll(() => rows.count()).toBe(total);
+});
