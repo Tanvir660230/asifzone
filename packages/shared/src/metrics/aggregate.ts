@@ -6,7 +6,7 @@
  */
 import { derivePaymentPosition } from "../engines/payment-ledger";
 import { money } from "../engines/money";
-import { bucketKey, inRange, type BusinessRange } from "./business-time";
+import { bucketKey, inRange, localClock, type BusinessRange } from "./business-time";
 import {
   couponDiscountOf,
   isCancelled,
@@ -229,6 +229,13 @@ export interface GroupKey {
 /** Lines written before Phase 6 have no category/brand snapshot: shown as such, never re-attributed from today's catalog. */
 const NOT_RECORDED: GroupKey = { key: "not_recorded", label: "Not recorded (before Phase 6)" };
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** A group named by a free-text value as it was recorded; a blank one is its own plain group, never guessed. */
+const named = (value: string | null | undefined): GroupKey => {
+  const v = (value ?? "").trim();
+  return v ? { key: v, label: v } : { key: "not_recorded", label: "Not recorded" };
+};
+
 export function groupKeyOf(c: Contribution, grouping: MetricGrouping, tz: string): GroupKey {
   switch (grouping) {
     case "day":
@@ -249,6 +256,27 @@ export function groupKeyOf(c: Contribution, grouping: MetricGrouping, tz: string
     case "brand":
       if (c.line && !c.line.attributionRecorded) return NOT_RECORDED;
       return c.line?.brand ? { key: c.line.brand, label: c.line.brand } : { key: "unbranded", label: "Unbranded" };
+    // Size and colour are on every line as it was sold; an empty one is a product sold without that option.
+    case "size":
+      return named(c.line?.size);
+    case "color":
+      return named(c.line?.color);
+    case "district":
+      return named(c.order.shippingDistrict);
+    case "division":
+      return named(c.order.shippingDivision);
+    // Where the customer said they saw the shop — asked on staff-entered orders only, so most web orders have none.
+    case "source":
+      return named(c.order.heardFrom);
+    // The day and the hour of the event, on the store's clock. Keys sort in calendar order.
+    case "weekday": {
+      const { dow } = localClock(c.at!, tz);
+      return { key: String(dow), label: WEEKDAYS[dow]! };
+    }
+    case "hour": {
+      const { hour } = localClock(c.at!, tz);
+      return { key: String(hour).padStart(2, "0"), label: `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}` };
+    }
   }
 }
 

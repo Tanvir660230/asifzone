@@ -363,7 +363,7 @@ actual spend, else the planned budget) — read only when Finance has campaigns.
 
 | Method & path | Auth | Query | Response |
 |---|---|---|---|
-| `GET /api/v1/metrics` | admin | `metrics` (comma list of registry keys), `preset` or `from`+`to`, optional `groupBy` ∈ `day \| month \| year \| payment_method \| product \| category \| brand \| customer`, optional `limit` (1–100, groupings), optional `compare=previous` (the preceding range of equal length + % change, server-computed) | `{ range, timezone, currency, metrics: { [key]: { value, unit, estimated?, coverage? } }, groups?: [{ key, label, metrics }] }` |
+| `GET /api/v1/metrics` | admin | `metrics` (comma list of registry keys), `preset` or `from`+`to`, optional `groupBy` ∈ `day \| month \| year \| payment_method \| product \| category \| brand \| customer \| size \| color \| district \| division \| source \| weekday \| hour` (size and colour for line-level metrics; district, division, source = `Order.heardFrom`, weekday and hour of the event on the store's clock for order-level ones; a blank value is the group `not_recorded`), optional `limit` (1–100, groupings), optional `compare=previous` (the preceding range of equal length + % change, server-computed) | `{ range, timezone, currency, metrics: { [key]: { value, unit, estimated?, coverage? } }, groups?: [{ key, label, metrics }] }` |
 | `GET /api/v1/metrics/definitions` | admin | — | the registry (key, label, description, unit, time basis, status) |
 | `GET /api/v1/metrics/consistency` | admin | `preset` / `from`+`to` | cross-surface checks (M-3): each `{ check, expected, actual, ok }` |
 

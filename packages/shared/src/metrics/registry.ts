@@ -6,8 +6,12 @@
 
 export type MetricUnit = "money" | "count" | "ratio";
 export type MetricBasis = "placed" | "realised" | "returned" | "refunded" | "settled" | "mixed" | "event" | "now" | "lifetime";
-export type MetricGrouping = "day" | "month" | "year" | "payment_method" | "product" | "category" | "brand" | "customer";
-export const METRIC_GROUPINGS: readonly MetricGrouping[] = ["day", "month", "year", "payment_method", "product", "category", "brand", "customer"];
+export type MetricGrouping =
+  | "day" | "month" | "year" | "payment_method" | "product" | "category" | "brand" | "customer"
+  // The business questions (ERP audit 2026-12-27): which size and colour sell and come back, where orders go, where
+  // customers heard of the shop, and on which day and hour they order. All read from the same facts.
+  | "size" | "color" | "district" | "division" | "source" | "weekday" | "hour";
+export const METRIC_GROUPINGS: readonly MetricGrouping[] = ["day", "month", "year", "payment_method", "product", "category", "brand", "customer", "size", "color", "district", "division", "source", "weekday", "hour"];
 
 export interface MetricDefinition {
   key: string;
@@ -22,8 +26,8 @@ export interface MetricDefinition {
 }
 
 const TIME: MetricGrouping[] = ["day", "month", "year"];
-const ORDER_LEVEL: MetricGrouping[] = [...TIME, "payment_method", "customer"];
-const LINE_LEVEL: MetricGrouping[] = [...ORDER_LEVEL, "product", "category", "brand"];
+const ORDER_LEVEL: MetricGrouping[] = [...TIME, "payment_method", "customer", "district", "division", "source", "weekday", "hour"];
+const LINE_LEVEL: MetricGrouping[] = [...ORDER_LEVEL, "product", "category", "brand", "size", "color"];
 const NONE: MetricGrouping[] = [];
 
 function def(key: string, label: string, unit: MetricUnit, basis: MetricBasis, groupings: MetricGrouping[], description: string, extra: Partial<MetricDefinition> = {}): MetricDefinition {

@@ -27,6 +27,15 @@ export function metricDrillHref(grouping: MetricGrouping, key: string): string |
       return key === "uncategorized" || key.startsWith("not") ? null : `/admin/products?f.category=${key}`;
     case "brand":
       return null;
+    // No list is filtered by these yet: the row is the answer.
+    case "size":
+    case "color":
+    case "district":
+    case "division":
+    case "source":
+    case "weekday":
+    case "hour":
+      return null;
   }
 }
 
@@ -39,4 +48,11 @@ export const GROUPING_LABEL: Record<MetricGrouping, string> = {
   category: "Category",
   brand: "Brand",
   customer: "Customer",
+  size: "Size",
+  color: "Colour",
+  district: "District",
+  division: "Division",
+  source: "Where they heard of us",
+  weekday: "Day of the week",
+  hour: "Hour of the day",
 };
