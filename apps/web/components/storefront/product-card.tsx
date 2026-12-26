@@ -238,6 +238,7 @@ function ClassicProductCard({ product, priority }: ProductCardProps) {
           productName={product.name}
           imageUrl={primaryImage?.url ?? null}
           variantDimensions={product.resolved?.variantDimensions}
+          sizeGuide={product.resolved?.sizeGuide.chart ?? undefined}
         />
       )}
     </div>

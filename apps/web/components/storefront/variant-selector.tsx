@@ -49,6 +49,8 @@ interface VariantSelectorProps {
   pickerRequest?: { intent: PickerIntent; nonce: number } | null;
   /** The page shows the colours as a product family's photo tiles: a single colour then needs no swatch here. */
   colourShownElsewhere?: boolean;
+  /** The store's promise about paying, repeated under the options popup's button. */
+  reassurance?: string;
 }
 
 export function VariantSelector({
@@ -68,6 +70,7 @@ export function VariantSelector({
   onSelectionChange,
   pickerRequest,
   colourShownElsewhere = false,
+  reassurance,
 }: VariantSelectorProps) {
   const options = useVariantOptions(variants, variantDimensions, colourShownElsewhere);
   const [selectedSize, setSelectedSize] = useState<string | null>(options.defaultSize);
@@ -325,6 +328,10 @@ export function VariantSelector({
         initialSize={selectedSize}
         initialColor={selectedColor}
         initialQuantity={quantity}
+        sizeGuide={sizeGuide}
+        showSizeGuide={showSizeGuide}
+        colourShownElsewhere={colourShownElsewhere}
+        reassurance={reassurance}
       />
     </div>
   );

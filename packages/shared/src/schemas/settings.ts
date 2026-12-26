@@ -117,6 +117,8 @@ export const updateSettingsSchema = z.object({
   confirmationFreshMinutes: z.coerce.number().int().min(0, "0 or more").max(720, "At most 12 hours").optional(),
   confirmationNextDayHour: z.coerce.number().int().min(6, "From 6").max(21, "Until 21").optional(),
   confirmationCancelUnreached: z.boolean().optional(),
+  // The order a category and "All products" open in; the shopper can still pick another.
+  defaultProductSort: z.enum(["newest", "best_selling"]).optional(),
   // When the customer's "shipped" SMS goes (Order Operations phase 4, plan M4): at booking, or at the dispatch scan.
   shippedSmsTrigger: z.enum(["BOOKING", "HANDOVER"]).optional(),
   // Courier automation (phase 5, plan M8): days before a parcel counts as stuck in transit / a return as overdue.

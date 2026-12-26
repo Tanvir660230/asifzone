@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Truck, MapPin, Wallet, PackageCheck, Ban } from "lucide-react";
-import { BD_DELIVERY_TIME_TEXT, dayRange, storePolicy, type StorePolicy } from "@clothing-brand/shared";
+import { Banknote, Truck, MapPin, Wallet, PackageCheck, Ban } from "lucide-react";
+import { EXCHANGE_SENTENCE, BD_DELIVERY_TIME_TEXT, dayRange, storePolicy, type StorePolicy, type StoreSettings } from "@clothing-brand/shared";
 import { getSiteSettings } from "@/lib/api/storefront";
+import { formatPrice } from "@/lib/format";
 import { getSiteUrl, buildOpenGraph, storeShareImages } from "@/lib/seo";
 import { StorefrontPage, StorefrontPageHeader } from "@/components/storefront/storefront-page";
 
@@ -33,7 +34,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The store's own facts (Admin → Settings → Store policy), never a policy the code assumes. */
-function shippingFacts(policy: StorePolicy) {
+function shippingFacts(policy: StorePolicy, settings: StoreSettings) {
+  const fee = (amount: string) => (Number(amount) === 0 ? "free" : formatPrice(amount, settings.currency));
   return [
     policy.handlingDays && {
       icon: Truck,
@@ -44,6 +46,12 @@ function shippingFacts(policy: StorePolicy) {
       icon: MapPin,
       title: "Delivery time",
       body: `${BD_DELIVERY_TIME_TEXT.replace(/\.$/, "")} via courier.`,
+    },
+    {
+      icon: Banknote,
+      title: "Delivery charge",
+      // The store's two zone fees, as on the product page; the checkout works out the exact one from the address.
+      body: `Inside Dhaka: ${fee(settings.shippingFeeDhaka)}. Outside Dhaka: ${fee(settings.shippingFeeOutsideDhaka)}. You see the full total before you order.`,
     },
     policy.cashOnDelivery && {
       icon: Wallet,
@@ -101,7 +109,7 @@ export default async function ShippingReturnsPage() {
         <section className="mb-16">
           <h2 className="mb-6 text-xs ui-caps tracking-[calc(0.2em*var(--caps-spread))] text-ink-400">Shipping</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-            {shippingFacts(policy).map((fact) => (
+            {shippingFacts(policy, settings).map((fact) => (
               <div key={fact.title} className="rounded-2xl border border-ink-100 bg-cream-50 p-6">
                 <span aria-hidden="true" className="glossy mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-brass-100 text-brass-600">
                   <fact.icon size={18} />
@@ -114,7 +122,7 @@ export default async function ShippingReturnsPage() {
         </section>
 
         <section>
-          <h2 className="mb-6 text-xs ui-caps tracking-[calc(0.2em*var(--caps-spread))] text-ink-400">Returns &amp; Exchanges</h2>
+          <h2 className="mb-6 text-xs ui-caps tracking-[calc(0.2em*var(--caps-spread))] text-ink-400">{policy.exchange ? "Exchanges" : "Returns & Exchanges"}</h2>
 
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-ink-100 bg-cream-50 p-6">
             <PackageCheck size={20} className="mt-0.5 shrink-0 text-ink-400" />
@@ -124,6 +132,8 @@ export default async function ShippingReturnsPage() {
                   {policy.returns.conditions ?? "Items"} can be returned or exchanged within{" "}
                   <strong className="font-semibold text-ink-900">{policy.returns.days} days</strong> of delivery.
                 </>
+              ) : policy.exchange ? (
+                `${EXCHANGE_SENTENCE} We don't refund delivered orders.`
               ) : (
                 "Get in touch about a return or exchange and we'll help you with the next steps."
               )}
@@ -145,7 +155,7 @@ export default async function ShippingReturnsPage() {
           <div className="flex items-start gap-3 rounded-2xl border border-dashed border-ink-200 p-5">
             <Ban size={18} className="mt-0.5 shrink-0 text-ink-400" />
             <p className="text-sm leading-relaxed text-ink-500">
-              Items marked <strong className="font-medium text-ink-700">final sale</strong> are not eligible for return or exchange.
+              Items marked <strong className="font-medium text-ink-700">final sale</strong> are not eligible for {policy.exchange ? "exchange" : "return or exchange"}.
             </p>
           </div>
         </section>

@@ -210,7 +210,7 @@ export function HoneyFooter({ categories = [], settings, socialLinks = [], payme
             </li>
             <li>
               <Link href="/shipping-returns" className={LINK}>
-                Refunds
+                {settings.returnPolicyKind === "EXCHANGE" ? "Exchanges" : "Refunds"}
               </Link>
             </li>
             {showTracking && (

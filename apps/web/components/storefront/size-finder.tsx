@@ -51,7 +51,7 @@ const FIT = {
   lessWeight: "Less weight",
   moreWeight: "More weight",
   runsSmall: null as string | null,
-  cardTitle: "",
+  cardTitle: "Not sure of your size?",
   garment: (chest?: string, length?: string) => [chest && `Chest ${chest}″`, length && `Length ${length}″`].filter(Boolean).join(" · "),
 };
 
@@ -233,7 +233,7 @@ export function SizeFinder({ fit, chart, offered, sellable, onSelect, openReques
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-ink-900 underline underline-offset-2 hover:text-accent"
+          className="-my-3 inline-flex items-center gap-1 py-3 text-xs font-medium text-ink-900 underline underline-offset-2 hover:text-accent"
           data-testid="size-finder-open"
         >
           <PersonStanding size={13} aria-hidden="true" /> {T.open}

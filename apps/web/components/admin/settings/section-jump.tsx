@@ -12,6 +12,7 @@ const SECTION_SHORT: Record<SettingsSection, string> = {
   contactOptions: "Chat & call",
   identity: "Address",
   policy: "Policy",
+  productOrder: "Product order",
   confirmation: "Calls",
   dispatch: "Dispatch",
   courierFees: "Courier fees",

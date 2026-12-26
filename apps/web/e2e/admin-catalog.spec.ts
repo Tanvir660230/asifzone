@@ -136,6 +136,9 @@ test.describe("admin creates a brand-new product type with no code change", () =
     // button) — so wait until exactly one visible way in is left: this run's product.
     const editLinks = page.locator('a[href$="/edit"]:visible').or(page.getByRole("button", { name: `Edit ${PRODUCT_NAME}`, exact: true }));
     await expect(editLinks).toHaveCount(1);
+    // On a phone this run's product can be the only match before the search has run; the search then rewrites the address
+    // (?q=…) and a click made just before that is lost.
+    await expect(page).toHaveURL(/[?&]q=/);
     await editLinks.click();
     await expect(page).toHaveURL(/\/admin\/products\/.+\/edit/);
     await expect(page.getByLabel("Product type")).toHaveValue(/.+/, { timeout: 15_000 });

@@ -229,11 +229,12 @@ export function ProductShowcase({ product, urgencySignals, accordionItems, showS
           </p>
         )}
 
-        <UrgencySignals signals={urgencySignals} />
+        {/* Tahafi: the choices come first on a phone's screen; "Selling fast" waits below them. */}
+        {!tagged && <UrgencySignals signals={urgencySignals} />}
         <AdminSalesBadge productId={product.id} />
 
         {families.length > 0 && (
-          <div className="mt-6 space-y-5 sm:mt-8">
+          <div className={cn("space-y-5 sm:mt-8", tagged ? "mt-5" : "mt-6")}>
             {families.map((family) => (
               <ProductFamilyPicker key={family.id} family={family} currentProductId={product.id} />
             ))}
@@ -257,7 +258,9 @@ export function ProductShowcase({ product, urgencySignals, accordionItems, showS
             onSelectionChange={setSelection}
             pickerRequest={pickerRequest}
             colourShownElsewhere={families.length > 0}
+            reassurance={policyLines.find((l) => l.kind === "cashOnDelivery")?.label}
           />
+          {tagged && <UrgencySignals signals={urgencySignals} />}
         </div>
 
         {orderHelp?.whatsappUrl && (
