@@ -10,7 +10,7 @@ export default function AnalyticsCustomPage() {
   return (
     <AnalyticsTab
       title="Custom"
-      description="Pick the figures you want, split them by day, product or payment, and save the report."
+      description="Pick the figures you want, split them by day, product, size, colour, district, weekday or hour, and save the report."
       views={[{ value: "custom", label: "Custom", Component: CustomReportView }]}
     />
   );

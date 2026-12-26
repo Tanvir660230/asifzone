@@ -1,3 +1,4 @@
+import type { MetricGrouping } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The reusable metrics API (docs/METRICS_REGISTRY.md §5). Every value is computed by the server's metrics engine; the
@@ -16,7 +17,7 @@ export interface MetricsParams {
   /** Inclusive business dates, YYYY-MM-DD. */
   from?: string;
   to?: string;
-  groupBy?: "day" | "month" | "year" | "payment_method" | "product" | "category" | "brand" | "customer";
+  groupBy?: MetricGrouping;
   limit?: number;
   compare?: "previous";
 }
