@@ -16,12 +16,15 @@ interface PageHeaderProps {
   /** Workspace pages (Orders): from xl the description sits beside the title and the block takes one short row, so the
    * list below gets the height. */
   dense?: boolean;
+  /** Store Console phones: the title sits in the top bar and this block takes no room, so a daily list starts higher. The
+   * page must offer its `action` somewhere else on a phone (Orders: beside the search). */
+  titleInBar?: boolean;
   className?: string;
 }
 
 /** The single page-title block: title, optional description and actions; stacks on mobile. In the Store Console on
  * phones (globals.css, `[data-page-header]`) it tightens to a large title with one swipeable row of actions. */
-export function PageHeader({ title, description, descriptionOnPhone, action, eyebrow, size = "lg", dense = false, className }: PageHeaderProps) {
+export function PageHeader({ title, description, descriptionOnPhone, action, eyebrow, size = "lg", dense = false, titleInBar = false, className }: PageHeaderProps) {
   return (
     <div
       data-page-header=""
@@ -29,12 +32,13 @@ export function PageHeader({ title, description, descriptionOnPhone, action, eye
         "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4",
         size === "lg" ? "mb-8" : "mb-6",
         dense && "xl:mb-3 xl:items-center",
+        titleInBar && "max-md:sr-only",
         className,
       )}
     >
       <div className={cn("min-w-0", dense && "xl:flex xl:items-baseline xl:gap-4")}>
         {eyebrow && <p data-page-eyebrow="" className="mb-1 text-caption font-semibold uppercase text-fg-subtle">{eyebrow}</p>}
-        <h1 className={cn("font-display text-fg", size === "lg" ? "text-display-md" : "text-display-sm sm:text-display-md", dense && "xl:text-display-sm")}>{title}</h1>
+        <h1 data-title-in-bar={titleInBar ? "" : undefined} className={cn("font-display text-fg", size === "lg" ? "text-display-md" : "text-display-sm sm:text-display-md", dense && "xl:text-display-sm")}>{title}</h1>
         {description && (
           <p data-page-description={descriptionOnPhone ? "keep" : ""} className={cn("mt-1.5 text-sm text-fg-muted", dense && "xl:mt-0")}>
             {description}
@@ -42,7 +46,7 @@ export function PageHeader({ title, description, descriptionOnPhone, action, eye
         )}
       </div>
       {action && (
-        <div data-page-actions="" className="flex shrink-0 flex-wrap items-center gap-2">
+        <div data-page-actions="" className={cn("flex shrink-0 flex-wrap items-center gap-2", titleInBar && "max-md:!hidden")}>
           {action}
         </div>
       )}
