@@ -113,6 +113,7 @@ export const updateSettingsSchema = z.object({
   confirmationMaxUnreached: z.coerce.number().int().min(1, "At least 1").max(10, "At most 10").optional(),
   confirmationEscalateHours: z.coerce.number().int().min(12, "At least 12 hours").max(336, "At most 14 days").optional(),
   confirmationRetryMinutes: z.coerce.number().int().min(15, "At least 15 minutes").max(720, "At most 12 hours").optional(),
+  confirmationLinkWaitMinutes: z.coerce.number().int().min(0, "0 or more").max(720, "At most 12 hours").optional(),
   confirmationFreshMinutes: z.coerce.number().int().min(0, "0 or more").max(720, "At most 12 hours").optional(),
   confirmationNextDayHour: z.coerce.number().int().min(6, "From 6").max(21, "Until 21").optional(),
   confirmationCancelUnreached: z.boolean().optional(),

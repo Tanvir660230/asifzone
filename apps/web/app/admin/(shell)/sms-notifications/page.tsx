@@ -229,7 +229,7 @@ export default function SmsNotificationsPage() {
                   <span>
                     <span className="font-medium">Let customers confirm by SMS link</span>
                     <span className="mt-0.5 block text-xs text-fg-subtle">
-                      Cash-on-delivery orders get a link in this SMS. The order then waits 2 hours in Call later: customers who confirm (or
+                      Cash-on-delivery orders get a link in this SMS. The order then waits in Call later (15 minutes unless changed in Settings, Orders &amp; delivery): customers who confirm (or
                       cancel) there never need a call; the rest come up in Call now. With the default wording the message becomes a
                       short &ldquo;confirm here&rdquo; text.
                     </span>

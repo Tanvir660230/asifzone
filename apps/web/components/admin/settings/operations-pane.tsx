@@ -118,8 +118,14 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div>
             <Label htmlFor="confirmationFreshMinutes">Call new orders first for (minutes)</Label>
             <Input id="confirmationFreshMinutes" type="number" min={0} max={720} step={5} aria-describedby="confirmationFreshMinutes-hint" {...register("confirmationFreshMinutes", { valueAsNumber: true })} />
-            <p id="confirmationFreshMinutes-hint" className="ui-field-hint">Take next call gives a new order before older ones. 0 is oldest first.</p>
+            <p id="confirmationFreshMinutes-hint" className="ui-field-hint">Take next call gives a new order before all others. 0 turns this off.</p>
             {errors.confirmationFreshMinutes && <p className="ui-field-error">{errors.confirmationFreshMinutes.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="confirmationLinkWaitMinutes">Wait for the SMS confirm link (minutes)</Label>
+            <Input id="confirmationLinkWaitMinutes" type="number" min={0} max={720} step={5} aria-describedby="confirmationLinkWaitMinutes-hint" {...register("confirmationLinkWaitMinutes", { valueAsNumber: true })} />
+            <p id="confirmationLinkWaitMinutes-hint" className="ui-field-hint">A new order stays in Call later this long, so the customer can confirm it first.</p>
+            {errors.confirmationLinkWaitMinutes && <p className="ui-field-error">{errors.confirmationLinkWaitMinutes.message}</p>}
           </div>
           <div>
             <Label htmlFor="confirmationNextDayHour">Later retries: next day at (hour, store time)</Label>

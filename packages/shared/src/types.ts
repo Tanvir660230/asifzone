@@ -1185,6 +1185,7 @@ export interface StoreSettings {
   confirmationRetryMinutes?: number;
   confirmationNextDayHour?: number;
   confirmationFreshMinutes?: number;
+  confirmationLinkWaitMinutes?: number;
   confirmationCancelUnreached?: boolean;
   /** When the "shipped" SMS goes: at courier booking (default) or at the dispatch (handover) scan. */
   shippedSmsTrigger?: "BOOKING" | "HANDOVER";

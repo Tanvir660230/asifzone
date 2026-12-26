@@ -172,17 +172,17 @@ export async function claimNextConfirmation(adminId: string, opts: { skip?: stri
 
   const free: Prisma.OrderWhereInput = { OR: [{ confirmationClaimedAt: null }, { confirmationClaimedAt: { lt: new Date(now.getTime() - claimTtlMs) } }] };
   for (const assignee of [{ confirmationAssigneeId: adminId }, { confirmationAssigneeId: null }]) {
-    const select = { id: true, orderNumber: true, followUpAt: true, createdAt: true, total: true } as const;
+    const select = { id: true, orderNumber: true, followUpAt: true, createdAt: true, total: true, callAttempts: true } as const;
     const [waiting, fresh] = await Promise.all([
       prisma.order.findMany({ where: { AND: [live, free, assignee] }, orderBy: [{ followUpAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }], take: 20, select }),
       // The newest ones on their own: behind a long queue they would not be among the first 20.
       policy.freshMinutes > 0
-        ? prisma.order.findMany({ where: { AND: [live, free, assignee, { followUpAt: null, createdAt: { gt: new Date(now.getTime() - policy.freshMinutes * 60_000) } }] }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 20, select })
+        ? prisma.order.findMany({ where: { AND: [live, free, assignee, { callAttempts: 0, createdAt: { gt: new Date(now.getTime() - policy.freshMinutes * 60_000) } }] }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 20, select })
         : [],
     ]);
-    // Best first (callPriority: due callback, new order, then age and value); the database order breaks ties.
+    // Best first (callPriority: new order, due callback, then age and value); the database order breaks ties.
     const candidates = [...new Map([...waiting, ...fresh].map((c) => [c.id, c])).values()]
-      .map((c, i) => ({ c, i, p: callPriority({ followUpAt: c.followUpAt, createdAt: c.createdAt, total: Number(c.total) }, now, policy.freshMinutes) }))
+      .map((c, i) => ({ c, i, p: callPriority({ followUpAt: c.followUpAt, createdAt: c.createdAt, total: Number(c.total), callAttempts: c.callAttempts }, now, policy.freshMinutes) }))
       .sort((a, b) => b.p - a.p || a.i - b.i)
       .map((x) => x.c);
     for (const c of candidates) {
