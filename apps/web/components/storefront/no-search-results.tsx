@@ -17,7 +17,7 @@ const searchHref = (q: string) => `/search?q=${encodeURIComponent(q)}`;
 export function NoSearchResults({ query, didYouMean, popular = [] }: NoSearchResultsProps) {
   const others = popular.filter((q) => q.toLowerCase() !== query.toLowerCase()).slice(0, 6);
   return (
-    <div className="flex flex-col items-center px-6 py-16 text-center sm:py-24">
+    <div className="flex flex-col items-center px-6 py-10 text-center sm:py-16">
       <SearchX size={36} strokeWidth={1.5} className="text-ink-300" aria-hidden />
       <h2 className="mt-5 text-balance font-display text-2xl text-fg sm:text-3xl">No results for &ldquo;{query}&rdquo;</h2>
       {didYouMean ? (

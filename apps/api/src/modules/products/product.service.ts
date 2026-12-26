@@ -678,6 +678,7 @@ export async function listStorefrontProducts(query: StorefrontProductQuery) {
   // falls back to the normal DB-ordered path otherwise (e.g. a bare category browse with no
   // search, which is the overwhelmingly common case and stays exactly as fast/cheap as before).
   const useRelevanceRanking = query.sort === "relevance" && searchTerms.length > 0;
+  const useBestSelling = query.sort === "best_selling";
 
   const scope = {
     isActive: true,
@@ -715,7 +716,9 @@ export async function listStorefrontProducts(query: StorefrontProductQuery) {
           orderBy: { createdAt: "desc" },
           take: RELEVANCE_CANDIDATE_CAP,
         })
-      : prisma.product.findMany({
+      : useBestSelling
+        ? findBestSellingPage(where, query.page, query.pageSize)
+        : prisma.product.findMany({
           where,
           select: PUBLIC_PRODUCT_SELECT,
           orderBy: SORT_ORDER_BY[query.sort] ?? SORT_ORDER_BY.newest,
@@ -768,6 +771,23 @@ export async function listStorefrontProducts(query: StorefrontProductQuery) {
   }
 
   return { items, total: resultTotal, page: query.page, pageSize: query.pageSize, didYouMean, ...(search ? { matchQuality: search.matchQuality } : {}) };
+}
+
+/** One page of the matching products, most units ordered first. A product nobody ordered lately follows, newest first, so
+ * a new arrival is never lost. The rank is worked out over ids alone; only the page's products are read in full. */
+async function findBestSellingPage(where: Prisma.ProductWhereInput, page: number, pageSize: number): Promise<PublicProduct[]> {
+  const [units, matching] = await Promise.all([
+    getUnitsOrderedByProduct(),
+    prisma.product.findMany({ where, select: { id: true }, orderBy: [{ createdAt: "desc" }, { id: "asc" }] }),
+  ]);
+  const start = (page - 1) * pageSize;
+  const pageIds = matching
+    .map((p) => p.id)
+    .sort((a, b) => (units[b] ?? 0) - (units[a] ?? 0))
+    .slice(start, start + pageSize);
+  const products = await prisma.product.findMany({ where: { id: { in: pageIds } }, select: PUBLIC_PRODUCT_SELECT });
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return pageIds.map((id) => byId.get(id)).filter((p): p is PublicProduct => Boolean(p));
 }
 
 function asArray<T>(value: T | T[] | undefined): T[] {
@@ -1099,6 +1119,31 @@ const TRENDING_CACHE_KEY = `${CACHE_PREFIX}trending`;
 const TRENDING_LOOKBACK_DAYS = 30;
 const TRENDING_POOL_SIZE = 50;
 
+/** Units ordered per product over the trending window — the one count behind "trending" and the "Best selling" sort.
+ * Demand = units ordered on sale orders (docs/METRICS_REGISTRY.md `units_ordered`, P5-9) over N business days. Only the
+ * order it gives ever reaches a shopper, never the numbers. */
+async function getUnitsOrderedByProduct(): Promise<Record<string, number>> {
+  const cacheKey = `${CACHE_PREFIX}trending:units`;
+  const cached = await cacheGet<Record<string, number>>(cacheKey);
+  if (cached) return cached;
+
+  const window = await resolveLegacyWindow(TRENDING_LOOKBACK_DAYS);
+  const items = await prisma.orderItem.findMany({
+    where: { order: { ...SALE_ORDER_WHERE, createdAt: { gte: window.startUtc, lt: window.endUtc } } },
+    select: { variantId: true, quantity: true },
+  });
+  const variantIds = [...new Set(items.map((i) => i.variantId))];
+  const variants = variantIds.length ? await prisma.productVariant.findMany({ where: { id: { in: variantIds } }, select: { id: true, productId: true } }) : [];
+  const variantToProduct = new Map(variants.map((v) => [v.id, v.productId]));
+  const totals: Record<string, number> = {};
+  for (const item of items) {
+    const pid = variantToProduct.get(item.variantId);
+    if (pid) totals[pid] = (totals[pid] ?? 0) + item.quantity;
+  }
+  await cacheSet(cacheKey, totals, 900);
+  return totals;
+}
+
 /** Recent sales velocity (last 30 days), optionally scoped to a price range — one cached pool serves
  * every budget query since the price filter is applied after loading, not baked into the cache key. */
 export async function getTrendingProducts({
@@ -1113,31 +1158,12 @@ export async function getTrendingProducts({
   let pool = await cacheGet<PublicProduct[]>(TRENDING_CACHE_KEY);
 
   if (!pool) {
-    // Demand = units ordered on sale orders (docs/METRICS_REGISTRY.md `units_ordered`, P5-9) over N business days.
-    const window = await resolveLegacyWindow(TRENDING_LOOKBACK_DAYS);
-    const items = await prisma.orderItem.findMany({
-      where: { order: { ...SALE_ORDER_WHERE, createdAt: { gte: window.startUtc, lt: window.endUtc } } },
-      select: { variantId: true, quantity: true },
-    });
+    const totals = Object.entries(await getUnitsOrderedByProduct());
 
-    if (items.length === 0) {
+    if (totals.length === 0) {
       pool = [];
     } else {
-      const variantIds = [...new Set(items.map((i) => i.variantId))];
-      const variantToProduct = new Map(
-        (await prisma.productVariant.findMany({ where: { id: { in: variantIds } }, select: { id: true, productId: true } })).map(
-          (v) => [v.id, v.productId],
-        ),
-      );
-
-      const totals = new Map<string, number>();
-      for (const item of items) {
-        const pid = variantToProduct.get(item.variantId);
-        if (!pid) continue;
-        totals.set(pid, (totals.get(pid) ?? 0) + item.quantity);
-      }
-
-      const rankedIds = [...totals.entries()]
+      const rankedIds = totals
         .sort((a, b) => b[1] - a[1])
         .map(([id]) => id)
         .slice(0, TRENDING_POOL_SIZE);

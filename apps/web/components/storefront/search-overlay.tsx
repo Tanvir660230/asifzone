@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronRight, Clock, LayoutGrid, Mic, Search, SearchX, X, XCircle } from "lucide-react";
-import type { SearchSuggestionProduct, SearchSuggestions } from "@clothing-brand/shared";
-import { fetchPopularSearches, fetchSearchSuggestions } from "@/lib/api/storefront";
+import type { Product, SearchSuggestionProduct, SearchSuggestions } from "@clothing-brand/shared";
+import { fetchPopularSearches, fetchSearchSuggestions, fetchTrendingProducts } from "@/lib/api/storefront";
 import { addRecentSearch, clearRecentSearches, getRecentSearches, removeRecentSearch } from "@/lib/recent-searches";
 import { navHref, type NavNode } from "@/lib/nav-links";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -15,6 +15,7 @@ import { useSearchOverlayStore } from "@/store/search-overlay";
 import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 import { resolveImageUrl } from "@/lib/image-url";
+import { productDisplayPrice } from "@/lib/pricing-display";
 
 interface SpeechRecognitionResultEvent {
   results: { [index: number]: { [index: number]: { transcript: string } } };
@@ -39,6 +40,15 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
     webkitSpeechRecognition?: SpeechRecognitionConstructor;
   };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+/** A product as a search row: the same photo and server-resolved price its card shows. */
+function toSuggestion(product: Product): SearchSuggestionProduct {
+  return { id: product.id, name: product.name, slug: product.slug, price: Number(productDisplayPrice(product).price), imageUrl: product.images[0]?.url ?? null };
+}
+
+function foundNothing(s: SearchSuggestions): boolean {
+  return s.products.length === 0 && s.categories.length === 0 && s.predictions.length === 0;
 }
 
 /** One selectable row. Rows are a single list for the keyboard (↑/↓ walk all of them), grouped into sections on screen. */
@@ -82,6 +92,8 @@ export function SearchOverlay({ categories = [] }: { categories?: NavNode[] }) {
   const [failed, setFailed] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [popularSearches, setPopularSearches] = useState<string[]>([]);
+  // What others are buying: under the popular searches, and in place of an empty list when nothing matches.
+  const [popularProducts, setPopularProducts] = useState<SearchSuggestionProduct[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [speechSupported, setSpeechSupported] = useState(false);
   const [langBn, setLangBn] = useState(true);
@@ -131,6 +143,9 @@ export function SearchOverlay({ categories = [] }: { categories?: NavNode[] }) {
     fetchPopularSearches()
       .then((data) => setPopularSearches(data.queries))
       .catch(() => setPopularSearches([]));
+    fetchTrendingProducts({ limit: 6 })
+      .then(({ items }) => setPopularProducts(items.map(toSuggestion)))
+      .catch(() => setPopularProducts([]));
     // Focus at once (a delay drops the first letter of a fast typist); the prefilled search is selected once it renders.
     inputRef.current?.focus();
     selectPrefill.current = current.length > 0;
@@ -162,7 +177,7 @@ export function SearchOverlay({ categories = [] }: { categories?: NavNode[] }) {
 
   useEffect(() => {
     setActiveIndex(-1);
-  }, [trimmedQuery, result, recentSearches, popularSearches]);
+  }, [trimmedQuery, result, recentSearches, popularSearches, popularProducts]);
 
   const sections: Section[] = useMemo(() => {
     let index = 0;
@@ -191,11 +206,12 @@ export function SearchOverlay({ categories = [] }: { categories?: NavNode[] }) {
               .map((text): Row => ({ kind: "popular", text })),
           ),
         },
+        { key: "popular-products", title: "Popular right now", rows: take(popularProducts.map((product): Row => ({ kind: "product", product }))) },
       ].filter((s) => s.rows.length > 0);
     }
     if (!suggestions) return [];
     const related = suggestions.matchQuality === "related";
-    const nothing = suggestions.products.length === 0 && suggestions.categories.length === 0 && suggestions.predictions.length === 0;
+    const nothing = foundNothing(suggestions);
     return [
       { key: "predictions", rows: take(suggestions.predictions.map((text): Row => ({ kind: "prediction", text }))) },
       ...(nothing && suggestions.didYouMean
@@ -208,9 +224,20 @@ export function SearchOverlay({ categories = [] }: { categories?: NavNode[] }) {
         note: related ? `No exact matches for “${trimmedQuery}”` : undefined,
         rows: take(suggestions.products.map((product): Row => ({ kind: "product", product }))),
       },
-      { key: "see-all", rows: take([{ kind: "see-all", text: trimmedQuery }]) },
+      ...(nothing
+        ? [
+            {
+              key: "popular-products",
+              title: suggestions.didYouMean ? "Popular right now" : `No matches for “${trimmedQuery}”`,
+              note: suggestions.didYouMean ? undefined : "Popular right now",
+              rows: take(popularProducts.map((product): Row => ({ kind: "product", product }))),
+            },
+          ]
+        : []),
+      // No "show all results" for a search with none, unless it is all there is to offer (Enter still searches).
+      ...(nothing && popularProducts.length > 0 ? [] : [{ key: "see-all", rows: take([{ kind: "see-all", text: trimmedQuery }]) }]),
     ].filter((s) => s.rows.length > 0);
-  }, [typing, recentSearches, popularSearches, suggestions, trimmedQuery]);
+  }, [typing, recentSearches, popularSearches, popularProducts, suggestions, trimmedQuery]);
 
   const rows = useMemo(() => sections.flatMap((s) => s.rows.map((r) => r.row)), [sections]);
   const optionId = (index: number) => `${listId}-option-${index}`;
@@ -252,7 +279,8 @@ export function SearchOverlay({ categories = [] }: { categories?: NavNode[] }) {
   function selectRow(row: Row) {
     const href = hrefFor(row);
     if (href) {
-      if (trimmedQuery) addRecentSearch(trimmedQuery);
+      // A search that found nothing isn't worth offering again.
+      if (trimmedQuery && !(suggestions && foundNothing(suggestions))) addRecentSearch(trimmedQuery);
       go(href);
     } else if (row.kind !== "product" && row.kind !== "category") {
       submitSearch(row.text);

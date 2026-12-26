@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { PopularNow } from "@/components/storefront/popular-now";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { StorefrontPage, StorefrontPageHeader } from "@/components/storefront/storefront-page";
 import { ProductGridSkeleton } from "@/components/storefront/skeletons/product-grid-skeleton";
@@ -73,6 +74,7 @@ export default function WishlistPage() {
             <ErrorState variant="bordered" title="Your saved items didn't load" onRetry={() => refetchGuest()} />
           )}
           {mounted && !isLoading && !guestError && products.length === 0 && (
+            <>
             <EmptyState
               variant="bordered"
               icon={Heart}
@@ -84,6 +86,8 @@ export default function WishlistPage() {
                 </Link>
               }
             />
+            <PopularNow />
+            </>
           )}
           {mounted && !isLoading && !guestError && products.length > 0 && <ProductGrid products={products} />}
         </>

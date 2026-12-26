@@ -245,7 +245,7 @@ export type BulkProductIdsInput = z.infer<typeof bulkProductIdsSchema>;
 export type BulkProductStatusInput = z.infer<typeof bulkProductStatusSchema>;
 export type BulkProductCategoryInput = z.infer<typeof bulkProductCategorySchema>;
 
-export const productSortEnum = z.enum(["newest", "price_asc", "price_desc", "relevance"]);
+export const productSortEnum = z.enum(["newest", "best_selling", "price_asc", "price_desc", "relevance"]);
 
 function csvToArray(value: unknown) {
   if (typeof value === "string" && value.length > 0) return value.split(",");

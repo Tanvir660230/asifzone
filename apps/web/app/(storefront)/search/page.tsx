@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import type { ProductSort } from "@clothing-brand/shared";
 import { SearchBox } from "@/components/storefront/search-box";
 import { StorefrontPage, StorefrontPageHeader } from "@/components/storefront/storefront-page";
+import { ProductCarousel } from "@/components/storefront/product-carousel";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { SortSelect } from "@/components/storefront/sort-select";
 import { Pagination } from "@/components/storefront/pagination";
 import { FacetFilters } from "@/components/storefront/facet-filters";
 import { NoSearchResults } from "@/components/storefront/no-search-results";
 import { SearchSessionTracker } from "@/components/analytics/search-session-tracker";
-import { fetchPopularSearches, getSiteSettings, getStorefrontFacets, listStorefrontProducts } from "@/lib/api/storefront";
+import { fetchPopularSearches, getSiteSettings, getStorefrontFacets, getTrendingProducts, listStorefrontProducts } from "@/lib/api/storefront";
 import { getSiteUrl, buildOpenGraph } from "@/lib/seo";
 import { buildItemListJsonLd } from "@/lib/structured-data";
 import { jsonLdString } from "@clothing-brand/shared";
@@ -46,11 +47,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const resolvedSearchParams = await searchParams;
+  const [resolvedSearchParams, { settings }] = await Promise.all([searchParams, getSiteSettings()]);
+  const defaultSort = settings.defaultProductSort ?? "newest";
   const query = resolvedSearchParams.q?.trim();
   // Relevance only makes sense once there's a query to be relevant *to* — a bare browse-all-products
-  // visit (no `q`) keeps defaulting to newest-first, same as before.
-  const sort = (resolvedSearchParams.sort as ProductSort) || (query ? "relevance" : "newest");
+  // visit (no `q`) opens in the store's own order (Settings › Orders & delivery › Product order).
+  const sort = (resolvedSearchParams.sort as ProductSort) || (query ? "relevance" : defaultSort);
   const page = Number(resolvedSearchParams.page) || 1;
   const sizes = resolvedSearchParams.sizes?.split(",").filter(Boolean);
   const colors = resolvedSearchParams.colors?.split(",").filter(Boolean);
@@ -67,8 +69,15 @@ export default async function SearchPage({ searchParams }: Props) {
 
   // Nothing is named, categorised or tagged by the query: the results only mention it, and the page says so.
   const related = Boolean(query) && result.matchQuality === "related" && result.items.length > 0;
-  // A dead end gets a few searches that do work; fetched only then, and never allowed to break the page.
-  const popular = query && result.items.length === 0 ? (await fetchPopularSearches().catch(() => ({ queries: [] }))).queries : [];
+  // A dead end gets a few searches that do work and what others are buying; fetched only then, and never allowed to
+  // break the page.
+  const deadEnd = Boolean(query) && result.items.length === 0;
+  const [popular, bestSelling] = deadEnd
+    ? await Promise.all([
+        fetchPopularSearches().then((r) => r.queries, () => []),
+        getTrendingProducts().then((r) => r.items.slice(0, 8), () => []),
+      ])
+    : [[], []];
 
   const plural = result.total === 1 ? "" : "s";
   const countLine = !query ? `${result.total} product${plural}` : related ? `${result.total} related product${plural}` : `${result.total} result${plural}`;
@@ -80,7 +89,7 @@ export default async function SearchPage({ searchParams }: Props) {
         eyebrow={query ? "Search" : "Shop"}
         title={query ? <>Results for &ldquo;{query}&rdquo;</> : "All products"}
         description={countLine}
-        actions={<SortSelect hasQuery={Boolean(query)} />}
+        actions={<SortSelect hasQuery={Boolean(query)} defaultSort={defaultSort} />}
         actionsClassName="max-lg:hidden"
       />
       {/* Refine the search where the results start, at the page's left edge like every other control. */}
@@ -89,7 +98,7 @@ export default async function SearchPage({ searchParams }: Props) {
       </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-10">
         <h2 className="sr-only">Refine</h2>
-        <FacetFilters facets={facets} toolbarExtra={<SortSelect hasQuery={Boolean(query)} className="w-44" />} />
+        <FacetFilters facets={facets} resultCount={result.total} toolbarExtra={<SortSelect hasQuery={Boolean(query)} defaultSort={defaultSort} className="w-44" />} />
         <div className="min-w-0 flex-1">
           <h2 className="sr-only">Products</h2>
           {result.items.length > 0 && (
@@ -103,6 +112,11 @@ export default async function SearchPage({ searchParams }: Props) {
           <Pagination page={page} totalPages={totalPages} />
         </div>
       </div>
+      {bestSelling.length > 0 && (
+        <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+          <ProductCarousel title="Popular right now" products={bestSelling} />
+        </div>
+      )}
     </StorefrontPage>
   );
 }

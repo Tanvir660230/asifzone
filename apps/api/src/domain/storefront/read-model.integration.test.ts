@@ -102,6 +102,36 @@ describe("price sort, filter and facets use the canonical selling price (never b
   });
 });
 
+describe("best-selling sort", () => {
+  const clear = () => cacheDelByPrefix("products:trending"); // the unit counts are cached beside the trending pool
+
+  it("most units ordered first, then the rest newest first; a cancelled order doesn't count; pages follow the same order", async () => {
+    const c = await category();
+    const few = await product(c.id, 500, { stocks: [20] });
+    const many = await product(c.id, 500, { stocks: [20] });
+    const cancelled = await product(c.id, 500, { stocks: [20] });
+    const fresh = await product(c.id, 500, { stocks: [20] });
+    await placeOrder([{ variantId: few.variants[0]!.id, quantity: 1 }]);
+    await placeOrder([{ variantId: many.variants[0]!.id, quantity: 3 }]);
+    const lost = await placeOrder([{ variantId: cancelled.variants[0]!.id, quantity: 9 }]);
+    await updateOrderStatus(lost.id, { status: "CANCELLED" }, admin);
+    await clear();
+
+    const expected = [many.id, few.id, fresh.id, cancelled.id];
+    expect(ids(await listing(c.slug, { sort: "best_selling" }))).toEqual(expected);
+    expect(ids(await listing(c.slug, { sort: "best_selling", pageSize: "2", page: "2" }))).toEqual(expected.slice(2));
+    expect(ids(await listing(c.slug))).toEqual([fresh.id, cancelled.id, many.id, few.id]); // newest stays the default
+  });
+
+  it("never sends the counts to the shopper", async () => {
+    const c = await category();
+    await product(c.id, 500);
+    const [item] = await listing(c.slug, { sort: "best_selling" });
+    expect(Object.keys(item!)).not.toEqual(expect.arrayContaining(["unitsOrdered"]));
+    expect(Object.keys(item!).sort()).toEqual(Object.keys((await listing(c.slug))[0]!).sort());
+  });
+});
+
 describe("projection freshness: every input change is picked up before the projection is read", () => {
   it("price change (even a write that bypasses the service hooks) → re-sorted", async () => {
     const c = await category();

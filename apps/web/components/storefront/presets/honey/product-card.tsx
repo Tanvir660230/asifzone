@@ -210,6 +210,7 @@ export function HoneyProductCard({ product, priority }: { product: Product; prio
           productName={product.name}
           imageUrl={primaryImage?.url ?? null}
           variantDimensions={product.resolved?.variantDimensions}
+          sizeGuide={product.resolved?.sizeGuide.chart ?? undefined}
         />
       )}
     </div>

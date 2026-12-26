@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EXCHANGE_SENTENCE, storePolicy } from "@clothing-brand/shared";
 import { getSiteSettings } from "@/lib/api/storefront";
 import { governingLawSentence } from "@/lib/store-identity";
 import { getSiteUrl, buildOpenGraph, storeShareImages } from "@/lib/seo";
@@ -141,9 +142,28 @@ const SECTIONS = [
   },
 ];
 
+/** The returns clause of an exchange-only store (store-policy.ts): what it does instead of refunding. */
+const EXCHANGE_SECTION = {
+  id: "returns",
+  title: "Exchanges",
+  body: (
+    <p>
+      {EXCHANGE_SENTENCE} We don&rsquo;t refund delivered orders. How to ask for an exchange is on the{" "}
+      <Link href="/shipping-returns" className="text-ink-900 underline underline-offset-2 hover:text-brass-500">
+        Shipping &amp; Returns
+      </Link>{" "}
+      page.
+    </p>
+  ),
+};
+
 export default async function TermsPage() {
   const { settings } = await getSiteSettings();
-  const sections = SECTIONS.map((s) => (s.id === "governing-law" ? { ...s, body: <p>{governingLawSentence(settings)}</p> } : s));
+  const exchangeOnly = storePolicy(settings).exchange !== null;
+  const sections = SECTIONS.map((s) => {
+    if (s.id === "governing-law") return { ...s, body: <p>{governingLawSentence(settings)}</p> };
+    return s.id === "returns" && exchangeOnly ? EXCHANGE_SECTION : s;
+  });
   return (
     <StorefrontPage>
       <StorefrontPageHeader

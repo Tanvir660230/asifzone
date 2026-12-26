@@ -8,6 +8,7 @@ import { StorefrontPage, StorefrontPageHeader } from "@/components/storefront/st
 import { ContactForm } from "@/components/storefront/contact-form";
 import { SocialIcon } from "@/components/social-icon";
 import { EmailText } from "@/components/storefront/email-link";
+import { cn } from "@/lib/utils";
 
 // Flat route with a real server-side settings fetch — see apps/web/app/(storefront)/page.tsx for why.
 export const dynamic = "force-dynamic";
@@ -37,13 +38,8 @@ export default async function ContactPage() {
   const [{ settings }, { links }] = await Promise.all([getSiteSettings(), getActiveSocialLinksSafe()]);
   const whatsapp = links.find((l) => l.platform === "WHATSAPP" && l.isActive);
 
+  // The quickest ways first: a call or a WhatsApp message, then email.
   const methods = [
-    settings.contactEmail && {
-      icon: Mail,
-      label: "Email",
-      value: settings.contactEmail,
-      href: `mailto:${settings.contactEmail}`,
-    },
     settings.contactPhone && {
       icon: Phone,
       label: "Phone",
@@ -56,6 +52,12 @@ export default async function ContactPage() {
       value: "Message us instantly",
       href: whatsapp.url,
       external: true,
+    },
+    settings.contactEmail && {
+      icon: Mail,
+      label: "Email",
+      value: settings.contactEmail,
+      href: `mailto:${settings.contactEmail}`,
     },
     fullAddressLines(settings).length > 0 && {
       icon: MapPin,
@@ -83,20 +85,22 @@ export default async function ContactPage() {
         description={`Order questions, product help, or just feedback — reach out below${settings.supportHours ? "" : " and we usually reply within one business day"}.`}
       />
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-5 lg:gap-16">
-        <div className="lg:col-span-3">
-          <ContactForm />
-        </div>
-
-        <div className="space-y-6 lg:col-span-2">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            {methods.map((method) => (
-              <a
+      {/* On a phone the call and WhatsApp buttons come before the form: they used to sit two screens down. Beside it from 1024px. */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-5 lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-6">
+          {methods.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:col-span-2 lg:col-start-4 lg:row-start-1 lg:grid-cols-1">
+            {methods.map((method) => {
+              // An address or opening hours isn't something to tap.
+              const Row = method.href ? "a" : "div";
+              return (
+              <Row
                 key={method.label}
-                href={method.href}
-                target={method.external ? "_blank" : undefined}
-                rel={method.external ? "noreferrer" : undefined}
-                className="group flex items-center gap-4 rounded-2xl border border-ink-100 bg-cream-50 p-5 transition-all duration-200 ease-smooth hover:border-ink-200 hover:shadow-float"
+                {...(method.href && { href: method.href })}
+                {...(method.external && { target: "_blank", rel: "noreferrer" })}
+                className={cn(
+                  "flex items-center gap-4 rounded-2xl border border-ink-100 bg-cream-50 p-4 lg:p-5",
+                  method.href && "transition-all duration-200 ease-smooth hover:border-ink-200 hover:shadow-float",
+                )}
               >
                 <span aria-hidden="true" className="glossy flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brass-100 text-brass-600">
                   {method.icon ? <method.icon size={18} /> : <SocialIcon platform="WHATSAPP" size={18} />}
@@ -106,14 +110,20 @@ export default async function ContactPage() {
                   {method.href?.startsWith("mailto:") ? (
                     <EmailText email={method.value} className="block truncate text-sm font-medium text-ink-900" />
                   ) : (
-                    <span className="block truncate text-sm font-medium text-ink-900">{method.value}</span>
+                    <span className="block break-words text-sm font-medium text-ink-900">{method.value}</span>
                   )}
                 </span>
-              </a>
-            ))}
+              </Row>
+              );
+            })}
+          </div>
+          )}
+
+          <div className="lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <ContactForm />
           </div>
 
-          <div className="rounded-2xl border border-dashed border-ink-200 p-5">
+          <div className="self-start rounded-2xl border border-dashed border-ink-200 p-5 lg:col-span-2 lg:col-start-4">
             <p className="mb-3 text-xs ui-caps text-ink-400">Quick links</p>
             <div className="space-y-2 text-sm">
               <Link href="/track-order" className="flex items-center gap-2 text-ink-700 hover:text-brass-600">
@@ -127,7 +137,6 @@ export default async function ContactPage() {
               </Link>
             </div>
           </div>
-        </div>
       </div>
     </StorefrontPage>
   );
