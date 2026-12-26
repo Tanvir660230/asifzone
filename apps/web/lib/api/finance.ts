@@ -438,7 +438,7 @@ export const activityKeys = {
 export const listFinancialEvents = (q: { status?: FinancialEventStatus; page?: number; pageSize?: number } = {}) =>
   apiFetch<{ total: number; page: number; pageSize: number; events: FinancialEventRow[] }>(`${BASE}/events${qs(q)}`);
 export const retryFinancialEvent = (id: string) => apiFetch<{ outcome: unknown }>(`${BASE}/events/${id}/retry`, { method: "POST", body: {} });
-export const listFinanceAudit = (q: { entityType?: string; page?: number; pageSize?: number } = {}) =>
+export const listFinanceAudit = (q: { entityType?: string; q?: string; page?: number; pageSize?: number } = {}) =>
   apiFetch<{ total: number; page: number; pageSize: number; entries: FinanceAuditRow[] }>(`${BASE}/audit${qs(q)}`);
 /** How a sale with no recorded cost is booked (blueprint P0.2): never, after a person approves an estimate, or at an
  * automatic labelled estimate (book average → recipe → last purchase → catalog). */
@@ -537,7 +537,7 @@ export interface StatementSection { key: string; label: string; total: number; l
 export interface ProfitAndLoss { sections: StatementSection[]; grossProfit: number; operatingProfit: number; netProfit: number; grossMarginPct: number | null }
 export interface IncomeStatement { period: { from: string; to: string }; prior: { from: string; to: string }; current: ProfitAndLoss; priorPeriod: ProfitAndLoss }
 export interface BalanceSheet { asOf: string; sections: StatementSection[]; totalAssets: number; totalLiabilitiesAndEquity: number; balanced: boolean }
-export interface CashFlow { period: { from: string; to: string }; netProfit: number; sections: StatementSection[]; operatingCashFlow: number; netChange: number; money: { opening: number; change: number; closing: number }; reconciles: boolean }
+export interface CashFlow { period: { from: string; to: string }; netProfit: number; sections: StatementSection[]; operatingCashFlow: number; netChange: number; money: { opening: number; change: number; closing: number; /** Where the closing money is. The three add up to `closing`. Absent from an older API. */ closingByPlace?: { inHand: number; withCouriersAndGateways: number; other: number } }; reconciles: boolean }
 
 const range = (q: Record<string, string | undefined>) => {
   const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as Array<[string, string]>).toString();

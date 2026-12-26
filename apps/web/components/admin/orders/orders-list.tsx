@@ -811,7 +811,9 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                 {/* Where it stands on the left; on the right a call and the one most common next step, a solid button
                     (ChatGPT concept 12). The row has the card's full width, so both fit on one line. */}
                 <div className="relative z-[1] mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                  {/* When the chips wrap on a touch screen, the lines sit far enough apart that the courier record's
+                      44px touch area doesn't reach up over the status button. */}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 [@media(pointer:coarse)]:gap-y-3.5">
                     <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} card />
                     <HoldChip holdUntil={order.holdUntil} />
                     {order.courierConsignmentId && !courierEchoesStatus(order) && <CourierCell order={order} compact hideSyncError={hideSync(order)} />}

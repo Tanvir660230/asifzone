@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { JumpChips } from "@/components/admin/jump-chips";
 import { cn } from "@/lib/utils";
 
 export type SectionLevel = "store" | "template" | "product";
@@ -22,6 +23,8 @@ interface SectionSettingsEditorProps {
   /** This level's own overrides. */
   value: SectionOverrideInput[];
   onChange: (rows: SectionOverrideInput[]) => void;
+  /** A pinned row of chips, one per section, for the page where the editor is the whole page (Page sections). */
+  jumpChips?: boolean;
 }
 
 const LEVEL_KEY = { store: "global", template: "template", product: "product" } as const;
@@ -40,7 +43,7 @@ const CONTENT_HELP = {
 
 /** Turn sections on or off, reorder them, retitle them and (for text sections) write their words — at one level of the
  * store → template → product cascade. Anything left blank inherits from the level below and says so. */
-export function SectionSettingsEditor({ level, base, value, onChange }: SectionSettingsEditorProps) {
+export function SectionSettingsEditor({ level, base, value, onChange, jumpChips }: SectionSettingsEditorProps) {
   const layerKey = LEVEL_KEY[level];
   // What the page would do without this level's choices (to label "inherited from …"), and with them (the display order).
   const inherited = new Map(resolveSections(base).map((s) => [s.key, s]));
@@ -69,6 +72,7 @@ export function SectionSettingsEditor({ level, base, value, onChange }: SectionS
 
   return (
     <div className="space-y-2" data-testid="section-settings">
+      {jumpChips && <JumpChips aria-label="Sections" sections={effective.map((s) => ({ id: `page-section-${s.key}`, label: s.label }))} />}
       {hasOrder && (
         <button type="button" className="text-xs text-fg-muted underline hover:text-fg" onClick={() => onChange(value.map((r) => ({ ...r, sortOrder: null })).filter((r) => !isEmptyOverride(r)))}>
           Reset the order to {level === "store" ? "the default" : "what it inherits"}
@@ -81,7 +85,7 @@ export function SectionSettingsEditor({ level, base, value, onChange }: SectionS
           const visibility = row?.enabled == null ? "" : String(row.enabled);
           const setHere = row != null && !isEmptyOverride(row);
           return (
-            <li key={s.key} className={cn("rounded-lg border p-3", s.enabled ? "border-line-subtle bg-surface" : "border-dashed border-line bg-surface-muted/40")} data-section={s.key}>
+            <li key={s.key} id={jumpChips ? `page-section-${s.key}` : undefined} className={cn("ui-jump-section rounded-lg border p-3", s.enabled ? "border-line-subtle bg-surface" : "border-dashed border-line bg-surface-muted/40")} data-section={s.key}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="flex flex-col">

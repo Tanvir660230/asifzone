@@ -32,6 +32,7 @@ import { useConsoleCache } from "@/lib/admin/query-persist";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { useSidebarCollapse } from "@/hooks/use-sidebar-collapse";
 import { useKeyboardFlag } from "@/hooks/use-keyboard-flag";
+import { useNumberWheelGuard } from "@/hooks/use-number-wheel-guard";
 import { documentTitleFor, goTargets, pageWidthFor, sectionBarFor } from "@/lib/admin/navigation";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
   useConsoleCache(useQueryClient(), useCurrentAdmin().data?.admin.id);
   const sidebar = useSidebarCollapse();
   useKeyboardFlag();
+  useNumberWheelGuard();
   // The module's pages under the toolbar whenever the sidebar isn't listing them: under a collapsed rail, and below lg.
   // Settings draws its own grouped list beside the page (SettingsFrame), so it has no tab row on top.
   const inSettings = isSettingsPath(pathname);
