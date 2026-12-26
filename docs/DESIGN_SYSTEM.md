@@ -261,7 +261,9 @@ current choice as the grey hint while its list is open.
 
 **Phone.** Bottom bar Home, Orders, Inbox, Stock, More; lists become cards; quick sheets full screen with a large Save;
 tables over four columns get a column picker, never a horizontal page scroll; touch targets at least 44 px. Every page
-works at 375 px. Two ways to reach 44 px without redesigning a dense row: an isolated inline text action (a row's
+works at 375 px. On a touch screen every button, switch, tab, row icon and table link already answers across 44 px
+(globals.css, "Touch targets": an invisible layer, nothing moves; a row of chips that swipes sideways takes
+`data-chip-row` so the layer is not cut off). Two ways to reach 44 px for what that rule leaves out: an isolated inline text action (a row's
 "Count", a name link) takes `tap-target` (globals.css: an invisible 44 × 44 px hit area on touch screens, nothing moves);
 icon buttons that sit next to each other (Edit / Delete, Move up / down, drag and expand) grow for real on touch —
 `[@media(pointer:coarse)]:p-…` — so their hit areas never overlap. Never put `tap-target` on neighbouring controls.

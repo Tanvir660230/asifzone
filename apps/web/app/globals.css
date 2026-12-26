@@ -791,6 +791,38 @@ html:has([data-call-bar]) {
     }
   }
 
+  /* Touch targets (ERP audit 2026-12-26 §6: 91 of 102 controls on Customers were under 44px). On a touch screen every
+     button, switch, tab, row icon and table link in the console answers to a finger across at least 44 × 44px, through
+     the same invisible layer as `.tap-target` — so nothing is redrawn, resized or moved, and a mouse sees no change.
+     Left out: anything that already draws its own ::after (a card's stretched button), and menu and list options, which
+     sit in a tight column where a larger area would take taps meant for the row above. `:where()` keeps this at zero
+     specificity, so any class on the element still decides its position. */
+  @media (pointer: coarse) {
+    :where([data-surface="admin"] main, body:has([data-surface="admin"]) .ui-modal-panel)
+      :where(button, [role="button"], [role="switch"], [role="tab"], summary, a.flex, a.inline-flex, a[class~="p-1.5"], a[class~="p-2"], td a):where(:not(.ui-hit, .tap-target, .ui-menu-item, [class*="after:"], [role="menu"] *, [role="listbox"] *, [role="option"])) {
+      position: relative;
+    }
+    :where([data-surface="admin"] main, body:has([data-surface="admin"]) .ui-modal-panel)
+      :where(button, [role="button"], [role="switch"], [role="tab"], summary, a.flex, a.inline-flex, a[class~="p-1.5"], a[class~="p-2"], td a):where(:not(.ui-hit, .tap-target, .ui-menu-item, [class*="after:"], [role="menu"] *, [role="listbox"] *, [role="option"]))::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, var(--density-tap));
+      height: max(100%, var(--density-tap));
+      transform: translate(-50%, -50%);
+    }
+    /* A row that swipes sideways must not also wobble up and down because a touch area is taller than the row… */
+    [data-surface="admin"] main :is(.overflow-x-auto:not(.overflow-y-auto, .overflow-y-scroll), [data-page-actions], [data-phone-row]) {
+      overflow-y: hidden;
+    }
+    /* …and a row of chips or tabs gets the room for it, without moving: padding out, the same margin back in. */
+    [data-surface="admin"] main :is([data-chip-row], [data-list-filters] [role="group"], [role="group"].overflow-x-auto) {
+      padding-block: 6px;
+      margin-block: -6px;
+    }
+  }
+
   /* The five looks of a field, so nobody has to guess what they are looking at:
      placeholder — lighter grey (`fg-subtle`, from .ui-control); typed text — `fg`, regular weight; a dropdown still on
      its empty choice — the placeholder grey; read-only — flat on the muted surface, no inner shadow, readable; disabled —
