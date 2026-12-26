@@ -1,11 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import {
+  BROWSER_CALL_NOTE,
+  SAME_CALL_MS,
   CONFIRMATION_CLAIM_MINUTES,
   callPriority,
   CONFIRMATION_ESCALATION_LABELS,
   CONFIRMATION_OUTCOME_LABELS,
   UNREACHED_OUTCOMES,
   MONEY_HELD_PAYMENT_STATUSES,
+  SAME_TRY_MS,
   unreachedCancelNote,
   businessDate,
   businessDayStartUtc,
@@ -93,9 +96,18 @@ export async function recordConfirmationAttempt(orderId: string, adminId: string
       throw new AppError(409, `${who} is on this call right now`, { code: "CONFIRMATION_CLAIMED" });
     }
 
+    // One try can be written down twice: called again straight after an unanswered call, or tapped by hand after the
+    // browser already noted it. Neither uses up another of the calls an order gets before it is escalated or cancelled.
+    let sameTry = false;
+    if (row.confirmationUnreached > 0 && UNREACHED_OUTCOMES.includes(input.outcome)) {
+      const last = await tx.orderConfirmationAttempt.findFirst({ where: { orderId }, orderBy: { createdAt: "desc" }, select: { outcome: true, note: true, createdAt: true } });
+      const age = last ? now.getTime() - last.createdAt.getTime() : Infinity;
+      const byHandAfterBrowser = last?.note === BROWSER_CALL_NOTE && input.note !== BROWSER_CALL_NOTE && age < SAME_CALL_MS;
+      sameTry = Boolean(last && UNREACHED_OUTCOMES.includes(last.outcome as ConfirmationOutcome) && ((input.redial && age < SAME_TRY_MS) || byHandAfterBrowser));
+    }
     let effect = confirmationEffect(
       { outcome: input.outcome, callbackAt: input.callbackAt ?? null },
-      { unreached: row.confirmationUnreached, extraAttempts: row.confirmationExtraAttempts },
+      { unreached: row.confirmationUnreached - (sameTry ? 1 : 0), extraAttempts: row.confirmationExtraAttempts },
       { now, timeZone, policy },
     );
     // The store's "cancel after the last unanswered call" never touches an order with money taken or a parcel booked:

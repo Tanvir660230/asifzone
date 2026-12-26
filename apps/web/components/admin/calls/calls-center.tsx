@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Grid3x3, History, PhoneOff } from "lucide-react";
+import { History, Phone, PhoneOff } from "lucide-react";
 import { dialableNumber } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { useSoftphone } from "@/components/admin/softphone/softphone-provider";
@@ -129,7 +129,7 @@ export function CallsCenter() {
       action={
         softphone ? (
           <Button onClick={() => softphone.openDialPad()} data-testid="calls-dial">
-            <Grid3x3 size={16} aria-hidden="true" /> Call a number
+            <Phone size={16} aria-hidden="true" /> Call someone
           </Button>
         ) : undefined
       }

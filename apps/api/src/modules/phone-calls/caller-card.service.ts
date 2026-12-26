@@ -5,6 +5,7 @@ import {
   businessDayStartUtc,
   dialableNumber,
   isBdMobileLocal,
+  orderItemLines,
   parseFraudCategories,
   parseOtherCourierRecords,
   toBdInternationalDigits,
@@ -33,6 +34,9 @@ const OPEN: OrderStatus[] = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SH
 const DELIVERED: OrderStatus[] = ["DELIVERED", "PARTIALLY_DELIVERED"];
 const RETURNED: OrderStatus[] = ["RETURNED", "REFUNDED"];
 const DAY_MS = 86_400_000;
+
+/** The order lines orderItemLines reads. */
+export const CALL_ITEMS = { select: { productNameSnapshot: true, sizeSnapshot: true, colorSnapshot: true, quantity: true }, orderBy: { id: "asc" } } as const satisfies Prisma.Order$itemsArgs;
 
 /** The ways a local number may have been stored (orders before the phone rule folded every input). */
 export function phoneVariants(local: string): string[] {
@@ -65,6 +69,7 @@ interface OrderRow {
   shippingArea: string;
   courierStatus: string | null;
   courierTrackingLink: string | null;
+  items: Parameters<typeof orderItemLines>[0];
 }
 
 function summary(o: OrderRow, variants: string[]): CallerOrderSummary {
@@ -78,6 +83,7 @@ function summary(o: OrderRow, variants: string[]): CallerOrderSummary {
     courierStatus: o.courierStatus,
     courierTrackingLink: o.courierTrackingLink,
     viaAltPhone: !variants.includes(o.customerPhone),
+    items: orderItemLines(o.items),
   };
 }
 
@@ -130,7 +136,7 @@ export async function callerCard(raw: string): Promise<CallerCard> {
       take: 200,
       select: {
         id: true, orderNumber: true, status: true, total: true, createdAt: true, updatedAt: true, customerName: true, customerPhone: true,
-        shippingDistrict: true, shippingArea: true, courierStatus: true, courierTrackingLink: true,
+        shippingDistrict: true, shippingArea: true, courierStatus: true, courierTrackingLink: true, items: CALL_ITEMS,
       },
     }),
     customersOnNumber(byPhone, {

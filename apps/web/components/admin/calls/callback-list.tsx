@@ -13,6 +13,7 @@ import { callsLiveKey, claimCallback, dismissCallback, getMissedCalls, releaseCa
 import { cn } from "@/lib/utils";
 import { missedCallsKey } from "@/components/admin/softphone/missed-calls-card";
 import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
+import { itemsInShort } from "@/lib/admin/call-items";
 import { waitedFor, type SelectedNumber } from "./call-format";
 
 const POLL_MS = 20_000;
@@ -95,6 +96,7 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-fg">{m.customerName ?? m.phone}</span>
+                {m.items.length > 0 && <span className="line-clamp-2 text-sm text-fg">{itemsInShort(m.items)}</span>}
                 <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
                   {/* A dot only between parts: a number with no name opens on "rang 2 times", not "· rang 2 times". */}
                   {[m.customerName ? m.phone : null, m.rings > 1 ? `rang ${m.rings} times` : null, m.orderNumber]

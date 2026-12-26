@@ -166,12 +166,6 @@ export function bdMobileOperator(phone: string): string | null {
   return PHONE_REGEX.test(normalizeBdPhone(phone)) ? operators[prefix] ?? null : null;
 }
 
-/** A search box entry that is a phone number (not a name or an order number): digits in any script, spaces, dashes,
- * a leading +. Lets searches fold it with normalizeBdPhone first. */
-export function looksLikePhoneQuery(raw: string): boolean {
-  return /^[+\d\s-]{4,}$/.test(toAsciiDigits(raw.trim()));
-}
-
 /** A request body whose `phoneKey` field holds two numbers and whose `altKey` is blank: the second number moves to
  * `altKey`. Anything else is returned as it is, for the schema to judge. Used before validating order forms so a
  * shopper who typed "017…, 018…" keeps both numbers instead of being refused. */
@@ -204,6 +198,34 @@ export function phoneFromInternationalDigits(digits: string): string {
  * ("0171"), so a partial search matches. Other digits stay as typed. */
 export function bdLocalDigitsFragment(digits: string): string {
   return digits.startsWith("880") ? `0${digits.slice(3)}` : digits;
+}
+
+/** A search box entry read as (part of) a phone number: the digits to look for in stored numbers, or none when it is not
+ * one. "+88 01711-000000", "০১৭১১০০০০০০", "8801711000000" and "1711 000 000" all find 01711000000. */
+export function phoneSearchDigits(raw: string): string[] {
+  // Copied numbers carry invisible direction marks and typographic dashes.
+  const text = toAsciiDigits(raw).replace(/\p{Cf}/gu, "").trim();
+  if (!/^[+\d\s\p{Pd}().]+$/u.test(text)) return [];
+  const digits = text.replace(/\D/g, "");
+  if (!digits) return [];
+  const international = digits.startsWith("00880") ? digits.slice(2) : digits;
+  if (international.startsWith("880")) {
+    const local = bdLocalDigitsFragment(international);
+    // A few digits from the middle of a number may happen to start with 880.
+    return text.startsWith("+") || international.length > 7 ? [local] : [local, digits];
+  }
+  // The country code with the 0 left out: "+88 1711…".
+  if (/^881/.test(digits) && (text.startsWith("+") || digits.length === 12)) return [digits.slice(2)];
+  return [digits];
+}
+
+/** The ways a searched name or number may be stored: as typed, with 0-9 digits, and with য় ড় ঢ় as one letter or two
+ * (phone keyboards differ, and the two look the same on screen). */
+export function searchTextForms(raw: string): string[] {
+  const typed = raw.trim();
+  const folded = toAsciiDigits(typed);
+  const joined = folded.replace(/\u09AF\u09BC/g, "\u09DF").replace(/\u09A1\u09BC/g, "\u09DC").replace(/\u09A2\u09BC/g, "\u09DD");
+  return [...new Set([typed, folded, joined])].filter(Boolean);
 }
 
 /** The loose "01 + 9 digits" shape Meta CAPI accepted before Phase 12 (kept as is: stricter PHONE_REGEX would drop
