@@ -12,12 +12,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { leadReviews } from "@/lib/review-order";
 import { storeLayout } from "@/lib/theme-layout";
 import { StarRating, StarRatingInput } from "./star-rating";
 import { ReviewPhotoPicker, ReviewPhotoStrip } from "./review-photos";
 
 const PAGE_SIZE = 10;
 const MIN_REVIEWS_FOR_BARS = 5;
+/** Tahafi: reviews shown before "Show all". Most are a rating and a name; ten of those were two phone screens to scroll. */
+const FIRST_REVIEWS = 4;
 
 /** A review’s age, filled in once the page is in the browser: the product page is served from a cache, so "3 days ago"
  * written on the server is not what the visitor’s clock says (a hydration mismatch, React #418 on live). The server
@@ -48,7 +51,7 @@ function RatingBar({ star, count, total }: { star: number; count: number; total:
   const pct = total > 0 ? (count / total) * 100 : 0;
   return (
     <div className="flex items-center gap-2 text-xs text-ink-500">
-      <span className="w-8 shrink-0">{star} star</span>
+      <span className="w-8 shrink-0 whitespace-nowrap">{star} star</span>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-100">
         <div className="h-full rounded-full bg-brass-400" style={{ width: `${pct}%` }} />
       </div>
@@ -158,6 +161,7 @@ export function ProductReviews({ productId, productName, productType }: { produc
   // larger page=1 window is simpler and review lists are small enough that it's cheap either way.
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [formOpen, setFormOpen] = useState(false);
+  const [showAll, setShowAll] = useState(storeLayout() !== "tahafi");
 
   const { data: customerData } = useOptionalCustomer();
   const isLoggedIn = Boolean(customerData?.customer);
@@ -175,6 +179,11 @@ export function ProductReviews({ productId, productName, productType }: { produc
   });
 
   const breakdown = data?.breakdown;
+  // The short list leads with the reviews that say something, good or bad (the rating spread sits above them); "Show all"
+  // goes back to newest first.
+  const loaded = data?.items ?? [];
+  const reviews = showAll ? loaded : leadReviews(loaded, FIRST_REVIEWS);
+  const folded = !showAll && loaded.length > reviews.length;
   const myReview = myReviewData?.review;
 
   function handleWriteReviewClick() {
@@ -262,7 +271,7 @@ export function ProductReviews({ productId, productName, productType }: { produc
 
 
           <div className="space-y-6">
-            {data?.items.map((review) => (
+            {reviews.map((review) => (
               <div key={review.id} className={cn("border-b border-ink-100 pb-6 last:border-b-0")}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -277,14 +286,20 @@ export function ProductReviews({ productId, productName, productType }: { produc
                   <ReviewAge iso={review.createdAt} />
                 </div>
                 {review.title && <p className="mt-2 text-sm font-medium text-ink-900">{review.title}</p>}
-                <p className="mt-1 text-sm leading-relaxed text-ink-600">{review.body}</p>
+                {review.body && <p className="mt-1 text-sm leading-relaxed text-ink-600">{review.body}</p>}
                 <ReviewPhotoStrip images={review.images ?? []} author={review.customerName} />
                 <p className="mt-2 text-xs text-ink-400">{review.customerName}</p>
               </div>
             ))}
           </div>
 
-          {data && data.total > visibleCount && (
+          {folded && (
+            <Button type="button" variant="outline" size="lg" className="mt-2 w-full sm:w-auto" onClick={() => setShowAll(true)} data-testid="reviews-show-all">
+              Show all {data?.total} reviews
+            </Button>
+          )}
+
+          {data && !folded && data.total > visibleCount && (
             <div className="mt-6 text-center">
               <Button type="button" variant="outline" size="sm" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
                 Load more reviews

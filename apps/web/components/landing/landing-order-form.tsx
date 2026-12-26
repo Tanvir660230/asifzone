@@ -218,20 +218,26 @@ export function LandingOrderForm({
   }
 
   // The popup's "continue": close it and carry on with the order (the form's own checks then run as usual).
+  // Opened from the summary it only sets the choice: the shopper hasn't pressed "confirm order" yet.
+  const pickerSubmits = useRef(true);
+  function openPicker(submits: boolean) {
+    pickerSubmits.current = submits;
+    setPickerOpen(true);
+  }
   function continueFromPicker() {
     setPickerOpen(false);
-    requestAnimationFrame(() => formRef.current?.requestSubmit());
+    if (pickerSubmits.current) requestAnimationFrame(() => formRef.current?.requestSubmit());
   }
 
   async function placeOrder(values: FormValues) {
-    if (!variant) return setPickerOpen(true);
+    if (!variant) return openPicker(true);
     if (soldOut) return;
     await submit(values, { sizeAssist: assist && variant.size && variant.size !== NO_SIZE_VALUE ? sizeAssistFor(assist, variant.size) : undefined });
   }
 
   // A missing size or colour comes first, whatever else is still empty: it is the one thing the form can't guess.
   const onSubmit = handleSubmit(placeOrder, () => {
-    if (!variant) setPickerOpen(true);
+    if (!variant) openPicker(true);
   });
 
   const fieldError = (id: string, message?: string) =>
@@ -399,9 +405,20 @@ export function LandingOrderForm({
               {product.name}
             </span>
             <span className="block text-xs text-fg-muted">
-              {[color && `${colorLabel}: ${color}`, size && size !== NO_SIZE_VALUE ? `${sizeLabel}: ${size}` : null, `পরিমাণ: ${bn(qty)}`].filter(Boolean).join(" · ") || `${missing} বেছে নিন`}
+              {[color && `${colorLabel}: ${color}`, size && size !== NO_SIZE_VALUE ? `${sizeLabel}: ${size}` : null, `পরিমাণ: ${bn(qty)}`].filter(Boolean).join(" · ")}
             </span>
           </span>
+          {/* What the summary still lacks is said here, next to the button, and picked from here. */}
+          {missing && (
+            <button
+              type="button"
+              onClick={() => openPicker(false)}
+              className="min-h-11 shrink-0 text-sm font-semibold text-fg underline underline-offset-4"
+              data-testid="landing-summary-pick"
+            >
+              {missing} বেছে নিন
+            </button>
+          )}
         </div>
         <dl className="space-y-1.5 pt-3 text-sm">
           <div className="flex justify-between gap-4">

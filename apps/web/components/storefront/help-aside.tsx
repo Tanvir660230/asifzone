@@ -4,7 +4,7 @@ import { MessageCircle, PackageSearch, Truck } from "lucide-react";
 const LINKS = [
   { href: "/contact", icon: MessageCircle, title: "Contact us", text: "Order questions, sizing, anything else." },
   { href: "/track-order", icon: PackageSearch, title: "Track your order", text: "Where your parcel is right now." },
-  { href: "/shipping-returns", icon: Truck, title: "Shipping & returns", text: "Delivery times, fees and how to return." },
+  { href: "/shipping-returns", icon: Truck, title: "Shipping & returns", text: "Delivery times, fees and how to send something back." },
 ];
 
 /** "Still need help?" beside a help page's content on wide screens (pinned while the content scrolls): the three places

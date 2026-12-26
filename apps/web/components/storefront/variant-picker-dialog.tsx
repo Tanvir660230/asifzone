@@ -4,15 +4,16 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { X } from "lucide-react";
-import { maxSellableQuantity, type Product, type ProductVariant, type VariantDimension } from "@clothing-brand/shared";
+import { isAvailable, maxSellableQuantity, type Product, type ProductVariant, type SizeGuideData, type VariantDimension } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import { Money } from "@/components/ui/money";
 import { resolveImageUrl } from "@/lib/image-url";
 import { variantDisplayPrice } from "@/lib/pricing-display";
-import { cn } from "@/lib/utils";
 import { BUY } from "@/lib/buy-copy";
+import { SizeFinder } from "./size-finder";
+import { SizeGuideModal } from "./size-guide-modal";
 import { StockBadge, VariantOptionPickers, missingSelectionText, stockLine, useVariantOptions } from "./variant-option-pickers";
 
 export type PickerIntent = "cart" | "buy";
@@ -34,6 +35,15 @@ interface VariantPickerDialogProps {
   initialSize?: string | null;
   initialColor?: string | null;
   initialQuantity?: number;
+  /** The product's size chart. With a fit profile on it, "find my size" is offered right under the sizes: a shopper who
+   * opened this sheet without a size is the one who doesn't know theirs, and used to have to close it to find out. */
+  sizeGuide?: SizeGuideData;
+  /** Whether the chart's own link is shown (the page's rule, see VariantSelector). */
+  showSizeGuide?: boolean;
+  /** The page already shows the colours as product photos: a single colour then needs no swatch here either. */
+  colourShownElsewhere?: boolean;
+  /** One line under the button — the store's own promise about paying ("Cash on Delivery available"). */
+  reassurance?: string;
 }
 
 /**
@@ -56,9 +66,13 @@ export function VariantPickerDialog({
   initialSize = null,
   initialColor = null,
   initialQuantity = 1,
+  sizeGuide,
+  showSizeGuide = false,
+  colourShownElsewhere = false,
+  reassurance,
 }: VariantPickerDialogProps) {
   const titleId = useId();
-  const options = useVariantOptions(variants, variantDimensions);
+  const options = useVariantOptions(variants, variantDimensions, colourShownElsewhere);
   const [size, setSize] = useState<string | null>(null);
   const [color, setColor] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -99,6 +113,8 @@ export function VariantPickerDialog({
   const canConfirm = Boolean(variant) && maxQty > 0;
   const price = variantDisplayPrice(product, variant?.id);
   const stock = variant ? stockLine(product.trackInventory, variant.stock, lowStockThreshold) : null;
+  const fit = sizeGuide?.fit?.enabled ? sizeGuide.fit : null;
+  const sizeSellable = (s: string) => variants.some((v) => v.size === s && isAvailable(product.trackInventory, v.stock));
   const actionLabel = intent === "buy" ? BUY.buyNow : BUY.addToCart;
 
   function selectSize(next: string) {
@@ -114,7 +130,7 @@ export function VariantPickerDialog({
 
   return createPortal(
     <div
-      className="ui-sheet-overlay fixed inset-0 z-[60] flex items-end justify-center bg-ink-950/40 backdrop-blur-sm animate-fade-in md:items-center md:p-4"
+      className="ui-sheet-overlay fixed inset-0 z-overlay flex items-end justify-center bg-ink-950/40 backdrop-blur-sm animate-fade-in md:items-center md:p-4"
       onClick={onClose}
     >
       <div
@@ -126,7 +142,8 @@ export function VariantPickerDialog({
         data-testid="variant-picker"
         // Escape here must close only this popup, not an overlay underneath it (quick view listens on the document too).
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
+          // A dialog opened from here (the size finder) is a React child but not inside this panel: its Escape is its own.
+          if (e.key === "Escape" && e.currentTarget.contains(e.target as Node)) {
             e.stopPropagation();
             onClose();
           }
@@ -172,7 +189,12 @@ export function VariantPickerDialog({
             onSelectColor={setColor}
             instanceId="picker"
             lowStockThreshold={lowStockThreshold}
+            sizeHeadingExtra={showSizeGuide ? <SizeGuideModal sizeGuide={sizeGuide} /> : undefined}
           />
+
+          {fit && options.showSizes && !size && (
+            <SizeFinder trigger="card" fit={fit} chart={sizeGuide} offered={options.sizes} sellable={sizeSellable} onSelect={selectSize} />
+          )}
 
           <div aria-live="polite">
             {stock ? (
@@ -214,6 +236,7 @@ export function VariantPickerDialog({
           <Button type="button" variant={intent === "buy" ? "primary" : "outline"} size="lg" className="w-full" disabled={!canConfirm} onClick={confirm}>
             {actionLabel}
           </Button>
+          {reassurance && <p className="mt-2.5 text-center text-xs text-fg-muted">{reassurance}</p>}
         </div>
       </div>
     </div>,

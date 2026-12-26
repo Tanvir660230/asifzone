@@ -70,19 +70,19 @@ function faqGroups(policy: StorePolicy): FaqGroup[] {
       ],
     },
     {
-      category: "Returns & Exchanges",
+      category: policy.exchange ? "Exchanges" : "Returns & Exchanges",
       items: [
         {
-          question: "Can I return or exchange an item?",
-          answer: `${returnPolicySentence(policy) ?? "Get in touch and we'll help with a return or exchange."} See our Shipping & Returns page for the full policy.`,
+          question: policy.exchange ? "Can I exchange an item, or get a refund?" : "Can I return or exchange an item?",
+          answer: `${returnPolicySentence(policy) ?? "Get in touch and we'll help with a return or exchange."}${policy.exchange ? " We don't refund delivered orders." : ""} See our Shipping & Returns page for the full policy.`,
         },
         {
-          question: "How do I start a return?",
+          question: policy.exchange ? "How do I ask for an exchange?" : "How do I start a return?",
           answer: `Contact us with your order number${policy.returns ? ` within ${policy.returns.days} days of delivery` : ""}, and we'll walk you through the next steps.`,
         },
         {
-          question: "Are all items eligible for return?",
-          answer: "Most items are, except those marked final sale at checkout — those are excluded from returns and exchanges.",
+          question: policy.exchange ? "Can every item be exchanged?" : "Are all items eligible for return?",
+          answer: `Most items ${policy.exchange ? "can" : "are"}, except those marked final sale at checkout — those are excluded from ${policy.exchange ? "exchanges" : "returns and exchanges"}.`,
         },
       ],
     },

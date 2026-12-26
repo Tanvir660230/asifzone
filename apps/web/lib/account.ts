@@ -108,6 +108,19 @@ export function orderHeadline(status: Order["status"]): { title: string; detail:
   return HEADLINES[status] ?? { title: status, detail: "" };
 }
 
+/** Placed and not yet arrived (or stopped): it still has a delivery date and money to pay. */
+export function isOrderOnItsWay(status: Order["status"]): boolean {
+  const step = orderProgressIndex(status);
+  return step !== null && status !== "DELIVERED";
+}
+
+/** The last promised day is over. A date already gone by is never shown as "Arrives". */
+export function isDeliveryLate(lastDay: Date, now: Date = new Date()): boolean {
+  const endOfLastDay = new Date(lastDay);
+  endOfLastDay.setHours(23, 59, 59, 999);
+  return now > endOfLastDay;
+}
+
 /** Return request status, in the customer's words. */
 export const RETURN_STATUS_LABEL: Record<string, string> = {
   PENDING: "Under review",

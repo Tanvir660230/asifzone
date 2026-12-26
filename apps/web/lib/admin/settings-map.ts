@@ -54,7 +54,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   {
     label: "Selling",
     items: [
-      { id: "operations", label: "Orders & delivery", hint: "Returns, calls, courier follow-up", href: "/admin/settings?pane=operations", pane: "operations", icon: "orders", nodeId: "settings.store", keywords: "return exchange policy dispatch confirmation call unanswered escalate stuck in transit courier return fee" },
+      { id: "operations", label: "Orders & delivery", hint: "Returns, calls, courier follow-up", href: "/admin/settings?pane=operations", pane: "operations", icon: "orders", nodeId: "settings.store", keywords: "return exchange policy product order sort best selling newest category dispatch confirmation call unanswered escalate stuck in transit courier return fee" },
       { id: "shipping", label: "Checkout, tax & rewards", hint: "COD, online pay, VAT, points", href: "/admin/settings?pane=shipping", pane: "shipping", icon: "checkout", nodeId: "settings.store", keywords: "cash on delivery cod online payment sslcommerz eps bkash nagad card tax vat reward loyalty points" },
       { id: "labels", label: "Label names", hint: "Your own words for products on shipping labels", href: "/admin/settings?pane=labels", pane: "labels", icon: "labels", nodeId: "settings.store", keywords: "label shipping sticker print bangla name wording supplier packer jacket koti translate rename product name" },
       { id: "zones", label: "Delivery zones", hint: "Area fees and free-delivery limits", href: "/admin/settings/delivery-zones", icon: "zones", nodeId: "settings.delivery-zones", keywords: "delivery zones shipping charge free delivery area dhaka outside" },

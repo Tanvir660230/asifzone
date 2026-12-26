@@ -35,7 +35,14 @@ export default function TrackOrderPage() {
       sessionSet("lastOrderPhone", phone);
       router.push(`/order-confirmation/${encodeURIComponent(orderNumber.trim())}`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not find this order");
+      // 404 is either half being wrong, and the reply never says which: a phone number alone must not confirm an order.
+      setError(
+        err instanceof ApiError && err.status === 404
+          ? "No order matches that number and phone. Check both, and use the phone you ordered with."
+          : err instanceof ApiError
+            ? err.message
+            : "That didn't load. Check your connection and try again.",
+      );
       setChecking(false);
     }
   }
@@ -48,13 +55,13 @@ export default function TrackOrderPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="orderNumber">Order number</Label>
-              <Input id="orderNumber" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="ORD-20260804-XXXXXX" required />
+              <Input id="orderNumber" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="ORD-20260804-XXXXXX" autoCapitalize="characters" autoComplete="off" spellCheck={false} required />
             </div>
             <div>
               <Label htmlFor="phone">Phone number</Label>
-              <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" required />
+              <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" type="tel" inputMode="tel" autoComplete="tel" required />
             </div>
-            {error && <p className="text-sm text-danger-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
             <Button type="submit" variant="brass" className="w-full" disabled={checking}>
               {checking ? "Checking…" : "Track order"}
             </Button>
