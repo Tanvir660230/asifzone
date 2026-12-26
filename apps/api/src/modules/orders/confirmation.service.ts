@@ -23,6 +23,7 @@ import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { applyOrderTransition, runTransitionSideEffects } from "./order.service";
 import { callNowWhere, getConfirmationPolicy, staleWhere } from "./confirmation-queues";
+import { unansweredMessageFor } from "./unanswered-message";
 import { learnedCallingHour } from "../phone-calls/phone-calls.service";
 
 /**
@@ -292,6 +293,11 @@ export async function getConfirmationState(orderId: string): Promise<OrderConfir
     where: { id: orderId },
     select: {
       id: true,
+      orderNumber: true,
+      customerName: true,
+      status: true,
+      paymentMethod: true,
+      deletedAt: true,
       createdAt: true,
       followUpAt: true,
       confirmationUnreached: true,
@@ -328,6 +334,7 @@ export async function getConfirmationState(orderId: string): Promise<OrderConfir
     claimExpiresAt: claimLive ? new Date(order.confirmationClaimedAt!.getTime() + claimTtlMs).toISOString() : null,
     suggestedRetryAt: suggestedRetryAt(order.confirmationUnreached + 1, now, timeZone, policy).toISOString(),
     policy,
+    unansweredMessage: await unansweredMessageFor(order),
   };
 }
 
