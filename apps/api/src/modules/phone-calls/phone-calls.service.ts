@@ -17,15 +17,13 @@ import {
 } from "@clothing-brand/shared";
 import { PHONE_REGEX, businessDate, businessDayStartUtc } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
-import { env } from "../../config/env";
 import { integrationSetting } from "../../config/integration-overrides";
 import { AppError } from "../../lib/app-error";
 import { captureError } from "../../lib/observability/error-capture";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { getProviders } from "../../providers/registry";
 import { getSettings } from "../settings/settings.service";
-import { getSmsSettings } from "../sms-settings/sms-settings.service";
-import { selfConfirmCode } from "../orders/self-confirm-code";
+import { unansweredMessageFor } from "../orders/unanswered-message";
 import type { Prisma } from "@prisma/client";
 import { SAME_RING_MS, numbersToCallBack } from "./call-followups.service";
 import { countParcelsToCheck } from "./parcel-checks.service";
@@ -116,8 +114,9 @@ export async function finishPhoneCall(id: string, adminId: string, input: Finish
 async function sendUnansweredSms(callId: string, orderId: string, now: Date): Promise<void> {
   const timeZone = await getTimezone();
   const dayStart = businessDayStartUtc(businessDate(now, timeZone), timeZone);
-  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { orderNumber: true, customerName: true, customerPhone: true, status: true, paymentMethod: true } });
-  if (!order || order.status !== "PENDING") return;
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { orderNumber: true, customerName: true, customerPhone: true, status: true, paymentMethod: true, deletedAt: true } });
+  const message = order && (await unansweredMessageFor(order));
+  if (!order || !message) return;
   // Claim the order's SMS for the day under a lock on the order, so two unanswered calls finishing at once send one.
   const claimed = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`phone-call-sms:${orderId}`}))`;
@@ -126,13 +125,8 @@ async function sendUnansweredSms(callId: string, orderId: string, now: Date): Pr
     return true;
   });
   if (!claimed) return;
-  const [store, sms] = await Promise.all([getSettings(), getSmsSettings()]);
-  const firstName = order.customerName.trim().split(/\s+/)[0] ?? "";
-  const link =
-    sms.customerSelfConfirmEnabled && order.paymentMethod === "COD" ? ` নিজে কনফার্ম করুন: ${env.webOrigin.replace(/\/$/, "")}/c/${selfConfirmCode(order.orderNumber)}` : "";
-  const body = `${store.storeName}: ${firstName ? `${firstName}, ` : ""}আপনার অর্ডার ${order.orderNumber} কনফার্ম করতে কল করেছিলাম। সুবিধামতো সময়ে কল ব্যাক করুন।${link}`;
   try {
-    await getProviders().sms.send({ to: order.customerPhone, body });
+    await getProviders().sms.send({ to: order.customerPhone, body: message.sms });
   } catch (err) {
     await prisma.phoneCall.update({ where: { id: callId }, data: { smsSentAt: null } });
     throw err;

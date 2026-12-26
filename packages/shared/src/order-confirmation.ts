@@ -1,3 +1,4 @@
+import type { UnansweredCallMessage } from "./unanswered-call";
 import { z } from "zod";
 
 /**
@@ -237,6 +238,8 @@ export interface OrderConfirmationState {
   /** The suggested retry if the next call goes unanswered (for the panel's default). */
   suggestedRetryAt: string;
   policy: ConfirmationPolicy;
+  /** The message to send when nobody answers; null once the order isn't waiting for confirmation. */
+  unansweredMessage: UnansweredCallMessage | null;
 }
 
 /**
