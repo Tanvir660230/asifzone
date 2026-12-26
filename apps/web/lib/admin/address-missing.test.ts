@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readBdAddress } from "@clothing-brand/shared";
-import { missingFromAddress } from "./call-address";
+import { missingFromAddress } from "./address-missing";
 
 const ask = (addressLine: string, district = "", area = "") => missingFromAddress(readBdAddress({ addressLine, district, area }));
 

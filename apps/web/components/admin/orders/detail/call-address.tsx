@@ -2,25 +2,15 @@
 
 import { useState } from "react";
 import { MapPin, PenLine } from "lucide-react";
-import { BD_DIVISION_BY_DISTRICT, readBdAddress, updateOrderDetailsSchema, type AddressReading, type Order } from "@clothing-brand/shared";
+import { BD_DIVISION_BY_DISTRICT, readBdAddress, updateOrderDetailsSchema, type Order } from "@clothing-brand/shared";
 import { DistrictAreaFields } from "@/components/admin/district-area-fields";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useAddressAutofill } from "@/hooks/use-address-autofill";
+import { missingFromAddress } from "@/lib/admin/address-missing";
 import { PlaceReadout } from "../place-readout";
 import { useOrderDetailCommands } from "./use-order-detail-commands";
-
-/** What the courier still needs, in the order staff would ask for it. Null: nothing to ask. */
-export function missingFromAddress(reading: AddressReading): string | null {
-  const ask = [
-    ...(!reading.district ? ["the district"] : []),
-    ...(!reading.area ? ["the thana"] : []),
-    ...(reading.issues.some((i) => i.code === "ADDRESS_SHORT") ? ["the house, road or a landmark"] : []),
-  ];
-  if (!ask.length) return null;
-  return `Ask for ${ask.length > 1 ? `${ask.slice(0, -1).join(", ")} and ${ask.at(-1)}` : ask[0]}`;
-}
 
 /** Where the order goes, read back on the call. The most common correction on a call is the address, so it is one tap
  * away here and the call stays on screen. */
