@@ -14,7 +14,8 @@ interface ListPageProps {
   size?: "lg" | "md";
   /** PageHeader `dense`: workspace pages (Orders) keep the title block to one row from xl. */
   dense?: boolean;
-  /** PageHeader `titleInBar`: on phones the title moves into the top bar and the header's actions are offered elsewhere. */
+  /** PageHeader `titleInBar`: on phones the title moves into the top bar and the header's actions are offered elsewhere.
+   * Left out, it happens by itself when the header holds nothing else a phone needs (no action, no kept description). */
   titleInBar?: boolean;
   /** Extra classes on the header row (PageHeader `className`). */
   headerClassName?: string;
@@ -46,7 +47,7 @@ interface ListPageProps {
 export function ListPage({ title, description, descriptionOnPhone, eyebrow, size, dense, titleInBar, headerClassName, action, intro, filters, filtersEnd, tabs = true, children, footnote, loadErrors, className }: ListPageProps) {
   return (
     <div data-pattern="list-page" className={className}>
-      <PageHeader title={title} description={description} descriptionOnPhone={descriptionOnPhone} eyebrow={eyebrow} size={size} dense={dense} titleInBar={titleInBar} className={headerClassName} action={action} />
+      <PageHeader title={title} description={description} descriptionOnPhone={descriptionOnPhone} eyebrow={eyebrow} size={size} dense={dense} titleInBar={titleInBar ?? (!action && !(description && descriptionOnPhone))} className={headerClassName} action={action} />
       {tabs && <ModuleTabs />}
       {intro && (
         <p data-page-intro="" className="mb-4 max-w-3xl text-sm text-fg-muted">

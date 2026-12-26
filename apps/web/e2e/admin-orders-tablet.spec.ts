@@ -128,3 +128,37 @@ test.describe("Orders on a phone", () => {
     });
   });
 });
+
+/** The same split on Customers. */
+test.describe("Other lists on a tablet", () => {
+  test.use({ viewport: { width: 820, height: 1180 } });
+
+  test("a customer opens beside the list and Escape closes it", async ({ page }) => {
+    await login(page);
+    await withOrders(page, async () => {
+      await page.goto("/admin/customers");
+      const row = page.locator('[data-testid="customer-row"]:visible').first();
+      await row.getByRole("button").first().click();
+      const pane = page.getByTestId("detail-pane");
+      await expect(pane).toBeVisible();
+      await expect(row).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Customer details" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(pane).toHaveCount(0);
+    });
+  });
+});
+
+test.describe("Titles on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("Products and Customers keep their add button beside the search", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/customers");
+    await page.getByRole("button", { name: "Add customer" }).click();
+    await expect(page.getByRole("dialog", { name: "Add customer" })).toBeVisible();
+    await page.goto("/admin/products");
+    await page.getByRole("link", { name: "Add product" }).first().click();
+    await expect(page).toHaveURL(/\/admin\/products\/new/);
+  });
+});
