@@ -62,6 +62,7 @@ import {
   payrollPaySchema,
   payrollRemitSchema,
   payRunReverseSchema,
+  payAdjustmentSchema,
   partnerCreateSchema,
   partnerUpdateSchema,
   profitShareRunSchema,
@@ -303,9 +304,9 @@ const fileGuard = asyncHandler(async (req: Request, res: Response, next: NextFun
   res.locals.privateFile = meta;
   // each kind of record names who may see its papers; an unknown kind is closed to everyone
   if (meta.ownerType !== "EMPLOYEE") throw AppError.forbidden("You can't open this file");
-  SENSITIVE(req, res, next);
+  next();
 });
-financeRouter.get("/files/:id", fileGuard, asyncHandler(async (req, res) => {
+financeRouter.get("/files/:id", SENSITIVE, fileGuard, asyncHandler(async (req, res) => {
   const meta = res.locals.privateFile as Awaited<ReturnType<typeof privateFileMeta>>;
   const file = await readPrivateFile(meta.id, { adminId: req.admin!.adminId, ipAddress: req.ip ?? null, quiet: meta.kind === "PHOTO" });
   res.setHeader("Content-Type", file.mimeType);
@@ -317,7 +318,7 @@ financeRouter.get("/files/:id", fileGuard, asyncHandler(async (req, res) => {
   res.setHeader("Content-Disposition", `${file.mimeType === "application/pdf" && req.query.download ? "attachment" : "inline"}; filename="${file.name.replace(/[^\x20-\x7E]|"/g, "_")}"`);
   res.end(file.data);
 }));
-financeRouter.delete("/files/:id", fileGuard, asyncHandler(async (req, res) => {
+financeRouter.delete("/files/:id", SENSITIVE, fileGuard, asyncHandler(async (req, res) => {
   const meta = res.locals.privateFile as Awaited<ReturnType<typeof privateFileMeta>>;
   const out = await removePrivateFile(meta.id, req.admin!.adminId);
   if (meta.ownerType === "EMPLOYEE") await payroll.forgetEmployeeFile(meta.ownerId, meta.id, await actorOf(req));
@@ -325,6 +326,9 @@ financeRouter.delete("/files/:id", fileGuard, asyncHandler(async (req, res) => {
 }));
 financeRouter.post("/payroll/employees", SENSITIVE, validate(employeeCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.createEmployee(req.body, await actorOf(req)))));
 financeRouter.patch("/payroll/employees/:id", SENSITIVE, validate(employeeUpdateSchema), asyncHandler(async (req, res) => res.json(await payroll.updateEmployee(id(req), req.body, await actorOf(req)))));
+// a bonus or a one-time deduction: its own record for a month, entering that month's payslip by itself
+financeRouter.post("/payroll/adjustments", SENSITIVE, validate(payAdjustmentSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.giveAdjustments(req.body, await actorOf(req)))));
+financeRouter.delete("/payroll/adjustments/:id", SENSITIVE, asyncHandler(async (req, res) => res.json(await payroll.cancelAdjustment(id(req), await actorOf(req)))));
 financeRouter.post("/payroll/runs", SENSITIVE, validate(payRunCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.createPayRun(req.body, await actorOf(req)))));
 financeRouter.get("/payroll/runs/:id", SENSITIVE, asyncHandler(async (req, res) => res.json(await payroll.getPayRun(id(req)))));
 financeRouter.delete("/payroll/runs/:id", SENSITIVE, asyncHandler(async (req, res) => {

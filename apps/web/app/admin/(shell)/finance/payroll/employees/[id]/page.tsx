@@ -23,13 +23,20 @@ import { PrivateImage, openPrivateFile } from "@/components/admin/documents/priv
 import { useCapabilities } from "@/hooks/use-capability";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
-import type { Employee, EmployeeFileKind, PrivateFile } from "@/lib/api/finance";
+import type { Employee, EmployeeFileKind, PayAdjustment, PrivateFile } from "@/lib/api/finance";
+import { AdjustmentModal, payMonthLabel } from "@/components/admin/staff/adjustment-modal";
 import { formatBookDate, formatPrice } from "@/lib/format";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 const PICTURES = "image/jpeg,image/png,image/webp";
 const MAX_BYTES = 8 * 1024 * 1024;
 const sizeOf = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const ADJUSTMENT_STATE: Record<PayAdjustment["state"], { label: string; variant: "neutral" | "success" | "warning" | "info" }> = {
+  WAITING: { label: "Waiting for the pay run", variant: "info" },
+  IN_DRAFT: { label: "On the draft payslip", variant: "warning" },
+  POSTED: { label: "Paid with salary", variant: "success" },
+  CANCELLED: { label: "Cancelled", variant: "neutral" },
+};
 /** 1990123456789 → "1990 1234 5678 9": read in fours, as it is on the card. */
 const nidShown = (v: string) => v.replace(/(\d{4})(?=\d)/g, "$1 ");
 
@@ -48,6 +55,7 @@ export default function EmployeePage() {
   const [editing, setEditing] = useState(false);
   const { confirm, dialog } = useConfirmDialog();
   const [adding, setAdding] = useState(false);
+  const [adjusting, setAdjusting] = useState<"BONUS" | "DEDUCTION" | null>(null);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: financeApi.employeeKey(id) });
     void qc.invalidateQueries({ queryKey: financeApi.payrollKeys.employees() });
@@ -65,6 +73,15 @@ export default function EmployeePage() {
     onSuccess: () => { toast.success("Removed"); refresh(); },
     onError: (err) => toast.error(getErrorMessage(err, "The file couldn't be removed")),
   });
+  const cancelAdjustment = useMutation({
+    mutationFn: (a: PayAdjustment) => financeApi.cancelAdjustment(a.id),
+    onSuccess: () => { toast.success("Cancelled"); void qc.invalidateQueries({ queryKey: ["finance"] }); },
+    onError: (err) => toast.error(getErrorMessage(err, "It couldn't be cancelled")),
+  });
+  const askCancel = async (a: PayAdjustment) => {
+    const what = `${a.type === "BONUS" ? "bonus" : "deduction"} of ${formatPrice(a.amount)} for ${payMonthLabel(a.periodKey)}`;
+    if (await confirm(`Cancel the ${what}?`, { confirmLabel: "Cancel it", title: a.type === "BONUS" ? "Cancel this bonus?" : "Cancel this deduction?" })) cancelAdjustment.mutate(a);
+  };
   const setRemoving = async (f: PrivateFile) => {
     const name = f.label || (f.kind === "PHOTO" ? "the photo" : f.kind === "NID_FRONT" ? "the front of the ID card" : f.kind === "NID_BACK" ? "the back of the ID card" : f.originalName);
     if (await confirm(`Remove ${name}? It is deleted for good and can't be brought back.`, { confirmLabel: "Remove", title: "Remove this file?" })) remove.mutate(f);
@@ -77,7 +94,7 @@ export default function EmployeePage() {
   }
   if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
 
-  const { employee: e, files } = q.data;
+  const { employee: e, files, adjustments } = q.data;
   const one = (kind: EmployeeFileKind) => files.find((f) => f.kind === kind) ?? null;
   const papers = files.filter((f) => f.kind === "CONTRACT" || f.kind === "OTHER");
   const busy = (kind: EmployeeFileKind) => upload.isPending && upload.variables?.kind === kind;
@@ -156,6 +173,39 @@ export default function EmployeePage() {
         )}
       </RecordSection>
 
+      <RecordSection
+        title="Bonus and deductions"
+        description="Each one goes with one month's pay. The monthly salary stays as it is."
+        data-testid="employee-adjustments"
+        action={
+          <span className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setAdjusting("DEDUCTION")} data-testid="employee-deduct">Deduct</Button>
+            <Button size="sm" onClick={() => setAdjusting("BONUS")} data-testid="employee-bonus">Give bonus</Button>
+          </span>
+        }
+      >
+        {adjustments.length ? (
+          <Card className="divide-y divide-line p-0 text-sm">
+            {adjustments.map((a) => (
+              <div key={a.id} className="px-4 py-2.5" data-testid="adjustment-row">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className={a.state === "CANCELLED" ? "min-w-0 font-medium text-fg-muted line-through" : "min-w-0 font-medium text-fg"}>{a.type === "BONUS" ? "Bonus" : "Deduction"} · {payMonthLabel(a.periodKey)}</p>
+                  <span className={a.state === "CANCELLED" ? "shrink-0 tabular-nums text-fg-muted line-through" : "shrink-0 font-medium tabular-nums text-fg"}>{a.type === "DEDUCTION" ? "−" : "+"}{formatPrice(a.amount)}</span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant={ADJUSTMENT_STATE[a.state].variant}>{ADJUSTMENT_STATE[a.state].label}{a.run ? ` · ${a.run}` : ""}</Badge>
+                  {a.note && <span className="min-w-0 flex-1 truncate text-xs text-fg-muted">{a.note}</span>}
+                  {(a.state === "WAITING" || a.state === "IN_DRAFT") && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void askCancel(a)}>Cancel</Button>}
+                </div>
+              </div>
+            ))}
+          </Card>
+        ) : (
+          <p className="text-sm text-fg-muted">Nothing yet. A bonus or a one-time deduction you add here goes into that month&apos;s payslip by itself.</p>
+        )}
+      </RecordSection>
+
+      {adjusting && <AdjustmentModal type={adjusting} employee={{ id: e.id, name: e.name }} onClose={() => setAdjusting(null)} />}
       {editing && <DetailsModal employee={e} onClose={() => setEditing(false)} onDone={() => { setEditing(false); refresh(); }} />}
       {adding && <PaperModal busy={upload.isPending} onClose={() => setAdding(false)} onSave={(kind, file, label) => upload.mutate({ kind, file, label })} />}
       {dialog}

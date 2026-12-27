@@ -297,6 +297,11 @@ export const payslipUpdateSchema = z
   .refine((v) => v.daysPayable !== undefined || v.lines !== undefined, "Nothing to change");
 export const payrollPaySchema = z.object({ payslipIds: z.array(id).max(500).optional(), fromFinancialAccountId: id, paymentDate: businessDate.optional(), reference: optionalText(120) });
 export const payrollRemitSchema = z.object({ liabilityAccountId: id, amount: financeAmountSchema.refine((v) => v > 0, "More than zero"), fromFinancialAccountId: id, paymentDate: businessDate.optional(), periodKey: payMonth.optional().nullable(), reference: optionalText(120) });
+/** A bonus or a one-time deduction for one month: for one employee, or (`everyone`) for all who work that month. */
+export const PAY_ADJUSTMENT_TYPES = ["BONUS", "DEDUCTION"] as const;
+export const payAdjustmentSchema = z
+  .object({ type: z.enum(PAY_ADJUSTMENT_TYPES), employeeId: id.optional(), everyone: z.boolean().optional(), amount: financeAmountSchema.refine((v) => v > 0, "More than zero"), periodKey: payMonth, note: optionalText(200) })
+  .refine((v) => Boolean(v.employeeId) !== Boolean(v.everyone), "Choose one employee, or everyone");
 export const payRunReverseSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 
 // ERP E11 foundation (docs/FINANCE_EQUITY.md): partner register — the agreed share is a note until B-2

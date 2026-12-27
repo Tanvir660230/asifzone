@@ -45,7 +45,9 @@ DELETE /api/v1/admin/saved-answers/:id → customers.message
 DELETE /api/v1/admin/views/:id → (self)
 DELETE /api/v1/finance/bank-transactions/:id → finance.transact
 DELETE /api/v1/finance/budgets/:id → finance.transact
+DELETE /api/v1/finance/files/:id → finance.sensitive
 DELETE /api/v1/finance/journals/:id → finance.transact
+DELETE /api/v1/finance/payroll/adjustments/:id → finance.sensitive
 DELETE /api/v1/finance/payroll/runs/:id → finance.sensitive
 DELETE /api/v1/finance/payroll/runs/:id/employees/:employeeId → finance.sensitive
 DELETE /api/v1/finance/rate-cards/courier/:id → finance.configure
@@ -367,6 +369,7 @@ GET /api/v1/finance/events → finance.read
 GET /api/v1/finance/exceptions → finance.read
 GET /api/v1/finance/expenses → finance.read
 GET /api/v1/finance/expenses/summary → finance.read
+GET /api/v1/finance/files/:id → finance.sensitive
 GET /api/v1/finance/financial-accounts → finance.read
 GET /api/v1/finance/financial-accounts/:id → finance.read
 GET /api/v1/finance/financial-accounts/:id/ledger → finance.read
@@ -389,6 +392,7 @@ GET /api/v1/finance/packaging → finance.read
 GET /api/v1/finance/payroll → finance.sensitive
 GET /api/v1/finance/payroll/components → finance.sensitive
 GET /api/v1/finance/payroll/employees → finance.sensitive
+GET /api/v1/finance/payroll/employees/:id → finance.sensitive
 GET /api/v1/finance/payroll/runs/:id → finance.sensitive
 GET /api/v1/finance/periods → finance.read
 GET /api/v1/finance/prepaid → finance.read
@@ -855,8 +859,10 @@ POST /api/v1/finance/opening-balances/inventory/prefill → finance.transact
 POST /api/v1/finance/opening-balances/post → finance.post
 POST /api/v1/finance/owner-books/sync → finance.reconcile
 POST /api/v1/finance/packaging/rules → finance.configure
+POST /api/v1/finance/payroll/adjustments → finance.sensitive
 POST /api/v1/finance/payroll/components → finance.sensitive
 POST /api/v1/finance/payroll/employees → finance.sensitive
+POST /api/v1/finance/payroll/employees/:id/files → finance.sensitive
 POST /api/v1/finance/payroll/remittances → finance.transact
 POST /api/v1/finance/payroll/runs → finance.sensitive
 POST /api/v1/finance/payroll/runs/:id/employees/:employeeId → finance.sensitive

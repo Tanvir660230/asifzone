@@ -6952,6 +6952,7 @@ model Employee {
   updatedAt             DateTime          @updatedAt
   payItems              EmployeePayItem[]
   payslips              Payslip[]
+  payAdjustments        PayAdjustment[]
 
   @@unique([businessId, number])
   @@index([phone])
@@ -7011,6 +7012,7 @@ model PayComponent {
   updatedAt          DateTime          @updatedAt
   payItems           EmployeePayItem[]
   payslipLines       PayslipLine[]
+  payAdjustments     PayAdjustment[]
 
   @@unique([businessId, name])
 }
@@ -7028,6 +7030,34 @@ model EmployeePayItem {
   updatedAt   DateTime     @updatedAt
 
   @@unique([employeeId, componentId])
+}
+
+enum PayAdjustmentType {
+  BONUS
+  DEDUCTION
+}
+
+/// A bonus or a one-time deduction for one employee in one month (human-use track step 3). Its own record: it enters
+/// that month's payslip on the line of its component and never changes the monthly salary. Whether it is waiting, in a
+/// draft or posted is read from the month's pay run, not stored. Cancelled, never deleted.
+model PayAdjustment {
+  id                 String            @id @default(cuid())
+  businessId         String
+  employeeId         String
+  employee           Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  type               PayAdjustmentType
+  componentId        String
+  component          PayComponent      @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  amount             Decimal           @db.Decimal(18, 2)
+  periodKey          String
+  note               String?
+  createdByAdminId   String?
+  createdAt          DateTime          @default(now())
+  cancelledAt        DateTime?
+  cancelledByAdminId String?
+
+  @@index([employeeId, periodKey])
+  @@index([businessId, periodKey])
 }
 
 /// One month's payroll: drafted from the pay structure, edited, then posted as ONE journal (Dr expense / Cr salaries

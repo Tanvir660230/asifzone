@@ -720,7 +720,12 @@ export const listEmployees = () => apiFetch<{ asOf: string; employees: Employee[
 export type EmployeeFileKind = "PHOTO" | "NID_FRONT" | "NID_BACK" | "CONTRACT" | "OTHER";
 export interface PrivateFile { id: string; kind: EmployeeFileKind; label: string | null; originalName: string; mimeType: string; sizeBytes: number; createdAt: string }
 export const employeeKey = (id: string) => ["finance", "payroll", "employees", id] as const;
-export const getEmployee = (id: string) => apiFetch<{ employee: Employee; files: PrivateFile[] }>(`${BASE}/payroll/employees/${id}`);
+/** A bonus or a one-time deduction for one month. WAITING: the month's pay isn't started; IN_DRAFT: on the draft payslip; POSTED: paid with that month. */
+export interface PayAdjustment { id: string; employeeId: string; employee: string; type: "BONUS" | "DEDUCTION"; amount: number; periodKey: string; note: string | null; state: "WAITING" | "IN_DRAFT" | "POSTED" | "CANCELLED"; run: string | null; createdAt: string }
+export const giveAdjustment = (body: { type: PayAdjustment["type"]; employeeId?: string; everyone?: boolean; amount: number; periodKey: string; note?: string }) =>
+  apiFetch<{ adjustments: PayAdjustment[] }>(`${BASE}/payroll/adjustments`, { method: "POST", body });
+export const cancelAdjustment = (id: string) => apiFetch<PayAdjustment>(`${BASE}/payroll/adjustments/${id}`, { method: "DELETE" });
+export const getEmployee = (id: string) => apiFetch<{ employee: Employee; files: PrivateFile[]; adjustments: PayAdjustment[] }>(`${BASE}/payroll/employees/${id}`);
 export const addEmployeeFile = (id: string, kind: EmployeeFileKind, file: File, label?: string) => {
   const form = new FormData();
   form.append("kind", kind);

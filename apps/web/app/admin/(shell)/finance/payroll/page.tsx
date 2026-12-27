@@ -31,6 +31,7 @@ import * as financeApi from "@/lib/api/finance";
 import type { Employee, PayComponent, PayComponentKind, PayRun, Payslip } from "@/lib/api/finance";
 import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { AdjustmentModal } from "@/components/admin/staff/adjustment-modal";
 
 type View = "runs" | "employees" | "components";
 const KIND_LABEL: Record<PayComponentKind, string> = { EARNING: "Earning", DEDUCTION: "Deduction", EMPLOYER_CONTRIBUTION: "Employer contribution" };
@@ -433,6 +434,7 @@ function Employees() {
   const components = useQuery({ queryKey: financeApi.payrollKeys.components(), queryFn: financeApi.listPayComponents });
   const [editing, setEditing] = useState<Employee | null>(null);
   const [adding, setAdding] = useState(false);
+  const [bonus, setBonus] = useState(false);
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
   if (q.isError || !q.data) return <LoadError what="Employees" error={q.error} retry={() => q.refetch()} />;
   const d = q.data;
@@ -445,7 +447,10 @@ function Employees() {
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="ui-subheading">Employees</h2>
-        <Button size="sm" onClick={() => setAdding(true)} data-testid="new-employee"><Plus className="h-4 w-4" /> Add employee</Button>
+        <span className="flex flex-wrap gap-2">
+          {d.totals.active > 0 && <Button size="sm" variant="outline" onClick={() => setBonus(true)} data-testid="bonus-everyone">Bonus for everyone</Button>}
+          <Button size="sm" onClick={() => setAdding(true)} data-testid="new-employee"><Plus className="h-4 w-4" /> Add employee</Button>
+        </span>
       </div>
       {d.employees.length ? (
         <Card className="overflow-hidden p-0">
@@ -472,6 +477,7 @@ function Employees() {
       )}
       {editing && <EmployeeModal employee={editing} components={components.data?.components ?? []} onClose={() => setEditing(null)} />}
       {adding && <AddEmployeeModal onClose={() => setAdding(false)} />}
+      {bonus && <AdjustmentModal type="BONUS" onClose={() => setBonus(false)} />}
     </div>
   );
 }

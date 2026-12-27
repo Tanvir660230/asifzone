@@ -362,3 +362,20 @@ a Staff entry in the sidebar is a menu change and waits for the owner.
   employee both answer 401 without a login. Web and API type-check, lint and the architecture tests pass. The
   Playwright spec `admin-finance-back-office.spec.ts` is updated for the new form but **not run**.
 - Not yet: search and filters on the list, a Staff entry in the sidebar (owner's decision), steps (2) to (4).
+
+#### Staff step (2), first half: bonus and one-time deduction (2026-12-28, branch `feat/erp-human-pay-adjust`)
+
+- **Record:** `PayAdjustment` — one employee, one month, BONUS or DEDUCTION, amount, note. Cancelled, never deleted.
+  Its state is read from that month's pay run: waiting, on the draft payslip, paid with salary, cancelled.
+- **Into the payslip by itself:** starting the month's pay run adds it on the line of its pay component ("Bonus",
+  "Other deduction" — made the first time, like "Basic salary"). Given while the month is a draft, the draft payslip
+  takes it at once; changing the days paid keeps it. The employee's monthly salary is never touched.
+- **Refused:** a month whose pay is posted (give and cancel), a deduction larger than the pay, someone not working
+  that month.
+- **Bonus for everyone** (Payroll › Employees): one record per person who works that month and has pay set.
+- **Screens:** "Bonus and deductions" on the employee page with Give bonus / Deduct / Cancel.
+- Checks: `pay-adjustments.integration.test.ts` 9 pass; the permission matrix (20) with the new routes in
+  `admin-routes.snapshot.txt`; employee profile and payables suites pass; web and API type-check; by hand at 1440
+  and 375.
+- Not yet (second half): advance and loan with instalments (money leaves an account when it is given, so it needs
+  its own posting), a deduction that repeats every month, the payslip print showing the note.
