@@ -6955,6 +6955,7 @@ model Employee {
   payslips              Payslip[]
   payAdjustments        PayAdjustment[]
   advances              EmployeeAdvance[]
+  attendance            AttendanceDay[]
 
   @@unique([businessId, number])
   @@index([phone])
@@ -7069,6 +7070,39 @@ model AdvanceRecovery {
 
   @@unique([advanceId, payslipId])
   @@index([payslipId])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+  UNPAID_LEAVE
+}
+
+/// One employee on one day (human-use track step 4). No row = not marked. Which statuses lower the month's pay is the
+/// store's rule (PayrollRule), read when the month's pay run is started.
+model AttendanceDay {
+  id              String           @id @default(cuid())
+  businessId      String
+  employeeId      String
+  employee        Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  date            DateTime         @db.Date
+  status          AttendanceStatus
+  markedByAdminId String?
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([businessId, date])
+}
+
+/// The store's own payroll rules, changed in the admin (one row per business; none = the defaults).
+model PayrollRule {
+  businessId         String   @id
+  /// An ABSENT day is not paid.
+  absentCutsPay      Boolean  @default(false)
+  /// An UNPAID_LEAVE day is not paid.
+  unpaidLeaveCutsPay Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
 }
 
 enum PayAdjustmentType {

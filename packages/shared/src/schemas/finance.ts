@@ -309,6 +309,12 @@ export const payAdvanceSchema = z
     instalment: financeAmountSchema.refine((v) => v > 0, "More than zero").optional().nullable(), firstPeriodKey: payMonth, note: optionalText(200),
   })
   .refine((v) => v.instalment === null || v.instalment === undefined || v.instalment <= v.amount, "The instalment can't be more than the advance");
+/** Attendance: one mark per person per day; `null` clears it. */
+export const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LEAVE", "UNPAID_LEAVE"] as const;
+export const attendanceDayQuerySchema = z.object({ date: businessDate });
+export const attendanceMonthQuerySchema = z.object({ month: payMonth });
+export const attendanceMarkSchema = z.object({ date: businessDate, marks: z.array(z.object({ employeeId: id, status: z.enum(ATTENDANCE_STATUSES).nullable() })).min(1).max(500) });
+export const payrollRuleSchema = z.object({ absentCutsPay: z.boolean().optional(), unpaidLeaveCutsPay: z.boolean().optional() }).refine((v) => Object.keys(v).length > 0, "Nothing to change");
 export const payRunReverseSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 
 // ERP E11 foundation (docs/FINANCE_EQUITY.md): partner register — the agreed share is a note until B-2

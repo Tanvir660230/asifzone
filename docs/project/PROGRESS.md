@@ -38,7 +38,8 @@ asking an AI to enter it. Audit: `ERP_HUMAN_AUDIT_2026-12-27.md`; design answers
 | F6 Settings centre | Not started |
 | 2 Employee profile | Built (2026-12-28): employee page, ID number, photo, ID card, papers, short Add employee |
 | 3 Pay / bonus / advance | Built (2026-12-28): bonus and one-time deduction (`feat/erp-human-pay-adjust`), advance and loan with instalments (`feat/erp-human-advances`) |
-| 4 Attendance and leave, 5 Expenses | Not started |
+| 4 Attendance and leave | Built (2026-12-28, `feat/erp-human-attendance`): daily marks, month summary, the "days not paid" rule in the admin. Leave requests, balances and holidays not started |
+| 5 Expenses | Not started |
 
 Owner decisions waiting: supplier balance on stores with stock costing off (audit §8); Buying menu to three places.
 

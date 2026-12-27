@@ -725,6 +725,20 @@ export interface PayAdjustment { id: string; employeeId: string; employee: strin
 export const giveAdjustment = (body: { type: PayAdjustment["type"]; employeeId?: string; everyone?: boolean; amount: number; periodKey: string; note?: string }) =>
   apiFetch<{ adjustments: PayAdjustment[] }>(`${BASE}/payroll/adjustments`, { method: "POST", body });
 export const cancelAdjustment = (id: string) => apiFetch<PayAdjustment>(`${BASE}/payroll/adjustments/${id}`, { method: "DELETE" });
+/** Attendance: one mark per person per day (null = not marked). `locked` names the posted pay run that closes the month. */
+export type AttendanceStatus = "PRESENT" | "ABSENT" | "LEAVE" | "UNPAID_LEAVE";
+export interface PayrollRule { absentCutsPay: boolean; unpaidLeaveCutsPay: boolean }
+export interface AttendanceDay {
+  date: string; today: string; locked: string | null; rule: PayrollRule;
+  people: Array<{ employeeId: string; number: string; name: string; designation: string | null; photoFileId: string | null; status: AttendanceStatus | null }>;
+  totals: { people: number; present: number; absent: number; leave: number; unpaidLeave: number; unmarked: number };
+}
+export interface AttendanceSummary { month: string; rule: PayrollRule; people: Array<{ employeeId: string; number: string; name: string; present: number; absent: number; leave: number; unpaidLeave: number; unmarked: number; daysCut: number }> }
+export const attendanceKeys = { day: (date: string) => ["finance", "payroll", "attendance", "day", date] as const, month: (month: string) => ["finance", "payroll", "attendance", "month", month] as const };
+export const getAttendanceDay = (date: string) => apiFetch<AttendanceDay>(`${BASE}/payroll/attendance?date=${date}`);
+export const markAttendance = (date: string, marks: Array<{ employeeId: string; status: AttendanceStatus | null }>) => apiFetch<AttendanceDay>(`${BASE}/payroll/attendance`, { method: "PUT", body: { date, marks } });
+export const getAttendanceSummary = (month: string) => apiFetch<AttendanceSummary>(`${BASE}/payroll/attendance/summary?month=${month}`);
+export const updatePayrollRule = (body: Partial<PayrollRule>) => apiFetch<PayrollRule>(`${BASE}/payroll/attendance/rule`, { method: "PATCH", body });
 /** Money given ahead of pay and taken back from it. `repaid` is what posted pay runs took; `inDraft` sits on a draft payslip. */
 export interface EmployeeAdvance { id: string; employeeId: string; amount: number; givenOn: string; instalment: number; firstPeriodKey: string; note: string | null; from: string | null; repaid: number; inDraft: number; balance: number; status: "OWED" | "REPAID" | "AWAITING_APPROVAL" | "VOID"; createdAt: string }
 export const giveAdvance = (body: { employeeId: string; amount: number; fromFinancialAccountId: string; givenOn: string; instalment?: number | null; firstPeriodKey: string; note?: string }, idempotencyKey: string) =>

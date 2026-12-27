@@ -390,6 +390,8 @@ GET /api/v1/finance/opening-balances → finance.read
 GET /api/v1/finance/owner-home → finance.read
 GET /api/v1/finance/packaging → finance.read
 GET /api/v1/finance/payroll → finance.sensitive
+GET /api/v1/finance/payroll/attendance → finance.sensitive
+GET /api/v1/finance/payroll/attendance/summary → finance.sensitive
 GET /api/v1/finance/payroll/components → finance.sensitive
 GET /api/v1/finance/payroll/employees → finance.sensitive
 GET /api/v1/finance/payroll/employees/:id → finance.sensitive
@@ -555,6 +557,7 @@ PATCH /api/v1/finance/fixed-assets/:id → finance.transact
 PATCH /api/v1/finance/inventory-cutover → costing.adjust
 PATCH /api/v1/finance/inventory-cutover/lines → costing.adjust
 PATCH /api/v1/finance/packaging/rules/:id → finance.configure
+PATCH /api/v1/finance/payroll/attendance/rule → finance.sensitive
 PATCH /api/v1/finance/payroll/components/:id → finance.sensitive
 PATCH /api/v1/finance/payroll/employees/:id → finance.sensitive
 PATCH /api/v1/finance/payroll/runs/:id/payslips/:payslipId → finance.sensitive
@@ -994,6 +997,7 @@ PUT /api/v1/finance/journals/:id → finance.transact
 PUT /api/v1/finance/mappings/:key → finance.configure
 PUT /api/v1/finance/opening-balances/inventory → finance.transact
 PUT /api/v1/finance/opening-balances/lines → finance.transact
+PUT /api/v1/finance/payroll/attendance → finance.sensitive
 PUT /api/v1/finance/rate-cards/courier → finance.configure
 PUT /api/v1/finance/rate-cards/gateway → finance.configure
 PUT /api/v1/finance/stock/goods-in/:id/lines → purchasing.receive

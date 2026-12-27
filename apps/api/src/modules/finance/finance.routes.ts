@@ -64,6 +64,10 @@ import {
   payRunReverseSchema,
   payAdjustmentSchema,
   payAdvanceSchema,
+  attendanceDayQuerySchema,
+  attendanceMonthQuerySchema,
+  attendanceMarkSchema,
+  payrollRuleSchema,
   partnerCreateSchema,
   partnerUpdateSchema,
   profitShareRunSchema,
@@ -330,6 +334,11 @@ financeRouter.patch("/payroll/employees/:id", SENSITIVE, validate(employeeUpdate
 // a bonus or a one-time deduction: its own record for a month, entering that month's payslip by itself
 financeRouter.post("/payroll/adjustments", SENSITIVE, validate(payAdjustmentSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.giveAdjustments(req.body, await actorOf(req)))));
 financeRouter.delete("/payroll/adjustments/:id", SENSITIVE, asyncHandler(async (req, res) => res.json(await payroll.cancelAdjustment(id(req), await actorOf(req)))));
+// attendance and leave: one mark per person per day; the store's rule says which days are not paid
+financeRouter.get("/payroll/attendance", SENSITIVE, validate(attendanceDayQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await payroll.attendanceDay(String(req.query.date)))));
+financeRouter.put("/payroll/attendance", SENSITIVE, validate(attendanceMarkSchema), asyncHandler(async (req, res) => res.json(await payroll.markAttendance(req.body, await actorOf(req)))));
+financeRouter.get("/payroll/attendance/summary", SENSITIVE, validate(attendanceMonthQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await payroll.attendanceSummary(String(req.query.month)))));
+financeRouter.patch("/payroll/attendance/rule", SENSITIVE, validate(payrollRuleSchema), asyncHandler(async (req, res) => res.json(await payroll.updatePayrollRule(req.body, await actorOf(req)))));
 // an advance or a loan: money out of an account now, taken back from pay
 financeRouter.post("/payroll/advances", SENSITIVE, validate(payAdvanceSchema), asyncHandler(async (req, res) => {
   const r = await payroll.giveAdvance(req.body, await actorOf(req), idempotencyKeyOf(req));

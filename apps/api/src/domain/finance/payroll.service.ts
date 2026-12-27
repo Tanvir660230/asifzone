@@ -447,8 +447,9 @@ export async function createPayRun(input: { periodKey: string; payDate?: string 
     const days = daysIn(input.periodKey);
     const extras = await adjustmentLines(tx, business.id, input.periodKey, cur);
     let slips = 0;
+    const unpaid = await unpaidDays(tx, business.id, input.periodKey);
     for (const e of employees) {
-      const payable = daysEmployed(e, input.periodKey);
+      const payable = Math.max(0, daysEmployed(e, input.periodKey) - (unpaid.get(e.id) ?? 0));
       if (!payable || !e.payItems.length) continue;
       const lines = withAdjustments(standardLines(itemsOf(e, cur), payable, days), extras.get(e.id));
       if (totalsOf(lines).net < 0) throw financeError(409, "DEDUCTION_OVER_PAY", `${e.name}'s deductions for ${input.periodKey} are more than their pay — lower or cancel one on their page first`);
@@ -601,6 +602,108 @@ export async function cancelAdjustment(id: string, actor: FinanceActor) {
     await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.adjustment_cancel", entityType: "PayAdjustment", entityId: id, before: { type: row.type, amount: toMinor(row.amount, cur), periodKey: row.periodKey }, after: { cancelled: true } });
     return adjustmentDto(done, live, cur);
   });
+}
+
+// ── attendance and leave (human-use track step 4) ─────────────────────────────────────────────────────────────────────
+// One mark per person per day. The store's rule says which marks are not paid; the month's pay run reads it when it is
+// started (days paid = days employed − days not paid). A posted month's marks are closed.
+
+type AttendanceMark = "PRESENT" | "ABSENT" | "LEAVE" | "UNPAID_LEAVE";
+const DEFAULT_RULE = { absentCutsPay: false, unpaidLeaveCutsPay: true };
+
+async function ruleOf(tx: AppTransactionClient | typeof prisma, businessId: string) {
+  const row = await tx.payrollRule.findUnique({ where: { businessId } });
+  return row ? { absentCutsPay: row.absentCutsPay, unpaidLeaveCutsPay: row.unpaidLeaveCutsPay } : { ...DEFAULT_RULE };
+}
+const cutStatuses = (rule: typeof DEFAULT_RULE): AttendanceMark[] => [...(rule.absentCutsPay ? (["ABSENT"] as const) : []), ...(rule.unpaidLeaveCutsPay ? (["UNPAID_LEAVE"] as const) : [])];
+
+/** Days of the month that are not paid, per employee, by the store's rule. */
+async function unpaidDays(tx: AppTransactionClient | typeof prisma, businessId: string, periodKey: string, employeeId?: string) {
+  const statuses = cutStatuses(await ruleOf(tx, businessId));
+  const out = new Map<string, number>();
+  if (!statuses.length) return out;
+  const rows = await tx.attendanceDay.groupBy({ by: ["employeeId"], where: { businessId, status: { in: statuses }, date: { gte: dateColumn(`${periodKey}-01`), lte: dateColumn(lastDay(periodKey)) }, ...(employeeId ? { employeeId } : {}) }, _count: { _all: true } });
+  for (const r of rows) out.set(r.employeeId, r._count._all);
+  return out;
+}
+
+export async function payrollRule() {
+  const { business } = await getFinanceContext();
+  return ruleOf(prisma, business.id);
+}
+
+export async function updatePayrollRule(input: { absentCutsPay?: boolean; unpaidLeaveCutsPay?: boolean }, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  return financeTransaction(async (tx) => {
+    const before = await ruleOf(tx, business.id);
+    const after = { ...before, ...(input.absentCutsPay === undefined ? {} : { absentCutsPay: input.absentCutsPay }), ...(input.unpaidLeaveCutsPay === undefined ? {} : { unpaidLeaveCutsPay: input.unpaidLeaveCutsPay }) };
+    await tx.payrollRule.upsert({ where: { businessId: business.id }, create: { businessId: business.id, ...after }, update: after });
+    await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.rule_update", entityType: "PayrollRule", entityId: business.id, before, after });
+    return after;
+  });
+}
+
+const workingOn = (date: string) => ({ joinDate: { lte: dateColumn(date) }, OR: [{ leaveDate: null }, { leaveDate: { gte: dateColumn(date) } }] });
+
+/** Everyone working on `date`, each with their mark (null = not marked yet). */
+export async function attendanceDay(date: string) {
+  const { business } = await getFinanceContext();
+  const [people, marks, run] = await Promise.all([
+    prisma.employee.findMany({ where: { businessId: business.id, ...workingOn(date) }, select: { id: true, number: true, name: true, designation: true, photoFileId: true }, orderBy: { number: "asc" } }),
+    prisma.attendanceDay.findMany({ where: { businessId: business.id, date: dateColumn(date) }, select: { employeeId: true, status: true } }),
+    prisma.payRun.findFirst({ where: { businessId: business.id, periodKey: date.slice(0, 7), status: "POSTED" }, select: { number: true } }),
+  ]);
+  const by = new Map(marks.map((m) => [m.employeeId, m.status]));
+  const list = people.map((p) => ({ employeeId: p.id, number: employeeNumber(p.number), name: p.name, designation: p.designation, photoFileId: p.photoFileId, status: by.get(p.id) ?? null }));
+  const count = (s: AttendanceMark | null) => list.filter((p) => p.status === s).length;
+  return {
+    date, today: businessToday(business), locked: run ? payRunNumber(run.number) : null, rule: await ruleOf(prisma, business.id), people: list,
+    totals: { people: list.length, present: count("PRESENT"), absent: count("ABSENT"), leave: count("LEAVE"), unpaidLeave: count("UNPAID_LEAVE"), unmarked: count(null) },
+  };
+}
+
+/** Mark (or clear) people for one day. Not a day to come, not someone who doesn't work that day, not a posted month. */
+export async function markAttendance(input: { date: string; marks: Array<{ employeeId: string; status: AttendanceMark | null }> }, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  if (input.date > businessToday(business)) throw financeError(400, "ATTENDANCE_FUTURE", "That day hasn't come yet");
+  await financeTransaction(async (tx) => {
+    const posted = await tx.payRun.findFirst({ where: { businessId: business.id, periodKey: input.date.slice(0, 7), status: "POSTED" }, select: { number: true } });
+    if (posted) throw financeError(409, "PAY_RUN_POSTED", `Pay for ${monthName(input.date.slice(0, 7))} is already posted (${payRunNumber(posted.number)}) — its attendance is closed`);
+    const ids = [...new Set(input.marks.map((m) => m.employeeId))];
+    const working = await tx.employee.findMany({ where: { businessId: business.id, id: { in: ids }, ...workingOn(input.date) }, select: { id: true } });
+    if (working.length !== ids.length) throw financeError(409, "NOT_EMPLOYED_ON_DAY", "Someone here doesn't work on that day");
+    const date = dateColumn(input.date);
+    for (const m of input.marks) {
+      if (m.status === null) await tx.attendanceDay.deleteMany({ where: { employeeId: m.employeeId, date } });
+      else await tx.attendanceDay.upsert({ where: { employeeId_date: { employeeId: m.employeeId, date } }, create: { businessId: business.id, employeeId: m.employeeId, date, status: m.status, markedByAdminId: adminOf(actor) }, update: { status: m.status, markedByAdminId: adminOf(actor) } });
+    }
+    await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.attendance_mark", entityType: "AttendanceDay", entityId: input.date, after: { date: input.date, marks: input.marks.length <= 20 ? input.marks : { count: input.marks.length } } });
+  });
+  return attendanceDay(input.date);
+}
+
+/** The month per person: days of each mark, days not marked, and the days the store's rule doesn't pay. */
+export async function attendanceSummary(month: string) {
+  const { business } = await getFinanceContext();
+  const today = businessToday(business);
+  const rule = await ruleOf(prisma, business.id);
+  const cut = new Set<string>(cutStatuses(rule));
+  const [people, rows] = await Promise.all([
+    prisma.employee.findMany({ where: { businessId: business.id, joinDate: { lte: dateColumn(lastDay(month)) }, OR: [{ leaveDate: null }, { leaveDate: { gte: dateColumn(`${month}-01`) } }] }, select: { id: true, number: true, name: true, joinDate: true, leaveDate: true }, orderBy: { number: "asc" } }),
+    prisma.attendanceDay.groupBy({ by: ["employeeId", "status"], where: { businessId: business.id, date: { gte: dateColumn(`${month}-01`), lte: dateColumn(lastDay(month)) } }, _count: { _all: true } }),
+  ]);
+  const n = (employeeId: string, s: AttendanceMark) => rows.find((r) => r.employeeId === employeeId && r.status === s)?._count._all ?? 0;
+  const until = today < lastDay(month) ? today : lastDay(month);
+  return {
+    month, rule,
+    people: people.map((p) => {
+      const c = { present: n(p.id, "PRESENT"), absent: n(p.id, "ABSENT"), leave: n(p.id, "LEAVE"), unpaidLeave: n(p.id, "UNPAID_LEAVE") };
+      const from = businessDateOf(p.joinDate) > `${month}-01` ? businessDateOf(p.joinDate) : `${month}-01`;
+      const to = p.leaveDate && businessDateOf(p.leaveDate) < until ? businessDateOf(p.leaveDate) : until;
+      const soFar = to < from ? 0 : dayDiff(from, to) + 1;
+      return { employeeId: p.id, number: employeeNumber(p.number), name: p.name, ...c, unmarked: Math.max(0, soFar - c.present - c.absent - c.leave - c.unpaidLeave), daysCut: (cut.has("ABSENT") ? c.absent : 0) + (cut.has("UNPAID_LEAVE") ? c.unpaidLeave : 0) };
+    }),
+  };
 }
 
 // ── advance and loan (human-use track step 3) ─────────────────────────────────────────────────────────────────────────
@@ -780,8 +883,9 @@ export async function setPayslipPresence(runId: string, employeeId: string, pres
       if (!e) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
       if (!e.payItems.length) throw financeError(409, "NO_PAY_STRUCTURE", `${e.name} has no pay set up — add their pay first`);
       const days = daysIn(run.periodKey);
-      const payable = daysEmployed(e, run.periodKey);
-      if (!payable) throw financeError(409, "NOT_EMPLOYED_IN_MONTH", `${e.name} wasn't employed in ${run.periodKey}`);
+      const employed = daysEmployed(e, run.periodKey);
+      if (!employed) throw financeError(409, "NOT_EMPLOYED_IN_MONTH", `${e.name} wasn't employed in ${run.periodKey}`);
+      const payable = Math.max(0, employed - ((await unpaidDays(tx, business.id, run.periodKey, e.id)).get(e.id) ?? 0));
       await writeSlipWithAdvances(tx, business.id, run, e.id, payable, days, withAdjustments(standardLines(itemsOf(e, cur), payable, days), (await adjustmentLines(tx, business.id, run.periodKey, cur, e.id)).get(e.id)), cur, actor, { plan: true });
     } else if (!present && slip) {
       await tx.payslip.delete({ where: { id: slip.id } });

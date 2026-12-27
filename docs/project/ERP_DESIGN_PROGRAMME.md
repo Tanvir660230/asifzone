@@ -396,6 +396,22 @@ a Staff entry in the sidebar is a menu change and waits for the owner.
 - Checks: `pay-advances.integration.test.ts` 6 pass (the 1520 balance in the books is checked at every step);
   payables (26), adjustments (9), permission matrix (20), treasury and employee-profile suites pass; type-check and
   lint clean; by hand at 1440 and 375.
-- Not yet: giving an advance while that month is already a draft does not change the draft (change the days paid or
+- Not yet (advance): giving an advance while that month is already a draft does not change the draft (change the days paid or
   restart the draft to take it in); cancelling an advance (reverse its money movement in Cash & accounts); an
   employee who leaves while still owing.
+
+#### Staff step (3): attendance and leave (2026-12-28, branch `feat/erp-human-attendance`)
+
+- **Page** `/admin/finance/payroll/attendance` (opened from Payroll › Employees › Attendance; a menu place of its own
+  waits for the owner): one day, everyone who works that day, one tap each — Present / Absent / Leave / Unpaid — saved
+  as it is tapped; "Mark all present" marks whoever is not marked yet; the day before / after; the month so far per
+  person.
+- **Rule, changed on the same page** (`PayrollRule`): "An unpaid leave day is not paid" (on by default) and "An
+  absent day is not paid" (off by default). Read when a month's pay run is started: days paid = days employed − days
+  not paid.
+- A day to come, someone who doesn't work that day, and a month whose pay is posted are refused.
+- Checks: `attendance.integration.test.ts` 6 pass; adjustments, advances, payables, permission matrix and employee
+  profile suites pass (67); type-check and lint clean; by hand at 1440 and 375.
+- Not yet: marks changed after a month's draft exists do not change the draft (delete and restart the draft, or set
+  the days paid by hand); leave as a request with dates and a reason; a leave balance; holidays and weekly days off;
+  a permission of its own so a manager without payroll access can mark attendance.
