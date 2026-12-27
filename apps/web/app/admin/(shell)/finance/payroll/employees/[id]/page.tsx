@@ -23,7 +23,8 @@ import { PrivateImage, openPrivateFile } from "@/components/admin/documents/priv
 import { useCapabilities } from "@/hooks/use-capability";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
-import type { Employee, EmployeeFileKind, PayAdjustment, PrivateFile } from "@/lib/api/finance";
+import type { Employee, EmployeeAdvance, EmployeeFileKind, PayAdjustment, PrivateFile } from "@/lib/api/finance";
+import { AdvanceModal } from "@/components/admin/staff/advance-modal";
 import { AdjustmentModal, payMonthLabel } from "@/components/admin/staff/adjustment-modal";
 import { formatBookDate, formatPrice } from "@/lib/format";
 
@@ -36,6 +37,12 @@ const ADJUSTMENT_STATE: Record<PayAdjustment["state"], { label: string; variant:
   IN_DRAFT: { label: "On the draft payslip", variant: "warning" },
   POSTED: { label: "Paid with salary", variant: "success" },
   CANCELLED: { label: "Cancelled", variant: "neutral" },
+};
+const ADVANCE_STATE: Record<EmployeeAdvance["status"], { label: string; variant: "neutral" | "success" | "warning" | "info" }> = {
+  OWED: { label: "Being taken back", variant: "info" },
+  REPAID: { label: "Cleared", variant: "success" },
+  AWAITING_APPROVAL: { label: "Payment waiting for approval", variant: "warning" },
+  VOID: { label: "Payment cancelled", variant: "neutral" },
 };
 /** 1990123456789 → "1990 1234 5678 9": read in fours, as it is on the card. */
 const nidShown = (v: string) => v.replace(/(\d{4})(?=\d)/g, "$1 ");
@@ -56,6 +63,7 @@ export default function EmployeePage() {
   const { confirm, dialog } = useConfirmDialog();
   const [adding, setAdding] = useState(false);
   const [adjusting, setAdjusting] = useState<"BONUS" | "DEDUCTION" | null>(null);
+  const [advancing, setAdvancing] = useState(false);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: financeApi.employeeKey(id) });
     void qc.invalidateQueries({ queryKey: financeApi.payrollKeys.employees() });
@@ -94,7 +102,8 @@ export default function EmployeePage() {
   }
   if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
 
-  const { employee: e, files, adjustments } = q.data;
+  const { employee: e, files, adjustments, advances } = q.data;
+  const owed = advances.filter((a) => a.status === "OWED").reduce((s, a) => s + a.balance, 0);
   const one = (kind: EmployeeFileKind) => files.find((f) => f.kind === kind) ?? null;
   const papers = files.filter((f) => f.kind === "CONTRACT" || f.kind === "OTHER");
   const busy = (kind: EmployeeFileKind) => upload.isPending && upload.variables?.kind === kind;
@@ -205,6 +214,40 @@ export default function EmployeePage() {
         )}
       </RecordSection>
 
+      <RecordSection
+        title="Advance and loan"
+        description={owed > 0 ? `Still owed: ${formatPrice(owed)}. Each month's pay takes its part back.` : "Money given ahead of pay, taken back from their pay."}
+        data-testid="employee-advances"
+        action={<Button size="sm" variant="outline" onClick={() => setAdvancing(true)} data-testid="employee-advance">Give advance</Button>}
+      >
+        {advances.length ? (
+          <Card className="divide-y divide-line p-0 text-sm">
+            {advances.map((a) => (
+              <div key={a.id} className="px-4 py-2.5" data-testid="advance-row">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 font-medium text-fg">{formatPrice(a.amount)} · given {formatBookDate(a.givenOn)}</p>
+                  <Badge variant={ADVANCE_STATE[a.status].variant}>{ADVANCE_STATE[a.status].label}</Badge>
+                </div>
+                <p className="mt-0.5 text-xs text-fg-muted">
+                  {a.instalment >= a.amount ? `All from the pay of ${payMonthLabel(a.firstPeriodKey)}` : `${formatPrice(a.instalment)} a month from ${payMonthLabel(a.firstPeriodKey)}`}
+                  {a.from ? ` · paid from ${a.from}` : ""}{a.note ? ` · ${a.note}` : ""}
+                </p>
+                {a.status !== "VOID" && (
+                  <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                    <div><dt className="text-fg-muted">Taken back</dt><dd className="tabular-nums text-fg">{formatPrice(a.repaid)}</dd></div>
+                    <div><dt className="text-fg-muted">On a draft payslip</dt><dd className="tabular-nums text-fg">{formatPrice(a.inDraft)}</dd></div>
+                    <div><dt className="text-fg-muted">Still owed</dt><dd className="font-semibold tabular-nums text-fg">{formatPrice(a.balance)}</dd></div>
+                  </dl>
+                )}
+              </div>
+            ))}
+          </Card>
+        ) : (
+          <p className="text-sm text-fg-muted">No advance given. When you give one here, the money leaves the account you pick and comes back from their pay by itself.</p>
+        )}
+      </RecordSection>
+
+      {advancing && <AdvanceModal employee={{ id: e.id, name: e.name }} onClose={() => setAdvancing(false)} />}
       {adjusting && <AdjustmentModal type={adjusting} employee={{ id: e.id, name: e.name }} onClose={() => setAdjusting(null)} />}
       {editing && <DetailsModal employee={e} onClose={() => setEditing(false)} onDone={() => { setEditing(false); refresh(); }} />}
       {adding && <PaperModal busy={upload.isPending} onClose={() => setAdding(false)} onSave={(kind, file, label) => upload.mutate({ kind, file, label })} />}

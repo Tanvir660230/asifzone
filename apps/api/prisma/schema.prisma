@@ -5183,6 +5183,7 @@ model TreasuryMovement {
   loanRepaymentPrincipal LoanRepayment?           @relation("RepaymentPrincipal")
   loanRepaymentInterest  LoanRepayment?           @relation("RepaymentInterest")
   payslipPayments        PayslipPayment[]         @relation("PayslipPaymentMovement")
+  employeeAdvance        EmployeeAdvance?         @relation("EmployeeAdvanceMovement")
   payrollRemittance      PayrollRemittance?       @relation("PayrollRemittanceMovement")
   fixedAssetDisposal     FixedAsset?              @relation("FixedAssetDisposalProceeds")
 
@@ -6953,6 +6954,7 @@ model Employee {
   payItems              EmployeePayItem[]
   payslips              Payslip[]
   payAdjustments        PayAdjustment[]
+  advances              EmployeeAdvance[]
 
   @@unique([businessId, number])
   @@index([phone])
@@ -7032,6 +7034,43 @@ model EmployeePayItem {
   @@unique([employeeId, componentId])
 }
 
+/// Money given to an employee ahead of pay (an advance, or a loan taken back in instalments) — human-use track step 3.
+/// Given by a money movement (Dr 1520 Employee advances / Cr the account); it counts once that movement is posted.
+/// Taken back by payslip deductions (AdvanceRecovery) from `firstPeriodKey` on, `instalment` a month.
+model EmployeeAdvance {
+  id               String            @id @default(cuid())
+  businessId       String
+  employeeId       String
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  amount           Decimal           @db.Decimal(18, 2)
+  givenOn          DateTime          @db.Date
+  /// Taken from each month's pay; equal to `amount` for an advance taken back in one go.
+  instalment       Decimal           @db.Decimal(18, 2)
+  firstPeriodKey   String
+  note             String?
+  movementId       String            @unique
+  movement         TreasuryMovement  @relation("EmployeeAdvanceMovement", fields: [movementId], references: [id], onDelete: Restrict)
+  createdByAdminId String?
+  createdAt        DateTime          @default(now())
+  recoveries       AdvanceRecovery[]
+
+  @@index([employeeId])
+}
+
+/// What one payslip takes back of one advance. Counts toward the balance while its pay run is posted; a draft's is only
+/// planned, a reversed run's counts for nothing. Follows the payslip's advance-repayment line.
+model AdvanceRecovery {
+  id        String          @id @default(cuid())
+  advanceId String
+  advance   EmployeeAdvance @relation(fields: [advanceId], references: [id], onDelete: Restrict)
+  payslipId String
+  payslip   Payslip         @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  amount    Decimal         @db.Decimal(18, 2)
+
+  @@unique([advanceId, payslipId])
+  @@index([payslipId])
+}
+
 enum PayAdjustmentType {
   BONUS
   DEDUCTION
@@ -7106,6 +7145,7 @@ model Payslip {
   employerCost Decimal          @default(0) @db.Decimal(18, 2)
   lines        PayslipLine[]
   payments     PayslipPayment[]
+  advanceRecoveries AdvanceRecovery[]
 
   @@unique([runId, employeeId])
   @@index([employeeId])

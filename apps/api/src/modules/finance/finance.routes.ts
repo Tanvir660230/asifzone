@@ -63,6 +63,7 @@ import {
   payrollRemitSchema,
   payRunReverseSchema,
   payAdjustmentSchema,
+  payAdvanceSchema,
   partnerCreateSchema,
   partnerUpdateSchema,
   profitShareRunSchema,
@@ -329,6 +330,11 @@ financeRouter.patch("/payroll/employees/:id", SENSITIVE, validate(employeeUpdate
 // a bonus or a one-time deduction: its own record for a month, entering that month's payslip by itself
 financeRouter.post("/payroll/adjustments", SENSITIVE, validate(payAdjustmentSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.giveAdjustments(req.body, await actorOf(req)))));
 financeRouter.delete("/payroll/adjustments/:id", SENSITIVE, asyncHandler(async (req, res) => res.json(await payroll.cancelAdjustment(id(req), await actorOf(req)))));
+// an advance or a loan: money out of an account now, taken back from pay
+financeRouter.post("/payroll/advances", SENSITIVE, validate(payAdvanceSchema), asyncHandler(async (req, res) => {
+  const r = await payroll.giveAdvance(req.body, await actorOf(req), idempotencyKeyOf(req));
+  res.status(r.replayed ? 200 : 201).json(r);
+}));
 financeRouter.post("/payroll/runs", SENSITIVE, validate(payRunCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.createPayRun(req.body, await actorOf(req)))));
 financeRouter.get("/payroll/runs/:id", SENSITIVE, asyncHandler(async (req, res) => res.json(await payroll.getPayRun(id(req)))));
 financeRouter.delete("/payroll/runs/:id", SENSITIVE, asyncHandler(async (req, res) => {

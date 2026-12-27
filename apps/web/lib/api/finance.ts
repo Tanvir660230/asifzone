@@ -725,7 +725,11 @@ export interface PayAdjustment { id: string; employeeId: string; employee: strin
 export const giveAdjustment = (body: { type: PayAdjustment["type"]; employeeId?: string; everyone?: boolean; amount: number; periodKey: string; note?: string }) =>
   apiFetch<{ adjustments: PayAdjustment[] }>(`${BASE}/payroll/adjustments`, { method: "POST", body });
 export const cancelAdjustment = (id: string) => apiFetch<PayAdjustment>(`${BASE}/payroll/adjustments/${id}`, { method: "DELETE" });
-export const getEmployee = (id: string) => apiFetch<{ employee: Employee; files: PrivateFile[]; adjustments: PayAdjustment[] }>(`${BASE}/payroll/employees/${id}`);
+/** Money given ahead of pay and taken back from it. `repaid` is what posted pay runs took; `inDraft` sits on a draft payslip. */
+export interface EmployeeAdvance { id: string; employeeId: string; amount: number; givenOn: string; instalment: number; firstPeriodKey: string; note: string | null; from: string | null; repaid: number; inDraft: number; balance: number; status: "OWED" | "REPAID" | "AWAITING_APPROVAL" | "VOID"; createdAt: string }
+export const giveAdvance = (body: { employeeId: string; amount: number; fromFinancialAccountId: string; givenOn: string; instalment?: number | null; firstPeriodKey: string; note?: string }, idempotencyKey: string) =>
+  apiFetch<EmployeeAdvance & { replayed: boolean }>(`${BASE}/payroll/advances`, { method: "POST", body, idempotencyKey });
+export const getEmployee = (id: string) => apiFetch<{ employee: Employee; files: PrivateFile[]; adjustments: PayAdjustment[]; advances: EmployeeAdvance[] }>(`${BASE}/payroll/employees/${id}`);
 export const addEmployeeFile = (id: string, kind: EmployeeFileKind, file: File, label?: string) => {
   const form = new FormData();
   form.append("kind", kind);

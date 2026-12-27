@@ -260,6 +260,7 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/v1/finance/files/:id",
   "DELETE /api/v1/finance/files/:id",
   "POST /api/v1/finance/payroll/adjustments",
+  "POST /api/v1/finance/payroll/advances",
   "DELETE /api/v1/finance/payroll/adjustments/:id",
   "POST /api/v1/finance/payroll/runs",
   "GET /api/v1/finance/payroll/runs/:id",

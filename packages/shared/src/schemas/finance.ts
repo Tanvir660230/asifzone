@@ -302,6 +302,13 @@ export const PAY_ADJUSTMENT_TYPES = ["BONUS", "DEDUCTION"] as const;
 export const payAdjustmentSchema = z
   .object({ type: z.enum(PAY_ADJUSTMENT_TYPES), employeeId: id.optional(), everyone: z.boolean().optional(), amount: financeAmountSchema.refine((v) => v > 0, "More than zero"), periodKey: payMonth, note: optionalText(200) })
   .refine((v) => Boolean(v.employeeId) !== Boolean(v.everyone), "Choose one employee, or everyone");
+/** Money given to an employee now and taken back from their pay: `instalment` a month (left out = all in one month) from `firstPeriodKey`. */
+export const payAdvanceSchema = z
+  .object({
+    employeeId: id, amount: financeAmountSchema.refine((v) => v > 0, "More than zero"), fromFinancialAccountId: id, givenOn: businessDate.optional(),
+    instalment: financeAmountSchema.refine((v) => v > 0, "More than zero").optional().nullable(), firstPeriodKey: payMonth, note: optionalText(200),
+  })
+  .refine((v) => v.instalment === null || v.instalment === undefined || v.instalment <= v.amount, "The instalment can't be more than the advance");
 export const payRunReverseSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 
 // ERP E11 foundation (docs/FINANCE_EQUITY.md): partner register — the agreed share is a note until B-2

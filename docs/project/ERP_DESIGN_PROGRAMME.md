@@ -377,5 +377,25 @@ a Staff entry in the sidebar is a menu change and waits for the owner.
 - Checks: `pay-adjustments.integration.test.ts` 9 pass; the permission matrix (20) with the new routes in
   `admin-routes.snapshot.txt`; employee profile and payables suites pass; web and API type-check; by hand at 1440
   and 375.
-- Not yet (second half): advance and loan with instalments (money leaves an account when it is given, so it needs
-  its own posting), a deduction that repeats every month, the payslip print showing the note.
+- Not yet: a deduction that repeats every month, the payslip print showing the note.
+
+#### Staff step (2), second half: advance and loan (2026-12-28, branch `feat/erp-human-advances`)
+
+- **Give advance** on the employee page: amount, date, the money account it is paid from, taken back from one
+  month's pay or a little every month, the first month, a note.
+- **Money:** one money movement (Dr 1520 Employee advances / Cr the account), through the same treasury request as
+  every other payment — approval thresholds and the account's balance apply. 1520 is made from the chart template
+  when the business lacks it.
+- **Taking it back:** starting a month's pay run adds an "Advance repayment" deduction (made the first time; it
+  credits 1520) for the instalments due, never more than the pay left that month — the rest waits for the next
+  month. `AdvanceRecovery` rows say which advance each payslip pays down.
+- **What is owed** = given − what posted pay runs took back. A draft's part is shown as "on a draft payslip";
+  deleting the draft frees it; a reversed run counts for nothing.
+- **By hand:** the repayment line of a draft payslip can be raised (pay it off early) but not above what is owed.
+  An advance kept the old way (a plain withdrawal against 1520 and a standing deduction) keeps working untouched.
+- Checks: `pay-advances.integration.test.ts` 6 pass (the 1520 balance in the books is checked at every step);
+  payables (26), adjustments (9), permission matrix (20), treasury and employee-profile suites pass; type-check and
+  lint clean; by hand at 1440 and 375.
+- Not yet: giving an advance while that month is already a draft does not change the draft (change the days paid or
+  restart the draft to take it in); cancelling an advance (reverse its money movement in Cash & accounts); an
+  employee who leaves while still owing.

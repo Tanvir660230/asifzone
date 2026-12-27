@@ -24,6 +24,7 @@ import { businessDateOf, dateColumn, financeError, toDecimal, toMajorNumber, toM
 import { financeTransaction } from "./finance-tx";
 import { nextFinanceSequence } from "./suppliers.service";
 import { chartState, provisionTemplateAccountsInTx } from "./chart-provisioning";
+import { DEFAULT_CHART_OF_ACCOUNTS, defaultNormalBalance } from "@clothing-brand/shared";
 import { resolveMappedAccount } from "./chart.service";
 import { postJournalInTx, reverseJournalInTx, type JournalLineSpec } from "./journal.service";
 import { requestMovementInTx } from "./treasury.service";
@@ -236,7 +237,7 @@ export async function getEmployee(id: string) {
   const { business } = await getFinanceContext();
   const row = await prisma.employee.findFirst({ where: { id, businessId: business.id }, include: EMPLOYEE_INCLUDE });
   if (!row) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
-  return { employee: employeeDto(row, business.baseCurrency, businessToday(business)), files: await listPrivateFiles("EMPLOYEE", id), adjustments: await employeeAdjustments(business.id, id, business.baseCurrency) };
+  return { employee: employeeDto(row, business.baseCurrency, businessToday(business)), files: await listPrivateFiles("EMPLOYEE", id), adjustments: await employeeAdjustments(business.id, id, business.baseCurrency), advances: await employeeAdvances(business.id, id, business.baseCurrency) };
 }
 
 /** One each: a new photo or ID card side takes the old one's place. Contracts and other papers add up. */
@@ -451,7 +452,7 @@ export async function createPayRun(input: { periodKey: string; payDate?: string 
       if (!payable || !e.payItems.length) continue;
       const lines = withAdjustments(standardLines(itemsOf(e, cur), payable, days), extras.get(e.id));
       if (totalsOf(lines).net < 0) throw financeError(409, "DEDUCTION_OVER_PAY", `${e.name}'s deductions for ${input.periodKey} are more than their pay — lower or cancel one on their page first`);
-      await writeSlip(tx, run.id, e.id, payable, days, lines, cur);
+      await writeSlipWithAdvances(tx, business.id, run, e.id, payable, days, lines, cur, actor, { plan: true });
       slips += 1;
     }
     await refreshRunTotals(tx, run.id, cur);
@@ -602,6 +603,140 @@ export async function cancelAdjustment(id: string, actor: FinanceActor) {
   });
 }
 
+// ── advance and loan (human-use track step 3) ─────────────────────────────────────────────────────────────────────────
+// Money given now (a movement: Dr 1520 Employee advances / Cr the money account) and taken back from pay. Each payslip's
+// "advance repayment" line is the truth for that month; AdvanceRecovery rows say which advance it pays down. What is
+// still owed = given − what POSTED pay runs took back. A draft's share is only planned.
+
+const ADVANCE_ACCOUNT_CODE = "1520";
+const ADVANCE_COMPONENT_NAMES = ["Advance repayment", "Loan repayment", "Advance taken back"];
+
+/** 1520 Employee advances — made from the chart template when the business doesn't have it yet. */
+async function advanceAccount(tx: AppTransactionClient, businessId: string, actor: FinanceActor) {
+  let account = await tx.ledgerAccount.findFirst({ where: { businessId, code: ADVANCE_ACCOUNT_CODE } });
+  if (!account) {
+    const t = DEFAULT_CHART_OF_ACCOUNTS.find((a) => a.code === ADVANCE_ACCOUNT_CODE)!;
+    const parent = t.parent ? await tx.ledgerAccount.findFirst({ where: { businessId, code: t.parent, type: t.type, isPostable: false } }) : null;
+    account = await tx.ledgerAccount.create({ data: { businessId, code: t.code, name: t.name, type: t.type, normalBalance: t.normalBalance ?? defaultNormalBalance(t.type), parentId: parent?.id ?? null, isPostable: true, isSystem: true, isSensitive: t.sensitive ?? false } });
+    await recordFinanceAudit(tx, { businessId, actor, action: "account.create", entityType: "LedgerAccount", entityId: account.id, after: account, reason: "Made with the first employee advance" });
+  }
+  if (account.type !== "ASSET" || !account.isPostable || !account.isActive) throw financeError(409, "ADVANCE_ACCOUNT", `Account ${ADVANCE_ACCOUNT_CODE} must be an active asset account to hold employee advances`);
+  return account;
+}
+
+/** The pay lines that take advances back: deductions that credit the advances account. */
+async function advanceComponentIds(tx: AppTransactionClient | typeof prisma, businessId: string) {
+  const account = await tx.ledgerAccount.findFirst({ where: { businessId, code: ADVANCE_ACCOUNT_CODE }, select: { id: true } });
+  if (!account) return new Set<string>();
+  return new Set((await tx.payComponent.findMany({ where: { businessId, kind: "DEDUCTION", liabilityAccountId: account.id }, select: { id: true } })).map((c) => c.id));
+}
+
+async function advanceComponent(tx: AppTransactionClient, businessId: string, actor: FinanceActor) {
+  const account = await advanceAccount(tx, businessId, actor);
+  const have = await tx.payComponent.findFirst({ where: { businessId, kind: "DEDUCTION", calculation: "FIXED", isActive: true, liabilityAccountId: account.id }, orderBy: { createdAt: "asc" } });
+  if (have) return have.id;
+  const taken = new Set((await tx.payComponent.findMany({ where: { businessId }, select: { name: true } })).map((c) => c.name.toLowerCase()));
+  const name = ADVANCE_COMPONENT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? `${ADVANCE_COMPONENT_NAMES[0]} ${taken.size + 1}`;
+  const row = await tx.payComponent.create({ data: { businessId, name, kind: "DEDUCTION", calculation: "FIXED", isBasic: false, ratePct: null, expenseAccountId: null, liabilityAccountId: account.id, isActive: true, sortOrder: 99 }, include: COMPONENT_INCLUDE });
+  await recordFinanceAudit(tx, { businessId, actor, action: "payroll.component_create", entityType: "PayComponent", entityId: row.id, after: componentDto(row), reason: "Made with the first employee advance" });
+  return row.id;
+}
+
+/** An employee's advances that are given (their movement is posted), oldest first, with what is not yet spoken for:
+ * the amount less what posted AND draft payslips take (other than `exceptPayslipId`, the one being written). */
+async function openAdvances(tx: AppTransactionClient, businessId: string, employeeId: string, cur: string, exceptPayslipId?: string) {
+  const rows = await tx.employeeAdvance.findMany({
+    where: { businessId, employeeId, movement: { status: "POSTED" } },
+    include: { recoveries: { where: { payslip: { run: { status: { in: ["DRAFT", "POSTED"] } } }, ...(exceptPayslipId ? { payslipId: { not: exceptPayslipId } } : {}) }, select: { amount: true } } },
+    orderBy: [{ givenOn: "asc" }, { createdAt: "asc" }],
+  });
+  return rows.map((a) => ({ id: a.id, firstPeriodKey: a.firstPeriodKey, instalment: toMinor(a.instalment, cur), left: toMinor(a.amount, cur) - a.recoveries.reduce((s, r) => s + toMinor(r.amount, cur), 0) })).filter((a) => a.left > 0);
+}
+
+/**
+ * Writes a payslip and keeps its advance repayment in step. `plan`: the lines are the month's standard ones, so the
+ * instalments due this month are added (never more than the pay left after the other lines). Otherwise the lines are
+ * taken as given. Either way the repayment line is then shared out over the advances — the ones due first, then the
+ * oldest — and more than is owed is refused.
+ */
+async function writeSlipWithAdvances(tx: AppTransactionClient, businessId: string, run: { id: string; periodKey: string }, employeeId: string, daysPayable: number, daysInPeriod: number, given: SlipLine[], cur: string, actor: FinanceActor, opts: { plan: boolean; existingId?: string }) {
+  const open = await openAdvances(tx, businessId, employeeId, cur, opts.existingId);
+  const due = open.filter((a) => a.firstPeriodKey <= run.periodKey);
+  let lines = given;
+  if (opts.plan && due.length) {
+    const take = Math.min(due.reduce((s, a) => s + Math.min(a.instalment, a.left), 0), Math.max(0, totalsOf(lines).net));
+    if (take > 0) lines = withAdjustments(lines, [{ componentId: await advanceComponent(tx, businessId, actor), kind: "DEDUCTION", amount: take }]);
+  }
+  const slip = await writeSlip(tx, run.id, employeeId, daysPayable, daysInPeriod, lines, cur, opts.existingId);
+  const ids = await advanceComponentIds(tx, businessId);
+  let amount = lines.filter((l) => ids.has(l.componentId)).reduce((s, l) => s + l.amount, 0);
+  await tx.advanceRecovery.deleteMany({ where: { payslipId: slip.id } });
+  if (!amount) return slip;
+  const share = new Map<string, number>();
+  const give = (a: { id: string; left: number }, n: number) => { if (n > 0) { share.set(a.id, (share.get(a.id) ?? 0) + n); a.left -= n; amount -= n; } };
+  for (const a of due) give(a, Math.min(a.instalment, a.left, amount));
+  for (const a of [...due, ...open.filter((x) => !due.includes(x))]) give(a, Math.min(a.left, amount));
+  // An advance kept by hand (a plain withdrawal against 1520 and a standing deduction, with no record here) is left
+  // alone: only someone with advances on record is held to what they still owe.
+  if (amount > 0 && share.size) throw financeError(400, "ADVANCE_OVER", `That takes back more than the advance still owed (${toMajorNumber([...share.values()].reduce((t, n) => t + n, 0), cur)})`);
+  await tx.advanceRecovery.createMany({ data: [...share].map(([advanceId, n]) => ({ advanceId, payslipId: slip.id, amount: toDecimal(n, cur) })) });
+  return slip;
+}
+
+const ADVANCE_INCLUDE = { movement: { select: { status: true, fromAccount: { select: { name: true } } } }, recoveries: { select: { amount: true, payslip: { select: { run: { select: { status: true } } } } } } } satisfies Prisma.EmployeeAdvanceInclude;
+type AdvanceRow = Prisma.EmployeeAdvanceGetPayload<{ include: typeof ADVANCE_INCLUDE }>;
+function advanceDto(a: AdvanceRow, cur: string) {
+  const m = (n: number) => toMajorNumber(n, cur);
+  const sum = (status: PayRunStatus) => a.recoveries.filter((r) => r.payslip.run.status === status).reduce((s, r) => s + toMinor(r.amount, cur), 0);
+  const amount = toMinor(a.amount, cur);
+  const repaid = sum("POSTED");
+  return {
+    id: a.id, employeeId: a.employeeId, amount: m(amount), givenOn: businessDateOf(a.givenOn), instalment: m(toMinor(a.instalment, cur)), firstPeriodKey: a.firstPeriodKey, note: a.note, from: a.movement.fromAccount?.name ?? null,
+    repaid: m(repaid), inDraft: m(sum("DRAFT")), balance: m(amount - repaid),
+    status: a.movement.status === "PENDING_APPROVAL" ? ("AWAITING_APPROVAL" as const) : a.movement.status !== "POSTED" ? ("VOID" as const) : amount - repaid <= 0 ? ("REPAID" as const) : ("OWED" as const),
+    createdAt: a.createdAt.toISOString(),
+  };
+}
+
+async function employeeAdvances(businessId: string, employeeId: string, cur: string) {
+  const rows = await prisma.employeeAdvance.findMany({ where: { businessId, employeeId }, include: ADVANCE_INCLUDE, orderBy: [{ givenOn: "desc" }, { createdAt: "desc" }], take: 100 });
+  return rows.map((r) => advanceDto(r, cur));
+}
+
+/** Give an advance or a loan: the money leaves `fromFinancialAccountId` on `givenOn`; pay takes it back from `firstPeriodKey`. */
+export async function giveAdvance(input: { employeeId: string; amount: number; fromFinancialAccountId: string; givenOn?: string; instalment?: number | null; firstPeriodKey: string; note?: string | null }, actor: FinanceActor, idempotencyKey: string | null) {
+  if (!idempotencyKey) throw financeError(400, "IDEMPOTENCY_KEY_REQUIRED", "Send an Idempotency-Key header with every payment");
+  const { business } = await getFinanceContext();
+  const cur = business.baseCurrency;
+  if (!PERIOD.test(input.firstPeriodKey)) throw financeError(400, "PERIOD_KEY", "A month is YYYY-MM");
+  const givenOn = input.givenOn ?? businessToday(business);
+  const amount = toMinor(input.amount, cur);
+  const instalment = input.instalment === null || input.instalment === undefined ? amount : toMinor(input.instalment, cur);
+  if (amount <= 0 || instalment <= 0) throw financeError(400, "AMOUNT", "The amount is more than zero");
+  if (instalment > amount) throw financeError(400, "INSTALMENT", "The instalment can't be more than the advance");
+  return financeTransaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`finance-pay-run:${business.id}`}))`;
+    const e = await tx.employee.findFirst({ where: { id: input.employeeId, businessId: business.id } });
+    if (!e) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
+    if (e.leaveDate && businessDateOf(e.leaveDate) < givenOn) throw financeError(409, "EMPLOYEE_LEFT", `${e.name} no longer works here`);
+    await ensureSetup(tx, business, actor);
+    const fa = await payingAccount(tx, business.id, input.fromFinancialAccountId);
+    const account = await advanceAccount(tx, business.id, actor);
+    const { movement, replayed } = await requestMovementInTx(tx, business, {
+      kind: "WITHDRAWAL", movementDate: givenOn, amount: toMajorNumber(amount, cur), fromFinancialAccountId: fa.id, counterAccountId: account.id,
+      description: `Advance to ${e.name} (${employeeNumber(e.number)})`.slice(0, 300),
+    }, actor, `payroll-advance:${idempotencyKey}`);
+    if (replayed) {
+      const prior = await tx.employeeAdvance.findUnique({ where: { movementId: movement.id }, include: ADVANCE_INCLUDE });
+      if (!prior) throw financeError(409, "IDEMPOTENCY_KEY_REUSED", "This key was used for another money movement");
+      return { ...advanceDto(prior, cur), replayed: true };
+    }
+    const row = await tx.employeeAdvance.create({ data: { businessId: business.id, employeeId: e.id, amount: toDecimal(amount, cur), givenOn: dateColumn(givenOn), instalment: toDecimal(instalment, cur), firstPeriodKey: input.firstPeriodKey, note: input.note?.trim() || null, movementId: movement.id, createdByAdminId: adminOf(actor) } });
+    await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.advance_give", entityType: "EmployeeAdvance", entityId: row.id, after: { employee: employeeNumber(e.number), amount, instalment, firstPeriodKey: input.firstPeriodKey, movement: movement.status } });
+    return { ...advanceDto(await tx.employeeAdvance.findUniqueOrThrow({ where: { id: row.id }, include: ADVANCE_INCLUDE }), cur), replayed: false };
+  });
+}
+
 /** Draft only: change the days paid (recomputes the standard lines) or set the lines themselves (one-off bonus, overtime). */
 export async function updatePayslip(runId: string, payslipId: string, input: { daysPayable?: number; lines?: Array<{ componentId: string; amount: number }> }, actor: FinanceActor) {
   const { business } = await getFinanceContext();
@@ -625,7 +760,7 @@ export async function updatePayslip(runId: string, payslipId: string, input: { d
       lines = withAdjustments(standardLines(itemsOf(e, cur), daysPayable, slip.daysInPeriod), (await adjustmentLines(tx, business.id, run.periodKey, cur, slip.employeeId)).get(slip.employeeId));
     }
     const before = { daysPayable: slip.daysPayable, net: toMinor(slip.net, cur), lines: slip.lines.map((l) => [l.component.name, toMinor(l.amount, cur)]) };
-    await writeSlip(tx, run.id, slip.employeeId, daysPayable, slip.daysInPeriod, lines, cur, slip.id);
+    await writeSlipWithAdvances(tx, business.id, run, slip.employeeId, daysPayable, slip.daysInPeriod, lines, cur, actor, { plan: !input.lines, existingId: slip.id });
     await refreshRunTotals(tx, run.id, cur);
     await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.payslip_edit", entityType: "PayRun", entityId: run.id, before, after: { employee: employeeNumber(slip.employee.number), daysPayable, lines: lines.map((l) => [l.componentId, l.amount]) } });
     return runDto(await tx.payRun.findUniqueOrThrow({ where: { id: run.id }, include: RUN_INCLUDE }), cur);
@@ -647,7 +782,7 @@ export async function setPayslipPresence(runId: string, employeeId: string, pres
       const days = daysIn(run.periodKey);
       const payable = daysEmployed(e, run.periodKey);
       if (!payable) throw financeError(409, "NOT_EMPLOYED_IN_MONTH", `${e.name} wasn't employed in ${run.periodKey}`);
-      await writeSlip(tx, run.id, e.id, payable, days, withAdjustments(standardLines(itemsOf(e, cur), payable, days), (await adjustmentLines(tx, business.id, run.periodKey, cur, e.id)).get(e.id)), cur);
+      await writeSlipWithAdvances(tx, business.id, run, e.id, payable, days, withAdjustments(standardLines(itemsOf(e, cur), payable, days), (await adjustmentLines(tx, business.id, run.periodKey, cur, e.id)).get(e.id)), cur, actor, { plan: true });
     } else if (!present && slip) {
       await tx.payslip.delete({ where: { id: slip.id } });
     } else return runDto(run, cur);
