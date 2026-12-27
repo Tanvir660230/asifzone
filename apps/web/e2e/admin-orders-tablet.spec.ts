@@ -123,7 +123,10 @@ test.describe("Orders on a phone", () => {
       const third = await cards.nth(2).boundingBox();
       expect(third!.y).toBeLessThan(tabBar!.y);
       await expect(page.getByTestId("orders-phone-pills").getByRole("button", { name: /^All/ })).toBeVisible();
-      // The pills never cover each other: the queues' menu opens although the statuses follow it in the same row.
+      // The statuses a person works by are on the screen without swiping (owner, 2026-12-27): Pending first.
+      await expect(page.getByTestId("orders-phone-pills").getByRole("button", { name: /^Pending/ })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("orders-phone-pills").getByRole("button", { name: /^Confirmed/ })).toBeInViewport();
+      // The pills never cover each other: the queues' menu opens in its own row under the statuses.
       await page.getByRole("button", { name: "More views" }).click();
       await expect(page.getByRole("menu", { name: "More views" })).toBeVisible();
       await page.keyboard.press("Escape");
