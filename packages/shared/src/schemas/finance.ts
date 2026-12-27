@@ -275,8 +275,20 @@ const employeeBase = {
   joinDate: businessDate,
   leaveDate: businessDate.optional().nullable(),
   notes: optionalText(1000),
+  /** National ID (voter ID) number: spaces and dashes are dropped; 10 (smart card), 13 or 17 digits. */
+  nidNumber: z.preprocess((v) => (typeof v === "string" ? v.replace(/[\s-]/g, "") || null : v), z.string().regex(/^(\d{10}|\d{13}|\d{17})$/, "A national ID number has 10, 13 or 17 digits").nullable().optional()),
+  address: optionalText(300),
+  emergencyContactName: optionalText(120),
+  emergencyContactPhone: optionalText(30),
   payItems: z.array(payItem).max(40).optional(),
+  /** The monthly basic salary, in place of `payItems`: set on the store's basic salary component, which is made when
+   * the store has none — so adding the first employee needs no payroll set-up. */
+  basicSalary: financeAmountSchema.optional().nullable(),
 };
+/** The papers an employee's profile keeps. PHOTO, NID_FRONT and NID_BACK are one each (a new one takes the old one's place). */
+export const EMPLOYEE_FILE_KINDS = ["PHOTO", "NID_FRONT", "NID_BACK", "CONTRACT", "OTHER"] as const;
+export type EmployeeFileKind = (typeof EMPLOYEE_FILE_KINDS)[number];
+export const employeeFileSchema = z.object({ kind: z.enum(EMPLOYEE_FILE_KINDS), label: optionalText(120) });
 export const employeeCreateSchema = z.object(employeeBase);
 export const employeeUpdateSchema = z.object(employeeBase).partial().refine((v) => Object.keys(v).length > 0, "Nothing to change");
 export const payRunCreateSchema = z.object({ periodKey: payMonth, payDate: businessDate.optional().nullable(), notes: optionalText(500) });

@@ -55,6 +55,7 @@ import {
   payComponentCreateSchema,
   payComponentUpdateSchema,
   employeeCreateSchema,
+  employeeFileSchema,
   employeeUpdateSchema,
   payRunCreateSchema,
   payslipUpdateSchema,
@@ -106,6 +107,9 @@ import { z } from "zod";
 import { prisma } from "../../config/prisma";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
+import { privateFileUpload } from "../uploads/upload.middleware";
+import { privateFileMeta, readPrivateFile, removePrivateFile } from "../../domain/files/private-files.service";
+import { AppError } from "../../lib/app-error";
 import { asyncHandler } from "../../lib/async-handler";
 import { idempotencyKeyOf } from "../orders/order.controller";
 import type { FinanceActor } from "../../domain/finance/finance-audit";
@@ -287,6 +291,38 @@ financeRouter.get("/payroll/components", SENSITIVE, asyncHandler(async (_req, re
 financeRouter.post("/payroll/components", SENSITIVE, validate(payComponentCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.createComponent(req.body, await actorOf(req)))));
 financeRouter.patch("/payroll/components/:id", SENSITIVE, validate(payComponentUpdateSchema), asyncHandler(async (req, res) => res.json(await payroll.updateComponent(id(req), req.body, await actorOf(req)))));
 financeRouter.get("/payroll/employees", SENSITIVE, asyncHandler(async (_req, res) => res.json(await payroll.listEmployees())));
+financeRouter.get("/payroll/employees/:id", SENSITIVE, asyncHandler(async (req, res) => res.json(await payroll.getEmployee(id(req)))));
+// Human-use track F1: an employee's private papers (photo, ID card, contract). Multipart: `file` + `kind` (+ `label`).
+financeRouter.post("/payroll/employees/:id/files", SENSITIVE, privateFileUpload.single("file"), validate(employeeFileSchema), asyncHandler(async (req, res) => {
+  if (!req.file) throw AppError.badRequest("Choose a file");
+  res.status(201).json(await payroll.addEmployeeFile(id(req), { kind: req.body.kind, label: req.body.label, originalName: req.file.originalname, buffer: req.file.buffer }, await actorOf(req)));
+}));
+// A private paper is read and removed only here, by an admin who may see what it belongs to — never by a public address.
+const fileGuard = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+  const meta = await privateFileMeta(id(req));
+  res.locals.privateFile = meta;
+  // each kind of record names who may see its papers; an unknown kind is closed to everyone
+  if (meta.ownerType !== "EMPLOYEE") throw AppError.forbidden("You can't open this file");
+  SENSITIVE(req, res, next);
+});
+financeRouter.get("/files/:id", fileGuard, asyncHandler(async (req, res) => {
+  const meta = res.locals.privateFile as Awaited<ReturnType<typeof privateFileMeta>>;
+  const file = await readPrivateFile(meta.id, { adminId: req.admin!.adminId, ipAddress: req.ip ?? null, quiet: meta.kind === "PHOTO" });
+  res.setHeader("Content-Type", file.mimeType);
+  res.setHeader("Content-Length", String(file.data.length));
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  // a PDF never runs as a page of this site: no scripts, no framing by others
+  res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader("Content-Disposition", `${file.mimeType === "application/pdf" && req.query.download ? "attachment" : "inline"}; filename="${file.name.replace(/[^\x20-\x7E]|"/g, "_")}"`);
+  res.end(file.data);
+}));
+financeRouter.delete("/files/:id", fileGuard, asyncHandler(async (req, res) => {
+  const meta = res.locals.privateFile as Awaited<ReturnType<typeof privateFileMeta>>;
+  const out = await removePrivateFile(meta.id, req.admin!.adminId);
+  if (meta.ownerType === "EMPLOYEE") await payroll.forgetEmployeeFile(meta.ownerId, meta.id, await actorOf(req));
+  res.json(out);
+}));
 financeRouter.post("/payroll/employees", SENSITIVE, validate(employeeCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.createEmployee(req.body, await actorOf(req)))));
 financeRouter.patch("/payroll/employees/:id", SENSITIVE, validate(employeeUpdateSchema), asyncHandler(async (req, res) => res.json(await payroll.updateEmployee(id(req), req.body, await actorOf(req)))));
 financeRouter.post("/payroll/runs", SENSITIVE, validate(payRunCreateSchema), asyncHandler(async (req, res) => res.status(201).json(await payroll.createPayRun(req.body, await actorOf(req)))));

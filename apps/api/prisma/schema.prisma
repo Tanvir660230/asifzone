@@ -6926,28 +6926,65 @@ enum PayRunStatus {
 
 /// Someone the business pays a salary to. Never deleted: a leaver gets a leaving date.
 model Employee {
-  id               String            @id @default(cuid())
-  businessId       String
-  business         FinanceBusiness   @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  id                    String            @id @default(cuid())
+  businessId            String
+  business              FinanceBusiness   @relation(fields: [businessId], references: [id], onDelete: Restrict)
   /// FinanceSequence "employee" — shown as EMP-001.
-  number           Int
-  name             String
-  designation      String?
-  department       String?
-  phone            String?
+  number                Int
+  name                  String
+  designation           String?
+  department            String?
+  phone                 String?
   /// Where the salary goes (bank account, bKash number) — free text.
-  payoutDetails    String?
-  joinDate         DateTime          @db.Date
-  leaveDate        DateTime?         @db.Date
-  notes            String?
-  createdByAdminId String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  payItems         EmployeePayItem[]
-  payslips         Payslip[]
+  payoutDetails         String?
+  joinDate              DateTime          @db.Date
+  leaveDate             DateTime?         @db.Date
+  notes                 String?
+  /// National ID (voter ID) number, digits only: 10 (smart card), 13 or 17. Read only with finance.sensitive.
+  nidNumber             String?
+  address               String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  /// The employee's own photo — a PrivateFile of kind PHOTO (their other papers are found by owner).
+  photoFileId           String?
+  createdByAdminId      String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  payItems              EmployeePayItem[]
+  payslips              Payslip[]
 
   @@unique([businessId, number])
   @@index([phone])
+}
+
+/// A private paper attached to a record: an employee's photo, ID card, contract (later a supplier's bill, an expense
+/// receipt). Never a public upload: the bytes live in the database, beside the record they belong to, so they are in
+/// every backup and no web server can serve them by address. Read only through the API, by a signed-in admin with the
+/// owner type's permission (domain/files/private-files.service.ts); each read of a paper is written to AuditLog.
+model PrivateFile {
+  id                String           @id @default(cuid())
+  /// What it belongs to: "EMPLOYEE" today. Not a foreign key — one table serves every kind of record.
+  ownerType         String
+  ownerId           String
+  /// PHOTO | NID_FRONT | NID_BACK | CONTRACT | OTHER (per owner type).
+  kind              String
+  label             String?
+  originalName      String
+  mimeType          String
+  sizeBytes         Int
+  sha256            String
+  uploadedByAdminId String?
+  createdAt         DateTime         @default(now())
+  blob              PrivateFileBlob?
+
+  @@index([ownerType, ownerId])
+}
+
+/// The bytes of a PrivateFile, apart from its row so a list of papers never loads them.
+model PrivateFileBlob {
+  fileId String      @id
+  file   PrivateFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  data   Bytes
 }
 
 /// A line of pay the owner defines: an earning (basic, allowances, bonus), a deduction withheld from pay (tax, provident

@@ -14,6 +14,7 @@
  *
  * Check payroll.subledger ties salaries payable to the posted payslips less their posted payments.
  */
+import { addPrivateFile, listPrivateFiles } from "../files/private-files.service";
 import type { PayCalculation, PayComponentKind, Prisma, TreasuryMovementStatus } from "@prisma/client";
 import { PAYROLL_MAPPING_KEYS } from "@clothing-brand/shared";
 import { prisma, type AppTransactionClient } from "../../config/prisma";
@@ -165,6 +166,12 @@ export interface EmployeeInput {
   joinDate: string;
   leaveDate?: string | null;
   notes?: string | null;
+  nidNumber?: string | null;
+  address?: string | null;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  /** The monthly basic salary, in place of `payItems` (the basic component is made when the store has none). */
+  basicSalary?: number | null;
 }
 export interface PayItemInput { componentId: string; amount?: number | null; ratePct?: number | null }
 
@@ -205,6 +212,7 @@ function employeeDto(e: EmployeeRow, cur: string, today: string) {
   return {
     id: e.id, number: employeeNumber(e.number), name: e.name, designation: e.designation, department: e.department, phone: e.phone, payoutDetails: e.payoutDetails,
     joinDate: businessDateOf(e.joinDate), leaveDate, notes: e.notes, status: leaveDate && leaveDate < today ? "LEFT" : "ACTIVE",
+    nidNumber: e.nidNumber, address: e.address, emergencyContactName: e.emergencyContactName, emergencyContactPhone: e.emergencyContactPhone, photoFileId: e.photoFileId,
     payItems: e.payItems
       .sort((a, b) => Number(b.component.isBasic) - Number(a.component.isBasic) || a.component.sortOrder - b.component.sortOrder || a.component.name.localeCompare(b.component.name))
       .map((i) => ({ componentId: i.componentId, name: i.component.name, kind: i.component.kind, calculation: i.component.calculation, isBasic: i.component.isBasic, amount: i.amount === null ? null : m(toMinor(i.amount, cur)), ratePct: rateOf(i.ratePct) ?? rateOf(i.component.ratePct) })),
@@ -223,6 +231,40 @@ export async function listEmployees() {
   return { asOf: today, employees, totals: { active: active.length, monthlyGross: sum("gross"), monthlyNet: sum("net"), monthlyEmployerCost: sum("employerCost") } };
 }
 
+/** One employee with their papers (the list of them — the files are read one by one through `/files/:id`). */
+export async function getEmployee(id: string) {
+  const { business } = await getFinanceContext();
+  const row = await prisma.employee.findFirst({ where: { id, businessId: business.id }, include: EMPLOYEE_INCLUDE });
+  if (!row) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
+  return { employee: employeeDto(row, business.baseCurrency, businessToday(business)), files: await listPrivateFiles("EMPLOYEE", id) };
+}
+
+/** One each: a new photo or ID card side takes the old one's place. Contracts and other papers add up. */
+const SINGLE_KINDS = new Set(["PHOTO", "NID_FRONT", "NID_BACK"]);
+
+export async function addEmployeeFile(id: string, input: { kind: string; label?: string | null; originalName: string; buffer: Buffer }, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  if (!(await prisma.employee.findFirst({ where: { id, businessId: business.id }, select: { id: true } }))) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
+  const file = await addPrivateFile({ ownerType: "EMPLOYEE", ownerId: id, kind: input.kind, label: input.label, originalName: input.originalName, buffer: input.buffer, single: SINGLE_KINDS.has(input.kind), adminId: adminOf(actor) });
+  // the Employee row changes only with an audit entry beside it (the finance tables enforce it)
+  if (input.kind === "PHOTO") await setEmployeePhoto(business.id, id, file.id, actor);
+  return { file };
+}
+
+/** After a paper is removed: an employee whose photo it was has no photo. */
+export async function forgetEmployeeFile(employeeId: string, fileId: string, actor: FinanceActor) {
+  const row = await prisma.employee.findFirst({ where: { id: employeeId, photoFileId: fileId }, select: { businessId: true } });
+  if (row) await setEmployeePhoto(row.businessId, employeeId, null, actor);
+}
+
+async function setEmployeePhoto(businessId: string, employeeId: string, photoFileId: string | null, actor: FinanceActor) {
+  await financeTransaction(async (tx) => {
+    const before = await tx.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { photoFileId: true } });
+    await tx.employee.update({ where: { id: employeeId }, data: { photoFileId } });
+    await recordFinanceAudit(tx, { businessId, actor, action: "payroll.employee_photo", entityType: "Employee", entityId: employeeId, before: { photoFileId: before.photoFileId }, after: { photoFileId } });
+  });
+}
+
 async function payItemsData(tx: AppTransactionClient, businessId: string, items: PayItemInput[], cur: string) {
   const ids = [...new Set(items.map((i) => i.componentId))];
   if (ids.length !== items.length) throw financeError(400, "DUPLICATE_COMPONENT", "A component appears once per employee");
@@ -239,17 +281,38 @@ async function payItemsData(tx: AppTransactionClient, businessId: string, items:
   });
 }
 
+/** The store's basic salary component — made on the spot when there is none, so the first employee can be added with
+ * a salary and no payroll set-up (human-use track step 2). */
+async function basicComponentId(tx: AppTransactionClient, businessId: string, actor: FinanceActor) {
+  const basic = await tx.payComponent.findFirst({ where: { businessId, isBasic: true } });
+  if (basic) return basic.id;
+  const taken = new Set((await tx.payComponent.findMany({ where: { businessId }, select: { name: true } })).map((c) => c.name.toLowerCase()));
+  const name = ["Basic salary", "Basic pay", "Monthly salary"].find((n) => !taken.has(n.toLowerCase())) ?? `Basic salary ${taken.size + 1}`;
+  const accounts = await componentAccounts(tx, businessId, "EARNING", {});
+  const row = await tx.payComponent.create({ data: { businessId, name, kind: "EARNING", calculation: "FIXED", isBasic: true, ratePct: null, ...accounts, isActive: true, sortOrder: 0 }, include: COMPONENT_INCLUDE });
+  await recordFinanceAudit(tx, { businessId, actor, action: "payroll.component_create", entityType: "PayComponent", entityId: row.id, after: componentDto(row), reason: "Made with the first salary" });
+  return row.id;
+}
+
+/** `payItems` with the basic salary set from `basicSalary` (replacing a basic line already there). */
+async function withBasic(tx: AppTransactionClient, businessId: string, actor: FinanceActor, items: PayItemInput[], basicSalary: number | null | undefined) {
+  if (basicSalary === null || basicSalary === undefined) return items;
+  const componentId = await basicComponentId(tx, businessId, actor);
+  return [{ componentId, amount: basicSalary }, ...items.filter((i) => i.componentId !== componentId)];
+}
+
 export async function createEmployee(input: EmployeeInput & { payItems?: PayItemInput[] }, actor: FinanceActor) {
   const { business } = await getFinanceContext();
   const cur = business.baseCurrency;
   if (input.leaveDate && input.leaveDate < input.joinDate) throw financeError(400, "EMPLOYEE_DATES", "The leaving date is on or after the joining date");
   return financeTransaction(async (tx) => {
     await ensureSetup(tx, business, actor);
-    const items = await payItemsData(tx, business.id, input.payItems ?? [], cur);
+    const items = await payItemsData(tx, business.id, await withBasic(tx, business.id, actor, input.payItems ?? [], input.basicSalary), cur);
     const row = await tx.employee.create({
       data: {
         businessId: business.id, number: await nextFinanceSequence(tx, business.id, "employee"), name: input.name.trim(), designation: input.designation ?? null, department: input.department ?? null,
         phone: input.phone ?? null, payoutDetails: input.payoutDetails ?? null, joinDate: dateColumn(input.joinDate), leaveDate: input.leaveDate ? dateColumn(input.leaveDate) : null, notes: input.notes ?? null,
+        nidNumber: input.nidNumber ?? null, address: input.address ?? null, emergencyContactName: input.emergencyContactName ?? null, emergencyContactPhone: input.emergencyContactPhone ?? null,
         createdByAdminId: adminOf(actor), payItems: { create: items },
       },
       include: EMPLOYEE_INCLUDE,
@@ -271,8 +334,11 @@ export async function updateEmployee(id: string, input: Partial<EmployeeInput> &
     const joinDate = input.joinDate ?? businessDateOf(before.joinDate);
     const leaveDate = input.leaveDate !== undefined ? input.leaveDate : before.leaveDate ? businessDateOf(before.leaveDate) : null;
     if (leaveDate && leaveDate < joinDate) throw financeError(400, "EMPLOYEE_DATES", "The leaving date is on or after the joining date");
-    if (input.payItems) {
-      const items = await payItemsData(tx, business.id, input.payItems, cur);
+    if (input.payItems || (input.basicSalary !== null && input.basicSalary !== undefined)) {
+      // a new basic salary alone keeps the other lines of pay as they are
+      const current = input.payItems ?? before.payItems.map((i) => ({ componentId: i.componentId, amount: i.amount === null ? null : Number(i.amount), ratePct: i.ratePct === null ? null : Number(i.ratePct) }));
+      if (!input.payItems) await ensureSetup(tx, business, actor);
+      const items = await payItemsData(tx, business.id, await withBasic(tx, business.id, actor, current, input.basicSalary), cur);
       await tx.employeePayItem.deleteMany({ where: { employeeId: id } });
       if (items.length) await tx.employeePayItem.createMany({ data: items.map((i) => ({ ...i, employeeId: id })) });
     }
@@ -280,6 +346,7 @@ export async function updateEmployee(id: string, input: Partial<EmployeeInput> &
       where: { id },
       data: {
         name: input.name?.trim(), designation: input.designation, department: input.department, phone: input.phone, payoutDetails: input.payoutDetails, notes: input.notes,
+        nidNumber: input.nidNumber, address: input.address, emergencyContactName: input.emergencyContactName, emergencyContactPhone: input.emergencyContactPhone,
         joinDate: dateColumn(joinDate), leaveDate: leaveDate ? dateColumn(leaveDate) : null,
       },
       include: EMPLOYEE_INCLUDE,
