@@ -289,3 +289,31 @@ payment over several bills (`SupplierAllocation`) are BUILT. Real gaps, in build
 7. Navigation to three places (owner approval, as every menu change).
 Not taken: "Payment method" beside "Paid from" (the money account already says cash, bKash or bank); warehouse; tax
 and discount under More options stay where the form has them today.
+
+
+### Step 1 (Buying): what is built (2026-12-27, branch `feat/erp-human-audit`)
+
+| Gap | State | Where |
+|---|---|---|
+| 1 Supplier picker | Done: search by name or phone, "Still to pay" per supplier, add with a name and optional phone, the same name is never a second record | `components/admin/people/supplier-picker.tsx`, used by the purchase form |
+| 2 Four ways to pay | Done: Paid in full / Paid part / Pay later, and "Use the advance you gave" when the supplier holds one; live Purchase total, Paid today, Still to pay | `bought-sheet.tsx`; API `supplierId`, `paidNow`, `fromAdvance` on `POST /stock/purchases` |
+| 3 Purchase page | Done: figures, items, payment, supplier, papers; Add payment opens with this bill ticked | `/admin/stock/purchases/[id]` (by purchase id or goods receipt id) |
+| 4 Success that stays | Done: a new purchase lands on its page with what happened and the next actions; the form takes no second Confirm once recorded | same page with `?saved=1` |
+| 5 Supplier page | Done: the Suppliers list opens it; Buy / Pay / Statement; New supplier asks for a name, phone and address, the rest under More details | `finance/suppliers`, `finance/payables/[supplierId]` |
+| 6 Papers | Done: purchase voucher and supplier statement, A4 / 80 mm / 58 mm, on one shared frame | `components/admin/documents/document.tsx`, `(invoice)/stock/purchases/[id]/voucher`, `(invoice)/finance/payables/[supplierId]/statement` |
+| 7 Navigation to three places | Not started: owner approval | |
+
+Left for later in this step: supplier bill photo (needs foundation F1, private files), a payment receipt for one
+payment, Edit / Cancel a purchase from its page, "Some still coming" (part received), totals and tabs on the supplier
+page, the picker on the purchase-order form. The supplier block still sits under the items on the form; the spec puts
+it first.
+
+Stores with stock costing off (Tahafi today): the form takes the supplier and the way it is paid and keeps them with
+the purchase; nothing is posted to the supplier's account and "from an advance" is refused. That stays the owner's
+decision (audit §8).
+
+Checked: API purchase tests 25/25 and the stock and payables suites 341/341; web lint, type-check and 496 unit tests;
+by hand in the browser at 1440 and 375 with demo data: part paid, pay later then Add payment, advance + cash, voucher
+and statement on each paper size. Not run: the Playwright e2e suite (`admin-finance-purchasing.spec.ts` was edited
+for the shorter supplier form, `admin-stock-hub.spec.ts` covers the quick sheet). On the local machine the ledger
+worker was not running, so the statement was checked for layout only: bills show there once their entries are posted.
