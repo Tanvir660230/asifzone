@@ -498,6 +498,16 @@ describe("Bought — how it is paid", () => {
     expect(await prisma.supplier.count({ where: { displayName: `Picked ${RUN}` } })).toBe(1);
   });
 
+  it("a purchase opens by its own id or by its goods receipt, so the Purchases list can link to it", async () => {
+    const r = await api().post("/stock/purchases", capsFor(400, { supplierId, paidFrom: { financialAccountId: bank } }), `sp-open-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const byReceipt = await api().get(`/stock/purchases/${r.body.purchase.receipt.id}`);
+    expect(byReceipt.status, JSON.stringify(byReceipt.body)).toBe(200);
+    expect(byReceipt.body.purchase.id).toBe(r.body.purchase.id);
+    expect((await api().get(`/stock/purchases/${r.body.purchase.id}`)).body.purchase.id).toBe(r.body.purchase.id);
+    expect((await api().get("/stock/purchases/nothing-by-this-id")).status).toBe(404);
+  });
+
   it("pay later: the goods are in stock, the whole bill stays owed, no money moves and no account is asked for", async () => {
     const before = await counts();
     const bankBefore = await balance(bank);

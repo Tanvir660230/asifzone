@@ -149,6 +149,7 @@ export const stockKeys = {
   all: ["stock-hub"] as const,
   overview: () => ["stock-hub", "overview"] as const,
   purchases: () => ["stock-hub", "purchases"] as const,
+  purchase: (id: string) => ["stock-hub", "purchases", "one", id] as const,
   expected: () => ["stock-hub", "expected"] as const,
   trace: (variantId: string) => ["stock-hub", "trace", variantId] as const,
   stocking: (productId: string) => ["stock-hub", "stocking", productId] as const,
@@ -166,6 +167,8 @@ export interface StockDataHealth {
 
 export const getStockOverview = () => apiFetch<StockOverview>(BASE);
 export const listStockPurchases = (limit = 20) => apiFetch<{ purchases: StockPurchase[] }>(`${BASE}/purchases?limit=${limit}`);
+/** One purchase, by its own id or by the id of the goods receipt it made. */
+export const getStockPurchase = (id: string) => apiFetch<{ purchase: StockPurchase }>(`${BASE}/purchases/${id}`);
 export const recordStockPurchase = (body: PurchaseBody, idempotencyKey: string) => apiFetch<PurchaseResult>(`${BASE}/purchases`, { method: "POST", body, idempotencyKey });
 export const checkPurchaseDuplicates = (body: { supplierName: string | null; date?: string; lines: Array<{ variantId: string; amount: number; quantity?: number }> }) =>
   apiFetch<{ matches: DuplicatePurchaseMatch[] }>(`${BASE}/purchases/duplicate-check`, { method: "POST", body: { ...body, supplierName: body.supplierName ?? "Local market" } });

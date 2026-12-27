@@ -34,6 +34,7 @@ export default function NewPurchasePage() {
       canEditCatalog={can("catalog.manage")}
       canOrder={can("purchasing.manage")}
       onClose={() => router.push("/admin/stock/purchases")}
+      onSaved={(id) => router.push(`/admin/stock/purchases/${id}?saved=1`)}
     />
   );
 }

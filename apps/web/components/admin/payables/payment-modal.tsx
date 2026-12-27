@@ -21,7 +21,7 @@ const cents = (v: string) => Math.round(Number(v) * 100);
 /** Paying a supplier (docs/FINANCE_PHASE_4F.md): money out of a cash, bank or wallet account, settling the bills ticked.
  * Anything not set against a bill stays on the supplier's account as an advance. Large payments wait for approval in
  * Money accounts, as every money movement does. */
-export function SupplierPaymentModal({ account, onClose, onDone }: { account: SupplierAccount; onClose: () => void; onDone: () => void }) {
+export function SupplierPaymentModal({ account, billId, onClose, onDone }: { account: SupplierAccount; /** Opened from one bill: only that bill starts ticked. */ billId?: string; onClose: () => void; onDone: () => void }) {
   const accounts = useQuery({ queryKey: ["finance", "financial-accounts"], queryFn: financeApi.listFinancialAccounts });
   const money = useMemo(() => (accounts.data?.financialAccounts ?? []).filter((a) => a.isActive && ["CASH", "BANK", "MOBILE_WALLET"].includes(a.kind)), [accounts.data]);
   const bills = account.openBills.filter((b) => b.allocatable > 0);
@@ -29,7 +29,7 @@ export function SupplierPaymentModal({ account, onClose, onDone }: { account: Su
   const [date, setDate] = useState("");
   const [reference, setReference] = useState("");
   const [picked, setPicked] = useState<Record<string, string>>(() => Object.fromEntries(bills.map((b) => [b.id, String(b.allocatable)])));
-  const [ticked, setTicked] = useState<Record<string, boolean>>(() => Object.fromEntries(bills.map((b) => [b.id, true])));
+  const [ticked, setTicked] = useState<Record<string, boolean>>(() => Object.fromEntries(bills.map((b) => [b.id, !billId || b.id === billId])));
   const allocated = bills.filter((b) => ticked[b.id]).reduce((s, b) => s + (cents(picked[b.id] ?? "0") || 0), 0);
   const [amount, setAmount] = useState<string>("");
   const amountCents = amount.trim() === "" ? allocated : cents(amount);

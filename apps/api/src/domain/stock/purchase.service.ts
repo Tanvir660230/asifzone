@@ -856,7 +856,8 @@ export async function listPurchases(q: { limit?: number } = {}, viewer: { canSee
 /** One purchase (e.g. to see what an incomplete one waits on). */
 export async function getPurchase(id: string, viewer: { canSeeCost: boolean }) {
   const { business } = await getFinanceContext();
-  const row = await prisma.stockHubEntry.findFirst({ where: { id, businessId: business.id, kind: "PURCHASE" } });
+  // by its own id, or by the goods receipt it made — the Purchases list is a list of receipts
+  const row = await prisma.stockHubEntry.findFirst({ where: { businessId: business.id, kind: "PURCHASE", OR: [{ id }, { steps: { path: ["receiptId"], equals: id } }] } });
   if (!row) throw financeError(404, "STOCK_ENTRY_NOT_FOUND", "That purchase doesn't exist");
   const steps = row.steps as unknown as PurchaseSteps;
   return { purchase: purchaseDto(row.id, steps, row, { canSeeCost: viewer.canSeeCost, live: await paymentStatuses([steps]), bills: await billsOf([steps]) }) };

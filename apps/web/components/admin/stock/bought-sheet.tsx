@@ -125,7 +125,7 @@ function startLines(choices: Choice[], start: BoughtStart | undefined): Line[] {
   return out;
 }
 
-export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog, canOrder = false, asPage = false, start, onClose }: { overview: StockOverview; purchases: StockPurchase[]; canOwnerMoney: boolean; canEditCatalog: boolean; canOrder?: boolean; /** Stock › Purchases › New purchase: a page with a draft kept on this device, not the quick sheet. */ asPage?: boolean; start?: BoughtStart; onClose: () => void }) {
+export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog, canOrder = false, asPage = false, start, onClose, onSaved }: { overview: StockOverview; purchases: StockPurchase[]; canOwnerMoney: boolean; canEditCatalog: boolean; canOrder?: boolean; /** Stock › Purchases › New purchase: a page with a draft kept on this device, not the quick sheet. */ asPage?: boolean; start?: BoughtStart; onClose: () => void; /** After a purchase is recorded: open it (its page), in place of closing. */ onSaved?: (purchaseId: string) => void }) {
   const qc = useQueryClient();
   // docs/MATERIALS_PURCHASING.md §4: "No, ordered" makes a purchase order that waits on Expected — no stock, no money yet
   const [arrived, setArrived] = useState<"yes" | "ordered">("yes");
@@ -170,6 +170,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const [reviewing, setReviewing] = useState(false);
   // Blueprint P0.3: a purchase that looks like one already entered is flagged before it is recorded — never refused.
   const [duplicateReason, setDuplicateReason] = useState("");
+  // Recorded, and the next page is still opening: the form is finished — it must not warn that the purchase "looks like
+  // one already recorded" (its own), nor take a second Confirm, which would record it twice under a new key.
+  const [recorded, setRecorded] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
 
   // On the page (not the quick sheet) the half-typed purchase is kept on this device as a draft — the server keeps no drafts.
@@ -242,7 +245,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     retry: false,
   });
   const advanceMinor = Math.round((accountQ.data?.advances ?? []).reduce((s, a) => s + a.unallocated, 0) * 100);
-  const owedBeforeMinor = accountQ.data ? Math.round(accountQ.data.balance * 100) : null;
+  // what is still open on their bills (and from before the books started) — the bills themselves, so it is right the
+  // moment a purchase is saved, before its entry is posted to the ledger
+  const owedBeforeMinor = accountQ.data ? Math.round((accountQ.data.openBills.reduce((s, b) => s + b.outstanding, 0) + (accountQ.data.openingDue?.outstanding ?? 0)) * 100) : null;
   const advanceOn = useAdvance && advanceMinor > 0 && Boolean(supplierId) && !simple;
   const fromAdvanceMinor = advanceOn ? (advanceUsed.trim() ? (moneyOk(advanceUsed) ? toMinor(advanceUsed) : 0) : Math.min(advanceMinor, goodsMinor)) : 0;
   const advanceError = !advanceOn || !advanceUsed.trim() ? null
@@ -259,6 +264,8 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const payingMinor = paidNowMinor + extrasMinor;
   const stillToPayMinor = Math.max(0, goodsMinor - fromAdvanceMinor - paidNowMinor);
   const needsPayer = payingMinor > 0;
+  // the "Paid from" field stays until it is certain no money leaves today (pay later, or the advance covers the goods)
+  const payerShown = extrasMinor > 0 || !(payWay === "later" || (advanceOn && goodsMinor > 0 && paidNowMinor === 0));
 
   const lineErrors = lines.map((l, i) => {
     const unit = l.choice.variants[0]!.unit;
@@ -330,14 +337,14 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const duplicatesQ = useQuery({
     queryKey: ["stock-hub", "duplicate-check", supplier.trim(), date, JSON.stringify(reviewing ? goodsLines() : [])],
     queryFn: () => stockApi.checkPurchaseDuplicates({ supplierName: supplier.trim() || null, date, lines: goodsLines() }),
-    enabled: reviewing,
+    enabled: reviewing && !recorded,
     // a warning, never a gate: when the check itself fails the purchase can still be recorded
     retry: false,
   });
-  const duplicates = duplicatesQ.data?.matches ?? [];
+  const duplicates = recorded ? [] : duplicatesQ.data?.matches ?? [];
 
   const save = useMutation({
-    mutationFn: async (): Promise<{ text: string }> => {
+    mutationFn: async (): Promise<{ text: string; purchaseId?: string }> => {
       const b = body();
       if (ordering) {
         const o: stockApi.OrderBody = { date: b.date, supplierName: b.supplierName, documentTotal: b.documentTotal, expectedDate: expectedDate || null, lines: b.lines };
@@ -346,15 +353,17 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
       }
       // One key per open form: a retry of the same purchase replays it; a changed purchase is a new one.
       const r = await stockApi.recordStockPurchase(b, idempotencyKeyFor(formId, b));
-      return { text: r.replayed ? "Already recorded — nothing was added twice" : r.purchase.mode === "SIMPLE" ? "Purchase recorded — the stock is in; the money goes into the books when they start" : `Purchase recorded${r.purchase.receipt?.number ? ` (${r.purchase.receipt.number})` : ""}` };
+      return { purchaseId: r.purchase.id, text: r.replayed ? "Already recorded — nothing was added twice" : r.purchase.mode === "SIMPLE" ? "Purchase recorded — the stock is in; the money goes into the books when they start" : `Purchase recorded${r.purchase.receipt?.number ? ` (${r.purchase.receipt.number})` : ""}` };
     },
     onSuccess: (r) => {
+      setRecorded(true);
       settleIdempotencyKey(formId);
       if (asPage) try { localStorage.removeItem(DRAFT_KEY); } catch { /* nothing kept */ }
       toast.success(r.text);
       void qc.invalidateQueries({ queryKey: stockApi.stockKeys.all });
       void qc.invalidateQueries({ queryKey: ["finance"] });
-      onClose();
+      if (r.purchaseId && onSaved) onSaved(r.purchaseId);
+      else onClose();
     },
     onError: (e) => {
       const p = stockApi.describeStockError(e, "The purchase couldn't be recorded");
@@ -371,6 +380,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const guard = useDiscardGuard(dirty, onClose, "Discard this purchase?");
 
   const submit = () => {
+    if (recorded || save.isPending) return;
     setTried(true);
     if (valid && reviewing) return save.mutate();
     if (valid) {
@@ -391,9 +401,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     <>
       <p className="mr-auto self-center text-sm text-fg-muted max-sm:order-last" aria-live="polite">Total <span className="font-semibold tabular-nums text-fg">{formatPrice(totalMinor / 100)}</span></p>
       {reviewing
-        ? <Button type="button" variant="outline" onClick={() => setReviewing(false)} disabled={save.isPending} data-testid="bought-edit">Edit</Button>
+        ? <Button type="button" variant="outline" onClick={() => setReviewing(false)} disabled={save.isPending || recorded} data-testid="bought-edit">Edit</Button>
         : <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>}
-      <Button type="submit" form="stock-bought-form" loading={save.isPending} data-testid="bought-save">{reviewing ? (ordering ? "Confirm order" : "Confirm and record") : ordering ? "Review order" : "Review purchase"}</Button>
+      <Button type="submit" form="stock-bought-form" loading={save.isPending || recorded} disabled={recorded} data-testid="bought-save">{recorded ? "Recorded — opening it" : reviewing ? (ordering ? "Confirm order" : "Confirm and record") : ordering ? "Review order" : "Review purchase"}</Button>
     </>
   );
   const content = (
@@ -572,7 +582,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                 <SegmentedControl<PayWay> aria-label="How are you paying?" size="md" className="max-sm:w-full" value={payWay} onChange={(v) => { setPayWay(v); setProblem(null); }} options={PAY_WAYS} />
               </div>
               {advanceMinor > 0 && supplierId && !simple && (
-                <div className="rounded-xl border border-line-subtle bg-surface-muted p-3" data-testid="bought-advance">
+                <div className="ui-inset bg-surface-muted p-3" data-testid="bought-advance">
                   <label className="flex items-start gap-2.5 text-sm text-fg">
                     <Checkbox className="mt-0.5" checked={useAdvance} onChange={(e) => setUseAdvance(e.target.checked)} data-testid="bought-use-advance" />
                     <span>
@@ -592,7 +602,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                   <Input id="bought-part-paid" inputMode="decimal" className="tabular-nums" leading={storeCurrencySymbol()} value={partPaid} onChange={(e) => setPartPaid(e.target.value)} data-testid="bought-part-paid" />
                 </Field>
               )}
-              <dl className="grid grid-cols-3 gap-2 rounded-xl border border-line-subtle p-3 text-sm max-sm:grid-cols-1 max-sm:gap-1.5" data-testid="bought-pay-summary" aria-live="polite">
+              <dl className="ui-inset grid grid-cols-3 gap-2 p-3 text-sm max-sm:grid-cols-1 max-sm:gap-1.5" data-testid="bought-pay-summary" aria-live="polite">
                 <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">Purchase total</dt><dd className="font-medium tabular-nums text-fg">{formatPrice(totalMinor / 100)}</dd></div>
                 <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">{fromAdvanceMinor ? "Paid today + advance" : "Paid today"}</dt><dd className="font-medium tabular-nums text-fg">{formatPrice((payingMinor + fromAdvanceMinor) / 100)}</dd></div>
                 <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">Still to pay</dt><dd className={cn("font-semibold tabular-nums", stillToPayMinor > 0 ? "text-warning-fg" : "text-fg")} data-testid="bought-still-to-pay">{formatPrice(stillToPayMinor / 100)}</dd></div>
@@ -604,7 +614,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
             htmlFor="bought-paid-from"
             label={payWay === "later" && extrasMinor > 0 ? "Extra costs paid from" : "Paid from"}
             required
-            className={cn("sm:col-span-2", (ordering || !needsPayer) && "hidden")}
+            className={cn("sm:col-span-2", (ordering || !payerShown) && "hidden")}
             error={tried && needsPayer && !paidFrom ? "Choose who paid" : undefined}
             hint={
               shortOf ? <span className="text-warning-fg">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(payingMinor / 100)}.</span>

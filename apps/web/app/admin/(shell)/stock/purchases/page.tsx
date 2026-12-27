@@ -57,7 +57,7 @@ export default function StockPurchasesPage() {
       card: "title",
       cell: (p) => (
         <span className="block min-w-0">
-          <span className="block font-medium text-fg">{p.supplier.name}</span>
+          <Link href={`/admin/stock/purchases/${p.id}`} className="block font-medium text-fg hover:underline" data-testid="purchase-open">{p.supplier.name}</Link>
           <span className="block text-xs text-fg-muted">{formatBookDate(p.date)}</span>
         </span>
       ),
@@ -83,7 +83,10 @@ export default function StockPurchasesPage() {
       card: "title",
       cell: (r) => (
         <span className="block min-w-0">
-          <span className="block font-medium text-fg">{r.supplier.displayName}</span>
+          {/* a purchase from the Record purchase form has its own page; one received against an order is read on its receipt */}
+          {r.directReason === QUICK_REASON && !r.purchaseOrder
+            ? <Link href={`/admin/stock/purchases/${r.id}`} className="block font-medium text-fg hover:underline" data-testid="purchase-open">{r.supplier.displayName}</Link>
+            : <span className="block font-medium text-fg">{r.supplier.displayName}</span>}
           <span className="block text-xs text-fg-muted">{r.number} · {formatBookDate(r.receiptDate)}</span>
         </span>
       ),
