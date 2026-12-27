@@ -455,30 +455,22 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
 
         {active && (
           <>
-            {phone ? (
-              // One row on a phone (ChatGPT concept 12): the work queues first, then the statuses, so the first order
-              // starts one row higher and every pill keeps its count.
-              <HScrollShadow className="overflow-x-auto">
-                <div role="group" aria-label="Filter by status (select several)" className="flex flex-nowrap items-center gap-1.5 py-0.5" data-testid="orders-phone-pills">
-                  {allPill}
-                  <div role="group" aria-label="Quick filters" className="flex shrink-0 flex-nowrap items-center gap-1.5">{viewPills}</div>
-                  <span className="mx-1 h-4 w-px shrink-0 bg-line" aria-hidden="true" />
-                  {statusPills}
-                </div>
-              </HScrollShadow>
-            ) : (
-              <>
-                <HScrollShadow className="overflow-x-auto">
-                  <div role="group" aria-label="Filter by status (select several)" className="flex flex-nowrap items-center gap-1.5 py-0.5">
-                    {allPill}
-                    {statusPills}
-                  </div>
-                </HScrollShadow>
-                <HScrollShadow className="overflow-x-auto">
-                  <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 py-0.5">{viewPills}</div>
-                </HScrollShadow>
-              </>
-            )}
+            {/* Statuses in their own row on every screen, a phone included (owner, 2026-12-27): sharing one row with the
+                work queues pushed Pending and Confirmed a screen and a half to the right, out of sight. */}
+            <HScrollShadow className="overflow-x-auto">
+              <div
+                role="group"
+                aria-label="Filter by status (select several)"
+                className="flex flex-nowrap items-center gap-1.5 py-0.5"
+                data-testid={phone ? "orders-phone-pills" : undefined}
+              >
+                {allPill}
+                {statusPills}
+              </div>
+            </HScrollShadow>
+            <HScrollShadow className="overflow-x-auto">
+              <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 py-0.5">{viewPills}</div>
+            </HScrollShadow>
           </>
         )}
 
