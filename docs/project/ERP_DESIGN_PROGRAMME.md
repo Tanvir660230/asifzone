@@ -237,3 +237,55 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
 Asked for phone and tablet concepts only (the earlier ones were laptop screens). Advice taken: compact rows on Home, one filter row and short order cards, list beside the record at about 40/60 on a tablet, packing as numbered steps with the next one dominant, the page action beside the search.
 
 Still open: Stock with the search first and smaller figures (waits for PR #348, which changes the same files), Settings (waits for PR #349), two-column forms on tablets.
+
+## Human-use track (started 2026-12-27)
+
+Owner's brief and the audit: `ERP_HUMAN_AUDIT_2026-12-27.md` (read it first; its §7 is the work order). Worktree
+`C:/dev/asifzone-erp-human`, own Postgres on 5496 (`erp_human`, books and stock costing started), API 4396, web 3396.
+Owner's answers 2026-12-27: admin stays in English with plain words; suppliers are paid four ways (full, part, all on
+credit, advance); employees need advance/loan, attendance and leave, overtime/commission, contracts and papers; every
+setting in one place, editable.
+
+### Consultation 12 (2026-12-27): Buying from a supplier (chat "Buying Module Redesign Specification")
+
+Sent six laptop screens (New purchase, its review, Purchases, Suppliers, New supplier, Supplier dues; demo data) with
+the audit's findings and the situations to cover. Asked for a concrete spec, not a picture. The answer in short:
+
+- Keep four records apart inside (purchase, goods received, payment, supplier advance); show them as one job.
+- **Record purchase, one page:** Supplier (search by name or phone, recent first, each with "Still to pay"; "Create
+  <name>" with name and optional phone; warn on the same phone or a similar name) → "What did you buy?" (last cost
+  shown, a note when the cost changed) → Extra costs → date, bill number, "Have the goods arrived?" (All arrived /
+  Some still coming / Not arrived yet) → supplier bill photo → summary → payment → More options.
+- **Payment block, one component:** "How are you paying?" Paid in full / Paid part now / Pay later / Paid an advance,
+  with a live Purchase total, Paid now, Still to pay. An existing advance is offered as "Use ৳… from advance". Paying
+  more than is owed never silently becomes a credit.
+- **After saving:** a success screen that stays (number, supplier, received, paid, still to pay; View purchase, Print
+  voucher, Print receipt, Share, Record another). Not a toast and a list.
+- **Purchase page:** header with Edit, Print, More; four figures (total, paid, still to pay, received x / y); items
+  with billed and received; payments with Add payment; Receive remaining goods; Return goods; bill photo; history.
+  Cancel asks a reason and says what it will undo.
+- **Supplier page:** name, phone, Buy / Pay / Statement; Total bought, Total paid, Still to pay; tabs Overview,
+  Purchases, Payments, Returns & credits. New supplier = name (+ phone); the other 12 fields under More details.
+- **Navigation:** three places instead of six tabs: Buy (record, purchases), Coming (orders, expected goods),
+  Suppliers. Goods receipts, returns and landed costs move onto the purchase.
+- **Phone:** one column, the four payment choices as full-width rows, colour × size grid scrolls inside its card,
+  sticky bar with the total and Review purchase.
+- **Voucher:** A4 and 80/58 mm from one record; the number never changes on a reprint.
+- Also raised: supplier opening balance and advance, price history, one payment over several purchases, statement
+  for WhatsApp, drafts, warnings that do not block.
+
+Our check against what exists (do not rebuild): duplicate warning, draft kept on the device, colour × size grid,
+extra costs shared by value or quantity, purchase units (litre, bundle), "No, ordered" branch, supplier found or made
+by name, receipt + bill + payment behind one form, supplier returns, supplier dues with credits and advances, one
+payment over several bills (`SupplierAllocation`) are BUILT. Real gaps, in build order:
+
+1. Supplier picker on the form (search, pick, create with a name) in place of free text.
+2. Payment block with the four ways; today the form requires full payment.
+3. A page for one purchase (the API `GET /stock/purchases/:id` has no page), reached from the list and from the
+   success screen; then Add payment, bill photo, print.
+4. Success screen that stays.
+5. Supplier page reachable from the Suppliers list at any balance, with Buy / Pay / Statement; short New supplier.
+6. Purchase voucher and payment receipt on a shared document layout.
+7. Navigation to three places (owner approval, as every menu change).
+Not taken: "Payment method" beside "Paid from" (the money account already says cash, bKash or bank); warehouse; tax
+and discount under More options stay where the form has them today.

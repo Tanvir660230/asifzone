@@ -19,8 +19,9 @@ This audit asks one question per task: **can a person finish it alone?** The aud
 - Live stores were read only (the staff API client): books opening date, stock costing state, and page opens for 30
   days. Nothing was written to a live store.
 - **Not done:** Orders, Products, Customers, Marketing, Reports and most of Money were not walked task by task. Each
-  gets its own walk at the start of its turn (§7). The purchase form was not walked with stock costing switched on
-  locally; what it does in that mode is read from the code. Phone width (390 px) was not walked for these tasks.
+  gets its own walk at the start of its turn (§7). Phone width (390 px) was not walked for these tasks.
+- The purchase was recorded twice: once before the books and stock costing were started locally ("simple mode", as on
+  Tahafi) and once after both were started (as on Asif Zone and Nasihamart).
 
 ## 1. The three findings that explain most of the difficulty
 
@@ -30,8 +31,12 @@ This audit asks one question per task: **can a person finish it alone?** The aud
    that. A person who wants to "pay Rahim ৳15,000" meets four setup walls with accounting names.
 2. **The same real-world event is split over several pages that do not know each other.** A purchase is "New
    purchase" (stock), a supplier is a separate record that the purchase does not create or pick, the bill is a third
-   page, the payment a fourth, and the purchase order path is a fifth. Typing "YG Fashion" in New purchase saved the
-   name on the purchase only: Suppliers stayed empty and Supplier dues stayed ৳0.
+   page, the payment a fourth, and the purchase order path is a fifth. With stock costing off (Tahafi), typing "YG
+   Fashion" in New purchase saved the name on the purchase only: Suppliers stayed empty and Supplier dues stayed ৳0.
+   With costing on (Asif Zone, Nasihamart; tried locally after switching it on), the same form makes the supplier, a
+   goods receipt, a bill and the payment behind the scenes: "Karim Garments" appeared in Suppliers as SUP-0001. But the
+   supplier row has only Edit, Hold and Deactivate; the supplier's own page (`/finance/payables/<id>`) is linked only
+   from Supplier dues, and only while money is owed.
 3. **A saved record is a dead end.** The recorded purchase is a row that cannot be opened, edited, cancelled or
    printed. There is no voucher, no supplier statement, no payment receipt. Only two documents print in the whole
    admin: the order invoice and the payslip.
@@ -66,11 +71,11 @@ stock goes up, no bill, no payment, no supplier due. Tahafi buys the most.
 |---|---|
 | Find the page | Stock & buying › Buying has six tabs: Goods in, Purchases, Purchase orders, Goods receipts, Supplier returns, Landed costs. "Goods in" and "New purchase" both record arrived goods |
 | New purchase | One page. Item chips, a size grid, price per piece or line total, "Bought from" (free text), date, "Units on the bill" (required, typed again as a check), "Paid from" (required) |
-| Supplier | Free text. No list of known suppliers, no phone, no "new supplier". Empty means "Local market" |
+| Supplier | Free text. No list of known suppliers to pick from, no phone. Empty means "Local market". Costing on: found by name or created. Costing off: kept as text on the purchase |
 | Payment | One choice: who paid all of it. No "pay later", no part payment, no advance |
 | Review | A second screen repeats the units; "Confirm and record" |
 | After saving | The form saves, then moves to the Purchases list (`onClose` in `bought-sheet.tsx`). While that page loaded (about 5 s on the local dev server) the review screen stayed live and showed "This looks like a purchase already recorded" about the purchase it had just saved, with "Confirm and record" still enabled. One purchase was saved. Whether a click in that gap saves a second one was not tested; the gap on a production build was not measured |
-| Afterwards | Purchases list shows the row. It cannot be opened. No edit, no cancel, no print |
+| Afterwards | Purchases list shows the row (both modes). It cannot be opened. No edit, no cancel, no print. The API has `GET /stock/purchases/:id`; no page uses it |
 
 Counts for one bill of one product in two sizes: 1 page, 2 screens, 8 fields, 2 buttons. That part is short. The
 difficulty is everything around it.
