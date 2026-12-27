@@ -33,10 +33,11 @@ asking an AI to enter it. Audit: `ERP_HUMAN_AUDIT_2026-12-27.md`; design answers
 |---|---|
 | Audit (all modules walked, live page use read) | Done |
 | 1 Buying from a supplier | Built except the menu change: supplier picker, four ways to pay, purchase page, voucher, supplier page with Buy / Pay / Statement, short New supplier |
-| F1 Private files and attachments | Not started (needed for the bill photo and employee papers) |
+| F1 Private files and attachments | Built for employees (2026-12-28, branch `feat/erp-human-employees`); the bill photo on a purchase is next to use it |
 | F2 One document frame | Started: voucher and supplier statement use it; order invoice and payslips still have their own |
 | F6 Settings centre | Not started |
-| 2 Employee profile, 3 Pay / bonus / advance, 4 Attendance and leave, 5 Expenses | Not started |
+| 2 Employee profile | Built (2026-12-28): employee page, ID number, photo, ID card, papers, short Add employee |
+| 3 Pay / bonus / advance, 4 Attendance and leave, 5 Expenses | Not started |
 
 Owner decisions waiting: supplier balance on stores with stock costing off (audit §8); Buying menu to three places.
 

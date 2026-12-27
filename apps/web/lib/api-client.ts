@@ -173,6 +173,23 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}, _r
   return data as T;
 }
 
+/** apiFetch's contract for a private file's bytes (an employee's photo, an ID card, a contract): GET with credentials
+ * and one silent refresh on a 401. The caller shows it from an object URL — such a file has no address of its own. */
+export async function apiBlob(path: string, _retried = false): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(`${apiBaseUrl()}${path}`, { credentials: "include" });
+  } catch {
+    throw new ApiError(0, "Network error — check the connection and retry");
+  }
+  if (res.status === 401 && !_retried && (await refreshSession(path))) return apiBlob(path, true);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, bodyErrorText(data, "The file couldn't be opened"), data.details);
+  }
+  return res.blob();
+}
+
 /** apiFetch's contract for a file download (CSV export): GET with credentials and one silent refresh on a 401, then the
  * browser saves the body. A failed request throws ApiError with the server's message instead of navigating to raw JSON. */
 export async function apiDownload(path: string, fallbackName: string, _retried = false): Promise<void> {

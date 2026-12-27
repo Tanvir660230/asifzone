@@ -1018,6 +1018,8 @@ export const NAV_NODES: readonly NavNode[] = [
     description: "Employees, monthly salary runs and printable payslips.",
     keywords: ["salary", "salaries", "wages", "payslip", "employees", "staff", "provident fund", "pf", "bonus", "tax withheld"],
   },
+  // human-use track step 2: one employee — who they are, their ID card and papers, what they are paid
+  { id: "finance.employee", featureFlag: "payroll", label: "Employee", kind: "detail", parent: "finance.people", domain: "manage", route: "/admin/finance/payroll/employees/[id]", capability: "finance.sensitive", order: 1.5, visibility: "hidden" },
   {
     id: "finance.equity",
     label: "Owner & partners",

@@ -81,13 +81,19 @@ test("payroll: a component and an employee through the UI; payslips print", asyn
 
   await view.getByText("Employees").click();
   await owner.getByTestId("new-employee").click();
+  // the short form: name, joining day, salary — it lands on the employee's own page
+  await owner.locator("#ne-name").fill(`QA Employee ${RUN}`);
+  await owner.locator("#ne-join").fill("2026-10-01");
+  await owner.locator("#ne-salary").fill("20000");
+  await owner.getByTestId("add-employee-save").click();
+  await expect(owner.getByTestId("employee-personal")).toBeVisible(NAV);
+  // the other lines of pay stay on Payroll › Employees
+  await owner.goto("/admin/finance/payroll?view=employees");
+  await owner.getByTestId("employee-row").filter({ hasText: `QA Employee ${RUN}` }).getByTestId("employee-pay").click();
   const dialog = owner.getByRole("dialog");
-  await dialog.locator("#em-name").fill(`QA Employee ${RUN}`);
-  await dialog.locator("#em-join").fill("2026-10-01");
   const basic = (await api(owner, "GET", "/payroll/components")).body.components.find((c: { isBasic: boolean }) => c.isBasic) as { name: string } | undefined;
   test.skip(!basic, "the QA payroll has no basic salary component");
-  await dialog.locator("fieldset label", { hasText: basic!.name }).locator("input[type=checkbox]").check();
-  await dialog.locator(`input[aria-label="${basic!.name} amount"]`).fill("20000");
+  await expect(dialog.locator(`input[aria-label="${basic!.name} amount"]`)).toHaveValue("20000");
   await dialog.locator("fieldset label", { hasText: `Overtime QA ${RUN}` }).locator("input[type=checkbox]").check();
   await dialog.locator(`input[aria-label="Overtime QA ${RUN} amount"]`).fill("1500");
   await owner.getByTestId("save-employee").click();

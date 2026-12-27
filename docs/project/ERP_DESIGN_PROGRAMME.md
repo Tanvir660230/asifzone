@@ -345,6 +345,20 @@ Build order taken: (1) employee page, profile fields, private papers, salary-fir
 deduction as their own records feeding the pay run; (3) attendance and leave; (4) overtime and commission. The move to
 a Staff entry in the sidebar is a menu change and waits for the owner.
 
-State (2026-12-27 evening): step (1) is written on the API side on branch `feat/erp-human-employees` — profile fields,
-`PrivateFile` (bytes in the database, never a public upload), upload / read / remove routes, six tests. Five passed;
-the photo test failed on the finance audit rule, the fix is written and **not yet run**. No screen is built yet.
+#### Staff step (1): what is built (2026-12-28, branch `feat/erp-human-employees`)
+
+- **Server:** profile fields on `Employee` (national ID number, address, emergency contact, photo), `PrivateFile`
+  with its bytes in the database (never a public upload), upload / read / remove routes behind `finance.sensitive`,
+  reads logged in the audit log. Six tests pass (`employee-profile.integration.test.ts`).
+- **Add employee** is never blocked: name, joining day, salary each month (designation and phone optional). The server
+  makes the "Basic salary" pay line when the store has none. Saving opens the employee's page.
+- **Employee page** `/admin/finance/payroll/employees/[id]`: personal details, a "still to add" note, photo and ID
+  card front / back (one of each, Replace, Remove; a phone offers the camera), contract and other papers (photo or
+  PDF, 8 MB), pay each month. Edit details changes the profile and the basic salary.
+- **Private files in the browser:** fetched with the session and shown from an object URL
+  (`components/admin/documents/private-file.tsx`); they are not in the console's saved cache.
+- **List:** the name opens the page; "Edit pay" keeps the full pay-lines form. `?view=employees` opens the list.
+- Checked by hand at 1440 and 375 with demo data: add, edit, upload three pictures and a PDF, remove; a file and an
+  employee both answer 401 without a login. Web and API type-check, lint and the architecture tests pass. The
+  Playwright spec `admin-finance-back-office.spec.ts` is updated for the new form but **not run**.
+- Not yet: search and filters on the list, a Staff entry in the sidebar (owner's decision), steps (2) to (4).
