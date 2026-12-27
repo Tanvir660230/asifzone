@@ -125,7 +125,7 @@ function startLines(choices: Choice[], start: BoughtStart | undefined): Line[] {
   return out;
 }
 
-export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog, canOrder = false, asPage = false, start, onClose, onSaved }: { overview: StockOverview; purchases: StockPurchase[]; canOwnerMoney: boolean; canEditCatalog: boolean; canOrder?: boolean; /** Stock › Purchases › New purchase: a page with a draft kept on this device, not the quick sheet. */ asPage?: boolean; start?: BoughtStart; onClose: () => void; /** After a purchase is recorded: open it (its page), in place of closing. */ onSaved?: (purchaseId: string) => void }) {
+export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog, canOrder = false, asPage = false, start, startSupplier, onClose, onSaved }: { overview: StockOverview; purchases: StockPurchase[]; canOwnerMoney: boolean; canEditCatalog: boolean; canOrder?: boolean; /** Stock › Purchases › New purchase: a page with a draft kept on this device, not the quick sheet. */ asPage?: boolean; start?: BoughtStart; /** The supplier to start with (opened from a supplier's page). */ startSupplier?: { id: string; name: string }; onClose: () => void; /** After a purchase is recorded: open it (its page), in place of closing. */ onSaved?: (purchaseId: string) => void }) {
   const qc = useQueryClient();
   // docs/MATERIALS_PURCHASING.md §4: "No, ordered" makes a purchase order that waits on Expected — no stock, no money yet
   const [arrived, setArrived] = useState<"yes" | "ordered">("yes");
@@ -152,9 +152,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const [lines, setLines] = useState<Line[]>(() => startLines(choices, start));
   const [extras, setExtras] = useState<Extra[]>([]);
   const [query, setQuery] = useState("");
-  const [supplier, setSupplier] = useState(start?.supplierName ?? "");
+  const [supplier, setSupplier] = useState(startSupplier?.name ?? start?.supplierName ?? "");
   // a supplier picked from the list (null = a typed name: the store's supplier of that name, made on saving when new)
-  const [supplierId, setSupplierId] = useState<string | null>(null);
+  const [supplierId, setSupplierId] = useState<string | null>(startSupplier?.id ?? null);
   const [date, setDate] = useState(todayLocal());
   const [paidFrom, setPaidFrom] = useState("");
   const [payWay, setPayWay] = useState<PayWay>("full");
@@ -179,7 +179,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const restored = useRef(false);
   useEffect(() => {
-    if (!asPage || start || restored.current) return;
+    if (!asPage || start || startSupplier || restored.current) return;
     restored.current = true;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -197,7 +197,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
       if (d.arrived) setArrived(d.arrived);
       setDraftNote("Draft restored from this device");
     } catch { /* no storage: start empty */ }
-  }, [asPage, start, choices]);
+  }, [asPage, start, startSupplier, choices]);
   useEffect(() => {
     if (!asPage || !restored.current) return;
     try {

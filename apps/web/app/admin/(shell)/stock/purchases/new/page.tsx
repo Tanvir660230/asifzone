@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { PackagePlus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +9,7 @@ import { PermissionState } from "@/components/admin/permission-state";
 import { BoughtSheet } from "@/components/admin/stock/bought-sheet";
 import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
+import * as purchasingApi from "@/lib/api/purchasing";
 import * as stockApi from "@/lib/api/stock";
 
 /**
@@ -21,13 +22,17 @@ export default function NewPurchasePage() {
   const { can, ready } = useCapabilities();
   const allowed = can("purchasing.receive");
   const overview = useQuery({ queryKey: stockApi.stockKeys.overview(), queryFn: stockApi.getStockOverview, enabled: allowed });
+  // "Buy" on a supplier's page opens the form with that supplier picked
+  const supplierId = useSearchParams().get("supplier");
+  const supplier = useQuery({ queryKey: ["purchasing", "suppliers", "one", supplierId], queryFn: () => purchasingApi.getSupplier(supplierId!), enabled: allowed && Boolean(supplierId) && can("suppliers.view"), retry: false });
   const purchases = useQuery({ queryKey: stockApi.stockKeys.purchases(), queryFn: () => stockApi.listStockPurchases(20), enabled: allowed && can("purchasing.view") });
   if (ready && !allowed) return <PermissionState icon={PackagePlus} page="New purchase" />;
   if (overview.isError) return <ErrorState title="The purchase form couldn't load" description={getErrorMessage(overview.error, "Check your connection and try again.")} onRetry={() => overview.refetch()} variant="bordered" />;
-  if (!overview.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-8 w-56" /><Skeleton className="h-64 w-full max-w-4xl rounded-xl" /></div>;
+  if (!overview.data || (supplierId && supplier.isLoading)) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-8 w-56" /><Skeleton className="h-64 w-full max-w-4xl rounded-xl" /></div>;
   return (
     <BoughtSheet
       asPage
+      startSupplier={supplier.data && supplier.data.status === "ACTIVE" ? { id: supplier.data.id, name: supplier.data.displayName } : undefined}
       overview={overview.data}
       purchases={purchases.data?.purchases ?? []}
       canOwnerMoney={can("finance.sensitive")}
