@@ -317,3 +317,34 @@ by hand in the browser at 1440 and 375 with demo data: part paid, pay later then
 and statement on each paper size. Not run: the Playwright e2e suite (`admin-finance-purchasing.spec.ts` was edited
 for the shorter supplier form, `admin-stock-hub.spec.ts` covers the quick sheet). On the local machine the ledger
 worker was not running, so the statement was checked for layout only: bills show there once their entries are posted.
+
+### Consultation 13 (2026-12-27): Staff, pay, bonus, advance, attendance (chat "Payroll build spec")
+
+Sent four screens (Employees list, Add employee, a pay run on laptop and phone; demo data) with the audit's findings.
+The answer in short:
+
+- **Staff** is its own place in the sidebar (Staff list, Attendance, Leave, Payroll); the journals stay in Money.
+- **Staff list:** search by name, phone or number; All / Active / On leave / Left; the row opens the employee page.
+- **Employee page:** Profile (photo, name, number, designation, phone, address) · Personal (NID number, NID front and
+  back, emergency contact) · Employment (dates, contract, other papers) · Salary · Attendance · Payments (pay, bonus,
+  advance, loan, deductions) · Documents (private, by permission, reads logged).
+- **Add employee:** name, joining date, basic monthly salary; never disabled — the basic salary component is made when
+  the store has none; then the employee page opens.
+- **Give bonus:** one person or everyone, type, amount, pay month, note; it is a separate line in that month's pay
+  and never changes the monthly salary. **Advance / loan:** amount, date, one-time or instalments, first month; the
+  balance and schedule show on the page and the deduction enters each month's pay; capped at what is payable, the
+  rest carried forward. **Deduct:** reason, amount, month, once or every month.
+- **Month pay:** start → review all → open one payslip → confirm totals → post → pay from an account → payslips.
+  Books not open: say so before posting, keep the draft, lead to the set-up and back.
+- **Attendance:** one phone screen per day, one tap per person (Present / Absent / Leave), Mark all present, saved as
+  it is tapped. Leave: paid or unpaid, dates, reason; unpaid leave lowers pay by the store's rule.
+- **Rule:** one-time adjustments, loans and attendance are their own records, not edited payslip lines, so an old
+  month never changes when today's salary does.
+
+Build order taken: (1) employee page, profile fields, private papers, salary-first adding; (2) bonus, advance / loan,
+deduction as their own records feeding the pay run; (3) attendance and leave; (4) overtime and commission. The move to
+a Staff entry in the sidebar is a menu change and waits for the owner.
+
+State (2026-12-27 evening): step (1) is written on the API side on branch `feat/erp-human-employees` — profile fields,
+`PrivateFile` (bytes in the database, never a public upload), upload / read / remove routes, six tests. Five passed;
+the photo test failed on the finance audit rule, the fix is written and **not yet run**. No screen is built yet.
