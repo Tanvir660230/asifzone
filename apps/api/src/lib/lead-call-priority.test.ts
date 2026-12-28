@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leadCallPriority, type CheckoutLeadDto } from "@clothing-brand/shared";
+import { leadCallPriority, leadRisk, type CheckoutLeadDto } from "@clothing-brand/shared";
 
 // Who an operator calls first among the incomplete orders due now (calling mode and the list share this order).
 const now = new Date("2026-12-14T08:00:00Z");
@@ -30,6 +30,7 @@ function lead(over: Partial<CheckoutLeadDto> = {}): CheckoutLeadDto {
     closedAt: null,
     orderId: null,
     deliveryScore: null,
+    courierScore: null,
     earlierOrders: 0,
     history: { delivered: 0, returned: 0, cancelled: 0, open: 0 },
     resumeUrl: "",
@@ -62,5 +63,21 @@ describe("leadCallPriority", () => {
 
   it("an unanswered try lowers the lead a little", () => {
     expect(p(lead({ attempts: 1 }))).toBeLessThan(p(lead()));
+  });
+
+  it("judges a lead by the phone's whole record: parcels with other couriers and this store's own history count", () => {
+    const record = (over: Partial<NonNullable<CheckoutLeadDto["courierScore"]>> = {}): NonNullable<CheckoutLeadDto["courierScore"]> => ({
+      successRate: 20, totalParcels: 5, successParcels: 1, cancelledParcels: 4, cancellationRate: 80, volumeRange: "5", fraudReports: 0, checkedAt: minutesAgo(30), ...over,
+    });
+    // Steadfast alone says risky (1 of 5); with 18 of 19 delivered by another courier it is no longer a number to skip —
+    // its returns still make it one to call first.
+    expect(leadRisk(lead({ courierScore: record() }))).toBe("risky");
+    expect(leadRisk(lead({ courierScore: record({ otherCouriers: [{ name: "Pathao", delivered: 18, returned: 1 }] }) }))).toBe("mixed");
+    // Two parcels refused at this store sink a number the couriers call fine.
+    const fine = record({ successRate: 90, totalParcels: 10, successParcels: 9, cancelledParcels: 1 });
+    expect(leadRisk(lead({ courierScore: fine }))).toBe("good");
+    expect(leadRisk(lead({ courierScore: fine, history: { delivered: 0, returned: 2, cancelled: 0, open: 0 } }))).toBe("risky");
+    // No record yet: the short score still answers.
+    expect(leadRisk(lead({ deliveryScore: score(90) }))).toBe("good");
   });
 });
