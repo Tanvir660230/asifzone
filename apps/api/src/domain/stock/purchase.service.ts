@@ -48,7 +48,7 @@ import { businessDateOf, dateColumn, financeError, toMajorNumber, toMinor } from
 import { createSupplier } from "../finance/suppliers.service";
 import { createGoodsReceipt, postGoodsReceipt } from "../finance/goods-receipts.service";
 import { createSupplierInvoice, postSupplierInvoice } from "../finance/supplier-invoices.service";
-import { paySupplier } from "../finance/supplier-payments.service";
+import { allocateToBill, paySupplier, settlementOf, supplierAccount } from "../finance/supplier-payments.service";
 import { createLandedCost } from "../finance/landed-costs.service";
 import { ownerMoney } from "../finance/partner-profit.service";
 import { ownerOwedBack } from "../finance/owner-advances.service";
@@ -86,8 +86,15 @@ interface PurchaseSteps {
     extras: Array<{ description: string; amount: number }>;
     /** How the extras are spread (absent = by value, as before). */
     extrasMethod?: ExtrasMethod;
-    paidFrom: PaidFrom;
+    /** Null when nothing is paid today (pay later, no extras). */
+    paidFrom: PaidFrom | null;
   };
+  /** How much of the goods is paid to the supplier today (absent on purchases saved before the choice existed = all of it). */
+  payNow?: number;
+  /** How much of the goods is settled from money already given to the supplier (an advance). */
+  fromAdvance?: number;
+  /** The advance has been allocated to the bill. */
+  advanceApplied?: boolean;
   goods: number;
   extras: number;
   total: number;
@@ -113,7 +120,12 @@ interface PurchaseSteps {
   /** Simple mode: purchases it looked like when saved (blueprint P0.3), with the person's reason in request.duplicateReason. */
   duplicateWarning?: { matches: DuplicateMatch[]; checkedAt: string };
 }
-export type PurchaseStep = "supplier" | "receipt" | "invoice" | "funding" | "payment" | "extras" | "stock";
+export type PurchaseStep = "supplier" | "receipt" | "invoice" | "funding" | "payment" | "advance" | "extras" | "stock";
+
+/** What is paid to the supplier today, of the goods. */
+const payNowOf = (s: Pick<PurchaseSteps, "payNow" | "goods">) => s.payNow ?? s.goods;
+/** What the owner's own money has to cover: the part of the goods paid now, and the extras. */
+const fundingOfSteps = (s: PurchaseSteps) => Math.round((payNowOf(s) + s.extras) * 100) / 100;
 
 const tag = (key: string, step: string) => `stock-purchase:${key}:${step}`;
 
@@ -179,8 +191,9 @@ export function pendingStep(s: PurchaseSteps, complete: boolean): PurchaseStep |
   if (!s.supplierId) return "supplier";
   if (!s.receiptId || !s.receiptNumber) return "receipt";
   if (!s.invoiceId || !s.invoiceNumber) return "invoice";
-  if (s.request.paidFrom.kind === "OWNER" && !s.fundingMovementId) return "funding";
-  if (!s.paymentMovementId) return "payment";
+  if (s.request.paidFrom?.kind === "OWNER" && fundingOfSteps(s) > 0 && !s.fundingMovementId) return "funding";
+  if (payNowOf(s) > 0 && !s.paymentMovementId) return "payment";
+  if ((s.fromAdvance ?? 0) > 0 && !s.advanceApplied) return "advance";
   return "extras";
 }
 
@@ -189,14 +202,14 @@ const moneyMoved = (s: PurchaseSteps) => Boolean(s.fundingMovementId || s.paymen
 
 /** What is still to be paid, in minor units: the bill unless paid, the extras unless booked. */
 function stillToPay(s: PurchaseSteps, cur: string): number {
-  return (s.paymentMovementId ? 0 : toMinor(s.goods, cur)) + (s.landedCostId !== undefined ? 0 : toMinor(s.extras, cur));
+  return (s.paymentMovementId ? 0 : toMinor(payNowOf(s), cur)) + (s.landedCostId !== undefined ? 0 : toMinor(s.extras, cur));
 }
 
 /** Under the claimed lease, before any step runs: the actor may pay the way the entry now stores (a resumed entry runs its
  * stored `paidFrom`, which /finish may have set to the owner's own money). Refused → the lease is released, nothing written. */
 async function assertCanRunStored(lease: Lease, steps: PurchaseSteps, actor: FinanceActor) {
   try {
-    assertCan(actor, steps.request.paidFrom.kind === "OWNER");
+    assertCan(actor, steps.request.paidFrom?.kind === "OWNER");
   } catch (err) {
     await releaseEntry(lease);
     throw err;
@@ -395,9 +408,36 @@ export function spreadByWeight(totalMinor: number, weights: number[]): number[] 
  * money is a pending record and nothing is posted. Permissions: the route's purchasing.receive, finance.sensitive for the
  * owner's own money (as when it is booked), catalog.manage to set catalog costs (the product editor's permission).
  */
+/** A supplier picked from the list: this store's, usable (never one on hold or made inactive). */
+async function pickedSupplier(businessId: string, id: string | null) {
+  if (!id) return null;
+  const s = await prisma.supplier.findFirst({ where: { id, businessId }, select: { id: true, displayName: true, status: true, statusReason: true } });
+  if (!s) throw financeError(404, "SUPPLIER_NOT_FOUND", "That supplier doesn't exist");
+  if (s.status === "ON_HOLD") throw onHold(s);
+  if (s.status === "INACTIVE") throw financeError(409, "SUPPLIER_INACTIVE", `${s.displayName} is inactive — make it active in Suppliers to buy from it again`);
+  return s;
+}
+
+/** How the goods are settled today, in minor units: paid now (all of it when not said) and taken from the supplier's advance. */
+function paymentSplit(input: Pick<ParsedPurchase, "paidNow" | "fromAdvance">, goodsMinor: number, cur: string) {
+  const payNowMinor = input.paidNow == null ? goodsMinor : toMinor(input.paidNow, cur);
+  const advanceMinor = toMinor(input.fromAdvance ?? 0, cur);
+  if (payNowMinor > goodsMinor) throw financeError(400, "PAID_NOW_EXCEEDS", "You can't pay more than the goods cost here — give the extra as an advance from the supplier's page");
+  if (payNowMinor + advanceMinor > goodsMinor) throw financeError(400, "PAID_NOW_EXCEEDS", "The advance used and what is paid now come to more than the goods cost");
+  return { payNowMinor, advanceMinor };
+}
+
+/** The supplier's advances (payments not yet set against a bill) cover what the purchase wants to use of them. */
+async function assertAdvanceCovers(supplierId: string, neededMinor: number, cur: string) {
+  const { advances } = await supplierAccount(supplierId);
+  const held = advances.reduce((s, a) => s + toMinor(a.unallocated, cur), 0);
+  if (held < neededMinor) throw financeError(409, "SUPPLIER_ADVANCE_SHORT", `This supplier holds ${toMajorNumber(held, cur)} of your money as an advance, not ${toMajorNumber(neededMinor, cur)}`, { held: toMajorNumber(held, cur), wanted: toMajorNumber(neededMinor, cur) });
+}
+
 async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, key: string, business: FinanceBusinessInfo) {
   const updateCatalogCost = input.updateCatalogCost ?? true;
-  const ownerPocket = "ownerPocket" in input.paidFrom;
+  const ownerPocket = Boolean(input.paidFrom && "ownerPocket" in input.paidFrom);
+  if ((input.fromAdvance ?? 0) > 0) throw financeError(409, "COSTING_NOT_ACTIVE", "A supplier's advance can be used once stock costing has started — record this as paid now or pay later");
   if (ownerPocket && !actorCan(actor, "finance.sensitive")) throw financeError(403, "STOCK_PURCHASE_PERMISSION", "A purchase paid from the owner's own money is the owner's to record (finance.sensitive)");
   if (updateCatalogCost && !actorCan(actor, "catalog.manage")) throw financeError(403, "STOCK_PURCHASE_PERMISSION", "Setting catalog costs needs catalog.manage — untick \"set catalog cost\", or ask someone who edits products");
   const cur = business.baseCurrency;
@@ -410,13 +450,15 @@ async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, 
   if (existing && existing.fingerprint !== fingerprint) throw financeError(409, "IDEMPOTENCY_KEY_REUSED", "This Idempotency-Key was already used for a different entry");
   if (existing?.completedAt) return outcome(existing.id, existing.steps as unknown as PurchaseSteps, true, existing);
 
-  const supplierName = input.supplierName ?? DEFAULT_SUPPLIER;
+  const picked = existing ? null : await pickedSupplier(business.id, input.supplierId ?? null);
+  const supplierName = picked?.displayName ?? input.supplierName ?? DEFAULT_SUPPLIER;
   const date = input.date ?? today;
   const goodsMinor = input.lines.reduce((s, l) => s + toMinor(l.amount, cur), 0);
   const extrasMinor = input.extras.reduce((s, e) => s + toMinor(e.amount, cur), 0);
+  const { payNowMinor } = paymentSplit(input, goodsMinor, cur);
   // read-only: an account is checked, the owner's own-money account is never made here (nothing is booked)
-  const resolved = (await resolvePaidFrom(business.id, input.paidFrom)) as PaidFrom;
-  const paidFrom: PaidFrom = resolved.kind === "OWNER" ? { ...resolved, funding: fundingOf(input.paidFrom) } : resolved;
+  const resolved = input.paidFrom ? ((await resolvePaidFrom(business.id, input.paidFrom)) as PaidFrom) : null;
+  const paidFrom: PaidFrom | null = resolved?.kind === "OWNER" ? { ...resolved, funding: fundingOf(input.paidFrom!) } : resolved;
   const shape = { date, variantIds: input.lines.map((l) => l.variantId), totalMinor: goodsMinor };
   const matches = await findDuplicateSimplePurchases(prisma, { businessId: business.id, supplierName, shape, currency: cur });
   const initial: PurchaseSteps = {
@@ -426,6 +468,8 @@ async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, 
       lines: checked,
       extras: input.extras, extrasMethod: input.extrasMethod, paidFrom,
     },
+    ...(picked ? { supplierId: picked.id } : {}),
+    payNow: toMajorNumber(payNowMinor, cur),
     goods: toMajorNumber(goodsMinor, cur), extras: toMajorNumber(extrasMinor, cur), total: toMajorNumber(goodsMinor + extrasMinor, cur),
     updateCatalogCost,
     money: { status: "PENDING" },
@@ -477,7 +521,7 @@ export async function recordPurchase(raw: StockPurchaseInput, actor: FinanceActo
   const { business } = await getFinanceContext();
   // P1.4 / Q-F: before costing is live the purchase is recorded in simple mode (stock and catalog cost, money pending)
   if (!(await costingLive(business.id))) return recordSimplePurchase(input, actor, key, business);
-  assertCan(actor, "ownerPocket" in input.paidFrom);
+  assertCan(actor, Boolean(input.paidFrom && "ownerPocket" in input.paidFrom));
   const cur = business.baseCurrency;
   const today = businessToday(business);
   if (input.date && input.date > today) throw financeError(400, "PURCHASE_IN_FUTURE", "A purchase records goods already received");
@@ -489,26 +533,30 @@ export async function recordPurchase(raw: StockPurchaseInput, actor: FinanceActo
   if (existing?.completedAt) return outcome(existing.id, existing.steps as unknown as PurchaseSteps, true, existing);
 
   // Before the first write: what would stop the purchase mid-way. A resumed entry is checked for what is left of it.
-  const supplierName = input.supplierName ?? DEFAULT_SUPPLIER;
+  const picked = existing ? null : await pickedSupplier(business.id, input.supplierId ?? null);
+  const supplierName = picked?.displayName ?? input.supplierName ?? DEFAULT_SUPPLIER;
   const date = input.date ?? today;
   const goodsMinor = input.lines.reduce((s, l) => s + toMinor(l.amount, cur), 0);
   const extrasMinor = input.extras.reduce((s, e) => s + toMinor(e.amount, cur), 0);
+  const { payNowMinor, advanceMinor } = paymentSplit(input, goodsMinor, cur);
   if (existing) {
     const s = existing.steps as unknown as PurchaseSteps;
     // What runs is the stored way of paying — /finish may have switched it to the owner's own money since.
-    assertCan(actor, s.request.paidFrom.kind === "OWNER");
+    assertCan(actor, s.request.paidFrom?.kind === "OWNER");
     if (s.supplierId) await assertSupplierUsable(s.supplierId);
     else await supplierByName(business.id, s.request.supplierName);
     await assertBooksOpen(business, businessDateOf(existing.entryDate), actor);
-    await assertMoneyFor(business, s.request.paidFrom, stillToPay(s, cur));
+    if (s.request.paidFrom) await assertMoneyFor(business, s.request.paidFrom, stillToPay(s, cur));
   } else {
-    await supplierByName(business.id, supplierName);
+    if (!picked) await supplierByName(business.id, supplierName);
     await assertBooksOpen(business, date, actor);
-    await assertMoneyFor(business, await resolvePaidFrom(business.id, input.paidFrom), goodsMinor + extrasMinor);
+    if (input.paidFrom) await assertMoneyFor(business, await resolvePaidFrom(business.id, input.paidFrom), payNowMinor + extrasMinor);
+    if (advanceMinor > 0) await assertAdvanceCovers(picked!.id, advanceMinor, cur);
   }
 
-  let paidFrom: PaidFrom;
-  if ("ownerPocket" in input.paidFrom) paidFrom = existing ? (existing.steps as unknown as PurchaseSteps).request.paidFrom : { ...(await ensureOwnerPocket(business.id, actor)), funding: fundingOf(input.paidFrom) };
+  let paidFrom: PaidFrom | null;
+  if (!input.paidFrom) paidFrom = null;
+  else if ("ownerPocket" in input.paidFrom) paidFrom = existing ? (existing.steps as unknown as PurchaseSteps).request.paidFrom : { ...(await ensureOwnerPocket(business.id, actor)), funding: fundingOf(input.paidFrom) };
   else paidFrom = (await resolvePaidFrom(business.id, input.paidFrom)) as PaidFrom;
 
   const initial: PurchaseSteps = {
@@ -517,6 +565,8 @@ export async function recordPurchase(raw: StockPurchaseInput, actor: FinanceActo
       lines: checked,
       extras: input.extras, extrasMethod: input.extrasMethod, paidFrom,
     },
+    ...(picked ? { supplierId: picked.id } : {}),
+    payNow: toMajorNumber(payNowMinor, cur), fromAdvance: toMajorNumber(advanceMinor, cur),
     goods: toMajorNumber(goodsMinor, cur), extras: toMajorNumber(extrasMinor, cur), total: toMajorNumber(goodsMinor + extrasMinor, cur),
   };
   const { entry, done, lease } = await claimEntry({ businessId: business.id, kind: "PURCHASE", key, fingerprint, entryDate: date, steps: initial as never, actor });
@@ -542,18 +592,21 @@ export async function finishPurchase(id: string, raw: StockPurchaseFinishInput, 
   if (found.completedAt) return outcome(found.id, found.steps as unknown as PurchaseSteps, true, found);
   const s = found.steps as unknown as PurchaseSteps;
 
-  const resolvedWanted = input.paidFrom ? await resolvePaidFrom(business.id, input.paidFrom) : s.request.paidFrom;
-  const wanted = input.paidFrom && resolvedWanted.kind === "OWNER" ? { ...resolvedWanted, funding: fundingOf(input.paidFrom) } : resolvedWanted;
-  const changes = wanted.kind !== s.request.paidFrom.kind || (wanted.financialAccountId !== null && wanted.financialAccountId !== s.request.paidFrom.financialAccountId)
-    || (wanted.kind === "OWNER" && (wanted.funding ?? "CAPITAL") !== (s.request.paidFrom.funding ?? "CAPITAL"));
-  if (changes && moneyMoved(s)) throw financeError(409, "PAID_FROM_LOCKED", `Part of this purchase was already paid from ${s.request.paidFrom.name} — finish it from there`);
-  assertCan(actor, wanted.kind === "OWNER");
+  const stored = s.request.paidFrom;
+  const resolvedWanted = input.paidFrom ? await resolvePaidFrom(business.id, input.paidFrom) : stored;
+  // nothing is paid today and no account was named: the remaining steps (receipt, bill, advance) need none
+  if (!resolvedWanted && stillToPay(s, cur) > 0) throw financeError(400, "PAID_FROM_REQUIRED", "Choose who pays to finish this purchase");
+  const wanted = input.paidFrom && resolvedWanted?.kind === "OWNER" ? { ...resolvedWanted, funding: fundingOf(input.paidFrom) } : resolvedWanted;
+  const changes = Boolean(wanted) && (!stored || wanted!.kind !== stored.kind || (wanted!.financialAccountId !== null && wanted!.financialAccountId !== stored.financialAccountId)
+    || (wanted!.kind === "OWNER" && (wanted!.funding ?? "CAPITAL") !== (stored.funding ?? "CAPITAL")));
+  if (changes && moneyMoved(s)) throw financeError(409, "PAID_FROM_LOCKED", `Part of this purchase was already paid from ${stored?.name ?? "another account"} — finish it from there`);
+  assertCan(actor, wanted?.kind === "OWNER");
   await assertCostingLive(business.id);
   if (s.supplierId) await assertSupplierUsable(s.supplierId);
   else await supplierByName(business.id, s.request.supplierName);
   await assertBooksOpen(business, businessDateOf(found.entryDate), actor);
-  await assertMoneyFor(business, wanted, stillToPay(s, cur));
-  const paidFrom: PaidFrom = wanted.kind === "OWNER" && wanted.financialAccountId === null ? { ...(await ensureOwnerPocket(business.id, actor)), funding: wanted.funding } : (wanted as PaidFrom);
+  if (wanted) await assertMoneyFor(business, wanted, stillToPay(s, cur));
+  const paidFrom: PaidFrom | null = !wanted ? null : wanted.kind === "OWNER" && wanted.financialAccountId === null ? { ...(await ensureOwnerPocket(business.id, actor)), funding: wanted.funding } : (wanted as PaidFrom);
 
   const { entry, done, lease } = await claimEntryById(business.id, "PURCHASE", id);
   if (done || !lease) return outcome(entry.id, entry.steps as unknown as PurchaseSteps, true, entry);
@@ -562,7 +615,7 @@ export async function finishPurchase(id: string, raw: StockPurchaseFinishInput, 
   if (changes) {
     if (moneyMoved(steps)) {
       await releaseEntry(lease);
-      throw financeError(409, "PAID_FROM_LOCKED", `Part of this purchase was already paid from ${steps.request.paidFrom.name} — finish it from there`);
+      throw financeError(409, "PAID_FROM_LOCKED", `Part of this purchase was already paid from ${steps.request.paidFrom?.name ?? "another account"} — finish it from there`);
     }
     steps.request.paidFrom = paidFrom;
     try {
@@ -647,36 +700,61 @@ async function runSteps(lease: Lease, entry: { id: string; steps: unknown; entry
     }
 
     // 4. the owner's own money comes in first: as capital, or owed back to him (Q14 = B)
-    if (req.paidFrom.kind === "OWNER" && !steps.fundingMovementId) {
+    const funding = fundingOfSteps(steps);
+    if (req.paidFrom?.kind === "OWNER" && funding > 0 && !steps.fundingMovementId) {
       await renewLease(lease);
       const what = req.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(", ");
       const { movement } = req.paidFrom.funding === "REIMBURSE"
-        ? await ownerOwedBack({ financialAccountId: req.paidFrom.financialAccountId, amount: steps.total, date, description: `Paid by the owner (to repay): bought ${steps.receiptNumber}: ${what}`, sourceType: "StockPurchase", sourceId: lease.id }, actor, tag(key, "funding"))
-        : await ownerMoney({ kind: "INVEST", financialAccountId: req.paidFrom.financialAccountId, amount: steps.total, date, note: `Bought ${steps.receiptNumber}: ${what}`.slice(0, 200) }, actor, tag(key, "funding"));
+        ? await ownerOwedBack({ financialAccountId: req.paidFrom.financialAccountId, amount: funding, date, description: `Paid by the owner (to repay): bought ${steps.receiptNumber}: ${what}`, sourceType: "StockPurchase", sourceId: lease.id }, actor, tag(key, "funding"))
+        : await ownerMoney({ kind: "INVEST", financialAccountId: req.paidFrom.financialAccountId, amount: funding, date, note: `Bought ${steps.receiptNumber}: ${what}`.slice(0, 200) }, actor, tag(key, "funding"));
       if (movement.status !== "POSTED") throw financeError(409, "FUNDING_NEEDS_APPROVAL", "The owner's money must post before the purchase can be paid from it — approve it, then finish the purchase");
       steps.fundingMovementId = movement.id;
       await save();
     }
 
-    // 5. the bill paid
-    if (!steps.paymentMovementId) {
+    // 5. the bill paid: all of it, or the part paid today (the rest stays owed on the bill); nothing when it is paid later
+    const payNow = payNowOf(steps);
+    if (payNow > 0 && !steps.paymentMovementId) {
+      if (!req.paidFrom) throw financeError(400, "PAID_FROM_REQUIRED", "Choose who pays to finish this purchase");
       await renewLease(lease);
       const { payment } = await paySupplier({
-        supplierId: steps.supplierId, fromFinancialAccountId: req.paidFrom.financialAccountId, movementDate: date, amount: steps.goods, reference: steps.invoiceNumber ?? null,
-        allocations: [{ invoiceId: steps.invoiceId, amount: steps.goods }],
+        supplierId: steps.supplierId, fromFinancialAccountId: req.paidFrom.financialAccountId, movementDate: date, amount: payNow, reference: steps.invoiceNumber ?? null,
+        allocations: [{ invoiceId: steps.invoiceId, amount: payNow }],
       }, actor, tag(key, "payment"));
       steps.paymentMovementId = payment.id;
       steps.paymentStatus = payment.status;
       await save();
     }
 
+    // 5b. money already given to the supplier (an advance) set against the bill, oldest first. What this bill already holds
+    //     from other payments is counted first, so a retry after a failure half-way allocates only what is still missing.
+    if ((steps.fromAdvance ?? 0) > 0 && !steps.advanceApplied) {
+      await renewLease(lease);
+      const wantMinor = toMinor(steps.fromAdvance!, cur);
+      const held = await prisma.supplierAllocation.findMany({ where: { invoiceId: steps.invoiceId, status: "ACTIVE", paymentMovementId: { not: null } }, select: { amount: true, paymentMovementId: true } });
+      let doneMinor = held.filter((a) => a.paymentMovementId !== steps.paymentMovementId).reduce((s, a) => s + toMinor(a.amount, cur), 0);
+      const { advances } = await supplierAccount(steps.supplierId);
+      for (const a of advances) {
+        if (doneMinor >= wantMinor) break;
+        if (a.paymentMovementId === steps.paymentMovementId) continue;
+        const take = Math.min(toMinor(a.unallocated, cur), wantMinor - doneMinor);
+        if (take <= 0) continue;
+        await allocateToBill({ invoiceId: steps.invoiceId, amount: toMajorNumber(take, cur), paymentMovementId: a.paymentMovementId }, actor);
+        doneMinor += take;
+      }
+      if (doneMinor < wantMinor) throw financeError(409, "SUPPLIER_ADVANCE_SHORT", `Only ${toMajorNumber(doneMinor, cur)} of the supplier's advance could be used, not ${toMajorNumber(wantMinor, cur)} — the rest stays owed on the bill`);
+      steps.advanceApplied = true;
+      await save();
+    }
+
     // 6. extras onto the goods, by value
     if (steps.landedCostId === undefined) {
       await renewLease(lease);
+      if (req.extras.length && !req.paidFrom) throw financeError(400, "PAID_FROM_REQUIRED", "Choose who paid the extra costs to finish this purchase");
       steps.landedCostId = req.extras.length
         ? (await createLandedCost({
           costDate: date, description: req.extras.map((e) => e.description).join(", ").slice(0, 300), payee: null, amount: steps.extras, method: req.extrasMethod ?? "VALUE",
-          goodsReceiptIds: [steps.receiptId], fromFinancialAccountId: req.paidFrom.financialAccountId, reference: steps.receiptNumber ?? null,
+          goodsReceiptIds: [steps.receiptId], fromFinancialAccountId: req.paidFrom!.financialAccountId, reference: steps.receiptNumber ?? null,
         }, actor, tag(key, "extras"))).landedCost.id
         : null;
     }
@@ -689,8 +767,29 @@ async function runSteps(lease: Lease, entry: { id: string; steps: unknown; entry
 }
 
 async function outcome(id: string, steps: PurchaseSteps, replayed: boolean, entry: { entryDate: Date; createdAt: Date; completedAt: Date | null }) {
-  const live = await paymentStatuses([steps]);
-  return { receiptId: steps.receiptId ?? null, invoiceId: steps.invoiceId ?? null, landedCostId: steps.landedCostId ?? null, replayed, purchase: purchaseDto(id, steps, entry, { canSeeCost: true, live }) };
+  const [live, bills] = await Promise.all([paymentStatuses([steps]), billsOf([steps])]);
+  return { receiptId: steps.receiptId ?? null, invoiceId: steps.invoiceId ?? null, landedCostId: steps.landedCostId ?? null, replayed, purchase: purchaseDto(id, steps, entry, { canSeeCost: true, live, bills }) };
+}
+
+type BillNow = { total: number; paid: number; stillToPay: number };
+/** Each purchase's bill as it stands now (payments made since count): total, paid and still to pay, in major units. */
+async function billsOf(all: PurchaseSteps[]): Promise<Map<string, BillNow>> {
+  const ids = all.map((s) => s.invoiceId).filter((x): x is string => Boolean(x));
+  const out = new Map<string, BillNow>();
+  if (!ids.length) return out;
+  const { business } = await getFinanceContext();
+  const cur = business.baseCurrency;
+  const [rows, settled] = await Promise.all([
+    prisma.supplierInvoice.findMany({ where: { id: { in: ids } }, select: { id: true, total: true, status: true } }),
+    settlementOf(prisma, ids, cur),
+  ]);
+  for (const r of rows) {
+    if (r.total === null || r.status !== "POSTED") continue;
+    const total = toMinor(r.total, cur);
+    const paid = settled.get(r.id)?.settled ?? 0;
+    out.set(r.id, { total: toMajorNumber(total, cur), paid: toMajorNumber(paid, cur), stillToPay: toMajorNumber(total - paid, cur) });
+  }
+  return out;
 }
 
 /** The payments' statuses as they are now (a payment may be approved, or reversed, after the purchase). */
@@ -701,9 +800,12 @@ async function paymentStatuses(all: PurchaseSteps[]): Promise<Map<string, string
   return new Map(rows.map((r) => [r.id, r.status as string]));
 }
 
-function purchaseDto(id: string, s: PurchaseSteps, e: { entryDate: Date; createdAt: Date; completedAt: Date | null }, view: { canSeeCost: boolean; live: Map<string, string> }) {
+function purchaseDto(id: string, s: PurchaseSteps, e: { entryDate: Date; createdAt: Date; completedAt: Date | null }, view: { canSeeCost: boolean; live: Map<string, string>; bills: Map<string, BillNow> }) {
   const money = (n: number) => (view.canSeeCost ? n : null);
   const complete = Boolean(e.completedAt);
+  const payNow = payNowOf(s);
+  // the bill as it stands now; before it is posted, and in simple mode (no bill), what the purchase itself says
+  const bill: BillNow = (s.invoiceId ? view.bills.get(s.invoiceId) : undefined) ?? { total: s.goods, paid: Math.round((payNow + (s.fromAdvance ?? 0)) * 100) / 100, stillToPay: Math.round((s.goods - payNow - (s.fromAdvance ?? 0)) * 100) / 100 };
   return {
     id,
     date: businessDateOf(e.entryDate),
@@ -716,6 +818,11 @@ function purchaseDto(id: string, s: PurchaseSteps, e: { entryDate: Date; created
     extras: money(s.extras),
     total: money(s.total),
     paidFrom: s.request.paidFrom,
+    /** Of the goods: paid to the supplier when it was recorded, and settled from the supplier's advance. */
+    paidNow: money(payNow),
+    fromAdvance: money(s.fromAdvance ?? 0),
+    /** The supplier's bill for the goods as it stands now: total, paid (later payments count) and still to pay. */
+    bill: view.canSeeCost ? bill : null,
     receipt: s.receiptId ? { id: s.receiptId, number: s.receiptNumber ?? null } : null,
     invoice: s.invoiceId ? { id: s.invoiceId, number: s.invoiceNumber ?? null } : null,
     /** The payment's status now (POSTED, PENDING_APPROVAL, REVERSED…); null until it is made. */
@@ -742,15 +849,16 @@ export async function listPurchases(q: { limit?: number } = {}, viewer: { canSee
   const { business } = await getFinanceContext();
   const rows = await prisma.stockHubEntry.findMany({ where: { businessId: business.id, kind: "PURCHASE" }, orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }], take: q.limit ?? 50 });
   const steps = rows.map((r) => r.steps as unknown as PurchaseSteps);
-  const live = await paymentStatuses(steps);
-  return { purchases: rows.map((r, i) => purchaseDto(r.id, steps[i]!, r, { canSeeCost: viewer.canSeeCost, live })) };
+  const [live, bills] = await Promise.all([paymentStatuses(steps), billsOf(steps)]);
+  return { purchases: rows.map((r, i) => purchaseDto(r.id, steps[i]!, r, { canSeeCost: viewer.canSeeCost, live, bills })) };
 }
 
 /** One purchase (e.g. to see what an incomplete one waits on). */
 export async function getPurchase(id: string, viewer: { canSeeCost: boolean }) {
   const { business } = await getFinanceContext();
-  const row = await prisma.stockHubEntry.findFirst({ where: { id, businessId: business.id, kind: "PURCHASE" } });
+  // by its own id, or by the goods receipt it made — the Purchases list is a list of receipts
+  const row = await prisma.stockHubEntry.findFirst({ where: { businessId: business.id, kind: "PURCHASE", OR: [{ id }, { steps: { path: ["receiptId"], equals: id } }] } });
   if (!row) throw financeError(404, "STOCK_ENTRY_NOT_FOUND", "That purchase doesn't exist");
   const steps = row.steps as unknown as PurchaseSteps;
-  return { purchase: purchaseDto(row.id, steps, row, { canSeeCost: viewer.canSeeCost, live: await paymentStatuses([steps]) }) };
+  return { purchase: purchaseDto(row.id, steps, row, { canSeeCost: viewer.canSeeCost, live: await paymentStatuses([steps]), bills: await billsOf([steps]) }) };
 }

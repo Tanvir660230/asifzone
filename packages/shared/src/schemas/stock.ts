@@ -52,6 +52,8 @@ const paidFrom = z.union([z.object({ financialAccountId: id }).strict(), z.objec
 export const stockPurchaseSchema = z
   .object({
     date: businessDate.optional(),
+    /** A supplier picked from the list (human-use track step 1): used as it is, and `supplierName` is ignored. */
+    supplierId: id.optional().nullable(),
     /** Find-or-create by name; empty → "Local market". */
     supplierName: z.string().trim().max(120).optional().nullable().transform((v) => (v ? v : null)).refine((v) => v === null || v.length >= 2, "At least 2 characters"),
     reference: optionalText(100),
@@ -65,12 +67,29 @@ export const stockPurchaseSchema = z
     documentTotal: z.number().positive().max(100_000_000).refine(fourDecimals, "At most 4 decimals"),
     extras: z.array(z.object({ description: z.string().trim().min(1).max(120), amount: positive })).max(20).default([]),
     extrasMethod: z.enum(EXTRAS_METHODS).default("VALUE"),
-    paidFrom,
+    /** Who pays what is paid today (the part of the goods paid now, and the extras). Not needed when nothing is paid today. */
+    paidFrom: paidFrom.optional().nullable(),
+    /** How much of the goods is paid to the supplier today. Omitted = all of it (as before); 0 = pay later; less than the
+     * goods = part now, the rest stays owed on the supplier's bill. Extras (the van, the porter) are always paid today. */
+    paidNow: nonNegative.optional().nullable(),
+    /** How much of the goods is settled from money already given to this supplier (an advance). Needs `supplierId`. */
+    fromAdvance: nonNegative.optional().nullable(),
     /** Before stock costing is live (blueprint P1.4, owner decision Q-F): set each item's catalog cost from this purchase.
      * Omitted = yes. Ignored once costing is live (the purchase is booked and the average cost moves instead). */
     updateCatalogCost: z.boolean().optional(),
   })
   .refine((p) => [...p.lines, ...p.extras].reduce((s, x) => s + x.amount, 0) <= STOCK_PURCHASE_MAX_TOTAL, { message: "A purchase is at most 10,000,000,000 in all", path: ["lines"] })
+  .superRefine((p, ctx) => {
+    // hundredths, so the comparison is exact (the server checks again in the currency's own minor units)
+    const cents = (v: number) => Math.round(v * 100);
+    const goods = p.lines.reduce((s, l) => s + cents(l.amount), 0);
+    const now = p.paidNow == null ? goods : cents(p.paidNow);
+    const advance = cents(p.fromAdvance ?? 0);
+    if (now > goods) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["paidNow"], message: "You can't pay more than the goods cost here — give the extra as an advance from the supplier's page" });
+    else if (now + advance > goods) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["fromAdvance"], message: "The advance used and what is paid now come to more than the goods cost" });
+    if (advance > 0 && !p.supplierId) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["fromAdvance"], message: "Pick the supplier from the list to use their advance" });
+    if (!p.paidFrom && (now > 0 || p.extras.length > 0)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["paidFrom"], message: p.extras.length && now === 0 ? "Choose who paid the extra costs" : "Choose who paid" });
+  })
   .superRefine((p, ctx) => {
     const entered = p.lines.reduce((s, l) => s + tenThousandths(billQuantityOf(l)), 0);
     if (entered !== tenThousandths(p.documentTotal)) {

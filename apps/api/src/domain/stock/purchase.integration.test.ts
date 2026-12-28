@@ -21,6 +21,7 @@ import { ensureManufacturingSetup } from "../manufacturing/manufacturing-setup.s
 import { createMaterial } from "../manufacturing/materials.service";
 import { changePeriodStatus } from "../finance/periods.service";
 import { createSupplier, setSupplierStatus } from "../finance/suppliers.service";
+import { paySupplier, supplierAccount } from "../finance/supplier-payments.service";
 import { financeError } from "../finance/finance-values";
 import { finishPurchase, listPurchases, recordPurchase } from "./purchase.service";
 
@@ -478,5 +479,102 @@ describe("Bought — the owner's money owed back (owner decision Q14 = B)", () =
     expect(await balanceOf("equity.owner_capital")).toBe(capitalBefore + 700);
     expect(await balanceOf("liability.owner_reimbursable")).toBe(owedBefore + 700);
     await booksMatch();
+  });
+});
+
+// Human-use track step 1 (docs/project/ERP_HUMAN_AUDIT_2026-12-27.md §3): the four ways a shop pays a supplier — all now,
+// part now, all later, from an advance — on the same form, and the supplier picked from the list instead of typed.
+describe("Bought — how it is paid", () => {
+  const capsFor = (amount: number, more: object) => ({ lines: [{ variantId: cap, quantity: 4, amount }], documentTotal: 4, ...more });
+  const billOf = async (id: string) => (await api().get(`/stock/purchases/${id}`)).body.purchase.bill as { total: number; paid: number; stillToPay: number };
+  let supplierId = "";
+
+  it("a supplier picked from the list is used as it is, not looked up by a typed name", async () => {
+    supplierId = (await createSupplier({ legalName: `Picked ${RUN}`, displayName: `Picked ${RUN}` } as never, OWNER)).id;
+    const r = await api().post("/stock/purchases", capsFor(800, { supplierId, paidFrom: { financialAccountId: bank } }), `sp-pick-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.purchase.supplier).toEqual({ id: supplierId, name: `Picked ${RUN}` });
+    expect(r.body.purchase.bill).toEqual({ total: 800, paid: 800, stillToPay: 0 });
+    expect(await prisma.supplier.count({ where: { displayName: `Picked ${RUN}` } })).toBe(1);
+  });
+
+  it("a purchase opens by its own id or by its goods receipt, so the Purchases list can link to it", async () => {
+    const r = await api().post("/stock/purchases", capsFor(400, { supplierId, paidFrom: { financialAccountId: bank } }), `sp-open-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const byReceipt = await api().get(`/stock/purchases/${r.body.purchase.receipt.id}`);
+    expect(byReceipt.status, JSON.stringify(byReceipt.body)).toBe(200);
+    expect(byReceipt.body.purchase.id).toBe(r.body.purchase.id);
+    expect((await api().get(`/stock/purchases/${r.body.purchase.id}`)).body.purchase.id).toBe(r.body.purchase.id);
+    expect((await api().get("/stock/purchases/nothing-by-this-id")).status).toBe(404);
+  });
+
+  it("pay later: the goods are in stock, the whole bill stays owed, no money moves and no account is asked for", async () => {
+    const before = await counts();
+    const bankBefore = await balance(bank);
+    const stockBefore = await stock(cap);
+    const r = await api().post("/stock/purchases", capsFor(8000, { supplierId, paidNow: 0 }), `sp-later-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.purchase).toMatchObject({ complete: true, paidFrom: null, paidNow: 0, bill: { total: 8000, paid: 0, stillToPay: 8000 } });
+    expect(await stock(cap)).toBe(stockBefore + 4);
+    expect(await balance(bank)).toBe(bankBefore);
+    expect(await counts()).toMatchObject({ receipts: before.receipts + 1, bills: before.bills + 1, movements: before.movements });
+    expect((await getSupplierInvoice(r.body.invoiceId)).outstanding).toBe(8000);
+    // a replay writes nothing
+    expect((await api().post("/stock/purchases", capsFor(8000, { supplierId, paidNow: 0 }), `sp-later-${RUN}`)).body.replayed).toBe(true);
+    expect(await counts()).toMatchObject({ bills: before.bills + 1, movements: before.movements });
+    await booksMatch();
+  });
+
+  it("paid part now: that much leaves the account and the rest stays owed; a later payment shows on the purchase", async () => {
+    const bankBefore = await balance(bank);
+    const r = await api().post("/stock/purchases", capsFor(6000, { supplierId, paidNow: 2500, paidFrom: { financialAccountId: bank } }), `sp-part-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.purchase).toMatchObject({ complete: true, paidNow: 2500, bill: { total: 6000, paid: 2500, stillToPay: 3500 } });
+    expect(await balance(bank)).toBe(bankBefore - 2500);
+    await paySupplier({ supplierId, fromFinancialAccountId: bank, amount: 1500, allocations: [{ invoiceId: r.body.invoiceId, amount: 1500 }] }, OWNER, `sp-part-more-${RUN}`);
+    expect(await billOf(r.body.purchase.id)).toEqual({ total: 6000, paid: 4000, stillToPay: 2000 });
+    await booksMatch();
+  });
+
+  it("from an advance: money given earlier settles the bill, with some paid now and the rest owed", async () => {
+    await paySupplier({ supplierId, fromFinancialAccountId: bank, amount: 5000 }, OWNER, `sp-adv-given-${RUN}`);
+    expect((await supplierAccount(supplierId)).advances.reduce((s, a) => s + a.unallocated, 0)).toBe(5000);
+    const bankBefore = await balance(bank);
+    const body = capsFor(9000, { supplierId, paidNow: 1000, fromAdvance: 5000, paidFrom: { financialAccountId: bank } });
+    const r = await api().post("/stock/purchases", body, `sp-adv-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.purchase).toMatchObject({ complete: true, paidNow: 1000, fromAdvance: 5000, bill: { total: 9000, paid: 6000, stillToPay: 3000 } });
+    expect(await balance(bank)).toBe(bankBefore - 1000);
+    expect((await supplierAccount(supplierId)).advances).toEqual([]);
+    // a replay allocates nothing twice
+    expect((await api().post("/stock/purchases", body, `sp-adv-${RUN}`)).body.replayed).toBe(true);
+    expect((await getSupplierInvoice(r.body.invoiceId)).outstanding).toBe(3000);
+    await booksMatch();
+  });
+
+  it("refuses what doesn't add up, before anything is written", async () => {
+    const before = await counts();
+    const tooMuch = await api().post("/stock/purchases", capsFor(1000, { supplierId, paidNow: 1200, paidFrom: { financialAccountId: bank } }), `sp-bad-1-${RUN}`);
+    expect(tooMuch.status).toBe(400);
+    const noAccount = await api().post("/stock/purchases", capsFor(1000, { supplierId, paidNow: 400 }), `sp-bad-2-${RUN}`);
+    expect(noAccount.status).toBe(400);
+    const extrasNoAccount = await api().post("/stock/purchases", capsFor(1000, { supplierId, paidNow: 0, extras: [{ description: "Van", amount: 100 }] }), `sp-bad-3-${RUN}`);
+    expect(extrasNoAccount.status).toBe(400);
+    const advanceByName = await api().post("/stock/purchases", capsFor(1000, { supplierName: `Picked ${RUN}`, paidNow: 0, fromAdvance: 500 }), `sp-bad-4-${RUN}`);
+    expect(advanceByName.status).toBe(400);
+    const noAdvance = await api().post("/stock/purchases", capsFor(1000, { supplierId, paidNow: 0, fromAdvance: 500 }), `sp-bad-5-${RUN}`);
+    expect(noAdvance.status, JSON.stringify(noAdvance.body)).toBe(409);
+    expect(noAdvance.body.details?.code).toBe("SUPPLIER_ADVANCE_SHORT");
+    const held = (await createSupplier({ legalName: `Held pick ${RUN}`, displayName: `Held pick ${RUN}` } as never, OWNER)).id;
+    await setSupplierStatus(held, { status: "ON_HOLD", reason: "dispute" }, OWNER);
+    const onHold = await api().post("/stock/purchases", capsFor(1000, { supplierId: held, paidNow: 0 }), `sp-bad-6-${RUN}`);
+    expect(onHold.status).toBe(409);
+    expect(await counts()).toEqual(before);
+  });
+
+  it("without paidNow it is paid in full, as before", async () => {
+    const r = await api().post("/stock/purchases", capsFor(500, { supplierId, paidFrom: { financialAccountId: bank } }), `sp-full-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.purchase).toMatchObject({ paidNow: 500, fromAdvance: 0, bill: { total: 500, paid: 500, stillToPay: 0 } });
   });
 });

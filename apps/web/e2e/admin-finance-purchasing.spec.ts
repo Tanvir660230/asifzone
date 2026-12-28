@@ -53,6 +53,7 @@ test("suppliers: create with an automatic permanent code, edit, hold with a reas
   await owner.getByTestId("new-supplier").click();
   const d = owner.getByRole("dialog");
   await d.locator("#sp-legal").fill(`Dhaka Fabrics ${RUN} Ltd`);
+  await d.getByTestId("supplier-more").click(); // contact, terms and tax numbers open on demand
   await d.locator("#sp-contact").fill("Rahim");
   await d.locator("#sp-phone").fill("01711000000");
   await d.locator("#sp-terms").fill("30");

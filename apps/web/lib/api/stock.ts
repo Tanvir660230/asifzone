@@ -72,7 +72,12 @@ export interface StockPurchase {
   extras: number | null;
   total: number | null;
   /** funding: the owner's own money as capital or owed back to him (Q14 = B); absent before the choice existed (capital). */
-  paidFrom: { kind: "ACCOUNT" | "OWNER"; financialAccountId: string | null; name: string; funding?: "REIMBURSE" | "CAPITAL" };
+  paidFrom: { kind: "ACCOUNT" | "OWNER"; financialAccountId: string | null; name: string; funding?: "REIMBURSE" | "CAPITAL" } | null;
+  /** Of the goods: paid to the supplier when it was recorded, and settled from money given to the supplier earlier. */
+  paidNow: number | null;
+  fromAdvance: number | null;
+  /** The supplier's bill for the goods as it stands now (later payments count). Null without costing.read. */
+  bill: { total: number; paid: number; stillToPay: number } | null;
   receipt: { id: string; number: string | null } | null;
   invoice: { id: string; number: string | null } | null;
   paymentStatus: string | null;
@@ -93,6 +98,8 @@ export type PaidFrom = { financialAccountId: string } | { ownerPocket: true; fun
 
 export interface PurchaseBody {
   date?: string;
+  /** A supplier picked from the list; `supplierName` is then ignored. */
+  supplierId?: string | null;
   supplierName?: string | null;
   reference?: string | null;
   note?: string | null;
@@ -104,7 +111,12 @@ export interface PurchaseBody {
   extras: Array<{ description: string; amount: number }>;
   /** How the extras are spread over the items: by value (default) or by quantity. */
   extrasMethod?: "VALUE" | "QUANTITY";
-  paidFrom: PaidFrom;
+  /** Who pays what is paid today; not sent when nothing is (pay later, no extras). */
+  paidFrom?: PaidFrom | null;
+  /** How much of the goods is paid today: omitted = all, 0 = pay later. */
+  paidNow?: number | null;
+  /** How much of the goods is settled from the supplier's advance (needs `supplierId`). */
+  fromAdvance?: number | null;
   /** Why it is recorded anyway when it looks like a purchase already entered (blueprint P0.3). */
   duplicateReason?: string | null;
   /** Before costing is live (P1.4, Q-F): set each item's catalog cost from this purchase. Omitted = yes. */
@@ -137,6 +149,7 @@ export const stockKeys = {
   all: ["stock-hub"] as const,
   overview: () => ["stock-hub", "overview"] as const,
   purchases: () => ["stock-hub", "purchases"] as const,
+  purchase: (id: string) => ["stock-hub", "purchases", "one", id] as const,
   expected: () => ["stock-hub", "expected"] as const,
   trace: (variantId: string) => ["stock-hub", "trace", variantId] as const,
   stocking: (productId: string) => ["stock-hub", "stocking", productId] as const,
@@ -154,6 +167,8 @@ export interface StockDataHealth {
 
 export const getStockOverview = () => apiFetch<StockOverview>(BASE);
 export const listStockPurchases = (limit = 20) => apiFetch<{ purchases: StockPurchase[] }>(`${BASE}/purchases?limit=${limit}`);
+/** One purchase, by its own id or by the id of the goods receipt it made. */
+export const getStockPurchase = (id: string) => apiFetch<{ purchase: StockPurchase }>(`${BASE}/purchases/${id}`);
 export const recordStockPurchase = (body: PurchaseBody, idempotencyKey: string) => apiFetch<PurchaseResult>(`${BASE}/purchases`, { method: "POST", body, idempotencyKey });
 export const checkPurchaseDuplicates = (body: { supplierName: string | null; date?: string; lines: Array<{ variantId: string; amount: number; quantity?: number }> }) =>
   apiFetch<{ matches: DuplicatePurchaseMatch[] }>(`${BASE}/purchases/duplicate-check`, { method: "POST", body: { ...body, supplierName: body.supplierName ?? "Local market" } });

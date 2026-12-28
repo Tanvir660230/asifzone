@@ -267,7 +267,7 @@ export interface SupplierAccount {
   allocations: Array<{ id: string; amount: number; date: string; bill: { id: string; number: string; supplierRef: string }; source: "PAYMENT" | "CREDIT_NOTE"; sourceLabel: string }>;
 }
 export const supplierAccountKey = (id: string) => ["purchasing", "payables", "account", id] as const;
-export const getSupplierAccount = (id: string) => apiFetch<SupplierAccount>(`${BASE}/suppliers/${id}/account`);
+export const getSupplierAccount = (id: string, range: { from?: string; to?: string } = {}) => apiFetch<SupplierAccount>(`${BASE}/suppliers/${id}/account${qs(range)}`);
 export const paySupplier = (body: { supplierId: string; fromFinancialAccountId: string; movementDate?: string; amount: number; reference?: string | null; allocations: Array<{ invoiceId: string; amount: number }> }, idempotencyKey: string) =>
   apiFetch<{ payment: { id: string; status: "PENDING_APPROVAL" | "POSTED"; amount: number }; replayed: boolean }>(`${BASE}/supplier-payments`, { method: "POST", body, idempotencyKey });
 export const allocateToBill = (body: { invoiceId: string; amount: number; paymentMovementId?: string | null; creditNoteId?: string | null }) =>

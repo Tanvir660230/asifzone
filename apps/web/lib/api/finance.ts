@@ -2,7 +2,7 @@
  * Financial Core admin API (/api/v1/finance — docs/FINANCE_PHASE_1.md §6, docs/FINANCE_PHASE_2.md §7). Money in major
  * units. Money movements and hand-entered statement lines carry an Idempotency-Key (lib/idempotency.ts).
  */
-import { apiFetch } from "../api-client";
+import { apiBlob, apiFetch } from "../api-client";
 
 const BASE = "/api/v1/finance";
 const qs = (params: Record<string, string | number | undefined | null>) => {
@@ -693,6 +693,7 @@ export interface PayTotals { gross: number; deductions: number; net: number; emp
 export interface Employee {
   id: string; number: string; name: string; designation: string | null; department: string | null; phone: string | null; payoutDetails: string | null;
   joinDate: string; leaveDate: string | null; notes: string | null; status: "ACTIVE" | "LEFT";
+  nidNumber: string | null; address: string | null; emergencyContactName: string | null; emergencyContactPhone: string | null; photoFileId: string | null;
   payItems: Array<{ componentId: string; name: string; kind: PayComponentKind; calculation: PayCalculation; isBasic: boolean; amount: number | null; ratePct: number | null }>;
   standard: PayTotals;
 }
@@ -715,6 +716,44 @@ export const getPayroll = () => apiFetch<PayrollOverview>(`${BASE}/payroll`);
 export const listPayComponents = () => apiFetch<{ components: PayComponent[] }>(`${BASE}/payroll/components`);
 export const savePayComponent = (id: string | null, body: Record<string, unknown>) => apiFetch<PayComponent>(id ? `${BASE}/payroll/components/${id}` : `${BASE}/payroll/components`, { method: id ? "PATCH" : "POST", body });
 export const listEmployees = () => apiFetch<{ asOf: string; employees: Employee[]; totals: { active: number; monthlyGross: number; monthlyNet: number; monthlyEmployerCost: number } }>(`${BASE}/payroll/employees`);
+/** A private paper of an employee. Its bytes are read with `privateFileBlob` — it has no public address. */
+export type EmployeeFileKind = "PHOTO" | "NID_FRONT" | "NID_BACK" | "CONTRACT" | "OTHER";
+export interface PrivateFile { id: string; kind: EmployeeFileKind; label: string | null; originalName: string; mimeType: string; sizeBytes: number; createdAt: string }
+export const employeeKey = (id: string) => ["finance", "payroll", "employees", id] as const;
+/** A bonus or a one-time deduction for one month. WAITING: the month's pay isn't started; IN_DRAFT: on the draft payslip; POSTED: paid with that month. */
+export interface PayAdjustment { id: string; employeeId: string; employee: string; type: "BONUS" | "DEDUCTION"; amount: number; periodKey: string; note: string | null; state: "WAITING" | "IN_DRAFT" | "POSTED" | "CANCELLED"; run: string | null; createdAt: string }
+export const giveAdjustment = (body: { type: PayAdjustment["type"]; employeeId?: string; everyone?: boolean; amount: number; periodKey: string; note?: string }) =>
+  apiFetch<{ adjustments: PayAdjustment[] }>(`${BASE}/payroll/adjustments`, { method: "POST", body });
+export const cancelAdjustment = (id: string) => apiFetch<PayAdjustment>(`${BASE}/payroll/adjustments/${id}`, { method: "DELETE" });
+/** Attendance: one mark per person per day (null = not marked). `locked` names the posted pay run that closes the month. */
+export type AttendanceStatus = "PRESENT" | "ABSENT" | "LEAVE" | "UNPAID_LEAVE";
+export interface PayrollRule { absentCutsPay: boolean; unpaidLeaveCutsPay: boolean }
+export interface AttendanceDay {
+  date: string; today: string; locked: string | null; rule: PayrollRule;
+  people: Array<{ employeeId: string; number: string; name: string; designation: string | null; photoFileId: string | null; status: AttendanceStatus | null }>;
+  totals: { people: number; present: number; absent: number; leave: number; unpaidLeave: number; unmarked: number };
+}
+export interface AttendanceSummary { month: string; rule: PayrollRule; people: Array<{ employeeId: string; number: string; name: string; present: number; absent: number; leave: number; unpaidLeave: number; unmarked: number; daysCut: number }> }
+export const attendanceKeys = { day: (date: string) => ["finance", "payroll", "attendance", "day", date] as const, month: (month: string) => ["finance", "payroll", "attendance", "month", month] as const };
+export const getAttendanceDay = (date: string) => apiFetch<AttendanceDay>(`${BASE}/payroll/attendance?date=${date}`);
+export const markAttendance = (date: string, marks: Array<{ employeeId: string; status: AttendanceStatus | null }>) => apiFetch<AttendanceDay>(`${BASE}/payroll/attendance`, { method: "PUT", body: { date, marks } });
+export const getAttendanceSummary = (month: string) => apiFetch<AttendanceSummary>(`${BASE}/payroll/attendance/summary?month=${month}`);
+export const updatePayrollRule = (body: Partial<PayrollRule>) => apiFetch<PayrollRule>(`${BASE}/payroll/attendance/rule`, { method: "PATCH", body });
+/** Money given ahead of pay and taken back from it. `repaid` is what posted pay runs took; `inDraft` sits on a draft payslip. */
+export interface EmployeeAdvance { id: string; employeeId: string; amount: number; givenOn: string; instalment: number; firstPeriodKey: string; note: string | null; from: string | null; repaid: number; inDraft: number; balance: number; status: "OWED" | "REPAID" | "AWAITING_APPROVAL" | "VOID"; createdAt: string }
+export const giveAdvance = (body: { employeeId: string; amount: number; fromFinancialAccountId: string; givenOn: string; instalment?: number | null; firstPeriodKey: string; note?: string }, idempotencyKey: string) =>
+  apiFetch<EmployeeAdvance & { replayed: boolean }>(`${BASE}/payroll/advances`, { method: "POST", body, idempotencyKey });
+export const getEmployee = (id: string) => apiFetch<{ employee: Employee; files: PrivateFile[]; adjustments: PayAdjustment[]; advances: EmployeeAdvance[] }>(`${BASE}/payroll/employees/${id}`);
+export const addEmployeeFile = (id: string, kind: EmployeeFileKind, file: File, label?: string) => {
+  const form = new FormData();
+  form.append("kind", kind);
+  if (label?.trim()) form.append("label", label.trim());
+  form.append("file", file);
+  return apiFetch<{ file: PrivateFile }>(`${BASE}/payroll/employees/${id}/files`, { method: "POST", body: form, isFormData: true });
+};
+export const privateFileKey = (id: string) => ["finance", "private-file", id] as const;
+export const privateFileBlob = (id: string) => apiBlob(`${BASE}/files/${id}`);
+export const removePrivateFile = (id: string) => apiFetch<{ id: string }>(`${BASE}/files/${id}`, { method: "DELETE" });
 export const saveEmployee = (id: string | null, body: Record<string, unknown>) => apiFetch<Employee>(id ? `${BASE}/payroll/employees/${id}` : `${BASE}/payroll/employees`, { method: id ? "PATCH" : "POST", body });
 export const createPayRun = (body: { periodKey: string; payDate?: string | null; notes?: string | null }) => apiFetch<PayRun>(`${BASE}/payroll/runs`, { method: "POST", body });
 export const getPayRun = (id: string) => apiFetch<PayRun>(`${BASE}/payroll/runs/${id}`);

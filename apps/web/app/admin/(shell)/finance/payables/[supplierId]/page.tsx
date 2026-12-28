@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Wallet } from "lucide-react";
+import { Printer, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { RecordPage, RecordSection } from "@/components/admin/patterns/record-page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
@@ -68,7 +69,9 @@ export default function SupplierAccountPage() {
       subtitle={<>{a.supplier.code} · {a.supplier.paymentTermsDays > 0 ? `pays in ${a.supplier.paymentTermsDays} day${a.supplier.paymentTermsDays === 1 ? "" : "s"}` : "pays on delivery"} · as of {formatBookDate(a.asOf)}</>}
       actions={
         <>
-          {can("ap.manage") && <Button size="sm" onClick={() => setPaying(true)} data-testid="pay-supplier">Pay supplier</Button>}
+          {can("purchasing.receive") && <Link href={`/admin/stock/purchases/new?supplier=${a.supplier.id}`} className={buttonVariants({ size: "sm" })} data-testid="buy-from-supplier">Buy</Link>}
+          {can("ap.manage") && <Button size="sm" variant={can("purchasing.receive") ? "outline" : "primary"} onClick={() => setPaying(true)} data-testid="pay-supplier">Pay</Button>}
+          <Link href={`/admin/finance/payables/${a.supplier.id}/statement`} className={buttonVariants({ size: "sm", variant: "outline" })} data-testid="supplier-statement"><Printer className="h-4 w-4" aria-hidden="true" /> Statement</Link>
         </>
       }
     >

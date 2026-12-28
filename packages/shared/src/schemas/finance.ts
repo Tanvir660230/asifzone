@@ -275,8 +275,20 @@ const employeeBase = {
   joinDate: businessDate,
   leaveDate: businessDate.optional().nullable(),
   notes: optionalText(1000),
+  /** National ID (voter ID) number: spaces and dashes are dropped; 10 (smart card), 13 or 17 digits. */
+  nidNumber: z.preprocess((v) => (typeof v === "string" ? v.replace(/[\s-]/g, "") || null : v), z.string().regex(/^(\d{10}|\d{13}|\d{17})$/, "A national ID number has 10, 13 or 17 digits").nullable().optional()),
+  address: optionalText(300),
+  emergencyContactName: optionalText(120),
+  emergencyContactPhone: optionalText(30),
   payItems: z.array(payItem).max(40).optional(),
+  /** The monthly basic salary, in place of `payItems`: set on the store's basic salary component, which is made when
+   * the store has none — so adding the first employee needs no payroll set-up. */
+  basicSalary: financeAmountSchema.optional().nullable(),
 };
+/** The papers an employee's profile keeps. PHOTO, NID_FRONT and NID_BACK are one each (a new one takes the old one's place). */
+export const EMPLOYEE_FILE_KINDS = ["PHOTO", "NID_FRONT", "NID_BACK", "CONTRACT", "OTHER"] as const;
+export type EmployeeFileKind = (typeof EMPLOYEE_FILE_KINDS)[number];
+export const employeeFileSchema = z.object({ kind: z.enum(EMPLOYEE_FILE_KINDS), label: optionalText(120) });
 export const employeeCreateSchema = z.object(employeeBase);
 export const employeeUpdateSchema = z.object(employeeBase).partial().refine((v) => Object.keys(v).length > 0, "Nothing to change");
 export const payRunCreateSchema = z.object({ periodKey: payMonth, payDate: businessDate.optional().nullable(), notes: optionalText(500) });
@@ -285,6 +297,24 @@ export const payslipUpdateSchema = z
   .refine((v) => v.daysPayable !== undefined || v.lines !== undefined, "Nothing to change");
 export const payrollPaySchema = z.object({ payslipIds: z.array(id).max(500).optional(), fromFinancialAccountId: id, paymentDate: businessDate.optional(), reference: optionalText(120) });
 export const payrollRemitSchema = z.object({ liabilityAccountId: id, amount: financeAmountSchema.refine((v) => v > 0, "More than zero"), fromFinancialAccountId: id, paymentDate: businessDate.optional(), periodKey: payMonth.optional().nullable(), reference: optionalText(120) });
+/** A bonus or a one-time deduction for one month: for one employee, or (`everyone`) for all who work that month. */
+export const PAY_ADJUSTMENT_TYPES = ["BONUS", "DEDUCTION"] as const;
+export const payAdjustmentSchema = z
+  .object({ type: z.enum(PAY_ADJUSTMENT_TYPES), employeeId: id.optional(), everyone: z.boolean().optional(), amount: financeAmountSchema.refine((v) => v > 0, "More than zero"), periodKey: payMonth, note: optionalText(200) })
+  .refine((v) => Boolean(v.employeeId) !== Boolean(v.everyone), "Choose one employee, or everyone");
+/** Money given to an employee now and taken back from their pay: `instalment` a month (left out = all in one month) from `firstPeriodKey`. */
+export const payAdvanceSchema = z
+  .object({
+    employeeId: id, amount: financeAmountSchema.refine((v) => v > 0, "More than zero"), fromFinancialAccountId: id, givenOn: businessDate.optional(),
+    instalment: financeAmountSchema.refine((v) => v > 0, "More than zero").optional().nullable(), firstPeriodKey: payMonth, note: optionalText(200),
+  })
+  .refine((v) => v.instalment === null || v.instalment === undefined || v.instalment <= v.amount, "The instalment can't be more than the advance");
+/** Attendance: one mark per person per day; `null` clears it. */
+export const ATTENDANCE_STATUSES = ["PRESENT", "ABSENT", "LEAVE", "UNPAID_LEAVE"] as const;
+export const attendanceDayQuerySchema = z.object({ date: businessDate });
+export const attendanceMonthQuerySchema = z.object({ month: payMonth });
+export const attendanceMarkSchema = z.object({ date: businessDate, marks: z.array(z.object({ employeeId: id, status: z.enum(ATTENDANCE_STATUSES).nullable() })).min(1).max(500) });
+export const payrollRuleSchema = z.object({ absentCutsPay: z.boolean().optional(), unpaidLeaveCutsPay: z.boolean().optional() }).refine((v) => Object.keys(v).length > 0, "Nothing to change");
 export const payRunReverseSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 
 // ERP E11 foundation (docs/FINANCE_EQUITY.md): partner register — the agreed share is a note until B-2

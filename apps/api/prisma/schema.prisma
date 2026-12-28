@@ -5183,6 +5183,7 @@ model TreasuryMovement {
   loanRepaymentPrincipal LoanRepayment?           @relation("RepaymentPrincipal")
   loanRepaymentInterest  LoanRepayment?           @relation("RepaymentInterest")
   payslipPayments        PayslipPayment[]         @relation("PayslipPaymentMovement")
+  employeeAdvance        EmployeeAdvance?         @relation("EmployeeAdvanceMovement")
   payrollRemittance      PayrollRemittance?       @relation("PayrollRemittanceMovement")
   fixedAssetDisposal     FixedAsset?              @relation("FixedAssetDisposalProceeds")
 
@@ -6926,28 +6927,68 @@ enum PayRunStatus {
 
 /// Someone the business pays a salary to. Never deleted: a leaver gets a leaving date.
 model Employee {
-  id               String            @id @default(cuid())
-  businessId       String
-  business         FinanceBusiness   @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  id                    String            @id @default(cuid())
+  businessId            String
+  business              FinanceBusiness   @relation(fields: [businessId], references: [id], onDelete: Restrict)
   /// FinanceSequence "employee" — shown as EMP-001.
-  number           Int
-  name             String
-  designation      String?
-  department       String?
-  phone            String?
+  number                Int
+  name                  String
+  designation           String?
+  department            String?
+  phone                 String?
   /// Where the salary goes (bank account, bKash number) — free text.
-  payoutDetails    String?
-  joinDate         DateTime          @db.Date
-  leaveDate        DateTime?         @db.Date
-  notes            String?
-  createdByAdminId String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  payItems         EmployeePayItem[]
-  payslips         Payslip[]
+  payoutDetails         String?
+  joinDate              DateTime          @db.Date
+  leaveDate             DateTime?         @db.Date
+  notes                 String?
+  /// National ID (voter ID) number, digits only: 10 (smart card), 13 or 17. Read only with finance.sensitive.
+  nidNumber             String?
+  address               String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  /// The employee's own photo — a PrivateFile of kind PHOTO (their other papers are found by owner).
+  photoFileId           String?
+  createdByAdminId      String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  payItems              EmployeePayItem[]
+  payslips              Payslip[]
+  payAdjustments        PayAdjustment[]
+  advances              EmployeeAdvance[]
+  attendance            AttendanceDay[]
 
   @@unique([businessId, number])
   @@index([phone])
+}
+
+/// A private paper attached to a record: an employee's photo, ID card, contract (later a supplier's bill, an expense
+/// receipt). Never a public upload: the bytes live in the database, beside the record they belong to, so they are in
+/// every backup and no web server can serve them by address. Read only through the API, by a signed-in admin with the
+/// owner type's permission (domain/files/private-files.service.ts); each read of a paper is written to AuditLog.
+model PrivateFile {
+  id                String           @id @default(cuid())
+  /// What it belongs to: "EMPLOYEE" today. Not a foreign key — one table serves every kind of record.
+  ownerType         String
+  ownerId           String
+  /// PHOTO | NID_FRONT | NID_BACK | CONTRACT | OTHER (per owner type).
+  kind              String
+  label             String?
+  originalName      String
+  mimeType          String
+  sizeBytes         Int
+  sha256            String
+  uploadedByAdminId String?
+  createdAt         DateTime         @default(now())
+  blob              PrivateFileBlob?
+
+  @@index([ownerType, ownerId])
+}
+
+/// The bytes of a PrivateFile, apart from its row so a list of papers never loads them.
+model PrivateFileBlob {
+  fileId String      @id
+  file   PrivateFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  data   Bytes
 }
 
 /// A line of pay the owner defines: an earning (basic, allowances, bonus), a deduction withheld from pay (tax, provident
@@ -6974,6 +7015,7 @@ model PayComponent {
   updatedAt          DateTime          @updatedAt
   payItems           EmployeePayItem[]
   payslipLines       PayslipLine[]
+  payAdjustments     PayAdjustment[]
 
   @@unique([businessId, name])
 }
@@ -6991,6 +7033,104 @@ model EmployeePayItem {
   updatedAt   DateTime     @updatedAt
 
   @@unique([employeeId, componentId])
+}
+
+/// Money given to an employee ahead of pay (an advance, or a loan taken back in instalments) — human-use track step 3.
+/// Given by a money movement (Dr 1520 Employee advances / Cr the account); it counts once that movement is posted.
+/// Taken back by payslip deductions (AdvanceRecovery) from `firstPeriodKey` on, `instalment` a month.
+model EmployeeAdvance {
+  id               String            @id @default(cuid())
+  businessId       String
+  employeeId       String
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  amount           Decimal           @db.Decimal(18, 2)
+  givenOn          DateTime          @db.Date
+  /// Taken from each month's pay; equal to `amount` for an advance taken back in one go.
+  instalment       Decimal           @db.Decimal(18, 2)
+  firstPeriodKey   String
+  note             String?
+  movementId       String            @unique
+  movement         TreasuryMovement  @relation("EmployeeAdvanceMovement", fields: [movementId], references: [id], onDelete: Restrict)
+  createdByAdminId String?
+  createdAt        DateTime          @default(now())
+  recoveries       AdvanceRecovery[]
+
+  @@index([employeeId])
+}
+
+/// What one payslip takes back of one advance. Counts toward the balance while its pay run is posted; a draft's is only
+/// planned, a reversed run's counts for nothing. Follows the payslip's advance-repayment line.
+model AdvanceRecovery {
+  id        String          @id @default(cuid())
+  advanceId String
+  advance   EmployeeAdvance @relation(fields: [advanceId], references: [id], onDelete: Restrict)
+  payslipId String
+  payslip   Payslip         @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  amount    Decimal         @db.Decimal(18, 2)
+
+  @@unique([advanceId, payslipId])
+  @@index([payslipId])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+  UNPAID_LEAVE
+}
+
+/// One employee on one day (human-use track step 4). No row = not marked. Which statuses lower the month's pay is the
+/// store's rule (PayrollRule), read when the month's pay run is started.
+model AttendanceDay {
+  id              String           @id @default(cuid())
+  businessId      String
+  employeeId      String
+  employee        Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  date            DateTime         @db.Date
+  status          AttendanceStatus
+  markedByAdminId String?
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([businessId, date])
+}
+
+/// The store's own payroll rules, changed in the admin (one row per business; none = the defaults).
+model PayrollRule {
+  businessId         String   @id
+  /// An ABSENT day is not paid.
+  absentCutsPay      Boolean  @default(false)
+  /// An UNPAID_LEAVE day is not paid.
+  unpaidLeaveCutsPay Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+enum PayAdjustmentType {
+  BONUS
+  DEDUCTION
+}
+
+/// A bonus or a one-time deduction for one employee in one month (human-use track step 3). Its own record: it enters
+/// that month's payslip on the line of its component and never changes the monthly salary. Whether it is waiting, in a
+/// draft or posted is read from the month's pay run, not stored. Cancelled, never deleted.
+model PayAdjustment {
+  id                 String            @id @default(cuid())
+  businessId         String
+  employeeId         String
+  employee           Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  type               PayAdjustmentType
+  componentId        String
+  component          PayComponent      @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  amount             Decimal           @db.Decimal(18, 2)
+  periodKey          String
+  note               String?
+  createdByAdminId   String?
+  createdAt          DateTime          @default(now())
+  cancelledAt        DateTime?
+  cancelledByAdminId String?
+
+  @@index([employeeId, periodKey])
+  @@index([businessId, periodKey])
 }
 
 /// One month's payroll: drafted from the pay structure, edited, then posted as ONE journal (Dr expense / Cr salaries
@@ -7039,6 +7179,7 @@ model Payslip {
   employerCost Decimal          @default(0) @db.Decimal(18, 2)
   lines        PayslipLine[]
   payments     PayslipPayment[]
+  advanceRecoveries AdvanceRecovery[]
 
   @@unique([runId, employeeId])
   @@index([employeeId])

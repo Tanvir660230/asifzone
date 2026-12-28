@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Truck } from "lucide-react";
-import { Alert } from "@/components/ui/alert";
+import { ChevronDown, Plus, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -92,7 +92,10 @@ export default function SuppliersPage() {
                 <TableRow key={s.id} data-testid="supplier-row">
                   <TableCell className="whitespace-nowrap font-mono text-xs">{s.code}</TableCell>
                   <TableCell>
-                    {s.displayName}
+                    {/* the supplier's own page: what was bought, what is owed, Buy / Pay / Statement */}
+                    {can("ap.view")
+                      ? <Link href={`/admin/finance/payables/${s.id}`} className="font-medium text-fg underline-offset-4 hover:underline" data-testid="supplier-open">{s.displayName}</Link>
+                      : s.displayName}
                     {s.displayName !== s.legalName && <span className="block text-xs text-fg-muted">{s.legalName}</span>}
                   </TableCell>
                   <TableCell className="text-sm">{[s.contactName, s.phone].filter(Boolean).join(" · ") || "—"}</TableCell>
@@ -165,6 +168,8 @@ function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | nul
       : blank,
   );
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  // A new supplier needs a name; a phone and an address help. The rest is opened when wanted (it stays open on Edit).
+  const [more, setMore] = useState(Boolean(supplier));
   const save = useMutation({
     mutationFn: () => {
       const body: Record<string, unknown> = {
@@ -188,7 +193,7 @@ function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | nul
       open
       onClose={onClose}
       title={supplier ? `Edit ${supplier.code}` : "New supplier"}
-      widthClassName="max-w-2xl"
+      widthClassName={more ? "max-w-2xl" : "max-w-lg"}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -197,28 +202,35 @@ function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | nul
       }
     >
       <div className="space-y-4">
-        {!supplier && <Alert variant="info" title="The code is permanent">Leave it empty for the next number (SUP-0001…). It can&apos;t be changed later — it identifies the supplier across your brands.</Alert>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field htmlFor="sp-code" label="Code">
-            <Input id="sp-code" value={f.code} onChange={set("code")} disabled={Boolean(supplier)} placeholder="Automatic" maxLength={24} />
+          <Field htmlFor="sp-legal" label="Name" required className="sm:col-span-2">
+            <Input id="sp-legal" value={f.legalName} onChange={set("legalName")} maxLength={200} autoFocus={!supplier} />
           </Field>
-          <Field htmlFor="sp-legal" label="Legal name" required>
-            <Input id="sp-legal" value={f.legalName} onChange={set("legalName")} maxLength={200} />
+          <Field htmlFor="sp-phone" label="Phone">
+            <Input id="sp-phone" inputMode="tel" value={f.phone} onChange={set("phone")} maxLength={40} />
           </Field>
-          <Field htmlFor="sp-display" label="Display name">
+          <Field htmlFor="sp-line" label="Address">
+            <Input id="sp-line" value={f.line} onChange={set("line")} maxLength={200} />
+          </Field>
+        </div>
+        <button type="button" className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-fg sm:min-h-9" aria-expanded={more} aria-controls="sp-more" onClick={() => setMore((m) => !m)} data-testid="supplier-more">
+          <ChevronDown className={more ? "h-4 w-4 rotate-180 transition-transform" : "h-4 w-4 transition-transform"} aria-hidden="true" />
+          More details
+          <span className="font-normal text-fg-muted">— contact, payment terms, tax numbers</span>
+        </button>
+        <div id="sp-more" hidden={!more} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field htmlFor="sp-display" label="Short name" hint="Shown in lists when the full name is long.">
             <Input id="sp-display" value={f.displayName} onChange={set("displayName")} maxLength={120} />
+          </Field>
+          <Field htmlFor="sp-code" label="Code" hint={supplier ? "The code never changes." : "Empty = the next number (SUP-0001…). It can't be changed later."}>
+            <Input id="sp-code" value={f.code} onChange={set("code")} disabled={Boolean(supplier)} placeholder="Automatic" maxLength={24} />
           </Field>
           <Field htmlFor="sp-contact" label="Contact person">
             <Input id="sp-contact" value={f.contactName} onChange={set("contactName")} maxLength={120} />
           </Field>
-          <Field htmlFor="sp-phone" label="Phone">
-            <Input id="sp-phone" value={f.phone} onChange={set("phone")} maxLength={40} />
-          </Field>
           <Field htmlFor="sp-email" label="Email">
             <Input id="sp-email" type="email" value={f.email} onChange={set("email")} maxLength={200} />
-          </Field>
-          <Field htmlFor="sp-line" label="Address">
-            <Input id="sp-line" value={f.line} onChange={set("line")} maxLength={200} />
           </Field>
           <Field htmlFor="sp-district" label="District">
             <Input id="sp-district" value={f.district} onChange={set("district")} maxLength={100} />
@@ -229,7 +241,7 @@ function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | nul
           <Field htmlFor="sp-vat" label="VAT / BIN registration">
             <Input id="sp-vat" value={f.vatRegistrationNo} onChange={set("vatRegistrationNo")} maxLength={60} />
           </Field>
-          <Field htmlFor="sp-terms" label="Payment terms (days)">
+          <Field htmlFor="sp-terms" label="Days to pay" hint="0 = paid when the goods come.">
             <Input id="sp-terms" inputMode="numeric" value={f.paymentTermsDays} onChange={set("paymentTermsDays")} />
           </Field>
           <Field htmlFor="sp-limit" label="Credit limit" hint="A warning threshold, never a block.">
@@ -242,6 +254,7 @@ function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | nul
         <Field htmlFor="sp-notes" label="Notes">
           <Textarea id="sp-notes" rows={2} value={f.notes} onChange={set("notes")} maxLength={2000} />
         </Field>
+        </div>
       </div>
     </Modal>
   );

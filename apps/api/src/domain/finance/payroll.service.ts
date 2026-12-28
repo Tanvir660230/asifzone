@@ -14,7 +14,8 @@
  *
  * Check payroll.subledger ties salaries payable to the posted payslips less their posted payments.
  */
-import type { PayCalculation, PayComponentKind, Prisma, TreasuryMovementStatus } from "@prisma/client";
+import { addPrivateFile, listPrivateFiles } from "../files/private-files.service";
+import type { PayCalculation, PayComponentKind, PayRunStatus, Prisma, TreasuryMovementStatus } from "@prisma/client";
 import { PAYROLL_MAPPING_KEYS } from "@clothing-brand/shared";
 import { prisma, type AppTransactionClient } from "../../config/prisma";
 import { recordFinanceAudit, type FinanceActor, type FinanceAuditInput } from "./finance-audit";
@@ -23,6 +24,7 @@ import { businessDateOf, dateColumn, financeError, toDecimal, toMajorNumber, toM
 import { financeTransaction } from "./finance-tx";
 import { nextFinanceSequence } from "./suppliers.service";
 import { chartState, provisionTemplateAccountsInTx } from "./chart-provisioning";
+import { DEFAULT_CHART_OF_ACCOUNTS, defaultNormalBalance } from "@clothing-brand/shared";
 import { resolveMappedAccount } from "./chart.service";
 import { postJournalInTx, reverseJournalInTx, type JournalLineSpec } from "./journal.service";
 import { requestMovementInTx } from "./treasury.service";
@@ -165,6 +167,12 @@ export interface EmployeeInput {
   joinDate: string;
   leaveDate?: string | null;
   notes?: string | null;
+  nidNumber?: string | null;
+  address?: string | null;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  /** The monthly basic salary, in place of `payItems` (the basic component is made when the store has none). */
+  basicSalary?: number | null;
 }
 export interface PayItemInput { componentId: string; amount?: number | null; ratePct?: number | null }
 
@@ -205,6 +213,7 @@ function employeeDto(e: EmployeeRow, cur: string, today: string) {
   return {
     id: e.id, number: employeeNumber(e.number), name: e.name, designation: e.designation, department: e.department, phone: e.phone, payoutDetails: e.payoutDetails,
     joinDate: businessDateOf(e.joinDate), leaveDate, notes: e.notes, status: leaveDate && leaveDate < today ? "LEFT" : "ACTIVE",
+    nidNumber: e.nidNumber, address: e.address, emergencyContactName: e.emergencyContactName, emergencyContactPhone: e.emergencyContactPhone, photoFileId: e.photoFileId,
     payItems: e.payItems
       .sort((a, b) => Number(b.component.isBasic) - Number(a.component.isBasic) || a.component.sortOrder - b.component.sortOrder || a.component.name.localeCompare(b.component.name))
       .map((i) => ({ componentId: i.componentId, name: i.component.name, kind: i.component.kind, calculation: i.component.calculation, isBasic: i.component.isBasic, amount: i.amount === null ? null : m(toMinor(i.amount, cur)), ratePct: rateOf(i.ratePct) ?? rateOf(i.component.ratePct) })),
@@ -223,6 +232,40 @@ export async function listEmployees() {
   return { asOf: today, employees, totals: { active: active.length, monthlyGross: sum("gross"), monthlyNet: sum("net"), monthlyEmployerCost: sum("employerCost") } };
 }
 
+/** One employee with their papers (the list of them — the files are read one by one through `/files/:id`). */
+export async function getEmployee(id: string) {
+  const { business } = await getFinanceContext();
+  const row = await prisma.employee.findFirst({ where: { id, businessId: business.id }, include: EMPLOYEE_INCLUDE });
+  if (!row) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
+  return { employee: employeeDto(row, business.baseCurrency, businessToday(business)), files: await listPrivateFiles("EMPLOYEE", id), adjustments: await employeeAdjustments(business.id, id, business.baseCurrency), advances: await employeeAdvances(business.id, id, business.baseCurrency) };
+}
+
+/** One each: a new photo or ID card side takes the old one's place. Contracts and other papers add up. */
+const SINGLE_KINDS = new Set(["PHOTO", "NID_FRONT", "NID_BACK"]);
+
+export async function addEmployeeFile(id: string, input: { kind: string; label?: string | null; originalName: string; buffer: Buffer }, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  if (!(await prisma.employee.findFirst({ where: { id, businessId: business.id }, select: { id: true } }))) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
+  const file = await addPrivateFile({ ownerType: "EMPLOYEE", ownerId: id, kind: input.kind, label: input.label, originalName: input.originalName, buffer: input.buffer, single: SINGLE_KINDS.has(input.kind), adminId: adminOf(actor) });
+  // the Employee row changes only with an audit entry beside it (the finance tables enforce it)
+  if (input.kind === "PHOTO") await setEmployeePhoto(business.id, id, file.id, actor);
+  return { file };
+}
+
+/** After a paper is removed: an employee whose photo it was has no photo. */
+export async function forgetEmployeeFile(employeeId: string, fileId: string, actor: FinanceActor) {
+  const row = await prisma.employee.findFirst({ where: { id: employeeId, photoFileId: fileId }, select: { businessId: true } });
+  if (row) await setEmployeePhoto(row.businessId, employeeId, null, actor);
+}
+
+async function setEmployeePhoto(businessId: string, employeeId: string, photoFileId: string | null, actor: FinanceActor) {
+  await financeTransaction(async (tx) => {
+    const before = await tx.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { photoFileId: true } });
+    await tx.employee.update({ where: { id: employeeId }, data: { photoFileId } });
+    await recordFinanceAudit(tx, { businessId, actor, action: "payroll.employee_photo", entityType: "Employee", entityId: employeeId, before: { photoFileId: before.photoFileId }, after: { photoFileId } });
+  });
+}
+
 async function payItemsData(tx: AppTransactionClient, businessId: string, items: PayItemInput[], cur: string) {
   const ids = [...new Set(items.map((i) => i.componentId))];
   if (ids.length !== items.length) throw financeError(400, "DUPLICATE_COMPONENT", "A component appears once per employee");
@@ -239,17 +282,38 @@ async function payItemsData(tx: AppTransactionClient, businessId: string, items:
   });
 }
 
+/** The store's basic salary component — made on the spot when there is none, so the first employee can be added with
+ * a salary and no payroll set-up (human-use track step 2). */
+async function basicComponentId(tx: AppTransactionClient, businessId: string, actor: FinanceActor) {
+  const basic = await tx.payComponent.findFirst({ where: { businessId, isBasic: true } });
+  if (basic) return basic.id;
+  const taken = new Set((await tx.payComponent.findMany({ where: { businessId }, select: { name: true } })).map((c) => c.name.toLowerCase()));
+  const name = ["Basic salary", "Basic pay", "Monthly salary"].find((n) => !taken.has(n.toLowerCase())) ?? `Basic salary ${taken.size + 1}`;
+  const accounts = await componentAccounts(tx, businessId, "EARNING", {});
+  const row = await tx.payComponent.create({ data: { businessId, name, kind: "EARNING", calculation: "FIXED", isBasic: true, ratePct: null, ...accounts, isActive: true, sortOrder: 0 }, include: COMPONENT_INCLUDE });
+  await recordFinanceAudit(tx, { businessId, actor, action: "payroll.component_create", entityType: "PayComponent", entityId: row.id, after: componentDto(row), reason: "Made with the first salary" });
+  return row.id;
+}
+
+/** `payItems` with the basic salary set from `basicSalary` (replacing a basic line already there). */
+async function withBasic(tx: AppTransactionClient, businessId: string, actor: FinanceActor, items: PayItemInput[], basicSalary: number | null | undefined) {
+  if (basicSalary === null || basicSalary === undefined) return items;
+  const componentId = await basicComponentId(tx, businessId, actor);
+  return [{ componentId, amount: basicSalary }, ...items.filter((i) => i.componentId !== componentId)];
+}
+
 export async function createEmployee(input: EmployeeInput & { payItems?: PayItemInput[] }, actor: FinanceActor) {
   const { business } = await getFinanceContext();
   const cur = business.baseCurrency;
   if (input.leaveDate && input.leaveDate < input.joinDate) throw financeError(400, "EMPLOYEE_DATES", "The leaving date is on or after the joining date");
   return financeTransaction(async (tx) => {
     await ensureSetup(tx, business, actor);
-    const items = await payItemsData(tx, business.id, input.payItems ?? [], cur);
+    const items = await payItemsData(tx, business.id, await withBasic(tx, business.id, actor, input.payItems ?? [], input.basicSalary), cur);
     const row = await tx.employee.create({
       data: {
         businessId: business.id, number: await nextFinanceSequence(tx, business.id, "employee"), name: input.name.trim(), designation: input.designation ?? null, department: input.department ?? null,
         phone: input.phone ?? null, payoutDetails: input.payoutDetails ?? null, joinDate: dateColumn(input.joinDate), leaveDate: input.leaveDate ? dateColumn(input.leaveDate) : null, notes: input.notes ?? null,
+        nidNumber: input.nidNumber ?? null, address: input.address ?? null, emergencyContactName: input.emergencyContactName ?? null, emergencyContactPhone: input.emergencyContactPhone ?? null,
         createdByAdminId: adminOf(actor), payItems: { create: items },
       },
       include: EMPLOYEE_INCLUDE,
@@ -271,8 +335,11 @@ export async function updateEmployee(id: string, input: Partial<EmployeeInput> &
     const joinDate = input.joinDate ?? businessDateOf(before.joinDate);
     const leaveDate = input.leaveDate !== undefined ? input.leaveDate : before.leaveDate ? businessDateOf(before.leaveDate) : null;
     if (leaveDate && leaveDate < joinDate) throw financeError(400, "EMPLOYEE_DATES", "The leaving date is on or after the joining date");
-    if (input.payItems) {
-      const items = await payItemsData(tx, business.id, input.payItems, cur);
+    if (input.payItems || (input.basicSalary !== null && input.basicSalary !== undefined)) {
+      // a new basic salary alone keeps the other lines of pay as they are
+      const current = input.payItems ?? before.payItems.map((i) => ({ componentId: i.componentId, amount: i.amount === null ? null : Number(i.amount), ratePct: i.ratePct === null ? null : Number(i.ratePct) }));
+      if (!input.payItems) await ensureSetup(tx, business, actor);
+      const items = await payItemsData(tx, business.id, await withBasic(tx, business.id, actor, current, input.basicSalary), cur);
       await tx.employeePayItem.deleteMany({ where: { employeeId: id } });
       if (items.length) await tx.employeePayItem.createMany({ data: items.map((i) => ({ ...i, employeeId: id })) });
     }
@@ -280,6 +347,7 @@ export async function updateEmployee(id: string, input: Partial<EmployeeInput> &
       where: { id },
       data: {
         name: input.name?.trim(), designation: input.designation, department: input.department, phone: input.phone, payoutDetails: input.payoutDetails, notes: input.notes,
+        nidNumber: input.nidNumber, address: input.address, emergencyContactName: input.emergencyContactName, emergencyContactPhone: input.emergencyContactPhone,
         joinDate: dateColumn(joinDate), leaveDate: leaveDate ? dateColumn(leaveDate) : null,
       },
       include: EMPLOYEE_INCLUDE,
@@ -377,16 +445,398 @@ export async function createPayRun(input: { periodKey: string; payDate?: string 
     const employees = await tx.employee.findMany({ where: { businessId: business.id, joinDate: { lte: dateColumn(lastDay(input.periodKey)) } }, include: EMPLOYEE_INCLUDE, orderBy: { number: "asc" } });
     const run = await tx.payRun.create({ data: { businessId: business.id, number: await nextFinanceSequence(tx, business.id, "pay_run"), periodKey: input.periodKey, payDate: dateColumn(payDate), notes: input.notes ?? null, createdByAdminId: adminOf(actor) } });
     const days = daysIn(input.periodKey);
+    const extras = await adjustmentLines(tx, business.id, input.periodKey, cur);
     let slips = 0;
+    const unpaid = await unpaidDays(tx, business.id, input.periodKey);
     for (const e of employees) {
-      const payable = daysEmployed(e, input.periodKey);
+      const payable = Math.max(0, daysEmployed(e, input.periodKey) - (unpaid.get(e.id) ?? 0));
       if (!payable || !e.payItems.length) continue;
-      await writeSlip(tx, run.id, e.id, payable, days, standardLines(itemsOf(e, cur), payable, days), cur);
+      const lines = withAdjustments(standardLines(itemsOf(e, cur), payable, days), extras.get(e.id));
+      if (totalsOf(lines).net < 0) throw financeError(409, "DEDUCTION_OVER_PAY", `${e.name}'s deductions for ${input.periodKey} are more than their pay — lower or cancel one on their page first`);
+      await writeSlipWithAdvances(tx, business.id, run, e.id, payable, days, lines, cur, actor, { plan: true });
       slips += 1;
     }
     await refreshRunTotals(tx, run.id, cur);
     await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.run_create", entityType: "PayRun", entityId: run.id, after: { number: payRunNumber(run.number), periodKey: input.periodKey, payslips: slips } });
     return runDto(await tx.payRun.findUniqueOrThrow({ where: { id: run.id }, include: RUN_INCLUDE }), cur);
+  });
+}
+
+// ── bonus and one-time deduction (human-use track step 3) ─────────────────────────────────────────────────────────────
+// Each is its own record for one employee and one month. It rides on the payslip line of its component; the monthly
+// salary (the employee's pay items) is never touched. Its state is read from the month's pay run.
+
+type SlipLine = { componentId: string; kind: PayComponentKind; amount: number };
+type AdjustmentType = "BONUS" | "DEDUCTION";
+const ADJUSTMENT_KIND: Record<AdjustmentType, PayComponentKind> = { BONUS: "EARNING", DEDUCTION: "DEDUCTION" };
+const ADJUSTMENT_NAMES: Record<AdjustmentType, string[]> = { BONUS: ["Bonus", "One-time bonus"], DEDUCTION: ["Other deduction", "One-time deduction"] };
+const monthName = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** The month's live adjustments as payslip lines, per employee (one line per component). */
+async function adjustmentLines(tx: AppTransactionClient, businessId: string, periodKey: string, cur: string, employeeId?: string) {
+  const rows = await tx.payAdjustment.findMany({ where: { businessId, periodKey, cancelledAt: null, ...(employeeId ? { employeeId } : {}) }, include: { component: { select: { kind: true } } } });
+  const out = new Map<string, SlipLine[]>();
+  for (const r of rows) out.set(r.employeeId, withAdjustments(out.get(r.employeeId) ?? [], [{ componentId: r.componentId, kind: r.component.kind, amount: toMinor(r.amount, cur) }]));
+  return out;
+}
+
+/** `lines` with `extra` added in: the same component adds up, a new one gets its own line. */
+function withAdjustments<T extends SlipLine>(lines: T[], extra: SlipLine[] | undefined): SlipLine[] {
+  const out: SlipLine[] = lines.map((l) => ({ componentId: l.componentId, kind: l.kind, amount: l.amount }));
+  for (const x of extra ?? []) {
+    const at = out.find((l) => l.componentId === x.componentId);
+    if (at) at.amount += x.amount;
+    else out.push({ ...x });
+  }
+  return out.filter((l) => l.amount > 0);
+}
+
+/** The pay line bonuses (or one-time deductions) ride on: the one used last, else one by its usual name, else a new one. */
+async function adjustmentComponent(tx: AppTransactionClient, businessId: string, type: AdjustmentType, actor: FinanceActor) {
+  const kind = ADJUSTMENT_KIND[type];
+  const last = await tx.payAdjustment.findFirst({ where: { businessId, type, component: { isActive: true, kind, calculation: "FIXED", isBasic: false } }, orderBy: { createdAt: "desc" }, select: { componentId: true } });
+  if (last) return last.componentId;
+  const all = await tx.payComponent.findMany({ where: { businessId } });
+  const named = all.find((c) => ADJUSTMENT_NAMES[type].some((n) => n.toLowerCase() === c.name.toLowerCase()) && c.kind === kind && c.calculation === "FIXED" && !c.isBasic && c.isActive);
+  if (named) return named.id;
+  const taken = new Set(all.map((c) => c.name.toLowerCase()));
+  const name = ADJUSTMENT_NAMES[type].find((n) => !taken.has(n.toLowerCase())) ?? `${ADJUSTMENT_NAMES[type][0]} ${taken.size + 1}`;
+  const accounts = await componentAccounts(tx, businessId, kind, {});
+  const row = await tx.payComponent.create({ data: { businessId, name, kind, calculation: "FIXED", isBasic: false, ratePct: null, ...accounts, isActive: true, sortOrder: type === "BONUS" ? 90 : 95 }, include: COMPONENT_INCLUDE });
+  await recordFinanceAudit(tx, { businessId, actor, action: "payroll.component_create", entityType: "PayComponent", entityId: row.id, after: componentDto(row), reason: type === "BONUS" ? "Made with the first bonus" : "Made with the first one-time deduction" });
+  return row.id;
+}
+
+type AdjustmentRow = Prisma.PayAdjustmentGetPayload<{ include: { employee: { select: { name: true; number: true } } } }>;
+type LiveRun = { number: number; status: PayRunStatus; payslips: Array<{ employeeId: string }> };
+function adjustmentDto(a: AdjustmentRow, run: LiveRun | undefined, cur: string) {
+  const onSlip = run?.payslips.some((s) => s.employeeId === a.employeeId) ? run : undefined;
+  return {
+    id: a.id, employeeId: a.employeeId, employee: `${employeeNumber(a.employee.number)} ${a.employee.name}`, type: a.type, amount: toMajorNumber(toMinor(a.amount, cur), cur), periodKey: a.periodKey, note: a.note,
+    state: a.cancelledAt ? ("CANCELLED" as const) : onSlip?.status === "POSTED" ? ("POSTED" as const) : onSlip?.status === "DRAFT" ? ("IN_DRAFT" as const) : ("WAITING" as const),
+    run: !a.cancelledAt && onSlip ? payRunNumber(onSlip.number) : null, createdAt: a.createdAt.toISOString(),
+  };
+}
+
+/** The month's pay run that counts (not a reversed one), per month. */
+async function liveRuns(tx: AppTransactionClient | typeof prisma, businessId: string, periodKeys: string[]) {
+  const runs = await tx.payRun.findMany({ where: { businessId, periodKey: { in: [...new Set(periodKeys)] }, status: { not: "REVERSED" } }, select: { id: true, number: true, status: true, periodKey: true, payslips: { select: { employeeId: true } } } });
+  return new Map(runs.map((r) => [r.periodKey, r]));
+}
+
+async function employeeAdjustments(businessId: string, employeeId: string, cur: string) {
+  const rows = await prisma.payAdjustment.findMany({ where: { businessId, employeeId }, include: { employee: { select: { name: true, number: true } } }, orderBy: [{ periodKey: "desc" }, { createdAt: "desc" }], take: 200 });
+  const runs = await liveRuns(prisma, businessId, rows.map((r) => r.periodKey));
+  return rows.map((r) => adjustmentDto(r, runs.get(r.periodKey), cur));
+}
+
+/** Give a bonus or take a one-time deduction: for one employee, or for everyone who works that month and has pay set. */
+export async function giveAdjustments(input: { type: AdjustmentType; employeeId?: string; everyone?: boolean; amount: number; periodKey: string; note?: string | null }, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  const cur = business.baseCurrency;
+  if (!PERIOD.test(input.periodKey)) throw financeError(400, "PERIOD_KEY", "A month is YYYY-MM");
+  if (business.openingDate && lastDay(input.periodKey) < business.openingDate) throw financeError(400, "BEFORE_OPENING_DATE", `The books start on ${business.openingDate}`);
+  const amount = toMinor(input.amount, cur);
+  if (amount <= 0) throw financeError(400, "AMOUNT", "The amount is more than zero");
+  return financeTransaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`finance-pay-run:${business.id}`}))`;
+    await ensureSetup(tx, business, actor);
+    const live = (await liveRuns(tx, business.id, [input.periodKey])).get(input.periodKey);
+    if (live?.status === "POSTED") throw financeError(409, "PAY_RUN_POSTED", `Pay for ${monthName(input.periodKey)} is already posted (${payRunNumber(live.number)}) — choose a later month`);
+    const found = await tx.employee.findMany({ where: { businessId: business.id, ...(input.everyone ? {} : { id: input.employeeId ?? "" }) }, include: EMPLOYEE_INCLUDE, orderBy: { number: "asc" } });
+    if (!input.everyone && !found.length) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
+    const people = found.filter((e) => daysEmployed(e, input.periodKey) > 0 && (!input.everyone || e.payItems.length > 0));
+    if (!people.length) throw financeError(409, "NOT_EMPLOYED_IN_MONTH", input.everyone ? `Nobody with pay set works in ${monthName(input.periodKey)}` : `${found[0]!.name} doesn't work here in ${monthName(input.periodKey)}`);
+    const componentId = await adjustmentComponent(tx, business.id, input.type, actor);
+    const kind = ADJUSTMENT_KIND[input.type];
+    const run = live ? await lockRun(tx, business.id, live.id) : null;
+    const made: AdjustmentRow[] = [];
+    for (const e of people) {
+      const row = await tx.payAdjustment.create({ data: { businessId: business.id, employeeId: e.id, type: input.type, componentId, amount: toDecimal(amount, cur), periodKey: input.periodKey, note: input.note?.trim() || null, createdByAdminId: adminOf(actor) }, include: { employee: { select: { name: true, number: true } } } });
+      made.push(row);
+      const slip = run?.payslips.find((s) => s.employeeId === e.id);
+      if (run && slip) {
+        // the draft payslip takes it at once, on top of whatever the draft already holds
+        const lines = withAdjustments(slip.lines.map((l) => ({ componentId: l.componentId, kind: l.kind, amount: toMinor(l.amount, cur) })), [{ componentId, kind, amount }]);
+        if (totalsOf(lines).net < 0) throw financeError(400, "DEDUCTION_OVER_PAY", `That is more than ${e.name}'s pay for ${monthName(input.periodKey)}`);
+        await writeSlip(tx, run.id, e.id, slip.daysPayable, slip.daysInPeriod, lines, cur, slip.id);
+      } else if (input.type === "DEDUCTION") {
+        // no payslip yet: it must still fit in a full month's pay with the month's other adjustments
+        const lines = withAdjustments(standardLines(itemsOf(e, cur), 30, 30), (await adjustmentLines(tx, business.id, input.periodKey, cur, e.id)).get(e.id));
+        if (totalsOf(lines).net < 0) throw financeError(400, "DEDUCTION_OVER_PAY", `That is more than ${e.name}'s pay for ${monthName(input.periodKey)}`);
+      }
+      await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.adjustment_give", entityType: "PayAdjustment", entityId: row.id, after: { employee: employeeNumber(e.number), type: input.type, amount, periodKey: input.periodKey, note: row.note } });
+    }
+    const onDraft = run ? made.filter((a) => run.payslips.some((s) => s.employeeId === a.employeeId)).length : 0;
+    if (run && onDraft) {
+      await refreshRunTotals(tx, run.id, cur);
+      await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.payslip_edit", entityType: "PayRun", entityId: run.id, after: { adjustment: input.type, amount, payslips: onDraft }, reason: input.type === "BONUS" ? "Bonus given" : "Deduction added" });
+    }
+    const after = (await liveRuns(tx, business.id, [input.periodKey])).get(input.periodKey);
+    return { adjustments: made.map((a) => adjustmentDto(a, after, cur)) };
+  });
+}
+
+/** Cancel one: it leaves the draft payslip it sits on. One in a posted month stays — reverse that pay run instead. */
+export async function cancelAdjustment(id: string, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  const cur = business.baseCurrency;
+  return financeTransaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`finance-pay-run:${business.id}`}))`;
+    const row = await tx.payAdjustment.findFirst({ where: { id, businessId: business.id }, include: { employee: { select: { name: true, number: true } } } });
+    if (!row) throw financeError(404, "ADJUSTMENT_NOT_FOUND", "That bonus or deduction doesn't exist");
+    const live = (await liveRuns(tx, business.id, [row.periodKey])).get(row.periodKey);
+    if (row.cancelledAt) return adjustmentDto(row, live, cur);
+    const onSlip = live?.payslips.some((s) => s.employeeId === row.employeeId);
+    if (live?.status === "POSTED" && onSlip) throw financeError(409, "PAY_RUN_POSTED", `Pay for ${monthName(row.periodKey)} is already posted (${payRunNumber(live.number)}) — it can't be cancelled`);
+    const done = await tx.payAdjustment.update({ where: { id }, data: { cancelledAt: new Date(), cancelledByAdminId: adminOf(actor) }, include: { employee: { select: { name: true, number: true } } } });
+    if (live && onSlip) {
+      const run = await lockRun(tx, business.id, live.id);
+      const slip = run.payslips.find((s) => s.employeeId === row.employeeId)!;
+      const amount = toMinor(row.amount, cur);
+      const lines = slip.lines.map((l) => ({ componentId: l.componentId, kind: l.kind, amount: l.componentId === row.componentId ? Math.max(0, toMinor(l.amount, cur) - amount) : toMinor(l.amount, cur) })).filter((l) => l.amount > 0);
+      await writeSlip(tx, run.id, slip.employeeId, slip.daysPayable, slip.daysInPeriod, lines, cur, slip.id);
+      await refreshRunTotals(tx, run.id, cur);
+      await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.payslip_edit", entityType: "PayRun", entityId: run.id, after: { adjustment: row.type, amount: -amount, employee: employeeNumber(row.employee.number) }, reason: row.type === "BONUS" ? "Bonus cancelled" : "Deduction cancelled" });
+    }
+    await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.adjustment_cancel", entityType: "PayAdjustment", entityId: id, before: { type: row.type, amount: toMinor(row.amount, cur), periodKey: row.periodKey }, after: { cancelled: true } });
+    return adjustmentDto(done, live, cur);
+  });
+}
+
+// ── attendance and leave (human-use track step 4) ─────────────────────────────────────────────────────────────────────
+// One mark per person per day. The store's rule says which marks are not paid; the month's pay run reads it when it is
+// started (days paid = days employed − days not paid). A posted month's marks are closed.
+
+type AttendanceMark = "PRESENT" | "ABSENT" | "LEAVE" | "UNPAID_LEAVE";
+const DEFAULT_RULE = { absentCutsPay: false, unpaidLeaveCutsPay: true };
+
+async function ruleOf(tx: AppTransactionClient | typeof prisma, businessId: string) {
+  const row = await tx.payrollRule.findUnique({ where: { businessId } });
+  return row ? { absentCutsPay: row.absentCutsPay, unpaidLeaveCutsPay: row.unpaidLeaveCutsPay } : { ...DEFAULT_RULE };
+}
+const cutStatuses = (rule: typeof DEFAULT_RULE): AttendanceMark[] => [...(rule.absentCutsPay ? (["ABSENT"] as const) : []), ...(rule.unpaidLeaveCutsPay ? (["UNPAID_LEAVE"] as const) : [])];
+
+/** Days of the month that are not paid, per employee, by the store's rule. */
+async function unpaidDays(tx: AppTransactionClient | typeof prisma, businessId: string, periodKey: string, employeeId?: string) {
+  const statuses = cutStatuses(await ruleOf(tx, businessId));
+  const out = new Map<string, number>();
+  if (!statuses.length) return out;
+  const rows = await tx.attendanceDay.groupBy({ by: ["employeeId"], where: { businessId, status: { in: statuses }, date: { gte: dateColumn(`${periodKey}-01`), lte: dateColumn(lastDay(periodKey)) }, ...(employeeId ? { employeeId } : {}) }, _count: { _all: true } });
+  for (const r of rows) out.set(r.employeeId, r._count._all);
+  return out;
+}
+
+export async function payrollRule() {
+  const { business } = await getFinanceContext();
+  return ruleOf(prisma, business.id);
+}
+
+export async function updatePayrollRule(input: { absentCutsPay?: boolean; unpaidLeaveCutsPay?: boolean }, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  return financeTransaction(async (tx) => {
+    const before = await ruleOf(tx, business.id);
+    const after = { ...before, ...(input.absentCutsPay === undefined ? {} : { absentCutsPay: input.absentCutsPay }), ...(input.unpaidLeaveCutsPay === undefined ? {} : { unpaidLeaveCutsPay: input.unpaidLeaveCutsPay }) };
+    await tx.payrollRule.upsert({ where: { businessId: business.id }, create: { businessId: business.id, ...after }, update: after });
+    await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.rule_update", entityType: "PayrollRule", entityId: business.id, before, after });
+    return after;
+  });
+}
+
+const workingOn = (date: string) => ({ joinDate: { lte: dateColumn(date) }, OR: [{ leaveDate: null }, { leaveDate: { gte: dateColumn(date) } }] });
+
+/** Everyone working on `date`, each with their mark (null = not marked yet). */
+export async function attendanceDay(date: string) {
+  const { business } = await getFinanceContext();
+  const [people, marks, run] = await Promise.all([
+    prisma.employee.findMany({ where: { businessId: business.id, ...workingOn(date) }, select: { id: true, number: true, name: true, designation: true, photoFileId: true }, orderBy: { number: "asc" } }),
+    prisma.attendanceDay.findMany({ where: { businessId: business.id, date: dateColumn(date) }, select: { employeeId: true, status: true } }),
+    prisma.payRun.findFirst({ where: { businessId: business.id, periodKey: date.slice(0, 7), status: "POSTED" }, select: { number: true } }),
+  ]);
+  const by = new Map(marks.map((m) => [m.employeeId, m.status]));
+  const list = people.map((p) => ({ employeeId: p.id, number: employeeNumber(p.number), name: p.name, designation: p.designation, photoFileId: p.photoFileId, status: by.get(p.id) ?? null }));
+  const count = (s: AttendanceMark | null) => list.filter((p) => p.status === s).length;
+  return {
+    date, today: businessToday(business), locked: run ? payRunNumber(run.number) : null, rule: await ruleOf(prisma, business.id), people: list,
+    totals: { people: list.length, present: count("PRESENT"), absent: count("ABSENT"), leave: count("LEAVE"), unpaidLeave: count("UNPAID_LEAVE"), unmarked: count(null) },
+  };
+}
+
+/** Mark (or clear) people for one day. Not a day to come, not someone who doesn't work that day, not a posted month. */
+export async function markAttendance(input: { date: string; marks: Array<{ employeeId: string; status: AttendanceMark | null }> }, actor: FinanceActor) {
+  const { business } = await getFinanceContext();
+  if (input.date > businessToday(business)) throw financeError(400, "ATTENDANCE_FUTURE", "That day hasn't come yet");
+  await financeTransaction(async (tx) => {
+    const posted = await tx.payRun.findFirst({ where: { businessId: business.id, periodKey: input.date.slice(0, 7), status: "POSTED" }, select: { number: true } });
+    if (posted) throw financeError(409, "PAY_RUN_POSTED", `Pay for ${monthName(input.date.slice(0, 7))} is already posted (${payRunNumber(posted.number)}) — its attendance is closed`);
+    const ids = [...new Set(input.marks.map((m) => m.employeeId))];
+    const working = await tx.employee.findMany({ where: { businessId: business.id, id: { in: ids }, ...workingOn(input.date) }, select: { id: true } });
+    if (working.length !== ids.length) throw financeError(409, "NOT_EMPLOYED_ON_DAY", "Someone here doesn't work on that day");
+    const date = dateColumn(input.date);
+    for (const m of input.marks) {
+      if (m.status === null) await tx.attendanceDay.deleteMany({ where: { employeeId: m.employeeId, date } });
+      else await tx.attendanceDay.upsert({ where: { employeeId_date: { employeeId: m.employeeId, date } }, create: { businessId: business.id, employeeId: m.employeeId, date, status: m.status, markedByAdminId: adminOf(actor) }, update: { status: m.status, markedByAdminId: adminOf(actor) } });
+    }
+    await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.attendance_mark", entityType: "AttendanceDay", entityId: input.date, after: { date: input.date, marks: input.marks.length <= 20 ? input.marks : { count: input.marks.length } } });
+  });
+  return attendanceDay(input.date);
+}
+
+/** The month per person: days of each mark, days not marked, and the days the store's rule doesn't pay. */
+export async function attendanceSummary(month: string) {
+  const { business } = await getFinanceContext();
+  const today = businessToday(business);
+  const rule = await ruleOf(prisma, business.id);
+  const cut = new Set<string>(cutStatuses(rule));
+  const [people, rows] = await Promise.all([
+    prisma.employee.findMany({ where: { businessId: business.id, joinDate: { lte: dateColumn(lastDay(month)) }, OR: [{ leaveDate: null }, { leaveDate: { gte: dateColumn(`${month}-01`) } }] }, select: { id: true, number: true, name: true, joinDate: true, leaveDate: true }, orderBy: { number: "asc" } }),
+    prisma.attendanceDay.groupBy({ by: ["employeeId", "status"], where: { businessId: business.id, date: { gte: dateColumn(`${month}-01`), lte: dateColumn(lastDay(month)) } }, _count: { _all: true } }),
+  ]);
+  const n = (employeeId: string, s: AttendanceMark) => rows.find((r) => r.employeeId === employeeId && r.status === s)?._count._all ?? 0;
+  const until = today < lastDay(month) ? today : lastDay(month);
+  return {
+    month, rule,
+    people: people.map((p) => {
+      const c = { present: n(p.id, "PRESENT"), absent: n(p.id, "ABSENT"), leave: n(p.id, "LEAVE"), unpaidLeave: n(p.id, "UNPAID_LEAVE") };
+      const from = businessDateOf(p.joinDate) > `${month}-01` ? businessDateOf(p.joinDate) : `${month}-01`;
+      const to = p.leaveDate && businessDateOf(p.leaveDate) < until ? businessDateOf(p.leaveDate) : until;
+      const soFar = to < from ? 0 : dayDiff(from, to) + 1;
+      return { employeeId: p.id, number: employeeNumber(p.number), name: p.name, ...c, unmarked: Math.max(0, soFar - c.present - c.absent - c.leave - c.unpaidLeave), daysCut: (cut.has("ABSENT") ? c.absent : 0) + (cut.has("UNPAID_LEAVE") ? c.unpaidLeave : 0) };
+    }),
+  };
+}
+
+// ── advance and loan (human-use track step 3) ─────────────────────────────────────────────────────────────────────────
+// Money given now (a movement: Dr 1520 Employee advances / Cr the money account) and taken back from pay. Each payslip's
+// "advance repayment" line is the truth for that month; AdvanceRecovery rows say which advance it pays down. What is
+// still owed = given − what POSTED pay runs took back. A draft's share is only planned.
+
+const ADVANCE_ACCOUNT_CODE = "1520";
+const ADVANCE_COMPONENT_NAMES = ["Advance repayment", "Loan repayment", "Advance taken back"];
+
+/** 1520 Employee advances — made from the chart template when the business doesn't have it yet. */
+async function advanceAccount(tx: AppTransactionClient, businessId: string, actor: FinanceActor) {
+  let account = await tx.ledgerAccount.findFirst({ where: { businessId, code: ADVANCE_ACCOUNT_CODE } });
+  if (!account) {
+    const t = DEFAULT_CHART_OF_ACCOUNTS.find((a) => a.code === ADVANCE_ACCOUNT_CODE)!;
+    const parent = t.parent ? await tx.ledgerAccount.findFirst({ where: { businessId, code: t.parent, type: t.type, isPostable: false } }) : null;
+    account = await tx.ledgerAccount.create({ data: { businessId, code: t.code, name: t.name, type: t.type, normalBalance: t.normalBalance ?? defaultNormalBalance(t.type), parentId: parent?.id ?? null, isPostable: true, isSystem: true, isSensitive: t.sensitive ?? false } });
+    await recordFinanceAudit(tx, { businessId, actor, action: "account.create", entityType: "LedgerAccount", entityId: account.id, after: account, reason: "Made with the first employee advance" });
+  }
+  if (account.type !== "ASSET" || !account.isPostable || !account.isActive) throw financeError(409, "ADVANCE_ACCOUNT", `Account ${ADVANCE_ACCOUNT_CODE} must be an active asset account to hold employee advances`);
+  return account;
+}
+
+/** The pay lines that take advances back: deductions that credit the advances account. */
+async function advanceComponentIds(tx: AppTransactionClient | typeof prisma, businessId: string) {
+  const account = await tx.ledgerAccount.findFirst({ where: { businessId, code: ADVANCE_ACCOUNT_CODE }, select: { id: true } });
+  if (!account) return new Set<string>();
+  return new Set((await tx.payComponent.findMany({ where: { businessId, kind: "DEDUCTION", liabilityAccountId: account.id }, select: { id: true } })).map((c) => c.id));
+}
+
+async function advanceComponent(tx: AppTransactionClient, businessId: string, actor: FinanceActor) {
+  const account = await advanceAccount(tx, businessId, actor);
+  const have = await tx.payComponent.findFirst({ where: { businessId, kind: "DEDUCTION", calculation: "FIXED", isActive: true, liabilityAccountId: account.id }, orderBy: { createdAt: "asc" } });
+  if (have) return have.id;
+  const taken = new Set((await tx.payComponent.findMany({ where: { businessId }, select: { name: true } })).map((c) => c.name.toLowerCase()));
+  const name = ADVANCE_COMPONENT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? `${ADVANCE_COMPONENT_NAMES[0]} ${taken.size + 1}`;
+  const row = await tx.payComponent.create({ data: { businessId, name, kind: "DEDUCTION", calculation: "FIXED", isBasic: false, ratePct: null, expenseAccountId: null, liabilityAccountId: account.id, isActive: true, sortOrder: 99 }, include: COMPONENT_INCLUDE });
+  await recordFinanceAudit(tx, { businessId, actor, action: "payroll.component_create", entityType: "PayComponent", entityId: row.id, after: componentDto(row), reason: "Made with the first employee advance" });
+  return row.id;
+}
+
+/** An employee's advances that are given (their movement is posted), oldest first, with what is not yet spoken for:
+ * the amount less what posted AND draft payslips take (other than `exceptPayslipId`, the one being written). */
+async function openAdvances(tx: AppTransactionClient, businessId: string, employeeId: string, cur: string, exceptPayslipId?: string) {
+  const rows = await tx.employeeAdvance.findMany({
+    where: { businessId, employeeId, movement: { status: "POSTED" } },
+    include: { recoveries: { where: { payslip: { run: { status: { in: ["DRAFT", "POSTED"] } } }, ...(exceptPayslipId ? { payslipId: { not: exceptPayslipId } } : {}) }, select: { amount: true } } },
+    orderBy: [{ givenOn: "asc" }, { createdAt: "asc" }],
+  });
+  return rows.map((a) => ({ id: a.id, firstPeriodKey: a.firstPeriodKey, instalment: toMinor(a.instalment, cur), left: toMinor(a.amount, cur) - a.recoveries.reduce((s, r) => s + toMinor(r.amount, cur), 0) })).filter((a) => a.left > 0);
+}
+
+/**
+ * Writes a payslip and keeps its advance repayment in step. `plan`: the lines are the month's standard ones, so the
+ * instalments due this month are added (never more than the pay left after the other lines). Otherwise the lines are
+ * taken as given. Either way the repayment line is then shared out over the advances — the ones due first, then the
+ * oldest — and more than is owed is refused.
+ */
+async function writeSlipWithAdvances(tx: AppTransactionClient, businessId: string, run: { id: string; periodKey: string }, employeeId: string, daysPayable: number, daysInPeriod: number, given: SlipLine[], cur: string, actor: FinanceActor, opts: { plan: boolean; existingId?: string }) {
+  const open = await openAdvances(tx, businessId, employeeId, cur, opts.existingId);
+  const due = open.filter((a) => a.firstPeriodKey <= run.periodKey);
+  let lines = given;
+  if (opts.plan && due.length) {
+    const take = Math.min(due.reduce((s, a) => s + Math.min(a.instalment, a.left), 0), Math.max(0, totalsOf(lines).net));
+    if (take > 0) lines = withAdjustments(lines, [{ componentId: await advanceComponent(tx, businessId, actor), kind: "DEDUCTION", amount: take }]);
+  }
+  const slip = await writeSlip(tx, run.id, employeeId, daysPayable, daysInPeriod, lines, cur, opts.existingId);
+  const ids = await advanceComponentIds(tx, businessId);
+  let amount = lines.filter((l) => ids.has(l.componentId)).reduce((s, l) => s + l.amount, 0);
+  await tx.advanceRecovery.deleteMany({ where: { payslipId: slip.id } });
+  if (!amount) return slip;
+  const share = new Map<string, number>();
+  const give = (a: { id: string; left: number }, n: number) => { if (n > 0) { share.set(a.id, (share.get(a.id) ?? 0) + n); a.left -= n; amount -= n; } };
+  for (const a of due) give(a, Math.min(a.instalment, a.left, amount));
+  for (const a of [...due, ...open.filter((x) => !due.includes(x))]) give(a, Math.min(a.left, amount));
+  // An advance kept by hand (a plain withdrawal against 1520 and a standing deduction, with no record here) is left
+  // alone: only someone with advances on record is held to what they still owe.
+  if (amount > 0 && share.size) throw financeError(400, "ADVANCE_OVER", `That takes back more than the advance still owed (${toMajorNumber([...share.values()].reduce((t, n) => t + n, 0), cur)})`);
+  await tx.advanceRecovery.createMany({ data: [...share].map(([advanceId, n]) => ({ advanceId, payslipId: slip.id, amount: toDecimal(n, cur) })) });
+  return slip;
+}
+
+const ADVANCE_INCLUDE = { movement: { select: { status: true, fromAccount: { select: { name: true } } } }, recoveries: { select: { amount: true, payslip: { select: { run: { select: { status: true } } } } } } } satisfies Prisma.EmployeeAdvanceInclude;
+type AdvanceRow = Prisma.EmployeeAdvanceGetPayload<{ include: typeof ADVANCE_INCLUDE }>;
+function advanceDto(a: AdvanceRow, cur: string) {
+  const m = (n: number) => toMajorNumber(n, cur);
+  const sum = (status: PayRunStatus) => a.recoveries.filter((r) => r.payslip.run.status === status).reduce((s, r) => s + toMinor(r.amount, cur), 0);
+  const amount = toMinor(a.amount, cur);
+  const repaid = sum("POSTED");
+  return {
+    id: a.id, employeeId: a.employeeId, amount: m(amount), givenOn: businessDateOf(a.givenOn), instalment: m(toMinor(a.instalment, cur)), firstPeriodKey: a.firstPeriodKey, note: a.note, from: a.movement.fromAccount?.name ?? null,
+    repaid: m(repaid), inDraft: m(sum("DRAFT")), balance: m(amount - repaid),
+    status: a.movement.status === "PENDING_APPROVAL" ? ("AWAITING_APPROVAL" as const) : a.movement.status !== "POSTED" ? ("VOID" as const) : amount - repaid <= 0 ? ("REPAID" as const) : ("OWED" as const),
+    createdAt: a.createdAt.toISOString(),
+  };
+}
+
+async function employeeAdvances(businessId: string, employeeId: string, cur: string) {
+  const rows = await prisma.employeeAdvance.findMany({ where: { businessId, employeeId }, include: ADVANCE_INCLUDE, orderBy: [{ givenOn: "desc" }, { createdAt: "desc" }], take: 100 });
+  return rows.map((r) => advanceDto(r, cur));
+}
+
+/** Give an advance or a loan: the money leaves `fromFinancialAccountId` on `givenOn`; pay takes it back from `firstPeriodKey`. */
+export async function giveAdvance(input: { employeeId: string; amount: number; fromFinancialAccountId: string; givenOn?: string; instalment?: number | null; firstPeriodKey: string; note?: string | null }, actor: FinanceActor, idempotencyKey: string | null) {
+  if (!idempotencyKey) throw financeError(400, "IDEMPOTENCY_KEY_REQUIRED", "Send an Idempotency-Key header with every payment");
+  const { business } = await getFinanceContext();
+  const cur = business.baseCurrency;
+  if (!PERIOD.test(input.firstPeriodKey)) throw financeError(400, "PERIOD_KEY", "A month is YYYY-MM");
+  const givenOn = input.givenOn ?? businessToday(business);
+  const amount = toMinor(input.amount, cur);
+  const instalment = input.instalment === null || input.instalment === undefined ? amount : toMinor(input.instalment, cur);
+  if (amount <= 0 || instalment <= 0) throw financeError(400, "AMOUNT", "The amount is more than zero");
+  if (instalment > amount) throw financeError(400, "INSTALMENT", "The instalment can't be more than the advance");
+  return financeTransaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`finance-pay-run:${business.id}`}))`;
+    const e = await tx.employee.findFirst({ where: { id: input.employeeId, businessId: business.id } });
+    if (!e) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
+    if (e.leaveDate && businessDateOf(e.leaveDate) < givenOn) throw financeError(409, "EMPLOYEE_LEFT", `${e.name} no longer works here`);
+    await ensureSetup(tx, business, actor);
+    const fa = await payingAccount(tx, business.id, input.fromFinancialAccountId);
+    const account = await advanceAccount(tx, business.id, actor);
+    const { movement, replayed } = await requestMovementInTx(tx, business, {
+      kind: "WITHDRAWAL", movementDate: givenOn, amount: toMajorNumber(amount, cur), fromFinancialAccountId: fa.id, counterAccountId: account.id,
+      description: `Advance to ${e.name} (${employeeNumber(e.number)})`.slice(0, 300),
+    }, actor, `payroll-advance:${idempotencyKey}`);
+    if (replayed) {
+      const prior = await tx.employeeAdvance.findUnique({ where: { movementId: movement.id }, include: ADVANCE_INCLUDE });
+      if (!prior) throw financeError(409, "IDEMPOTENCY_KEY_REUSED", "This key was used for another money movement");
+      return { ...advanceDto(prior, cur), replayed: true };
+    }
+    const row = await tx.employeeAdvance.create({ data: { businessId: business.id, employeeId: e.id, amount: toDecimal(amount, cur), givenOn: dateColumn(givenOn), instalment: toDecimal(instalment, cur), firstPeriodKey: input.firstPeriodKey, note: input.note?.trim() || null, movementId: movement.id, createdByAdminId: adminOf(actor) } });
+    await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.advance_give", entityType: "EmployeeAdvance", entityId: row.id, after: { employee: employeeNumber(e.number), amount, instalment, firstPeriodKey: input.firstPeriodKey, movement: movement.status } });
+    return { ...advanceDto(await tx.employeeAdvance.findUniqueOrThrow({ where: { id: row.id }, include: ADVANCE_INCLUDE }), cur), replayed: false };
   });
 }
 
@@ -410,10 +860,10 @@ export async function updatePayslip(runId: string, payslipId: string, input: { d
       lines = input.lines.filter((l) => l.amount > 0).map((l) => ({ componentId: l.componentId, kind: comps.find((c) => c.id === l.componentId)!.kind, amount: toMinor(l.amount, cur) }));
     } else {
       const e = await tx.employee.findUniqueOrThrow({ where: { id: slip.employeeId }, include: EMPLOYEE_INCLUDE });
-      lines = standardLines(itemsOf(e, cur), daysPayable, slip.daysInPeriod);
+      lines = withAdjustments(standardLines(itemsOf(e, cur), daysPayable, slip.daysInPeriod), (await adjustmentLines(tx, business.id, run.periodKey, cur, slip.employeeId)).get(slip.employeeId));
     }
     const before = { daysPayable: slip.daysPayable, net: toMinor(slip.net, cur), lines: slip.lines.map((l) => [l.component.name, toMinor(l.amount, cur)]) };
-    await writeSlip(tx, run.id, slip.employeeId, daysPayable, slip.daysInPeriod, lines, cur, slip.id);
+    await writeSlipWithAdvances(tx, business.id, run, slip.employeeId, daysPayable, slip.daysInPeriod, lines, cur, actor, { plan: !input.lines, existingId: slip.id });
     await refreshRunTotals(tx, run.id, cur);
     await recordFinanceAudit(tx, { businessId: business.id, actor, action: "payroll.payslip_edit", entityType: "PayRun", entityId: run.id, before, after: { employee: employeeNumber(slip.employee.number), daysPayable, lines: lines.map((l) => [l.componentId, l.amount]) } });
     return runDto(await tx.payRun.findUniqueOrThrow({ where: { id: run.id }, include: RUN_INCLUDE }), cur);
@@ -433,9 +883,10 @@ export async function setPayslipPresence(runId: string, employeeId: string, pres
       if (!e) throw financeError(404, "EMPLOYEE_NOT_FOUND", "Employee not found");
       if (!e.payItems.length) throw financeError(409, "NO_PAY_STRUCTURE", `${e.name} has no pay set up — add their pay first`);
       const days = daysIn(run.periodKey);
-      const payable = daysEmployed(e, run.periodKey);
-      if (!payable) throw financeError(409, "NOT_EMPLOYED_IN_MONTH", `${e.name} wasn't employed in ${run.periodKey}`);
-      await writeSlip(tx, run.id, e.id, payable, days, standardLines(itemsOf(e, cur), payable, days), cur);
+      const employed = daysEmployed(e, run.periodKey);
+      if (!employed) throw financeError(409, "NOT_EMPLOYED_IN_MONTH", `${e.name} wasn't employed in ${run.periodKey}`);
+      const payable = Math.max(0, employed - ((await unpaidDays(tx, business.id, run.periodKey, e.id)).get(e.id) ?? 0));
+      await writeSlipWithAdvances(tx, business.id, run, e.id, payable, days, withAdjustments(standardLines(itemsOf(e, cur), payable, days), (await adjustmentLines(tx, business.id, run.periodKey, cur, e.id)).get(e.id)), cur, actor, { plan: true });
     } else if (!present && slip) {
       await tx.payslip.delete({ where: { id: slip.id } });
     } else return runDto(run, cur);

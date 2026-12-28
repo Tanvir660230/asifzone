@@ -596,6 +596,21 @@ html:has([data-call-bar]) {
   .ui-inset {
     @apply rounded-lg border border-line-subtle;
   }
+  /* A printable paper (purchase voucher, receipt, statement — components/admin/documents): it opens outside the admin
+     shell, so its frame is centred on the screen as the sheet is on paper, and the sheet takes the width of the paper
+     chosen — a full page, or the roll of an 80 mm / 58 mm receipt printer. */
+  .ui-document-frame {
+    @apply mx-auto max-w-3xl p-4 sm:p-10;
+  }
+  .ui-document-paper {
+    @apply mx-auto max-w-3xl;
+  }
+  .ui-document-paper[data-paper="80mm"] {
+    max-width: 80mm;
+  }
+  .ui-document-paper[data-paper="58mm"] {
+    max-width: 58mm;
+  }
   /* One item of a long list (Orders cards): while it is off screen the browser skips its layout and paint, and remembers
      its real height once it has been seen, so the scrollbar doesn't jump. Containment clips at the box — give the item
      padding for any shadow or ring its child draws. */

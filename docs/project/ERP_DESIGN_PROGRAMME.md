@@ -237,3 +237,181 @@ Grid button. Not yet: folding the sort/layout row into one menu (shared ListPage
 Asked for phone and tablet concepts only (the earlier ones were laptop screens). Advice taken: compact rows on Home, one filter row and short order cards, list beside the record at about 40/60 on a tablet, packing as numbered steps with the next one dominant, the page action beside the search.
 
 Still open: Stock with the search first and smaller figures (waits for PR #348, which changes the same files), Settings (waits for PR #349), two-column forms on tablets.
+
+## Human-use track (started 2026-12-27)
+
+Owner's brief and the audit: `ERP_HUMAN_AUDIT_2026-12-27.md` (read it first; its §7 is the work order). Worktree
+`C:/dev/asifzone-erp-human`, own Postgres on 5496 (`erp_human`, books and stock costing started), API 4396, web 3396.
+Owner's answers 2026-12-27: admin stays in English with plain words; suppliers are paid four ways (full, part, all on
+credit, advance); employees need advance/loan, attendance and leave, overtime/commission, contracts and papers; every
+setting in one place, editable.
+
+### Consultation 12 (2026-12-27): Buying from a supplier (chat "Buying Module Redesign Specification")
+
+Sent six laptop screens (New purchase, its review, Purchases, Suppliers, New supplier, Supplier dues; demo data) with
+the audit's findings and the situations to cover. Asked for a concrete spec, not a picture. The answer in short:
+
+- Keep four records apart inside (purchase, goods received, payment, supplier advance); show them as one job.
+- **Record purchase, one page:** Supplier (search by name or phone, recent first, each with "Still to pay"; "Create
+  <name>" with name and optional phone; warn on the same phone or a similar name) → "What did you buy?" (last cost
+  shown, a note when the cost changed) → Extra costs → date, bill number, "Have the goods arrived?" (All arrived /
+  Some still coming / Not arrived yet) → supplier bill photo → summary → payment → More options.
+- **Payment block, one component:** "How are you paying?" Paid in full / Paid part now / Pay later / Paid an advance,
+  with a live Purchase total, Paid now, Still to pay. An existing advance is offered as "Use ৳… from advance". Paying
+  more than is owed never silently becomes a credit.
+- **After saving:** a success screen that stays (number, supplier, received, paid, still to pay; View purchase, Print
+  voucher, Print receipt, Share, Record another). Not a toast and a list.
+- **Purchase page:** header with Edit, Print, More; four figures (total, paid, still to pay, received x / y); items
+  with billed and received; payments with Add payment; Receive remaining goods; Return goods; bill photo; history.
+  Cancel asks a reason and says what it will undo.
+- **Supplier page:** name, phone, Buy / Pay / Statement; Total bought, Total paid, Still to pay; tabs Overview,
+  Purchases, Payments, Returns & credits. New supplier = name (+ phone); the other 12 fields under More details.
+- **Navigation:** three places instead of six tabs: Buy (record, purchases), Coming (orders, expected goods),
+  Suppliers. Goods receipts, returns and landed costs move onto the purchase.
+- **Phone:** one column, the four payment choices as full-width rows, colour × size grid scrolls inside its card,
+  sticky bar with the total and Review purchase.
+- **Voucher:** A4 and 80/58 mm from one record; the number never changes on a reprint.
+- Also raised: supplier opening balance and advance, price history, one payment over several purchases, statement
+  for WhatsApp, drafts, warnings that do not block.
+
+Our check against what exists (do not rebuild): duplicate warning, draft kept on the device, colour × size grid,
+extra costs shared by value or quantity, purchase units (litre, bundle), "No, ordered" branch, supplier found or made
+by name, receipt + bill + payment behind one form, supplier returns, supplier dues with credits and advances, one
+payment over several bills (`SupplierAllocation`) are BUILT. Real gaps, in build order:
+
+1. Supplier picker on the form (search, pick, create with a name) in place of free text.
+2. Payment block with the four ways; today the form requires full payment.
+3. A page for one purchase (the API `GET /stock/purchases/:id` has no page), reached from the list and from the
+   success screen; then Add payment, bill photo, print.
+4. Success screen that stays.
+5. Supplier page reachable from the Suppliers list at any balance, with Buy / Pay / Statement; short New supplier.
+6. Purchase voucher and payment receipt on a shared document layout.
+7. Navigation to three places (owner approval, as every menu change).
+Not taken: "Payment method" beside "Paid from" (the money account already says cash, bKash or bank); warehouse; tax
+and discount under More options stay where the form has them today.
+
+
+### Step 1 (Buying): what is built (2026-12-27, branch `feat/erp-human-audit`)
+
+| Gap | State | Where |
+|---|---|---|
+| 1 Supplier picker | Done: search by name or phone, "Still to pay" per supplier, add with a name and optional phone, the same name is never a second record | `components/admin/people/supplier-picker.tsx`, used by the purchase form |
+| 2 Four ways to pay | Done: Paid in full / Paid part / Pay later, and "Use the advance you gave" when the supplier holds one; live Purchase total, Paid today, Still to pay | `bought-sheet.tsx`; API `supplierId`, `paidNow`, `fromAdvance` on `POST /stock/purchases` |
+| 3 Purchase page | Done: figures, items, payment, supplier, papers; Add payment opens with this bill ticked | `/admin/stock/purchases/[id]` (by purchase id or goods receipt id) |
+| 4 Success that stays | Done: a new purchase lands on its page with what happened and the next actions; the form takes no second Confirm once recorded | same page with `?saved=1` |
+| 5 Supplier page | Done: the Suppliers list opens it; Buy / Pay / Statement; New supplier asks for a name, phone and address, the rest under More details | `finance/suppliers`, `finance/payables/[supplierId]` |
+| 6 Papers | Done: purchase voucher and supplier statement, A4 / 80 mm / 58 mm, on one shared frame | `components/admin/documents/document.tsx`, `(invoice)/stock/purchases/[id]/voucher`, `(invoice)/finance/payables/[supplierId]/statement` |
+| 7 Navigation to three places | Not started: owner approval | |
+
+Left for later in this step: supplier bill photo (needs foundation F1, private files), a payment receipt for one
+payment, Edit / Cancel a purchase from its page, "Some still coming" (part received), totals and tabs on the supplier
+page, the picker on the purchase-order form. The supplier block still sits under the items on the form; the spec puts
+it first.
+
+Stores with stock costing off (Tahafi today): the form takes the supplier and the way it is paid and keeps them with
+the purchase; nothing is posted to the supplier's account and "from an advance" is refused. That stays the owner's
+decision (audit §8).
+
+Checked: API purchase tests 25/25 and the stock and payables suites 341/341; web lint, type-check and 496 unit tests;
+by hand in the browser at 1440 and 375 with demo data: part paid, pay later then Add payment, advance + cash, voucher
+and statement on each paper size. Not run: the Playwright e2e suite (`admin-finance-purchasing.spec.ts` was edited
+for the shorter supplier form, `admin-stock-hub.spec.ts` covers the quick sheet). On the local machine the ledger
+worker was not running, so the statement was checked for layout only: bills show there once their entries are posted.
+
+### Consultation 13 (2026-12-27): Staff, pay, bonus, advance, attendance (chat "Payroll build spec")
+
+Sent four screens (Employees list, Add employee, a pay run on laptop and phone; demo data) with the audit's findings.
+The answer in short:
+
+- **Staff** is its own place in the sidebar (Staff list, Attendance, Leave, Payroll); the journals stay in Money.
+- **Staff list:** search by name, phone or number; All / Active / On leave / Left; the row opens the employee page.
+- **Employee page:** Profile (photo, name, number, designation, phone, address) · Personal (NID number, NID front and
+  back, emergency contact) · Employment (dates, contract, other papers) · Salary · Attendance · Payments (pay, bonus,
+  advance, loan, deductions) · Documents (private, by permission, reads logged).
+- **Add employee:** name, joining date, basic monthly salary; never disabled — the basic salary component is made when
+  the store has none; then the employee page opens.
+- **Give bonus:** one person or everyone, type, amount, pay month, note; it is a separate line in that month's pay
+  and never changes the monthly salary. **Advance / loan:** amount, date, one-time or instalments, first month; the
+  balance and schedule show on the page and the deduction enters each month's pay; capped at what is payable, the
+  rest carried forward. **Deduct:** reason, amount, month, once or every month.
+- **Month pay:** start → review all → open one payslip → confirm totals → post → pay from an account → payslips.
+  Books not open: say so before posting, keep the draft, lead to the set-up and back.
+- **Attendance:** one phone screen per day, one tap per person (Present / Absent / Leave), Mark all present, saved as
+  it is tapped. Leave: paid or unpaid, dates, reason; unpaid leave lowers pay by the store's rule.
+- **Rule:** one-time adjustments, loans and attendance are their own records, not edited payslip lines, so an old
+  month never changes when today's salary does.
+
+Build order taken: (1) employee page, profile fields, private papers, salary-first adding; (2) bonus, advance / loan,
+deduction as their own records feeding the pay run; (3) attendance and leave; (4) overtime and commission. The move to
+a Staff entry in the sidebar is a menu change and waits for the owner.
+
+#### Staff step (1): what is built (2026-12-28, branch `feat/erp-human-employees`)
+
+- **Server:** profile fields on `Employee` (national ID number, address, emergency contact, photo), `PrivateFile`
+  with its bytes in the database (never a public upload), upload / read / remove routes behind `finance.sensitive`,
+  reads logged in the audit log. Six tests pass (`employee-profile.integration.test.ts`).
+- **Add employee** is never blocked: name, joining day, salary each month (designation and phone optional). The server
+  makes the "Basic salary" pay line when the store has none. Saving opens the employee's page.
+- **Employee page** `/admin/finance/payroll/employees/[id]`: personal details, a "still to add" note, photo and ID
+  card front / back (one of each, Replace, Remove; a phone offers the camera), contract and other papers (photo or
+  PDF, 8 MB), pay each month. Edit details changes the profile and the basic salary.
+- **Private files in the browser:** fetched with the session and shown from an object URL
+  (`components/admin/documents/private-file.tsx`); they are not in the console's saved cache.
+- **List:** the name opens the page; "Edit pay" keeps the full pay-lines form. `?view=employees` opens the list.
+- Checked by hand at 1440 and 375 with demo data: add, edit, upload three pictures and a PDF, remove; a file and an
+  employee both answer 401 without a login. Web and API type-check, lint and the architecture tests pass. The
+  Playwright spec `admin-finance-back-office.spec.ts` is updated for the new form but **not run**.
+- Not yet: search and filters on the list, a Staff entry in the sidebar (owner's decision), steps (2) to (4).
+
+#### Staff step (2), first half: bonus and one-time deduction (2026-12-28, branch `feat/erp-human-pay-adjust`)
+
+- **Record:** `PayAdjustment` — one employee, one month, BONUS or DEDUCTION, amount, note. Cancelled, never deleted.
+  Its state is read from that month's pay run: waiting, on the draft payslip, paid with salary, cancelled.
+- **Into the payslip by itself:** starting the month's pay run adds it on the line of its pay component ("Bonus",
+  "Other deduction" — made the first time, like "Basic salary"). Given while the month is a draft, the draft payslip
+  takes it at once; changing the days paid keeps it. The employee's monthly salary is never touched.
+- **Refused:** a month whose pay is posted (give and cancel), a deduction larger than the pay, someone not working
+  that month.
+- **Bonus for everyone** (Payroll › Employees): one record per person who works that month and has pay set.
+- **Screens:** "Bonus and deductions" on the employee page with Give bonus / Deduct / Cancel.
+- Checks: `pay-adjustments.integration.test.ts` 9 pass; the permission matrix (20) with the new routes in
+  `admin-routes.snapshot.txt`; employee profile and payables suites pass; web and API type-check; by hand at 1440
+  and 375.
+- Not yet: a deduction that repeats every month, the payslip print showing the note.
+
+#### Staff step (2), second half: advance and loan (2026-12-28, branch `feat/erp-human-advances`)
+
+- **Give advance** on the employee page: amount, date, the money account it is paid from, taken back from one
+  month's pay or a little every month, the first month, a note.
+- **Money:** one money movement (Dr 1520 Employee advances / Cr the account), through the same treasury request as
+  every other payment — approval thresholds and the account's balance apply. 1520 is made from the chart template
+  when the business lacks it.
+- **Taking it back:** starting a month's pay run adds an "Advance repayment" deduction (made the first time; it
+  credits 1520) for the instalments due, never more than the pay left that month — the rest waits for the next
+  month. `AdvanceRecovery` rows say which advance each payslip pays down.
+- **What is owed** = given − what posted pay runs took back. A draft's part is shown as "on a draft payslip";
+  deleting the draft frees it; a reversed run counts for nothing.
+- **By hand:** the repayment line of a draft payslip can be raised (pay it off early) but not above what is owed.
+  An advance kept the old way (a plain withdrawal against 1520 and a standing deduction) keeps working untouched.
+- Checks: `pay-advances.integration.test.ts` 6 pass (the 1520 balance in the books is checked at every step);
+  payables (26), adjustments (9), permission matrix (20), treasury and employee-profile suites pass; type-check and
+  lint clean; by hand at 1440 and 375.
+- Not yet (advance): giving an advance while that month is already a draft does not change the draft (change the days paid or
+  restart the draft to take it in); cancelling an advance (reverse its money movement in Cash & accounts); an
+  employee who leaves while still owing.
+
+#### Staff step (3): attendance and leave (2026-12-28, branch `feat/erp-human-attendance`)
+
+- **Page** `/admin/finance/payroll/attendance` (opened from Payroll › Employees › Attendance; a menu place of its own
+  waits for the owner): one day, everyone who works that day, one tap each — Present / Absent / Leave / Unpaid — saved
+  as it is tapped; "Mark all present" marks whoever is not marked yet; the day before / after; the month so far per
+  person.
+- **Rule, changed on the same page** (`PayrollRule`): "An unpaid leave day is not paid" (on by default) and "An
+  absent day is not paid" (off by default). Read when a month's pay run is started: days paid = days employed − days
+  not paid.
+- A day to come, someone who doesn't work that day, and a month whose pay is posted are refused.
+- Checks: `attendance.integration.test.ts` 6 pass; adjustments, advances, payables, permission matrix and employee
+  profile suites pass (67); type-check and lint clean; by hand at 1440 and 375.
+- Not yet: marks changed after a month's draft exists do not change the draft (delete and restart the draft, or set
+  the days paid by hand); leave as a request with dates and a reason; a leave balance; holidays and weekly days off;
+  a permission of its own so a manager without payroll access can mark attendance.

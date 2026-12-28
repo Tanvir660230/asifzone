@@ -18,7 +18,9 @@ import { Table } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api-client";
+import { useCapabilities } from "@/hooks/use-capability";
 import * as financeApi from "@/lib/api/finance";
+import * as purchasingApi from "@/lib/api/purchasing";
 import * as stockApi from "@/lib/api/stock";
 import type { StockItem, StockOverview, StockProblem, StockPurchase } from "@/lib/api/stock";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
@@ -26,6 +28,16 @@ import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { cn } from "@/lib/utils";
 import { byProduct, colorOf, num, sizeOf, spreadWords, todayLocal, variantWords } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
+import { SupplierPicker } from "../people/supplier-picker";
+
+/** How the goods are paid for today: all of it, a part, or nothing yet (the rest stays owed to the supplier). */
+type PayWay = "full" | "part" | "later";
+const PAY_WAYS: ReadonlyArray<{ value: PayWay; label: string; testId: string }> = [
+  { value: "full", label: "Paid in full", testId: "bought-pay-full" },
+  { value: "part", label: "Paid part", testId: "bought-pay-part" },
+  { value: "later", label: "Pay later", testId: "bought-pay-later" },
+];
+const moneyOk = (v: string) => /^\d+(\.\d{1,2})?$/.test(v.trim());
 
 const OWNER = "owner";
 /** Owner decision Q14 = B: the owner's own money is chosen per purchase as capital (OWNER) or owed back to him. */
@@ -113,7 +125,7 @@ function startLines(choices: Choice[], start: BoughtStart | undefined): Line[] {
   return out;
 }
 
-export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog, canOrder = false, asPage = false, start, onClose }: { overview: StockOverview; purchases: StockPurchase[]; canOwnerMoney: boolean; canEditCatalog: boolean; canOrder?: boolean; /** Stock › Purchases › New purchase: a page with a draft kept on this device, not the quick sheet. */ asPage?: boolean; start?: BoughtStart; onClose: () => void }) {
+export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog, canOrder = false, asPage = false, start, startSupplier, onClose, onSaved }: { overview: StockOverview; purchases: StockPurchase[]; canOwnerMoney: boolean; canEditCatalog: boolean; canOrder?: boolean; /** Stock › Purchases › New purchase: a page with a draft kept on this device, not the quick sheet. */ asPage?: boolean; start?: BoughtStart; /** The supplier to start with (opened from a supplier's page). */ startSupplier?: { id: string; name: string }; onClose: () => void; /** After a purchase is recorded: open it (its page), in place of closing. */ onSaved?: (purchaseId: string) => void }) {
   const qc = useQueryClient();
   // docs/MATERIALS_PURCHASING.md §4: "No, ordered" makes a purchase order that waits on Expected — no stock, no money yet
   const [arrived, setArrived] = useState<"yes" | "ordered">("yes");
@@ -140,9 +152,16 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const [lines, setLines] = useState<Line[]>(() => startLines(choices, start));
   const [extras, setExtras] = useState<Extra[]>([]);
   const [query, setQuery] = useState("");
-  const [supplier, setSupplier] = useState(start?.supplierName ?? "");
+  const [supplier, setSupplier] = useState(startSupplier?.name ?? start?.supplierName ?? "");
+  // a supplier picked from the list (null = a typed name: the store's supplier of that name, made on saving when new)
+  const [supplierId, setSupplierId] = useState<string | null>(startSupplier?.id ?? null);
   const [date, setDate] = useState(todayLocal());
   const [paidFrom, setPaidFrom] = useState("");
+  const [payWay, setPayWay] = useState<PayWay>("full");
+  const [partPaid, setPartPaid] = useState("");
+  const [useAdvance, setUseAdvance] = useState(false);
+  const [advanceUsed, setAdvanceUsed] = useState("");
+  const { can } = useCapabilities();
   const [documentTotal, setDocumentTotal] = useState("");
   const [extrasMethod, setExtrasMethod] = useState<"VALUE" | "QUANTITY">("VALUE");
   const [problem, setProblem] = useState<StockProblem | null>(null);
@@ -151,38 +170,42 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const [reviewing, setReviewing] = useState(false);
   // Blueprint P0.3: a purchase that looks like one already entered is flagged before it is recorded — never refused.
   const [duplicateReason, setDuplicateReason] = useState("");
+  // Recorded, and the next page is still opening: the form is finished — it must not warn that the purchase "looks like
+  // one already recorded" (its own), nor take a second Confirm, which would record it twice under a new key.
+  const [recorded, setRecorded] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
 
   // On the page (not the quick sheet) the half-typed purchase is kept on this device as a draft — the server keeps no drafts.
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const restored = useRef(false);
   useEffect(() => {
-    if (!asPage || start || restored.current) return;
+    if (!asPage || start || startSupplier || restored.current) return;
     restored.current = true;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
       if (!raw) return;
-      const d = JSON.parse(raw) as { lines?: Line[]; extras?: Extra[]; supplier?: string; date?: string; documentTotal?: string; arrived?: "yes" | "ordered" };
+      const d = JSON.parse(raw) as { lines?: Line[]; extras?: Extra[]; supplier?: string; supplierId?: string | null; date?: string; documentTotal?: string; arrived?: "yes" | "ordered" };
       const known = new Set(choices.map((c) => c.id));
       const keep = (d.lines ?? []).filter((l) => known.has(l.choice.id)).map((l) => ({ ...l, key: nextKey(), choice: choices.find((c) => c.id === l.choice.id)! }));
       if (!keep.length) return;
       setLines(keep);
       setExtras(d.extras ?? []);
       setSupplier(d.supplier ?? "");
+      setSupplierId(d.supplierId ?? null);
       if (d.date) setDate(d.date);
       setDocumentTotal(d.documentTotal ?? "");
       if (d.arrived) setArrived(d.arrived);
       setDraftNote("Draft restored from this device");
     } catch { /* no storage: start empty */ }
-  }, [asPage, start, choices]);
+  }, [asPage, start, startSupplier, choices]);
   useEffect(() => {
     if (!asPage || !restored.current) return;
     try {
       if (!lines.length) return localStorage.removeItem(DRAFT_KEY);
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ lines, extras, supplier, date, documentTotal, arrived }));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ lines, extras, supplier, supplierId, date, documentTotal, arrived }));
       setDraftNote("Draft kept on this device");
     } catch { /* storage full or blocked: nothing kept */ }
-  }, [asPage, lines, extras, supplier, date, documentTotal, arrived]);
+  }, [asPage, lines, extras, supplier, supplierId, date, documentTotal, arrived]);
 
   const added = new Set(lines.map((l) => l.choice.id));
   const q = query.trim().toLowerCase();
@@ -214,6 +237,36 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const extrasMinor = extras.reduce((s, e) => s + (amountOk(e.amount) ? toMinor(e.amount) : 0), 0);
   const totalMinor = goodsMinor + extrasMinor;
 
+  // Money given to the picked supplier before the goods came — it can pay for this purchase (booked purchases only).
+  const accountQ = useQuery({
+    queryKey: purchasingApi.supplierAccountKey(supplierId ?? ""),
+    queryFn: () => purchasingApi.getSupplierAccount(supplierId!),
+    enabled: Boolean(supplierId) && !simple && !ordering && can("ap.view"),
+    retry: false,
+  });
+  const advanceMinor = Math.round((accountQ.data?.advances ?? []).reduce((s, a) => s + a.unallocated, 0) * 100);
+  // what is still open on their bills (and from before the books started) — the bills themselves, so it is right the
+  // moment a purchase is saved, before its entry is posted to the ledger
+  const owedBeforeMinor = accountQ.data ? Math.round((accountQ.data.openBills.reduce((s, b) => s + b.outstanding, 0) + (accountQ.data.openingDue?.outstanding ?? 0)) * 100) : null;
+  const advanceOn = useAdvance && advanceMinor > 0 && Boolean(supplierId) && !simple;
+  const fromAdvanceMinor = advanceOn ? (advanceUsed.trim() ? (moneyOk(advanceUsed) ? toMinor(advanceUsed) : 0) : Math.min(advanceMinor, goodsMinor)) : 0;
+  const advanceError = !advanceOn || !advanceUsed.trim() ? null
+    : !moneyOk(advanceUsed) || !fromAdvanceMinor ? "An amount like 500 or 500.50"
+    : fromAdvanceMinor > advanceMinor ? `Only ${formatPrice(advanceMinor / 100)} is left of the advance`
+    : fromAdvanceMinor > goodsMinor ? "More than the goods cost" : null;
+  const leftAfterAdvance = Math.max(0, goodsMinor - fromAdvanceMinor);
+  const paidNowMinor = payWay === "full" ? leftAfterAdvance : payWay === "part" && moneyOk(partPaid) ? toMinor(partPaid) : 0;
+  const partError = payWay !== "part" ? null
+    : !moneyOk(partPaid) || !toMinor(partPaid) ? "Enter what you paid the supplier today"
+    : toMinor(partPaid) >= leftAfterAdvance && leftAfterAdvance > 0 ? `That is all of it — choose “Paid in full”, or enter less than ${formatPrice(leftAfterAdvance / 100)}`
+    : toMinor(partPaid) > leftAfterAdvance ? "More than is left to pay" : null;
+  /** What leaves the account today: the part of the goods paid now, and the extra costs (always paid as they happen). */
+  const payingMinor = paidNowMinor + extrasMinor;
+  const stillToPayMinor = Math.max(0, goodsMinor - fromAdvanceMinor - paidNowMinor);
+  const needsPayer = payingMinor > 0;
+  // the "Paid from" field stays until it is certain no money leaves today (pay later, or the advance covers the goods)
+  const payerShown = extrasMinor > 0 || !(payWay === "later" || (advanceOn && goodsMinor > 0 && paidNowMinor === 0));
+
   const lineErrors = lines.map((l, i) => {
     const unit = l.choice.variants[0]!.unit;
     if (l.buy?.inexact) return `${l.buy.qty} ${l.buy.label} = ${l.buy.inexact.exact.toLocaleString("en-US", { maximumFractionDigits: 4 })} ${unit}. Stock is counted in whole ${unit} — enter ${num(l.buy.inexact.below)} or ${num(l.buy.inexact.above)} ${unit} instead.`;
@@ -229,14 +282,14 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const supplierError = supplier.trim().length === 1 ? "At least 2 letters" : null;
   const account = accounts.find((a) => a.id === paidFrom);
   // nothing is paid from the account in simple mode, so its balance isn't checked
-  const shortOf = !simple && account && NO_OVERDRAFT.has(account.kind) && account.currentBalance * 100 < totalMinor ? account : null;
+  const shortOf = !simple && needsPayer && account && NO_OVERDRAFT.has(account.kind) && account.currentBalance * 100 < payingMinor ? account : null;
   // the bill counts what was bought — litres, dozens — so a line entered that way counts in its own unit here
   const unitsEntered = lines.reduce((s, l, i) => s + (l.buy ? Number(l.buy.qty) || 0 : totals[i]!.qty), 0);
   const documentUnits = /^\d+(\.\d{1,4})?$/.test(documentTotal.trim()) ? Number(documentTotal) : 0;
   const documentError = !documentUnits
     ? "Enter the total units printed on the bill or receipt"
     : lines.length && Math.abs(documentUnits - unitsEntered) > 1e-6 ? `The items add up to ${num(unitsEntered)}, the bill says ${num(documentUnits)} — check each line` : null;
-  const valid = lines.length > 0 && lineErrors.every((e) => !e) && (ordering || extraErrors.every((e) => !e)) && !supplierError && !documentError && (ordering || Boolean(paidFrom)) && date <= todayLocal()
+  const valid = lines.length > 0 && lineErrors.every((e) => !e) && (ordering || extraErrors.every((e) => !e)) && !supplierError && !documentError && (ordering || ((!needsPayer || Boolean(paidFrom)) && !partError && !advanceError)) && date <= todayLocal()
     && (!ordering || !expectedDate || expectedDate >= date) && (!ordering || lines.every((l) => !qtyOf(l.damaged)));
   // what will be received, one row per colour / size — shown before saving
   const arriving = lines.flatMap((l) => l.choice.variants.filter((v) => qtyOf(l.qty[v.variantId]) > 0).map((v) => ({
@@ -250,6 +303,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const body = (): stockApi.PurchaseBody => ({
     date,
     documentTotal: documentUnits,
+    ...(supplierId ? { supplierId } : {}),
     supplierName: supplier.trim() || null,
     lines: lines.flatMap((l, i) => {
       const vs = l.choice.variants.filter((v) => qtyOf(l.qty[v.variantId]) > 0);
@@ -267,7 +321,10 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     }),
     extras: extras.map((e) => ({ description: e.description.trim(), amount: Number(e.amount) })),
     ...(extras.length ? { extrasMethod } : {}),
-    paidFrom: paidFrom === OWNER ? { ownerPocket: true, funding: "CAPITAL" } : paidFrom === OWNER_REPAY ? { ownerPocket: true, funding: "REIMBURSE" } : { financialAccountId: paidFrom },
+    // the usual purchase (all paid today, no advance) is sent as it always was; the rest say how much is paid now
+    ...(needsPayer ? { paidFrom: paidFrom === OWNER ? { ownerPocket: true, funding: "CAPITAL" } : paidFrom === OWNER_REPAY ? { ownerPocket: true, funding: "REIMBURSE" } : { financialAccountId: paidFrom } } : {}),
+    ...(payWay !== "full" || fromAdvanceMinor ? { paidNow: paidNowMinor / 100 } : {}),
+    ...(fromAdvanceMinor ? { fromAdvance: fromAdvanceMinor / 100 } : {}),
     duplicateReason: duplicateReason.trim() || null,
     ...(simple ? { updateCatalogCost } : {}),
   });
@@ -280,14 +337,14 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const duplicatesQ = useQuery({
     queryKey: ["stock-hub", "duplicate-check", supplier.trim(), date, JSON.stringify(reviewing ? goodsLines() : [])],
     queryFn: () => stockApi.checkPurchaseDuplicates({ supplierName: supplier.trim() || null, date, lines: goodsLines() }),
-    enabled: reviewing,
+    enabled: reviewing && !recorded,
     // a warning, never a gate: when the check itself fails the purchase can still be recorded
     retry: false,
   });
-  const duplicates = duplicatesQ.data?.matches ?? [];
+  const duplicates = recorded ? [] : duplicatesQ.data?.matches ?? [];
 
   const save = useMutation({
-    mutationFn: async (): Promise<{ text: string }> => {
+    mutationFn: async (): Promise<{ text: string; purchaseId?: string }> => {
       const b = body();
       if (ordering) {
         const o: stockApi.OrderBody = { date: b.date, supplierName: b.supplierName, documentTotal: b.documentTotal, expectedDate: expectedDate || null, lines: b.lines };
@@ -296,15 +353,17 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
       }
       // One key per open form: a retry of the same purchase replays it; a changed purchase is a new one.
       const r = await stockApi.recordStockPurchase(b, idempotencyKeyFor(formId, b));
-      return { text: r.replayed ? "Already recorded — nothing was added twice" : r.purchase.mode === "SIMPLE" ? "Purchase recorded — the stock is in; the money goes into the books when they start" : `Purchase recorded${r.purchase.receipt?.number ? ` (${r.purchase.receipt.number})` : ""}` };
+      return { purchaseId: r.purchase.id, text: r.replayed ? "Already recorded — nothing was added twice" : r.purchase.mode === "SIMPLE" ? "Purchase recorded — the stock is in; the money goes into the books when they start" : `Purchase recorded${r.purchase.receipt?.number ? ` (${r.purchase.receipt.number})` : ""}` };
     },
     onSuccess: (r) => {
+      setRecorded(true);
       settleIdempotencyKey(formId);
       if (asPage) try { localStorage.removeItem(DRAFT_KEY); } catch { /* nothing kept */ }
       toast.success(r.text);
       void qc.invalidateQueries({ queryKey: stockApi.stockKeys.all });
       void qc.invalidateQueries({ queryKey: ["finance"] });
-      onClose();
+      if (r.purchaseId && onSaved) onSaved(r.purchaseId);
+      else onClose();
     },
     onError: (e) => {
       const p = stockApi.describeStockError(e, "The purchase couldn't be recorded");
@@ -321,6 +380,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const guard = useDiscardGuard(dirty, onClose, "Discard this purchase?");
 
   const submit = () => {
+    if (recorded || save.isPending) return;
     setTried(true);
     if (valid && reviewing) return save.mutate();
     if (valid) {
@@ -341,9 +401,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     <>
       <p className="mr-auto self-center text-sm text-fg-muted max-sm:order-last" aria-live="polite">Total <span className="font-semibold tabular-nums text-fg">{formatPrice(totalMinor / 100)}</span></p>
       {reviewing
-        ? <Button type="button" variant="outline" onClick={() => setReviewing(false)} disabled={save.isPending} data-testid="bought-edit">Edit</Button>
+        ? <Button type="button" variant="outline" onClick={() => setReviewing(false)} disabled={save.isPending || recorded} data-testid="bought-edit">Edit</Button>
         : <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>}
-      <Button type="submit" form="stock-bought-form" loading={save.isPending} data-testid="bought-save">{reviewing ? (ordering ? "Confirm order" : "Confirm and record") : ordering ? "Review order" : "Review purchase"}</Button>
+      <Button type="submit" form="stock-bought-form" loading={save.isPending || recorded} disabled={recorded} data-testid="bought-save">{recorded ? "Recorded — opening it" : reviewing ? (ordering ? "Confirm order" : "Confirm and record") : ordering ? "Review order" : "Review purchase"}</Button>
     </>
   );
   const content = (
@@ -486,8 +546,16 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
 
         <section aria-labelledby="bought-who" className="grid gap-3 sm:grid-cols-2">
           <h3 id="bought-who" className="sr-only">Supplier, date and payment</h3>
-          <Field htmlFor="bought-supplier" label="Bought from" hint={supplier.trim() ? undefined : `Leave empty for “${DEFAULT_SUPPLIER}”`} error={tried ? supplierError : undefined}>
-            <Input id="bought-supplier" value={supplier} placeholder={DEFAULT_SUPPLIER} autoComplete="off" maxLength={120} onChange={(e) => setSupplier(e.target.value)} />
+          <Field
+            htmlFor="bought-supplier"
+            label="Bought from"
+            hint={!supplier.trim() ? `Leave empty for “${DEFAULT_SUPPLIER}”`
+              : supplierId && owedBeforeMinor !== null && owedBeforeMinor > 0 ? `You still owe them ${formatPrice(owedBeforeMinor / 100)} from before.`
+              : !supplierId && supplier.trim().length >= 2 ? "Not in your suppliers yet — saved as a new supplier with this purchase." : undefined}
+            error={tried ? supplierError : undefined}
+          >
+            <SupplierPicker id="bought-supplier" value={{ id: supplierId, name: supplier }} placeholder={DEFAULT_SUPPLIER} canCreate={can("suppliers.manage")} showDues={can("ap.view")}
+              onChange={(s) => { setSupplier(s.name); setSupplierId(s.id); if (s.id !== supplierId) { setUseAdvance(false); setAdvanceUsed(""); } }} />
           </Field>
           <Field htmlFor="bought-date" label="Date">
             <Input id="bought-date" type="date" value={date} max={todayLocal()} onChange={(e) => setDate(e.target.value)} />
@@ -507,14 +575,49 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
               <Input id="bought-expected" type="date" value={expectedDate} min={date} onChange={(e) => setExpectedDate(e.target.value)} data-testid="bought-expected" />
             </Field>
           )}
+          {!ordering && (
+            <div className="space-y-3 sm:col-span-2" data-testid="bought-payment">
+              <div>
+                <p id="bought-pay-label" className="mb-1.5 text-sm font-medium text-fg">How are you paying?</p>
+                <SegmentedControl<PayWay> aria-label="How are you paying?" size="md" className="max-sm:w-full" value={payWay} onChange={(v) => { setPayWay(v); setProblem(null); }} options={PAY_WAYS} />
+              </div>
+              {advanceMinor > 0 && supplierId && !simple && (
+                <div className="ui-inset bg-surface-muted p-3" data-testid="bought-advance">
+                  <label className="flex items-start gap-2.5 text-sm text-fg">
+                    <Checkbox className="mt-0.5" checked={useAdvance} onChange={(e) => setUseAdvance(e.target.checked)} data-testid="bought-use-advance" />
+                    <span>
+                      Use the advance you gave {supplier.trim()}
+                      <span className="block text-xs text-fg-muted tabular-nums">{formatPrice(advanceMinor / 100)} paid before the goods came and not used yet.</span>
+                    </span>
+                  </label>
+                  {useAdvance && (
+                    <Field htmlFor="bought-advance-used" label="From the advance" className="mt-3 sm:max-w-56" error={tried ? advanceError : undefined}>
+                      <Input id="bought-advance-used" inputMode="decimal" className="tabular-nums" leading={storeCurrencySymbol()} placeholder={String(Math.min(advanceMinor, goodsMinor) / 100)} value={advanceUsed} onChange={(e) => setAdvanceUsed(e.target.value)} data-testid="bought-advance-used" />
+                    </Field>
+                  )}
+                </div>
+              )}
+              {payWay === "part" && (
+                <Field htmlFor="bought-part-paid" label="Paid to the supplier today" required className="sm:max-w-56" hint={extrasMinor > 0 ? "For the goods only — the extra costs are paid today as well." : undefined} error={tried ? partError : undefined}>
+                  <Input id="bought-part-paid" inputMode="decimal" className="tabular-nums" leading={storeCurrencySymbol()} value={partPaid} onChange={(e) => setPartPaid(e.target.value)} data-testid="bought-part-paid" />
+                </Field>
+              )}
+              <dl className="ui-inset grid grid-cols-3 gap-2 p-3 text-sm max-sm:grid-cols-1 max-sm:gap-1.5" data-testid="bought-pay-summary" aria-live="polite">
+                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">Purchase total</dt><dd className="font-medium tabular-nums text-fg">{formatPrice(totalMinor / 100)}</dd></div>
+                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">{fromAdvanceMinor ? "Paid today + advance" : "Paid today"}</dt><dd className="font-medium tabular-nums text-fg">{formatPrice((payingMinor + fromAdvanceMinor) / 100)}</dd></div>
+                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">Still to pay</dt><dd className={cn("font-semibold tabular-nums", stillToPayMinor > 0 ? "text-warning-fg" : "text-fg")} data-testid="bought-still-to-pay">{formatPrice(stillToPayMinor / 100)}</dd></div>
+              </dl>
+              {payWay === "later" && extrasMinor > 0 && <p className="text-xs text-fg-muted">The extra costs ({formatPrice(extrasMinor / 100)}) are paid today — choose who paid them below.</p>}
+            </div>
+          )}
           <Field
             htmlFor="bought-paid-from"
-            label="Paid from"
+            label={payWay === "later" && extrasMinor > 0 ? "Extra costs paid from" : "Paid from"}
             required
-            className={cn("sm:col-span-2", ordering && "hidden")}
-            error={tried && !paidFrom ? "Choose who paid" : undefined}
+            className={cn("sm:col-span-2", (ordering || !payerShown) && "hidden")}
+            error={tried && needsPayer && !paidFrom ? "Choose who paid" : undefined}
             hint={
-              shortOf ? <span className="text-warning-fg">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(totalMinor / 100)}.</span>
+              shortOf ? <span className="text-warning-fg">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(payingMinor / 100)}.</span>
                 : simple && paidFrom ? "Kept with the purchase — nothing is booked until the books start."
                 : paidFrom === OWNER ? "Booked as money the owner put in, then paid to the supplier."
                 : paidFrom === OWNER_REPAY ? "Booked as owed back to the owner, then paid to the supplier. It shows in Money until it is repaid."

@@ -23,6 +23,26 @@
 - W1b Production switch (PR #285)
 - W5 P1 phone-first runs, P2 stages, P3 tailor accounts, P4 made to order (branch feat/erp-os-production-p1)
 
+## Human-use track (started 2026-12-27)
+
+Branch `feat/erp-human-audit`, worktree `C:/dev/asifzone-erp-human`. Goal: a person can do every job alone, without
+asking an AI to enter it. Audit: `ERP_HUMAN_AUDIT_2026-12-27.md`; design answers and what is built:
+`ERP_DESIGN_PROGRAMME.md` › Human-use track.
+
+| Step | State (2026-12-27) |
+|---|---|
+| Audit (all modules walked, live page use read) | Done |
+| 1 Buying from a supplier | Built except the menu change: supplier picker, four ways to pay, purchase page, voucher, supplier page with Buy / Pay / Statement, short New supplier |
+| F1 Private files and attachments | Built for employees (2026-12-28, branch `feat/erp-human-employees`); the bill photo on a purchase is next to use it |
+| F2 One document frame | Started: voucher and supplier statement use it; order invoice and payslips still have their own |
+| F6 Settings centre | Not started |
+| 2 Employee profile | Built (2026-12-28): employee page, ID number, photo, ID card, papers, short Add employee |
+| 3 Pay / bonus / advance | Built (2026-12-28): bonus and one-time deduction (`feat/erp-human-pay-adjust`), advance and loan with instalments (`feat/erp-human-advances`) |
+| 4 Attendance and leave | Built (2026-12-28, `feat/erp-human-attendance`): daily marks, month summary, the "days not paid" rule in the admin. Leave requests, balances and holidays not started |
+| 5 Expenses | Not started |
+
+Owner decisions waiting: supplier balance on stores with stock costing off (audit §8); Buying menu to three places.
+
 ## ERP UX audit track (separate from the waves above)
 
 Branch `feat/erp-ux-fields`, worktree `C:/dev/asifzone-erp-ux`, PR #363 against `release/all-1226`. Audit and roadmap:

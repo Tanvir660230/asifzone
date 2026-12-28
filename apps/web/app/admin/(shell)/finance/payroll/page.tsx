@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { Plus, Printer, Users, Wallet } from "lucide-react";
@@ -31,6 +31,7 @@ import * as financeApi from "@/lib/api/finance";
 import type { Employee, PayComponent, PayComponentKind, PayRun, Payslip } from "@/lib/api/finance";
 import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { AdjustmentModal } from "@/components/admin/staff/adjustment-modal";
 
 type View = "runs" | "employees" | "components";
 const KIND_LABEL: Record<PayComponentKind, string> = { EARNING: "Earning", DEDUCTION: "Deduction", EMPLOYER_CONTRIBUTION: "Employer contribution" };
@@ -50,7 +51,8 @@ function usePayingAccounts() {
 export default function PayrollPage() {
   const { can, ready } = useCapabilities();
   const params = useSearchParams();
-  const [view, setView] = useState<View>("runs");
+  const asked = params.get("view");
+  const [view, setView] = useState<View>(asked === "employees" || asked === "components" ? asked : "runs");
   if (ready && !can("finance.sensitive")) {
     return (
       <div>
@@ -430,11 +432,12 @@ function RemitModal({ account, onClose }: { account: { id: string; code: string;
 function Employees() {
   const q = useQuery({ queryKey: financeApi.payrollKeys.employees(), queryFn: financeApi.listEmployees });
   const components = useQuery({ queryKey: financeApi.payrollKeys.components(), queryFn: financeApi.listPayComponents });
-  const [editing, setEditing] = useState<Employee | "new" | null>(null);
+  const [editing, setEditing] = useState<Employee | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [bonus, setBonus] = useState(false);
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
   if (q.isError || !q.data) return <LoadError what="Employees" error={q.error} retry={() => q.refetch()} />;
   const d = q.data;
-  const noComponents = !components.isLoading && !(components.data?.components.length);
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -444,9 +447,12 @@ function Employees() {
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="ui-subheading">Employees</h2>
-        <Button size="sm" onClick={() => setEditing("new")} disabled={noComponents} data-testid="new-employee"><Plus className="h-4 w-4" /> Add employee</Button>
+        <span className="flex flex-wrap gap-2">
+          {d.totals.active > 0 && <Link href="/admin/finance/payroll/attendance" className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="open-attendance">Attendance</Link>}
+          {d.totals.active > 0 && <Button size="sm" variant="outline" onClick={() => setBonus(true)} data-testid="bonus-everyone">Bonus for everyone</Button>}
+          <Button size="sm" onClick={() => setAdding(true)} data-testid="new-employee"><Plus className="h-4 w-4" /> Add employee</Button>
+        </span>
       </div>
-      {noComponents && <Alert variant="info" title="Define pay components first">An employee&apos;s pay is made of your components (basic salary, allowances, deductions).</Alert>}
       {d.employees.length ? (
         <Card className="overflow-hidden p-0">
           <HScrollShadow>
@@ -455,12 +461,12 @@ function Employees() {
               <tbody>
                 {d.employees.map((e) => (
                   <TableRow key={e.id} data-testid="employee-row">
-                    <TableCell><p className="font-medium text-fg"><span className="font-mono text-xs text-fg-muted">{e.number}</span> {e.name}</p><p className="text-xs text-fg-muted">{[e.designation, e.department].filter(Boolean).join(" · ") || "—"}</p></TableCell>
+                    <TableCell><p className="font-medium text-fg"><span className="font-mono text-xs text-fg-muted">{e.number}</span> <Link href={`/admin/finance/payroll/employees/${e.id}`} className="underline-offset-4 hover:underline" data-testid="employee-open">{e.name}</Link></p><p className="text-xs text-fg-muted">{[e.designation, e.department].filter(Boolean).join(" · ") || "—"}</p></TableCell>
                     <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(e.joinDate)}</TableCell>
                     <TableCell><Badge variant={e.status === "ACTIVE" ? "success" : "neutral"}>{e.status === "ACTIVE" ? "Active" : `Left ${e.leaveDate}`}</Badge></TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(e.standard.gross)}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(e.standard.net)}</TableCell>
-                    <TableCell align="right"><Button size="sm" variant="ghost" onClick={() => setEditing(e)}>Edit</Button></TableCell>
+                    <TableCell align="right"><Button size="sm" variant="ghost" onClick={() => setEditing(e)} data-testid="employee-pay">Edit pay</Button></TableCell>
                   </TableRow>
                 ))}
               </tbody>
@@ -468,14 +474,45 @@ function Employees() {
           </HScrollShadow>
         </Card>
       ) : (
-        <EmptyState icon={Users} title="No employees" description="Add the people you pay a salary to, with their pay." />
+        <EmptyState icon={Users} title="No employees yet" description="Add the people you pay a salary to. A name, the day they joined and the monthly salary is enough to start." />
       )}
-      {editing && <EmployeeModal employee={editing === "new" ? null : editing} components={components.data?.components ?? []} onClose={() => setEditing(null)} />}
+      {editing && <EmployeeModal employee={editing} components={components.data?.components ?? []} onClose={() => setEditing(null)} />}
+      {adding && <AddEmployeeModal onClose={() => setAdding(false)} />}
+      {bonus && <AdjustmentModal type="BONUS" onClose={() => setBonus(false)} />}
     </div>
   );
 }
 
-function EmployeeModal({ employee, components, onClose }: { employee: Employee | null; components: PayComponent[]; onClose: () => void }) {
+/** Add employee, the short way (human-use track step 2): a name, the joining day and the monthly salary. The server
+ * makes the "Basic salary" pay line when the store has none; everything else is added on the employee's own page. */
+function AddEmployeeModal({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const router = useRouter();
+  const [form, setForm] = useState({ name: "", joinDate: new Date().toLocaleDateString("en-CA"), basicSalary: "", designation: "", phone: "" });
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  const salary = form.basicSalary.trim();
+  const salaryError = salary && !/^\d+(\.\d{1,2})?$/.test(salary) ? "An amount like 15000" : undefined;
+  const valid = form.name.trim().length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(form.joinDate) && !salaryError;
+  const save = useMutation({
+    mutationFn: () => financeApi.saveEmployee(null, { name: form.name.trim(), joinDate: form.joinDate, designation: form.designation, phone: form.phone, ...(salary ? { basicSalary: Number(salary) } : {}) }),
+    onSuccess: (e) => { void qc.invalidateQueries({ queryKey: ["finance"] }); toast.success(`${e.name} added`); router.push(`/admin/finance/payroll/employees/${e.id}`); },
+    onError: (err) => toast.error(getErrorMessage(err, "The employee couldn't be added")),
+  });
+  return (
+    <Modal open onClose={onClose} title="Add employee" description="Photo, ID card and papers are added on the next page." widthClassName="max-w-md"
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid || save.isSuccess} onClick={() => save.mutate()} data-testid="add-employee-save">Add employee</Button></>}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field htmlFor="ne-name" label="Name" required className="sm:col-span-2"><Input id="ne-name" value={form.name} onChange={set("name")} maxLength={120} autoFocus /></Field>
+        <Field htmlFor="ne-join" label="Joined" required><Input id="ne-join" type="date" value={form.joinDate} onChange={set("joinDate")} /></Field>
+        <Field htmlFor="ne-salary" label="Salary each month" error={salaryError} hint="Can be added later."><Input id="ne-salary" inputMode="decimal" className="tabular-nums" value={form.basicSalary} onChange={set("basicSalary")} /></Field>
+        <Field htmlFor="ne-des" label="Designation"><Input id="ne-des" value={form.designation} onChange={set("designation")} maxLength={80} /></Field>
+        <Field htmlFor="ne-phone" label="Phone"><Input id="ne-phone" inputMode="tel" value={form.phone} onChange={set("phone")} maxLength={30} /></Field>
+      </div>
+    </Modal>
+  );
+}
+
+function EmployeeModal({ employee, components, onClose }: { employee: Employee; components: PayComponent[]; onClose: () => void }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({
     name: employee?.name ?? "", designation: employee?.designation ?? "", department: employee?.department ?? "", phone: employee?.phone ?? "",
