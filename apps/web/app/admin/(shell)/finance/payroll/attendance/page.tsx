@@ -29,7 +29,7 @@ const todayKey = () => new Date().toLocaleDateString("en-CA");
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const dayLabel = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 type Mark = AttendanceStatus | "NONE";
-const MARK_TONE: Record<Mark, "success" | "danger" | "info" | "warning"> = { PRESENT: "success", ABSENT: "danger", LEAVE: "info", UNPAID_LEAVE: "warning" };
+const MARK_TONE: Record<AttendanceStatus, "success" | "danger" | "info" | "warning"> = { PRESENT: "success", ABSENT: "danger", LEAVE: "info", UNPAID_LEAVE: "warning" };
 const MARKS: Array<{ value: Mark; label: string }> = [{ value: "PRESENT", label: "Present" }, { value: "ABSENT", label: "Absent" }, { value: "LEAVE", label: "Leave" }, { value: "UNPAID_LEAVE", label: "Unpaid" }];
 
 /**
