@@ -18,6 +18,7 @@ import { CallerCardPanel, CallerCardSkeleton } from "./caller-card-panel";
 import { CallNoteField } from "./call-note-field";
 import { CallOutcomeQuick } from "./call-outcome-quick";
 import { CallAbout, orderOfCall } from "./call-about";
+import { CallLeadView } from "./call-order-view";
 import { itemsInShort } from "@/lib/admin/call-items";
 import { UnansweredMessage } from "./unanswered-message";
 import { useDockDrag } from "./use-dock-drag";
@@ -221,6 +222,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const failed = call.phase === "ended" && Boolean(call.error) && !unreached;
   const title = call.name ?? call.number;
   const about = orderOfCall(call.caller, call.orderId);
+  // No order to talk about, but they stopped at checkout: the bag they left is what the call is about.
+  const leadOnLine = !about ? (call.caller?.lead ?? null) : null;
   const canCallAgain = call.phase === "ended" && call.number !== "Unknown";
   // Got through and the order still waits for its confirmation: say what happened right here.
   // Answered (still talking or just ended) and the order still waits for its confirmation: say what happened right here.
@@ -349,16 +352,17 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         )}
       </div>
 
-      {about && <CallAbout order={about} />}
-
-      {/* The caller card while the call is live (both directions); scrolls inside the dock so the controls stay put. */}
+      {/* What to read back and who is on the line; scrolls inside the dock so the call's buttons stay put. */}
+      <div className={cn("-mx-4 min-h-0 overflow-y-auto overscroll-contain px-4", live && "flex-1")}>
+        {about ? <CallAbout order={about} /> : leadOnLine ? <CallLeadView lead={leadOnLine} /> : null}
       {(call.phase === "incoming" || call.phase === "connecting" || call.phase === "ringing" || call.phase === "active") && (
-        <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+        <div>
           {/* Calling about an order: what to read back (items, size, amount, address) comes first, then who they are. */}
           {call.direction === "out" && call.orderId && (call.phase === "ringing" || call.phase === "active") && <CallScript orderId={call.orderId} />}
-          {call.caller === undefined ? <CallerCardSkeleton /> : <CallerCardPanel card={call.caller} number={call.number} aboutId={about?.id} />}
+          {call.caller === undefined ? <CallerCardSkeleton /> : <CallerCardPanel card={call.caller} number={call.number} aboutId={about?.id} leadShown={Boolean(leadOnLine)} />}
         </div>
       )}
+      </div>
 
       {call.phase === "active" && (call.quality?.weakNetwork || call.quality?.micSilent) && (
         <ul className="mt-3 space-y-1 text-xs text-warning-fg" role="status">

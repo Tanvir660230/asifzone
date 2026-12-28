@@ -5,11 +5,12 @@
  * still open; plus the customer's cached courier score and parcel count, and whether the order came through the website. Trashed orders and exchange replacements are left out.
  */
 import { Prisma } from "@prisma/client";
-import { combinedCourierRecord, fromMajor, money, toMajor } from "@clothing-brand/shared";
+import { combinedCourierRecord, fromMajor, money, normalizeBdPhone, toMajor } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { storeContext } from "../../domain/metrics/store-time";
 import { orderRisk, type OrderRisk, type PhoneHistory } from "./order-risk";
+import { courierRecordsByPhone } from "../courier/courier-score.service";
 
 export const MAX_ORDERS_PER_REQUEST = 100;
 
@@ -40,7 +41,7 @@ export async function getOrderRisk(orderIds: string[]): Promise<Record<string, O
   const [orders, rows] = await Promise.all([
     prisma.order.findMany({
       where: { id: { in: ids } },
-      select: { id: true, total: true, sessionId: true, customerName: true, shippingAddressLine: true, shippingArea: true, customer: { select: { deliveryFraudReports: true, deliverySuccessRate: true, deliveryTotalParcels: true, deliverySuccessParcels: true, deliveryCancelledParcels: true, deliveryOtherCouriers: true, deliveryScoreCheckedAt: true } } },
+      select: { id: true, total: true, sessionId: true, customerName: true, customerPhone: true, shippingAddressLine: true, shippingArea: true, customer: { select: { deliveryFraudReports: true, deliverySuccessRate: true, deliveryTotalParcels: true, deliverySuccessParcels: true, deliveryCancelledParcels: true, deliveryOtherCouriers: true, deliveryScoreCheckedAt: true } } },
     }),
     prisma.$queryRaw<HistoryRow[]>`
       WITH target AS (
@@ -77,6 +78,8 @@ export async function getOrderRisk(orderIds: string[]): Promise<Record<string, O
   ]);
 
   const byTarget = new Map(rows.map((r) => [r.target, r]));
+  // The courier record is the phone's (courierRecordsByPhone), so two customer records on one number get one verdict.
+  const records = await courierRecordsByPhone(orders.map((o) => o.customerPhone));
   const out: Record<string, OrderRiskResult> = {};
   for (const o of orders) {
     const r = byTarget.get(o.id);
@@ -89,15 +92,20 @@ export async function getOrderRisk(orderIds: string[]): Promise<Record<string, O
       open: Number(r?.open ?? 0),
       refusedCodValue: refusedCodMinor,
     };
-    const checked = Boolean(o.customer?.deliveryScoreCheckedAt);
+    const stored = records.get(normalizeBdPhone(o.customerPhone));
+    const checked = Boolean(stored ?? o.customer?.deliveryScoreCheckedAt);
     // Steadfast's record with the other couriers' parcels added (unchanged when there are none).
-    const record = combinedCourierRecord({
-      successRate: o.customer?.deliverySuccessRate ?? null,
-      totalParcels: o.customer?.deliveryTotalParcels ?? 0,
-      successParcels: o.customer?.deliverySuccessParcels ?? null,
-      cancelledParcels: o.customer?.deliveryCancelledParcels ?? null,
-      otherCouriers: o.customer?.deliveryOtherCouriers,
-    });
+    const record = combinedCourierRecord(
+      stored
+        ? { successRate: stored.successRate, totalParcels: stored.totalParcels, successParcels: stored.successParcels, cancelledParcels: stored.cancelledParcels, otherCouriers: stored.otherCouriers }
+        : {
+            successRate: o.customer?.deliverySuccessRate ?? null,
+            totalParcels: o.customer?.deliveryTotalParcels ?? 0,
+            successParcels: o.customer?.deliverySuccessParcels ?? null,
+            cancelledParcels: o.customer?.deliveryCancelledParcels ?? null,
+            otherCouriers: o.customer?.deliveryOtherCouriers,
+          },
+    );
     const risk = orderRisk({
       history,
       orderValue: fromMajor(o.total.toString(), currency).amount,
@@ -106,7 +114,7 @@ export async function getOrderRisk(orderIds: string[]): Promise<Record<string, O
       // Placed through the website checkout (it always carries a visit session); staff-entered orders have none.
       fromWebsite: Boolean(o.sessionId),
       courierParcels: checked ? record.parcels : null,
-      fraudReports: checked ? (o.customer?.deliveryFraudReports ?? 0) : null,
+      fraudReports: checked ? (stored ? (stored.fraudReports ?? 0) : (o.customer?.deliveryFraudReports ?? 0)) : null,
       addressWords: words(o.shippingAddressLine),
       hasArea: Boolean(o.shippingArea?.trim()),
       nameWords: words(o.customerName),

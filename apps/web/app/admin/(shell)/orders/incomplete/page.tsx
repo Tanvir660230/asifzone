@@ -10,7 +10,7 @@ import {
   ORDER_SOURCE_CHANNEL_LABELS,
   CHECKOUT_LEAD_REASON_LABELS,
   checkoutLeadWhatsAppText,
-  leadDeliveryRisk,
+  leadRisk,
   orderSourceLabel,
   toBdInternationalDigits,
   type CheckoutLeadDto,
@@ -352,7 +352,7 @@ const LEAD_FILTERS: Array<{ id: LeadFilter; label: string }> = [
 function matchesFilter(lead: CheckoutLeadDto, filter: LeadFilter, now: number): boolean {
   if (filter === "due") return lead.status === "OPEN" && new Date(lead.nextCallAt).getTime() <= now;
   if (filter === "address") return lead.complete;
-  if (filter === "risky") return leadDeliveryRisk(lead.deliveryScore) === "risky" || lead.history.returned + lead.history.cancelled > lead.history.delivered;
+  if (filter === "risky") return leadRisk(lead) === "risky" || lead.history.returned + lead.history.cancelled > lead.history.delivered;
   return true;
 }
 

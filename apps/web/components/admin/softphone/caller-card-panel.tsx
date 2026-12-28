@@ -29,7 +29,8 @@ import { TAG_META } from "@/lib/customer-tags";
 import { cn } from "@/lib/utils";
 import { itemsInShort } from "@/lib/admin/call-items";
 import { CustomerHistoryButton } from "./customer-timeline";
-import { CourierTrustBadge } from "@/components/admin/orders/courier-record";
+import { courierTrust } from "@clothing-brand/shared";
+import { CourierBreakdown, CourierTrustBadge } from "@/components/admin/orders/courier-record";
 
 const CONTACT_LABEL = {
   STAFF: "Staff",
@@ -123,6 +124,35 @@ function Stat({
   );
 }
 
+/** The number's courier record on the call: the verdict, and every courier's parcels laid out — where the number took
+ * parcels and where it sent them back — the same record the order list and the Incomplete list show. */
+function CourierOnCall({ card }: { card: CallerCard }) {
+  const history = { delivered: card.stats.delivered, refused: card.stats.returned };
+  if (!card.courierScore) {
+    return (
+      <p className="flex items-center gap-1.5 rounded-lg bg-accent/[0.04] px-3 py-2 text-xs text-fg-muted" data-testid="caller-courier">
+        <Truck size={13} className="shrink-0" aria-hidden="true" /> Courier record not checked yet
+      </p>
+    );
+  }
+  const t = courierTrust({ score: card.courierScore, history });
+  return (
+    <section className="rounded-lg bg-accent/[0.04] px-3 py-2" aria-label="Courier record" data-testid="caller-courier">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-1.5 text-caption font-medium text-fg-muted">
+          <Truck size={13} className="shrink-0" aria-hidden="true" /> Courier record
+        </h3>
+        <CourierTrustBadge score={card.courierScore} history={history} />
+      </div>
+      {t.courier || t.others ? (
+        <CourierBreakdown t={t} compact className="mt-1" />
+      ) : (
+        <p className="mt-1 text-xs text-fg-muted">No parcels with any courier yet — a new buyer.</p>
+      )}
+    </section>
+  );
+}
+
 export function CallerCardSkeleton() {
   return (
     <div
@@ -146,11 +176,14 @@ export function CallerCardPanel({
   card,
   number,
   aboutId,
+  leadShown = false,
 }: {
   card: CallerCard | null;
   number: string;
   /** The order already shown at the top of the call: not repeated below. */
   aboutId?: string;
+  /** The unfinished checkout is already shown at the top of the call. */
+  leadShown?: boolean;
 }) {
   const [more, setMore] = useState(false);
 
@@ -178,9 +211,8 @@ export function CallerCardPanel({
     earlierOrders.length ||
     otherNames.length ||
     card.lastPlace ||
-    card.courierScore != null ||
     card.storeCredit > 0 ||
-    card.lead ||
+    (card.lead && !leadShown) ||
     card.conversation ||
     card.lastCall ||
     card.note ||
@@ -234,6 +266,8 @@ export function CallerCardPanel({
         )}
       </div>
 
+      <CourierOnCall card={card} />
+
       {known ? (
         <dl className="grid grid-cols-4 gap-2 rounded-lg bg-accent/[0.04] px-3 py-2">
           <Stat label="Delivered" value={card.stats.delivered} />
@@ -279,9 +313,10 @@ export function CallerCardPanel({
           type="button"
           onClick={() => setMore((m) => !m)}
           aria-expanded={more}
-          className="flex w-full items-center justify-center gap-1 rounded-md py-1 text-xs font-medium text-fg-muted transition-colors hover:text-fg lg:hidden"
+          className="flex min-h-8 w-full items-center justify-center gap-1 rounded-md py-1 text-xs font-medium text-fg-muted transition-colors hover:text-fg"
+          data-testid="caller-more"
         >
-          {more ? "Less" : "More"}{" "}
+          {more ? "Less about this customer" : "More about this customer"}{" "}
           <ChevronDown
             size={14}
             className={cn("transition-transform", more && "rotate-180")}
@@ -290,7 +325,7 @@ export function CallerCardPanel({
         </button>
       )}
 
-      <div className={cn("space-y-3", !more && "hidden lg:block")}>
+      <div className={cn("space-y-3", !more && "hidden")}>
         {earlierOrders.length > 0 && (
           <section aria-label="Earlier orders">
             <h3 className="mb-0.5 px-2 text-caption font-medium text-fg-subtle">
@@ -326,21 +361,13 @@ export function CallerCardPanel({
               </span>
             </li>
           )}
-          {card.courierScore && (
-            <li className="flex items-center gap-1.5">
-              <Truck size={13} className="shrink-0" aria-hidden="true" />
-              <span>Courier record</span>
-              {/* The same verdict as the order page (courierTrust): Steadfast + this store's own record with the number. */}
-              <CourierTrustBadge score={card.courierScore} history={{ delivered: card.stats.delivered, refused: card.stats.returned }} />
-            </li>
-          )}
           {card.storeCredit > 0 && (
             <li className="flex gap-1.5">
               <Wallet size={13} className="mt-px shrink-0" aria-hidden="true" />
               <span>Store credit {formatPriceWhole(card.storeCredit)}</span>
             </li>
           )}
-          {card.lead && (
+          {card.lead && !leadShown && (
             <li className="flex gap-1.5">
               <ShoppingCart
                 size={13}

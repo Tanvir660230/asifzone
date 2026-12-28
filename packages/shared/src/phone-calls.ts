@@ -195,6 +195,22 @@ export interface CallerOrderSummary {
   viaAltPhone: boolean;
   /** What was ordered, one line each. */
   items: string[];
+  /** The same lines with their picture, to read back on the call. */
+  lines: CallerItemLine[];
+  /** Where it goes, and how it is paid. */
+  address: { line: string; area: string; district: string };
+  paymentMethod: string;
+}
+
+/** One product on the call card: what the customer chose, with its picture. */
+export interface CallerItemLine {
+  name: string;
+  size: string;
+  color: string;
+  quantity: number;
+  /** Per piece; null on an order line (the order's total is what is read out). */
+  price: number | null;
+  imageUrl: string | null;
 }
 
 /** Everything staff see when a number rings or is dialled (GET /api/phone-calls/lookup). Extends CallerLookup. */
@@ -211,7 +227,8 @@ export interface CallerCard extends CallerLookup {
   tags: string[];
   riskSignals: string[];
   stats: { delivered: number; returned: number; cancelled: number; open: number; spent: number; firstOrderAt: string | null };
-  /** Steadfast's fraud check for this number, as last fetched (never fetched during a call). */
+  /** The number's courier record (Steadfast and the other couriers), as last stored — the same record every page shows
+   * for this number, with or without a customer account. Never fetched during a call. */
   courierScore: DeliveryScore | null;
   storeCredit: number;
   /** Notes staff wrote on the customer (Customer.adminNotes). */
@@ -224,7 +241,15 @@ export interface CallerCard extends CallerLookup {
   recentOrders: CallerOrderSummary[];
   reason: { kind: CallerReason; orderId: string | null };
   /** An unfinished checkout with this number. */
-  lead: { id: string; value: number; lastActivityAt: string } | null;
+  lead: {
+    id: string;
+    value: number;
+    lastActivityAt: string;
+    /** What they typed before leaving: the name, the bag and as much of the address as they gave. */
+    name: string | null;
+    items: CallerItemLine[];
+    address: { line: string | null; area: string | null; district: string | null };
+  } | null;
   /** The latest chat with this number. */
   conversation: { id: string; channel: string; lastMessageAt: string | null } | null;
   /** Calls from or to this number today (store time) and the last one before this. */

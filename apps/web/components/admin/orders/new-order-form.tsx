@@ -1,6 +1,6 @@
 "use client";
 
-import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
+import { formatVariantLabel, leadRisk as leadVerdict, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -199,7 +199,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
       .then(({ lead }) => {
         if (cancelled) return;
         setLeadName(lead.name ?? lead.phone);
-        if (leadDeliveryRisk(lead.deliveryScore) === "risky" || lead.history.returned + lead.history.cancelled > lead.history.delivered) setLeadRisk(lead);
+        if (leadVerdict(lead) === "risky" || lead.history.returned + lead.history.cancelled > lead.history.delivered) setLeadRisk(lead);
         if (lead.name) setValue("customerName", lead.name);
         setValue("customerPhone", lead.phone);
         if (lead.email) setValue("customerEmail", lead.email);
