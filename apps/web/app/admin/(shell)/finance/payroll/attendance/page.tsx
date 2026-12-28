@@ -153,7 +153,7 @@ export default function AttendancePage() {
       <section className="space-y-3" aria-label="Rules" data-testid="attendance-rules">
         <div>
           <h2 className="ui-subheading">Which days are not paid</h2>
-          <p className="text-sm text-fg-muted">Your store&apos;s own rule. It is used when a month&apos;s pay run is started: days paid = days worked here − days not paid.</p>
+          <p className="text-sm text-fg-muted">Your store&apos;s own rule. Days paid = days worked here − days not paid. A month&apos;s pay that is still a draft follows your marks and this rule at once; a posted month is closed.</p>
         </div>
         <Card className="divide-y divide-line p-0 text-sm">
           <RuleRow label="An unpaid leave day is not paid" checked={(d?.rule ?? summary.data?.rule)?.unpaidLeaveCutsPay ?? true} disabled={rule.isPending || (!d && !summary.data)} onChange={(v) => rule.mutate({ unpaidLeaveCutsPay: v })} />
