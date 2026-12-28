@@ -41,6 +41,20 @@ asking an AI to enter it. Audit: `ERP_HUMAN_AUDIT_2026-12-27.md`; design answers
 | 4 Attendance and leave | Built (2026-12-28, `feat/erp-human-attendance`): daily marks, month summary, the "days not paid" rule in the admin. Leave requests, balances and holidays not started |
 | 5 Expenses | Not started |
 
+**Live (2026-12-28):** steps 1–4 above went to main with PR #370 and are deployed on Asif Zone, Nasihamart and Tahafi
+(Tahafi has Payroll switched off, so the staff pages do not show there).
+
+Open pull requests (not merged, each waits for the owner's yes):
+
+| PR | What | State |
+|---|---|---|
+| #371 | A draft month's pay follows attendance, the "days not paid" rule and a new advance | CI passed |
+| #372 | Spacing, alignment and labels on the staff and buying pages (contains #371) | Not looked at in a browser yet |
+| #373 | One courier record per phone on every page; the call panel shows products with pictures and the address large | Not looked at in a browser yet |
+
+Not started: 5 Expenses, F6 Settings centre, overtime and commission, leave requests / balances / holidays, cancelling
+an advance and what a leaver owes, attendance permission for managers, bill photo on a purchase, Edit / Cancel purchase.
+
 Owner decisions waiting: supplier balance on stores with stock costing off (audit §8); Buying menu to three places.
 
 ## ERP UX audit track (separate from the waves above)
