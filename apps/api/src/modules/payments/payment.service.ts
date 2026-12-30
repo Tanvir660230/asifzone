@@ -692,7 +692,7 @@ const epsPaidCheck: PaidCheck = async (attemptRef) => {
 /**
  * The last net under a paid checkout (the reconciliation job, every 5 minutes): an attempt marked SUCCEEDED that still
  * has no order. settlePaymentSession hands a failed attempt back by itself; this catches what that cannot — the server
- * stopping between "marked succeeded" and "order written", and attempts stranded before that fix (Asif Zone,
+ * stopping between "marked succeeded" and "order written", and attempts stranded before that fix (live,
  * 2026-12-24: ৳4,995 paid, no order). The gateway is asked again, and only its own "paid" creates the order.
  *
  * Staff may have entered the order by hand meanwhile (same phone, same amount, after the attempt started): then no
