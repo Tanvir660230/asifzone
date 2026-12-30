@@ -13,6 +13,7 @@ const LIST_SIZE = 30;
 const TYPE_PERMISSIONS: ReadonlyArray<{ type?: string; prefix?: string; permission: Permission }> = [
   { type: "order.cancelled_but_paid", permission: "payments.read" },
   { type: "order.overpaid", permission: "payments.read" },
+  { type: "order.paid_no_order", permission: "payments.read" },
   { prefix: "order.", permission: "orders.read" },
   { prefix: "product.", permission: "inventory.read" },
   { prefix: "finance.", permission: "finance.read" },

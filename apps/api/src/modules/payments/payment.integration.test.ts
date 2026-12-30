@@ -321,5 +321,35 @@ describe("payment.service", () => {
       const order = await prisma.order.findFirst({ where: { customerPhone: "01712345679", total: UNIT_PRICE + 100 } });
       expect(order).toBeNull();
     });
+
+    // Live case (Asif Zone, 2026-12-24): the gateway confirmed ৳4,995, writing the order failed, and the attempt was
+    // left "succeeded" with no order — nothing ever tried again and the paid checkout was lost.
+    it("a paid checkout whose order could not be written stays open, so the next check creates the order", async () => {
+      const ref = `pay_vitest_preorder_retry_${preOrderSuffix}`;
+      const session = await makePendingCheckoutSession(UNIT_PRICE, ref);
+      const payload = session.checkoutPayload as Record<string, unknown>;
+      // A customer id that does not exist makes the order insert fail inside its transaction.
+      await prisma.paymentSession.update({ where: { id: session.id }, data: { checkoutPayload: { ...payload, customerId: "vitest-no-such-customer" } } });
+
+      await expect(settlePaymentSession(ref, "eps-txn-preorder-retry", UNIT_PRICE)).rejects.toThrow();
+
+      const afterFailure = await prisma.paymentSession.findUniqueOrThrow({ where: { id: session.id } });
+      expect(afterFailure.orderId).toBeNull();
+      expect(afterFailure.status).toBe("ACTIVE");
+      // Staff are told once, however often the retry fails.
+      await expect(settlePaymentSession(ref, "eps-txn-preorder-retry", UNIT_PRICE)).rejects.toThrow();
+      await new Promise((resolve) => setTimeout(resolve, 200)); // alerts are written without being awaited
+      const alerts = await prisma.notification.findMany({ where: { type: "order.paid_no_order", body: { contains: "01712345679" } } });
+      expect(alerts).toHaveLength(1);
+      await prisma.notification.deleteMany({ where: { id: { in: alerts.map((n) => n.id) } } });
+
+      // The cause is gone (here: the payload is repaired); the reconciliation job's next settle now succeeds.
+      await prisma.paymentSession.update({ where: { id: session.id }, data: { checkoutPayload: payload as object } });
+      const { order, justSettled } = await settlePaymentSession(ref, "eps-txn-preorder-retry", UNIT_PRICE);
+      orderIds.push(order.id);
+      expect(justSettled).toBe(true);
+      expect(order.paymentStatus).toBe("PAID");
+      expect(await prisma.payment.count({ where: { paymentSessionId: session.id, status: "SUCCEEDED" } })).toBe(1);
+    });
   });
 });

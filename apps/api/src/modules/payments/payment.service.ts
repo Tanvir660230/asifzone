@@ -477,6 +477,23 @@ export async function settlePaymentSession(
         rawResponse,
       },
       reservedStoreCredit: payload!.storeCredit ? { paymentSessionId: session.id, customerId: payload!.storeCredit.customerId } : undefined,
+    }).catch(async (err) => {
+      // The gateway has the money but the order was not written (its transaction rolled back whole). Hand the attempt
+      // back instead of leaving it "succeeded" with no order: the customer's next page load and the reconciliation job
+      // (every 5 minutes) then settle it again. Before this, such an attempt was final and the paid checkout was lost.
+      await prisma.paymentSession
+        .updateMany({ where: { id: session.id, status: "SUCCEEDED", orderId: null }, data: { status: "ACTIVE" } })
+        .catch((releaseErr) => captureError(releaseErr, { msg: `[payment.service] could not reopen session ${session.id} after its order failed:` }));
+      // One alert per attempt: the retry runs every 5 minutes and must not fill the bell while a cause persists.
+      const alerted = await prisma.paymentEvent.count({ where: { paymentSessionId: session.id, type: "ORDER_NOT_CREATED" } }).catch(() => 0);
+      recordEvent(session.id, "ORDER_NOT_CREATED", err instanceof Error ? err.message.slice(0, 500) : undefined);
+      if (alerted === 0) notify({
+        type: "order.paid_no_order",
+        title: `Paid online, no order yet: ${payload!.input.customerName}`,
+        body: `${payload!.input.customerPhone} paid ${verifiedAmount} but the order was not created. It is tried again by itself; if no order appears in 15 minutes, enter the order by hand.`,
+        link: "/admin/payments",
+      });
+      throw err;
     });
     orderId = created.id;
     await prisma.paymentSession.update({ where: { id: session.id }, data: { orderId } });
