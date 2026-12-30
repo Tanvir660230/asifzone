@@ -34,7 +34,7 @@ async function order(phone: string, status: OrderStatus, bookedAt: Date | null) 
   return o;
 }
 
-async function check(phone: string, at: Date, delivered: number, cancelled: number) {
+async function check(phone: string, at: Date, delivered: number, cancelled: number, fraudReports = 0) {
   await prisma.courierScoreCheck.create({
     data: {
       phone,
@@ -42,7 +42,7 @@ async function check(phone: string, at: Date, delivered: number, cancelled: numb
       deliveredCount: delivered,
       cancelledCount: cancelled,
       totalParcels: delivered + cancelled,
-      fraudReports: 0,
+      fraudReports,
       source: "admin",
       checkedAt: at,
     },
@@ -71,7 +71,8 @@ beforeAll(async () => {
   const w = await order(WAITING_PHONE, "PENDING", null);
   waitingId = w.id;
   waitingCustomerId = (await prisma.order.findUniqueOrThrow({ where: { id: w.id }, select: { customerId: true } })).customerId!;
-  await check(WAITING_PHONE, daysAgo(1), 1, 9);
+  // The check and the customer record are written together, so they say the same thing.
+  await check(WAITING_PHONE, daysAgo(1), 1, 9, 2);
   await prisma.customer.update({
     where: { id: waitingCustomerId },
     data: { deliverySuccessRate: 10, deliveryTotalParcels: 10, deliverySuccessParcels: 1, deliveryCancelledParcels: 9, deliveryFraudReports: 2, deliveryScoreCheckedAt: daysAgo(1) },
