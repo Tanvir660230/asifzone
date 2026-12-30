@@ -27,6 +27,7 @@ import { AltPhoneField } from "@/components/storefront/alt-phone-field";
 import { DeliveryZoneChoice } from "@/components/storefront/delivery-zone-choice";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { Alert } from "@/components/ui/alert";
 import { useCartStore } from "@/store/cart";
 import { useExpressCheckoutStore } from "@/store/express-checkout";
 import { formatPrice, formatDateShort } from "@/lib/format";
@@ -129,6 +130,7 @@ function CheckoutForm() {
   const queryClient = useQueryClient();
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [paymentReceived, setPaymentReceived] = useState(false);
 
   // A failed/cancelled gateway redirect (payment.controller.ts) lands the shopper back here with
   // ?paymentError=1 / ?paymentCancelled=1 — read once on mount (not kept live against
@@ -136,7 +138,10 @@ function CheckoutForm() {
   // Order was ever created for that attempt (see order.controller.ts's create) and the cart is
   // untouched, so there's nothing to show beyond the notice itself — the shopper can just retry.
   useEffect(() => {
-    if (searchParams.get("paymentError")) toast.error("Payment Failed. Please try again.");
+    // The gateway took the money but the order could not be written at once (payment.controller.ts's epsSuccess): the
+    // order is created by itself within minutes, so the one thing the shopper must not do is pay again.
+    if (searchParams.get("paymentReceived")) setPaymentReceived(true);
+    else if (searchParams.get("paymentError")) toast.error("Payment Failed. Please try again.");
     else if (searchParams.get("paymentCancelled")) toast.error("Payment Cancelled. Your cart is unchanged — feel free to retry.");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -457,6 +462,11 @@ function CheckoutForm() {
     return (
       <StorefrontPage>
         <StorefrontPageHeader breadcrumb={[{ name: "Bag", href: "/cart" }, { name: "Checkout" }]} title="Checkout" description="Your bag is empty — add something first, then come back here to order." />
+        {paymentReceived && (
+          <Alert variant="success" title="We received your payment" className="mb-6">
+            Your order is being confirmed and will appear within a few minutes. Please do not pay again. We will call or message you to confirm it.
+          </Alert>
+        )}
         <Link href="/" className={buttonVariants({ variant: "primary", size: "lg" })}>
           Continue shopping
         </Link>
@@ -488,6 +498,11 @@ function CheckoutForm() {
   return (
     <StorefrontPage>
       <StorefrontPageHeader breadcrumb={[{ name: "Bag", href: "/cart" }, { name: "Checkout" }]} title="Checkout" description={isExpress ? "Buying 1 item — your bag is untouched." : undefined} />
+      {paymentReceived && (
+        <Alert variant="success" title="We received your payment" className="mb-6">
+          Your order is being confirmed and will appear within a few minutes. Please do not pay again. We will call or message you to confirm it.
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
         {/* Mobile: the price is what a shopper wants to see before typing anything, so the summary

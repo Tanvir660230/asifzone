@@ -567,7 +567,9 @@ export async function insertOrderRecord(
     return opts.gatewaySettlement || opts.markPaidByAdminId || opts.reservedStoreCredit || paidFromBalance
       ? tx.order.findUniqueOrThrow({ where: { id: created.id }, include })
       : created;
-  });
+    // Prisma's default is 5 s. A five-line paid checkout on a busy database ran past it (live, 2026-12-24) and the whole
+    // order rolled back after the gateway had taken the money.
+  }, { maxWait: 10_000, timeout: 30_000 });
 
   notify({
     type: "order.created",
