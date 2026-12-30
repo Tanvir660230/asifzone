@@ -8,6 +8,7 @@ import {
   isPaymentSessionSettled,
   refundOrderPayment,
   listRefundsForOrder,
+  recoverPaidSessionsWithoutOrder,
 } from "./payment.service";
 
 // payment.service.ts isn't wired into any controller yet (Phase 2) — these exercise the service
@@ -350,6 +351,66 @@ describe("payment.service", () => {
       expect(justSettled).toBe(true);
       expect(order.paymentStatus).toBe("PAID");
       expect(await prisma.payment.count({ where: { paymentSessionId: session.id, status: "SUCCEEDED" } })).toBe(1);
+    });
+
+    /** A paid attempt as the live case left it: marked succeeded, no order, untouched for a while. */
+    async function makePaidAttemptWithoutOrder(ref: string, phone: string) {
+      const session = await makePendingCheckoutSession(UNIT_PRICE, ref);
+      const payload = session.checkoutPayload as { input: Record<string, unknown> };
+      await prisma.paymentSession.update({
+        where: { id: session.id },
+        data: { status: "SUCCEEDED", updatedAt: new Date(Date.now() - 10 * 60 * 1000), checkoutPayload: { ...payload, input: { ...payload.input, customerPhone: phone } } },
+      });
+      return session;
+    }
+    /** The gateway confirms only this test's attempt, so leftovers of other runs are never touched. */
+    const gatewaySaysPaid = (ref: string) => async (asked: string) =>
+      asked === ref ? { paid: true, amount: UNIT_PRICE, transactionId: `eps-${ref}`, raw: { status: "Success" } } : { paid: false, amount: 0, transactionId: asked, raw: null };
+
+    it("the sweep finds a paid attempt that was left with no order and creates the order", async () => {
+      const ref = `pay_vitest_orphan_${preOrderSuffix}`;
+      const session = await makePaidAttemptWithoutOrder(ref, "01712340001");
+
+      await recoverPaidSessionsWithoutOrder(gatewaySaysPaid(ref));
+
+      const after = await prisma.paymentSession.findUniqueOrThrow({ where: { id: session.id }, include: { order: true } });
+      expect(after.status).toBe("SUCCEEDED");
+      expect(after.order?.paymentStatus).toBe("PAID");
+      if (after.orderId) orderIds.push(after.orderId);
+      expect(await prisma.payment.count({ where: { paymentSessionId: session.id, status: "SUCCEEDED" } })).toBe(1);
+
+      // A second sweep changes nothing.
+      await recoverPaidSessionsWithoutOrder(gatewaySaysPaid(ref));
+      expect(await prisma.order.count({ where: { customerPhone: "01712340001" } })).toBe(1);
+    });
+
+    it("the sweep leaves an attempt alone while the gateway does not confirm the money", async () => {
+      const ref = `pay_vitest_orphan_unpaid_${preOrderSuffix}`;
+      const session = await makePaidAttemptWithoutOrder(ref, "01712340002");
+
+      await recoverPaidSessionsWithoutOrder(async (asked) => ({ paid: false, amount: 0, transactionId: asked, raw: null }));
+
+      expect((await prisma.paymentSession.findUniqueOrThrow({ where: { id: session.id } })).orderId).toBeNull();
+      expect(await prisma.order.count({ where: { customerPhone: "01712340002" } })).toBe(0);
+    });
+
+    it("the sweep makes no second order when staff already entered the paid order by hand", async () => {
+      const ref = `pay_vitest_orphan_byhand_${preOrderSuffix}`;
+      const session = await makePaidAttemptWithoutOrder(ref, "01712340003");
+      const byHand = await prisma.order.create({
+        data: {
+          orderNumber: generateOrderNumber(), paymentMethod: "COD", paymentStatus: "PAID", status: "CONFIRMED",
+          customerName: "Vitest Preorder Checkout", customerPhone: "01712340003",
+          shippingDivision: "Dhaka", shippingDistrict: "Dhaka", shippingArea: "Uttara", shippingAddressLine: "House 1, Road 2",
+          subtotal: UNIT_PRICE, total: UNIT_PRICE,
+        },
+      });
+      orderIds.push(byHand.id);
+
+      await recoverPaidSessionsWithoutOrder(gatewaySaysPaid(ref));
+
+      expect(await prisma.order.count({ where: { customerPhone: "01712340003" } })).toBe(1);
+      expect((await prisma.paymentSession.findUniqueOrThrow({ where: { id: session.id } })).orderId).toBe(byHand.id);
     });
   });
 });

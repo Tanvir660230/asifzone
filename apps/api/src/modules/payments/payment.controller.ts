@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { captureError } from "../../lib/observability/error-capture";
 import { asyncHandler } from "../../lib/async-handler";
 import { env } from "../../config/env";
 import { gatewayReturnPath, isPaymentSessionSettled, markPaymentSessionCancelled, markPaymentSessionFailed, settlePaymentSession } from "./payment.service";
@@ -86,8 +87,14 @@ export const epsSuccess = asyncHandler(async (req: Request, res: Response) => {
     return res.redirect(`${env.webOrigin}${await gatewayReturnPath(attemptRef, "failed")}`);
   }
 
-  const { order } = await settlePaymentSession(attemptRef, validation.epsTransactionId || attemptRef, validation.amount, validation);
-  res.redirect(`${env.webOrigin}${await gatewayReturnPath(attemptRef, "success", order.orderNumber)}`);
+  // EPS has the money. If the order cannot be written right now, the shopper is told the payment arrived and not to pay
+  // again — never an error page. The attempt stays open and the reconciliation job creates the order (payment.service).
+  const settled = await settlePaymentSession(attemptRef, validation.epsTransactionId || attemptRef, validation.amount, validation).catch((err) => {
+    captureError(err, { msg: `[payment.controller] EPS confirmed ${attemptRef} but the order was not written:` });
+    return null;
+  });
+  if (!settled) return res.redirect(`${env.webOrigin}/checkout?paymentReceived=1`);
+  res.redirect(`${env.webOrigin}${await gatewayReturnPath(attemptRef, "success", settled.order.orderNumber)}`);
 });
 
 export const epsFail = asyncHandler(async (req: Request, res: Response) => {
