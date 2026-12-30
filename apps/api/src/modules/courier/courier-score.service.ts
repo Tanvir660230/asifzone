@@ -134,6 +134,7 @@ export async function courierRecordsByPhone(rawPhones: string[]): Promise<Map<st
   const phones = Array.from(new Set(rawPhones.filter(Boolean).map(normalizeBdPhone)));
   if (phones.length === 0) return records;
 
+  const byPhone = { in: phones };
   const [checks, others, customers] = await Promise.all([
     prisma.courierScoreCheck.findMany({ where: { phone: { in: phones } }, orderBy: [{ phone: "asc" }, { checkedAt: "desc" }], distinct: ["phone"] }),
     prisma.courierScoreCheck.findMany({
@@ -142,7 +143,14 @@ export async function courierRecordsByPhone(rawPhones: string[]): Promise<Map<st
       distinct: ["phone"],
       select: { phone: true, otherCouriers: true },
     }),
-    prisma.customer.findMany({ where: { phone: { in: phones }, deliveryScoreCheckedAt: { not: null } }, orderBy: { deliveryScoreCheckedAt: "desc" }, select: { phone: true, ...STORED_SCORE } }),
+    // A courier record belongs to the number, whoever holds it: verified owners and unverified records are both read,
+    // each stated (as the call card does), and the newest check among them is used.
+    Promise.all([
+      prisma.customer.findMany({ where: { phone: byPhone, phoneVerifiedAt: { not: null }, deliveryScoreCheckedAt: { not: null } }, select: { phone: true, ...STORED_SCORE } }),
+      prisma.customer.findMany({ where: { phone: byPhone, phoneVerifiedAt: null, deliveryScoreCheckedAt: { not: null } }, select: { phone: true, ...STORED_SCORE } }),
+    ]).then(([verified, unverified]) =>
+      [...verified, ...unverified].sort((x, y) => (y.deliveryScoreCheckedAt?.getTime() ?? 0) - (x.deliveryScoreCheckedAt?.getTime() ?? 0)),
+    ),
   ]);
 
   // Oldest source first, so a newer one replaces it: a customer record's own score, then the phone's checks.
