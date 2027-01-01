@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /** A tag's colour, by the design system's own shades. */
 export const OWN_TAG_VARIANT: Record<OwnTagColour, NonNullable<BadgeProps["variant"]>> = { grey: "neutral", blue: "info", green: "success", amber: "warning", red: "danger" };
-export const OWN_TAG_DOT: Record<OwnTagColour, string> = { grey: "bg-ink-400", blue: "bg-info-500", green: "bg-success-500", amber: "bg-warning-500", red: "bg-danger-500" };
+export const OWN_TAG_DOT: Record<OwnTagColour, string> = { grey: "bg-fg-subtle", blue: "bg-info-solid", green: "bg-success-solid", amber: "bg-warning-solid", red: "bg-danger-solid" };
 
 /** The store's own tags on an order or a customer (docs/OWN_TAGS.md). Lists pass `max`: the rest become "+2", named on hover. */
 export function OwnTagChips({ tags, max, className, title }: { tags?: readonly OwnTagChip[]; max?: number; className?: string; title?: string }) {
