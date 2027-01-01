@@ -8,6 +8,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [master/](master/): architecture, database, dependency map, workflows, security, design system, research index, roadmap, debt
 - [project/PROGRESS.md](project/PROGRESS.md): **read first in a new session**. Current wave, checkpoint, next action
 - [project/](project/): decisions, issues, test report, releases, next tasks
+- [project/BACKLOG.md](project/BACKLOG.md): what to build next for customising and ease of use, with the research behind it
 - [modules/](modules/): per-module audit → final review (configuration first)
 
 ## Platform and architecture
