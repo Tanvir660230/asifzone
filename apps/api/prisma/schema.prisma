@@ -371,6 +371,8 @@ model AdminUser {
   /// Display preferences per list (density, page size, hidden columns), keyed by list key — e.g. { "orders": {...} }.
   /// Shape: listPreferencesSchema in @clothing-brand/shared. Null = every list at its defaults.
   listPreferences        Json?
+  /// This person's own order of the Home cards and the hidden ones. Shape: homeLayoutSchema. Null = the built-in Home.
+  homeLayout             Json?
   /// Print settings per print page: { [surface]: { last, devices: { [deviceKey]: { prefs, at } }, recent } }.
   /// Shape: print-preferences.ts in @clothing-brand/shared. Null = nothing remembered yet.
   printPreferences       Json?

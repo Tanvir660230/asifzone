@@ -5,6 +5,7 @@ import {
   createSavedViewSchema,
   listPreferencesParamsSchema,
   listPreferencesSchema,
+  updateHomeLayoutSchema,
   printPrefsParamsSchema,
   printPrefsQuerySchema,
   savePrintPrefsSchema,
@@ -16,6 +17,7 @@ import {
 } from "@clothing-brand/shared";
 import { validate } from "../../middlewares/validate";
 import { adminAttention } from "./attention.service";
+import { getHomeLayout, saveHomeLayout } from "./home-layout.service";
 import { getListPreferences, updateListPreferences } from "./list-preferences.service";
 import { getPrintPreferences, markPrintPreferencesUsed, savePrintPreferences, setStorePrintDefault } from "./print-preferences.service";
 import { storeCapabilities } from "./store-capabilities.service";
@@ -80,6 +82,20 @@ adminHomeRouter.put(
   "/list-preferences/:list", requireSelf, validate(listPreferencesParamsSchema, "params"), validate(listPreferencesSchema),
   asyncHandler(async (req, res) => {
     res.json(await updateListPreferences(req.admin!.adminId, req.params.list!, req.body));
+  }),
+);
+
+/** Home as this person arranged it (docs/HOME_LAYOUT.md) — the caller's own. */
+adminHomeRouter.get(
+  "/home-layout", requireSelf,
+  asyncHandler(async (req, res) => {
+    res.json({ layout: await getHomeLayout(req.admin!.adminId) });
+  }),
+);
+adminHomeRouter.put(
+  "/home-layout", requireSelf, validate(updateHomeLayoutSchema),
+  asyncHandler(async (req, res) => {
+    res.json({ layout: await saveHomeLayout(req.admin!.adminId, req.body.layout) });
   }),
 );
 

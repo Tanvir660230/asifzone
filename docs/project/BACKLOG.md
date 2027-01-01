@@ -43,7 +43,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | **In review** |
 | A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | **In review** |
 | A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | |
-| A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | |
+| A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | **Part 1 in review** (Home cards). Pinned pages need the owner's yes, as they change the menu |
 | A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | |
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | |
 | A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | After A2 |
@@ -155,3 +155,12 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   and three days of Incomplete orders. Reports count a parcel as stuck after 5 days while Orders uses the setting (6 at
   first); which one should win is the owner's choice.
 - Details: [ALERT_NUMBERS.md](../ALERT_NUMBERS.md).
+
+### A6 My home
+
+- Others: [Viva Connections](https://learn.microsoft.com/en-us/viva/connections/viva-connections-overview) and GitLab let a person
+  arrange their own home in a separate edit mode, bring a hidden card back, and return to the built-in layout.
+- Chosen: an Arrange button on Home (the Everything view) to move cards and switch them off. Saved to the login. What needs a person
+  can be moved, never hidden. A card added later shows up by itself.
+- Left for later: a starting layout per role, and pinned pages in the side menu (the owner decides menu changes).
+- Details: [HOME_LAYOUT.md](../HOME_LAYOUT.md).
