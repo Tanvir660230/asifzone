@@ -16,6 +16,7 @@ const SECTION_SHORT: Record<SettingsSection, string> = {
   confirmation: "Calls",
   exchanges: "Exchanges",
   dispatch: "Dispatch",
+  alerts: "Warnings",
   courierFees: "Courier fees",
   production: "Production",
   features: "Switches",

@@ -3458,6 +3458,13 @@ model StoreSetting {
   defaultProductSort           String           @default("newest")
   /// A parcel out with the courier this many days without a result is on Calls > Parcels, to call the customer.
   parcelCheckDays              Int              @default(3)
+  /// When the store warns staff (packages/shared alert-numbers.ts). None of them changes an order, stock or the books.
+  codPendingHours              Int              @default(48)
+  duplicateOrderHours          Int              @default(48)
+  courierUnpaidDays            Int              @default(7)
+  exchangeItemBackDays         Int              @default(5)
+  reorderWithinDays            Int              @default(3)
+  runOutDays                   Int              @default(7)
   /// Days after delivery staff accept an exchange without giving a reason: the customer's own reason, and our fault.
   exchangeDaysCustomer         Int              @default(3)
   exchangeDaysOurs             Int              @default(7)

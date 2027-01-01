@@ -1,4 +1,5 @@
 import { MONEY_HELD_PAYMENT_STATUSES } from "./engines/payment-ledger";
+import { ALERT_NUMBERS } from "./alert-numbers";
 import { PRE_SHIPMENT_STATUSES, canTransitionOrder } from "./order-state";
 import type { OrderStatus } from "./schemas/order";
 import { readBdAddress, type BdPlace } from "./country/bd";
@@ -102,8 +103,8 @@ export interface OrderAttentionFacts {
   /** The ledger summary — present on the detail, absent on list rows. */
   payment?: { refundDue: number; refundPending: number } | null;
   returnRequests?: ReadonlyArray<{ status: string; type: string }> | null;
-  /** Another open order from the same phone placed within 48 hours (the API's duplicate check), if any. */
-  possibleDuplicateOf?: { id: string; orderNumber: string } | null;
+  /** Another open order from the same phone placed close together (the API's duplicate check), if any. */
+  possibleDuplicateOf?: { id: string; orderNumber: string; withinHours?: number } | null;
   /** The delivery address line, for the short-address check (left out → no check). */
   shippingAddressLine?: string | null;
   /** Customer details changed after the courier was booked; the courier still has the old ones. */
@@ -201,7 +202,7 @@ export function orderAttentionItems(order: OrderAttentionFacts, fmt: AttentionFo
       tone: "warning",
       // The order number's own code (ORD-20261119-O7XUQW → O7XUQW) fits a list chip; the detail names it in full.
       label: `Possible duplicate · ${order.possibleDuplicateOf.orderNumber.split("-").pop()}`,
-      detail: `The same phone placed ${order.possibleDuplicateOf.orderNumber} within 48 hours — check with the customer before confirming or booking both.`,
+      detail: `The same phone placed ${order.possibleDuplicateOf.orderNumber} within ${order.possibleDuplicateOf.withinHours ?? ALERT_NUMBERS.duplicateOrderHours.fallback} hours — check with the customer before confirming or booking both.`,
     });
   }
   if (beforeShipping && !order.courierConsignmentId && order.shippingAddressLine !== undefined && addressLooksShort(order.shippingAddressLine)) {

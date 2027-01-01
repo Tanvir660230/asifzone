@@ -19,7 +19,7 @@ async function login(page: Page) {
 const PANES: Record<string, string[]> = {
   branding: ["store", "seo", "newsletter"],
   contact: ["contact", "contactOptions", "identity"],
-  operations: ["policy", "exchanges", "productOrder", "confirmation", "dispatch", "courierFees", "production", "features"],
+  operations: ["policy", "exchanges", "productOrder", "confirmation", "dispatch", "alerts", "courierFees", "production", "features"],
   shipping: ["payments", "tax", "rewards"],
 };
 
@@ -155,4 +155,25 @@ test("Settings is one list: beside every settings page on a computer, the first 
     await expect(rail.getByRole("link", { name: "Integrations" })).toBeVisible();
     await expect(rail.getByRole("link", { name: "Delivery zones" })).toHaveCount(0);
   }
+});
+
+test("Warnings: a number is saved, and one out of range is refused in place", async ({ page, isMobile }) => {
+  test.skip(isMobile, "both projects share one store's settings");
+  await login(page);
+  await page.goto("/admin/settings?pane=operations", NAV);
+  const card = page.locator("#settings-section-alerts");
+  const field = card.getByLabel(/Two orders from one phone/);
+  await expect(field).toBeVisible({ timeout: 30_000 });
+  const before = await field.inputValue();
+  await field.fill("999");
+  await card.getByRole("button", { name: /^Save/ }).click();
+  await expect(card.getByText("At most 336 hours")).toBeVisible();
+  await field.fill(before === "72" ? "60" : "72");
+  await card.getByRole("button", { name: /^Save/ }).click();
+  await expect(card.getByText("Up to date")).toBeVisible({ timeout: 15_000 });
+  await page.reload(NAV);
+  await expect(field).toHaveValue(before === "72" ? "60" : "72", { timeout: 30_000 });
+  await field.fill(before);
+  await card.getByRole("button", { name: /^Save/ }).click();
+  await expect(card.getByText("Up to date")).toBeVisible({ timeout: 15_000 });
 });

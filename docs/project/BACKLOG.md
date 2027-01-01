@@ -41,7 +41,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A1 | **My reasons** | Add, rename, reorder and hide the reasons staff pick: cancel, hold, lead, price cut, not delivered. Each own reason sits under a fixed meaning, so reports and money rules keep working | M | **In review** |
 | A2 | **Own tags** | Coloured tags for orders and customers ("VIP", "Gift", "Call before sending"); filter by them, set them in bulk | M | **In review** |
 | A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | **In review** |
-| A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | |
+| A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | **In review** |
 | A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | |
 | A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | |
 | A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | |
@@ -145,3 +145,13 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Chosen: from a tablet up, the order number, the status, Change status and the main button are one row that stays at the top
   while the page scrolls. An order with no next step says what it waits for (`orderWaitingFor`). Steps, colours and the
   phone's bottom button are unchanged.
+
+### A4 Alert numbers
+
+- Others: Shopify's Stocky lets the store set the [days sales are averaged over](https://help.shopify.com/en/manual/products/inventory/stocky/inventory-management/low-stock) (30 at first).
+- Found here: three courier numbers were already settings. Most of the other numbers in the code are technical limits and stay there.
+- Chosen: six numbers that only decide when something is pointed out, in one card, Settings › Orders & delivery › Warnings.
+- Left for later: the 30 days sales speed is averaged over (about ten screens say "30 days" in words), and the three tries
+  and three days of Incomplete orders. Reports count a parcel as stuck after 5 days while Orders uses the setting (6 at
+  first); which one should win is the owner's choice.
+- Details: [ALERT_NUMBERS.md](../ALERT_NUMBERS.md).

@@ -755,7 +755,7 @@ export interface Order {
   /** Admin order detail only — finished, nothing left to do: listed in Order history, not the daily work list. */
   inHistory?: boolean;
   /** Admin list + detail — another open order from the same phone within 48 hours, if any (findPossibleDuplicates). */
-  possibleDuplicateOf?: { id: string; orderNumber: string } | null;
+  possibleDuplicateOf?: { id: string; orderNumber: string; withinHours?: number } | null;
   /** Admin list + detail — where the order came from (order-source.ts); null when nothing is known. */
   source?: import("./order-source").OrderSource | null;
   deletedAt: string | null;
@@ -827,7 +827,7 @@ export interface AdminOrderListItem extends Order {
   itemsSummary: OrderListItemSummary;
   deliveryScore: DeliveryScore | null;
   /** Another open order from the same phone within 48 hours (findPossibleDuplicates), if any. */
-  possibleDuplicateOf: { id: string; orderNumber: string } | null;
+  possibleDuplicateOf: { id: string; orderNumber: string; withinHours?: number } | null;
 }
 
 export interface FlashSaleItem {
@@ -1204,6 +1204,13 @@ export interface StoreSettings {
   stuckInTransitDays?: number;
   returnNotBackDays?: number;
   parcelCheckDays?: number;
+  /** When the store warns staff (alert-numbers.ts). */
+  codPendingHours?: number;
+  duplicateOrderHours?: number;
+  courierUnpaidDays?: number;
+  exchangeItemBackDays?: number;
+  reorderWithinDays?: number;
+  runOutDays?: number;
   /** Days after delivery staff accept an exchange without giving a reason. */
   exchangeDaysCustomer?: number;
   exchangeDaysOurs?: number;

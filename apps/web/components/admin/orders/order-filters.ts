@@ -33,7 +33,7 @@ export const ORDER_QUEUE_LABELS: Record<OrderQueueId, string> = {
   returnOverdue: "Return overdue",
   deliveredUnpaid: "Delivered, COD 0",
   followUpDue: "Follow-up due",
-  codPendingStale: "Pending COD > 48 h",
+  codPendingStale: "COD not confirmed in time",
   readyToBook: "Ready to book",
   toPack: "To pack",
   unpaid: "Unpaid",

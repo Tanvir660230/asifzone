@@ -20,7 +20,6 @@ import {
   MONEY_HELD_PAYMENT_STATUSES,
   ORDER_QUEUE_FILTERS,
   ORDER_QUEUE_IDS,
-  COD_PENDING_ALERT_HOURS,
   PRICE_ADJUSTMENT_LOCKED_STATUSES,
   type OrderQueueId,
   type OrderTransitionRule,
@@ -28,7 +27,7 @@ import {
   subtract,
   transitionNeedsReason,
   transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, searchTextForms, shiftDay } from "@clothing-brand/shared";
-import { priceCutNeedsApproval, type PriceCutPolicy } from "@clothing-brand/shared";
+import { priceCutNeedsApproval, readAlertNumbers, type PriceCutPolicy } from "@clothing-brand/shared";
 import { ownTagsOfCustomers, ownTagsOfOrders } from "../own-tags/own-tags.service";
 import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
 import type {
@@ -1134,6 +1133,7 @@ export interface OrderWhereContext {
   timeZone: string;
   policy: ConfirmationPolicy;
   parcel: ParcelPolicy;
+  codPendingHours: number;
 }
 export async function orderWhereContext(now = new Date()): Promise<OrderWhereContext> {
   const [policy, settings, timeZone] = await Promise.all([getConfirmationPolicy(), getSettings(), getTimezone()]);
@@ -1142,6 +1142,7 @@ export async function orderWhereContext(now = new Date()): Promise<OrderWhereCon
     now,
     timeZone,
     policy,
+    codPendingHours: readAlertNumbers(settings).codPendingHours,
     parcel: { stuckInTransitDays: s.stuckInTransitDays ?? DEFAULT_PARCEL_POLICY.stuckInTransitDays, returnNotBackDays: s.returnNotBackDays ?? DEFAULT_PARCEL_POLICY.returnNotBackDays },
   };
 }
@@ -1172,8 +1173,8 @@ function buildOrderWhere(query: OrderListQuery, ctx: OrderWhereContext) {
     ...(query.followUpDue === "true" ? { status: "PENDING" as const, followUpAt: { lte: new Date() } } : {}),
     // Order hold (docs/ORDER_HOLD.md): "on" = every held order (the On hold queue), "off" = none (Ready to book).
     ...(query.hold === "on" ? { holdUntil: { not: null } } : query.hold === "off" ? { holdUntil: null } : {}),
-    // Owner decision Q6: COD orders still PENDING after 48 h — listed for a person to decide; never released automatically.
-    ...(query.codPendingStale === "true" ? { status: "PENDING" as const, paymentMethod: "COD" as const, createdAt: { lte: new Date(Date.now() - COD_PENDING_ALERT_HOURS * 3_600_000) } } : {}),
+    // Owner decision Q6: COD orders still PENDING after the store's codPendingHours — listed for a person to decide; never released automatically.
+    ...(query.codPendingStale === "true" ? { status: "PENDING" as const, paymentMethod: "COD" as const, createdAt: { lte: new Date(Date.now() - ctx.codPendingHours * 3_600_000) } } : {}),
     // The refund-risk queue — CANCELLED orders still holding customer money (one shared predicate from the payment
     // ledger), surfaced via the "Cancelled but paid" admin alert (updateOrderStatus/getOrderStats).
     ...(query.cancelledButPaid === "true" ? REFUND_QUEUE_WHERE : {}),
@@ -1318,17 +1319,16 @@ export async function listOrders(query: OrderListQuery, { withSource = true }: {
   };
 }
 
-/** How close two orders from one phone must be to look like a double submit (2026-11-20). */
-export const DUPLICATE_WINDOW_HOURS = 48;
-
 /**
  * Possible duplicates: for each order still before shipping, another live order (not cancelled, returned or refunded, not
- * in Trash) from the same phone — last 11 digits, so +880 / 880 / 01… match — placed within 48 hours either side. The
+ * in Trash) from the same phone — last 11 digits, so +880 / 880 / 01… match — placed within the store's
+ * duplicateOrderHours either side. The
  * closest one is named. Exchange replacements don't count (same customer by design). One query per page, bounded by
  * the createdAt window; advisory only — nothing is blocked or changed.
  */
-export async function findPossibleDuplicates(orderIds: string[]): Promise<Map<string, { id: string; orderNumber: string }>> {
+export async function findPossibleDuplicates(orderIds: string[]): Promise<Map<string, { id: string; orderNumber: string; withinHours: number }>> {
   if (!orderIds.length) return new Map();
+  const withinHours = readAlertNumbers(await getSettings()).duplicateOrderHours;
   const rows = await prisma.$queryRaw<Array<{ target: string; id: string; orderNumber: string }>>`
     WITH t AS (
       SELECT o.id, o."createdAt", right(regexp_replace(o."customerPhone", '[^0-9]', '', 'g'), 11) AS phone
@@ -1338,14 +1338,14 @@ export async function findPossibleDuplicates(orderIds: string[]): Promise<Map<st
     SELECT DISTINCT ON (t.id) t.id AS target, e.id, e."orderNumber"
     FROM t
     JOIN "Order" e
-      ON e."createdAt" BETWEEN t."createdAt" - (${DUPLICATE_WINDOW_HOURS}::int * interval '1 hour') AND t."createdAt" + (${DUPLICATE_WINDOW_HOURS}::int * interval '1 hour')
+      ON e."createdAt" BETWEEN t."createdAt" - (${withinHours}::int * interval '1 hour') AND t."createdAt" + (${withinHours}::int * interval '1 hour')
       AND e.id <> t.id
       AND right(regexp_replace(e."customerPhone", '[^0-9]', '', 'g'), 11) = t.phone
     WHERE t.phone <> '' AND e."deletedAt" IS NULL AND e.status NOT IN ('CANCELLED', 'RETURNED', 'REFUNDED')
       AND NOT EXISTS (SELECT 1 FROM "ReturnRequest" rr WHERE rr."exchangeOrderId" IN (e.id, t.id))
     ORDER BY t.id, abs(extract(epoch FROM e."createdAt" - t."createdAt"))
   `;
-  return new Map(rows.map((r) => [r.target, { id: r.id, orderNumber: r.orderNumber }]));
+  return new Map(rows.map((r) => [r.target, { id: r.id, orderNumber: r.orderNumber, withinHours }]));
 }
 
 /** Batched "what's in this order" summary for the admin orders list's Product column — one row of

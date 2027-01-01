@@ -4,7 +4,7 @@
  * is compared "by this time". The brief reads the day's pulse, sales and best channel, the queues now and the anomalies.
  */
 import { scheduledDueToday } from "../orders/order-schedule.service";
-import { addDays, businessDate, businessDayStartUtc, resolveBusinessRange } from "@clothing-brand/shared";
+import { addDays, readAlertNumbers, businessDate, businessDayStartUtc, resolveBusinessRange } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { cacheSwr } from "../../config/redis";
 import { AppError } from "../../lib/app-error";
@@ -15,15 +15,15 @@ import { captureError } from "../../lib/observability/error-capture";
 import { getProviders } from "../../providers/registry";
 import { getSettings } from "../settings/settings.service";
 import { getSmsSettings } from "../sms-settings/sms-settings.service";
-import { BRIEF_SMS_MAX, RUN_OUT_DAYS, composeBrief, type BriefCalls, type DailyBrief } from "./daily-brief";
+import { BRIEF_SMS_MAX, composeBrief, type BriefCalls, type DailyBrief } from "./daily-brief";
 import { phoneCallStats } from "../phone-calls/phone-calls.service";
 import { allStockItems } from "../../domain/stock/stock-items.service";
 
-/** Ready-made items (not materials) still in stock that run out within RUN_OUT_DAYS at their recent pace. */
-async function runningOutSoon(): Promise<Array<{ name: string; daysLeft: number }>> {
+/** Ready-made items (not materials) still in stock that run out within the store's runOutDays at their recent pace. */
+async function runningOutSoon(withinDays: number): Promise<Array<{ name: string; daysLeft: number }>> {
   const { items } = await allStockItems({ canSeeCost: false });
   return items
-    .filter((i) => i.group !== "MATERIAL" && i.stock > 0 && i.daysLeft !== null && i.daysLeft <= RUN_OUT_DAYS)
+    .filter((i) => i.group !== "MATERIAL" && i.stock > 0 && i.daysLeft !== null && i.daysLeft <= withinDays)
     .map((i) => ({ name: i.label, daysLeft: i.daysLeft! }));
 }
 import { financeAlerts } from "../../domain/finance/finance-alerts.service";
@@ -139,6 +139,7 @@ export async function getDailyBrief(dateInput?: string, now: Date = new Date()):
   const dayStart = businessDayStartUtc(date, timezone);
   // A finished day barely changes (a late delivery at most): cached per day, refreshed in the background (phase 5).
   return cacheSwr(`analytics:v1:daily-brief:${timezone}:${date}`, { freshSeconds: date === today ? 60 : 300, staleSeconds: date === today ? 10 * 60 : 24 * 3600 }, async () => {
+  const { runOutDays } = readAlertNumbers(await getSettings());
   const [pulse, metrics, channels, anomalies, money, runningOut, calls] = await Promise.all([
     getOpsPulse(date, now),
     computeMetrics({ metrics: ["realised_net_sales", "payments_received"], range: { from: date, to: date } }, now),
@@ -147,7 +148,7 @@ export async function getDailyBrief(dateInput?: string, now: Date = new Date()):
     // The brief must still go out when the books can't be read (not started, a failing check): no money lines then.
     financeAlerts().catch(() => null),
     // Same rule for stock: a failing stock read leaves the run-out line out, never the brief.
-    runningOutSoon().catch(() => []),
+    runningOutSoon(runOutDays).catch(() => []),
     // And for the phones: no call lines when the call log can't be read.
     callsOfDay(dayStart, businessDayStartUtc(addDays(date, 1), timezone)).catch(() => null),
   ]);
@@ -164,6 +165,7 @@ export async function getDailyBrief(dateInput?: string, now: Date = new Date()):
     anomalies: anomalies.anomalies,
     moneyAlerts: money?.alerts.map((a) => ({ severity: a.severity, title: a.title, count: a.count })),
     runningOut,
+    runOutDays,
     calls,
   });
   return { date, partialDay: date === today, ...brief };

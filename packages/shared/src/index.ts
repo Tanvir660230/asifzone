@@ -83,6 +83,7 @@ export * from "./parcel-check";
 export * from "./unanswered-call";
 export * from "./parcel-scan";
 export * from "./order-attention";
+export * from "./alert-numbers";
 export * from "./parcel-lifecycle";
 export * from "./order-exceptions";
 export * from "./warehouse";

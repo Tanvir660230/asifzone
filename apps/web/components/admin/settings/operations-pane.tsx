@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
+import { ALERT_NUMBERS, ALERT_NUMBER_KEYS } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -246,6 +247,30 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           A daily courier check surfaces these for human follow-up — it never alters orders, stock, or money automatically.
         </p>
         {sectionFooter("dispatch")}
+      </section>
+
+      <section id="settings-section-alerts" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Warnings</h2>
+            <p className="ui-settings-card-desc">How long to wait before the admin points something out. Nothing here changes an order, stock or the books.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {ALERT_NUMBER_KEYS.map((key) => {
+            const n = ALERT_NUMBERS[key];
+            return (
+              <div key={key}>
+                <Label htmlFor={key}>{n.label} ({n.unit})</Label>
+                <Input id={key} type="number" min={n.min} max={n.max} step={1} aria-describedby={`${key}-hint`} {...register(key, { valueAsNumber: true })} />
+                <p id={`${key}-hint`} className="ui-field-hint">{n.hint}</p>
+                {errors[key] && <p className="ui-field-error">{errors[key]?.message}</p>}
+              </div>
+            );
+          })}
+        </div>
+        {sectionFooter("alerts")}
       </section>
 
       <section id="settings-section-courierFees" className="ui-settings-card">
