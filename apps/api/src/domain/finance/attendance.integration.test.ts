@@ -105,6 +105,33 @@ describe("Attendance and leave", () => {
     expect((await api().put("/payroll/attendance", { date: "2026-12-01", marks: [{ employeeId: rahim, status: "PRESENT" }] })).status).toBe(200);
   });
 
+  it("a mark made after the month's pay is drafted moves the draft payslip, and keeps what was set by hand", async () => {
+    const dec = await api().post("/payroll/runs", { periodKey: "2026-12" });
+    expect(dec.status, JSON.stringify(dec.body)).toBe(201);
+    const slip = slipOf(dec.body, rahim) as Slip & { id: string; lines: Array<{ componentId: string; amount: number }> };
+    expect(slip).toMatchObject({ daysPayable: 31, gross: 15000 });
+    // a line set by hand on the draft: overtime of 700 on its own component
+    const overtime = await api().post("/payroll/components", { name: `Overtime ${RUN}`, kind: "EARNING", calculation: "FIXED" });
+    expect(overtime.status, JSON.stringify(overtime.body)).toBe(201);
+    const edited = await api().patch(`/payroll/runs/${dec.body.id}/payslips/${slip.id}`, { lines: [...slip.lines.map((l) => ({ componentId: l.componentId, amount: l.amount })), { componentId: overtime.body.id, amount: 700 }] });
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    const mark = (status: string | null) => api().put("/payroll/attendance", { date: "2026-12-02", marks: [{ employeeId: rahim, status }] });
+    const now = async () => slipOf((await api().get(`/payroll/runs/${dec.body.id}`)).body, rahim);
+    expect((await mark("UNPAID_LEAVE")).status).toBe(200);
+    // 30 of 31 days of 15,000 = 14,516.13, and the overtime stays
+    expect(await now()).toMatchObject({ daysPayable: 30, gross: 15216.13 });
+    expect((await mark("PRESENT")).status).toBe(200);
+    expect(await now()).toMatchObject({ daysPayable: 31, gross: 15700 });
+    // the rule counts too: an absent day is cut while the rule is on, and comes back when it is switched off
+    expect((await mark("ABSENT")).status).toBe(200);
+    expect(await now()).toMatchObject({ daysPayable: 30, gross: 15216.13 });
+    expect((await api().patch("/payroll/attendance/rule", { absentCutsPay: false })).status).toBe(200);
+    expect(await now()).toMatchObject({ daysPayable: 31, gross: 15700 });
+    expect((await mark(null)).status).toBe(200);
+    expect(await now()).toMatchObject({ daysPayable: 31, gross: 15700 });
+    expect((await api().del(`/payroll/runs/${dec.body.id}`)).status).toBe(204);
+  });
+
   it("is closed to an admin who may not see payroll", async () => {
     const s = agent(staff, "STAFF");
     expect((await s.get("/payroll/attendance?date=2026-11-03")).status).toBe(403);
