@@ -52,6 +52,13 @@ Each step is DONE, TODO (with a link to the fix) or NOT_APPLICABLE.
 
 **Ready:** when nothing is TODO and the month has ended.
 
+**Match the money** (top of the page once the month has ended): for each bank and wallet account that moved, type the
+balance its app or statement shows on the last day of the month, or today's. The page says whether the books agree, and
+if not, by how much and which kind of entry to look for. It posts nothing (`BalanceCheck`; `finance.reconcile`). The
+comparison is made again from the books on every read. The *bank* step is done when every account agrees this way **or**
+has a completed line-by-line reconciliation to that day or later. Steadfast's line shows what it held by the books and
+links to the Steadfast check; as before, money it still holds is never a step.
+
 **Closing the month:** the page closes it through the existing period routes (`POST /finance/periods/:id/close |
 reopen`, permission `finance.period_close`).
 

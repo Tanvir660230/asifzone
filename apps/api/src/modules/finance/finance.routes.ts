@@ -52,6 +52,7 @@ import {
   budgetQuerySchema,
   cashForecastQuerySchema,
   monthEndQuerySchema,
+  balanceCheckSchema,
   payComponentCreateSchema,
   payComponentUpdateSchema,
   employeeCreateSchema,
@@ -111,6 +112,7 @@ import {
 } from "@clothing-brand/shared";
 import { z } from "zod";
 import { prisma } from "../../config/prisma";
+import { recordBalanceCheck } from "../../domain/finance/balance-checks.service";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { privateFileUpload } from "../uploads/upload.middleware";
@@ -289,6 +291,8 @@ financeRouter.get("/cash-forecast", requirePermission("finance.read"), validate(
 // ── alerts & month-end close (docs/FINANCE_ALERTS.md) ───────────────────────────────────────────────────────────────────
 financeRouter.get("/alerts", requirePermission("finance.read"), asyncHandler(async (_req, res) => res.json(await alerts.financeAlerts())));
 financeRouter.get("/month-end", requirePermission("finance.read"), validate(monthEndQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await alerts.monthEndChecklist(req.query as never))));
+// what a bank or wallet shows, compared with the books; posts nothing
+financeRouter.post("/balance-checks", requirePermission("finance.reconcile"), validate(balanceCheckSchema), asyncHandler(async (req, res) => res.status(201).json(await recordBalanceCheck(req.body, await actorOf(req)))));
 
 // ── payroll (docs/FINANCE_PAYROLL.md) — salaries are sensitive: reading and drafting need finance.sensitive ──────────────
 const SENSITIVE = requirePermission("finance.sensitive");
