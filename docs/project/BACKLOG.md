@@ -40,7 +40,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 |---|---|---|---|---|
 | A1 | **My reasons** | Add, rename, reorder and hide the reasons staff pick: cancel, hold, lead, price cut, not delivered. Each own reason sits under a fixed meaning, so reports and money rules keep working | M | **In review** |
 | A2 | **Own tags** | Coloured tags for orders and customers ("VIP", "Gift", "Call before sending"); filter by them, set them in bulk | M | **In review** |
-| A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | **In review:** Orders, Products, Customers. Next: Stock, Purchases, Spending, Leads |
+| A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | **In review** |
 | A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | |
 | A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | |
 | A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | |
@@ -131,7 +131,7 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   product view be renamed and deleted.
 - Found here: Orders could save and delete views, but not change one or open with one. Customers lost its filters on reload.
 - Chosen: one shared row of views with a menu (open first, rename, share, delete) and "Update" after a change, on Orders,
-  Products and Customers. Customers' filters now live in the address.
-- Left for the next part: Stock, Purchases, Spending and Leads, whose filters must move into the address first; and
-  columns saved with a view (today hidden columns are per person, not per view).
+  Products, Customers, Stock and Incomplete orders. Filters on Customers and Incomplete orders now live in the address.
+- Left out: Purchases (one switch) and Spending (picked by month, so a saved date goes stale); and columns saved with a
+  view (hidden columns stay per person).
 - Details: [SAVED_VIEWS.md](../SAVED_VIEWS.md).

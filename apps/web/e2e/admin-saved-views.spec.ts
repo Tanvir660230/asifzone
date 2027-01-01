@@ -49,3 +49,28 @@ test("Customers: a filter becomes a view, the page opens with it, and it can be 
   await page.getByRole("button", { name: "Delete", exact: true }).last().click();
   await expect(page.getByTestId("saved-view").filter({ hasText: name })).toHaveCount(0, { timeout: 15_000 });
 });
+
+test("Stock: a filter is saved as a view and opens again", async ({ page, isMobile }) => {
+  test.skip(isMobile, "both projects share one login and its views");
+  test.setTimeout(120_000);
+  await login(page);
+  await page.goto("/admin/stock", NAV);
+  const name = `E2E stock ${Date.now() % 100_000}`;
+  await page.getByTestId("stock-filter-OK").click();
+  await expect(page).toHaveURL(/status=OK/);
+  await page.getByRole("button", { name: "Save view" }).click();
+  await page.getByLabel("Name this view").fill(name);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const view = page.getByRole("button", { name, exact: true });
+  await expect(view).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+
+  await page.getByTestId("stock-filter-ALL").click();
+  await expect(page).not.toHaveURL(/status=/);
+  await view.click();
+  await expect(page).toHaveURL(/status=OK/);
+
+  await page.getByRole("button", { name: `Options for view ${name}` }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).last().click();
+  await expect(page.getByTestId("saved-view").filter({ hasText: name })).toHaveCount(0, { timeout: 15_000 });
+});

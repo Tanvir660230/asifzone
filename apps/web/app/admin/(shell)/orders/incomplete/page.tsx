@@ -27,8 +27,12 @@ import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SavedViews } from "@/components/admin/filters";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
+import { useSearchInUrl } from "@/hooks/use-search-in-url";
+import { useUrlState } from "@/hooks/use-url-state";
+import { urlParam } from "@/lib/url-state";
 import * as leadsApi from "@/lib/api/checkout-leads";
 import * as settingsApi from "@/lib/api/settings";
 import { formatCount, formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
@@ -45,7 +49,9 @@ import { LeadDeliveryCheck, LeadOrderHistory, callLaterPicks, leadKeys, useLeadA
  * queue in the same order (leadCallPriority), for a quick look or a single call; the 30-day report folds into one line.
  */
 export default function IncompleteOrdersPage() {
-  const [view, setView] = useState<"open" | "closed">("open");
+  const [url, setUrl] = useUrlState(LEADS_URL);
+  const { view, "f.show": show } = url;
+  const [search, setSearch] = useSearchInUrl(url.q, (q) => setUrl({ q }));
   const perms = useOrderPermissions();
   const list = useQuery({ queryKey: leadKeys.list(view), queryFn: () => leadsApi.listCheckoutLeads(view), refetchInterval: 60_000 });
   const summary = useQuery({ queryKey: leadKeys.summary, queryFn: () => leadsApi.getCheckoutLeadSummary(30) });
@@ -54,8 +60,6 @@ export default function IncompleteOrdersPage() {
   const all = list.data?.leads ?? [];
   const now = Date.now();
   const due = all.filter((l) => new Date(l.nextCallAt).getTime() <= now);
-  const [search, setSearch] = useState("");
-  const [show, setShow] = useState<LeadFilter>("all");
   const leads = all.filter((l) => matchesFilter(l, show, now) && matchesSearch(l, search));
   const counts = Object.fromEntries(LEAD_FILTERS.map((f) => [f.id, all.filter((l) => matchesFilter(l, f.id, now)).length])) as Record<LeadFilter, number>;
   // The server lists due leads best first, so the first due one on screen is who calling mode starts with.
@@ -74,7 +78,7 @@ export default function IncompleteOrdersPage() {
               role="tab"
               type="button"
               aria-selected={view === v}
-              onClick={() => setView(v)}
+              onClick={() => setUrl({ view: v })}
               className={cn("min-h-[36px] rounded-full px-4 text-sm font-medium", view === v ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg")}
             >
               {v === "open" ? `To call${list.data && view === "open" ? ` · ${formatCount(due.length)} now` : ""}` : "Closed"}
@@ -100,7 +104,7 @@ export default function IncompleteOrdersPage() {
                 key={f.id}
                 type="button"
                 aria-pressed={show === f.id}
-                onClick={() => setShow(f.id)}
+                onClick={() => setUrl({ "f.show": f.id })}
                 className={cn(
                   "min-h-[36px] shrink-0 rounded-full border px-3.5 text-sm",
                   show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
@@ -113,6 +117,10 @@ export default function IncompleteOrdersPage() {
           </div>
         </div>
       )}
+
+      <div className="mb-4 flex items-center gap-1.5 overflow-x-auto py-0.5 empty:hidden [scrollbar-width:none]">
+        <SavedViews listKey="leads" keepView />
+      </div>
 
       {list.isLoading ? (
         <div className="space-y-3">
@@ -129,7 +137,7 @@ export default function IncompleteOrdersPage() {
           title="No one matches"
           description="Try another phone or name, or show everyone."
           action={
-            <Button variant="outline" size="sm" onClick={() => (setSearch(""), setShow("all"))}>
+            <Button variant="outline" size="sm" onClick={() => (setSearch(""), setUrl({ q: "", "f.show": "all" }))}>
               Show everyone
             </Button>
           }
@@ -343,6 +351,12 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
 }
 
 type LeadFilter = "all" | "due" | "address" | "risky";
+/** What the page shows lives in the address, so it can be saved as a view (docs/SAVED_VIEWS.md). */
+const LEADS_URL = {
+  q: urlParam.string(),
+  view: urlParam.enum(["open", "closed"], "open"),
+  "f.show": urlParam.enum(["all", "due", "address", "risky"], "all"),
+};
 const LEAD_FILTERS: Array<{ id: LeadFilter; label: string }> = [
   { id: "all", label: "All" },
   { id: "due", label: "Call now" },

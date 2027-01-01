@@ -1,6 +1,6 @@
 # Saved views
 
-A saved view is a list's filters, sort and search under a name. Today on Orders, Products and Customers. Code:
+A saved view is a list's filters, sort and search under a name. On Orders, Products, Customers, Stock and Incomplete orders. Code:
 `apps/web/components/admin/filters/saved-views.tsx` (the row of views), `apps/api/src/modules/admin-home/saved-views.service.ts`.
 
 - **Save:** filter the list, then Save view. Keep it to yourself or share it with the team.
@@ -14,3 +14,6 @@ A saved view is a list's filters, sort and search under a name. Today on Orders,
 
 The list must keep its filters in the URL (`useUrlState` or `useFilterState`). Then render `<SavedViews listKey="…" />`
 beside its filters. Pass `keepView` if the list uses the `view` key itself, such as active / trash.
+
+Purchases and Spending have none on purpose. Purchases has one switch, and Spending is picked by month, so a saved date
+would be out of date the next month.
