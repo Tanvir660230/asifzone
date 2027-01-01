@@ -406,6 +406,8 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/v1/finance/profit/monthly",
   "GET /api/v1/finance/spending",
   "GET /api/v1/finance/costs/options",
+  "GET /api/v1/finance/costs/:source/:id/files",
+  "POST /api/v1/finance/costs/:source/:id/files",
   "GET /api/v1/finance/profit/launch",
   // Cost & profit planning (docs/COST_SHEET.md): costing.read / costing.adjust, OWNER-only like every cost
   "GET /api/v1/finance/cost-sheets/products",
