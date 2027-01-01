@@ -48,6 +48,7 @@ DELETE /api/v1/finance/budgets/:id → finance.transact
 DELETE /api/v1/finance/files/:id → finance.sensitive
 DELETE /api/v1/finance/journals/:id → finance.transact
 DELETE /api/v1/finance/payroll/adjustments/:id → finance.sensitive
+DELETE /api/v1/finance/payroll/holidays/:id → finance.sensitive
 DELETE /api/v1/finance/payroll/runs/:id → finance.sensitive
 DELETE /api/v1/finance/payroll/runs/:id/employees/:employeeId → finance.sensitive
 DELETE /api/v1/finance/rate-cards/courier/:id → finance.configure
@@ -395,6 +396,7 @@ GET /api/v1/finance/payroll/attendance/summary → finance.sensitive
 GET /api/v1/finance/payroll/components → finance.sensitive
 GET /api/v1/finance/payroll/employees → finance.sensitive
 GET /api/v1/finance/payroll/employees/:id → finance.sensitive
+GET /api/v1/finance/payroll/leave → finance.sensitive
 GET /api/v1/finance/payroll/runs/:id → finance.sensitive
 GET /api/v1/finance/periods → finance.read
 GET /api/v1/finance/prepaid → finance.read
@@ -560,6 +562,7 @@ PATCH /api/v1/finance/packaging/rules/:id → finance.configure
 PATCH /api/v1/finance/payroll/attendance/rule → finance.sensitive
 PATCH /api/v1/finance/payroll/components/:id → finance.sensitive
 PATCH /api/v1/finance/payroll/employees/:id → finance.sensitive
+PATCH /api/v1/finance/payroll/leave-rule → finance.sensitive
 PATCH /api/v1/finance/payroll/runs/:id/payslips/:payslipId → finance.sensitive
 PATCH /api/v1/finance/prepaid/:id → finance.transact
 PATCH /api/v1/finance/stock/count-sessions/:id → inventory.adjust
@@ -778,6 +781,7 @@ POST /api/v1/finance/ads/campaigns/:id/confirm-zero → finance.post
 POST /api/v1/finance/ads/import-csv → finance.transact
 POST /api/v1/finance/ads/import-meta → finance.transact
 POST /api/v1/finance/ads/import-tiktok → finance.transact
+POST /api/v1/finance/balance-checks → finance.reconcile
 POST /api/v1/finance/bank-matches/:id/unmatch → finance.reconcile
 POST /api/v1/finance/bank-reconciliations → finance.reconcile
 POST /api/v1/finance/bank-reconciliations/:id/abandon → finance.reconcile
@@ -867,6 +871,9 @@ POST /api/v1/finance/payroll/advances → finance.sensitive
 POST /api/v1/finance/payroll/components → finance.sensitive
 POST /api/v1/finance/payroll/employees → finance.sensitive
 POST /api/v1/finance/payroll/employees/:id/files → finance.sensitive
+POST /api/v1/finance/payroll/holidays → finance.sensitive
+POST /api/v1/finance/payroll/leave → finance.sensitive
+POST /api/v1/finance/payroll/leave/:id/decision → finance.sensitive
 POST /api/v1/finance/payroll/remittances → finance.transact
 POST /api/v1/finance/payroll/runs → finance.sensitive
 POST /api/v1/finance/payroll/runs/:id/employees/:employeeId → finance.sensitive

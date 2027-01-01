@@ -127,4 +127,19 @@ describe("Advance and loan", () => {
     expect((await advancesOf(karim))[0]).toMatchObject({ repaid: 1000, balance: 0, status: "REPAID" });
     expect(await owedInBooks()).toBe(0);
   });
+
+  it("an advance given while the month's pay is a draft goes onto that draft payslip", async () => {
+    const oct = await api().post("/payroll/runs", { periodKey: "2026-10" });
+    expect(oct.status, JSON.stringify(oct.body)).toBe(201);
+    expect(slipOf(oct.body, karim)).toMatchObject({ deductions: 0, net: 12000 });
+    const now = async () => slipOf((await api().get(`/payroll/runs/${oct.body.id}`)).body, karim);
+    // one that starts next month leaves this draft alone
+    expect((await api().post("/payroll/advances", { employeeId: karim, amount: 900, fromFinancialAccountId: cash, givenOn: "2026-10-12", firstPeriodKey: "2026-11" })).status).toBe(201);
+    expect(await now()).toMatchObject({ deductions: 0, net: 12000 });
+    const given = await api().post("/payroll/advances", { employeeId: karim, amount: 1500, fromFinancialAccountId: cash, givenOn: "2026-10-15", instalment: 500, firstPeriodKey: "2026-10" });
+    expect(given.status, JSON.stringify(given.body)).toBe(201);
+    expect(given.body).toMatchObject({ inDraft: 500, balance: 1500 });
+    expect(await now()).toMatchObject({ deductions: 500, net: 11500 });
+    expect((await api().del(`/payroll/runs/${oct.body.id}`)).status).toBe(204);
+  });
 });

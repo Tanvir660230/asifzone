@@ -676,7 +676,18 @@ export interface MonthEndChecklist {
   label?: "FINAL" | "DRAFT";
   /** Step 11: in-scope campaigns and the days they still lack (spend > 0 or a confirmed zero). */
   adGaps?: Array<{ campaignId: string; name: string; missing: string[] }>;
+  /** Match the money: each bank and wallet against the balance typed for it; what the courier still holds by the books. */
+  money?: MoneyMatch[];
+  courierHolds?: number | null;
 }
+export interface MoneyMatch {
+  account: { id: string; name: string; kind: string };
+  status: "TODO" | "MATCHED" | "DIFFERS";
+  reconciled: boolean;
+  check: { asOf: string; stated: number; books: number; difference: number; note: string | null; createdAt: string } | null;
+}
+export const recordBalanceCheck = (body: { financialAccountId: string; asOf: string; stated: number; note?: string | null }) =>
+  apiFetch<{ id: string; asOf: string; stated: number; books: number; difference: number; matched: boolean }>(`${BASE}/balance-checks`, { method: "POST", body });
 export const alertKeys = { all: ["finance", "alerts"] as const, monthEnd: (month: string) => ["finance", "month-end", month] as const };
 export const getFinanceAlerts = () => apiFetch<FinanceAlerts>(`${BASE}/alerts`);
 export const getMonthEnd = (month?: string) => apiFetch<MonthEndChecklist>(`${BASE}/month-end${month ? `?month=${month}` : ""}`);
@@ -729,6 +740,8 @@ export const cancelAdjustment = (id: string) => apiFetch<PayAdjustment>(`${BASE}
 export type AttendanceStatus = "PRESENT" | "ABSENT" | "LEAVE" | "UNPAID_LEAVE";
 export interface PayrollRule { absentCutsPay: boolean; unpaidLeaveCutsPay: boolean }
 export interface AttendanceDay {
+  /** The holiday's name, or "Weekly day off", when the store is closed that day. */
+  closed: string | null;
   date: string; today: string; locked: string | null; rule: PayrollRule;
   people: Array<{ employeeId: string; number: string; name: string; designation: string | null; photoFileId: string | null; status: AttendanceStatus | null }>;
   totals: { people: number; present: number; absent: number; leave: number; unpaidLeave: number; unmarked: number };
@@ -739,6 +752,27 @@ export const getAttendanceDay = (date: string) => apiFetch<AttendanceDay>(`${BAS
 export const markAttendance = (date: string, marks: Array<{ employeeId: string; status: AttendanceStatus | null }>) => apiFetch<AttendanceDay>(`${BASE}/payroll/attendance`, { method: "PUT", body: { date, marks } });
 export const getAttendanceSummary = (month: string) => apiFetch<AttendanceSummary>(`${BASE}/payroll/attendance/summary?month=${month}`);
 export const updatePayrollRule = (body: Partial<PayrollRule>) => apiFetch<PayrollRule>(`${BASE}/payroll/attendance/rule`, { method: "PATCH", body });
+
+/** Staff leave: one calendar year — the rule, the holidays, each person's balance (`left` null = no number set) and the requests. */
+export type LeaveType = "LEAVE" | "UNPAID_LEAVE";
+export type LeaveStatus = "PENDING" | "APPROVED" | "REFUSED" | "CANCELLED";
+export type LeaveDecision = "APPROVE" | "REFUSE" | "CANCEL";
+/** `weeklyOffDays`: 0 = Sunday … 6 = Saturday. */
+export interface LeaveRule { paidLeaveDays: number | null; weeklyOffDays: number[] }
+export interface LeaveRequest { id: string; employeeId: string; number: string; name: string; type: LeaveType; fromDate: string; toDate: string; days: number; reason: string | null; status: LeaveStatus }
+export interface LeaveYear {
+  year: number; today: string; rule: LeaveRule;
+  holidays: Array<{ id: string; date: string; name: string }>;
+  people: Array<{ employeeId: string; number: string; name: string; working: boolean; taken: number; booked: number; unpaid: number; left: number | null }>;
+  requests: LeaveRequest[];
+}
+export const leaveKey = (year?: number) => ["finance", "payroll", "leave", year ?? "now"] as const;
+export const getLeave = (year?: number) => apiFetch<LeaveYear>(`${BASE}/payroll/leave${year ? `?year=${year}` : ""}`);
+export const askLeave = (body: { employeeId: string; type: LeaveType; fromDate: string; toDate: string; reason?: string; approve: boolean }) => apiFetch<{ id: string; days: number; status: LeaveStatus }>(`${BASE}/payroll/leave`, { method: "POST", body });
+export const decideLeave = (id: string, decision: LeaveDecision) => apiFetch<{ id: string; status: LeaveStatus }>(`${BASE}/payroll/leave/${id}/decision`, { method: "POST", body: { decision } });
+export const updateLeaveRule = (body: Partial<LeaveRule>) => apiFetch<LeaveRule>(`${BASE}/payroll/leave-rule`, { method: "PATCH", body });
+export const addHoliday = (body: { date: string; name: string }) => apiFetch<{ id: string; date: string; name: string }>(`${BASE}/payroll/holidays`, { method: "POST", body });
+export const removeHoliday = (id: string) => apiFetch<void>(`${BASE}/payroll/holidays/${id}`, { method: "DELETE" });
 /** Money given ahead of pay and taken back from it. `repaid` is what posted pay runs took; `inDraft` sits on a draft payslip. */
 export interface EmployeeAdvance { id: string; employeeId: string; amount: number; givenOn: string; instalment: number; firstPeriodKey: string; note: string | null; from: string | null; repaid: number; inDraft: number; balance: number; status: "OWED" | "REPAID" | "AWAITING_APPROVAL" | "VOID"; createdAt: string }
 export const giveAdvance = (body: { employeeId: string; amount: number; fromFinancialAccountId: string; givenOn: string; instalment?: number | null; firstPeriodKey: string; note?: string }, idempotencyKey: string) =>

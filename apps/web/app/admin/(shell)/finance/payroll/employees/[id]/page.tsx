@@ -25,6 +25,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { Employee, EmployeeAdvance, EmployeeFileKind, PayAdjustment, PrivateFile } from "@/lib/api/finance";
 import { AdvanceModal } from "@/components/admin/staff/advance-modal";
+import { LeaveModal, dayCount } from "@/components/admin/staff/leave-modal";
 import { AdjustmentModal, payMonthLabel } from "@/components/admin/staff/adjustment-modal";
 import { formatBookDate, formatPrice } from "@/lib/format";
 
@@ -64,6 +65,8 @@ export default function EmployeePage() {
   const [adding, setAdding] = useState(false);
   const [adjusting, setAdjusting] = useState<"BONUS" | "DEDUCTION" | null>(null);
   const [advancing, setAdvancing] = useState(false);
+  const [onLeave, setOnLeave] = useState(false);
+  const leave = useQuery({ queryKey: financeApi.leaveKey(), queryFn: () => financeApi.getLeave(), enabled: allowed });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: financeApi.employeeKey(id) });
     void qc.invalidateQueries({ queryKey: financeApi.payrollKeys.employees() });
@@ -103,6 +106,7 @@ export default function EmployeePage() {
   if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
 
   const { employee: e, files, adjustments, advances } = q.data;
+  const myLeave = leave.data?.people.find((p) => p.employeeId === id);
   const owed = advances.filter((a) => a.status === "OWED").reduce((s, a) => s + a.balance, 0);
   const one = (kind: EmployeeFileKind) => files.find((f) => f.kind === kind) ?? null;
   const papers = files.filter((f) => f.kind === "CONTRACT" || f.kind === "OTHER");
@@ -133,6 +137,20 @@ export default function EmployeePage() {
             </Card>
             <p className="text-xs text-fg-muted">Other lines of pay (allowances, deductions) are set in Payroll › Employees.</p>
           </RecordSection>
+          <RecordSection title="Leave this year" data-testid="employee-leave" action={e.status === "ACTIVE" ? <Button size="sm" variant="outline" onClick={() => setOnLeave(true)}>Add leave</Button> : undefined}>
+            <Card className="divide-y divide-line p-0 text-sm">
+              {myLeave ? (
+                <>
+                  <Row label="Taken" value={dayCount(myLeave.taken)} />
+                  {myLeave.booked > 0 && <Row label="Booked" value={dayCount(myLeave.booked)} />}
+                  {myLeave.unpaid > 0 && <Row label="Unpaid leave" value={dayCount(myLeave.unpaid)} />}
+                  {myLeave.left !== null && <Row label={myLeave.left < 0 ? "Over" : "Left"} value={dayCount(Math.abs(myLeave.left))} strong />}
+                </>
+              ) : (
+                <p className="px-4 py-3 text-fg-muted">{leave.isLoading ? "Loading…" : leave.isError ? "Couldn't be loaded." : "No leave this year."}</p>
+              )}
+            </Card>
+          </RecordSection>
           {e.payoutDetails && (
             <RecordSection title="Paid to">
               <Card className="p-4 text-sm text-fg">{e.payoutDetails}</Card>
@@ -146,21 +164,21 @@ export default function EmployeePage() {
       )}
 
       <RecordSection title="Personal details" data-testid="employee-personal">
-        <Card className="grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
+        <Card className="grid gap-x-8 gap-y-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <Fact label="Phone" value={e.phone} />
           <Fact label="National ID number" value={e.nidNumber ? <span className="tabular-nums">{nidShown(e.nidNumber)}</span> : null} />
-          <Fact label="Address" value={e.address} className="sm:col-span-2" />
-          <Fact label="Emergency contact" value={[e.emergencyContactName, e.emergencyContactPhone].filter(Boolean).join(" · ") || null} className="sm:col-span-2" />
-          {e.notes && <Fact label="Notes" value={<span className="whitespace-pre-wrap">{e.notes}</span>} className="sm:col-span-2" />}
+          <Fact label="Emergency contact" value={[e.emergencyContactName, e.emergencyContactPhone].filter(Boolean).join(" · ") || null} />
+          <Fact label="Address" value={e.address} className="sm:col-span-2 lg:col-span-3" />
+          {e.notes && <Fact label="Notes" value={<span className="whitespace-pre-wrap">{e.notes}</span>} className="sm:col-span-2 lg:col-span-3" />}
         </Card>
       </RecordSection>
 
       <RecordSection title="Photo and ID card" description="Kept private: only people who may see payroll can open them.">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="employee-pictures">
+        <Card className="divide-y divide-line p-0" data-testid="employee-pictures">
           <PictureTile kind="PHOTO" label="Photo" icon={Camera} file={one("PHOTO")} busy={busy("PHOTO")} onPick={(file) => upload.mutate({ kind: "PHOTO", file })} onRemove={setRemoving} />
           <PictureTile kind="NID_FRONT" label="ID card front" icon={IdCard} file={one("NID_FRONT")} busy={busy("NID_FRONT")} onPick={(file) => upload.mutate({ kind: "NID_FRONT", file })} onRemove={setRemoving} />
           <PictureTile kind="NID_BACK" label="ID card back" icon={IdCard} file={one("NID_BACK")} busy={busy("NID_BACK")} onPick={(file) => upload.mutate({ kind: "NID_BACK", file })} onRemove={setRemoving} />
-        </div>
+        </Card>
       </RecordSection>
 
       <RecordSection title="Contract and other papers" action={<Button size="sm" variant="outline" onClick={() => setAdding(true)} data-testid="employee-add-paper"><Upload className="h-4 w-4" aria-hidden="true" /> Add a paper</Button>}>
@@ -247,6 +265,7 @@ export default function EmployeePage() {
         )}
       </RecordSection>
 
+      {onLeave && <LeaveModal employee={{ id: e.id, name: e.name }} onClose={() => setOnLeave(false)} />}
       {advancing && <AdvanceModal employee={{ id: e.id, name: e.name }} onClose={() => setAdvancing(false)} />}
       {adjusting && <AdjustmentModal type={adjusting} employee={{ id: e.id, name: e.name }} onClose={() => setAdjusting(null)} />}
       {editing && <DetailsModal employee={e} onClose={() => setEditing(false)} onDone={() => { setEditing(false); refresh(); }} />}
@@ -269,7 +288,7 @@ function Fact({ label, value, className }: { label: string; value: React.ReactNo
   return (
     <div className={className}>
       <p className="text-xs text-fg-muted">{label}</p>
-      <p className={value ? "text-fg" : "text-fg-subtle"}>{value || "Not added"}</p>
+      <p className={value ? "mt-0.5 font-medium text-fg" : "mt-0.5 text-fg-subtle"}>{value || "Not added"}</p>
     </div>
   );
 }
@@ -278,12 +297,15 @@ function Fact({ label, value, className }: { label: string; value: React.ReactNo
 function PictureTile({ kind, label, icon: Icon, file, busy, onPick, onRemove }: { kind: EmployeeFileKind; label: string; icon: typeof Camera; file: PrivateFile | null; busy: boolean; onPick: (file: File) => void; onRemove: (f: PrivateFile) => void }) {
   const input = useRef<HTMLInputElement>(null);
   return (
-    <Card className="flex flex-col gap-3 p-3" data-testid={`picture-${kind}`}>
-      <button type="button" className="block w-full overflow-hidden rounded-lg" onClick={() => (file ? openPrivateFile(file.id).catch((err) => toast.error(getErrorMessage(err, "The picture couldn't be opened"))) : input.current?.click())} aria-label={file ? `Open ${label}` : `Add ${label}`}>
-        <PrivateImage id={file?.id} alt={label} className="aspect-[4/3] w-full" fallback={<Icon className="h-7 w-7" aria-hidden="true" />} />
+    <div className="flex items-center gap-4 px-4 py-3" data-testid={`picture-${kind}`}>
+      <button type="button" className="block h-16 w-24 shrink-0 overflow-hidden rounded-lg" onClick={() => (file ? openPrivateFile(file.id).catch((err) => toast.error(getErrorMessage(err, "The picture couldn't be opened"))) : input.current?.click())} aria-label={file ? `Open ${label}` : `Add ${label}`}>
+        <PrivateImage id={file?.id} alt={label} className="h-16 w-24" fallback={<Icon className="h-6 w-6" aria-hidden="true" />} />
       </button>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-fg">{label}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0">
+          <span className="block text-sm font-medium text-fg">{label}</span>
+          <span className="block text-xs text-fg-muted">{file ? `Added ${formatBookDate(new Date(file.createdAt).toLocaleDateString("en-CA"))} · tap the picture to open` : "Not added yet"}</span>
+        </span>
         <span className="flex shrink-0 items-center gap-1">
           <Button size="sm" variant="outline" loading={busy} onClick={() => input.current?.click()}>{file ? "Replace" : "Add"}</Button>
           {file && <IconButton aria-label={`Remove ${label}`} variant="ghost" onClick={() => onRemove(file)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconButton>}
@@ -291,7 +313,7 @@ function PictureTile({ kind, label, icon: Icon, file, busy, onPick, onRemove }: 
       </div>
       <input ref={input} type="file" accept={PICTURES} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid={`picture-input-${kind}`}
         onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ""; if (f) onPick(f); }} />
-    </Card>
+    </div>
   );
 }
 

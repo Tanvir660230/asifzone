@@ -6,7 +6,7 @@ import { z } from "zod";
 import { LEDGER_ACCOUNT_TYPES } from "../finance/accounts";
 import { isBusinessDate } from "../finance/periods";
 import { financeAmountSchema } from "./finance-money";
-import { treasuryAccountDetailsSchema } from "./finance-treasury";
+import { financeSignedAmountSchema, treasuryAccountDetailsSchema } from "./finance-treasury";
 
 const businessDate = z.string().refine(isBusinessDate, "Use a valid date (YYYY-MM-DD)");
 const id = z.string().trim().min(1).max(64);
@@ -315,6 +315,18 @@ export const attendanceDayQuerySchema = z.object({ date: businessDate });
 export const attendanceMonthQuerySchema = z.object({ month: payMonth });
 export const attendanceMarkSchema = z.object({ date: businessDate, marks: z.array(z.object({ employeeId: id, status: z.enum(ATTENDANCE_STATUSES).nullable() })).min(1).max(500) });
 export const payrollRuleSchema = z.object({ absentCutsPay: z.boolean().optional(), unpaidLeaveCutsPay: z.boolean().optional() }).refine((v) => Object.keys(v).length > 0, "Nothing to change");
+/** Leave asked for over some days (one day = from and to alike). `approve` records it already approved. */
+export const LEAVE_TYPES = ["LEAVE", "UNPAID_LEAVE"] as const;
+export const leaveYearQuerySchema = z.object({ year: z.coerce.number().int().min(2000).max(2100).optional() });
+export const leaveRequestSchema = z
+  .object({ employeeId: id, type: z.enum(LEAVE_TYPES), fromDate: businessDate, toDate: businessDate, reason: optionalText(200), approve: z.boolean().optional() })
+  .refine((v) => v.toDate >= v.fromDate, { message: "The last day is on or after the first day", path: ["toDate"] });
+export const leaveDecisionSchema = z.object({ decision: z.enum(["APPROVE", "REFUSE", "CANCEL"]) });
+/** The store's leave rule: paid days a year (null = no number set) and the weekdays it is closed (0 = Sunday). */
+export const leaveRuleSchema = z
+  .object({ paidLeaveDays: z.number().int().min(0).max(366).nullable().optional(), weeklyOffDays: z.array(z.number().int().min(0).max(6)).max(6).optional() })
+  .refine((v) => Object.keys(v).length > 0, "Nothing to change");
+export const storeHolidaySchema = z.object({ date: businessDate, name: z.string().trim().min(1, "Name the holiday").max(80) });
 export const payRunReverseSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 
 // ERP E11 foundation (docs/FINANCE_EQUITY.md): partner register — the agreed share is a note until B-2
@@ -394,6 +406,8 @@ export const partnerActivityQuerySchema = z.object({ from: businessDate.optional
 
 // ERP E14 (docs/FINANCE_ALERTS.md): month-end close checklist
 export const monthEndQuerySchema = z.object({ month: budgetMonth.optional() });
+/** What a bank or wallet shows on a day (month-end › Match the money). An overdrawn bank account is negative. */
+export const balanceCheckSchema = z.object({ financialAccountId: id, asOf: businessDate, stated: financeSignedAmountSchema, note: optionalText(300) });
 export const cashForecastQuerySchema = z.object({ weeks: z.coerce.number().int().min(1).max(52).optional() });
 
 /** `acknowledgeShares`: reopening a month whose profit is already shared with partners — those shares stay final; a

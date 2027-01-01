@@ -449,6 +449,7 @@ function Employees() {
         <h2 className="ui-subheading">Employees</h2>
         <span className="flex flex-wrap gap-2">
           {d.totals.active > 0 && <Link href="/admin/finance/payroll/attendance" className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="open-attendance">Attendance</Link>}
+          {d.totals.active > 0 && <Link href="/admin/finance/payroll/leave" className={buttonVariants({ variant: "outline", size: "sm" })}>Leave</Link>}
           {d.totals.active > 0 && <Button size="sm" variant="outline" onClick={() => setBonus(true)} data-testid="bonus-everyone">Bonus for everyone</Button>}
           <Button size="sm" onClick={() => setAdding(true)} data-testid="new-employee"><Plus className="h-4 w-4" /> Add employee</Button>
         </span>

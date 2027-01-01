@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
@@ -28,6 +29,7 @@ const todayKey = () => new Date().toLocaleDateString("en-CA");
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const dayLabel = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 type Mark = AttendanceStatus | "NONE";
+const MARK_TONE: Record<AttendanceStatus, "success" | "danger" | "info" | "warning"> = { PRESENT: "success", ABSENT: "danger", LEAVE: "info", UNPAID_LEAVE: "warning" };
 const MARKS: Array<{ value: Mark; label: string }> = [{ value: "PRESENT", label: "Present" }, { value: "ABSENT", label: "Absent" }, { value: "LEAVE", label: "Leave" }, { value: "UNPAID_LEAVE", label: "Unpaid" }];
 
 /**
@@ -74,14 +76,19 @@ export default function AttendancePage() {
       title="Attendance"
       description="Mark each person once a day. It is saved as you tap."
       className="space-y-6 max-sm:space-y-4"
-      action={<Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ variant: "outline", size: "sm" })}>Staff list</Link>}
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/finance/payroll/leave" className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="open-leave">Leave</Link>
+          <Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ variant: "outline", size: "sm" })}>Staff list</Link>
+        </div>
+      }
     >
       <div className="flex flex-wrap items-center gap-2">
         <IconButton aria-label="The day before" variant="outline" onClick={() => setDate(shift(date, -1))}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></IconButton>
         <Input type="date" aria-label="Day" className="w-auto" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value > today ? today : e.target.value)} />
         <IconButton aria-label="The day after" variant="outline" disabled={date >= today} onClick={() => setDate(shift(date, 1))}><ChevronRight className="h-4 w-4" aria-hidden="true" /></IconButton>
         {date !== today && <Button size="sm" variant="ghost" onClick={() => setDate(today)}>Today</Button>}
-        <Button size="sm" className="ml-auto" disabled={!unmarked.length || locked || mark.isPending} onClick={() => mark.mutate(unmarked.map((p) => ({ employeeId: p.employeeId, status: "PRESENT" as const })))} data-testid="attendance-all-present">
+        <Button size="sm" variant="outline" className="ml-auto" disabled={!unmarked.length || locked || mark.isPending} onClick={() => mark.mutate(unmarked.map((p) => ({ employeeId: p.employeeId, status: "PRESENT" as const })))} data-testid="attendance-all-present">
           {unmarked.length && t && unmarked.length < t.people ? "Mark the rest present" : "Mark all present"}
         </Button>
       </div>
@@ -91,6 +98,7 @@ export default function AttendancePage() {
           <h2 className="ui-subheading">{dayLabel(date)}</h2>
           {live && t && t.people > 0 && <p className="text-sm text-fg-muted" data-testid="attendance-totals">{live.present} present · {live.absent} absent · {live.leave} on leave{live.unmarked ? ` · ${live.unmarked} not marked` : ""}</p>}
         </div>
+        {d?.closed && <Alert variant="info" title={d.closed}>The store is closed on this day. Mark only who worked.</Alert>}
         {d?.locked && <Alert variant="info" title={`${payMonthLabel(month)} is closed`}>Pay for this month is posted ({d.locked}), so its attendance can no longer change.</Alert>}
         {day.isLoading ? (
           <Skeleton className="h-56 w-full rounded-xl" />
@@ -101,14 +109,17 @@ export default function AttendancePage() {
             {d.people.map((p) => (
               <div key={p.employeeId} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-testid="attendance-row">
                 <div className="min-w-0">
-                  <Link href={`/admin/finance/payroll/employees/${p.employeeId}`} className="font-medium text-fg underline-offset-4 hover:underline">{p.name}</Link>
-                  <p className="text-xs text-fg-muted">{[p.number, p.designation].filter(Boolean).join(" · ")}</p>
+                  <p className="flex flex-wrap items-center gap-2">
+                    <Link href={`/admin/finance/payroll/employees/${p.employeeId}`} className="font-medium text-fg underline-offset-4 hover:underline">{p.name}</Link>
+                    <Badge variant={p.status ? MARK_TONE[p.status] : "outline"} dot={!!p.status}>{p.status ? MARKS.find((m) => m.value === p.status)!.label : "Not marked"}</Badge>
+                  </p>
+                  <p className="mt-0.5 text-xs text-fg-muted">{[p.number, p.designation].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center">
-                  <fieldset disabled={locked} className="min-w-0 max-w-full disabled:opacity-60">
-                    <SegmentedControl aria-label={`${p.name} on ${dayLabel(date)}`} size="md" className="max-sm:[&_button]:px-2.5" options={MARKS} value={p.status ?? "NONE"} onChange={(v) => v !== "NONE" && v !== p.status && mark.mutate([{ employeeId: p.employeeId, status: v }])} />
+                  <fieldset disabled={locked} className="min-w-0 max-w-full disabled:opacity-60 max-sm:w-full">
+                    <SegmentedControl aria-label={`${p.name} on ${dayLabel(date)}`} size="md" className="max-sm:w-full max-sm:[&_button]:flex-1 max-sm:[&_button]:px-1" options={MARKS} value={p.status ?? "NONE"} onChange={(v) => v !== "NONE" && v !== p.status && mark.mutate([{ employeeId: p.employeeId, status: v }])} />
                   </fieldset>
-                  {p.status && !locked && <Button size="sm" variant="ghost" onClick={() => mark.mutate([{ employeeId: p.employeeId, status: null }])} aria-label={`Clear ${p.name}'s mark`}>Clear</Button>}
+                  {!locked && <Button size="sm" variant="ghost" className={p.status ? undefined : "invisible max-sm:hidden"} disabled={!p.status} onClick={() => mark.mutate([{ employeeId: p.employeeId, status: null }])} aria-label={`Clear ${p.name}'s mark`}>Clear</Button>}
                 </div>
               </div>
             ))}
@@ -138,7 +149,7 @@ export default function AttendancePage() {
                       <TableCell align="right" className="tabular-nums">{p.leave}</TableCell>
                       <TableCell align="right" className="tabular-nums">{p.unpaidLeave}</TableCell>
                       <TableCell align="right" className="tabular-nums text-fg-muted">{p.unmarked}</TableCell>
-                      <TableCell align="right" className="font-semibold tabular-nums">{p.daysCut}</TableCell>
+                      <TableCell align="right" className={p.daysCut > 0 ? "font-semibold tabular-nums text-warning-fg" : "tabular-nums text-fg-muted"}>{p.daysCut}</TableCell>
                     </TableRow>
                   ))}
                 </tbody>
@@ -153,7 +164,7 @@ export default function AttendancePage() {
       <section className="space-y-3" aria-label="Rules" data-testid="attendance-rules">
         <div>
           <h2 className="ui-subheading">Which days are not paid</h2>
-          <p className="text-sm text-fg-muted">Your store&apos;s own rule. It is used when a month&apos;s pay run is started: days paid = days worked here − days not paid.</p>
+          <p className="text-sm text-fg-muted">Your store&apos;s own rule. Days paid = days worked here − days not paid. A month&apos;s pay that is still a draft follows your marks and this rule at once; a posted month is closed.</p>
         </div>
         <Card className="divide-y divide-line p-0 text-sm">
           <RuleRow label="An unpaid leave day is not paid" checked={(d?.rule ?? summary.data?.rule)?.unpaidLeaveCutsPay ?? true} disabled={rule.isPending || (!d && !summary.data)} onChange={(v) => rule.mutate({ unpaidLeaveCutsPay: v })} />

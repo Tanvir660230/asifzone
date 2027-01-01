@@ -14,6 +14,8 @@ import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { MoneyMatchCard } from "@/components/admin/finance/money-match";
+import { useCapability } from "@/hooks/use-capability";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { ChecklistStep, MonthEndChecklist } from "@/lib/api/finance";
@@ -35,6 +37,7 @@ const STEP_ICON: Record<ChecklistStep["status"], { icon: typeof Circle; classNam
 
 export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | null; canClose: boolean }) {
   const [month, setMonth] = useState<string | null>(initialMonth && /^\d{4}-\d{2}$/.test(initialMonth) ? initialMonth : null);
+  const canMatch = useCapability("finance.reconcile");
   const [closing, setClosing] = useState<"close" | "reopen" | null>(null);
   const q = useQuery({ queryKey: financeApi.alertKeys.monthEnd(month ?? "default"), queryFn: () => financeApi.getMonthEnd(month ?? undefined) });
   if (q.isLoading) return <Skeleton className="h-80 w-full" />;
@@ -66,6 +69,8 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
       </div>
 
       {!c.ended && <Alert variant="info" title="This month hasn't ended yet">The checklist shows where things stand; a month can be closed once it has ended.</Alert>}
+
+      {c.ended && <MoneyMatchCard key={c.month} rows={c.money ?? []} courierHolds={c.courierHolds ?? null} monthEnd={c.to} today={c.asOf} canRecord={canMatch} />}
 
       <Card className="divide-y divide-line p-0">
         {c.steps.map((s) => {

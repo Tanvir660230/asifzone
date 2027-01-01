@@ -4272,6 +4272,7 @@ model FinanceBusiness {
   exceptions                  FinanceException[]
   clearingSettlements         ClearingSettlement[]
   cashCounts                  CashCount[]
+  balanceChecks               BalanceCheck[]
   courierRateCards            CourierRateCard[]
   gatewayFeeRates             GatewayFeeRate[]
   adCampaigns                 AdCampaign[]
@@ -4451,6 +4452,7 @@ model FinancialAccount {
   custodianAdminId        String?
   custodian               AdminUser?            @relation("FinancialAccountCustodian", fields: [custodianAdminId], references: [id], onDelete: SetNull)
   cashCounts              CashCount[]
+  balanceChecks           BalanceCheck[]
   adCampaigns             AdCampaign[]
 
   @@unique([businessId, name])
@@ -4797,6 +4799,25 @@ model CashCount {
   createdAt          DateTime          @default(now())
 
   @@index([financialAccountId, countDate])
+}
+
+/// What a bank or wallet showed on a day, typed in and compared with the books (month-end › Match the money). It moves no
+/// money and posts nothing: a difference is found and entered where it belongs. `expected` is the books' balance at the
+/// time of typing; whether it matches is always worked out again from the books as they are now.
+model BalanceCheck {
+  id                 String           @id @default(cuid())
+  businessId         String
+  business           FinanceBusiness  @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  financialAccountId String
+  financialAccount   FinancialAccount @relation(fields: [financialAccountId], references: [id], onDelete: Restrict)
+  asOf               DateTime         @db.Date
+  stated             Decimal          @db.Decimal(18, 2)
+  expected           Decimal          @db.Decimal(18, 2)
+  note               String?
+  checkedByAdminId   String?
+  createdAt          DateTime         @default(now())
+
+  @@index([financialAccountId, asOf])
 }
 
 /// One calendar month of business dates. OPEN: anyone allowed posts. SOFT_CLOSED: only finance.period_close holders post.
@@ -6956,6 +6977,7 @@ model Employee {
   payAdjustments        PayAdjustment[]
   advances              EmployeeAdvance[]
   attendance            AttendanceDay[]
+  leaveRequests         LeaveRequest[]
 
   @@unique([businessId, number])
   @@index([phone])
@@ -7102,7 +7124,53 @@ model PayrollRule {
   absentCutsPay      Boolean  @default(false)
   /// An UNPAID_LEAVE day is not paid.
   unpaidLeaveCutsPay Boolean  @default(true)
+  /// Paid leave a person gets in a calendar year; null = the store sets no number.
+  paidLeaveDays      Int?
+  /// Weekdays the store is closed every week, 0 = Sunday … 6 = Saturday.
+  weeklyOffDays      Int[]    @default([])
   updatedAt          DateTime @updatedAt
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REFUSED
+  CANCELLED
+}
+
+/// Leave asked for over some days (domain/finance/leave.service.ts). Approving it writes the days into AttendanceDay,
+/// days to come included; those marks, not this row, are what pay and the leave balance read.
+model LeaveRequest {
+  id               String             @id @default(cuid())
+  businessId       String
+  employeeId       String
+  employee         Employee           @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  /// LEAVE (paid) or UNPAID_LEAVE.
+  type             AttendanceStatus
+  fromDate         DateTime           @db.Date
+  toDate           DateTime           @db.Date
+  /// Leave days in the range: weekly closed days and holidays are not counted.
+  days             Int
+  reason           String?
+  status           LeaveRequestStatus @default(PENDING)
+  createdByAdminId String?
+  decidedByAdminId String?
+  decidedAt        DateTime?
+  createdAt        DateTime           @default(now())
+
+  @@index([businessId, fromDate])
+  @@index([employeeId, fromDate])
+}
+
+/// A day the whole store is closed (Eid, Victory Day). Leave over it doesn't use up a leave day.
+model StoreHoliday {
+  id         String   @id @default(cuid())
+  businessId String
+  date       DateTime @db.Date
+  name       String
+  createdAt  DateTime @default(now())
+
+  @@unique([businessId, date])
 }
 
 enum PayAdjustmentType {

@@ -52,6 +52,7 @@ import {
   budgetQuerySchema,
   cashForecastQuerySchema,
   monthEndQuerySchema,
+  balanceCheckSchema,
   payComponentCreateSchema,
   payComponentUpdateSchema,
   employeeCreateSchema,
@@ -68,6 +69,11 @@ import {
   attendanceMonthQuerySchema,
   attendanceMarkSchema,
   payrollRuleSchema,
+  leaveYearQuerySchema,
+  leaveRequestSchema,
+  leaveDecisionSchema,
+  leaveRuleSchema,
+  storeHolidaySchema,
   partnerCreateSchema,
   partnerUpdateSchema,
   profitShareRunSchema,
@@ -111,6 +117,7 @@ import {
 } from "@clothing-brand/shared";
 import { z } from "zod";
 import { prisma } from "../../config/prisma";
+import { recordBalanceCheck } from "../../domain/finance/balance-checks.service";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { privateFileUpload } from "../uploads/upload.middleware";
@@ -134,6 +141,7 @@ import * as loans from "../../domain/finance/loans.service";
 import * as budgets from "../../domain/finance/budgets.service";
 import * as alerts from "../../domain/finance/finance-alerts.service";
 import * as payroll from "../../domain/finance/payroll.service";
+import * as leave from "../../domain/finance/leave.service";
 import * as equity from "../../domain/finance/equity.service";
 import * as partnerProfit from "../../domain/finance/partner-profit.service";
 import * as partnerStatements from "../../domain/finance/partner-statement.service";
@@ -289,6 +297,8 @@ financeRouter.get("/cash-forecast", requirePermission("finance.read"), validate(
 // ── alerts & month-end close (docs/FINANCE_ALERTS.md) ───────────────────────────────────────────────────────────────────
 financeRouter.get("/alerts", requirePermission("finance.read"), asyncHandler(async (_req, res) => res.json(await alerts.financeAlerts())));
 financeRouter.get("/month-end", requirePermission("finance.read"), validate(monthEndQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await alerts.monthEndChecklist(req.query as never))));
+// what a bank or wallet shows, compared with the books; posts nothing
+financeRouter.post("/balance-checks", requirePermission("finance.reconcile"), validate(balanceCheckSchema), asyncHandler(async (req, res) => res.status(201).json(await recordBalanceCheck(req.body, await actorOf(req)))));
 
 // ── payroll (docs/FINANCE_PAYROLL.md) — salaries are sensitive: reading and drafting need finance.sensitive ──────────────
 const SENSITIVE = requirePermission("finance.sensitive");
@@ -339,6 +349,13 @@ financeRouter.get("/payroll/attendance", SENSITIVE, validate(attendanceDayQueryS
 financeRouter.put("/payroll/attendance", SENSITIVE, validate(attendanceMarkSchema), asyncHandler(async (req, res) => res.json(await payroll.markAttendance(req.body, await actorOf(req)))));
 financeRouter.get("/payroll/attendance/summary", SENSITIVE, validate(attendanceMonthQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await payroll.attendanceSummary(String(req.query.month)))));
 financeRouter.patch("/payroll/attendance/rule", SENSITIVE, validate(payrollRuleSchema), asyncHandler(async (req, res) => res.json(await payroll.updatePayrollRule(req.body, await actorOf(req)))));
+// leave: asked for, decided, and what each person has left of the year's paid leave; the store's closed days
+financeRouter.get("/payroll/leave", SENSITIVE, validate(leaveYearQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await leave.leaveYear(req.query.year ? Number(req.query.year) : undefined))));
+financeRouter.post("/payroll/leave", SENSITIVE, validate(leaveRequestSchema), asyncHandler(async (req, res) => res.status(201).json(await leave.askLeave(req.body, await actorOf(req)))));
+financeRouter.post("/payroll/leave/:id/decision", SENSITIVE, validate(leaveDecisionSchema), asyncHandler(async (req, res) => res.json(await leave.decideLeave(id(req), req.body.decision, await actorOf(req)))));
+financeRouter.patch("/payroll/leave-rule", SENSITIVE, validate(leaveRuleSchema), asyncHandler(async (req, res) => res.json(await leave.updateLeaveRule(req.body, await actorOf(req)))));
+financeRouter.post("/payroll/holidays", SENSITIVE, validate(storeHolidaySchema), asyncHandler(async (req, res) => res.status(201).json(await leave.addHoliday(req.body, await actorOf(req)))));
+financeRouter.delete("/payroll/holidays/:id", SENSITIVE, asyncHandler(async (req, res) => { await leave.removeHoliday(id(req), await actorOf(req)); res.status(204).end(); }));
 // an advance or a loan: money out of an account now, taken back from pay
 financeRouter.post("/payroll/advances", SENSITIVE, validate(payAdvanceSchema), asyncHandler(async (req, res) => {
   const r = await payroll.giveAdvance(req.body, await actorOf(req), idempotencyKeyOf(req));
