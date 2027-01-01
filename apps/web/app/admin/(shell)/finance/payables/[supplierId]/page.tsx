@@ -111,7 +111,7 @@ export default function SupplierAccountPage() {
           <Card className="divide-y divide-line p-0 text-sm">
             {sources.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span>{s.kind === "payment" ? "Advance" : "Credit note"} · {s.label}</span>
+                <span>{s.kind === "payment" ? "Advance" : "Credit note"} · {s.label.replace(/\d{4}-\d{2}-\d{2}/, (d) => formatBookDate(d))}</span>
                 <span className="flex items-center gap-3"><span className="tabular-nums">{formatPrice(s.left)}</span>{can("ap.manage") && a.openBills.some((b) => b.allocatable > 0) && <Button size="sm" variant="outline" onClick={() => setAllocating(s)}>Set against a bill</Button>}{can("ap.manage") && <Button size="sm" variant="ghost" onClick={() => setRefunding(s)} data-testid="record-refund">Refund received</Button>}</span>
               </div>
             ))}
@@ -144,7 +144,7 @@ export default function SupplierAccountPage() {
                     <TableHeaderCell>Entry</TableHeaderCell>
                     <TableHeaderCell align="right">Billed</TableHeaderCell>
                     <TableHeaderCell align="right">Paid / credited</TableHeaderCell>
-                    <TableHeaderCell align="right">Balance</TableHeaderCell>
+                    <TableHeaderCell align="right">You owe</TableHeaderCell>
                   </tr>
                 </TableHead>
                 <tbody>
@@ -154,7 +154,7 @@ export default function SupplierAccountPage() {
                       <TableCell className="min-w-56">{l.description}{l.reference ? <span className="block text-xs text-fg-muted">{l.reference}</span> : null}</TableCell>
                       <TableCell align="right" className="tabular-nums">{l.owedMore ? formatPrice(l.owedMore) : "—"}</TableCell>
                       <TableCell align="right" className="tabular-nums">{l.owedLess ? formatPrice(l.owedLess) : "—"}</TableCell>
-                      <TableCell align="right" className="font-medium tabular-nums">{formatPrice(l.balance)}</TableCell>
+                      <TableCell align="right" className="whitespace-nowrap font-medium tabular-nums">{l.balance < 0 ? <>{formatPrice(-l.balance)} <span className="text-xs font-normal text-fg-muted">paid ahead</span></> : formatPrice(l.balance)}</TableCell>
                     </TableRow>
                   ))}
                 </tbody>

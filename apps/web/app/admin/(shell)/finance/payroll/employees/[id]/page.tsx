@@ -146,21 +146,21 @@ export default function EmployeePage() {
       )}
 
       <RecordSection title="Personal details" data-testid="employee-personal">
-        <Card className="grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
+        <Card className="grid gap-x-8 gap-y-4 p-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <Fact label="Phone" value={e.phone} />
           <Fact label="National ID number" value={e.nidNumber ? <span className="tabular-nums">{nidShown(e.nidNumber)}</span> : null} />
-          <Fact label="Address" value={e.address} className="sm:col-span-2" />
-          <Fact label="Emergency contact" value={[e.emergencyContactName, e.emergencyContactPhone].filter(Boolean).join(" · ") || null} className="sm:col-span-2" />
-          {e.notes && <Fact label="Notes" value={<span className="whitespace-pre-wrap">{e.notes}</span>} className="sm:col-span-2" />}
+          <Fact label="Emergency contact" value={[e.emergencyContactName, e.emergencyContactPhone].filter(Boolean).join(" · ") || null} />
+          <Fact label="Address" value={e.address} className="sm:col-span-2 lg:col-span-3" />
+          {e.notes && <Fact label="Notes" value={<span className="whitespace-pre-wrap">{e.notes}</span>} className="sm:col-span-2 lg:col-span-3" />}
         </Card>
       </RecordSection>
 
       <RecordSection title="Photo and ID card" description="Kept private: only people who may see payroll can open them.">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="employee-pictures">
+        <Card className="divide-y divide-line p-0" data-testid="employee-pictures">
           <PictureTile kind="PHOTO" label="Photo" icon={Camera} file={one("PHOTO")} busy={busy("PHOTO")} onPick={(file) => upload.mutate({ kind: "PHOTO", file })} onRemove={setRemoving} />
           <PictureTile kind="NID_FRONT" label="ID card front" icon={IdCard} file={one("NID_FRONT")} busy={busy("NID_FRONT")} onPick={(file) => upload.mutate({ kind: "NID_FRONT", file })} onRemove={setRemoving} />
           <PictureTile kind="NID_BACK" label="ID card back" icon={IdCard} file={one("NID_BACK")} busy={busy("NID_BACK")} onPick={(file) => upload.mutate({ kind: "NID_BACK", file })} onRemove={setRemoving} />
-        </div>
+        </Card>
       </RecordSection>
 
       <RecordSection title="Contract and other papers" action={<Button size="sm" variant="outline" onClick={() => setAdding(true)} data-testid="employee-add-paper"><Upload className="h-4 w-4" aria-hidden="true" /> Add a paper</Button>}>
@@ -269,7 +269,7 @@ function Fact({ label, value, className }: { label: string; value: React.ReactNo
   return (
     <div className={className}>
       <p className="text-xs text-fg-muted">{label}</p>
-      <p className={value ? "text-fg" : "text-fg-subtle"}>{value || "Not added"}</p>
+      <p className={value ? "mt-0.5 font-medium text-fg" : "mt-0.5 text-fg-subtle"}>{value || "Not added"}</p>
     </div>
   );
 }
@@ -278,12 +278,15 @@ function Fact({ label, value, className }: { label: string; value: React.ReactNo
 function PictureTile({ kind, label, icon: Icon, file, busy, onPick, onRemove }: { kind: EmployeeFileKind; label: string; icon: typeof Camera; file: PrivateFile | null; busy: boolean; onPick: (file: File) => void; onRemove: (f: PrivateFile) => void }) {
   const input = useRef<HTMLInputElement>(null);
   return (
-    <Card className="flex flex-col gap-3 p-3" data-testid={`picture-${kind}`}>
-      <button type="button" className="block w-full overflow-hidden rounded-lg" onClick={() => (file ? openPrivateFile(file.id).catch((err) => toast.error(getErrorMessage(err, "The picture couldn't be opened"))) : input.current?.click())} aria-label={file ? `Open ${label}` : `Add ${label}`}>
-        <PrivateImage id={file?.id} alt={label} className="aspect-[4/3] w-full" fallback={<Icon className="h-7 w-7" aria-hidden="true" />} />
+    <div className="flex items-center gap-4 px-4 py-3" data-testid={`picture-${kind}`}>
+      <button type="button" className="block h-16 w-24 shrink-0 overflow-hidden rounded-lg" onClick={() => (file ? openPrivateFile(file.id).catch((err) => toast.error(getErrorMessage(err, "The picture couldn't be opened"))) : input.current?.click())} aria-label={file ? `Open ${label}` : `Add ${label}`}>
+        <PrivateImage id={file?.id} alt={label} className="h-16 w-24" fallback={<Icon className="h-6 w-6" aria-hidden="true" />} />
       </button>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-fg">{label}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0">
+          <span className="block text-sm font-medium text-fg">{label}</span>
+          <span className="block text-xs text-fg-muted">{file ? `Added ${formatBookDate(new Date(file.createdAt).toLocaleDateString("en-CA"))} · tap the picture to open` : "Not added yet"}</span>
+        </span>
         <span className="flex shrink-0 items-center gap-1">
           <Button size="sm" variant="outline" loading={busy} onClick={() => input.current?.click()}>{file ? "Replace" : "Add"}</Button>
           {file && <IconButton aria-label={`Remove ${label}`} variant="ghost" onClick={() => onRemove(file)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconButton>}
@@ -291,7 +294,7 @@ function PictureTile({ kind, label, icon: Icon, file, busy, onPick, onRemove }: 
       </div>
       <input ref={input} type="file" accept={PICTURES} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid={`picture-input-${kind}`}
         onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ""; if (f) onPick(f); }} />
-    </Card>
+    </div>
   );
 }
 
