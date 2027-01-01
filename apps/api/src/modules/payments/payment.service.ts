@@ -477,6 +477,23 @@ export async function settlePaymentSession(
         rawResponse,
       },
       reservedStoreCredit: payload!.storeCredit ? { paymentSessionId: session.id, customerId: payload!.storeCredit.customerId } : undefined,
+    }).catch(async (err) => {
+      // The gateway has the money but the order was not written (its transaction rolled back whole). Hand the attempt
+      // back instead of leaving it "succeeded" with no order: the customer's next page load and the reconciliation job
+      // (every 5 minutes) then settle it again. Before this, such an attempt was final and the paid checkout was lost.
+      await prisma.paymentSession
+        .updateMany({ where: { id: session.id, status: "SUCCEEDED", orderId: null }, data: { status: "ACTIVE" } })
+        .catch((releaseErr) => captureError(releaseErr, { msg: `[payment.service] could not reopen session ${session.id} after its order failed:` }));
+      // One alert per attempt: the retry runs every 5 minutes and must not fill the bell while a cause persists.
+      const alerted = await prisma.paymentEvent.count({ where: { paymentSessionId: session.id, type: "ORDER_NOT_CREATED" } }).catch(() => 0);
+      recordEvent(session.id, "ORDER_NOT_CREATED", err instanceof Error ? err.message.slice(0, 500) : undefined);
+      if (alerted === 0) notify({
+        type: "order.paid_no_order",
+        title: `Paid online, no order yet: ${payload!.input.customerName}`,
+        body: `${payload!.input.customerPhone} paid ${verifiedAmount} but the order was not created. It is tried again by itself; if no order appears in 15 minutes, enter the order by hand.`,
+        link: "/admin/payments",
+      });
+      throw err;
     });
     orderId = created.id;
     await prisma.paymentSession.update({ where: { id: session.id }, data: { orderId } });
@@ -653,6 +670,87 @@ export async function reconcileStuckEpsSessions(): Promise<number> {
       }
     } catch (err) {
       captureError(err, { msg: `[payment-reconciliation-cron] failed to verify session ${gatewayTransactionRef}:` });
+    }
+  }
+  return recovered;
+}
+
+/** How far back the sweep below looks for a paid attempt that has no order. */
+export const PAID_NO_ORDER_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** What a gateway says about one attempt. `null` = the gateway is not answering at all. */
+export type PaidCheck = (attemptRef: string) => Promise<{ paid: boolean; amount: number; transactionId: string; raw: unknown } | null>;
+
+const epsPaidCheck: PaidCheck = async (attemptRef) => {
+  const check = await getProviders().payments.adapter("EPS_PG").check(attemptRef);
+  if (check.kind === "UNREACHABLE") return null;
+  const v = check.kind === "FOUND" ? check.result : null;
+  const paid = Boolean(v && v.status.toLowerCase() === "success" && v.merchantTransactionId === attemptRef);
+  return { paid, amount: v?.amount ?? 0, transactionId: v?.epsTransactionId || attemptRef, raw: v };
+};
+
+/**
+ * The last net under a paid checkout (the reconciliation job, every 5 minutes): an attempt marked SUCCEEDED that still
+ * has no order. settlePaymentSession hands a failed attempt back by itself; this catches what that cannot — the server
+ * stopping between "marked succeeded" and "order written", and attempts stranded before that fix (live,
+ * 2026-12-24: ৳4,995 paid, no order). The gateway is asked again, and only its own "paid" creates the order.
+ *
+ * Staff may have entered the order by hand meanwhile (same phone, same amount, after the attempt started): then no
+ * second order is made, and the attempt is tied to theirs so it is not looked at again.
+ */
+export async function recoverPaidSessionsWithoutOrder(paidCheck: PaidCheck = epsPaidCheck): Promise<number> {
+  const now = Date.now();
+  const stranded = await prisma.paymentSession.findMany({
+    where: {
+      provider: "EPS_PG",
+      status: "SUCCEEDED",
+      orderId: null,
+      // Two minutes: an order being written right now (up to 30 s) is never taken from under its writer.
+      updatedAt: { lte: new Date(now - 2 * 60 * 1000), gte: new Date(now - PAID_NO_ORDER_LOOKBACK_MS) },
+    },
+    // Newest first: an old attempt the gateway never confirms must not keep a fresh one waiting.
+    orderBy: { createdAt: "desc" },
+    take: 200,
+    select: { id: true, gatewayTransactionRef: true, amount: true, createdAt: true, checkoutPayload: true },
+  });
+
+  let recovered = 0;
+  for (const s of stranded) {
+    try {
+      const payload = s.checkoutPayload as unknown as PendingCheckoutPayload | null;
+      if (!payload) continue;
+      const total = s.amount !== null ? Number(s.amount) : payload.pricing.total;
+      const byHand = await prisma.order.findFirst({
+        where: { customerPhone: payload.input.customerPhone, total, createdAt: { gte: s.createdAt }, deletedAt: null, status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, orderNumber: true, paymentStatus: true },
+      });
+      if (byHand) {
+        await prisma.paymentSession.updateMany({ where: { id: s.id, orderId: null }, data: { orderId: byHand.id } });
+        // Their order is not marked paid, yet the same phone has an online payment of the same amount: a person decides.
+        if (byHand.paymentStatus !== "PAID") {
+          notify({
+            type: "order.paid_no_order",
+            title: `Online payment found for ${byHand.orderNumber}`,
+            body: `${payload.input.customerPhone} has an online payment of ${total} from before this order, and the order is not marked paid. Check it before collecting money on delivery.`,
+            link: `/admin/orders/${byHand.id}`,
+          });
+        }
+        recordEvent(s.id, "ORDER_ENTERED_BY_HAND", `Tied to ${byHand.orderNumber}, entered by staff for the same phone and amount`);
+        continue;
+      }
+      const check = await paidCheck(s.gatewayTransactionRef);
+      if (!check) {
+        logger.warn("[payment-reconciliation-cron] the gateway is not answering — paid attempts without an order are checked again next run");
+        break;
+      }
+      if (!check.paid) continue;
+      const reopened = await prisma.paymentSession.updateMany({ where: { id: s.id, status: "SUCCEEDED", orderId: null }, data: { status: "ACTIVE" } });
+      if (reopened.count === 0) continue;
+      await settlePaymentSession(s.gatewayTransactionRef, check.transactionId, check.amount, check.raw);
+      recovered++;
+    } catch (err) {
+      captureError(err, { msg: `[payment-reconciliation-cron] paid attempt ${s.gatewayTransactionRef} still has no order:` });
     }
   }
   return recovered;
