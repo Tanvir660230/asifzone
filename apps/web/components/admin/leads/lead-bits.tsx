@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
 import {
   CHECKOUT_LEAD_OUTCOME_LABELS,
   CHECKOUT_LEAD_REASONS,
@@ -10,12 +9,11 @@ import {
   addDays,
   businessDate,
   businessDayStartUtc,
-  leadDeliveryRisk,
   type CheckoutLeadDto,
   type CheckoutLeadReason,
   type RecordCheckoutLeadActionInput,
 } from "@clothing-brand/shared";
-import { Button } from "@/components/ui/button";
+import { CourierTrustBadge } from "@/components/admin/orders/courier-record";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -72,15 +70,9 @@ export function callLaterPicks(now = new Date()): Array<{ label: string; at: Dat
   ].filter((p) => p.at.getTime() > now.getTime());
 }
 
-const RISK_STYLE = {
-  good: "bg-success-100 text-success-fg",
-  mixed: "bg-warning-100 text-warning-fg",
-  risky: "bg-danger-soft text-danger-fg",
-  new: "bg-accent/[0.05] text-fg-muted",
-} as const;
-
-/** Steadfast's delivery check for this phone: the same score an order gets. Not checked yet → a button (it is also run in
- * the background every 10 minutes). */
+/** The courier record of the lead's phone: the same badge an order of this number shows — every courier's parcels
+ * counted, this store's own record with the number weighed in, and the couriers one by one on a tap. Not checked yet → a
+ * button (it is also run in the background every 10 minutes). */
 export function LeadDeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; canCheck: boolean }) {
   const queryClient = useQueryClient();
   const check = useMutation({
@@ -88,42 +80,14 @@ export function LeadDeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; c
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: leadKeys.all }),
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't check with the courier")),
   });
-  const score = lead.deliveryScore;
-  const risk = leadDeliveryRisk(score);
-  if (!score || !risk) {
-    return canCheck ? (
-      <Button variant="outline" size="sm" loading={check.isPending} onClick={() => check.mutate()}>
-        <ShieldCheck size={14} aria-hidden="true" /> Check delivery
-      </Button>
-    ) : (
-      <span className="text-xs text-fg-muted">Delivery not checked yet</span>
-    );
-  }
-  const label = risk === "new" ? "New to courier — no parcels yet" : `Delivered ${Math.round(score.successRate ?? 0)}% of ${score.volumeRange ?? score.total} parcels`;
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span
-        className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums", RISK_STYLE[risk])}
-        title={score.checkedAt ? `Checked ${formatStoreDateTime(score.checkedAt)}` : undefined}
-      >
-        <ShieldCheck size={13} aria-hidden="true" />
-        {label}
-      </span>
-      {score.fraudReports > 0 && (
-        <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger-fg">
-          {score.fraudReports} fraud report{score.fraudReports === 1 ? "" : "s"}
-        </span>
-      )}
-      {canCheck && (
-        <button
-          type="button"
-          onClick={() => check.mutate()}
-          disabled={check.isPending}
-          className="min-h-[32px] rounded-md px-1.5 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline disabled:opacity-50"
-        >
-          {check.isPending ? "Checking…" : "Recheck"}
-        </button>
-      )}
+    <span className="inline-flex items-center" data-testid="lead-courier-record">
+      <CourierTrustBadge
+        score={lead.courierScore}
+        history={{ delivered: lead.history.delivered, refused: lead.history.returned }}
+        onCheck={canCheck ? () => check.mutate() : undefined}
+        checking={check.isPending}
+      />
     </span>
   );
 }

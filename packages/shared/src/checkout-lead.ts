@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { bdPhoneSchema } from "./schemas/common";
 import type { OrderSource, OrderSourceChannel } from "./order-source";
+import { courierTrust } from "./courier-trust";
+import type { DeliveryScore } from "./types";
 
 /**
  * Incomplete orders (docs/INCOMPLETE_ORDERS.md). A shopper who typed a valid phone number at checkout or on a landing
@@ -125,6 +127,9 @@ export interface CheckoutLeadDto {
   /** Steadfast's courier score for this phone — checked for the lead itself, else the one an earlier order got. Null:
    * never checked. successRate null: the courier has no parcels for this phone yet (a new buyer, not a bad one). */
   deliveryScore: LeadDeliveryScore | null;
+  /** The phone's whole courier record — Steadfast and the other couriers — the same one an order of this number shows.
+   * Null: never checked. */
+  courierScore: DeliveryScore | null;
   /** Earlier orders from this phone (any status). */
   earlierOrders: number;
   /** How those earlier orders ended, in this store. */
@@ -156,6 +161,14 @@ export function leadDeliveryRisk(score: LeadDeliveryScore | null): "good" | "mix
   return score.successRate >= 60 ? "mixed" : "risky";
 }
 
+/** A lead's verdict from the phone's whole record and this store's own history with the number: the verdict an order of
+ * the same number gets (courierTrust), in the lead's four words. Falls back to the short score on a lead with no record. */
+export function leadRisk(lead: Pick<CheckoutLeadDto, "courierScore" | "deliveryScore" | "history">): "good" | "mixed" | "risky" | "new" | null {
+  if (!lead.courierScore) return leadDeliveryRisk(lead.deliveryScore);
+  const { level } = courierTrust({ score: lead.courierScore, history: { delivered: lead.history.delivered, refused: lead.history.returned } });
+  return level === "SAFE" ? "good" : level === "RISKY" ? "risky" : level === "NEW" ? "new" : level === "WATCH" ? "mixed" : null;
+}
+
 /**
  * Who to call first among the incomplete orders that are due (calling mode and the Incomplete list share this order).
  * Higher is sooner. A shopper who reached the address step is the strongest sign, then how fresh the lead is (most who
@@ -163,13 +176,13 @@ export function leadDeliveryRisk(score: LeadDeliveryScore | null): "good" | "mix
  * phone that returns more than it keeps sinks below every safe one. Each unanswered try lowers it a little.
  */
 export function leadCallPriority(
-  lead: Pick<CheckoutLeadDto, "complete" | "value" | "lastActivityAt" | "attempts" | "deliveryScore" | "history">,
+  lead: Pick<CheckoutLeadDto, "complete" | "value" | "lastActivityAt" | "attempts" | "deliveryScore" | "history"> & Partial<Pick<CheckoutLeadDto, "courierScore">>,
   now: Date,
 ): number {
   const hoursAgo = Math.max(0, (now.getTime() - new Date(lead.lastActivityAt).getTime()) / 3_600_000);
   const fresh = Math.max(0, 24 - hoursAgo); // 24 → 0 over the first day
   const worth = Math.min(20, Math.max(0, lead.value) / 250);
-  const risk = leadDeliveryRisk(lead.deliveryScore);
+  const risk = lead.courierScore ? leadRisk(lead as Pick<CheckoutLeadDto, "courierScore" | "deliveryScore" | "history">) : leadDeliveryRisk(lead.deliveryScore);
   const badHistory = lead.history.returned + lead.history.cancelled > lead.history.delivered;
   const trust = risk === "risky" || badHistory ? -100 : risk === "good" ? 8 : 0;
   return (lead.complete ? 50 : 0) + fresh + worth + trust - lead.attempts * 6;

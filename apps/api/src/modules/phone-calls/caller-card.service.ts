@@ -6,11 +6,10 @@ import {
   dialableNumber,
   isBdMobileLocal,
   orderItemLines,
-  parseFraudCategories,
-  parseOtherCourierRecords,
   toBdInternationalDigits,
   toMajor,
   type CallerCard,
+  type CallerItemLine,
   type CallerOrderSummary,
   type CallerReason,
   type PhoneCallResult,
@@ -20,6 +19,7 @@ import { AppError } from "../../lib/app-error";
 import { getCurrency, getTimezone } from "../../domain/config/commerce-settings";
 import { storeCreditBalance } from "../../domain/credit/customer-credit.service";
 import { computeCustomerTags, computeRiskSignals } from "../customers/customer-tags";
+import { courierRecordForPhone } from "../courier/courier-score.service";
 
 /**
  * The caller card (2026-12-03 plan, PR 2): everything staff see the moment a number rings or is dialled — who it is
@@ -36,7 +36,20 @@ const RETURNED: OrderStatus[] = ["RETURNED", "REFUNDED"];
 const DAY_MS = 86_400_000;
 
 /** The order lines orderItemLines reads. */
-export const CALL_ITEMS = { select: { productNameSnapshot: true, sizeSnapshot: true, colorSnapshot: true, quantity: true }, orderBy: { id: "asc" } } as const satisfies Prisma.Order$itemsArgs;
+export const CALL_ITEMS = { select: { variantId: true, productNameSnapshot: true, sizeSnapshot: true, colorSnapshot: true, quantity: true }, orderBy: { id: "asc" } } as const satisfies Prisma.Order$itemsArgs;
+
+/** The picture of each variant (its own, else the product's first), with the product's name, size and colour as sold now. */
+async function variantFacts(variantIds: string[]) {
+  const ids = [...new Set(variantIds)];
+  if (!ids.length) return new Map<string, { imageUrl: string | null; name: string; size: string; color: string; price: number }>();
+  const variants = await prisma.productVariant.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, size: true, color: true, price: true, image: { select: { url: true } }, product: { select: { name: true, basePrice: true, images: { select: { url: true }, take: 1, orderBy: { sortOrder: "asc" } } } } },
+  });
+  return new Map(
+    variants.map((v) => [v.id, { imageUrl: v.image?.url ?? v.product.images[0]?.url ?? null, name: v.product.name, size: v.size, color: v.color, price: Number(v.price ?? v.product.basePrice) }]),
+  );
+}
 
 /** The ways a local number may have been stored (orders before the phone rule folded every input). */
 export function phoneVariants(local: string): string[] {
@@ -69,10 +82,12 @@ interface OrderRow {
   shippingArea: string;
   courierStatus: string | null;
   courierTrackingLink: string | null;
-  items: Parameters<typeof orderItemLines>[0];
+  shippingAddressLine: string;
+  paymentMethod: string;
+  items: Array<Parameters<typeof orderItemLines>[0][number] & { variantId: string }>;
 }
 
-function summary(o: OrderRow, variants: string[]): CallerOrderSummary {
+function summary(o: OrderRow, variants: string[], facts: Awaited<ReturnType<typeof variantFacts>>): CallerOrderSummary {
   return {
     id: o.id,
     orderNumber: o.orderNumber,
@@ -84,6 +99,9 @@ function summary(o: OrderRow, variants: string[]): CallerOrderSummary {
     courierTrackingLink: o.courierTrackingLink,
     viaAltPhone: !variants.includes(o.customerPhone),
     items: orderItemLines(o.items),
+    lines: o.items.map((i): CallerItemLine => ({ name: i.productNameSnapshot, size: i.sizeSnapshot, color: i.colorSnapshot, quantity: i.quantity, price: null, imageUrl: facts.get(i.variantId)?.imageUrl ?? null })),
+    address: { line: o.shippingAddressLine, area: o.shippingArea, district: o.shippingDistrict },
+    paymentMethod: o.paymentMethod,
   };
 }
 
@@ -129,21 +147,18 @@ export async function callerCard(raw: string): Promise<CallerCard> {
   const [timeZone, currency] = await Promise.all([getTimezone(), getCurrency()]);
   const todayStart = businessDayStartUtc(businessDate(new Date(), timeZone), timeZone);
 
-  const [orders, customer, employee, supplier, partner, lead, conversation, callsToday, lastCall] = await Promise.all([
+  const [orders, customer, employee, supplier, partner, lead, conversation, callsToday, lastCall, courierScore] = await Promise.all([
     prisma.order.findMany({
       where: { deletedAt: null, OR: [{ customerPhone: byPhone }, { altPhone: byPhone }] },
       orderBy: { createdAt: "desc" },
       take: 200,
       select: {
         id: true, orderNumber: true, status: true, total: true, createdAt: true, updatedAt: true, customerName: true, customerPhone: true,
-        shippingDistrict: true, shippingArea: true, courierStatus: true, courierTrackingLink: true, items: CALL_ITEMS,
+        shippingDistrict: true, shippingArea: true, shippingAddressLine: true, paymentMethod: true, courierStatus: true, courierTrackingLink: true, items: CALL_ITEMS,
       },
     }),
     customersOnNumber(byPhone, {
       id: true, name: true, phone: true, createdAt: true, isBlocked: true, codRisk: true, adminNotes: true,
-      deliverySuccessRate: true, deliveryCancellationRate: true, deliveryFraudReports: true, deliveryScoreCheckedAt: true,
-      deliveryTotalParcels: true, deliverySuccessParcels: true, deliveryCancelledParcels: true, deliveryVolumeRange: true,
-      deliveryReturnRate: true, deliveryDoubtfulReports: true, deliveryFraudCategories: true, deliveryOtherCouriers: true,
       fact: { select: { tags: true, netSpend: true } },
     }).then((found) => found[0] ?? null),
     prisma.employee.findFirst({ where: { phone: byPhone }, select: { name: true } }),
@@ -152,7 +167,7 @@ export async function callerCard(raw: string): Promise<CallerCard> {
     prisma.checkoutLead.findFirst({
       where: { phone: byPhone, status: "OPEN" },
       orderBy: { lastActivityAt: "desc" },
-      select: { id: true, value: true, lastActivityAt: true },
+      select: { id: true, value: true, lastActivityAt: true, name: true, items: true, shippingAddressLine: true, shippingArea: true, shippingDistrict: true },
     }),
     prisma.conversation.findFirst({ where: { phone: byPhone }, orderBy: { lastMessageAt: "desc" }, select: { id: true, channel: true, lastMessageAt: true } }),
     prisma.phoneCall.count({ where: { phone, startedAt: { gte: todayStart } } }),
@@ -161,6 +176,8 @@ export async function callerCard(raw: string): Promise<CallerCard> {
       orderBy: { startedAt: "desc" },
       select: { startedAt: true, direction: true, result: true, admin: { select: { name: true } } },
     }),
+    // The number's own record: the same one the order list and the Incomplete list show, customer account or not.
+    isBdMobileLocal(phone) ? courierRecordForPhone(phone) : Promise.resolve(null),
   ]);
 
   const open = orders.filter((o) => OPEN.includes(o.status));
@@ -193,6 +210,12 @@ export async function callerCard(raw: string): Promise<CallerCard> {
   const names = [...new Set(orders.map((o) => o.customerName.trim()).filter(Boolean))];
   const storeCredit = customer ? toMajor(await storeCreditBalance(customer.id, currency)) : 0;
   const contact = callerContact({ employee, supplier, partner });
+  const shown = [...open.slice(0, 5), ...orders.filter((o) => !OPEN.includes(o.status)).slice(0, 3)];
+  const bag: unknown = lead?.items;
+  const leadItems = (Array.isArray(bag) ? (bag as Array<{ variantId?: unknown; quantity?: unknown }>) : [])
+    .filter((i) => typeof i?.variantId === "string")
+    .map((i) => ({ variantId: i.variantId as string, quantity: Number(i.quantity) || 1 }));
+  const facts = await variantFacts([...shown.flatMap((o) => o.items.map((i) => i.variantId)), ...leadItems.map((i) => i.variantId)]);
 
   return {
     phone,
@@ -213,29 +236,26 @@ export async function callerCard(raw: string): Promise<CallerCard> {
       spent,
       firstOrderAt: firstOrder?.createdAt.toISOString() ?? null,
     },
-    courierScore: customer?.deliveryScoreCheckedAt
-      ? {
-          successRate: customer.deliverySuccessRate,
-          totalParcels: customer.deliveryTotalParcels ?? 0,
-          successParcels: customer.deliverySuccessParcels,
-          cancelledParcels: customer.deliveryCancelledParcels,
-          cancellationRate: customer.deliveryCancellationRate,
-          volumeRange: customer.deliveryVolumeRange,
-          fraudReports: customer.deliveryFraudReports,
-          returnRate: customer.deliveryReturnRate,
-          doubtfulReports: customer.deliveryDoubtfulReports,
-          fraudCategories: parseFraudCategories(customer.deliveryFraudCategories),
-          otherCouriers: parseOtherCourierRecords(customer.deliveryOtherCouriers),
-          checkedAt: customer.deliveryScoreCheckedAt.toISOString(),
-        }
-      : null,
+    courierScore,
     storeCredit,
     note: customer?.adminNotes?.trim() || null,
     lastPlace: last ? { district: last.shippingDistrict, area: last.shippingArea } : null,
-    openOrders: open.slice(0, 5).map((o) => summary(o, variants)),
-    recentOrders: orders.filter((o) => !OPEN.includes(o.status)).slice(0, 3).map((o) => summary(o, variants)),
+    openOrders: open.slice(0, 5).map((o) => summary(o, variants, facts)),
+    recentOrders: orders.filter((o) => !OPEN.includes(o.status)).slice(0, 3).map((o) => summary(o, variants, facts)),
     reason: callerReason({ orders, hasLead: Boolean(lead), hasChat: Boolean(conversation) }),
-    lead: lead ? { id: lead.id, value: Number(lead.value), lastActivityAt: lead.lastActivityAt.toISOString() } : null,
+    lead: lead
+      ? {
+          id: lead.id,
+          value: Number(lead.value),
+          lastActivityAt: lead.lastActivityAt.toISOString(),
+          name: lead.name,
+          items: leadItems.map((i): CallerItemLine => {
+            const v = facts.get(i.variantId);
+            return { name: v?.name ?? "Removed product", size: v?.size ?? "", color: v?.color ?? "", quantity: i.quantity, price: v?.price ?? null, imageUrl: v?.imageUrl ?? null };
+          }),
+          address: { line: lead.shippingAddressLine, area: lead.shippingArea, district: lead.shippingDistrict },
+        }
+      : null,
     conversation: conversation ? { id: conversation.id, channel: conversation.channel, lastMessageAt: conversation.lastMessageAt?.toISOString() ?? null } : null,
     callsToday,
     lastCall: lastCall

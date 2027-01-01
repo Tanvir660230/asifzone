@@ -180,7 +180,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {customer.phone && (
                 <span data-testid="customer-trust-line" className="inline-flex">
-                  <CourierTrustBadge score={customer.deliveryScore ?? null} onCheck={orderPerms.manage && orderPerms.courierConfigured ? () => scoreMutation.mutate() : undefined} checking={scoreMutation.isPending} />
+                  <CourierTrustBadge score={customer.deliveryScore ?? null} riskOrderId={customer.orders[0]?.id ?? null} onCheck={orderPerms.manage && orderPerms.courierConfigured ? () => scoreMutation.mutate() : undefined} checking={scoreMutation.isPending} />
                 </span>
               )}
               {customer.tags.map((tag) => {

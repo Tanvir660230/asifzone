@@ -23,7 +23,7 @@ import {
 import { getProviders } from "../../providers/registry";
 import { logger } from "../../lib/observability/logger";
 import { prisma, type Db } from "../../config/prisma";
-import { scorePhone } from "../courier/courier-score.service";
+import { courierRecordsByPhone, scorePhone } from "../courier/courier-score.service";
 import { env } from "../../config/env";
 import { AppError } from "../../lib/app-error";
 import { getTimezone } from "../../domain/config/commerce-settings";
@@ -176,39 +176,13 @@ async function enrichItems(stored: StoredItem[]): Promise<CheckoutLeadItem[]> {
 
 async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
   const phones = [...new Set(rows.map((r) => r.phone))];
-  const [customers, orderCounts, sources] = await Promise.all([
-    // The courier score of the customer behind this phone's earlier orders (read-only context for the call — never identity).
-    prisma.order.findMany({
-      where: { customerPhone: { in: phones }, customerId: { not: null }, customer: { deliveryScoreCheckedAt: { not: null } } },
-      distinct: ["customerPhone"],
-      orderBy: { createdAt: "desc" },
-      select: {
-        customerPhone: true,
-        customer: {
-          select: { deliverySuccessRate: true, deliveryCancellationRate: true, deliveryTotalParcels: true, deliveryVolumeRange: true, deliveryFraudReports: true, deliveryScoreCheckedAt: true },
-        },
-      },
-    }),
+  const [records, orderCounts, sources] = await Promise.all([
+    // The phone's courier record, the one an order of this number shows (read-only context for the call — never identity).
+    courierRecordsByPhone(phones),
     prisma.order.groupBy({ by: ["customerPhone", "status"], where: { customerPhone: { in: phones }, deletedAt: null }, _count: { _all: true } }),
     // The shopper's website visit, credited the way an order's source is (Facebook ad, TikTok, Google…).
     orderSourcesOrNothing(rows.map((r) => ({ id: r.id, sessionId: r.sessionId, heardFrom: null, conversationId: null }))),
   ]);
-  const score = new Map(
-    customers.map((o) => {
-      const c = o.customer!;
-      return [
-        o.customerPhone,
-        {
-          successRate: c.deliverySuccessRate,
-          cancellationRate: c.deliveryCancellationRate,
-          total: c.deliveryTotalParcels ?? 0,
-          volumeRange: c.deliveryVolumeRange,
-          fraudReports: c.deliveryFraudReports ?? 0,
-          checkedAt: c.deliveryScoreCheckedAt?.toISOString() ?? null,
-        } satisfies LeadDeliveryScore,
-      ];
-    }),
-  );
   const history = new Map<string, CheckoutLeadDto["history"]>();
   for (const g of orderCounts) {
     const h = history.get(g.customerPhone) ?? { delivered: 0, returned: 0, cancelled: 0, open: 0 };
@@ -230,12 +204,18 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
           checkedAt: r.deliveryScoreCheckedAt.toISOString(),
         }
       : null;
-  // The newer of the lead's own check and the one an earlier order got.
+  // The phone's record in the lead's short form; a lead scored before records were kept by phone keeps its own answer.
   const scoreOf = (r: LeadRow): LeadDeliveryScore | null => {
-    const a = own(r);
-    const b = score.get(r.phone) ?? null;
-    if (!a || !b) return a ?? b;
-    return (a.checkedAt ?? "") >= (b.checkedAt ?? "") ? a : b;
+    const record = records.get(r.phone);
+    if (!record) return own(r);
+    return {
+      successRate: record.successRate,
+      cancellationRate: record.cancellationRate,
+      total: record.totalParcels,
+      volumeRange: record.volumeRange,
+      fraudReports: record.fraudReports ?? 0,
+      checkedAt: record.checkedAt,
+    };
   };
   return Promise.all(
     rows.map(async (r) => {
@@ -264,6 +244,7 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
         closedAt: r.closedAt?.toISOString() ?? null,
         orderId: r.orderId,
         deliveryScore: scoreOf(r),
+        courierScore: records.get(r.phone) ?? null,
         earlierOrders: (() => {
           const h = history.get(r.phone);
           return h ? h.delivered + h.returned + h.cancelled + h.open : 0;

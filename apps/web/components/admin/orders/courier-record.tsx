@@ -59,11 +59,15 @@ export function trustSummary(t: CourierTrust, checkedAt?: string | null): string
 export function CourierTrustBadge({
   score,
   history,
+  riskOrderId,
   onCheck,
   checking = false,
 }: {
   score: DeliveryScore | null | undefined;
   history?: { delivered: number; partial?: number; refused: number } | null;
+  /** An order of the phone, when the caller has no history at hand: the badge reads this store's record with the number
+   * itself (the Courier record card's own query), so the badge and the card on one page give the same verdict. */
+  riskOrderId?: string | null;
   onCheck?: () => void;
   checking?: boolean;
 }) {
@@ -82,13 +86,15 @@ export function CourierTrustBadge({
       </button>
     );
   }
-  return <ScoredTrustBadge score={score} history={history} onCheck={onCheck} checking={checking} />;
+  return <ScoredTrustBadge score={score} history={history} riskOrderId={riskOrderId} onCheck={onCheck} checking={checking} />;
 }
 
-function ScoredTrustBadge({ score, history, onCheck, checking }: { score: DeliveryScore; history?: { delivered: number; partial?: number; refused: number } | null; onCheck?: () => void; checking: boolean }) {
+function ScoredTrustBadge({ score, history, riskOrderId, onCheck, checking }: { score: DeliveryScore; history?: { delivered: number; partial?: number; refused: number } | null; riskOrderId?: string | null; onCheck?: () => void; checking: boolean }) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const t = courierTrust({ score, history });
+  const ownLookup = history === undefined && !!riskOrderId;
+  const { data } = useQuery({ queryKey: ["order-risk", [riskOrderId]], queryFn: () => getOrderRisk([riskOrderId!]), staleTime: 60_000, enabled: ownLookup });
+  const t = courierTrust({ score, history: ownLookup ? (data?.orders[riskOrderId!]?.history ?? null) : history });
   const Icon = TRUST_ICON[t.level];
   // The count is every courier together, the same parcels the % is worked out from: "67% · 1/1" set an all-courier rate
   // beside the Steadfast count alone (audit 2026-12-24). Under 5 parcels the % leans on the usual rate (1 of 3 delivered

@@ -173,7 +173,8 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                 </>
               }
             />
-            <header className="hidden h-header grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6 md:grid">
+            {/* Beside a docked call the page is narrower: the search gives way first, so the bell and the account stay whole. */}
+            <header className="hidden h-header grid-cols-[minmax(7rem,1fr)_minmax(2.5rem,min(480px,30vw))_minmax(max-content,1fr)] items-center gap-4 px-4 sm:px-6 md:grid">
               <div className="flex min-w-0 items-center gap-2">
                 <button onClick={() => setMobileNavOpen(true)} className="-ml-1 flex h-10 w-10 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05] lg:hidden" aria-label="Open menu">
                   <Menu size={20} />
@@ -183,7 +184,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
 
               <button
                 onClick={() => setPaletteOpen(true)}
-                className="flex h-10 w-10 items-center justify-center gap-2 rounded-full text-fg-muted transition-[border-color,box-shadow,background-color] duration-fast ease-smooth hover:bg-accent/[0.05] sm:w-[min(480px,30vw)] sm:justify-start sm:rounded-xl sm:border sm:border-line sm:bg-canvas sm:px-3 sm:hover:border-line-strong sm:hover:bg-surface sm:hover:shadow-xs"
+                className="flex h-10 w-10 items-center justify-center gap-2 rounded-full text-fg-muted transition-[border-color,box-shadow,background-color] duration-fast ease-smooth hover:bg-accent/[0.05] sm:w-full sm:min-w-0 sm:justify-start sm:overflow-hidden sm:rounded-xl sm:border sm:border-line sm:bg-canvas sm:px-3 sm:hover:border-line-strong sm:hover:bg-surface sm:hover:shadow-xs"
                 aria-label="Search"
               >
                 <Search size={16} className="shrink-0" />

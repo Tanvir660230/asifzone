@@ -197,7 +197,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
                 </p>
                 <p className="flex flex-wrap items-center gap-1.5 text-sm text-fg-muted">
                   {order.customerPhone}
-                  <CourierTrustBadge score={order.deliveryScore} />
+                  <CourierTrustBadge score={order.deliveryScore} riskOrderId={order.deletedAt ? null : order.id} />
                 </p>
                 {order.altPhone && (
                   <p className="text-sm text-fg-muted" data-testid="order-alt-phone">
