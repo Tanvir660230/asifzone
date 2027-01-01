@@ -343,6 +343,11 @@ export async function updateEmployee(id: string, input: Partial<EmployeeInput> &
       await tx.employeePayItem.deleteMany({ where: { employeeId: id } });
       if (items.length) await tx.employeePayItem.createMany({ data: items.map((i) => ({ ...i, employeeId: id })) });
     }
+    // leave approved for days after they leave is no longer leave: it must not lower their last pay or use up their days
+    if (leaveDate) {
+      await tx.attendanceDay.deleteMany({ where: { employeeId: id, date: { gt: dateColumn(leaveDate) }, status: { in: ["LEAVE", "UNPAID_LEAVE"] } } });
+      await tx.leaveRequest.updateMany({ where: { employeeId: id, fromDate: { gt: dateColumn(leaveDate) }, status: { in: ["PENDING", "APPROVED"] } }, data: { status: "CANCELLED", decidedAt: new Date(), decidedByAdminId: adminOf(actor) } });
+    }
     const row = await tx.employee.update({
       where: { id },
       data: {
@@ -470,7 +475,7 @@ type SlipLine = { componentId: string; kind: PayComponentKind; amount: number };
 type AdjustmentType = "BONUS" | "DEDUCTION";
 const ADJUSTMENT_KIND: Record<AdjustmentType, PayComponentKind> = { BONUS: "EARNING", DEDUCTION: "DEDUCTION" };
 const ADJUSTMENT_NAMES: Record<AdjustmentType, string[]> = { BONUS: ["Bonus", "One-time bonus"], DEDUCTION: ["Other deduction", "One-time deduction"] };
-const monthName = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+export const monthName = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** The month's live adjustments as payslip lines, per employee (one line per component). */
 async function adjustmentLines(tx: AppTransactionClient, businessId: string, periodKey: string, cur: string, employeeId?: string) {
@@ -618,7 +623,7 @@ async function ruleOf(tx: AppTransactionClient | typeof prisma, businessId: stri
 const cutStatuses = (rule: typeof DEFAULT_RULE): AttendanceMark[] => [...(rule.absentCutsPay ? (["ABSENT"] as const) : []), ...(rule.unpaidLeaveCutsPay ? (["UNPAID_LEAVE"] as const) : [])];
 
 /** Days of the month that are not paid, per employee, by the store's rule. */
-async function unpaidDays(tx: AppTransactionClient | typeof prisma, businessId: string, periodKey: string, employeeId?: string) {
+export async function unpaidDays(tx: AppTransactionClient | typeof prisma, businessId: string, periodKey: string, employeeId?: string) {
   const statuses = cutStatuses(await ruleOf(tx, businessId));
   const out = new Map<string, number>();
   if (!statuses.length) return out;
@@ -648,7 +653,20 @@ export async function updatePayrollRule(input: { absentCutsPay?: boolean; unpaid
   });
 }
 
-const workingOn = (date: string) => ({ joinDate: { lte: dateColumn(date) }, OR: [{ leaveDate: null }, { leaveDate: { gte: dateColumn(date) } }] });
+export const workingOn = (date: string) => ({ joinDate: { lte: dateColumn(date) }, OR: [{ leaveDate: null }, { leaveDate: { gte: dateColumn(date) } }] });
+
+/** The days the store is closed from `from` to `to`: its weekly closed days and its holidays, with what to call them. */
+export async function closedDays(tx: AppTransactionClient | typeof prisma, businessId: string, from: string, to: string) {
+  const [rule, holidays] = await Promise.all([
+    tx.payrollRule.findUnique({ where: { businessId }, select: { weeklyOffDays: true } }),
+    tx.storeHoliday.findMany({ where: { businessId, date: { gte: dateColumn(from), lte: dateColumn(to) } } }),
+  ]);
+  const out = new Map<string, string>();
+  const weekly = new Set(rule?.weeklyOffDays ?? []);
+  if (weekly.size) for (let t = Date.parse(`${from}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`); t += 86_400_000) if (weekly.has(new Date(t).getUTCDay())) out.set(new Date(t).toISOString().slice(0, 10), "Weekly day off");
+  for (const h of holidays) out.set(businessDateOf(h.date), h.name);
+  return out;
+}
 
 /** Everyone working on `date`, each with their mark (null = not marked yet). */
 export async function attendanceDay(date: string) {
@@ -662,7 +680,7 @@ export async function attendanceDay(date: string) {
   const list = people.map((p) => ({ employeeId: p.id, number: employeeNumber(p.number), name: p.name, designation: p.designation, photoFileId: p.photoFileId, status: by.get(p.id) ?? null }));
   const count = (s: AttendanceMark | null) => list.filter((p) => p.status === s).length;
   return {
-    date, today: businessToday(business), locked: run ? payRunNumber(run.number) : null, rule: await ruleOf(prisma, business.id), people: list,
+    date, today: businessToday(business), closed: (await closedDays(prisma, business.id, date, date)).get(date) ?? null, locked: run ? payRunNumber(run.number) : null, rule: await ruleOf(prisma, business.id), people: list,
     totals: { people: list.length, present: count("PRESENT"), absent: count("ABSENT"), leave: count("LEAVE"), unpaidLeave: count("UNPAID_LEAVE"), unmarked: count(null) },
   };
 }
@@ -703,13 +721,17 @@ export async function attendanceSummary(month: string) {
   ]);
   const n = (employeeId: string, s: AttendanceMark) => rows.find((r) => r.employeeId === employeeId && r.status === s)?._count._all ?? 0;
   const until = today < lastDay(month) ? today : lastDay(month);
+  // a closed day nobody was marked on is not a day someone forgot to mark
+  const closed = [...(await closedDays(prisma, business.id, `${month}-01`, lastDay(month))).keys()];
+  const onClosed = closed.length ? await prisma.attendanceDay.findMany({ where: { businessId: business.id, date: { in: closed.map(dateColumn) } }, select: { employeeId: true, date: true } }) : [];
+  const markedClosed = new Set(onClosed.map((m) => `${m.employeeId}:${businessDateOf(m.date)}`));
   return {
     month, rule,
     people: people.map((p) => {
       const c = { present: n(p.id, "PRESENT"), absent: n(p.id, "ABSENT"), leave: n(p.id, "LEAVE"), unpaidLeave: n(p.id, "UNPAID_LEAVE") };
       const from = businessDateOf(p.joinDate) > `${month}-01` ? businessDateOf(p.joinDate) : `${month}-01`;
       const to = p.leaveDate && businessDateOf(p.leaveDate) < until ? businessDateOf(p.leaveDate) : until;
-      const soFar = to < from ? 0 : dayDiff(from, to) + 1;
+      const soFar = to < from ? 0 : dayDiff(from, to) + 1 - closed.filter((d) => d >= from && d <= to && !markedClosed.has(`${p.id}:${d}`)).length;
       return { employeeId: p.id, number: employeeNumber(p.number), name: p.name, ...c, unmarked: Math.max(0, soFar - c.present - c.absent - c.leave - c.unpaidLeave), daysCut: (cut.has("ABSENT") ? c.absent : 0) + (cut.has("UNPAID_LEAVE") ? c.unpaidLeave : 0) };
     }),
   };
@@ -830,7 +852,7 @@ async function shiftDraftSlip(tx: AppTransactionClient, businessId: string, run:
 }
 
 /** The month's draft pay run takes a change in days not paid (a mark, or the store's rule) at once. */
-async function draftFollowsAttendance(tx: AppTransactionClient, businessId: string, periodKey: string, was: Map<string, number>, now: Map<string, number>, cur: string, actor: FinanceActor) {
+export async function draftFollowsAttendance(tx: AppTransactionClient, businessId: string, periodKey: string, was: Map<string, number>, now: Map<string, number>, cur: string, actor: FinanceActor) {
   const moved = [...new Set([...was.keys(), ...now.keys()])].filter((id) => (was.get(id) ?? 0) !== (now.get(id) ?? 0));
   if (!moved.length) return;
   const draft = await tx.payRun.findFirst({ where: { businessId, periodKey, status: "DRAFT" }, select: { id: true } });
