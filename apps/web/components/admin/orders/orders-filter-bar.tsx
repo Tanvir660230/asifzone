@@ -2,8 +2,7 @@
 
 import { forwardRef, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, X } from "lucide-react";
 import {
   offeredOwnTags,
   BD_DISTRICTS_BY_DIVISION,
@@ -31,7 +30,7 @@ import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-style
 import { PageSizeSelect } from "@/components/admin/page-size-select";
 import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-scans/camera-scanner";
 import { resolveCode } from "@/lib/api/parcel-scans";
-import { SaveViewButton, applyQuery, currentViewQuery, useSavedViews } from "@/components/admin/filters";
+import { SavedViews } from "@/components/admin/filters";
 import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -103,11 +102,6 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
     const barRef = useStickyToolbarHeight<HTMLDivElement>();
     const [viewsOpen, setViewsOpen] = useState(false);
     const viewsRef = useRef<HTMLButtonElement>(null);
-    // Saved views (DR-18): a named Orders URL. `view` (active/trash) is part of what a view saves here.
-    const searchParams = useSearchParams();
-    const saved = useSavedViews("orders");
-    const currentQuery = currentViewQuery(searchParams.toString(), { keepView: true });
-    const matchingSaved = saved.views.find((v) => currentViewQuery(v.query, { keepView: true }) === currentQuery);
     const moreRef = useRef<HTMLButtonElement>(null);
     const { more } = state;
     const ownTags = useOwnTags();
@@ -235,36 +229,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
             </Popover>
           </>
         )}
-        {saved.views.map((v) => {
-          const on = matchingSaved?.id === v.id;
-          return (
-            <span key={v.id} className="flex shrink-0 items-center">
-              <button
-                type="button"
-                aria-pressed={on}
-                title={v.shared && !v.mine && v.createdBy ? `Shared by ${v.createdBy}` : undefined}
-                onClick={() => applyQuery(on ? "" : v.query)}
-                className={cn(viewBase, on ? viewOn : viewOff)}
-              >
-                {v.shared && <Users size={12} aria-label="Shared" />}
-                {v.label}
-              </button>
-              {v.mine && (
-                <button
-                  type="button"
-                  onClick={() => saved.remove(v.id)}
-                  aria-label={`Delete view ${v.label}`}
-                  className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
-                >
-                  <X size={12} aria-hidden="true" />
-                </button>
-              )}
-            </span>
-          );
-        })}
-        {currentQuery && !matchingSaved && (
-          <SaveViewButton saving={saved.saving} onSave={(label, shared) => saved.save(label, currentQuery, shared)} />
-        )}
+        <SavedViews listKey="orders" keepView />
       </>
     );
 

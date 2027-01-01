@@ -549,6 +549,7 @@ PATCH /api/social-links/:id → storefront.configure
 PATCH /api/tasks/:id → (self)
 PATCH /api/v1/admin/conversations/:id → content.manage
 PATCH /api/v1/admin/saved-answers/:id → customers.message
+PATCH /api/v1/admin/views/:id → (self)
 PATCH /api/v1/finance/accounts/:id → finance.configure
 PATCH /api/v1/finance/ads/campaigns/:id → finance.transact
 PATCH /api/v1/finance/business → finance.configure

@@ -19,6 +19,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [SSOT_REGISTRY.md](SSOT_REGISTRY.md): one row per business fact
 - [METRICS_REGISTRY.md](METRICS_REGISTRY.md): every reported number
 - [OWN_TAGS.md](OWN_TAGS.md): the store's own tags on orders and customers
+- [SAVED_VIEWS.md](SAVED_VIEWS.md): saved filters on a list, and the one it opens with
 - [REASON_LISTS.md](REASON_LISTS.md): the reasons staff pick from, and how a store makes them its own
 - [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md): decisions the owner has made
 

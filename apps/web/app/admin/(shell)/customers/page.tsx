@@ -16,7 +16,7 @@ import {
   ArrowUpDown,
   UserX,
 } from "lucide-react";
-import { BD_ALL_DISTRICTS, offeredOwnTags, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { BD_ALL_DISTRICTS, LIST_PAGE_SIZES, customerTagEnum, offeredOwnTags, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { SearchInput } from "@/components/ui/search-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,7 +35,10 @@ import { EmptyState } from "@/components/admin/empty-state";
 import { CustomerDetailPanel } from "@/components/admin/customer-detail-panel";
 import { SmsComposer } from "@/components/admin/sms-composer";
 import { useStickyToolbarHeight } from "@/components/admin/orders/use-sticky-toolbar";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { SavedViews } from "@/components/admin/filters";
+import { useSearchInUrl } from "@/hooks/use-search-in-url";
+import { useUrlState } from "@/hooks/use-url-state";
+import { urlParam } from "@/lib/url-state";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import type { AdminCustomerListParams } from "@/lib/api/admin-customers";
 import { formatPrice, formatPriceWhole, formatStoreDate, countLabel } from "@/lib/format";
@@ -50,7 +53,6 @@ import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-styles";
 
-const PAGE_SIZE = 20;
 /** Segment tabs: the console's one filter chip (components/admin/filters/chip-styles.ts), as on Orders. */
 const SEGMENT_BASE = chipBase;
 const SEGMENT_ON = chipOn;
@@ -76,6 +78,21 @@ const QUICK_FILTERS: Array<{ id: Exclude<QuickFilter, null>; label: string }> = 
   { id: "last30", label: "Ordered in 30 days" },
   { id: "last90", label: "Ordered in 90 days" },
 ];
+
+const CUSTOMERS_URL = {
+  q: urlParam.string(),
+  sort: urlParam.sort(["name", "createdAt", "totalSpent", "totalOrders", "lastOrderAt"]),
+  page: urlParam.page(),
+  size: urlParam.size(LIST_PAGE_SIZES, 25),
+  "f.tag": urlParam.optionalEnum(customerTagEnum.options),
+  "f.quick": urlParam.optionalEnum(["noOrders", "dhaka", "gazipur", "last30", "last90"]),
+  "f.district": urlParam.string(),
+  "f.own": urlParam.string(),
+  "f.spend": urlParam.string(),
+  "f.orders": urlParam.string(),
+};
+/** The filters behind "More filters", cleared. */
+const NO_MORE_FILTERS = { "f.district": "", "f.own": "", "f.spend": "", "f.orders": "" };
 
 function quickFilterParams(filter: QuickFilter): Partial<AdminCustomerListParams> {
   switch (filter) {
@@ -157,11 +174,11 @@ function SortableHeader({
 export default function CustomersPage() {
   const barRef = useStickyToolbarHeight<HTMLDivElement>();
   const { sms: smsAvailable } = useProviderCapabilities(); // Phase 12 D-4: SMS actions only when SMS is configured
-  const [search, setSearch] = useState("");
-  const [tag, setTag] = useState<CustomerTag | "">("");
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  // Filters, sort and paging live in the address, so a filtered list can be saved, shared and reopened.
+  const [url, setUrl] = useUrlState(CUSTOMERS_URL);
+  const [search, setSearch] = useSearchInUrl(url.q, (q) => setUrl({ q }));
+  const { page, size: pageSize, "f.tag": tag, "f.district": district, "f.own": ownTag, "f.spend": minSpend, "f.orders": minOrders } = url;
+  const quickFilter: QuickFilter = url["f.quick"] || null;
   const [drawer, setDrawer] = useState<{ id: string; focusSms?: boolean } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkSmsOpen, setBulkSmsOpen] = useState(false);
@@ -174,59 +191,41 @@ export default function CustomersPage() {
   const [newNotes, setNewNotes] = useState("");
 
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [district, setDistrict] = useState("");
-  const [ownTag, setOwnTag] = useState("");
   const ownTagOptions = offeredOwnTags(useOwnTags(), "customers");
   const canTag = useCapability("customers.manage");
-  const [minSpend, setMinSpend] = useState("");
-  const [minOrders, setMinOrders] = useState("");
 
-  const [sortBy, setSortBy] = useState<AdminCustomerListParams["sortBy"]>(undefined);
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const sortBy = url.sort?.column;
+  const sortDir = url.sort?.dir ?? "desc";
   const ariaSortFor = (column: SortColumn) => (sortBy === column ? (sortDir === "asc" ? "ascending" : "descending") : "none");
 
   function toggleSort(column: SortColumn) {
-    if (sortBy === column) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortBy(column);
-      setSortDir("asc");
-    }
-    setPage(1);
+    setUrl({ sort: { column, dir: sortBy === column && sortDir === "asc" ? "desc" : "asc" } });
   }
-
-  const debouncedSearch = useDebouncedValue(search, 350);
 
   const filterParams: AdminCustomerListParams = {
     tag: tag || undefined,
     ownTag: ownTag || undefined,
     ...quickFilterParams(quickFilter),
     district: district || undefined,
-    minSpend: minSpend ? Number(minSpend) : undefined,
-    minOrders: minOrders ? Number(minOrders) : undefined,
+    minSpend: Number(minSpend) > 0 ? Number(minSpend) : undefined,
+    minOrders: Number(minOrders) >= 1 ? Math.floor(Number(minOrders)) : undefined,
     sortBy,
     sortDir: sortBy ? sortDir : undefined,
   };
   const activeMoreFiltersCount = [district, ownTag, minSpend, minOrders].filter(Boolean).length;
-  const hasActiveFilters = Boolean(debouncedSearch || tag || quickFilter || activeMoreFiltersCount > 0);
+  const hasActiveFilters = Boolean(url.q || tag || quickFilter || activeMoreFiltersCount > 0);
 
   function clearAllFilters() {
     setSearch("");
-    setTag("");
-    setQuickFilter(null);
-    setDistrict("");
-    setOwnTag("");
-    setMinSpend("");
-    setMinOrders("");
-    setPage(1);
+    setUrl({ q: "", "f.tag": "", "f.quick": "", ...NO_MORE_FILTERS });
   }
 
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-customers", { page, pageSize, search: debouncedSearch, filterParams }],
+    queryKey: ["admin-customers", { page, pageSize, search: url.q, filterParams }],
     queryFn: ({ signal }) =>
-      adminCustomersApi.listCustomers({ page, pageSize, search: debouncedSearch || undefined, ...filterParams }, { signal }),
+      adminCustomersApi.listCustomers({ page, pageSize, search: url.q || undefined, ...filterParams }, { signal }),
     placeholderData: (prev) => prev,
   });
 
@@ -244,8 +243,7 @@ export default function CustomersPage() {
   const allSelected = items.length > 0 && items.every((c) => selected.has(c.id));
 
   function selectQuickFilter(filter: Exclude<QuickFilter, null>) {
-    setQuickFilter((prev) => (prev === filter ? null : filter));
-    setPage(1);
+    setUrl({ "f.quick": quickFilter === filter ? "" : filter });
   }
 
   function toggleAll() {
@@ -400,10 +398,7 @@ export default function CustomersPage() {
             placeholder="Name, phone, email or order"
             aria-label="Search customers"
             value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
+            onChange={setSearch}
           />
           <Button variant="outline" size="sm" onClick={() => setShowMoreFilters((v) => !v)} aria-expanded={showMoreFilters} aria-label="More filters" className="max-sm:h-11 max-sm:px-3.5">
             <SlidersHorizontal size={16} aria-hidden="true" />
@@ -420,10 +415,7 @@ export default function CustomersPage() {
           <div className="ml-auto max-sm:hidden">
             <PageSizeSelect
               value={pageSize}
-              onChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
+              onChange={(size) => setUrl({ size })}
             />
           </div>
         </div>
@@ -435,10 +427,7 @@ export default function CustomersPage() {
           <button
             type="button"
             aria-pressed={!tag}
-            onClick={() => {
-              setTag("");
-              setPage(1);
-            }}
+            onClick={() => setUrl({ "f.tag": "" })}
             className={cn(SEGMENT_BASE, !tag ? SEGMENT_ON : SEGMENT_OFF)}
           >
             All
@@ -448,10 +437,7 @@ export default function CustomersPage() {
               key={t}
               type="button"
               aria-pressed={tag === t}
-              onClick={() => {
-                setTag((prev) => (prev === t ? "" : t));
-                setPage(1);
-              }}
+              onClick={() => setUrl({ "f.tag": tag === t ? "" : t })}
               className={cn(SEGMENT_BASE, tag === t ? SEGMENT_ON : SEGMENT_OFF)}
             >
               {TAG_META[t].label}
@@ -476,6 +462,7 @@ export default function CustomersPage() {
               {f.label}
             </button>
           ))}
+          <SavedViews listKey="customers" />
         </div>
 
         </div>
@@ -486,10 +473,7 @@ export default function CustomersPage() {
               <label className="mb-1 block text-xs font-medium text-fg-muted">District</label>
               <Select
                 value={district}
-                onChange={(e) => {
-                  setDistrict(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setUrl({ "f.district": e.target.value })}
               >
                 <option value="">Any</option>
                 {BD_ALL_DISTRICTS.map((d) => (
@@ -505,10 +489,7 @@ export default function CustomersPage() {
                 <Select
                   id="customers-own-tag"
                   value={ownTag}
-                  onChange={(e) => {
-                    setOwnTag(e.target.value);
-                    setPage(1);
-                  }}
+                  onChange={(e) => setUrl({ "f.own": e.target.value })}
                 >
                   <option value="">Any</option>
                   {ownTagOptions.map((t) => (
@@ -524,10 +505,7 @@ export default function CustomersPage() {
                 min={0}
                 placeholder="e.g. 5000"
                 value={minSpend}
-                onChange={(e) => {
-                  setMinSpend(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setUrl({ "f.spend": e.target.value })}
               />
             </div>
             <div>
@@ -537,10 +515,7 @@ export default function CustomersPage() {
                 min={0}
                 placeholder="e.g. 2"
                 value={minOrders}
-                onChange={(e) => {
-                  setMinOrders(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setUrl({ "f.orders": e.target.value })}
               />
             </div>
             {activeMoreFiltersCount > 0 && (
@@ -548,13 +523,7 @@ export default function CustomersPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    setDistrict("");
-                    setOwnTag("");
-                    setMinSpend("");
-                    setMinOrders("");
-                    setPage(1);
-                  }}
+                  onClick={() => setUrl(NO_MORE_FILTERS)}
                 >
                   <XCircle size={14} /> Clear filters
                 </Button>
@@ -795,7 +764,7 @@ export default function CustomersPage() {
         ))}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onChange={(p) => setUrl({ page: p })} />
           </>
         }
       >
