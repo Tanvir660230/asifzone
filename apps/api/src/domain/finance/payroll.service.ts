@@ -347,6 +347,15 @@ export async function updateEmployee(id: string, input: Partial<EmployeeInput> &
     if (leaveDate) {
       await tx.attendanceDay.deleteMany({ where: { employeeId: id, date: { gt: dateColumn(leaveDate) }, status: { in: ["LEAVE", "UNPAID_LEAVE"] } } });
       await tx.leaveRequest.updateMany({ where: { employeeId: id, fromDate: { gt: dateColumn(leaveDate) }, status: { in: ["PENDING", "APPROVED"] } }, data: { status: "CANCELLED", decidedAt: new Date(), decidedByAdminId: adminOf(actor) } });
+      // a leave they are on when they leave ends with their last day
+      const running = await tx.leaveRequest.findMany({ where: { employeeId: id, fromDate: { lte: dateColumn(leaveDate) }, toDate: { gt: dateColumn(leaveDate) }, status: { in: ["PENDING", "APPROVED"] } } });
+      for (const r of running) {
+        const from = businessDateOf(r.fromDate);
+        const days = r.status === "APPROVED"
+          ? await tx.attendanceDay.count({ where: { employeeId: id, status: r.type, date: { gte: r.fromDate, lte: dateColumn(leaveDate) } } })
+          : dayDiff(from, leaveDate) + 1 - (await closedDays(tx, business.id, from, leaveDate)).size;
+        await tx.leaveRequest.update({ where: { id: r.id }, data: { toDate: dateColumn(leaveDate), days } });
+      }
     }
     const row = await tx.employee.update({
       where: { id },

@@ -134,8 +134,12 @@ describe("Staff leave", () => {
   it("someone who leaves no longer has leave after their last day", async () => {
     const r = await ask({ type: "UNPAID_LEAVE", fromDate: "2026-08-10", toDate: "2026-08-12", approve: true });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
+    // Mon 3 – Thu 6 August: they leave on the 5th, while on this one
+    const running = await ask({ fromDate: "2026-08-03", toDate: "2026-08-06", approve: true });
+    expect(running.status, JSON.stringify(running.body)).toBe(201);
     expect((await api().patch(`/payroll/employees/${rahim}`, { leaveDate: "2026-08-05" })).status).toBe(200);
-    expect((await marks()).filter((m) => m.startsWith("2026-08"))).toEqual([]);
+    expect((await marks()).filter((m) => m.startsWith("2026-08"))).toEqual(["2026-08-03 LEAVE", "2026-08-04 LEAVE", "2026-08-05 LEAVE"]);
+    expect((await api().get("/payroll/leave?year=2026")).body.requests.find((x: { id: string }) => x.id === running.body.id)).toMatchObject({ status: "APPROVED", toDate: "2026-08-05", days: 3 });
     expect((await api().get("/payroll/leave?year=2026")).body.requests.find((x: { id: string }) => x.id === r.body.id)).toMatchObject({ status: "CANCELLED" });
   });
 
