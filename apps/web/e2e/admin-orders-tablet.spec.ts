@@ -170,10 +170,10 @@ test.describe("Titles on a phone", () => {
   });
 });
 
-test.describe("Orders on a laptop", () => {
-  test.use({ viewport: { width: 1366, height: 768 } });
+for (const viewport of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }]) test.describe(`Orders on a ${viewport.width}px laptop`, () => {
+  test.use({ viewport });
 
-  test("the title, search and Create order share one row, above the statuses and three orders", async ({ page }) => {
+  test("search and Create order share one row, above the statuses and three orders", async ({ page }) => {
     test.setTimeout(90_000);
     await login(page);
     await withOrders(page, async () => {
@@ -181,9 +181,9 @@ test.describe("Orders on a laptop", () => {
       const rows = page.getByTestId("order-row");
       await expect(rows.nth(2)).toBeInViewport({ ratio: 1 });
       const bar = page.getByTestId("orders-toolbar");
-      const title = await bar.getByRole("heading", { name: "Orders", exact: true }).boundingBox();
+      const search = await bar.getByRole("textbox", { name: "Search orders" }).or(bar.getByRole("searchbox", { name: "Search orders" })).boundingBox();
       const create = await bar.getByRole("link", { name: "Create order" }).boundingBox();
-      expect(Math.abs(title!.y + title!.height / 2 - (create!.y + create!.height / 2))).toBeLessThan(8);
+      expect(Math.abs(search!.y + search!.height / 2 - (create!.y + create!.height / 2))).toBeLessThan(8);
       // One of each on the page: the header's copies are hidden from xl.
       await expect(page.getByRole("heading", { name: "Orders", exact: true })).toHaveCount(1);
       await expect(page.getByRole("link", { name: "Create order" })).toHaveCount(1);

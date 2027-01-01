@@ -272,9 +272,10 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
       // height places the table's sticky column titles right under it (use-sticky-toolbar.ts).
       <div ref={barRef} data-pinned-top="" className="z-sticky -mx-4 space-y-2.5 border-b border-line bg-canvas px-4 pb-3 pt-1 sm:sticky sm:space-y-2 sm:pb-2.5 sm:pt-1 sm:top-chrome sm:-mx-page sm:px-page">
         <div className="flex flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5" data-testid="orders-toolbar">
-          {/* From xl the page's title and actions share this row (the page header is hidden there), so the list starts a
-              row higher and Create order stays in reach while scrolling. */}
-          <h1 className="mr-1 hidden font-display text-display-sm text-fg xl:block">Orders</h1>
+          {/* From xl the page's actions share this row (the page header is hidden there), so the list starts a row higher
+              and Create order stays in reach while scrolling. The top bar already shows "Orders"; this title is for
+              screen readers. */}
+          <h1 className="hidden xl:sr-only xl:block">Orders</h1>
           {canSeeTrash && (
             <div className="hidden sm:block">
             <SegmentedControl
@@ -290,7 +291,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
           )}
           <SearchInput
             ref={searchRef}
-            wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-72"
+            wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-72 xl:w-auto xl:min-w-48 xl:max-w-72 xl:flex-1"
             placeholder="Order, phone or tracking code"
             aria-label="Search orders"
             value={state.search}
