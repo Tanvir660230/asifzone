@@ -1,7 +1,7 @@
 "use client";
 
 import { Table, TableContainer, TableHead, TableHeaderCell } from "@/components/ui/table";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   XCircle,
@@ -16,7 +16,7 @@ import {
   ArrowUpDown,
   UserX,
 } from "lucide-react";
-import { BD_ALL_DISTRICTS, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { BD_ALL_DISTRICTS, offeredOwnTags, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { SearchInput } from "@/components/ui/search-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,6 +41,10 @@ import type { AdminCustomerListParams } from "@/lib/api/admin-customers";
 import { formatPrice, formatPriceWhole, formatStoreDate, countLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
+import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
+import { OwnTagPicker, type TaggedRow } from "@/components/admin/own-tags/own-tag-picker";
+import { useCapability } from "@/hooks/use-capability";
+import { useOwnTags } from "@/hooks/use-own-tags";
 import { TAG_META, primaryTag } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
@@ -171,6 +175,9 @@ export default function CustomersPage() {
 
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [district, setDistrict] = useState("");
+  const [ownTag, setOwnTag] = useState("");
+  const ownTagOptions = offeredOwnTags(useOwnTags(), "customers");
+  const canTag = useCapability("customers.manage");
   const [minSpend, setMinSpend] = useState("");
   const [minOrders, setMinOrders] = useState("");
 
@@ -192,6 +199,7 @@ export default function CustomersPage() {
 
   const filterParams: AdminCustomerListParams = {
     tag: tag || undefined,
+    ownTag: ownTag || undefined,
     ...quickFilterParams(quickFilter),
     district: district || undefined,
     minSpend: minSpend ? Number(minSpend) : undefined,
@@ -199,7 +207,7 @@ export default function CustomersPage() {
     sortBy,
     sortDir: sortBy ? sortDir : undefined,
   };
-  const activeMoreFiltersCount = [district, minSpend, minOrders].filter(Boolean).length;
+  const activeMoreFiltersCount = [district, ownTag, minSpend, minOrders].filter(Boolean).length;
   const hasActiveFilters = Boolean(debouncedSearch || tag || quickFilter || activeMoreFiltersCount > 0);
 
   function clearAllFilters() {
@@ -207,6 +215,7 @@ export default function CustomersPage() {
     setTag("");
     setQuickFilter(null);
     setDistrict("");
+    setOwnTag("");
     setMinSpend("");
     setMinOrders("");
     setPage(1);
@@ -227,6 +236,10 @@ export default function CustomersPage() {
   });
 
   const items = data?.items ?? [];
+  // A selection can span pages: rows seen earlier are remembered, so tagging knows what they carry.
+  const seen = useRef(new Map<string, TaggedRow>());
+  for (const c of items) seen.current.set(c.id, { id: c.id, ownTags: c.ownTags });
+  const selectedRows = Array.from(selected, (id) => seen.current.get(id) ?? { id });
   const totalPages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   const allSelected = items.length > 0 && items.every((c) => selected.has(c.id));
 
@@ -468,7 +481,7 @@ export default function CustomersPage() {
         </div>
 
         {showMoreFilters && (
-          <div className="ui-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
+          <div className={cn("ui-card grid grid-cols-1 gap-3 p-4", ownTagOptions.length > 0 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
             <div>
               <label className="mb-1 block text-xs font-medium text-fg-muted">District</label>
               <Select
@@ -486,6 +499,24 @@ export default function CustomersPage() {
                 ))}
               </Select>
             </div>
+            {ownTagOptions.length > 0 && (
+              <div>
+                <label htmlFor="customers-own-tag" className="mb-1 block text-xs font-medium text-fg-muted">Your tag</label>
+                <Select
+                  id="customers-own-tag"
+                  value={ownTag}
+                  onChange={(e) => {
+                    setOwnTag(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">Any</option>
+                  {ownTagOptions.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <div>
               <label className="mb-1 block text-xs font-medium text-fg-muted">Min. total spend</label>
               <Input
@@ -513,12 +544,13 @@ export default function CustomersPage() {
               />
             </div>
             {activeMoreFiltersCount > 0 && (
-              <div className="flex items-end sm:col-span-3">
+              <div className="flex items-end sm:col-span-full">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
                     setDistrict("");
+                    setOwnTag("");
                     setMinSpend("");
                     setMinOrders("");
                     setPage(1);
@@ -543,6 +575,18 @@ export default function CustomersPage() {
               <Button variant="outline" size="sm" onClick={() => setBulkSmsOpen(true)}>
                 <Send size={14} /> Send SMS
               </Button>
+            )}
+            {canTag && (
+              <OwnTagPicker
+                kind="customers"
+                rows={selectedRows}
+                onApplied={(t, on) => {
+                  for (const row of selectedRows) {
+                    const others = (row.ownTags ?? []).filter((x) => x.id !== t.id);
+                    seen.current.set(row.id, { id: row.id, ownTags: on ? [...others, t] : others });
+                  }
+                }}
+              />
             )}
             <button
               onClick={() => setSelected(new Set())}
@@ -665,7 +709,12 @@ export default function CustomersPage() {
                     <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">
                       {customer.lastOrderAt ? formatStoreDate(customer.lastOrderAt) : "—"}
                     </td>
-                    <td className="px-4 py-3.5">{renderTagBadge(customer)}</td>
+                    <td className="px-4 py-3.5">
+                      <span className="flex flex-col items-start gap-1">
+                        {renderTagBadge(customer)}
+                        <OwnTagChips tags={customer.ownTags} max={2} />
+                      </span>
+                    </td>
                     <td className="hidden whitespace-nowrap px-4 py-3.5 text-fg-muted 2xl:table-cell">
                       {customer.lastSmsSentAt ? formatStoreDate(customer.lastSmsSentAt) : "—"}
                     </td>
@@ -738,6 +787,7 @@ export default function CustomersPage() {
               </span>
               {/* "No orders yet" already says new */}
               {primaryTag(customer.tags) !== "NEW" && renderTagBadge(customer)}
+              <OwnTagChips tags={customer.ownTags} max={2} />
               {/* SMS is in the customer itself; the card keeps WhatsApp and call, so tag and buttons stay on one line. */}
               <span className="ml-auto flex items-center gap-4 pr-1 [&>button]:hidden">{renderRowActions(customer)}</span>
             </div>

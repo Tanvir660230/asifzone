@@ -18,6 +18,7 @@ export type SettingsIcon =
   | "ads"
   | "labels"
   | "reasons"
+  | "tags"
   | "sms"
   | "team"
   | "audit"
@@ -59,6 +60,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       { id: "shipping", label: "Checkout, tax & rewards", hint: "COD, online pay, VAT, points", href: "/admin/settings?pane=shipping", pane: "shipping", icon: "checkout", nodeId: "settings.store", keywords: "cash on delivery cod online payment sslcommerz eps bkash nagad card tax vat reward loyalty points" },
       { id: "labels", label: "Label names", hint: "Your own words for products on shipping labels", href: "/admin/settings?pane=labels", pane: "labels", icon: "labels", nodeId: "settings.store", keywords: "label shipping sticker print bangla name wording supplier packer jacket koti translate rename product name" },
       { id: "reasons", label: "Reasons", hint: "What staff pick when they cancel, schedule or change a price", href: "/admin/settings?pane=reasons", pane: "reasons", icon: "reasons", nodeId: "settings.store", keywords: "reasons cancel hold schedule not interested call back later price change parcel returned own words rename hide list karon" },
+      { id: "tags", label: "Tags", hint: "Your own tags for orders and customers", href: "/admin/settings?pane=tags", pane: "tags", icon: "tags", nodeId: "settings.store", keywords: "tags labels colour vip gift wholesale mark order customer own filter" },
       { id: "zones", label: "Delivery zones", hint: "Area fees and free-delivery limits", href: "/admin/settings/delivery-zones", icon: "zones", nodeId: "settings.delivery-zones", keywords: "delivery zones shipping charge free delivery area dhaka outside" },
       { id: "rules", label: "Rules", hint: "When an order comes in, do this for me", href: "/admin/settings/rules", icon: "rules", nodeId: "settings.rules", keywords: "rules automation when then task hold assign calls note alert workflow auto" },
       { id: "payment-logos", label: "Payment logos", hint: "Badges at checkout and in the footer", href: "/admin/payment-methods", icon: "payment", nodeId: "settings.payment-methods", keywords: "payment logos badges checkout footer bkash nagad visa" },

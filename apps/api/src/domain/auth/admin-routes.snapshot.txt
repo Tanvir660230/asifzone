@@ -240,6 +240,8 @@ GET /api/orders/export/csv → orders.export
 GET /api/orders/price-approvals → orders.approve_price_cut
 GET /api/orders/scheduled → orders.read
 GET /api/orders/stats → orders.read
+GET /api/own-tags/ → orders.read
+GET /api/own-tags/history → settings.manage
 GET /api/parcel-scans/automation → parcels.scan
 GET /api/parcel-scans/batches/:id → parcels.scan
 GET /api/parcel-scans/batches/current → parcels.scan
@@ -700,6 +702,9 @@ POST /api/orders/pack-scan → orders.manage
 POST /api/orders/pack-scan/check → orders.manage
 POST /api/orders/price-approvals/:id/approve → orders.approve_price_cut
 POST /api/orders/price-approvals/:id/reject → orders.approve_price_cut
+POST /api/own-tags/customers → customers.manage
+POST /api/own-tags/history/:id/restore → settings.manage
+POST /api/own-tags/orders → orders.manage
 POST /api/parcel-scans/aliases → returns.manage
 POST /api/parcel-scans/automation/run → courier_costs.record
 POST /api/parcel-scans/batches → parcels.scan
@@ -980,6 +985,7 @@ PUT /api/catalog/sku-settings → catalog.configure
 PUT /api/courier/pickup-settings → settings.manage
 PUT /api/homepage-sections/studio/draft → content.manage
 PUT /api/landing-pages/:id → promotions.manage
+PUT /api/own-tags/ → settings.manage
 PUT /api/phone-calls/:id/note → orders.read
 PUT /api/phone-calls/presence → orders.read
 PUT /api/product-families/:id → catalog.manage

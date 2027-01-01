@@ -5,6 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@example.com";
 const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe123!";
+const apiBase = process.env.E2E_API_URL ?? "http://localhost:4000";
 const NAV = { timeout: 90_000, waitUntil: "domcontentloaded" as const };
 
 async function login(page: Page) {
@@ -87,6 +88,46 @@ test("Reasons fit a phone: every list opens and nothing is cut off", async ({ pa
     await card.getByRole("button", { expanded: false }).first().click();
     await expect(card.getByTestId("reason-row").first()).toBeVisible();
   }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("Tags: the owner makes one, puts it on an order, and filters Orders by it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "both projects share one database; the phone layout is checked below");
+  test.setTimeout(120_000);
+  await login(page);
+  await page.goto("/admin/settings?pane=tags", NAV);
+  const pane = page.getByTestId("tags-pane");
+  await expect(pane.getByTestId("tag-add")).toBeVisible({ timeout: 30_000 });
+  const name = `E2E tag ${Date.now() % 100_000}`;
+  await pane.getByTestId("tag-add").click();
+  await expect(pane.getByTestId("tags-save")).toBeDisabled();
+  await pane.getByLabel("Tag name").last().fill(name);
+  await pane.getByTestId("tags-save").click();
+  await expect(pane.getByTestId("tags-save")).toHaveCount(0);
+
+  await page.goto("/admin/orders", NAV);
+  const row = page.getByTestId("order-row").first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await row.getByRole("checkbox").first().check();
+  await page.getByTestId("own-tag-button").first().click();
+  await page.getByRole("checkbox", { name }).click();
+  await expect(page.getByRole("checkbox", { name })).toBeChecked({ timeout: 15_000 });
+  await expect(page.getByTestId("order-row").filter({ hasText: name })).toHaveCount(1);
+
+  // The filter lists only that order, and its chip says the tag's name.
+  const tags = (await (await page.request.get(`${apiBase}/api/own-tags`)).json()) as { tags: Array<{ id: string; name: string }> };
+  await page.goto(`/admin/orders?f.tag=${tags.tags.find((t) => t.name === name)!.id}`, NAV);
+  await expect(page.getByTestId("order-row")).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.getByText(`Tag: ${name}`)).toBeVisible();
+});
+
+test("Tags fit a phone", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page);
+  await page.goto("/admin/settings?pane=tags", NAV);
+  await page.getByTestId("tag-add").click({ timeout: 30_000 });
+  await expect(page.getByTestId("tag-row").last()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

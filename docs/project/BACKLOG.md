@@ -39,7 +39,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | # | Item | What the owner gets | Size | State |
 |---|---|---|---|---|
 | A1 | **My reasons** | Add, rename, reorder and hide the reasons staff pick: cancel, hold, lead, price cut, not delivered. Each own reason sits under a fixed meaning, so reports and money rules keep working | M | **In review** |
-| A2 | **Own tags** | Coloured tags for orders and customers ("VIP", "Gift", "Call before sending"); filter by them, set them in bulk | M | |
+| A2 | **Own tags** | Coloured tags for orders and customers ("VIP", "Gift", "Call before sending"); filter by them, set them in bulk | M | **In review** |
 | A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | |
 | A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | |
 | A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | |
@@ -110,3 +110,15 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   today, naming what is out of stock; phone first; email, note, coupon and the name search behind buttons; missing
   fields named beside the button until fixed.
 - Left out: "Where did they see us?" stays open, because the ad reports depend on staff asking. Choosing fields per store is A10.
+
+### A2 Own tags (2027-01-02)
+
+- Read: [Shopify](https://help.shopify.com/en/manual/shopify-admin/productivity-tools/using-tags) tags orders and customers
+  with free text and adds or removes them [in bulk](https://help.shopify.com/en/manual/shopify-admin/productivity-tools/bulk-actions).
+  Free text drifts into "VIP", "vip" and "V.I.P", so a filter misses some.
+- Chosen: one managed list in Settings › Tags (name, colour, used on orders, customers or both); staff tick from it, one
+  order or many at once; filter Orders and Customers by a tag; a customer's tags also show on their orders; a tag is
+  switched off, never deleted, and every change to the list can be put back.
+- Kept apart from the tags the system works out (New, Repeat buyer, VIP, COD risk), which nobody sets by hand.
+- Left out: making a tag while tagging, filtering by two tags at once, tags in the CSV. Tags set by a rule are A9.
+- Details: [OWN_TAGS.md](../OWN_TAGS.md).

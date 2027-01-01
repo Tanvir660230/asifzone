@@ -168,6 +168,10 @@ const OWNER_ONLY_ROUTES = [
   "PUT /api/reason-lists/:list",
   "GET /api/reason-lists/history",
   "POST /api/reason-lists/history/:id/restore",
+  // Settings › Tags: staff read and set tags; changing the list is a store setting.
+  "PUT /api/own-tags/",
+  "GET /api/own-tags/history",
+  "POST /api/own-tags/history/:id/restore",
   "POST /api/settings/integrations/webpush/generate-keys",
   "POST /api/settings/integrations/whatsapp/connect",
   "POST /api/settings/integrations/meta/import-history",

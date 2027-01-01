@@ -11,6 +11,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Popover } from "@/components/ui/popover";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
+import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
+import { OwnTagPicker } from "@/components/admin/own-tags/own-tag-picker";
 import { formatPrice, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { OrderStatusBadge, PaymentBadges } from "../order-badges";
 import { OrderProgress } from "./order-progress";
@@ -104,6 +106,16 @@ export function DetailHeader({
               </span>
             )}
           </div>
+          {Boolean(order.ownTags?.length || order.customerOwnTags?.length) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="order-own-tags">
+              <OwnTagChips tags={order.ownTags} />
+              {Boolean(order.customerOwnTags?.length) && (
+                <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+                  Customer <OwnTagChips tags={order.customerOwnTags} />
+                </span>
+              )}
+            </div>
+          )}
         </div>
         {variant === "drawer" && (
           <span className="hidden items-center gap-1.5 text-xs text-fg-subtle xl:flex" aria-hidden="true">
@@ -171,6 +183,7 @@ export function DetailHeader({
             <Printer size={14} /> Label
           </Button>
         )}
+        {canChangeStatus && <OwnTagPicker kind="orders" rows={[order]} />}
         {variant === "drawer" && (
           <Link href={`/admin/orders/${order.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
             <ExternalLink size={14} /> Full page
