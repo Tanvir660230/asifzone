@@ -248,6 +248,7 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/v1/finance/cash-forecast",
   "GET /api/v1/finance/alerts",
   "GET /api/v1/finance/month-end",
+  "POST /api/v1/finance/balance-checks",
   "GET /api/v1/finance/payroll",
   "GET /api/v1/finance/payroll/components",
   "POST /api/v1/finance/payroll/components",

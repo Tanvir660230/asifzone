@@ -6,7 +6,7 @@ import { z } from "zod";
 import { LEDGER_ACCOUNT_TYPES } from "../finance/accounts";
 import { isBusinessDate } from "../finance/periods";
 import { financeAmountSchema } from "./finance-money";
-import { treasuryAccountDetailsSchema } from "./finance-treasury";
+import { financeSignedAmountSchema, treasuryAccountDetailsSchema } from "./finance-treasury";
 
 const businessDate = z.string().refine(isBusinessDate, "Use a valid date (YYYY-MM-DD)");
 const id = z.string().trim().min(1).max(64);
@@ -406,6 +406,8 @@ export const partnerActivityQuerySchema = z.object({ from: businessDate.optional
 
 // ERP E14 (docs/FINANCE_ALERTS.md): month-end close checklist
 export const monthEndQuerySchema = z.object({ month: budgetMonth.optional() });
+/** What a bank or wallet shows on a day (month-end › Match the money). An overdrawn bank account is negative. */
+export const balanceCheckSchema = z.object({ financialAccountId: id, asOf: businessDate, stated: financeSignedAmountSchema, note: optionalText(300) });
 export const cashForecastQuerySchema = z.object({ weeks: z.coerce.number().int().min(1).max(52).optional() });
 
 /** `acknowledgeShares`: reopening a month whose profit is already shared with partners — those shares stay final; a

@@ -15,6 +15,7 @@ import { unpaidDeliveredCod } from "./courier-payouts.service";
 import { dueDates } from "./expenses.service";
 import { payrollOverview, payrollStartMonth } from "./payroll.service";
 import { adSpendGaps } from "./ads.service";
+import { heldByCourier, moneyMatches } from "./balance-checks.service";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 export interface FinanceAlert {
@@ -327,10 +328,12 @@ export async function monthEndChecklist(q: { month?: string } = {}) {
     prisma.recurringCommitment.findMany({ where: { businessId: business.id, isActive: true }, include: { expenses: { select: { periodKey: true, movement: { select: { status: true } } } } } }),
     latestCheckRuns(business.id),
   ]);
-  const [draftPayouts, adGaps, rule] = await Promise.all([
+  const [draftPayouts, adGaps, rule, money, courierHolds] = await Promise.all([
     prisma.clearingSettlement.count({ where: { businessId: business.id, status: "DRAFT", settlementDate: { lte: day(to) } } }),
     adSpendGaps(month),
     prisma.financeBusiness.findUniqueOrThrow({ where: { id: business.id }, select: { monthEndRuleEffectiveAt: true } }),
+    moneyMatches(business, to),
+    heldByCourier(business, to),
   ]);
   const [payRun, payees, payrollStart] = await Promise.all([
     prisma.payRun.findFirst({ where: { businessId: business.id, periodKey: month, status: { not: "REVERSED" } }, select: { number: true, status: true } }),
@@ -352,8 +355,10 @@ export async function monthEndChecklist(q: { month?: string } = {}) {
   step({ key: "bills", label: "Supplier bills entered and posted", status: drafts ? "TODO" : "DONE", detail: drafts ? `${plural(drafts, "draft bill")} dated this month.` : "No draft bills dated this month.", href: "/admin/finance/supplier-invoices" });
 
   const reconciled = new Set(recs.map((r) => r.financialAccountId));
-  const missing = moneyAccounts.filter((a) => !reconciled.has(a.id)).map((a) => a.name);
-  step({ key: "bank", label: "Bank and wallet accounts reconciled", status: !moneyAccounts.length ? "NOT_APPLICABLE" : missing.length ? "TODO" : "DONE", detail: !moneyAccounts.length ? `No bank or wallet account had movements by ${to}.` : missing.length ? `Not reconciled to ${to}: ${missing.join(", ")}.` : `Every account is reconciled to ${to} or later.`, href: "/admin/finance/reconciliation" });
+  // the balance typed at month-end agrees with the books (Match the money), or the statement was reconciled line by line
+  const matched = new Set(money.filter((m) => m.status === "MATCHED").map((m) => m.account.id));
+  const missing = moneyAccounts.filter((a) => !reconciled.has(a.id) && !matched.has(a.id)).map((a) => a.name);
+  step({ key: "bank", label: "Bank and wallet balances match", status: !moneyAccounts.length ? "NOT_APPLICABLE" : missing.length ? "TODO" : "DONE", detail: !moneyAccounts.length ? `No bank or wallet account had movements by ${to}.` : missing.length ? `Not matched to ${to} yet: ${missing.join(", ")}.` : `Every account agrees with its bank or wallet on ${to} or later.`, href: "/admin/finance/reconciliation" });
 
   step({ key: "depreciation", label: "Depreciation run", status: !assets ? "NOT_APPLICABLE" : depRun ? "DONE" : "TODO", detail: !assets ? "No assets depreciating this month." : depRun ? `Posted for ${month}.` : `Not run for ${month}.`, href: "/admin/finance/fixed-assets" });
   const borrowing = loans.loans.filter((l) => l.drawdownDate <= to && (l.status === "ACTIVE" || l.status === "REPAID"));
@@ -392,5 +397,8 @@ export async function monthEndChecklist(q: { month?: string } = {}) {
     /** Blueprint I-4: Final once CLOSED with every step done, or closed before the rule took effect; Draft otherwise. */
     label: monthLabel(period ? { status: period.status, closedAt: period.closedAt } : null, before, rule.monthEndRuleEffectiveAt),
     adGaps,
+    /** Match the money: each bank and wallet against the balance typed for it, and what the courier holds (information). */
+    money: money.map((m) => ({ ...m, reconciled: reconciled.has(m.account.id) })),
+    courierHolds,
   };
 }
