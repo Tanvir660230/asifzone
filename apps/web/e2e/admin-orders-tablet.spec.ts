@@ -169,3 +169,26 @@ test.describe("Titles on a phone", () => {
     await expect(page).toHaveURL(/\/admin\/products\/new/);
   });
 });
+
+test.describe("Orders on a laptop", () => {
+  test.use({ viewport: { width: 1366, height: 768 } });
+
+  test("the title, search and Create order share one row, above the statuses and three orders", async ({ page }) => {
+    test.setTimeout(90_000);
+    await login(page);
+    await withOrders(page, async () => {
+      await page.goto("/admin/orders");
+      const rows = page.getByTestId("order-row");
+      await expect(rows.nth(2)).toBeInViewport({ ratio: 1 });
+      const bar = page.getByTestId("orders-toolbar");
+      const title = await bar.getByRole("heading", { name: "Orders", exact: true }).boundingBox();
+      const create = await bar.getByRole("link", { name: "Create order" }).boundingBox();
+      expect(Math.abs(title!.y + title!.height / 2 - (create!.y + create!.height / 2))).toBeLessThan(8);
+      // One of each on the page: the header's copies are hidden from xl.
+      await expect(page.getByRole("heading", { name: "Orders", exact: true })).toHaveCount(1);
+      await expect(page.getByRole("link", { name: "Create order" })).toHaveCount(1);
+      await expect(page.getByRole("group", { name: /Filter by status/ }).getByRole("button", { name: /^Pending/ })).toBeInViewport({ ratio: 1 });
+      await expect(bar.getByRole("button", { name: "Export CSV" })).toBeVisible();
+    });
+  });
+});

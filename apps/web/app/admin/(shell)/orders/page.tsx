@@ -225,6 +225,7 @@ export default function OrdersPage() {
     <ListPage
       dense
       titleInBar
+      headerClassName="xl:hidden"
       title="Orders"
       description={
         stats
@@ -254,7 +255,7 @@ export default function OrdersPage() {
       }
     >
 
-      <OrdersFilterBar ref={searchRef} state={state} stats={stats} canSeeTrash={perms.trash} canCreate={perms.manage} onExport={perms.exportCsv ? exportCsv : undefined} exporting={exporting} />
+      <OrdersFilterBar ref={searchRef} state={state} stats={stats} canSeeTrash={perms.trash} canCreate={perms.manage} onExport={perms.exportCsv ? exportCsv : undefined} exporting={exporting} summary={stats ? `${formatCount(stats.todayOrders)} placed today` : statsError ? "Summary unavailable, retrying every minute" : undefined} />
 
       <PriceApprovalsWaiting />
 
