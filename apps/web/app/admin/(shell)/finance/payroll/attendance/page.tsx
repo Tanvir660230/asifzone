@@ -110,8 +110,8 @@ export default function AttendancePage() {
                   <p className="mt-0.5 text-xs text-fg-muted">{[p.number, p.designation].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center">
-                  <fieldset disabled={locked} className="min-w-0 max-w-full disabled:opacity-60">
-                    <SegmentedControl aria-label={`${p.name} on ${dayLabel(date)}`} size="md" className="max-sm:[&_button]:px-2.5" options={MARKS} value={p.status ?? "NONE"} onChange={(v) => v !== "NONE" && v !== p.status && mark.mutate([{ employeeId: p.employeeId, status: v }])} />
+                  <fieldset disabled={locked} className="min-w-0 max-w-full disabled:opacity-60 max-sm:w-full">
+                    <SegmentedControl aria-label={`${p.name} on ${dayLabel(date)}`} size="md" className="max-sm:w-full max-sm:[&_button]:flex-1 max-sm:[&_button]:px-1" options={MARKS} value={p.status ?? "NONE"} onChange={(v) => v !== "NONE" && v !== p.status && mark.mutate([{ employeeId: p.employeeId, status: v }])} />
                   </fieldset>
                   {!locked && <Button size="sm" variant="ghost" className={p.status ? undefined : "invisible max-sm:hidden"} disabled={!p.status} onClick={() => mark.mutate([{ employeeId: p.employeeId, status: null }])} aria-label={`Clear ${p.name}'s mark`}>Clear</Button>}
                 </div>
