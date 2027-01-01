@@ -66,6 +66,26 @@ test.describe("orders workspace", () => {
     await expect(page.locator(":text('No orders match these filters'):visible").first()).toBeVisible();
   });
 
+  test("New order: what is missing is named beside the button, and the button comes after the price and payment", async ({ page }) => {
+    await page.goto("/admin/orders/new");
+    const create = page.getByTestId("create-order");
+    await expect(create).toHaveText("Create order", { timeout: 30_000 });
+    await expect(page.getByLabel("Email (optional)")).toBeHidden();
+    await create.click();
+    const problem = page.locator("aside").getByRole("alert");
+    await expect(problem).toContainText("the phone, the name, the address");
+    await page.getByLabel("Full name").fill("Karim");
+    await expect(problem).not.toContainText("the name");
+
+    const paid = await page.getByLabel(/Already paid/).boundingBox();
+    const button = await create.boundingBox();
+    expect(button!.y).toBeGreaterThan(paid!.y);
+
+    // A field few orders need opens ready to type in.
+    await page.getByRole("button", { name: "Add a note" }).click();
+    await expect(page.getByLabel("Order notes (optional)")).toBeFocused();
+  });
+
   test("full order lifecycle: create, follow-up, price, status, payment, refund, courier, bulk trash/restore/delete", async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "one full pass is enough; mobile is covered by the responsive test");
     test.setTimeout(180_000);

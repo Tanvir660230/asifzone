@@ -58,7 +58,7 @@ Walk each page with its real task first, count the taps, then remove steps.
 
 | # | Page | Look for | Size |
 |---|---|---|---|
-| B1 | New order | Fewer fields before saving, repeat a past order, fix mistakes in place | M |
+| B1 | New order (**in review**) | Fewer fields before saving, repeat a past order, fix mistakes in place | M |
 | B2 | Order page | The next action always in the same place. The 5-step flow stays | M |
 | B3 | Inbox | Order, stock and saved answers beside the chat | M |
 | B4 | Stock and New purchase | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
@@ -98,3 +98,15 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Left out: exchange and stock count reasons. They decide who pays and what the books record, so their words are safe to
   change only together with those rules. Reasons shown to customers on the website are a separate piece.
 - Details: [REASON_LISTS.md](../REASON_LISTS.md).
+
+### B1 New order (2027-01-02)
+
+- Read: [Shopify](https://help.shopify.com/en/manual/fulfillment/managing-orders/create-orders/create-draft) duplicates a past
+  order with its items and customer, at current product data, and leaves discounts out. [Baymard](https://baymard.com/learn/form-design)
+  advises hiding fields most people skip, and clearing an error as soon as it is fixed.
+- Walked it on a phone: "Create order" came before the coupon, agreed price, "Already paid" and "Sold in the shop", so
+  those could be missed. A returning customer's address filled itself in, but their items had to be searched again.
+- Chosen: the button after everything that changes the price; "Same items again" on the number's history, priced as of
+  today, naming what is out of stock; phone first; email, note, coupon and the name search behind buttons; missing
+  fields named beside the button until fixed.
+- Left out: "Where did they see us?" stays open, because the ad reports depend on staff asking. Choosing fields per store is A10.
