@@ -99,7 +99,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
       </p>
 
       {onRepeat && history && lastItem && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-line-subtle bg-surface py-1.5 pl-2.5 pr-1.5">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 ui-inset bg-surface py-1.5 pl-2.5 pr-1.5">
           <p className="min-w-0 flex-1 basis-40 break-words text-fg">
             {lastItem.name}
             <span className="text-fg-muted">
