@@ -177,6 +177,7 @@ function SummaryStrip({ summary }: { summary: CheckoutLeadSummary }) {
               {summary.reasons.map((r) => (
                 <li key={r.reason} className="rounded-full bg-accent/[0.05] px-2.5 py-1 text-xs text-fg">
                   {CHECKOUT_LEAD_REASON_LABELS[r.reason]} <span className="tabular-nums text-fg-muted">{formatCount(r.count)}</span>
+                  {r.own?.length ? <span className="text-fg-muted"> ({r.own.map((o) => `${o.label} ${formatCount(o.count)}`).join(", ")})</span> : null}
                 </li>
               ))}
             </ul>
@@ -268,7 +269,7 @@ function LeadCard({ lead, storeName, canAct, nextUp }: { lead: CheckoutLeadDto; 
             ) : (
               <p className="text-xs text-fg-muted">
                 {lead.outcome ? CHECKOUT_LEAD_OUTCOME_LABELS[lead.outcome] : "Closed"}
-                {lead.reason ? ` · ${CHECKOUT_LEAD_REASON_LABELS[lead.reason]}` : ""}
+                {lead.reason ? ` · ${lead.reasonLabel ?? CHECKOUT_LEAD_REASON_LABELS[lead.reason]}` : ""}
               </p>
             )}
           </div>

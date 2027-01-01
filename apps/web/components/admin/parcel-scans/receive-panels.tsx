@@ -12,8 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { getErrorMessage } from "@/lib/api-client";
 import * as scansApi from "@/lib/api/parcel-scans";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { cn } from "@/lib/utils";
-import { FormState, NOT_DELIVERED_REASONS } from "./receive-model";
+import { FormState } from "./receive-model";
 import { type ScannerTone } from "./scanner-sound";
 
 export function Stepper({ label, hint, value, max, onChange, testId }: { label: string; hint: string; value: number; max: number; onChange: (v: number) => void; testId: string }) {
@@ -50,6 +51,8 @@ export function Stepper({ label, hint, value, max, onChange, testId }: { label: 
  */
 export function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelView; form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>> }) {
   const info = parcel.receive.notDelivered;
+  // Why it is back — one tap; a few words more are optional.
+  const reasons = useStaffReasons("not_delivered").map((r) => r.label);
   const set = (patch: Partial<FormState["notDelivered"]>) => setForm((f) => ({ ...f, notDelivered: { ...f.notDelivered, ...patch } }));
   if (!info?.canConfirm) {
     return (
@@ -70,7 +73,7 @@ export function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelVie
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Why it came back">
-        {NOT_DELIVERED_REASONS.map((r) => (
+        {reasons.map((r) => (
           <button
             key={r}
             type="button"

@@ -1,0 +1,112 @@
+# Backlog: an admin each store can shape for itself
+
+Written 2027-01-02 at the owner's request: make the system much more customisable and easier to use, and research each
+piece before building it. Take the first item marked **Next**. One item is one branch and one PR.
+
+## What the research says
+
+- **Good defaults come first.** Nielsen Norman Group: many people never change a setting, so the screen must already be
+  right without it, and "make it an option" is no substitute for a design decision. Every setting here ships with
+  today's behaviour as its default. [NN/g on customization](https://www.nngroup.com/articles/customization-of-uis-and-products/)
+- **Show the common choice, tuck the rest away.** Keep menus where they are: layouts that rearrange themselves break the
+  memory people work by. [Nielsen on progressive disclosure](https://jakobnielsenphd.substack.com/p/progressive-disclosure)
+- **Large systems open up the same few things:** own fields ([Shopify](https://help.shopify.com/en/manual/custom-data/overview),
+  [ERPNext](https://docs.frappe.io/erpnext/customize-form)), own roles ([Shopify](https://help.shopify.com/en/manual/your-account/users/roles/manage-roles)),
+  rules made of a trigger, conditions and actions ([Shopify Flow](https://help.shopify.com/en/manual/shopify-flow/create/create-workflow)),
+  and own document layouts ([ERPNext](https://docs.frappe.io/erpnext/print-format-builder)).
+
+## What exists today (checked in the code on 2027-01-02)
+
+| Area | Can be changed in the admin | Fixed in code |
+|---|---|---|
+| Lists | Saved views on Orders only; hidden columns on Orders and shared tables | Saved views everywhere else |
+| Order rules | 3 triggers (placed, status, waiting), conditions, 5 actions, history and undo | Stock, returns, leads and payments as triggers; tags; sending a message |
+| Reasons | None | Cancel, hold, lead, exchange, price cut, not delivered, stock count |
+| Tags | Product tags | Customer tags are a fixed list; orders have none |
+| Own fields | Product attributes | Orders, customers, suppliers, employees |
+| Roles | Which of 6 roles a person has | What each role may do |
+| Home page | Everything / Calls / Packing / Money, kept per device | Which cards, their order, pinned pages |
+| Documents | Label wording, print settings per person | Invoice, payslip and voucher layout |
+| Language | None | Admin is English |
+| Features | On/off switches for some modules | |
+
+## The list
+
+Size: S is about one sitting, M a few, L should be split into several PRs.
+
+### A. Make it yours
+
+| # | Item | What the owner gets | Size | State |
+|---|---|---|---|---|
+| A1 | **My reasons** | Add, rename, reorder and hide the reasons staff pick: cancel, hold, lead, price cut, not delivered. Each own reason sits under a fixed meaning, so reports and money rules keep working | M | **In review** |
+| A2 | **Own tags** | Coloured tags for orders and customers ("VIP", "Gift", "Call before sending"); filter by them, set them in bulk | M | |
+| A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | |
+| A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | |
+| A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | |
+| A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | |
+| A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | |
+| A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | |
+| A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | After A2 |
+| A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | After A5 |
+| A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | |
+| A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | After A1, A4 |
+| A13 | **Own reports** | Choose the figures, grouping and dates, save it, get it by message each morning | L | |
+
+### B. Make it easier
+
+Walk each page with its real task first, count the taps, then remove steps.
+
+| # | Page | Look for | Size |
+|---|---|---|---|
+| B1 | New order (**in review**) | Fewer fields before saving, repeat a past order, fix mistakes in place | M |
+| B2 | Order page | The next action always in the same place. The 5-step flow stays | M |
+| B3 | Inbox | Order, stock and saved answers beside the chat | M |
+| B4 | Stock and New purchase | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
+| B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L |
+| B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M |
+
+Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A10, A12, A13, B6.
+
+## How each item is done
+
+1. **Research:** read how two or three good products do it, read our code, and walk the task by hand. Write five to ten
+   lines under "Notes" below: what was learned, what was chosen, what was left out.
+2. **Plan:** the smallest version that is useful alone.
+3. **Build:** tests first for anything touching money, stock or access. Design through the tokens in `DESIGN_SYSTEM.md`.
+4. **Check:** tests, then look at it at 375, 1366 and 1440.
+5. **PR:** then mark the state here. The owner merges and deploys.
+
+## Limits
+
+- Today's behaviour is the default. A store that changes nothing sees nothing change.
+- No setting may alter posted books, stock history or what an order status does. Statuses can be renamed, not added:
+  stock, courier, ads and accounts all depend on them.
+- Asif Zone, Nasihamart and Tahafi each keep their own settings. Nothing is shared between them.
+- Moving menu items, and changing the colours or the 5-step order flow, needs the owner's yes.
+- No free-form code or page builder. It is the costliest part of such systems to support, and it breaks on updates.
+
+## Notes
+
+### A1 My reasons (2027-01-02)
+
+- Read: [Odoo](https://www.odoo.com/documentation/19.0/applications/sales/crm/pipeline/lost_opportunities.html) keeps lost
+  reasons as a plain list edited in settings. [Salesforce](https://trailhead.salesforce.com/en/content/learn/modules/picklist_admin/picklist_admin_manage)
+  advises switching a choice off instead of deleting it, because old records lose a deleted one.
+- Chosen: six lists on one settings page; a reason can be hidden, never deleted; an own reason on a counted list must say
+  which built-in reason it counts as; the order keeps the words it was given even after a rename.
+- Also fixed on the way: changing a scheduled order's date used to reset its reason to "Wants it on a date".
+- Left out: exchange and stock count reasons. They decide who pays and what the books record, so their words are safe to
+  change only together with those rules. Reasons shown to customers on the website are a separate piece.
+- Details: [REASON_LISTS.md](../REASON_LISTS.md).
+
+### B1 New order (2027-01-02)
+
+- Read: [Shopify](https://help.shopify.com/en/manual/fulfillment/managing-orders/create-orders/create-draft) duplicates a past
+  order with its items and customer, at current product data, and leaves discounts out. [Baymard](https://baymard.com/learn/form-design)
+  advises hiding fields most people skip, and clearing an error as soon as it is fixed.
+- Walked it on a phone: "Create order" came before the coupon, agreed price, "Already paid" and "Sold in the shop", so
+  those could be missed. A returning customer's address filled itself in, but their items had to be searched again.
+- Chosen: the button after everything that changes the price; "Same items again" on the number's history, priced as of
+  today, naming what is out of stock; phone first; email, note, coupon and the name search behind buttons; missing
+  fields named beside the button until fixed.
+- Left out: "Where did they see us?" stays open, because the ad reports depend on staff asking. Choosing fields per store is A10.
