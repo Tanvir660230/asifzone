@@ -175,6 +175,13 @@ test.describe("orders workspace", () => {
     await dialog(page).getByRole("button", { name: "Record refund" }).click();
     await expect(payments.getByText("e2e partial refund")).toBeVisible();
 
+    // ── B2: the next step stays at the top of the page while it scrolls ──
+    await page.getByTestId("order-delivery").scrollIntoViewIfNeeded();
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 2000);
+    await expect(detail.getByRole("navigation", { name: "Order progress" })).not.toBeInViewport();
+    await expect(page.getByTestId("order-next-step").getByRole("button", { name: "Mark packed" })).toBeInViewport();
+
     // ── ORD-13 courier: no courier is connected in this environment (Phase 12 D-4), so the order explains why it can't be
     // booked and where the keys go, instead of offering a Book button that would fail ──
     const delivery = page.getByTestId("order-delivery");

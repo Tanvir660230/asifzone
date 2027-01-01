@@ -72,6 +72,23 @@ export function isCourierBookingLost(order: { courierConsignmentId: string | nul
   return !order.courierConsignmentId && (order.courierSyncError ?? "").startsWith("Booking outcome unknown");
 }
 
+/** What an order with no next step of its own is waiting for, in one line — so a page without a main button doesn't look
+ * broken. Null when there is a next step, when the hold banner already says it, and when the order is finished. */
+export function orderWaitingFor(order: {
+  status: OrderStatus;
+  courierConsignmentId: string | null;
+  courierSyncError?: string | null;
+  holdUntil?: string | Date | null;
+}): string | null {
+  if (order.status === "SHIPPED") {
+    return order.courierConsignmentId ? "Waiting for the courier to deliver it." : "When the customer has it, set Delivered in Change status.";
+  }
+  if ((order.status === "CONFIRMED" || order.status === "PROCESSING") && !order.holdUntil && isCourierBookingLost(order)) {
+    return "The courier booking may be lost. Link it in Delivery & courier.";
+  }
+  return null;
+}
+
 export interface OrderAttentionFacts {
   status: OrderStatus;
   paymentStatus: string;

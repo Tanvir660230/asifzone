@@ -18,6 +18,7 @@ import { OrderStatusBadge, PaymentBadges } from "../order-badges";
 import { OrderProgress } from "./order-progress";
 import { OrderHoldBanner, PutOnHoldButton } from "./order-hold";
 import { PriceApprovalNotice } from "./price-approval-notice";
+import { cn } from "@/lib/utils";
 import { nextStatusesFor, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
 
@@ -37,14 +38,11 @@ export function DetailHeader({
   perms: OrderPermissions;
   onClose: () => void;
 }) {
-  const [statusOpen, setStatusOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const statusRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const deleted = Boolean(order.deletedAt);
   const canChangeStatus = perms.manage && !deleted;
   const { primary, show: canPrimary, run: runPrimary, callFirst } = usePrimaryOrderAction(order, perms, commands);
-  const allowed = canChangeStatus ? nextStatusesFor(order.status, perms) : [];
   const Heading = variant === "page" ? "h1" : "h2";
 
   const menu: DropdownMenuItem[] = !perms.trash
@@ -56,15 +54,44 @@ export function DetailHeader({
         ]
       : [{ label: "Move to Trash", icon: Trash2, destructive: true, onClick: () => commands.trash(order) }];
 
-  return (
-    <header className="flex flex-col gap-4">
-      {/* On desktop the toolbar's breadcrumb (Orders › Order) is the way back. */}
-      {variant === "page" && (
-        <div data-back-link="" className="md:hidden">
-          <BackLink onClick={onClose} label="Back to Orders" />
-        </div>
-      )}
+  const title = (
+    <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+      <Heading className="text-2xl font-semibold tracking-tight text-fg sm:leading-10">{order.orderNumber}</Heading>
+      <OrderStatusBadge status={order.status} />
+    </div>
+  );
+  const primaryButton = primary && canPrimary && (
+    <Button
+      size="sm"
+      onClick={runPrimary}
+      loading={primary.kind === "book_courier" && commands.pending.book}
+      // Beside the list on a tablet a pending order's call card is right below, with the same button.
+      className={variant === "drawer" && callFirst ? "group-data-[split]/split:hidden" : undefined}
+    >
+      {primary.label} <ArrowRight size={14} aria-hidden="true" />
+    </Button>
+  );
 
+  return (
+    <>
+    {/* On desktop the toolbar's breadcrumb (Orders › Order) is the way back. */}
+    {variant === "page" && (
+      <div data-back-link="" className="md:hidden">
+        <BackLink onClick={onClose} label="Back to Orders" />
+      </div>
+    )}
+    {/* From a tablet up, the order page's next step stays in one place: top right, and still there while the page scrolls.
+        A phone pins the same action at the bottom instead (OrderPhoneActionBar). */}
+    {variant === "page" && (
+      <div data-testid="order-next-step" className="flex items-center justify-between gap-3 md:sticky md:top-chrome md:z-raised md:!-mt-2 md:-mx-page md:bg-canvas md:px-page md:py-2">
+        {title}
+        <div className="flex shrink-0 items-center gap-2 max-md:hidden print:hidden">
+          {canChangeStatus && <ChangeStatusButton order={order} perms={perms} commands={commands} />}
+          {primaryButton}
+        </div>
+      </div>
+    )}
+    <header className={cn("flex flex-col gap-4", variant === "page" && "!mt-1.5 md:!mt-0")}>
       {deleted && (
         <Alert
           variant="danger"
@@ -83,10 +110,7 @@ export function DetailHeader({
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Heading className="text-2xl font-semibold tracking-tight text-fg sm:leading-10">{order.orderNumber}</Heading>
-            <OrderStatusBadge status={order.status} />
-          </div>
+          {variant === "drawer" && title}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
             {/* What the order is worth sits beside how it is paid, above the fold (design programme 2026-12-24, ChatGPT concept 03). */}
             <span className="font-semibold tabular-nums text-fg" data-testid="order-header-total">{formatPrice(order.total)}</span>
@@ -132,48 +156,8 @@ export function DetailHeader({
       <PriceApprovalNotice orderId={order.id} />
 
       <div data-phone-row="" className="flex flex-wrap items-center gap-2 group-data-[split]/split:flex-nowrap group-data-[split]/split:overflow-x-auto group-data-[split]/split:[scrollbar-width:none] group-data-[split]/split:[&>*]:shrink-0" data-testid="order-actions">
-        {/* On a phone's order page the same action is pinned at the bottom (OrderPhoneActionBar) — once is enough. */}
-        {primary && canPrimary && (
-          <Button
-            size="sm"
-            onClick={runPrimary}
-            loading={primary.kind === "book_courier" && commands.pending.book}
-            // Beside the list on a tablet a pending order's call card is right below, with the same button.
-            className={variant === "page" ? "max-md:hidden" : callFirst ? "group-data-[split]/split:hidden" : undefined}
-          >
-            {primary.label} <ArrowRight size={14} aria-hidden="true" />
-          </Button>
-        )}
-        {allowed.length > 0 && (
-          <>
-            <Button ref={statusRef} variant="outline" size="sm" onClick={() => setStatusOpen((v) => !v)} aria-haspopup="menu" aria-expanded={statusOpen}>
-              Change status <ChevronDown size={13} aria-hidden="true" />
-            </Button>
-            <Popover open={statusOpen} onClose={() => setStatusOpen(false)} anchorRef={statusRef} align="start" className="w-64 p-1.5">
-              <p className="px-2.5 pb-1.5 pt-1 text-xs font-semibold text-fg-subtle">
-                From {orderStatusLabel(order.status)} to
-              </p>
-              <div role="menu" aria-label={`Move ${order.orderNumber} to`}>
-                {allowed.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setStatusOpen(false);
-                      commands.requestStatusChange([order], s);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg hover:bg-accent/[0.04]"
-                  >
-                    <OrderStatusIcon status={s} size={14} className="text-fg-subtle" />
-                    {orderStatusLabel(s)}
-                  </button>
-                ))}
-              </div>
-              <p className="border-t border-line-subtle px-2.5 pb-1 pt-2 text-xs text-fg-subtle">Only moves the order workflow allows are listed.</p>
-            </Popover>
-          </>
-        )}
+        {variant === "drawer" && primaryButton}
+        {canChangeStatus && <ChangeStatusButton order={order} perms={perms} commands={commands} className={variant === "page" ? "md:hidden" : undefined} />}
         {!deleted && <PutOnHoldButton order={order} perms={perms} />}
         <Link href={`/admin/orders/${order.id}/invoice`} target="_blank" className={buttonVariants({ variant: "outline", size: "sm" })}>
           <FileText size={14} /> Invoice
@@ -199,6 +183,43 @@ export function DetailHeader({
         )}
       </div>
     </header>
+    </>
+  );
+}
+
+/** The moves this order may make, in a menu. */
+function ChangeStatusButton({ order, perms, commands, className }: { order: Order; perms: OrderPermissions; commands: OrderCommands; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  const allowed = nextStatusesFor(order.status, perms);
+  if (!allowed.length) return null;
+  return (
+    <>
+      <Button ref={ref} variant="outline" size="sm" className={className} onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}>
+        Change status <ChevronDown size={13} aria-hidden="true" />
+      </Button>
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="start" className="w-64 p-1.5">
+        <p className="px-2.5 pb-1.5 pt-1 text-xs font-semibold text-fg-subtle">From {orderStatusLabel(order.status)} to</p>
+        <div role="menu" aria-label={`Move ${order.orderNumber} to`}>
+          {allowed.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                commands.requestStatusChange([order], s);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg hover:bg-accent/[0.04]"
+            >
+              <OrderStatusIcon status={s} size={14} className="text-fg-subtle" />
+              {orderStatusLabel(s)}
+            </button>
+          ))}
+        </div>
+        <p className="border-t border-line-subtle px-2.5 pb-1 pt-2 text-xs text-fg-subtle">Only moves the order workflow allows are listed.</p>
+      </Popover>
+    </>
   );
 }
 

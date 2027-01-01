@@ -59,7 +59,7 @@ Walk each page with its real task first, count the taps, then remove steps.
 | # | Page | Look for | Size |
 |---|---|---|---|
 | B1 | New order (**in review**) | Fewer fields before saving, repeat a past order, fix mistakes in place | M |
-| B2 | Order page | The next action always in the same place. The 5-step flow stays | M |
+| B2 | Order page (**in review**) | The next action always in the same place. The 5-step flow stays | M |
 | B3 | Inbox | Order, stock and saved answers beside the chat | M |
 | B4 | Stock and New purchase | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
 | B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L |
@@ -135,3 +135,13 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Left out: Purchases (one switch) and Spending (picked by month, so a saved date goes stale); and columns saved with a
   view (hidden columns stay per person).
 - Details: [SAVED_VIEWS.md](../SAVED_VIEWS.md).
+
+### B2 Order page
+
+- Others: [Shopify](https://polaris.shopify.com/patterns/resource-details-layout) allows one main action per page and puts it
+  in the page header.
+- Found here (1366 wide): the main button sat under the progress card, so a tag or a notice pushed it down, and it was gone
+  after scrolling. A phone already pins it at the bottom. A shipped order had no button and no word on what happens next.
+- Chosen: from a tablet up, the order number, the status, Change status and the main button are one row that stays at the top
+  while the page scrolls. An order with no next step says what it waits for (`orderWaitingFor`). Steps, colours and the
+  phone's bottom button are unchanged.

@@ -179,8 +179,7 @@ export function CallPanel({
   const busy = record.isPending || decide.isPending;
 
   return (
-    // scroll-mt: "Call & confirm" scrolls here; the heading must land below the sticky toolbar.
-    <DetailSection title="Confirmation call" icon={PhoneCall} testId="order-call-panel" className="scroll-mt-20">
+    <DetailSection title="Confirmation call" icon={PhoneCall} testId="order-call-panel">
       {isLoading ? (
         <div className="h-24 rounded-lg ui-skeleton" aria-hidden="true" />
       ) : isError || !state ? (
