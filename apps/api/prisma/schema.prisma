@@ -3398,6 +3398,9 @@ model StoreSetting {
   defaultProductSort           String           @default("newest")
   /// A parcel out with the courier this many days without a result is on Calls > Parcels, to call the customer.
   parcelCheckDays              Int              @default(3)
+  /// Days after delivery staff accept an exchange without giving a reason: the customer's own reason, and our fault.
+  exchangeDaysCustomer         Int              @default(3)
+  exchangeDaysOurs             Int              @default(7)
   updatedAt                    DateTime         @updatedAt
 }
 
