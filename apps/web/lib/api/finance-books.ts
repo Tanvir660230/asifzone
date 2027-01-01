@@ -355,6 +355,8 @@ export interface SpendingRow {
   lines?: Array<{ name: string; quantity: number; unit: string | null; amount: number }>;
   source?: { type: "Expense" | "PrepaidCost" | "LandedCost" | "GoodsReceipt"; id: string; reversible: boolean } | null;
   paidFrom?: string | null;
+  /** How many receipts (photos, PDFs) are kept with it. */
+  receipts?: number;
 }
 export interface SpendingDay {
   date: string;
@@ -408,4 +410,14 @@ export const costOptionsKey = ["finance", "costs", "options"] as const;
 export const getCostOptions = () => apiFetch<CostOptions>(`${BASE}/costs/options`);
 export const addCost = (body: AddCostBody, idempotencyKey: string) =>
   apiFetch<{ cost: { source: string; id: string; kind: CostKind; label: string; title: string; amount: number; date: string }; replayed: boolean }>(`${BASE}/costs`, { method: "POST", body, idempotencyKey });
+/** A cost's receipts: photos or PDFs, opened with privateFileBlob (lib/api/finance). */
+export type ReceiptSource = "Expense" | "PrepaidCost" | "LandedCost";
+export interface CostReceipt { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string }
+export const costReceiptsKey = (source: string, id: string) => ["finance", "costs", source, id, "files"] as const;
+export const getCostReceipts = (source: string, id: string) => apiFetch<{ files: CostReceipt[] }>(`${BASE}/costs/${source}/${id}/files`);
+export const addCostReceipt = (source: string, id: string, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch<{ file: CostReceipt }>(`${BASE}/costs/${source}/${id}/files`, { method: "POST", body: form, isFormData: true });
+};
 export const undoCost = (body: { source: "Expense" | "PrepaidCost" | "LandedCost"; id: string; reason: string }) => apiFetch<{ undone: boolean }>(`${BASE}/costs/undo`, { method: "POST", body });

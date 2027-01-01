@@ -6967,10 +6967,10 @@ model Employee {
 /// owner type's permission (domain/files/private-files.service.ts); each read of a paper is written to AuditLog.
 model PrivateFile {
   id                String           @id @default(cuid())
-  /// What it belongs to: "EMPLOYEE" today. Not a foreign key — one table serves every kind of record.
+  /// What it belongs to: EMPLOYEE, EXPENSE, PREPAID_COST or LANDED_COST. Not a foreign key — one table serves every kind of record.
   ownerType         String
   ownerId           String
-  /// PHOTO | NID_FRONT | NID_BACK | CONTRACT | OTHER (per owner type).
+  /// PHOTO | NID_FRONT | NID_BACK | CONTRACT | OTHER for an employee; RECEIPT for a cost.
   kind              String
   label             String?
   originalName      String

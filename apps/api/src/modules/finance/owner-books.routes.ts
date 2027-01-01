@@ -120,6 +120,8 @@ import { productKit } from "../../domain/stock/kit.service";
 import * as costSheets from "../../domain/finance/cost-sheet.service";
 import { stockTrace } from "../../domain/stock/trace.service";
 import * as addCost from "../../domain/finance/add-cost.service";
+import * as costReceipts from "../../domain/finance/cost-receipts.service";
+import { privateFileUpload } from "../uploads/upload.middleware";
 
 /**
  * The owner's-books API (docs/FINANCE_OWNER_BOOKS.md), mounted beside the finance router at /api/v1/finance. Every route
@@ -237,6 +239,12 @@ ownerBooksRouter.post("/costs", requirePermission("finance.transact"), validate(
   res.status(r.replayed ? 200 : 201).json(r);
 }));
 ownerBooksRouter.post("/costs/undo", requirePermission("finance.transact"), validate(undoCostSchema), asyncHandler(async (req, res) => res.json(await addCost.undoCost(req.body, await actorOf(req)))));
+// its receipt: a photo or a PDF, private (read and removed through /files/:id). Multipart: `file`.
+ownerBooksRouter.get("/costs/:source/:id/files", requirePermission("finance.read"), asyncHandler(async (req, res) => res.json(await costReceipts.listCostReceipts(req.params.source!, id(req)))));
+ownerBooksRouter.post("/costs/:source/:id/files", requirePermission("finance.transact"), privateFileUpload.single("file"), asyncHandler(async (req, res) => {
+  if (!req.file) throw AppError.badRequest("Choose a file");
+  res.status(201).json(await costReceipts.addCostReceipt(req.params.source!, id(req), { originalName: req.file.originalname, buffer: req.file.buffer }, await actorOf(req)));
+}));
 ownerBooksRouter.get("/spending", requirePermission("finance.read"), validate(profitQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await spending(req.query as never))));
 ownerBooksRouter.get("/profit/monthly", requirePermission("finance.read"), asyncHandler(async (_req, res) => res.json(await profit.profitByMonth())));
 ownerBooksRouter.get("/profit/launch", requirePermission("finance.read"), validate(profitQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await profit.launchReport(req.query as never))));

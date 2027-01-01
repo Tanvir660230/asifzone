@@ -7,13 +7,13 @@ import { recordAudit } from "../../lib/audit";
 
 /**
  * Private papers (human-use track F1, docs/project/ERP_HUMAN_AUDIT_2026-12-27.md): files that belong to a record and
- * must never be public — an employee's photo, ID card and contract today. The bytes are kept in the database
+ * must never be public — an employee's photo, ID card and contract, a cost's receipt. The bytes are kept in the database
  * (PrivateFileBlob), not under the public uploads folder: no address serves them, and they are in every backup of the
  * store. The caller checks who may act on the owning record; this module checks the file itself, re-encodes pictures
  * (which drops location and camera data and anything hidden in the file) and writes the audit trail.
  */
 
-export type PrivateFileOwner = "EMPLOYEE";
+export type PrivateFileOwner = "EMPLOYEE" | "EXPENSE" | "PREPAID_COST" | "LANDED_COST";
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_FILES_PER_OWNER = 60;
 /** The longest side a picture is kept at: an ID card stays readable, a phone photo stops being 8 MB. */

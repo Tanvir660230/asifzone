@@ -1,22 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Plus, Receipt } from "lucide-react";
+import { Camera, ChevronDown, ChevronRight, FileText, Paperclip, Plus, Receipt, Trash2 } from "lucide-react";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
+import { IconButton } from "@/components/ui/icon-button";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { PrivateImage, openPrivateFile } from "@/components/admin/documents/private-file";
+import { ReceiptInput } from "@/components/admin/finance/receipt-picker";
 import { AddCostSheet } from "@/components/admin/finance/add-cost-sheet";
 import { useCreateParam } from "@/hooks/use-create-param";
 import { useCapability } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
+import { shrinkPhoto } from "@/lib/admin/shrink-photo";
+import { removePrivateFile } from "@/lib/api/finance";
 import * as booksApi from "@/lib/api/finance-books";
 import type { SpendingDay, SpendingKind, SpendingReport, SpendingRow } from "@/lib/api/finance-books";
 import { formatPrice as formatExact } from "@/lib/format";
@@ -282,6 +288,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
         <span className="block break-words text-sm text-fg">{row.title}</span>
         {row.detail && <span className="block text-xs text-fg-muted">{row.detail}</span>}
       </span>
+      {Boolean(row.receipts) && <Paperclip className="h-4 w-4 shrink-0 text-fg-muted" aria-label="Has a receipt" role="img" />}
       <span className="shrink-0 text-sm tabular-nums text-fg">{money(row.amount)}</span>
     </>
   );
@@ -335,6 +342,67 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
 }
 
 
+/** The receipts kept with a cost: open one, add another. */
+function Receipts({ source, id }: { source: string; id: string }) {
+  const qc = useQueryClient();
+  const { confirm, dialog } = useConfirmDialog();
+  const input = useRef<HTMLInputElement>(null);
+  const canAdd = useCapability("finance.transact");
+  const canRemove = useCapability("finance.reverse");
+  const q = useQuery({ queryKey: booksApi.costReceiptsKey(source, id), queryFn: () => booksApi.getCostReceipts(source, id) });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: booksApi.costReceiptsKey(source, id) });
+    void qc.invalidateQueries({ queryKey: ["finance", "spending"] });
+  };
+  const add = useMutation({
+    mutationFn: async (f: File) => booksApi.addCostReceipt(source, id, await shrinkPhoto(f)),
+    onSuccess: () => { toast.success("Receipt added"); refresh(); },
+    onError: (err) => toast.error(getErrorMessage(err, "The receipt didn't upload")),
+  });
+  const remove = useMutation({
+    mutationFn: removePrivateFile,
+    onSuccess: () => { toast.success("Receipt removed"); refresh(); },
+    onError: (err) => toast.error(getErrorMessage(err, "The receipt couldn't be removed")),
+  });
+  const askRemove = async (f: booksApi.CostReceipt) => {
+    if (await confirm("It is deleted for good and can't be brought back.", { confirmLabel: "Remove", title: "Remove this receipt?" })) remove.mutate(f.id);
+  };
+  const files = q.data?.files ?? [];
+  return (
+    <section aria-label="Receipt" className="space-y-2" data-testid="cost-receipts">
+      {q.isError ? (
+        <Alert variant="danger" title="The receipt didn't load" action={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Check your connection and try again.")}</Alert>
+      ) : q.isLoading ? (
+        <Skeleton className="h-14 w-full rounded-2xl" />
+      ) : (
+        files.map((f) => (
+          <div key={f.id} className="flex items-center gap-3 rounded-2xl bg-surface p-2 ring-1 ring-inset ring-line-subtle">
+            <button type="button" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-focus" onClick={() => openPrivateFile(f.id).catch((err) => toast.error(getErrorMessage(err, "The receipt couldn't be opened")))} data-testid="cost-receipt-open">
+              {f.mimeType === "application/pdf" ? (
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-fg-muted"><FileText size={20} aria-hidden="true" /></span>
+              ) : (
+                <PrivateImage id={f.id} alt="" className="size-14 shrink-0 rounded-xl" fallback={<Receipt size={20} aria-hidden="true" />} />
+              )}
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-fg">Open the receipt</span>
+                <span className="block truncate text-xs text-fg-muted">{f.originalName}</span>
+              </span>
+            </button>
+            {canRemove && <IconButton aria-label={`Remove ${f.originalName}`} variant="ghost" onClick={() => void askRemove(f)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconButton>}
+          </div>
+        ))
+      )}
+      {canAdd && q.data && (
+        <Button variant={files.length ? "ghost" : "outline"} size={files.length ? "sm" : undefined} className={files.length ? "-ml-2" : "w-full"} loading={add.isPending} onClick={() => input.current?.click()} data-testid="cost-receipt-add">
+          <Camera size={16} aria-hidden="true" /> {files.length ? "Add another" : "Add a photo of the receipt"}
+        </Button>
+      )}
+      <ReceiptInput inputRef={input} onPick={(f) => add.mutate(f)} />
+      {dialog}
+    </section>
+  );
+}
+
 /** One cost: what, when, whose money — and taking it back out when it was a mistake (both its records reversed, kept
  * in the history with the reason). To change it, take it out and add it again. */
 function CostDetail({ row, date, onClose }: { row: SpendingRow; date: string; onClose: () => void }) {
@@ -371,6 +439,7 @@ function CostDetail({ row, date, onClose }: { row: SpendingRow; date: string; on
             </div>
           ))}
         </dl>
+        <Receipts source={row.source!.type} id={row.source!.id} />
         {removing ? (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) undo.mutate(); }}>
             <Field htmlFor="cost-undo-reason" label="Why take it out?" hint="Kept with it in the history.">

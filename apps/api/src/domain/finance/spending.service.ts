@@ -14,6 +14,7 @@
 import { Prisma, type LedgerAccountType } from "@prisma/client";
 import { addDays } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { countCostReceipts } from "./cost-receipts.service";
 import { businessToday, getFinanceContext } from "./finance-context";
 import { businessDateOf, dateColumn, financeError, toMajorNumber, toMinor } from "./finance-values";
 
@@ -33,6 +34,8 @@ export interface SpendingRow {
   source?: { type: "Expense" | "PrepaidCost" | "LandedCost" | "GoodsReceipt"; id: string; reversible: boolean } | null;
   /** Whose money paid it. */
   paidFrom?: string | null;
+  /** How many receipts (photos, PDFs) are kept with it. */
+  receipts?: number;
 }
 
 export interface SpendingItem {
@@ -173,6 +176,10 @@ export async function spending(q: { from?: string; to?: string }) {
     else rest.set(key, { day: r.day, kind, title, detail: manual ? r.name : auto.detail, href: manual ? "/admin/finance/journals" : auto.href, minor });
   }
   for (const r of rest.values()) add(r.day, { kind: r.kind, title: r.title, detail: r.detail, href: r.href, minor: r.minor });
+
+  const typed = [...days.values()].flat().flatMap((r) => (r.source && r.source.type !== "GoodsReceipt" ? [{ row: r, source: r.source.type, id: r.source.id }] : []));
+  const kept = await countCostReceipts(typed);
+  for (const t of typed) t.row.receipts = kept.get(`${t.source}:${t.id}`) ?? 0;
 
   const minorOf = (v: number) => Math.round(v * 100);
   const kinds = SPENDING_KINDS.map((kind) => {
