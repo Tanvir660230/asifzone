@@ -63,9 +63,9 @@ function MatchRow({ match, monthEnd, today, canRecord }: { match: MoneyMatch; mo
   const id = `mm-${account.id}`;
   return (
     <div className="p-4" data-testid="money-match-row" data-status={done ? "MATCHED" : status}>
-      <div className="flex items-start gap-3">
+      <div className={cn("flex items-start gap-3", status === "DIFFERS" && "max-sm:flex-wrap")}>
         <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", done ? "text-success-fg" : status === "DIFFERS" ? "text-danger-fg" : "text-warning-fg")} aria-label={done ? "Matches" : status === "DIFFERS" ? "Differs" : "To do"} />
-        <div className="min-w-0 flex-1">
+        <div className={cn("min-w-0 flex-1", status === "DIFFERS" && "max-sm:basis-[calc(100%-2rem)]")}>
           <p className="font-medium text-fg">{account.name}</p>
           {check && status === "MATCHED" && <p className="text-sm text-fg-muted">Matches: <span className="tabular-nums">{formatPrice(check.stated)}</span> on {formatBookDate(check.asOf)}.</p>}
           {!check && match.reconciled && <p className="text-sm text-fg-muted">Its statement is reconciled.</p>}
@@ -78,7 +78,7 @@ function MatchRow({ match, monthEnd, today, canRecord }: { match: MoneyMatch; mo
           )}
         </div>
         {!editing && (
-          <div className="flex shrink-0 flex-wrap justify-end gap-1">
+          <div className={cn("flex shrink-0 flex-wrap justify-end gap-1", status === "DIFFERS" && "max-sm:ml-8 max-sm:w-full max-sm:justify-start")}>
             {status === "DIFFERS" && <Link href={`/admin/finance/accounts/${account.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>See entries</Link>}
             {canRecord && <Button size="sm" variant="ghost" onClick={() => setOpen(true)} aria-label={`Type the balance of ${account.name} again`}>Type again</Button>}
           </div>
@@ -94,8 +94,8 @@ function MatchRow({ match, monthEnd, today, canRecord }: { match: MoneyMatch; mo
             </Select>
           </Field>
           <div className="col-span-2 flex gap-2 sm:col-span-1">
-            <Button type="submit" className="max-sm:flex-1" loading={save.isPending} disabled={!valid} data-testid="money-match-save">Check</Button>
-            {open && <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>}
+            <Button type="submit" size="sm" className="max-sm:flex-1" loading={save.isPending} disabled={!valid} data-testid="money-match-save">Check</Button>
+            {open && <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>}
           </div>
         </form>
       )}
