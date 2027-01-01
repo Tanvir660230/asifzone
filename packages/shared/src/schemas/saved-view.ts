@@ -12,6 +12,13 @@ export const createSavedViewSchema = z.object({
 });
 export type CreateSavedViewInput = z.infer<typeof createSavedViewSchema>;
 
+/** Change one of your own views: its name, its filters, or who sees it. */
+export const updateSavedViewSchema = createSavedViewSchema
+  .pick({ label: true, query: true, shared: true })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to change");
+export type UpdateSavedViewInput = z.infer<typeof updateSavedViewSchema>;
+
 export const savedViewListQuerySchema = z.object({ list: savedViewListKey });
 
 export interface SavedViewRow {
@@ -46,6 +53,8 @@ export const listPreferencesSchema = z.object({
   density: z.enum(LIST_DENSITIES).optional(),
   pageSize: z.union(LIST_PAGE_SIZES.map((n) => z.literal(n)) as unknown as [z.ZodLiteral<25>, z.ZodLiteral<50>, z.ZodLiteral<100>, z.ZodLiteral<200>]).optional(),
   hiddenColumns: z.array(z.string().regex(/^[a-zA-Z][\w-]{0,39}$/)).max(20).optional(),
+  /** The saved view this list opens with (its id); null = the plain list. One that no longer exists is ignored. */
+  defaultView: z.string().max(64).nullable().optional(),
 });
 export type ListPreferences = z.infer<typeof listPreferencesSchema>;
 export const listPreferencesParamsSchema = z.object({ list: savedViewListKey });

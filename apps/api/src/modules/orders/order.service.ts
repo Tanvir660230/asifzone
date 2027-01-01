@@ -29,6 +29,7 @@ import {
   transitionNeedsReason,
   transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, searchTextForms, shiftDay } from "@clothing-brand/shared";
 import { priceCutNeedsApproval, type PriceCutPolicy } from "@clothing-brand/shared";
+import { ownTagsOfCustomers, ownTagsOfOrders } from "../own-tags/own-tags.service";
 import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
 import type {
   CheckoutInput,
@@ -955,7 +956,7 @@ export async function getOrderById(id: string) {
  * exchange replacement, and the customer's cached delivery score. Read-only, and only for the admin detail view (not every
  * internal getOrderById caller). */
 export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string; sessionId?: string | null; heardFrom?: string | null; conversationId?: string | null; receivedBackAt?: Date | null }) {
-  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources, counted] = await Promise.all([
+  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources, counted, ownTags, customerOwnTags] = await Promise.all([
     prisma.returnRequest.findMany({
       where: { orderId: order.id },
       orderBy: { createdAt: "desc" },
@@ -970,12 +971,17 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     // Where the order came from — advisory; a failed lookup is logged and never blocks the order page.
     orderSourcesOrNothing([{ id: order.id, sessionId: order.sessionId ?? null, heardFrom: order.heardFrom ?? null, conversationId: order.conversationId ?? null }]),
     countedSince(prisma, order.id, order.receivedBackAt ?? null),
+    ownTagsOfOrders([order.id]),
+    order.customerId ? ownTagsOfCustomers([order.customerId]) : Promise.resolve(new Map<string, never>()),
   ]);
   return {
     /** Items counted on the shelf after the parcel was scanned back — asked when it is received (parcel-scans/counted-since.ts). */
     countedSince: counted ? { at: counted.at.toISOString(), orderItemIds: counted.orderItemIds } : null,
     /** Where the order came from (order-source.ts); null when nothing is known, left out when the lookup failed. */
     source: sources ? (sources.get(order.id) ?? null) : undefined,
+    /** The store's own tags (docs/OWN_TAGS.md), on the order and on its customer. */
+    ownTags: ownTags.get(order.id) ?? [],
+    customerOwnTags: order.customerId ? (customerOwnTags.get(order.customerId) ?? []) : [],
     /** The phone's stored Steadfast checks, newest first (the Courier record card's trend). */
     courierChecks,
     returnRequests,
@@ -1159,6 +1165,7 @@ function buildOrderWhere(query: OrderListQuery, ctx: OrderWhereContext) {
     ...(query.courierStatus ? { courierStatus: query.courierStatus } : {}),
     ...(query.shippingDivision ? { shippingDivision: query.shippingDivision } : {}),
     ...(query.shippingDistrict ? { shippingDistrict: query.shippingDistrict } : {}),
+    ...(query.ownTag ? { ownTags: { some: { tagId: query.ownTag } } } : {}),
     // The confirmation-call callback queue — implies status PENDING regardless of what `status`/
     // `statusIn` above resolved to, since the frontend only ever sends this on its own (same
     // mutually-exclusive pattern as the other quick filters).
@@ -1287,11 +1294,12 @@ export async function listOrders(query: OrderListQuery, { withSource = true }: {
   );
 
   // Independent per-page lookups — run together rather than one after the other.
-  const [itemsSummaryByOrderId, deliveryScoreByCustomerId, duplicates, sources] = await Promise.all([
+  const [itemsSummaryByOrderId, deliveryScoreByCustomerId, duplicates, sources, ownTags] = await Promise.all([
     buildItemsSummary(result.items.map((o) => o.id)),
     deliveryScoresByCustomerId(result.items.map((o) => o.customerId).filter((id): id is string => id !== null)),
     findPossibleDuplicates(result.items.map((o) => o.id)),
     withSource ? orderSourcesOrNothing(result.items) : Promise.resolve(null),
+    ownTagsOfOrders(result.items.map((o) => o.id)),
   ]);
 
   return {
@@ -1305,6 +1313,7 @@ export async function listOrders(query: OrderListQuery, { withSource = true }: {
       possibleDuplicateOf: duplicates.get(order.id) ?? null,
       // Left out when skipped or failed (the list then shows no logo rather than a false "not known").
       source: sources ? (sources.get(order.id) ?? null) : undefined,
+      ownTags: ownTags.get(order.id) ?? [],
     })),
   };
 }

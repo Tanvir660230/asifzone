@@ -6,6 +6,7 @@ import type { PublicIntegrationIds } from "./integrations";
 // CustomerTag is exported from schemas/customer.ts (derived from customerTagEnum) — imported here
 // rather than redeclared, to avoid a duplicate-export collision via the package's barrel index.ts.
 import type { CustomerTag } from "./schemas/customer";
+import type { OwnTagChip } from "./own-tags";
 import type { HomepageSectionType } from "./schemas/homepage-section";
 import type { StorefrontDesign } from "./storefront-design";
 import type { ProductType } from "./config/product-types";
@@ -727,6 +728,12 @@ export interface Order {
   /** Scheduled: the day the customer wants it ("YYYY-MM-DD"); holdUntil is then the send morning. */
   holdDeliverOn?: string | null;
   holdReason?: string | null;
+  /** The store's own words for the hold reason, as they were when it was picked. */
+  holdReasonLabel?: string | null;
+  /** The store's own tags (docs/OWN_TAGS.md) — admin list and order page only. */
+  ownTags?: OwnTagChip[];
+  /** Tags on the customer, shown on the admin order page. */
+  customerOwnTags?: OwnTagChip[];
   holdNote?: string | null;
   holdStartedAt?: string | null;
   /** The hold gave this order's units back to stock; ending it takes them back. */
@@ -1069,6 +1076,8 @@ interface AdminCustomerFields {
   lastOrderAt: string | null;
   district: string | null;
   tags: CustomerTag[];
+  /** Set by hand (docs/OWN_TAGS.md); `tags` are worked out from the orders. */
+  ownTags?: OwnTagChip[];
 }
 
 export interface AdminCustomerListItem extends Customer, AdminCustomerFields {

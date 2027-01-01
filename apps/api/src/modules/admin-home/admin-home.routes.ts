@@ -10,6 +10,7 @@ import {
   savePrintPrefsSchema,
   savedViewListQuerySchema,
   storePrintDefaultSchema,
+  updateSavedViewSchema,
   usedPrintPrefsSchema,
   type PrintSurface,
 } from "@clothing-brand/shared";
@@ -18,7 +19,7 @@ import { adminAttention } from "./attention.service";
 import { getListPreferences, updateListPreferences } from "./list-preferences.service";
 import { getPrintPreferences, markPrintPreferencesUsed, savePrintPreferences, setStorePrintDefault } from "./print-preferences.service";
 import { storeCapabilities } from "./store-capabilities.service";
-import { createSavedView, deleteSavedView, listSavedViews } from "./saved-views.service";
+import { createSavedView, deleteSavedView, listSavedViews, updateSavedView } from "./saved-views.service";
 
 /** /api/v1/admin — composite reads for the Store Console shell (Blueprint V2 PERF-03). */
 export const adminHomeRouter = Router();
@@ -52,6 +53,12 @@ adminHomeRouter.post(
   "/views", requireSelf, validate(createSavedViewSchema),
   asyncHandler(async (req, res) => {
     res.status(201).json(await createSavedView(req.admin!.adminId, req.body));
+  }),
+);
+adminHomeRouter.patch(
+  "/views/:id", requireSelf, validate(updateSavedViewSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await updateSavedView(req.admin!.adminId, req.params.id!, req.body));
   }),
 );
 adminHomeRouter.delete(
