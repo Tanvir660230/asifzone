@@ -676,7 +676,18 @@ export interface MonthEndChecklist {
   label?: "FINAL" | "DRAFT";
   /** Step 11: in-scope campaigns and the days they still lack (spend > 0 or a confirmed zero). */
   adGaps?: Array<{ campaignId: string; name: string; missing: string[] }>;
+  /** Match the money: each bank and wallet against the balance typed for it; what the courier still holds by the books. */
+  money?: MoneyMatch[];
+  courierHolds?: number | null;
 }
+export interface MoneyMatch {
+  account: { id: string; name: string; kind: string };
+  status: "TODO" | "MATCHED" | "DIFFERS";
+  reconciled: boolean;
+  check: { asOf: string; stated: number; books: number; difference: number; note: string | null; createdAt: string } | null;
+}
+export const recordBalanceCheck = (body: { financialAccountId: string; asOf: string; stated: number; note?: string | null }) =>
+  apiFetch<{ id: string; asOf: string; stated: number; books: number; difference: number; matched: boolean }>(`${BASE}/balance-checks`, { method: "POST", body });
 export const alertKeys = { all: ["finance", "alerts"] as const, monthEnd: (month: string) => ["finance", "month-end", month] as const };
 export const getFinanceAlerts = () => apiFetch<FinanceAlerts>(`${BASE}/alerts`);
 export const getMonthEnd = (month?: string) => apiFetch<MonthEndChecklist>(`${BASE}/month-end${month ? `?month=${month}` : ""}`);
