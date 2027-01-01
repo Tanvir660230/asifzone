@@ -282,6 +282,8 @@ GET /api/products/export/csv → catalog.export
 GET /api/products/export/full → catalog.export
 GET /api/products/import/template → catalog.read
 GET /api/products/stock-policy → catalog.read
+GET /api/reason-lists/ → orders.read
+GET /api/reason-lists/history → settings.manage
 GET /api/redirects/ → content.manage
 GET /api/redirects/:id → content.manage
 GET /api/return-requests/ → returns.manage
@@ -736,6 +738,7 @@ POST /api/products/groupings/:groupingId/undo → catalog.manage
 POST /api/products/groupings/preview → catalog.manage
 POST /api/products/import/commit → products.import
 POST /api/products/import/validate → products.import
+POST /api/reason-lists/history/:id/restore → settings.manage
 POST /api/redirects/ → storefront.configure
 POST /api/reviews/admin/bulk → content.manage
 POST /api/settings/approval-policy/history/:id/restore → settings.manage
@@ -980,6 +983,7 @@ PUT /api/landing-pages/:id → promotions.manage
 PUT /api/phone-calls/:id/note → orders.read
 PUT /api/phone-calls/presence → orders.read
 PUT /api/product-families/:id → catalog.manage
+PUT /api/reason-lists/:list → settings.manage
 PUT /api/settings/approval-policy → settings.manage
 PUT /api/targets/:month → settings.manage
 PUT /api/v1/admin/list-preferences/:list → (self)

@@ -49,6 +49,7 @@ import {
   CreditCard,
   Headphones,
   History,
+  ListChecks,
   Lock,
   Megaphone,
   Tag,
@@ -139,6 +140,7 @@ import { toast } from "@/components/ui/toast";
 import { IntegrationsPane } from "@/components/admin/integrations-pane";
 import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
 import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
+import { ReasonsPane } from "@/components/admin/settings/reasons-pane";
 
 
 
@@ -261,7 +263,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "reasons" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -310,6 +312,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Labels",
     description: "Your own words for products on shipping labels",
     icon: Tag,
+    sections: [],
+  },
+  {
+    value: "reasons",
+    label: "Reasons",
+    shortLabel: "Reasons",
+    description: "What staff pick when they cancel, schedule or change a price",
+    icon: ListChecks,
     sections: [],
   },
   {
@@ -615,6 +625,8 @@ export default function SettingsPage() {
         <AdSignalsPane />
       ) : tab === "labels" ? (
         <LabelNamesPane />
+      ) : tab === "reasons" ? (
+        <ReasonsPane />
       ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           <SectionJump key={tab} sections={activeTabMeta.sections} />

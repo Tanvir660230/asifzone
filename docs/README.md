@@ -18,6 +18,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [MASTER_ARCHITECTURE_AUDIT.md](MASTER_ARCHITECTURE_AUDIT.md), [MASTER_ERP_FINANCE_MANUFACTURING_BLUEPRINT.md](MASTER_ERP_FINANCE_MANUFACTURING_BLUEPRINT.md)
 - [SSOT_REGISTRY.md](SSOT_REGISTRY.md): one row per business fact
 - [METRICS_REGISTRY.md](METRICS_REGISTRY.md): every reported number
+- [REASON_LISTS.md](REASON_LISTS.md): the reasons staff pick from, and how a store makes them its own
 - [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md): decisions the owner has made
 
 ## Design and storefront

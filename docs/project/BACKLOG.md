@@ -38,7 +38,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 
 | # | Item | What the owner gets | Size | State |
 |---|---|---|---|---|
-| A1 | **My reasons** | Add, rename, reorder and hide the reasons staff pick: cancel, hold, lead, price cut, not delivered. Each own reason sits under a fixed meaning, so reports and money rules keep working | M | **Next** |
+| A1 | **My reasons** | Add, rename, reorder and hide the reasons staff pick: cancel, hold, lead, price cut, not delivered. Each own reason sits under a fixed meaning, so reports and money rules keep working | M | **In review** |
 | A2 | **Own tags** | Coloured tags for orders and customers ("VIP", "Gift", "Call before sending"); filter by them, set them in bulk | M | |
 | A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | |
 | A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | |
@@ -87,4 +87,14 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 
 ## Notes
 
-Nothing yet. Each item adds its own.
+### A1 My reasons (2027-01-02)
+
+- Read: [Odoo](https://www.odoo.com/documentation/19.0/applications/sales/crm/pipeline/lost_opportunities.html) keeps lost
+  reasons as a plain list edited in settings. [Salesforce](https://trailhead.salesforce.com/en/content/learn/modules/picklist_admin/picklist_admin_manage)
+  advises switching a choice off instead of deleting it, because old records lose a deleted one.
+- Chosen: six lists on one settings page; a reason can be hidden, never deleted; an own reason on a counted list must say
+  which built-in reason it counts as; the order keeps the words it was given even after a rename.
+- Also fixed on the way: changing a scheduled order's date used to reset its reason to "Wants it on a date".
+- Left out: exchange and stock count reasons. They decide who pays and what the books record, so their words are safe to
+  change only together with those rules. Reasons shown to customers on the website are a separate piece.
+- Details: [REASON_LISTS.md](../REASON_LISTS.md).
