@@ -75,13 +75,13 @@ describe("door-swap exchange", () => {
   it("the store's own number of days decides, for each side", async () => {
     const before = await getSettings();
     try {
-      await updateSettings({ exchangeDaysCustomer: 5, exchangeDaysOurs: 2 }, admin);
+      await updateSettings({ exchangeDaysCustomer: 5, exchangeDaysOurs: 2 }, { adminId: admin });
       const late = await delivered({ daysAgo: 4 });
       const ok = await createDoorSwap(late.order.id, { orderItemId: late.item.id, requestedVariantId: late.b, reason: "CUSTOMER_SIZE", preview: true }, admin, null);
       expect(ok).toMatchObject({ windowDays: 5, pastWindow: false });
       await expect(createDoorSwap(late.order.id, { orderItemId: late.item.id, requestedVariantId: late.b, reason: "DEFECT", evidenceNote: "photo seen" }, admin, null)).rejects.toMatchObject({ details: { code: "EXCHANGE_WINDOW_PASSED", windowDays: 2 } });
     } finally {
-      await updateSettings({ exchangeDaysCustomer: before.exchangeDaysCustomer, exchangeDaysOurs: before.exchangeDaysOurs }, admin);
+      await updateSettings({ exchangeDaysCustomer: before.exchangeDaysCustomer, exchangeDaysOurs: before.exchangeDaysOurs }, { adminId: admin });
     }
   });
 
