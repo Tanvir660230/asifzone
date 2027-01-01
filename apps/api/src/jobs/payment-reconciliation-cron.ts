@@ -1,6 +1,6 @@
 import { createObservedWorker } from "../lib/observability/jobs";
 import { createQueue, queueConnection } from "../lib/queue";
-import { expireStalePaymentSessions, reconcileStuckEpsSessions } from "../modules/payments/payment.service";
+import { expireStalePaymentSessions, reconcileStuckEpsSessions, recoverPaidSessionsWithoutOrder } from "../modules/payments/payment.service";
 import { logger } from "../lib/observability/logger";
 import { expireStaleModifications } from "../modules/orders/order-modification.service";
 import { expireStalePaymentLinks } from "../modules/payments/payment-link.service";
@@ -25,6 +25,9 @@ export async function startPaymentReconciliationCron() {
     async () => {
       const recovered = await reconcileStuckEpsSessions();
       const expired = await expireStalePaymentSessions();
+      // 3. A paid attempt that still has no order (the order failed to save, or the server stopped mid-way).
+      const rescued = await recoverPaidSessionsWithoutOrder();
+      if (rescued > 0) logger.info(`[payment-reconciliation-cron] created the order for ${rescued} paid attempt(s) that had none`);
       // Order changes waiting for a difference nobody paid, and payment links past their expiry (docs/ORDER_ADJUSTMENTS.md).
       const expiredChanges = await expireStaleModifications();
       const expiredLinks = await expireStalePaymentLinks();
