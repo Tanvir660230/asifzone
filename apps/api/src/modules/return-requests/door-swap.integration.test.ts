@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../config/prisma";
 import { asOwner, cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf, trackOrder } from "../../test-fixtures";
 import { updateOrderStatus } from "../orders/order.service";
+import { getSettings, updateSettings } from "../settings/settings.service";
 import { createDoorSwap, listOrderExchanges, swapCourierFacts } from "./door-swap.service";
 
 let admin: string;
@@ -69,6 +70,19 @@ describe("door-swap exchange", () => {
     const r = await createDoorSwap(order.id, { orderItemId: item.id, requestedVariantId: b, reason: "CUSTOMER_SIZE", overrideReason: "Customer was travelling" }, admin, null);
     track(r);
     expect((await prisma.returnRequest.findUniqueOrThrow({ where: { id: r.requestId! } })).overrideReason).toBe("Customer was travelling");
+  });
+
+  it("the store's own number of days decides, for each side", async () => {
+    const before = await getSettings();
+    try {
+      await updateSettings({ exchangeDaysCustomer: 5, exchangeDaysOurs: 2 }, admin);
+      const late = await delivered({ daysAgo: 4 });
+      const ok = await createDoorSwap(late.order.id, { orderItemId: late.item.id, requestedVariantId: late.b, reason: "CUSTOMER_SIZE", preview: true }, admin, null);
+      expect(ok).toMatchObject({ windowDays: 5, pastWindow: false });
+      await expect(createDoorSwap(late.order.id, { orderItemId: late.item.id, requestedVariantId: late.b, reason: "DEFECT", evidenceNote: "photo seen" }, admin, null)).rejects.toMatchObject({ details: { code: "EXCHANGE_WINDOW_PASSED", windowDays: 2 } });
+    } finally {
+      await updateSettings({ exchangeDaysCustomer: before.exchangeDaysCustomer, exchangeDaysOurs: before.exchangeDaysOurs }, admin);
+    }
   });
 
   it("one open swap per item; the same key twice is one exchange", async () => {

@@ -40,6 +40,8 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   addressCountry: { label: "Country", pane: "contact" },
   supportHours: { label: "Support hours", pane: "contact" },
   returnWindowDays: { label: "Return window", pane: "operations", kind: "days" },
+  exchangeDaysCustomer: { label: "Exchange accepted for, customer's reason", pane: "operations", kind: "days" },
+  exchangeDaysOurs: { label: "Exchange accepted for, our fault", pane: "operations", kind: "days" },
   returnPolicyKind: { label: "Return or exchange", pane: "operations" },
   returnConditions: { label: "Return conditions", pane: "operations" },
   handlingDaysMin: { label: "Handling time, shortest", pane: "operations", kind: "days" },
