@@ -40,6 +40,17 @@ interest and disposal losses.
 - **A cash, bank or wallet account**: paid from it.
 - For **Ads** with the owner's money, his money goes straight into the ad account, as it was recorded before.
 
+The sheet starts on the money used last time on that device.
+
+## The receipt
+
+**Add a photo of the receipt** keeps a photo or a PDF with an expense, a prepaid cost or a carrying cost. It is optional,
+and can be added later from the cost on Spending, where a clip marks the costs that have one. A phone photo is made
+smaller before it is sent. If only the photo fails to upload, the cost is saved and the sheet offers to send the photo
+again. Receipts are private files: opened with `finance.read`, added with `finance.transact`, removed with
+`finance.reverse`; opening and removing are in the audit log. Equipment and ads have no page that opens one cost, so they
+take no receipt yet.
+
 ## Taking one back out
 
 On Spending, an expense, a prepaid cost or a carrying cost opens to what it was. **Take it out** (`finance.reverse`;

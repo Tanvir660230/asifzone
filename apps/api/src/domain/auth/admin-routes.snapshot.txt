@@ -45,7 +45,7 @@ DELETE /api/v1/admin/saved-answers/:id → customers.message
 DELETE /api/v1/admin/views/:id → (self)
 DELETE /api/v1/finance/bank-transactions/:id → finance.transact
 DELETE /api/v1/finance/budgets/:id → finance.transact
-DELETE /api/v1/finance/files/:id → finance.sensitive
+DELETE /api/v1/finance/files/:id → finance.read
 DELETE /api/v1/finance/journals/:id → finance.transact
 DELETE /api/v1/finance/payroll/adjustments/:id → finance.sensitive
 DELETE /api/v1/finance/payroll/runs/:id → finance.sensitive
@@ -350,6 +350,7 @@ GET /api/v1/finance/commitments → finance.read
 GET /api/v1/finance/cost-sheets/defaults → costing.read
 GET /api/v1/finance/cost-sheets/products → costing.read
 GET /api/v1/finance/cost-sheets/products/:id → costing.read
+GET /api/v1/finance/costs/:source/:id/files → finance.read
 GET /api/v1/finance/costs/options → finance.read
 GET /api/v1/finance/courier/claims → finance.read
 GET /api/v1/finance/courier/reconciliation → finance.read
@@ -369,7 +370,7 @@ GET /api/v1/finance/events → finance.read
 GET /api/v1/finance/exceptions → finance.read
 GET /api/v1/finance/expenses → finance.read
 GET /api/v1/finance/expenses/summary → finance.read
-GET /api/v1/finance/files/:id → finance.sensitive
+GET /api/v1/finance/files/:id → finance.read
 GET /api/v1/finance/financial-accounts → finance.read
 GET /api/v1/finance/financial-accounts/:id → finance.read
 GET /api/v1/finance/financial-accounts/:id/ledger → finance.read
@@ -798,6 +799,7 @@ POST /api/v1/finance/commerce/setup → finance.configure
 POST /api/v1/finance/commerce/sync → finance.reconcile
 POST /api/v1/finance/commitments → finance.transact
 POST /api/v1/finance/costs → finance.transact
+POST /api/v1/finance/costs/:source/:id/files → finance.transact
 POST /api/v1/finance/costs/undo → finance.transact
 POST /api/v1/finance/courier/claims → finance.transact
 POST /api/v1/finance/courier/claims/:id/settle → finance.transact

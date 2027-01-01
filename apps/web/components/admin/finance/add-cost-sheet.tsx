@@ -12,6 +12,8 @@ import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { AmountInput, ChoiceChips } from "@/components/admin/finance/glass";
+import { ReceiptPicker } from "@/components/admin/finance/receipt-picker";
+import { shrinkPhoto } from "@/lib/admin/shrink-photo";
 import { getErrorMessage } from "@/lib/api-client";
 import * as booksApi from "@/lib/api/finance-books";
 import type { CostKind, CostOptions } from "@/lib/api/finance-books";
@@ -44,6 +46,12 @@ const NOTE: Record<CostKind, { label: string; placeholder: string; required: boo
   EQUIPMENT: { label: "What is it?", placeholder: "Label printer", required: true },
   ADS: { label: "Note", placeholder: "Meta, 1–20 November", required: false },
 };
+/** Costs that Spending can open again, so a receipt kept with them can be found. */
+const KEEPS_RECEIPT = new Set<CostKind>(["PACKAGING", "BILL", "OTHER", "YEARLY", "BRINGING"]);
+/** Whose money was used last on this device: most costs come from the same pocket. */
+const PAYER_KEY = "admin.cost.payer";
+const lastPayer = () => { try { return localStorage.getItem(PAYER_KEY); } catch { return null; } };
+const rememberPayer = (v: string) => { try { localStorage.setItem(PAYER_KEY, v); } catch { /* private window: nothing to remember */ } };
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k-${Date.now()}-${Math.random()}`);
 const dayBefore = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
@@ -117,7 +125,14 @@ function CostForm({ kind, preset, options, onBack, onClose, onDone }: { kind: Co
   const [key] = useState(newKey);
   const [amount, setAmount] = useState(preset ? String(preset.amount) : "");
   const canOwner = options.owner.canUse;
-  const [payer, setPayer] = useState<string>(canOwner ? "OWNER" : options.accounts[0]?.id ?? "");
+  const [payer, setPayer] = useState<string>(() => {
+    const last = lastPayer();
+    if (last && ((last === "OWNER" && canOwner) || options.accounts.some((a) => a.id === last))) return last;
+    return canOwner ? "OWNER" : options.accounts[0]?.id ?? "";
+  });
+  const [receipt, setReceipt] = useState<File | null>(null);
+  /** The cost is saved but its receipt didn't upload: only the receipt is left to send. */
+  const [saved, setSaved] = useState<{ source: string; id: string; title: string } | null>(null);
   const [repay, setRepay] = useState(false);
   const yesterday = dayBefore(options.today);
   const [when, setWhen] = useState<"TODAY" | "YESTERDAY" | "OTHER">("TODAY");
@@ -154,12 +169,22 @@ function CostForm({ kind, preset, options, onBack, onClose, onDone }: { kind: Co
       ...(kind === "BRINGING" && receiptId ? { goodsReceiptIds: [receiptId] } : {}),
     }, key),
     onSuccess: (r) => {
+      rememberPayer(payer);
       toast.success(`${formatPrice(r.cost.amount)} added — ${r.cost.title}`);
-      void qc.invalidateQueries({ queryKey: ["finance"] });
-      onDone?.();
-      onClose();
+      if (receipt) return send.mutate({ cost: r.cost, file: receipt });
+      finish();
     },
     onError: (err) => toast.error(getErrorMessage(err, "The cost couldn't be added")),
+  });
+  const finish = () => {
+    void qc.invalidateQueries({ queryKey: ["finance"] });
+    onDone?.();
+    onClose();
+  };
+  const send = useMutation({
+    mutationFn: async ({ cost, file }: { cost: { source: string; id: string; title: string }; file: File }) => booksApi.addCostReceipt(cost.source, cost.id, await shrinkPhoto(file)),
+    onSuccess: finish,
+    onError: (_err, { cost }) => { setSaved(cost); void qc.invalidateQueries({ queryKey: ["finance", "spending"] }); },
   });
 
   const payers = [
@@ -167,6 +192,18 @@ function CostForm({ kind, preset, options, onBack, onClose, onDone }: { kind: Co
     ...options.accounts.map((a) => ({ value: a.id, label: a.name })),
   ];
 
+  if (saved) {
+    return (
+      <div className="space-y-5">
+        <Alert variant="warning" title="The cost is saved, its receipt is not">{getErrorMessage(send.error, "The photo didn't upload. Check your connection and try again.")}</Alert>
+        <ReceiptPicker file={receipt} onChange={setReceipt} />
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={finish}>Close without it</Button>
+          <Button type="button" loading={send.isPending} disabled={!receipt} onClick={() => receipt && send.mutate({ cost: saved, file: receipt })} data-testid="ac-receipt-retry">Send the receipt again</Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!problems.length) save.mutate(); }}>
       <Button type="button" size="sm" variant="ghost" className="-ml-2 -mt-1" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back</Button>
@@ -212,9 +249,11 @@ function CostForm({ kind, preset, options, onBack, onClose, onDone }: { kind: Co
         {kind !== "ADS" && <Field htmlFor="ac-payee" label="Paid to" hint="Optional" className="sm:col-span-2"><Input id="ac-payee" value={payee} onChange={(e) => setPayee(e.target.value)} maxLength={200} placeholder="Local market" /></Field>}
       </div>
 
+      {KEEPS_RECEIPT.has(kind) && <ReceiptPicker file={receipt} onChange={setReceipt} />}
+
       <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" loading={save.isPending} disabled={problems.length > 0} data-testid="ac-save" className={cn("sm:min-w-40")}>
+        <Button type="submit" loading={save.isPending || send.isPending} disabled={problems.length > 0} data-testid="ac-save" className={cn("sm:min-w-40")}>
           {value > 0 ? `Add ${formatPrice(value)}` : "Add cost"}
         </Button>
       </div>

@@ -108,12 +108,14 @@ import {
   cutoverLinesSchema,
   cutoverReopenSchema,
   cutoverSettingsSchema,
+  type Permission,
 } from "@clothing-brand/shared";
 import { z } from "zod";
 import { prisma } from "../../config/prisma";
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { privateFileUpload } from "../uploads/upload.middleware";
+import { COST_FILE_OWNERS } from "../../domain/finance/cost-receipts.service";
 import { privateFileMeta, readPrivateFile, removePrivateFile } from "../../domain/files/private-files.service";
 import { AppError } from "../../lib/app-error";
 import { asyncHandler } from "../../lib/async-handler";
@@ -307,11 +309,12 @@ financeRouter.post("/payroll/employees/:id/files", SENSITIVE, privateFileUpload.
 const fileGuard = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
   const meta = await privateFileMeta(id(req));
   res.locals.privateFile = meta;
-  // each kind of record names who may see its papers; an unknown kind is closed to everyone
-  if (meta.ownerType !== "EMPLOYEE") throw AppError.forbidden("You can't open this file");
+  // each kind of record names who may see and remove its papers; an unknown kind is closed to everyone
+  const needs: Permission | null = meta.ownerType === "EMPLOYEE" ? "finance.sensitive" : COST_FILE_OWNERS.includes(meta.ownerType) ? (req.method === "DELETE" ? "finance.reverse" : "finance.read") : null;
+  if (!needs || !req.admin!.permissions.includes(needs)) throw AppError.forbidden("You can't open this file");
   next();
 });
-financeRouter.get("/files/:id", SENSITIVE, fileGuard, asyncHandler(async (req, res) => {
+financeRouter.get("/files/:id", requirePermission("finance.read"), fileGuard, asyncHandler(async (req, res) => {
   const meta = res.locals.privateFile as Awaited<ReturnType<typeof privateFileMeta>>;
   const file = await readPrivateFile(meta.id, { adminId: req.admin!.adminId, ipAddress: req.ip ?? null, quiet: meta.kind === "PHOTO" });
   res.setHeader("Content-Type", file.mimeType);
@@ -323,7 +326,7 @@ financeRouter.get("/files/:id", SENSITIVE, fileGuard, asyncHandler(async (req, r
   res.setHeader("Content-Disposition", `${file.mimeType === "application/pdf" && req.query.download ? "attachment" : "inline"}; filename="${file.name.replace(/[^\x20-\x7E]|"/g, "_")}"`);
   res.end(file.data);
 }));
-financeRouter.delete("/files/:id", SENSITIVE, fileGuard, asyncHandler(async (req, res) => {
+financeRouter.delete("/files/:id", requirePermission("finance.read"), fileGuard, asyncHandler(async (req, res) => {
   const meta = res.locals.privateFile as Awaited<ReturnType<typeof privateFileMeta>>;
   const out = await removePrivateFile(meta.id, req.admin!.adminId);
   if (meta.ownerType === "EMPLOYEE") await payroll.forgetEmployeeFile(meta.ownerId, meta.id, await actorOf(req));
