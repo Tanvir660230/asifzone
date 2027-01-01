@@ -113,7 +113,7 @@ export function ExchangeReplacement({
                 No products found.
               </p>
             ) : (
-              <ul className="max-h-56 overflow-y-auto rounded-xl border border-line" aria-label="Search results">
+              <ul className="ui-inset max-h-56 overflow-y-auto" aria-label="Search results">
                 {results.data!.items.map((p) => (
                   <li key={p.id}>
                     <button
