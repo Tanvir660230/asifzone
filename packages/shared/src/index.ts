@@ -115,4 +115,6 @@ export * from "./partial-delivery";
 export * from "./size-finder";
 export * from "./order-hold";
 export * from "./checkout-lead";
+export * from "./reason-lists";
+export * from "./own-tags";
 export * from "./courier-trust";

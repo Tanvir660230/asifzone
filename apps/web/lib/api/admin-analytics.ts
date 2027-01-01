@@ -1223,7 +1223,7 @@ export interface CancelBreakdownRow {
 export interface Cancellations {
   range: { from: string; to: string };
   totals: { orders: number; cancelledBeforeSending: number; cancelRate: number; refusedAfterSending: number };
-  reasons: Array<{ reason: string; label: string; count: number; share: number }>;
+  reasons: Array<{ reason: string; label: string; count: number; share: number; /** The store's own reasons inside it. */ own?: Array<{ label: string; count: number }> }>;
   byChannel: CancelBreakdownRow[];
   byLanding: CancelBreakdownRow[];
   byProduct: CancelBreakdownRow[];

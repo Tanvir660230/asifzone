@@ -1,4 +1,4 @@
-import type { CreateSavedViewInput, ListPreferences, PrintPrefs, PrintPrefsView, PrintSurface, SavedViewRow } from "@clothing-brand/shared";
+import type { CreateSavedViewInput, ListPreferences, PrintPrefs, PrintPrefsView, PrintSurface, SavedViewRow, UpdateSavedViewInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import type { OrderStats } from "./admin-orders";
 import type { PaymentsOverview } from "./payments-admin";
@@ -43,6 +43,10 @@ export function listSavedViews(listKey: string) {
 
 export function createSavedView(input: CreateSavedViewInput) {
   return apiFetch<SavedViewRow>("/api/v1/admin/views", { method: "POST", body: input });
+}
+
+export function updateSavedView(id: string, input: UpdateSavedViewInput) {
+  return apiFetch<SavedViewRow>(`/api/v1/admin/views/${id}`, { method: "PATCH", body: input });
 }
 
 export function deleteSavedView(id: string) {
