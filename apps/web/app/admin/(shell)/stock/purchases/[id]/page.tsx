@@ -47,7 +47,7 @@ export default function PurchasePage() {
   const q = useQuery({ queryKey: stockApi.stockKeys.purchase(id), queryFn: () => stockApi.getStockPurchase(id), enabled: allowed, retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2 });
   const p = q.data?.purchase;
   const owes = Boolean(p?.bill && p.bill.stillToPay > 0);
-  const canPay = can("ap.manage") && can("ap.view") && owes && p?.mode === "BOOKED" && Boolean(p?.supplier.id);
+  const canPay = can("ap.manage") && can("ap.view") && owes && p?.onAccount && Boolean(p?.supplier.id);
   const [paying, setPaying] = useState(false);
   // read fresh each time the dialog opens: it ticks this purchase's bill as it opens, so the bill must be in what it gets
   const account = useQuery({ queryKey: [...purchasingApi.supplierAccountKey(p?.supplier.id ?? ""), "pay"], queryFn: () => purchasingApi.getSupplierAccount(p!.supplier.id!), enabled: paying && canPay, staleTime: 0, gcTime: 0 });
@@ -84,8 +84,8 @@ export default function PurchasePage() {
       status={
         <span className="flex flex-wrap items-center gap-1.5">
           <Badge variant={p.complete ? "success" : "warning"}>{p.complete ? "In stock" : "Not finished"}</Badge>
-          {p.mode === "BOOKED" && paymentBadge(p)}
-          {p.moneyPending && <Badge variant="neutral" title="What was paid is kept with the purchase and goes into the books when they start">Not in the books yet</Badge>}
+          {p.onAccount && paymentBadge(p)}
+          {p.moneyPending && !p.onAccount && <Badge variant="neutral" title="What was paid is kept with the purchase and goes into the books when they start">Not in the books yet</Badge>}
           {p.duplicateMatches > 0 && <Badge variant="warning">Possible duplicate</Badge>}
         </span>
       }
@@ -119,7 +119,7 @@ export default function PurchasePage() {
                 </>
               )}
             </Card>
-            {p.moneyPending && <p className="text-xs text-fg-muted">Stock costing hasn&apos;t started on this store, so these figures are kept with the purchase and not in the books.</p>}
+            {p.moneyPending && <p className="text-xs text-fg-muted">{p.onAccount ? "The extra costs are kept with the purchase and not in the books — add them under Spending." : "Stock costing hasn't started on this store, so these figures are kept with the purchase and not in the books."}</p>}
           </RecordSection>
           <RecordSection title="Supplier">
             <Card className="space-y-2 p-4 text-sm">
@@ -144,7 +144,7 @@ export default function PurchasePage() {
         <div data-testid="purchase-saved">
           <Alert variant="success" title="Purchase recorded">
             {units.toLocaleString("en-US")} {units === 1 ? "unit is" : "units are"} in stock.
-            {p.bill && p.mode === "BOOKED" && (p.bill.stillToPay > 0
+            {p.bill && p.onAccount && (p.bill.stillToPay > 0
               ? ` ${formatPrice(p.bill.stillToPay)} is still to pay ${p.supplier.name}.`
               : " It is paid in full.")}
           </Alert>

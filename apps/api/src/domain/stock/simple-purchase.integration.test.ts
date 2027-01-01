@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
-import { PERMISSIONS } from "@clothing-brand/shared";
+import { PERMISSIONS, supplierCreateSchema } from "@clothing-brand/shared";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
 import { signAccessToken } from "../../lib/jwt";
 import { cleanupFixtures, createStockedProduct, ownerId, purgeFinanceTables, RUN } from "../../test-fixtures";
 import type { FinanceActor } from "../finance/finance-audit";
 import { getFinanceContext } from "../finance/finance-context";
+import { ownerMoney } from "../finance/partner-profit.service";
+import { paySupplier } from "../finance/supplier-payments.service";
+import { createSupplier } from "../finance/suppliers.service";
 import { finishPurchase, recordPurchase, spreadByWeight } from "./purchase.service";
 
 // Blueprint P1.4 simple mode (owner decisions Q7 = A, Q-F): before stock costing is live, Stock › Received goods records
@@ -143,6 +146,75 @@ describe("Received goods before costing is live (P1.4 simple mode)", () => {
     expect(r.body.details?.code).toBe("PURCHASE_UNTRACKED");
     const future = await api().post("/stock/purchases", purchase({ date: "2099-01-01" }), `sp-future-${RUN}`);
     expect(future.body.details?.code).toBe("PURCHASE_IN_FUTURE");
+  });
+});
+
+// 2027-01-02: one entry for the goods and what is owed for them, in place of a stock entry and a hand-typed supplier bill.
+describe("simple mode on the supplier's account", () => {
+  const auth = (method: "patch", url: string, body: object) => request(app)[method](`/api/v1/finance${url}`).set("Cookie", [`access_token=${signAccessToken({ adminId: admin, role: "OWNER" })}`, `csrf_token=${CSRF}`]).set("X-CSRF-Token", CSRF).send(body);
+  let supplier = "";
+  const goods = (extra: object = {}) => ({ supplierId: supplier, lines: [{ variantId: cap, quantity: 10, amount: 3000 }], documentTotal: 10, extras: [], updateCatalogCost: false, onSupplierAccount: true, paidNow: 0, ...extra });
+
+  it("is refused before anything is written while the books have no opening date, and without a picked supplier", async () => {
+    supplier = (await createSupplier(supplierCreateSchema.parse({ legalName: `YG ${RUN}` }), OWNER)).id;
+    const before = await stock(cap);
+    const closed = await api().post("/stock/purchases", goods(), `sp-acc-0-${RUN}`);
+    expect(closed.body.details?.code, JSON.stringify(closed.body)).toBe("OPENING_DATE_NOT_SET");
+    expect((await api().post("/stock/purchases", goods({ supplierId: null, supplierName: "Someone" }), `sp-acc-00-${RUN}`)).status).toBe(400);
+    expect(await stock(cap)).toBe(before);
+    const r = await auth("patch", "/business", { openingDate: "2026-01-01" });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+  });
+
+  it("pay later: the stock goes in once and the whole bill is owed", async () => {
+    const before = await stock(cap);
+    const r = await api().post("/stock/purchases", goods(), `sp-acc-1-${RUN}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body.purchase).toMatchObject({ mode: "SIMPLE", onAccount: true, complete: true, moneyPending: false, receipt: null, bill: { total: 3000, paid: 0, stillToPay: 3000 } });
+    expect(r.body.invoiceId).toBeTruthy();
+    const again = await api().post("/stock/purchases", goods(), `sp-acc-1-${RUN}`);
+    expect(again.body.replayed).toBe(true);
+    expect(await stock(cap)).toBe(before + 10);
+    expect(await prisma.supplierInvoice.count({ where: { supplierId: supplier } })).toBe(1);
+    const line = await prisma.supplierInvoiceLine.findFirstOrThrow({ where: { invoiceId: r.body.invoiceId }, select: { expenseAccount: { select: { code: true } } } });
+    expect(line.expenseAccount?.code).toBe("1610");
+  });
+
+  it("paid part from the owner's own money: the rest stays owed", async () => {
+    const r = await recordPurchase(goods({ paidNow: 1000, paidFrom: { ownerPocket: true } }), OWNER, `sp-acc-2-${RUN}`);
+    expect(r.purchase).toMatchObject({ complete: true, bill: { total: 3000, paid: 1000, stillToPay: 2000 } });
+  });
+
+  it("the advance pays part, the extras stay with the purchase only", async () => {
+    await ownerMoney({ kind: "INVEST", financialAccountId: cash, amount: 5000, note: "float" }, OWNER, `sp-float-${RUN}`);
+    await paySupplier({ supplierId: supplier, fromFinancialAccountId: cash, amount: 500 }, OWNER, `sp-adv-${RUN}`);
+    const r = await recordPurchase(goods({ paidNow: 1000, fromAdvance: 500, paidFrom: { financialAccountId: cash }, extras: [{ description: "Van", amount: 200 }] }), OWNER, `sp-acc-5-${RUN}`);
+    expect(r.purchase).toMatchObject({ complete: true, moneyPending: true, total: 3200, bill: { total: 3000, paid: 1500, stillToPay: 1500 } });
+    // ৳5,000 in, ৳500 advance and ৳1,000 for the goods out: the ৳200 van is not taken from the box
+    const box = (await api().get("/financial-accounts")).body.financialAccounts.find((a: { id: string }) => a.id === cash);
+    expect(box.currentBalance).toBe(3500);
+  });
+
+  it("a cash box without the money is refused before the stock moves", async () => {
+    const before = await stock(cap);
+    const r = await api().post("/stock/purchases", goods({ lines: [{ variantId: cap, quantity: 10, amount: 90000 }], paidNow: 90000, paidFrom: { financialAccountId: cash } }), `sp-acc-3-${RUN}`);
+    expect(r.body.details?.code, JSON.stringify(r.body)).toBe("INSUFFICIENT_FUNDS");
+    expect(await stock(cap)).toBe(before);
+  });
+
+  it("stopped after the stock: /finish completes it — one bill, the stock never again", async () => {
+    const before = await stock(cap);
+    const r = await recordPurchase(goods({ note: "stops half-way" }), OWNER, `sp-acc-4-${RUN}`);
+    // as a crash just after the bill was made would leave it: stocked, the bill not noted on the entry, not complete
+    const bills = await prisma.supplierInvoice.count({ where: { supplierId: supplier } });
+    const row = await prisma.stockHubEntry.findUniqueOrThrow({ where: { id: r.purchase.id } });
+    const { invoiceId: _i, invoiceNumber: _n, ...left } = row.steps as Record<string, unknown>;
+    await prisma.stockHubEntry.update({ where: { id: row.id }, data: { completedAt: null, leaseToken: null, leaseUntil: null, steps: left as never } });
+    const f = await finishPurchase(row.id, {}, OWNER);
+    expect(f.purchase).toMatchObject({ complete: true, onAccount: true });
+    expect(f.invoiceId).toBe(r.invoiceId);
+    expect(await prisma.supplierInvoice.count({ where: { supplierId: supplier } })).toBe(bills);
+    expect(await stock(cap)).toBe(before + 10);
   });
 });
 

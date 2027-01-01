@@ -149,6 +149,8 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
   return {
     totalValue: viewer.canSeeCost ? toMajorNumber(totalMinor, cur) : null,
     costingActive: Boolean(biz.inventoryCostingActivatedAt),
+    /** The books have an opening date, so bills and payments can be recorded. */
+    booksStarted: Boolean(business.openingDate),
     /** Pieces on hand with no cost yet, and on how many sizes — the total value leaves them out, so the page says so. */
     unvalued: { pieces: unvaluedPieces, items: unvaluedItems },
     groups: (["FINISHED", "FILL_TO_ORDER", "MATERIAL"] as const).map((key) => ({ key, items: groups[key] })),

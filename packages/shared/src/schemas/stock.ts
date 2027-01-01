@@ -77,7 +77,11 @@ export const stockPurchaseSchema = z
     /** Before stock costing is live (blueprint P1.4, owner decision Q-F): set each item's catalog cost from this purchase.
      * Omitted = yes. Ignored once costing is live (the purchase is booked and the average cost moves instead). */
     updateCatalogCost: z.boolean().optional(),
+    /** Before stock costing is live: also put the goods on the picked supplier's account — a bill for them, paid by what is
+     * paid now and from the advance, the rest owed. Omitted = no (stock only, as before). Ignored once costing is live. */
+    onSupplierAccount: z.boolean().optional(),
   })
+  .refine((p) => !p.onSupplierAccount || Boolean(p.supplierId), { message: "Pick the supplier from the list to put this on their account", path: ["onSupplierAccount"] })
   .refine((p) => [...p.lines, ...p.extras].reduce((s, x) => s + x.amount, 0) <= STOCK_PURCHASE_MAX_TOTAL, { message: "A purchase is at most 10,000,000,000 in all", path: ["lines"] })
   .superRefine((p, ctx) => {
     // hundredths, so the comparison is exact (the server checks again in the currency's own minor units)

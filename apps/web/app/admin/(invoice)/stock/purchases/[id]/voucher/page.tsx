@@ -27,7 +27,7 @@ export default function PurchaseVoucherPage() {
           title="Purchase voucher"
           number={p.receipt?.number}
           date={formatBookDate(p.date)}
-          note={!p.complete ? "Not finished" : p.moneyPending ? "Not in the books yet" : undefined}
+          note={!p.complete ? "Not finished" : p.moneyPending && !p.onAccount ? "Not in the books yet" : undefined}
           signatures={["Received by", "Approved by"]}
         >
           <dl className="mb-5 grid grid-cols-2 gap-4">

@@ -50,6 +50,8 @@ export interface StockOverview {
   /** Null without costing.read. */
   totalValue: number | null;
   costingActive: boolean;
+  /** The books have an opening date, so bills and payments can be recorded. */
+  booksStarted: boolean;
   /** Pieces on hand with no cost yet (left out of totalValue), and on how many sizes. */
   unvalued?: { pieces: number; items: number };
   groups: Array<{ key: StockGroupKey; items: StockItem[] }>;
@@ -86,6 +88,8 @@ export interface StockPurchase {
   pendingStep: PurchaseStep | null;
   /** BOOKED: receipt, bill and payment in the books. SIMPLE (blueprint P1.4): recorded before costing was live — stock only. */
   mode: "BOOKED" | "SIMPLE";
+  /** The goods are on the supplier's account (a bill that can be paid): always when booked, when asked for in simple mode. */
+  onAccount: boolean;
   /** Simple mode: what was paid is kept with the purchase, not in the books yet. */
   moneyPending: boolean;
   /** Simple mode: catalog costs the purchase set (amounts null without costing.read). */
@@ -121,6 +125,8 @@ export interface PurchaseBody {
   duplicateReason?: string | null;
   /** Before costing is live (P1.4, Q-F): set each item's catalog cost from this purchase. Omitted = yes. */
   updateCatalogCost?: boolean;
+  /** Before costing is live: also bill the goods on the picked supplier's account (needs `supplierId`). Omitted = no. */
+  onSupplierAccount?: boolean;
 }
 
 /** A live receipt a new purchase looks like: same supplier, ±3 days, ≥ 70% of the items, total within 1%. */
