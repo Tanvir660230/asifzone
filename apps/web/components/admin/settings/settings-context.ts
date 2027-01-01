@@ -18,6 +18,7 @@ export const SECTIONS = {
   confirmation: ["confirmationMaxUnreached", "confirmationEscalateHours", "confirmationRetryMinutes", "confirmationNextDayHour", "confirmationFreshMinutes", "confirmationLinkWaitMinutes", "confirmationCancelUnreached"],
   dispatch: ["shippedSmsTrigger", "parcelCheckDays", "stuckInTransitDays", "returnNotBackDays"],
   alerts: ["codPendingHours", "duplicateOrderHours", "courierUnpaidDays", "exchangeItemBackDays", "reorderWithinDays", "runOutDays"],
+  buying: ["billUnitsCheck"],
   courierFees: ["courierReturnFeeDhaka", "courierReturnFeeOutsideDhaka"],
   production: ["productionEnabled"],
   features: ["featureOverrides"],

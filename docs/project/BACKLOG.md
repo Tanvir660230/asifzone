@@ -61,7 +61,7 @@ Walk each page with its real task first, count the taps, then remove steps.
 | B1 | New order (**in review**) | Fewer fields before saving, repeat a past order, fix mistakes in place | M |
 | B2 | Order page (**in review**) | The next action always in the same place. The 5-step flow stays | M |
 | B3 | Inbox | Order, stock and saved answers beside the chat | M |
-| B4 | Stock and New purchase | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
+| B4 | Stock and New purchase (**in review**) | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
 | B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L |
 | B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M |
 
@@ -164,3 +164,13 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   can be moved, never hidden. A card added later shows up by itself.
 - Left for later: a starting layout per role, and pinned pages in the side menu (the owner decides menu changes).
 - Details: [HOME_LAYOUT.md](../HOME_LAYOUT.md).
+
+### B4 Stock and New purchase
+
+- Others: Shopify and [ERPNext](https://docs.frappe.io/erpnext/purchase-receipt) compare what arrived with what was ordered; large
+  ERPs set how far the two may differ. None was found that makes a one-item purchase repeat its own number.
+- Found here: "Units on the bill" came after a stock mix-up, where a size went into the wrong box. It helps when there are several
+  numbers to add up. With one number it is the same number typed twice.
+- Chosen: asked only for several items or sizes, answered while it is typed, and placed under the items. The store can set always or
+  optional. Record purchase and Count delivery each link to the other. One name, "Record purchase", for the form on every page.
+- Left for later: fixing a counted delivery after Done.

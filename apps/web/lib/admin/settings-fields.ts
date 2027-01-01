@@ -61,6 +61,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   exchangeItemBackDays: { label: "Warn: exchanged item not back after", pane: "operations", kind: "days" },
   reorderWithinDays: { label: "Show reorders ahead by", pane: "operations", kind: "days" },
   runOutDays: { label: "Warn: stock runs out within", pane: "operations", kind: "days" },
+  billUnitsCheck: { label: "Ask for the units on the bill", pane: "operations" },
   returnNotBackDays: { label: "Return overdue after", pane: "operations", kind: "days" },
   productionEnabled: { label: "Production", pane: "operations", kind: "bool" },
   featureOverrides: { label: "Admin features", pane: "operations", kind: "features" },

@@ -3,6 +3,7 @@ import { featureOverridesSchema } from "../feature-flags";
 import { SUPPORTED_CURRENCIES, isSupportedCurrency } from "../engines/money";
 import { z } from "zod";
 import { alertNumberFields } from "../alert-numbers";
+import { BILL_UNITS_CHECKS } from "../bill-check";
 import { nullableEmail, nullableString, nullableMediaUrl } from "./common";
 import { labelWordingSchema } from "../label-wording";
 
@@ -125,6 +126,7 @@ export const updateSettingsSchema = z.object({
   // Courier automation (phase 5, plan M8): days before a parcel counts as stuck in transit / a return as overdue.
   stuckInTransitDays: z.coerce.number().int().min(2, "At least 2 days").max(30, "At most 30 days").optional(),
   ...alertNumberFields,
+  billUnitsCheck: z.enum(BILL_UNITS_CHECKS).optional(),
   exchangeDaysCustomer: z.coerce.number().int().min(1, "At least 1 day").max(90, "At most 90 days").optional(),
   exchangeDaysOurs: z.coerce.number().int().min(1, "At least 1 day").max(90, "At most 90 days").optional(),
   parcelCheckDays: z.coerce.number().int().min(1, "At least 1 day").max(14, "At most 14 days").optional(),

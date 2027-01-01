@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
-import { ALERT_NUMBERS, ALERT_NUMBER_KEYS } from "@clothing-brand/shared";
+import { ALERT_NUMBERS, ALERT_NUMBER_KEYS, readBillUnitsCheck, type BillUnitsCheck } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -15,6 +15,12 @@ import { useCapability } from "@/hooks/use-capability";
 import { getAdminUsage } from "@/lib/api/admin-usage";
 import { usageForFlag, usageLine } from "@/lib/admin/feature-usage";
 import { formatStoreDate } from "@/lib/format";
+
+const BILL_UNITS_HINT: Record<BillUnitsCheck, string> = {
+  SEVERAL: "Asked when a purchase has more than one item or size. With a single number there is nothing to add up.",
+  ALWAYS: "Asked on every purchase, even for one item.",
+  OFF: "Shown but never required. When it is typed, it must still match.",
+};
 
 /** Settings › Operations — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
@@ -271,6 +277,43 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           })}
         </div>
         {sectionFooter("alerts")}
+      </section>
+
+      <section id="settings-section-buying" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Buying</h2>
+            <p className="ui-settings-card-desc">
+              A purchase can ask for the total units printed on the supplier&apos;s bill. The items must add up to it, so a wrong or missing size is caught before stock changes.
+            </p>
+          </div>
+        </div>
+        <Controller
+          control={control}
+          name="billUnitsCheck"
+          render={({ field }) => {
+            const value = readBillUnitsCheck(field.value);
+            return (
+              <div>
+                <p className="ui-label" aria-hidden="true">Ask for the units on the bill</p>
+                <SegmentedControl
+                  aria-label="Ask for the units on the bill"
+                  size="md"
+                  className="max-sm:w-full"
+                  value={value}
+                  onChange={(v) => field.onChange(v)}
+                  options={[
+                    { value: "SEVERAL", label: "Several", testId: "bill-units-several" },
+                    { value: "ALWAYS", label: "Always", testId: "bill-units-always" },
+                    { value: "OFF", label: "Optional", testId: "bill-units-off" },
+                  ]}
+                />
+                <p className="ui-field-hint">{BILL_UNITS_HINT[value]}</p>
+              </div>
+            );
+          }}
+        />
+        {sectionFooter("buying")}
       </section>
 
       <section id="settings-section-courierFees" className="ui-settings-card">

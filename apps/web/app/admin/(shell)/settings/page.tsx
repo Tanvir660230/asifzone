@@ -68,7 +68,7 @@ import {
 
 
 
-import { readAlertNumbers, updateSettingsSchema, type UpdateSettingsInput } from "@clothing-brand/shared";
+import { readAlertNumbers, readBillUnitsCheck, updateSettingsSchema, type UpdateSettingsInput } from "@clothing-brand/shared";
 
 
 
@@ -290,7 +290,7 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Orders",
     description: "Return policy, product order, calls, courier & production",
     icon: Truck,
-    sections: ["policy", "exchanges", "productOrder", "confirmation", "dispatch", "alerts", "courierFees", "production", "features"],
+    sections: ["policy", "exchanges", "productOrder", "confirmation", "dispatch", "alerts", "buying", "courierFees", "production", "features"],
   },
   {
     value: "shipping",
@@ -488,6 +488,7 @@ export default function SettingsPage() {
       stuckInTransitDays: s.stuckInTransitDays ?? 6,
       returnNotBackDays: s.returnNotBackDays ?? 14,
       ...readAlertNumbers(s),
+      billUnitsCheck: readBillUnitsCheck(s.billUnitsCheck),
     });
   }, [data, reset]);
 

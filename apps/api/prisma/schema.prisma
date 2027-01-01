@@ -3467,6 +3467,8 @@ model StoreSetting {
   exchangeItemBackDays         Int              @default(5)
   reorderWithinDays            Int              @default(3)
   runOutDays                   Int              @default(7)
+  /// When a purchase asks for the unit count on the bill: SEVERAL | ALWAYS | OFF (packages/shared bill-check.ts).
+  billUnitsCheck               String           @default("SEVERAL")
   /// Days after delivery staff accept an exchange without giving a reason: the customer's own reason, and our fault.
   exchangeDaysCustomer         Int              @default(3)
   exchangeDaysOurs             Int              @default(7)

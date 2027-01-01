@@ -1211,6 +1211,8 @@ export interface StoreSettings {
   exchangeItemBackDays?: number;
   reorderWithinDays?: number;
   runOutDays?: number;
+  /** When a purchase asks for the unit count on the bill (bill-check.ts). */
+  billUnitsCheck?: string;
   /** Days after delivery staff accept an exchange without giving a reason. */
   exchangeDaysCustomer?: number;
   exchangeDaysOurs?: number;
