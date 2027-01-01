@@ -38,6 +38,11 @@
  * simple mode instead: a RESTOCK movement per line, the purchase kept on its hub entry (supplier, prices, who paid), the
  * catalog cost set from it unless the person unticks that, and the money kept as a pending record — nothing is posted to
  * the ledger (no receipt, bill, payment or landed cost) until the books take it over.
+ *
+ * Simple mode with `onSupplierAccount` (2027-01-02): the stock goes in the same way, and the goods are also put on the picked
+ * supplier's account — one bill on Merchandise inventory (what staff entered by hand under Supplier bills), paid by what is
+ * paid now and from the advance, the rest owed. The extras stay with the purchase only. A failure after the stock is in
+ * leaves the purchase unfinished; /finish or a retry does what is left, never the stock twice.
  */
 import { type ExtrasMethod } from "@clothing-brand/shared";
 import { monthPeriod, goodsReceiptCreateSchema, stockPurchaseFinishSchema, stockPurchaseSchema, supplierCreateSchema, supplierInvoiceCreateSchema, type PurchaseDuplicateCheckInput, type StockPurchaseFinishInput, type StockPurchaseInput } from "@clothing-brand/shared";
@@ -52,6 +57,7 @@ import { allocateToBill, paySupplier, settlementOf, supplierAccount } from "../f
 import { createLandedCost } from "../finance/landed-costs.service";
 import { ownerMoney } from "../finance/partner-profit.service";
 import { ownerOwedBack } from "../finance/owner-advances.service";
+import { resolveMappedAccount } from "../finance/chart.service";
 import { createFinancialAccount } from "../finance/financial-accounts.service";
 import { moneyBalanceAt } from "../finance/ledger.service";
 import { findDuplicateReceipts, findDuplicateSimplePurchases, matchStockAdded, stockAddedWithoutPurchase, type DuplicateMatch } from "./duplicate-purchase";
@@ -111,6 +117,8 @@ interface PurchaseSteps {
   mode?: "SIMPLE";
   /** Simple mode: set each item's catalog cost from this purchase (Q-F: on unless unticked). */
   updateCatalogCost?: boolean;
+  /** Simple mode: the goods are also billed on the supplier's account. */
+  onAccount?: boolean;
   /** Simple mode: the catalog costs it set, before and after (major units). */
   catalogCosts?: Array<{ variantId: string; before: number | null; after: number }>;
   /** Simple mode: when the stock movements committed (a retry after that only completes the entry). */
@@ -125,7 +133,9 @@ export type PurchaseStep = "supplier" | "receipt" | "invoice" | "funding" | "pay
 /** What is paid to the supplier today, of the goods. */
 const payNowOf = (s: Pick<PurchaseSteps, "payNow" | "goods">) => s.payNow ?? s.goods;
 /** What the owner's own money has to cover: the part of the goods paid now, and the extras. */
-const fundingOfSteps = (s: PurchaseSteps) => Math.round((payNowOf(s) + s.extras) * 100) / 100;
+const fundingOfSteps = (s: PurchaseSteps) => Math.round((payNowOf(s) + bookedExtras(s)) * 100) / 100;
+/** The extras that reach the books: none in simple mode (they stay with the purchase). */
+const bookedExtras = (s: PurchaseSteps) => (s.mode === "SIMPLE" ? 0 : s.extras);
 
 const tag = (key: string, step: string) => `stock-purchase:${key}:${step}`;
 
@@ -187,9 +197,9 @@ const minorDigits = (cur: string) => Math.round(Math.log10(toMinor(1, cur)));
 /** The step an unfinished purchase waits on (null once complete). */
 export function pendingStep(s: PurchaseSteps, complete: boolean): PurchaseStep | null {
   if (complete) return null;
-  if (s.mode === "SIMPLE") return "stock";
+  if (s.mode === "SIMPLE" && (!s.stockedAt || !s.onAccount)) return "stock";
   if (!s.supplierId) return "supplier";
-  if (!s.receiptId || !s.receiptNumber) return "receipt";
+  if (s.mode !== "SIMPLE" && (!s.receiptId || !s.receiptNumber)) return "receipt";
   if (!s.invoiceId || !s.invoiceNumber) return "invoice";
   if (s.request.paidFrom?.kind === "OWNER" && fundingOfSteps(s) > 0 && !s.fundingMovementId) return "funding";
   if (payNowOf(s) > 0 && !s.paymentMovementId) return "payment";
@@ -202,7 +212,7 @@ const moneyMoved = (s: PurchaseSteps) => Boolean(s.fundingMovementId || s.paymen
 
 /** What is still to be paid, in minor units: the bill unless paid, the extras unless booked. */
 function stillToPay(s: PurchaseSteps, cur: string): number {
-  return (s.paymentMovementId ? 0 : toMinor(payNowOf(s), cur)) + (s.landedCostId !== undefined ? 0 : toMinor(s.extras, cur));
+  return (s.paymentMovementId ? 0 : toMinor(payNowOf(s), cur)) + (s.landedCostId !== undefined ? 0 : toMinor(bookedExtras(s), cur));
 }
 
 /** Under the claimed lease, before any step runs: the actor may pay the way the entry now stores (a resumed entry runs its
@@ -436,8 +446,10 @@ async function assertAdvanceCovers(supplierId: string, neededMinor: number, cur:
 
 async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, key: string, business: FinanceBusinessInfo) {
   const updateCatalogCost = input.updateCatalogCost ?? true;
+  const onAccount = input.onSupplierAccount ?? false;
   const ownerPocket = Boolean(input.paidFrom && "ownerPocket" in input.paidFrom);
-  if ((input.fromAdvance ?? 0) > 0) throw financeError(409, "COSTING_NOT_ACTIVE", "A supplier's advance can be used once stock costing has started — record this as paid now or pay later");
+  if (onAccount) assertCan(actor, ownerPocket && input.paidNow !== 0);
+  if ((input.fromAdvance ?? 0) > 0 && !onAccount) throw financeError(409, "COSTING_NOT_ACTIVE", "A supplier's advance can pay for this only when the purchase goes on their account");
   if (ownerPocket && !actorCan(actor, "finance.sensitive")) throw financeError(403, "STOCK_PURCHASE_PERMISSION", "A purchase paid from the owner's own money is the owner's to record (finance.sensitive)");
   if (updateCatalogCost && !actorCan(actor, "catalog.manage")) throw financeError(403, "STOCK_PURCHASE_PERMISSION", "Setting catalog costs needs catalog.manage — untick \"set catalog cost\", or ask someone who edits products");
   const cur = business.baseCurrency;
@@ -455,9 +467,16 @@ async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, 
   const date = input.date ?? today;
   const goodsMinor = input.lines.reduce((s, l) => s + toMinor(l.amount, cur), 0);
   const extrasMinor = input.extras.reduce((s, e) => s + toMinor(e.amount, cur), 0);
-  const { payNowMinor } = paymentSplit(input, goodsMinor, cur);
-  // read-only: an account is checked, the owner's own-money account is never made here (nothing is booked)
-  const resolved = input.paidFrom ? ((await resolvePaidFrom(business.id, input.paidFrom)) as PaidFrom) : null;
+  const { payNowMinor, advanceMinor } = paymentSplit(input, goodsMinor, cur);
+  // what would stop the bill or its payment, before the stock moves
+  if (onAccount && !existing) {
+    await assertBooksOpen(business, date, actor);
+    await resolveMappedAccount(prisma, business.id, "asset.inventory");
+    if (input.paidFrom) await assertMoneyFor(business, await resolvePaidFrom(business.id, input.paidFrom), payNowMinor);
+    if (advanceMinor > 0) await assertAdvanceCovers(picked!.id, advanceMinor, cur);
+  }
+  // an account is checked; the owner's own-money account is made only when his money is booked (on account)
+  const resolved = !input.paidFrom ? null : onAccount && ownerPocket && payNowMinor > 0 ? await ensureOwnerPocket(business.id, actor) : ((await resolvePaidFrom(business.id, input.paidFrom)) as PaidFrom);
   const paidFrom: PaidFrom | null = resolved?.kind === "OWNER" ? { ...resolved, funding: fundingOf(input.paidFrom!) } : resolved;
   const shape = { date, variantIds: input.lines.map((l) => l.variantId), totalMinor: goodsMinor };
   const matches = await findDuplicateSimplePurchases(prisma, { businessId: business.id, supplierName, shape, currency: cur });
@@ -470,15 +489,23 @@ async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, 
     },
     ...(picked ? { supplierId: picked.id } : {}),
     payNow: toMajorNumber(payNowMinor, cur),
+    ...(onAccount ? { onAccount, fromAdvance: toMajorNumber(advanceMinor, cur) } : {}),
     goods: toMajorNumber(goodsMinor, cur), extras: toMajorNumber(extrasMinor, cur), total: toMajorNumber(goodsMinor + extrasMinor, cur),
     updateCatalogCost,
-    money: { status: "PENDING" },
+    // on account only the extras stay out of the books
+    ...(!onAccount || extrasMinor > 0 ? { money: { status: "PENDING" as const } } : {}),
     ...(matches.length ? { duplicateWarning: { matches, checkedAt: new Date().toISOString() } } : {}),
   };
   const { entry, done, lease } = await claimEntry({ businessId: business.id, kind: "PURCHASE", key, fingerprint, entryDate: date, steps: initial as never, actor });
   if (done || !lease) return outcome(entry.id, entry.steps as unknown as PurchaseSteps, true, entry);
-  const steps = entry.steps as unknown as PurchaseSteps;
-  if (steps.stockedAt) return outcome(entry.id, (await completeEntry(lease, steps as never)).steps as unknown as PurchaseSteps, false, await prisma.stockHubEntry.findUniqueOrThrow({ where: { id: entry.id } }));
+  return runSimple(lease, entry, key, actor, business);
+}
+
+/** Simple mode's steps not yet done: the stock (once), then — on account — the supplier's bill and its payment. */
+async function runSimple(lease: Lease, entry: { id: string; steps: unknown; entryDate: Date; createdAt: Date; completedAt: Date | null }, key: string, actor: FinanceActor, business: FinanceBusinessInfo) {
+  const cur = business.baseCurrency;
+  const steps = entry.steps as PurchaseSteps;
+  if (steps.stockedAt) return finishSimple(lease, entry, steps, key, actor, business);
 
   const adminId = actor.type === "ADMIN" ? actor.adminId : null;
   const lines = steps.request.lines;
@@ -510,8 +537,37 @@ async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, 
     throw err;
   }
   for (const r of moved) afterAdjustment(r);
-  const completed = await completeEntry(lease, stocked as never);
-  return outcome(completed.id, completed.steps as unknown as PurchaseSteps, false, completed);
+  return finishSimple(lease, entry, stocked, key, actor, business);
+}
+
+/** Once the stock is in: the goods on the supplier's account when asked, then the entry is complete. */
+async function finishSimple(lease: Lease, entry: { entryDate: Date }, steps: PurchaseSteps, key: string, actor: FinanceActor, business: FinanceBusinessInfo) {
+  try {
+    if (steps.onAccount) {
+      const date = businessDateOf(entry.entryDate);
+      const req = steps.request;
+      await assertSupplierUsable(steps.supplierId!);
+      if (!steps.invoiceId) {
+        await renewLease(lease);
+        const account = await resolveMappedAccount(prisma, business.id, "asset.inventory");
+        steps.invoiceId = await onceByStamp(
+          () => prisma.supplierInvoice.findFirst({ where: { businessId: business.id, evidence: tag(key, "invoice"), status: { not: "VOID" } }, select: { id: true } }),
+          () => createSupplierInvoice(supplierInvoiceCreateSchema.parse({
+            kind: "INVOICE", supplierId: steps.supplierId, supplierRef: `Purchase ${date} ${lease.id.slice(-6)}`, invoiceDate: date, dueDate: date,
+            notes: [req.reference ? `Supplier's ref. ${req.reference}` : null, req.note].filter(Boolean).join(" · ") || null, evidence: tag(key, "invoice"),
+            lines: req.lines.map((l) => ({ lineType: "EXPENSE", expenseAccountId: account.id, description: `${l.quantity} ${l.unit} ${l.name}`.slice(0, 300), quantity: 1, unitPrice: l.amount })),
+          }), actor),
+        );
+        await saveSteps(lease, steps as never);
+      }
+      await settleBill(lease, steps, date, key, actor, business.baseCurrency);
+    }
+    const completed = await completeEntry(lease, steps as never);
+    return outcome(completed.id, completed.steps as unknown as PurchaseSteps, false, completed);
+  } catch (err) {
+    await releaseEntry(lease);
+    throw err;
+  }
 }
 
 /** Records a purchase (see the file header). Returns the documents it made; `replayed` when the key had already finished. */
@@ -520,7 +576,9 @@ export async function recordPurchase(raw: StockPurchaseInput, actor: FinanceActo
   const input = stockPurchaseSchema.parse(raw);
   const { business } = await getFinanceContext();
   // P1.4 / Q-F: before costing is live the purchase is recorded in simple mode (stock and catalog cost, money pending)
-  if (!(await costingLive(business.id))) return recordSimplePurchase(input, actor, key, business);
+  const begun = (await findEntry(business.id, "PURCHASE", key))?.steps as unknown as PurchaseSteps | undefined;
+  // one whose stock is already in stays simple even if costing went live since: its goods are never received twice
+  if (!(await costingLive(business.id)) || (begun?.mode === "SIMPLE" && begun.stockedAt)) return recordSimplePurchase(input, actor, key, business);
   assertCan(actor, Boolean(input.paidFrom && "ownerPocket" in input.paidFrom));
   const cur = business.baseCurrency;
   const today = businessToday(business);
@@ -586,7 +644,8 @@ export async function finishPurchase(id: string, raw: StockPurchaseFinishInput, 
   const cur = business.baseCurrency;
   const found = await prisma.stockHubEntry.findFirst({ where: { id, businessId: business.id, kind: "PURCHASE" } });
   if (!found) throw financeError(404, "STOCK_ENTRY_NOT_FOUND", "That purchase doesn't exist");
-  if ((found.steps as unknown as PurchaseSteps).mode === "SIMPLE") {
+  const simple = (found.steps as unknown as PurchaseSteps).mode === "SIMPLE";
+  if (simple && !(found.steps as unknown as PurchaseSteps).onAccount) {
     throw financeError(409, "SIMPLE_PURCHASE", "This purchase was recorded before costing was live — it has no bill or payment to finish; save it again with the same entry to complete it");
   }
   if (found.completedAt) return outcome(found.id, found.steps as unknown as PurchaseSteps, true, found);
@@ -601,7 +660,7 @@ export async function finishPurchase(id: string, raw: StockPurchaseFinishInput, 
     || (wanted!.kind === "OWNER" && (wanted!.funding ?? "CAPITAL") !== (stored.funding ?? "CAPITAL")));
   if (changes && moneyMoved(s)) throw financeError(409, "PAID_FROM_LOCKED", `Part of this purchase was already paid from ${stored?.name ?? "another account"} — finish it from there`);
   assertCan(actor, wanted?.kind === "OWNER");
-  await assertCostingLive(business.id);
+  if (!simple) await assertCostingLive(business.id);
   if (s.supplierId) await assertSupplierUsable(s.supplierId);
   else await supplierByName(business.id, s.request.supplierName);
   await assertBooksOpen(business, businessDateOf(found.entryDate), actor);
@@ -625,7 +684,8 @@ export async function finishPurchase(id: string, raw: StockPurchaseFinishInput, 
       throw err;
     }
   }
-  return runSteps(lease, { ...entry, steps: steps as never }, found.idempotencyKey.slice(KEY_PREFIX.length), actor);
+  const key = found.idempotencyKey.slice(KEY_PREFIX.length);
+  return simple ? runSimple(lease, { ...entry, steps }, key, actor, business) : runSteps(lease, { ...entry, steps: steps as never }, key, actor);
 }
 
 /** Finds a stamped document, else creates it; a create that loses a race to the stamp's unique index finds the winner. */
@@ -640,6 +700,68 @@ async function onceByStamp(find: () => Promise<{ id: string } | null>, create: (
       if (winner) return winner.id;
     }
     throw err;
+  }
+}
+
+/** The purchase's bill posted and settled, each step once: the owner's money in, what is paid now, then the advance. */
+async function settleBill(lease: Lease, steps: PurchaseSteps, date: string, key: string, actor: FinanceActor, cur: string) {
+  const req = steps.request;
+  const save = () => saveSteps(lease, steps as never);
+  if (!steps.invoiceId || !steps.supplierId) throw new Error("settleBill runs after the supplier and the bill exist");
+  await renewLease(lease);
+  const bill = await postSupplierInvoice(steps.invoiceId, {}, actor);
+  if (steps.invoiceNumber !== bill.invoice.number) {
+    steps.invoiceNumber = bill.invoice.number;
+    await save();
+  }
+
+  // 4. the owner's own money comes in first: as capital, or owed back to him (Q14 = B)
+  const bought = steps.receiptNumber ?? steps.invoiceNumber;
+  const funding = fundingOfSteps(steps);
+  if (req.paidFrom?.kind === "OWNER" && funding > 0 && !steps.fundingMovementId) {
+    await renewLease(lease);
+    const what = req.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(", ");
+    const { movement } = req.paidFrom.funding === "REIMBURSE"
+      ? await ownerOwedBack({ financialAccountId: req.paidFrom.financialAccountId, amount: funding, date, description: `Paid by the owner (to repay): bought ${bought}: ${what}`, sourceType: "StockPurchase", sourceId: lease.id }, actor, tag(key, "funding"))
+      : await ownerMoney({ kind: "INVEST", financialAccountId: req.paidFrom.financialAccountId, amount: funding, date, note: `Bought ${bought}: ${what}`.slice(0, 200) }, actor, tag(key, "funding"));
+    if (movement.status !== "POSTED") throw financeError(409, "FUNDING_NEEDS_APPROVAL", "The owner's money must post before the purchase can be paid from it — approve it, then finish the purchase");
+    steps.fundingMovementId = movement.id;
+    await save();
+  }
+
+  // 5. the bill paid: all of it, or the part paid today (the rest stays owed on the bill); nothing when it is paid later
+  const payNow = payNowOf(steps);
+  if (payNow > 0 && !steps.paymentMovementId) {
+    if (!req.paidFrom) throw financeError(400, "PAID_FROM_REQUIRED", "Choose who pays to finish this purchase");
+    await renewLease(lease);
+    const { payment } = await paySupplier({
+      supplierId: steps.supplierId, fromFinancialAccountId: req.paidFrom.financialAccountId, movementDate: date, amount: payNow, reference: steps.invoiceNumber ?? null,
+      allocations: [{ invoiceId: steps.invoiceId, amount: payNow }],
+    }, actor, tag(key, "payment"));
+    steps.paymentMovementId = payment.id;
+    steps.paymentStatus = payment.status;
+    await save();
+  }
+
+  // 5b. money already given to the supplier (an advance) set against the bill, oldest first. What this bill already holds
+  //     from other payments is counted first, so a retry after a failure half-way allocates only what is still missing.
+  if ((steps.fromAdvance ?? 0) > 0 && !steps.advanceApplied) {
+    await renewLease(lease);
+    const wantMinor = toMinor(steps.fromAdvance!, cur);
+    const held = await prisma.supplierAllocation.findMany({ where: { invoiceId: steps.invoiceId, status: "ACTIVE", paymentMovementId: { not: null } }, select: { amount: true, paymentMovementId: true } });
+    let doneMinor = held.filter((a) => a.paymentMovementId !== steps.paymentMovementId).reduce((s, a) => s + toMinor(a.amount, cur), 0);
+    const { advances } = await supplierAccount(steps.supplierId);
+    for (const a of advances) {
+      if (doneMinor >= wantMinor) break;
+      if (a.paymentMovementId === steps.paymentMovementId) continue;
+      const take = Math.min(toMinor(a.unallocated, cur), wantMinor - doneMinor);
+      if (take <= 0) continue;
+      await allocateToBill({ invoiceId: steps.invoiceId, amount: toMajorNumber(take, cur), paymentMovementId: a.paymentMovementId }, actor);
+      doneMinor += take;
+    }
+    if (doneMinor < wantMinor) throw financeError(409, "SUPPLIER_ADVANCE_SHORT", `Only ${toMajorNumber(doneMinor, cur)} of the supplier's advance could be used, not ${toMajorNumber(wantMinor, cur)} — the rest stays owed on the bill`);
+    steps.advanceApplied = true;
+    await save();
   }
 }
 
@@ -692,60 +814,7 @@ async function runSteps(lease: Lease, entry: { id: string; steps: unknown; entry
       );
       await save();
     }
-    await renewLease(lease);
-    const bill = await postSupplierInvoice(steps.invoiceId, {}, actor);
-    if (steps.invoiceNumber !== bill.invoice.number) {
-      steps.invoiceNumber = bill.invoice.number;
-      await save();
-    }
-
-    // 4. the owner's own money comes in first: as capital, or owed back to him (Q14 = B)
-    const funding = fundingOfSteps(steps);
-    if (req.paidFrom?.kind === "OWNER" && funding > 0 && !steps.fundingMovementId) {
-      await renewLease(lease);
-      const what = req.lines.map((l) => `${l.quantity} ${l.unit} ${l.name}`).join(", ");
-      const { movement } = req.paidFrom.funding === "REIMBURSE"
-        ? await ownerOwedBack({ financialAccountId: req.paidFrom.financialAccountId, amount: funding, date, description: `Paid by the owner (to repay): bought ${steps.receiptNumber}: ${what}`, sourceType: "StockPurchase", sourceId: lease.id }, actor, tag(key, "funding"))
-        : await ownerMoney({ kind: "INVEST", financialAccountId: req.paidFrom.financialAccountId, amount: funding, date, note: `Bought ${steps.receiptNumber}: ${what}`.slice(0, 200) }, actor, tag(key, "funding"));
-      if (movement.status !== "POSTED") throw financeError(409, "FUNDING_NEEDS_APPROVAL", "The owner's money must post before the purchase can be paid from it — approve it, then finish the purchase");
-      steps.fundingMovementId = movement.id;
-      await save();
-    }
-
-    // 5. the bill paid: all of it, or the part paid today (the rest stays owed on the bill); nothing when it is paid later
-    const payNow = payNowOf(steps);
-    if (payNow > 0 && !steps.paymentMovementId) {
-      if (!req.paidFrom) throw financeError(400, "PAID_FROM_REQUIRED", "Choose who pays to finish this purchase");
-      await renewLease(lease);
-      const { payment } = await paySupplier({
-        supplierId: steps.supplierId, fromFinancialAccountId: req.paidFrom.financialAccountId, movementDate: date, amount: payNow, reference: steps.invoiceNumber ?? null,
-        allocations: [{ invoiceId: steps.invoiceId, amount: payNow }],
-      }, actor, tag(key, "payment"));
-      steps.paymentMovementId = payment.id;
-      steps.paymentStatus = payment.status;
-      await save();
-    }
-
-    // 5b. money already given to the supplier (an advance) set against the bill, oldest first. What this bill already holds
-    //     from other payments is counted first, so a retry after a failure half-way allocates only what is still missing.
-    if ((steps.fromAdvance ?? 0) > 0 && !steps.advanceApplied) {
-      await renewLease(lease);
-      const wantMinor = toMinor(steps.fromAdvance!, cur);
-      const held = await prisma.supplierAllocation.findMany({ where: { invoiceId: steps.invoiceId, status: "ACTIVE", paymentMovementId: { not: null } }, select: { amount: true, paymentMovementId: true } });
-      let doneMinor = held.filter((a) => a.paymentMovementId !== steps.paymentMovementId).reduce((s, a) => s + toMinor(a.amount, cur), 0);
-      const { advances } = await supplierAccount(steps.supplierId);
-      for (const a of advances) {
-        if (doneMinor >= wantMinor) break;
-        if (a.paymentMovementId === steps.paymentMovementId) continue;
-        const take = Math.min(toMinor(a.unallocated, cur), wantMinor - doneMinor);
-        if (take <= 0) continue;
-        await allocateToBill({ invoiceId: steps.invoiceId, amount: toMajorNumber(take, cur), paymentMovementId: a.paymentMovementId }, actor);
-        doneMinor += take;
-      }
-      if (doneMinor < wantMinor) throw financeError(409, "SUPPLIER_ADVANCE_SHORT", `Only ${toMajorNumber(doneMinor, cur)} of the supplier's advance could be used, not ${toMajorNumber(wantMinor, cur)} — the rest stays owed on the bill`);
-      steps.advanceApplied = true;
-      await save();
-    }
+    await settleBill(lease, steps, date, key, actor, cur);
 
     // 6. extras onto the goods, by value
     if (steps.landedCostId === undefined) {
@@ -834,6 +903,8 @@ function purchaseDto(id: string, s: PurchaseSteps, e: { entryDate: Date; created
     pendingStep: pendingStep(s, complete),
     /** BOOKED: receipt, bill and payment in the books. SIMPLE (P1.4): recorded before costing was live — stock only. */
     mode: s.mode === "SIMPLE" ? ("SIMPLE" as const) : ("BOOKED" as const),
+    /** The goods are on the supplier's account (a bill): always when booked; in simple mode when it was asked for. */
+    onAccount: s.mode !== "SIMPLE" || Boolean(s.onAccount),
     /** Simple mode: what was paid is a pending record, not in the books yet. */
     moneyPending: s.money?.status === "PENDING",
     /** Simple mode: catalog costs it set (amounts only with costing.read). */

@@ -19,7 +19,7 @@ import * as purchasingApi from "@/lib/api/purchasing";
 import * as stockApi from "@/lib/api/stock";
 import type { StockPurchase } from "@/lib/api/stock";
 import type { GoodsReceipt } from "@/lib/api/purchasing";
-import { formatBookDate } from "@/lib/format";
+import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ExpectedOrders } from "@/components/admin/stock/expected-orders";
 
@@ -63,14 +63,15 @@ export default function StockPurchasesPage() {
       ),
     },
     { id: "items", header: "Items", align: "right", cell: (p) => <span className="tabular-nums">{p.lines.length} · {p.lines.reduce((s, l) => s + l.quantity, 0).toLocaleString("en-US")} units</span> },
-    { id: "total", header: "Paid", align: "right", cell: (p) => (p.total === null ? <span className="text-fg-muted">—</span> : <Money value={p.total} />) },
+    { id: "total", header: "Total", align: "right", cell: (p) => (p.total === null ? <span className="text-fg-muted">—</span> : <Money value={p.total} />) },
     {
       id: "status",
       header: "Status",
       cell: (p) => (
         <span className="flex flex-wrap items-center gap-1.5">
           <Badge variant="success">In stock</Badge>
-          {p.moneyPending && <Badge variant="neutral" title="What was paid is kept with the purchase and goes into the books when they start">Not in the books yet</Badge>}
+          {p.onAccount && p.bill && p.bill.stillToPay > 0 && <Badge variant="warning">{formatPrice(p.bill.stillToPay)} to pay</Badge>}
+          {p.moneyPending && !p.onAccount && <Badge variant="neutral" title="What was paid is kept with the purchase and goes into the books when they start">Not in the books yet</Badge>}
           {p.duplicateMatches > 0 && <Badge variant="warning">Possible duplicate</Badge>}
         </span>
       ),

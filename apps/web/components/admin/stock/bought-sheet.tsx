@@ -135,6 +135,8 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   // catalog cost set from it unless unticked, the money kept with the purchase and nothing booked.
   const simple = !overview.costingActive;
   const [updateCatalogCost, setUpdateCatalogCost] = useState(canEditCatalog);
+  // Before costing is live: the goods also go on the picked supplier's account (a bill, paid by what is paid today).
+  const [onAccountWanted, setOnAccountWanted] = useState(true);
   const formId = useRef(`stock-bought:${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).current;
   const choices = useMemo(() => byUse(choicesOf(overview), purchases), [overview, purchases]);
   const lastCost = useMemo(() => new Map((start?.lines ?? []).filter((l) => l.lastUnitCost !== null).map((l) => [l.variantId, l.lastUnitCost!])), [start]);
@@ -162,6 +164,10 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const [useAdvance, setUseAdvance] = useState(false);
   const [advanceUsed, setAdvanceUsed] = useState("");
   const { can } = useCapabilities();
+  const canAccount = overview.booksStarted && can("purchasing.receive") && can("purchasing.approve") && can("ap.manage") && can("finance.transact");
+  const onAccount = simple && !ordering && canAccount && Boolean(supplierId) && onAccountWanted;
+  /** This purchase reaches the supplier's account and the money accounts. */
+  const booked = !simple || onAccount;
   const [documentTotal, setDocumentTotal] = useState("");
   const [extrasMethod, setExtrasMethod] = useState<"VALUE" | "QUANTITY">("VALUE");
   const [problem, setProblem] = useState<StockProblem | null>(null);
@@ -241,14 +247,14 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const accountQ = useQuery({
     queryKey: purchasingApi.supplierAccountKey(supplierId ?? ""),
     queryFn: () => purchasingApi.getSupplierAccount(supplierId!),
-    enabled: Boolean(supplierId) && !simple && !ordering && can("ap.view"),
+    enabled: Boolean(supplierId) && booked && !ordering && can("ap.view"),
     retry: false,
   });
   const advanceMinor = Math.round((accountQ.data?.advances ?? []).reduce((s, a) => s + a.unallocated, 0) * 100);
   // what is still open on their bills (and from before the books started) — the bills themselves, so it is right the
   // moment a purchase is saved, before its entry is posted to the ledger
   const owedBeforeMinor = accountQ.data ? Math.round((accountQ.data.openBills.reduce((s, b) => s + b.outstanding, 0) + (accountQ.data.openingDue?.outstanding ?? 0)) * 100) : null;
-  const advanceOn = useAdvance && advanceMinor > 0 && Boolean(supplierId) && !simple;
+  const advanceOn = useAdvance && advanceMinor > 0 && Boolean(supplierId) && booked;
   const fromAdvanceMinor = advanceOn ? (advanceUsed.trim() ? (moneyOk(advanceUsed) ? toMinor(advanceUsed) : 0) : Math.min(advanceMinor, goodsMinor)) : 0;
   const advanceError = !advanceOn || !advanceUsed.trim() ? null
     : !moneyOk(advanceUsed) || !fromAdvanceMinor ? "An amount like 500 or 500.50"
@@ -281,8 +287,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const extraErrors = extras.map((e) => (!e.description.trim() ? "Say what it was" : !amountOk(e.amount) ? "Enter the amount" : null));
   const supplierError = supplier.trim().length === 1 ? "At least 2 letters" : null;
   const account = accounts.find((a) => a.id === paidFrom);
-  // nothing is paid from the account in simple mode, so its balance isn't checked
-  const shortOf = !simple && needsPayer && account && NO_OVERDRAFT.has(account.kind) && account.currentBalance * 100 < payingMinor ? account : null;
+  // what leaves the account: nothing when the purchase isn't booked, the goods only when it is on the supplier's account
+  const leavesMinor = !booked ? 0 : onAccount ? paidNowMinor : payingMinor;
+  const shortOf = leavesMinor > 0 && account && NO_OVERDRAFT.has(account.kind) && account.currentBalance * 100 < leavesMinor ? account : null;
   // the bill counts what was bought — litres, dozens — so a line entered that way counts in its own unit here
   const unitsEntered = lines.reduce((s, l, i) => s + (l.buy ? Number(l.buy.qty) || 0 : totals[i]!.qty), 0);
   const documentUnits = /^\d+(\.\d{1,4})?$/.test(documentTotal.trim()) ? Number(documentTotal) : 0;
@@ -327,6 +334,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     ...(fromAdvanceMinor ? { fromAdvance: fromAdvanceMinor / 100 } : {}),
     duplicateReason: duplicateReason.trim() || null,
     ...(simple ? { updateCatalogCost } : {}),
+    ...(onAccount ? { onSupplierAccount: true } : {}),
   });
   // quantities in stock units (a line bought in litres sends what it converts to) — for the "already in stock" check
   const goodsLines = () => lines.flatMap((l, i) => {
@@ -353,7 +361,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
       }
       // One key per open form: a retry of the same purchase replays it; a changed purchase is a new one.
       const r = await stockApi.recordStockPurchase(b, idempotencyKeyFor(formId, b));
-      return { purchaseId: r.purchase.id, text: r.replayed ? "Already recorded — nothing was added twice" : r.purchase.mode === "SIMPLE" ? "Purchase recorded — the stock is in; the money goes into the books when they start" : `Purchase recorded${r.purchase.receipt?.number ? ` (${r.purchase.receipt.number})` : ""}` };
+      return { purchaseId: r.purchase.id, text: r.replayed ? "Already recorded — nothing was added twice" : !r.purchase.onAccount ? "Purchase recorded — the stock is in; the money goes into the books when they start" : `Purchase recorded${r.purchase.receipt?.number ? ` (${r.purchase.receipt.number})` : ""}` };
     },
     onSuccess: (r) => {
       setRecorded(true);
@@ -418,7 +426,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
         {simple && (
           <div data-testid="bought-simple">
             <Alert variant="info" title="Stock costing hasn't started on this store">
-              The goods go into stock now. What you paid is kept with the purchase and goes into the books when they start — no bill or payment is made today.
+              {onAccount
+                ? "The goods go into stock now and onto the supplier's account as a bill. What you pay today is taken from the account you choose."
+                : "The goods go into stock now. What you paid is kept with the purchase and goes into the books when they start — no bill or payment is made today."}
             </Alert>
           </div>
         )}
@@ -581,7 +591,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                 <p id="bought-pay-label" className="mb-1.5 text-sm font-medium text-fg">How are you paying?</p>
                 <SegmentedControl<PayWay> aria-label="How are you paying?" size="md" className="max-sm:w-full" value={payWay} onChange={(v) => { setPayWay(v); setProblem(null); }} options={PAY_WAYS} />
               </div>
-              {advanceMinor > 0 && supplierId && !simple && (
+              {advanceMinor > 0 && supplierId && booked && (
                 <div className="ui-inset bg-surface-muted p-3" data-testid="bought-advance">
                   <label className="flex items-start gap-2.5 text-sm text-fg">
                     <Checkbox className="mt-0.5" checked={useAdvance} onChange={(e) => setUseAdvance(e.target.checked)} data-testid="bought-use-advance" />
@@ -617,8 +627,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
             className={cn("sm:col-span-2", (ordering || !payerShown) && "hidden")}
             error={tried && needsPayer && !paidFrom ? "Choose who paid" : undefined}
             hint={
-              shortOf ? <span className="text-warning-fg">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(payingMinor / 100)}.</span>
-                : simple && paidFrom ? "Kept with the purchase — nothing is booked until the books start."
+              shortOf ? <span className="text-warning-fg">{shortOf.name} holds {formatPrice(shortOf.currentBalance)}; this needs {formatPrice(leavesMinor / 100)}.</span>
+                : paidFrom && (!booked || (onAccount && paidNowMinor === 0)) ? "Kept with the purchase — nothing is taken from this account."
+                : onAccount && extrasMinor > 0 && paidFrom ? `${formatPrice(paidNowMinor / 100)} is taken for the goods. The extra costs are kept with the purchase only — add them under Spending.`
                 : paidFrom === OWNER ? "Booked as money the owner put in, then paid to the supplier."
                 : paidFrom === OWNER_REPAY ? "Booked as owed back to the owner, then paid to the supplier. It shows in Money until it is repaid."
                 : accountsForbidden ? (canOwnerMoney ? "Your role can't see the money accounts — only the owner's own money is listed." : "Your role can't see the money accounts. Ask the owner to record this purchase.")
@@ -632,6 +643,17 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({formatPrice(a.currentBalance)})</option>)}
             </Select>
           </Field>
+          {simple && !ordering && canAccount && (
+            <div className="sm:col-span-2">
+              <label className="flex items-start gap-2.5 text-sm text-fg">
+                <Checkbox className="mt-0.5" checked={onAccount} disabled={!supplierId} onChange={(e) => setOnAccountWanted(e.target.checked)} data-testid="bought-on-account" />
+                <span>
+                  Put this on {supplierId ? `${supplier.trim()}'s` : "the supplier's"} account
+                  <span className="block text-xs text-fg-muted">{supplierId ? "Makes the supplier bill, so what you still owe is counted. Don't enter the same bill again under Supplier bills." : "Pick the supplier from the list to use this."}</span>
+                </span>
+              </label>
+            </div>
+          )}
           {simple && (
             <div className="sm:col-span-2">
               <label className="flex items-start gap-2.5 text-sm text-fg">
