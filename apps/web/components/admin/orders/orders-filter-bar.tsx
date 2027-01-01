@@ -71,11 +71,13 @@ interface OrdersFilterBarProps {
   canCreate?: boolean;
   onExport?: () => void;
   exporting?: boolean;
+  /** Laptops and up (xl): a short live line at the end of the views row ("12 placed today"). */
+  summary?: string;
 }
 
 /** Sticky control zone of the Orders list. Stateless: everything lives in useOrdersListState. */
 export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps>(
-  function OrdersFilterBar({ state, stats, canSeeTrash, canCreate = false, onExport, exporting = false }, searchRef) {
+  function OrdersFilterBar({ state, stats, canSeeTrash, canCreate = false, onExport, exporting = false, summary }, searchRef) {
     const phone = useMediaQuery("(max-width: 639px)");
     const [moreOpen, setMoreOpen] = useState(false);
     // Scan a parcel label / tracking code / order QR with the phone to find its order.
@@ -270,6 +272,10 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
       // height places the table's sticky column titles right under it (use-sticky-toolbar.ts).
       <div ref={barRef} data-pinned-top="" className="z-sticky -mx-4 space-y-2.5 border-b border-line bg-canvas px-4 pb-3 pt-1 sm:sticky sm:space-y-2 sm:pb-2.5 sm:pt-1 sm:top-chrome sm:-mx-page sm:px-page">
         <div className="flex flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5" data-testid="orders-toolbar">
+          {/* From xl the page's actions share this row (the page header is hidden there), so the list starts a row higher
+              and Create order stays in reach while scrolling. The top bar already shows "Orders"; this title is for
+              screen readers. */}
+          <h1 className="hidden xl:sr-only xl:block">Orders</h1>
           {canSeeTrash && (
             <div className="hidden sm:block">
             <SegmentedControl
@@ -285,7 +291,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
           )}
           <SearchInput
             ref={searchRef}
-            wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-72"
+            wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-72 xl:w-auto xl:min-w-48 xl:max-w-72 xl:flex-1"
             placeholder="Order, phone or tracking code"
             aria-label="Search orders"
             value={state.search}
@@ -329,6 +335,16 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
               <OrdersDisplayMenu state={state} />
             </div>
             <PageSizeSelect value={state.pageSize} onChange={state.setPageSize} />
+            {onExport && (
+              <Button variant="outline" size="sm" loading={exporting} onClick={onExport} aria-label="Export CSV" title="Export the current filtered list as CSV" className="hidden px-2.5 xl:inline-flex">
+                {!exporting && <Download size={15} aria-hidden="true" />}
+              </Button>
+            )}
+            {canCreate && (
+              <Link href="/admin/orders/new" className={cn(buttonVariants({ size: "sm" }), "hidden shrink-0 xl:inline-flex")}>
+                <Plus size={15} aria-hidden="true" /> Create order
+              </Link>
+            )}
           </div>
 
           <Popover open={moreOpen} onClose={() => setMoreOpen(false)} anchorRef={moreRef} align="start" aria-label="More filters" sheetOnPhone className="w-[min(92vw,640px)] p-4">
@@ -468,9 +484,12 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                 {statusPills}
               </div>
             </HScrollShadow>
-            <HScrollShadow className="overflow-x-auto">
-              <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 py-0.5">{viewPills}</div>
-            </HScrollShadow>
+            <div className="flex items-center gap-4">
+              <HScrollShadow className="overflow-x-auto" wrapperClassName="min-w-0 flex-1">
+                <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 py-0.5">{viewPills}</div>
+              </HScrollShadow>
+              {summary && <p className="hidden shrink-0 text-sm tabular-nums text-fg-muted xl:block">{summary}</p>}
+            </div>
           </>
         )}
 
