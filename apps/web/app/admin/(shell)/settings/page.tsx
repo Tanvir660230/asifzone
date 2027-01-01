@@ -290,7 +290,7 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Orders",
     description: "Return policy, product order, calls, courier & production",
     icon: Truck,
-    sections: ["policy", "productOrder", "confirmation", "dispatch", "courierFees", "production", "features"],
+    sections: ["policy", "exchanges", "productOrder", "confirmation", "dispatch", "courierFees", "production", "features"],
   },
   {
     value: "shipping",
@@ -470,6 +470,8 @@ export default function SettingsPage() {
       supportHours: s.supportHours,
       returnWindowDays: s.returnWindowDays,
       defaultProductSort: s.defaultProductSort ?? "newest",
+      exchangeDaysCustomer: s.exchangeDaysCustomer ?? 3,
+      exchangeDaysOurs: s.exchangeDaysOurs ?? 7,
       returnPolicyKind: s.returnPolicyKind ?? "RETURN",
       returnConditions: s.returnConditions,
       handlingDaysMin: s.handlingDaysMin,

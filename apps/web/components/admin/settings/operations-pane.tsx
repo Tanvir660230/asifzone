@@ -89,6 +89,30 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
         {sectionFooter("policy")}
       </section>
 
+      <section id="settings-section-exchanges" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Exchanges</h2>
+            <p className="ui-settings-card-desc">
+              How long after delivery staff can exchange an item from the order page. After that they must write a reason. The website does not show these.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="exchangeDaysCustomer">Customer wants another size or colour (days)</Label>
+            <Input id="exchangeDaysCustomer" type="number" min={1} max={90} step={1} {...register("exchangeDaysCustomer", { valueAsNumber: true })} />
+            {errors.exchangeDaysCustomer && <p className="ui-field-error">{errors.exchangeDaysCustomer.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="exchangeDaysOurs">Wrong or faulty item (days)</Label>
+            <Input id="exchangeDaysOurs" type="number" min={1} max={90} step={1} {...register("exchangeDaysOurs", { valueAsNumber: true })} />
+            {errors.exchangeDaysOurs && <p className="ui-field-error">{errors.exchangeDaysOurs.message}</p>}
+          </div>
+        </div>
+        {sectionFooter("exchanges")}
+      </section>
+
       <section id="settings-section-productOrder" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>

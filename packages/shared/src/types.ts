@@ -1204,6 +1204,9 @@ export interface StoreSettings {
   stuckInTransitDays?: number;
   returnNotBackDays?: number;
   parcelCheckDays?: number;
+  /** Days after delivery staff accept an exchange without giving a reason. */
+  exchangeDaysCustomer?: number;
+  exchangeDaysOurs?: number;
   /** Phase 12 D-4 (derived, read-only): which online gateways this deployment can actually use. Checkout offers a gateway
    * only when the store's own toggle is on AND this is true. Absent on old API responses → treated as available. */
   onlineGateways?: { SSLCOMMERZ: boolean; EPS_PG: boolean };
