@@ -1021,6 +1021,7 @@ export const NAV_NODES: readonly NavNode[] = [
   // human-use track step 4: attendance — one tap per person per day, the month so far, which days are not paid
   // (opened from the staff list; a place of its own in the menu waits for the owner's menu decision)
   { id: "finance.attendance", featureFlag: "payroll", label: "Attendance", kind: "detail", parent: "finance.people", domain: "manage", route: "/admin/finance/payroll/attendance", capability: "finance.sensitive", order: 2, visibility: "hidden" },
+  { id: "finance.leave", featureFlag: "payroll", label: "Leave", kind: "detail", parent: "finance.people", domain: "manage", route: "/admin/finance/payroll/leave", capability: "finance.sensitive", order: 2.5, visibility: "hidden" },
   // human-use track step 2: one employee — who they are, their ID card and papers, what they are paid
   { id: "finance.employee", featureFlag: "payroll", label: "Employee", kind: "detail", parent: "finance.people", domain: "manage", route: "/admin/finance/payroll/employees/[id]", capability: "finance.sensitive", order: 1.5, visibility: "hidden" },
   {

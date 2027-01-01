@@ -25,6 +25,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { Employee, EmployeeAdvance, EmployeeFileKind, PayAdjustment, PrivateFile } from "@/lib/api/finance";
 import { AdvanceModal } from "@/components/admin/staff/advance-modal";
+import { LeaveModal, dayCount } from "@/components/admin/staff/leave-modal";
 import { AdjustmentModal, payMonthLabel } from "@/components/admin/staff/adjustment-modal";
 import { formatBookDate, formatPrice } from "@/lib/format";
 
@@ -64,6 +65,8 @@ export default function EmployeePage() {
   const [adding, setAdding] = useState(false);
   const [adjusting, setAdjusting] = useState<"BONUS" | "DEDUCTION" | null>(null);
   const [advancing, setAdvancing] = useState(false);
+  const [onLeave, setOnLeave] = useState(false);
+  const leave = useQuery({ queryKey: financeApi.leaveKey(), queryFn: () => financeApi.getLeave(), enabled: allowed });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: financeApi.employeeKey(id) });
     void qc.invalidateQueries({ queryKey: financeApi.payrollKeys.employees() });
@@ -103,6 +106,7 @@ export default function EmployeePage() {
   if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
 
   const { employee: e, files, adjustments, advances } = q.data;
+  const myLeave = leave.data?.people.find((p) => p.employeeId === id);
   const owed = advances.filter((a) => a.status === "OWED").reduce((s, a) => s + a.balance, 0);
   const one = (kind: EmployeeFileKind) => files.find((f) => f.kind === kind) ?? null;
   const papers = files.filter((f) => f.kind === "CONTRACT" || f.kind === "OTHER");
@@ -132,6 +136,20 @@ export default function EmployeePage() {
               {e.payItems.length > 0 && <Row label="Take-home each month" value={formatPrice(e.standard.net)} strong />}
             </Card>
             <p className="text-xs text-fg-muted">Other lines of pay (allowances, deductions) are set in Payroll › Employees.</p>
+          </RecordSection>
+          <RecordSection title="Leave this year" data-testid="employee-leave" action={e.status === "ACTIVE" ? <Button size="sm" variant="outline" onClick={() => setOnLeave(true)}>Add leave</Button> : undefined}>
+            <Card className="divide-y divide-line p-0 text-sm">
+              {myLeave ? (
+                <>
+                  <Row label="Taken" value={dayCount(myLeave.taken)} />
+                  {myLeave.booked > 0 && <Row label="Booked" value={dayCount(myLeave.booked)} />}
+                  {myLeave.unpaid > 0 && <Row label="Unpaid leave" value={dayCount(myLeave.unpaid)} />}
+                  {myLeave.left !== null && <Row label={myLeave.left < 0 ? "Over" : "Left"} value={dayCount(Math.abs(myLeave.left))} strong />}
+                </>
+              ) : (
+                <p className="px-4 py-3 text-fg-muted">{leave.isLoading ? "Loading…" : leave.isError ? "Couldn't be loaded." : "No leave this year."}</p>
+              )}
+            </Card>
           </RecordSection>
           {e.payoutDetails && (
             <RecordSection title="Paid to">
@@ -247,6 +265,7 @@ export default function EmployeePage() {
         )}
       </RecordSection>
 
+      {onLeave && <LeaveModal employee={{ id: e.id, name: e.name }} onClose={() => setOnLeave(false)} />}
       {advancing && <AdvanceModal employee={{ id: e.id, name: e.name }} onClose={() => setAdvancing(false)} />}
       {adjusting && <AdjustmentModal type={adjusting} employee={{ id: e.id, name: e.name }} onClose={() => setAdjusting(null)} />}
       {editing && <DetailsModal employee={e} onClose={() => setEditing(false)} onDone={() => { setEditing(false); refresh(); }} />}

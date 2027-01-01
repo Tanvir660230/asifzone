@@ -186,8 +186,22 @@ Migration `20261029100000_finance_payroll`:
 
 - **No statutory calculators:** income-tax slabs, a provident-fund ceiling, and bonus eligibility by service length are
   entered as amounts or percentages by the owner.
-- **No attendance or leave:** days paid are calendar days or entered by hand.
+- **Leave is one number a year:** paid days for everyone alike, January to December. Carry-over, casual / sick / festival
+  kinds, and a different number per person wait for the owner's rules. See §10.
 - **Printable payslips:** `/admin/finance/payroll/runs/:id/payslips` (all, or `?slip=<id>`), one per page, with the store
   name from settings; a draft is marked *not final*. Print to PDF from the browser. **No employee self-service** yet.
 - **No advances register:** an advance is paid as a Money accounts withdrawal against 1520 Employee advances and recovered
   by a deduction component crediting 1520 (§1). There is no per-employee advance balance yet; the ledger of 1520 shows it.
+
+## 10. Attendance and leave
+
+- **Attendance** (`/admin/finance/payroll/attendance`): one mark a day per person. The store's rule says which marks lower
+  the month's pay; a draft pay run follows at once and a posted month is closed.
+- **Leave** (`/admin/finance/payroll/leave`, `leave.service.ts`): asked for, then approved or refused. Approving writes the
+  days into attendance, days to come included, so the marks are the one truth for pay and for the balance. Cancelling takes
+  them off; days in a posted month stay and the leave then ends with that month.
+- **Balance:** paid days a year (`PayrollRule.paidLeaveDays`, empty = no number) less the LEAVE marks of that year. Going
+  over is allowed and shown, never blocked.
+- **Closed days:** the weekly day off (`PayrollRule.weeklyOffDays`) and `StoreHoliday` are not leave days. A holiday added
+  later gives the day back to leave already approved over it; changing the weekly day off doesn't.
+- Setting a leaving date removes leave marked after it.

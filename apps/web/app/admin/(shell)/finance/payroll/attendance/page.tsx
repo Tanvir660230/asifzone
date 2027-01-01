@@ -76,7 +76,12 @@ export default function AttendancePage() {
       title="Attendance"
       description="Mark each person once a day. It is saved as you tap."
       className="space-y-6 max-sm:space-y-4"
-      action={<Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ variant: "outline", size: "sm" })}>Staff list</Link>}
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/finance/payroll/leave" className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="open-leave">Leave</Link>
+          <Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ variant: "outline", size: "sm" })}>Staff list</Link>
+        </div>
+      }
     >
       <div className="flex flex-wrap items-center gap-2">
         <IconButton aria-label="The day before" variant="outline" onClick={() => setDate(shift(date, -1))}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></IconButton>
@@ -93,6 +98,7 @@ export default function AttendancePage() {
           <h2 className="ui-subheading">{dayLabel(date)}</h2>
           {live && t && t.people > 0 && <p className="text-sm text-fg-muted" data-testid="attendance-totals">{live.present} present · {live.absent} absent · {live.leave} on leave{live.unmarked ? ` · ${live.unmarked} not marked` : ""}</p>}
         </div>
+        {d?.closed && <Alert variant="info" title={d.closed}>The store is closed on this day. Mark only who worked.</Alert>}
         {d?.locked && <Alert variant="info" title={`${payMonthLabel(month)} is closed`}>Pay for this month is posted ({d.locked}), so its attendance can no longer change.</Alert>}
         {day.isLoading ? (
           <Skeleton className="h-56 w-full rounded-xl" />
