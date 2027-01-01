@@ -4,6 +4,7 @@ import { cacheDel } from "../../config/redis";
 import { resolveLegacyWindow } from "../../domain/metrics/store-time";
 import { cleanupFixtures, createStockedProduct, ownerId, placeOrder } from "../../test-fixtures";
 import { updateOrderStatus } from "../orders/order.service";
+import { getReasonLists, updateReasonList } from "../reason-lists/reason-lists.service";
 import { getCancellations, landingKey } from "./cancellations.service";
 
 // Cancelled before sending vs refused after: the report splits them, reads the reason from the cancel note, and credits
@@ -15,7 +16,8 @@ const RUN = `vt-cancel-${Date.now()}`;
 
 async function report() {
   const range = await resolveLegacyWindow(1);
-  await cacheDel(`analytics:v1:cancellations:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}`);
+  const version = (await getReasonLists()).cancel.version ?? "built-in";
+  await cacheDel(`analytics:v2:cancellations:${version}:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}`);
   return getCancellations(1);
 }
 
@@ -72,5 +74,24 @@ describe("cancellations report", () => {
     expect((fb(after)?.orders ?? 0) - (fb(before)?.orders ?? 0)).toBe(3);
     expect((fb(after)?.cancelled ?? 0) - (fb(before)?.cancelled ?? 0)).toBe(2);
     expect(after.reasons.reduce((s, r) => s + r.share, 0)).toBeCloseTo(1, 5);
+  });
+
+  it("counts the store's own reason under what it stands for, by name", async () => {
+    await prisma.reasonList.deleteMany({ where: { list: "cancel" } });
+    try {
+      const before = await report();
+      const { items } = (await getReasonLists()).cancel;
+      await updateReasonList("cancel", { items: [...items, { id: "own_nearby1", label: "Price ok, bought nearby", meaning: "declined", hidden: false }], version: null }, { adminId: owner });
+      const o = await placeOrder([{ variantId, quantity: 1 }]);
+      await updateOrderStatus(o.id, { status: "CANCELLED", note: "Price ok, bought nearby: yesterday" } as never, owner);
+      const after = await report();
+      const of = (r: typeof after, reason: string) => r.reasons.find((x) => x.reason === reason);
+      expect((of(after, "declined")?.count ?? 0) - (of(before, "declined")?.count ?? 0)).toBe(1);
+      expect(of(after, "price")?.count ?? 0).toBe(of(before, "price")?.count ?? 0);
+      expect(of(after, "declined")!.own).toEqual([{ label: "Price ok, bought nearby", count: 1 }]);
+    } finally {
+      await prisma.reasonList.deleteMany({ where: { list: "cancel" } });
+      await prisma.configRevision.deleteMany({ where: { scope: "reason-lists" } });
+    }
   });
 });

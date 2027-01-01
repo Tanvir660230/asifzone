@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, Users, X } from "lucide-react";
 import {
+  offeredOwnTags,
   BD_DISTRICTS_BY_DIVISION,
   BD_DIVISIONS,
   COURIER_DELIVERY_STATUSES,
@@ -35,6 +36,7 @@ import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useOwnTags } from "@/hooks/use-own-tags";
 import { ORDER_STATUSES } from "./order-domain";
 import { type OrdersListState } from "./use-orders-list-state";
 import { OrdersDisplayMenu } from "./orders-display-menu";
@@ -108,6 +110,8 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
     const matchingSaved = saved.views.find((v) => currentViewQuery(v.query, { keepView: true }) === currentQuery);
     const moreRef = useRef<HTMLButtonElement>(null);
     const { more } = state;
+    const ownTags = useOwnTags();
+    const tagOptions = ownTags.filter((t) => t.id === more.ownTag || offeredOwnTags([t], "orders").length > 0);
     // Scheduled orders are counted on their own pill (not in Pending / Confirmed), so All adds them back.
     const scheduledCount = stats?.queueCounts?.onHold;
     const statusTotal = stats ? Object.values(stats.statusCounts).reduce((sum, n) => sum + n, 0) + (scheduledCount ?? 0) : undefined;
@@ -375,6 +379,16 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                   ))}
                 </Select>
               </Field>
+              {tagOptions.length > 0 && (
+                <Field label="Tag" htmlFor="f-own-tag">
+                  <Select id="f-own-tag" value={more.ownTag} onChange={(e) => more.setOwnTag(e.target.value)}>
+                    <option value="">Any</option>
+                    {tagOptions.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
               <Field label="Courier" htmlFor="f-courier-booked">
                 <Select id="f-courier-booked" value={more.courierBooked} onChange={(e) => more.setCourierBooked(e.target.value as "" | "true" | "false")}>
                   <option value="">Any</option>

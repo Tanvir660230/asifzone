@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
 
 /** Discounts staff give most often on a confirmation call — one tap fills the amount. */
 const QUICK_DISCOUNTS = [50, 100, 150, 200];
-const QUICK_REASONS = ["Customer bargained", "Regular customer", "Delivery charge", "Product issue"];
 
 /**
  * The order's negotiated price adjustment (one number, replaces any earlier one; the server recomputes the total and
@@ -28,6 +28,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
   const current = Number(order.priceAdjustment);
   const [amount, setAmount] = useState(current === 0 ? "" : String(current));
   const [note, setNote] = useState("");
+  const quickReasons = useStaffReasons("price").map((r) => r.label);
   const [error, setError] = useState<string | null>(null);
 
   // The total without any adjustment — what a new adjustment is added to.
@@ -115,7 +116,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
             <Input id="price-adjustment-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="e.g. regular customer" />
           </Field>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {QUICK_REASONS.map((r) => (
+            {quickReasons.map((r) => (
               <button
                 key={r}
                 type="button"
