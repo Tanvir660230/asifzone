@@ -49,6 +49,48 @@ test("every Settings pane draws its sections, and a section can discard an edit"
   expect(crashes, crashes.join(" | ")).toEqual([]);
 });
 
+test("Reasons: an own reason is added, kept, and put back from the history", async ({ page, isMobile }) => {
+  test.skip(isMobile, "both projects share one database; the phone layout is covered by the next test");
+  test.setTimeout(120_000);
+  await login(page);
+  await page.goto("/admin/settings?pane=reasons", NAV);
+  const card = page.getByTestId("reasons-cancel");
+  await expect(card.getByTestId("reason-row").first()).toBeVisible({ timeout: 30_000 });
+  const rows = await card.getByTestId("reason-row").count();
+  const words = `E2E abroad ${Date.now() % 100_000}`;
+
+  await card.getByTestId("reason-add").click();
+  await expect(card.getByTestId("reasons-save")).toBeDisabled();
+  await card.getByLabel("New reason").last().fill(words);
+  await expect(card.getByText(`Choose what "${words}" counts as`)).toBeVisible();
+  await card.getByLabel(`What ${words} counts as in reports`).selectOption({ label: "Said no" });
+  await card.getByTestId("reasons-save").click();
+  await expect(card.getByTestId("reasons-save")).toHaveCount(0);
+
+  await page.reload(NAV);
+  await expect(card.getByTestId("reason-row")).toHaveCount(rows + 1, { timeout: 30_000 });
+  await expect(card.getByRole("switch", { name: `Show ${words} to staff` })).toBeChecked();
+
+  // Put back: switched off, not lost.
+  await page.getByTestId("reasons-history-restore").first().click();
+  await page.getByRole("button", { name: "Put back", exact: true }).last().click();
+  await expect(card.getByRole("switch", { name: `Show ${words} to staff` })).not.toBeChecked({ timeout: 30_000 });
+});
+
+test("Reasons fit a phone: every list opens and nothing is cut off", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page);
+  await page.goto("/admin/settings?pane=reasons", NAV);
+  await expect(page.getByTestId("reasons-pane")).toBeVisible({ timeout: 30_000 });
+  for (const list of ["hold", "lead", "callback", "price", "not_delivered"]) {
+    const card = page.getByTestId(`reasons-${list}`);
+    await card.getByRole("button", { expanded: false }).first().click();
+    await expect(card.getByTestId("reason-row").first()).toBeVisible();
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("Settings is one list: beside every settings page on a computer, the first screen on a phone", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
   await login(page);

@@ -22,6 +22,7 @@ import {
   Truck,
   Users,
   Wallet,
+  ListChecks,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
@@ -41,6 +42,7 @@ const ICONS: Record<SettingsIcon, LucideIcon> = {
   integrations: Plug,
   ads: Megaphone,
   labels: Tag,
+  reasons: ListChecks,
   sms: MessageSquareText,
   team: Users,
   audit: History,

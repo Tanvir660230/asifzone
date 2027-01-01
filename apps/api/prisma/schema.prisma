@@ -524,6 +524,16 @@ model ConfigRevision {
   @@index([scope, entityId, createdAt])
 }
 
+/// The reasons staff pick from, once the store has changed a list (Settings > Reasons, docs/REASON_LISTS.md). No row = the
+/// built-in list (packages/shared/src/reason-lists.ts).
+model ReasonList {
+  /// cancel | hold | lead | callback | price | not_delivered
+  list      String   @id @db.VarChar(20)
+  /// [{ id, label, meaning, hidden, pastLabels? }] in the order offered.
+  items     Json
+  updatedAt DateTime @updatedAt
+}
+
 /// Anonymous, aggregate-only log of real storefront searches (not every debounced keystroke) —
 /// powers "Popular Searches" and search-prediction completions.
 model SearchLog {
@@ -1641,6 +1651,8 @@ model Order {
   /// less the delivery time (inside Dhaka 1 day, outside 2) — when it comes back to be called and sent.
   holdDeliverOn     DateTime?   @db.Date
   holdReason        String?
+  /// The store's own words for holdReason when it was picked (ReasonList); null = the built-in words.
+  holdReasonLabel   String?
   holdNote          String?
   holdStartedAt     DateTime?
   /// This hold gave the order's units back to stock (OrderItem.restockedQuantity); ending it re-reserves them.
@@ -1709,6 +1721,8 @@ model CheckoutLead {
   outcome                  String?
   /// Why a shopper said no (CHECKOUT_LEAD_REASONS).
   reason                   String?
+  /// The store's own words for it when it was picked; null = the built-in words.
+  reasonLabel              String?
   /// Unanswered calls so far.
   attempts                 Int       @default(0)
   note                     String?
@@ -1741,6 +1755,8 @@ model OrderHold {
   orderId       String
   order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
   reason        String
+  /// The store's own words for the reason when it was picked; null = the built-in words.
+  reasonLabel   String?
   note          String?
   until         DateTime
   /// Scheduled: the day the customer wants it (until is the send morning).

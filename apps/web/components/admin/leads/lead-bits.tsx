@@ -5,8 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
 import {
   CHECKOUT_LEAD_OUTCOME_LABELS,
-  CHECKOUT_LEAD_REASONS,
-  CHECKOUT_LEAD_REASON_LABELS,
   addDays,
   businessDate,
   businessDayStartUtc,
@@ -14,10 +12,12 @@ import {
   type CheckoutLeadDto,
   type CheckoutLeadReason,
   type RecordCheckoutLeadActionInput,
+  type StaffReason,
 } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { toast } from "@/components/ui/toast";
 import * as leadsApi from "@/lib/api/checkout-leads";
 import { getErrorMessage } from "@/lib/api-client";
@@ -153,27 +153,28 @@ export function LeadOrderHistory({ lead }: { lead: CheckoutLeadDto }) {
 /** Why they didn't order — the reason chips, a note and "don't call again". The parent renders the frame (a modal on the
  * list, inline in calling mode) and the save button, which `useNotInterested` drives. */
 export function useNotInterested() {
-  const [reason, setReason] = useState<CheckoutLeadReason | null>(null);
+  const [reason, setReason] = useState<StaffReason | null>(null);
   const [note, setNote] = useState("");
   const [noContact, setNoContact] = useState(false);
+  const reasons = useStaffReasons("lead");
   const ready = Boolean(reason) || noContact;
   const input = (): RecordCheckoutLeadActionInput =>
-    noContact ? { action: "DO_NOT_CONTACT", note: note.trim() || undefined } : { action: "NOT_INTERESTED", reason: reason!, note: note.trim() || undefined };
+    noContact ? { action: "DO_NOT_CONTACT", note: note.trim() || undefined } : { action: "NOT_INTERESTED", reason: reason!.meaning as CheckoutLeadReason, reasonId: reason!.id, note: note.trim() || undefined };
   const fields = (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Why didn't they order?">
-        {CHECKOUT_LEAD_REASONS.map((r) => (
+        {reasons.map((r) => (
           <button
-            key={r}
+            key={r.id}
             type="button"
-            aria-pressed={reason === r}
+            aria-pressed={reason?.id === r.id}
             onClick={() => setReason(r)}
             className={cn(
               "min-h-[40px] rounded-full border px-3.5 text-sm",
-              reason === r ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
+              reason?.id === r.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
             )}
           >
-            {CHECKOUT_LEAD_REASON_LABELS[r]}
+            {r.label}
           </button>
         ))}
       </div>

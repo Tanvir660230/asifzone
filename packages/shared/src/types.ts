@@ -727,6 +727,8 @@ export interface Order {
   /** Scheduled: the day the customer wants it ("YYYY-MM-DD"); holdUntil is then the send morning. */
   holdDeliverOn?: string | null;
   holdReason?: string | null;
+  /** The store's own words for the hold reason, as they were when it was picked. */
+  holdReasonLabel?: string | null;
   holdNote?: string | null;
   holdStartedAt?: string | null;
   /** The hold gave this order's units back to stock; ending it takes them back. */
