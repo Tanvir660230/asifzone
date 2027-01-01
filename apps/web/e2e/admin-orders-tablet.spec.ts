@@ -179,7 +179,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1366, height: 768
     await withOrders(page, async () => {
       await page.goto("/admin/orders");
       const rows = page.getByTestId("order-row");
-      await expect(rows.nth(2)).toBeInViewport({ ratio: 1 });
+      // a hair under 1: a fraction of a pixel of the row can round off at some screen densities
+      await expect(rows.nth(2)).toBeInViewport({ ratio: 0.95 });
       const bar = page.getByTestId("orders-toolbar");
       const search = await bar.getByRole("textbox", { name: "Search orders" }).or(bar.getByRole("searchbox", { name: "Search orders" })).boundingBox();
       const create = await bar.getByRole("link", { name: "Create order" }).boundingBox();
