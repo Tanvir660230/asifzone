@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../config/prisma";
 import { asOwner, ownerId } from "../../test-fixtures";
-import { createSavedView, deleteSavedView, listSavedViews } from "./saved-views.service";
+import { createSavedView, deleteSavedView, listSavedViews, updateSavedView } from "./saved-views.service";
 
 // Admin V2 DR-18: saved list views live in the database — personal by default, optionally shared with the team.
 
@@ -38,6 +38,15 @@ describe("saved views (DR-18)", () => {
     expect(await listSavedViews(other, LIST)).toEqual([]);
   });
 
+  it("only the creator changes a view; the team sees the change", async () => {
+    const view = await createSavedView(owner, { listKey: LIST, label: "Rename me", query: "f.status=PENDING", shared: true });
+    await expect(updateSavedView(other, view.id, { label: "Mine now" })).rejects.toMatchObject({ statusCode: 404 });
+    expect(await updateSavedView(owner, view.id, { query: "f.status=PACKED" })).toMatchObject({ label: "Rename me", query: "f.status=PACKED", shared: true });
+    expect((await listSavedViews(other, LIST)).find((v) => v.id === view.id)).toMatchObject({ query: "f.status=PACKED", mine: false });
+    await updateSavedView(owner, view.id, { label: "Packed", shared: false });
+    expect(await listSavedViews(other, LIST)).toEqual([]);
+  });
+
   it("serves the views over HTTP and validates the input", async () => {
     const agent = await asOwner();
     const created = await agent.post("/api/v1/admin/views", { listKey: LIST, label: "  Unpaid  ", query: "f.queue=unpaid" });
@@ -47,6 +56,12 @@ describe("saved views (DR-18)", () => {
     expect((await agent.post("/api/v1/admin/views", { listKey: "Bad Key!", label: "x", query: "" })).status).toBe(400);
     const listed = await agent.get(`/api/v1/admin/views?list=${LIST}`);
     expect(listed.body.items.map((v: { label: string }) => v.label)).toContain("Unpaid");
+    expect((await agent.patch(`/api/v1/admin/views/${created.body.id}`, {})).status).toBe(400);
+    expect((await agent.patch(`/api/v1/admin/views/${created.body.id}`, { label: "To pay" })).body).toMatchObject({ label: "To pay", query: "f.queue=unpaid" });
+    // The view this list opens with is kept beside the list's other display choices, and can be taken away.
+    await agent.put(`/api/v1/admin/list-preferences/${LIST}`, { density: "compact" });
+    expect((await agent.put(`/api/v1/admin/list-preferences/${LIST}`, { defaultView: created.body.id })).body).toEqual({ density: "compact", defaultView: created.body.id });
+    expect((await agent.put(`/api/v1/admin/list-preferences/${LIST}`, { defaultView: null })).body).toEqual({ density: "compact", defaultView: null });
     expect((await agent.delete(`/api/v1/admin/views/${created.body.id}`)).status).toBe(204);
   });
 });
