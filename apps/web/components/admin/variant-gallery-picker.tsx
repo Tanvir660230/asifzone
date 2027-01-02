@@ -3,6 +3,7 @@
 import type { ProductImage } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
 import { Thumbnail } from "@/components/admin/thumbnail";
+import { UiText } from "@/components/ui/ui-text";
 
 interface VariantGalleryPickerProps {
   images: ProductImage[];
@@ -41,7 +42,7 @@ export function VariantGalleryPicker({ images, value, onChange, label }: Variant
                   {position + 1}
                 </span>
               )}
-              {position === 0 && <span className="absolute inset-x-0 bottom-0 bg-accent/70 text-center text-caption leading-tight text-accent-fg">Main</span>}
+              {position === 0 && <span className="absolute inset-x-0 bottom-0 bg-accent/70 text-center text-caption leading-tight text-accent-fg"><UiText>Main</UiText></span>}
             </button>
           );
         })}
@@ -52,7 +53,7 @@ export function VariantGalleryPicker({ images, value, onChange, label }: Variant
           : `${value.length} image${value.length === 1 ? "" : "s"} · the first is this variant's main image.`}{" "}
         {value.length > 0 && (
           <button type="button" className="underline hover:text-fg" onClick={() => onChange([])}>
-            Clear
+            <UiText>Clear</UiText>
           </button>
         )}
       </p>

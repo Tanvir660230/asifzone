@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { CancelReasonChips } from "./cancel-reason-chips";
 import { OrderStatusBadge } from "./order-badges";
 import { transitionContextOf } from "./order-domain";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
+import { orderMoveText } from "@/lib/admin/sentence-words";
 
 export type StatusChangeOrder = Pick<
   Order,
@@ -38,18 +41,19 @@ const TONE_ICON = { info: Info, warning: TriangleAlert, blocked: Ban } as const;
 const TONE_CLASS = { info: "text-fg-muted", warning: "text-warning-fg", blocked: "text-danger-fg" } as const;
 
 export function ConsequenceList({ items }: { items: Array<OrderTransitionConsequence & { suffix?: string }> }) {
-  if (items.length === 0) return <p className="text-sm text-fg-muted">No stock, payment or customer effects — the order just moves.</p>;
+  const t = useUiWords();
+  if (items.length === 0) return <p className="text-sm text-fg-muted"><UiText>No stock, payment or customer effects — the order just moves.</UiText></p>;
   return (
-    <ul className="space-y-1.5" aria-label="What this change does">
+    <ul className="space-y-1.5" aria-label={t("What this change does")}>
       {items.map((c) => {
         const Icon = TONE_ICON[c.tone];
         return (
           <li key={c.text} className={cn("flex items-start gap-2 text-sm", TONE_CLASS[c.tone])}>
             <Icon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
-              <span className="sr-only">{c.tone === "blocked" ? "Blocked: " : c.tone === "warning" ? "Warning: " : ""}</span>
-              {c.text}
-              {c.suffix && <span className="text-fg-subtle"> {c.suffix}</span>}
+              <span className="sr-only">{c.tone === "blocked" ? `${t("Not possible")}: ` : c.tone === "warning" ? `${t("Warning")}: ` : ""}</span>
+              {orderMoveText(t, c.text)}
+              {c.suffix && <span className="text-fg-subtle"> <UiText>{c.suffix}</UiText></span>}
             </span>
           </li>
         );
@@ -71,6 +75,7 @@ export function StatusChangeDialog({
   onCancel: () => void;
   onConfirm: (note: string) => void;
 }) {
+  const t = useUiWords();
   const [note, setNote] = useState("");
   useEffect(() => setNote(""), [request]);
 
@@ -91,7 +96,7 @@ export function StatusChangeDialog({
     const consequences = [...byText.values()].map((c) => ({
       tone: c.tone,
       text: c.text,
-      suffix: orders.length > 1 && c.count < moving.length ? `(${c.count} of ${moving.length})` : undefined,
+      suffix: orders.length > 1 && c.count < moving.length ? `${c.count} of ${moving.length}` : undefined,
     }));
     return { moving, unchanged, refused, consequences, single: orders.length === 1 ? orders[0]! : null };
   }, [request]);
@@ -109,7 +114,7 @@ export function StatusChangeDialog({
     <Modal
       open
       onClose={onCancel}
-      title={plan.single ? `Change status of ${plan.single.orderNumber}` : `Change status of ${request.orders.length} orders`}
+      title={plan.single ? fill(t("Change status of {order}"), { order: plan.single.orderNumber }) : t(`Change status of ${request.orders.length} orders`)}
       widthClassName="max-w-lg"
       footer={
         <>
@@ -123,7 +128,7 @@ export function StatusChangeDialog({
             disabled={plan.moving.length === 0 || Boolean(singleBlocked) || reasonMissing}
             onClick={() => onConfirm(note.trim())}
           >
-            {plan.single ? `Move to ${orderStatusLabel(to)}` : `Move ${plan.moving.length} to ${orderStatusLabel(to)}`}
+            {plan.single ? fill(t("Move to {status}"), { status: t(orderStatusLabel(to)) }) : fill(t("Move {count} to {status}"), { count: plan.moving.length, status: t(orderStatusLabel(to)) })}
           </Button>
         </>
       }
@@ -132,36 +137,35 @@ export function StatusChangeDialog({
         {plan.single ? (
           <div className="flex flex-wrap items-center gap-2">
             <OrderStatusBadge status={plan.single.status} />
-            <ArrowRight size={16} className="text-fg-subtle" aria-label="to" />
+            <ArrowRight size={16} className="text-fg-subtle" aria-label={t("becomes")} />
             <OrderStatusBadge status={to} />
           </div>
         ) : (
           <p className="text-sm text-fg">
-            <span className="font-medium">{plan.moving.length}</span> will move to {orderStatusLabel(to)}
-            {plan.unchanged.length > 0 && <>, {plan.unchanged.length} already there</>}
+            {fill(t("{count} will move to {status}"), { count: plan.moving.length, status: t(orderStatusLabel(to)) })}
+            {plan.unchanged.length > 0 && <>, <UiText>{plan.unchanged.length} already there</UiText></>}
             {plan.refused.length > 0 && (
               <>
-                , <span className="font-medium text-danger-fg">{plan.refused.length} can&apos;t</span>
+                , <span className="font-medium text-danger-fg"><UiText>{plan.refused.length} can&apos;t</UiText></span>
               </>
             )}
-            .
           </p>
         )}
 
         {plan.moving.length > 0 && (
           <div className="ui-inset bg-surface-muted p-3.5">
-            <p className="mb-2 text-xs font-semibold text-fg-muted">What happens</p>
+            <p className="mb-2 text-xs font-semibold text-fg-muted"><UiText>What happens</UiText></p>
             <ConsequenceList items={plan.consequences} />
           </div>
         )}
 
         {plan.refused.length > 0 && (
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-danger-fg">Not allowed — skipped by the server</p>
+            <p className="mb-1.5 text-xs font-semibold text-danger-fg"><UiText>Not allowed — skipped by the server</UiText></p>
             <ul className="max-h-32 space-y-1 overflow-y-auto text-sm text-fg-muted">
               {plan.refused.map((o) => (
                 <li key={o.id}>
-                  <span className="font-medium text-fg">{o.orderNumber}</span> — {describeRefusedTransition(o.status, to)}
+                  <span className="font-medium text-fg">{o.orderNumber}</span> — {orderMoveText(t, describeRefusedTransition(o.status, to))}
                 </li>
               ))}
             </ul>
@@ -191,14 +195,14 @@ export function StatusChangeDialog({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={
-                reasonKind === "cancel"
+                t(reasonKind === "cancel"
                   ? "e.g. customer changed their mind on the confirmation call"
                   : reasonKind === "correction"
                     ? "e.g. marked shipped before the courier picked it up"
-                    : "e.g. customer confirmed on the phone"
+                    : "e.g. customer confirmed on the phone")
               }
             />
-            {needsReason && <p className="ui-field-hint">Saved on each order&apos;s timeline and in the audit log.</p>}
+            {needsReason && <p className="ui-field-hint"><UiText>Saved on each order&apos;s timeline and in the audit log.</UiText></p>}
           </div>
         )}
       </div>

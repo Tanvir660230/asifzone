@@ -21,6 +21,8 @@ import { ProductPicker } from "@/components/admin/product-picker";
 import * as flashSalesApi from "@/lib/api/admin-flash-sales";
 import { formatPrice, formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Same rule the server prices with (packages/shared flashSalePhase): live = switched on and inside the window. */
 function statusOf(fs: FlashSale): { label: string; variant: "neutral" | "success" | "info" | "warning" | "danger" | "accent" } {
@@ -44,6 +46,7 @@ function toLocalInputValue(iso?: string) {
 }
 
 export default function FlashSalesPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, error: loadError, refetch } = useQuery({ queryKey: ["flash-sales"], queryFn: flashSalesApi.listFlashSales });
 
@@ -91,7 +94,7 @@ export default function FlashSalesPage() {
   }
 
   async function handleDelete(fs: FlashSale) {
-    if (!(await confirm(`Delete "${fs.name}"?`))) return;
+    if (!(await confirm(fill(t("Delete {name}?"), { name: fs.name })))) return;
     await deleteMutation.mutateAsync(fs.id);
   }
 
@@ -104,7 +107,7 @@ export default function FlashSalesPage() {
       header: "Status",
       cell: (fs) => {
         const status = statusOf(fs);
-        return <Badge variant={status.variant}>{status.label}</Badge>;
+        return <Badge variant={status.variant}><UiText>{status.label}</UiText></Badge>;
       },
     },
     { id: "starts", header: "Starts", cell: (fs) => <span className="text-fg-muted">{formatStoreDateTime(fs.startsAt)}</span> },
@@ -129,7 +132,7 @@ export default function FlashSalesPage() {
       }
     >
       <DataTable<FlashSale>
-        caption="Flash sales"
+        caption={t("Flash sales")}
         columns={columns}
         rows={isLoading ? undefined : data?.flashSales}
         getRowId={(row) => row.id}
@@ -149,7 +152,7 @@ export default function FlashSalesPage() {
       />
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="New flash sale">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <Label htmlFor="name">Name</Label>
@@ -196,6 +199,7 @@ function FlashSaleItemsManager({
   flashSale: FlashSale;
   onChanged: () => void;
 }) {
+  const t = useUiWords();
   const [error, setError] = useState<string | null>(null);
   // A single product "selected" via the same searchable ProductPicker used elsewhere in the admin
   // (coupon-form) — search is real (server-side, debounced) rather than a flat <select> of every
@@ -247,31 +251,31 @@ function FlashSaleItemsManager({
             <span>{item.product?.name}</span>
             <div className="flex items-center gap-3">
               <span className="text-fg-muted">
-                {item.discountType === "PERCENTAGE" ? `${item.discountValue}% off` : `${formatPrice(item.discountValue)} off`}
+                <UiText>{item.discountType === "PERCENTAGE" ? `${item.discountValue}% off` : `${formatPrice(item.discountValue)} off`}</UiText>
               </span>
-              <button onClick={() => handleRemove(item.id)} className="text-fg-subtle hover:text-danger-fg">
+              <button type="button" onClick={() => handleRemove(item.id)} aria-label={fill(t("Remove {name}"), { name: item.product?.name ?? "" })} className="ui-hit text-fg-subtle hover:text-danger-fg">
                 <Trash2 size={14} />
               </button>
             </div>
           </div>
         ))}
-        {flashSale.items.length === 0 && <p className="text-sm text-fg-subtle">No products added yet.</p>}
+        {flashSale.items.length === 0 && <p className="text-sm text-fg-subtle"><UiText>No products added yet.</UiText></p>}
       </div>
 
       <form onSubmit={handleSubmit(onAdd)} className="border-t border-line-subtle pt-4">
-        <p className="mb-2 text-xs text-fg-muted">Add product</p>
-        {error && <p className="mb-2 text-xs text-danger-fg">{error}</p>}
+        <p className="mb-2 text-xs text-fg-muted"><UiText>Add product</UiText></p>
+        {error && <p className="mb-2 text-xs text-danger-fg"><UiText>{error}</UiText></p>}
         <ProductPicker selected={selectedProduct ? [selectedProduct] : []} onChange={pickProduct} />
-        {errors.productId && <p className="ui-field-error">Select a product</p>}
+        {errors.productId && <p className="ui-field-error"><UiText>Select a product</UiText></p>}
 
         <div className="mt-3 grid grid-cols-[auto_auto_auto] items-start gap-2">
           <Select {...register("discountType")} className="w-28">
-            <option value="PERCENTAGE">% off</option>
-            <option value="FIXED">{storeCurrencySymbol()} off</option>
+            <option value="PERCENTAGE"><UiText>% off</UiText></option>
+            <option value="FIXED"><UiText>{storeCurrencySymbol()} off</UiText></option>
           </Select>
           <div>
             <Input type="number" step="any" placeholder="Value" {...register("discountValue", { valueAsNumber: true })} className="w-24" />
-            {errors.discountValue && <p className="ui-field-error">Required</p>}
+            {errors.discountValue && <p className="ui-field-error"><UiText>Required</UiText></p>}
           </div>
           <Button type="submit" variant="outline" disabled={isSubmitting}>
             Add

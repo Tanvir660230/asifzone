@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import * as biApi from "@/lib/api/bi";
 import type { AutomatedInsight } from "@/lib/api/bi";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const SEVERITY_RANK: Record<AutomatedInsight["severity"], number> = { critical: 0, warning: 1, info: 2 };
 
@@ -31,13 +32,13 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <h2 className="ui-heading flex items-center gap-2">
           <Sparkles size={17} className="text-fg-muted" />
-          Insights
+          <UiText>Insights</UiText>
         </h2>
         <Link
           href="/admin/analytics/overview?view=insights"
           className="ui-hit flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
-          {insights.length > SHOWN ? `All ${insights.length}` : "Business Intelligence"} <ArrowUpRight size={14} />
+          <UiText>{insights.length > SHOWN ? `All ${insights.length}` : "Business Intelligence"}</UiText> <ArrowUpRight size={14} />
         </Link>
       </div>
       <ul className="grid grid-cols-1 gap-px bg-line-subtle md:grid-cols-3">
@@ -50,8 +51,8 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
                 <Icon size={15} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-fg">{insight.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{insight.detail}</p>
+                <p className="text-sm font-medium text-fg"><UiText>{insight.title}</UiText></p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted"><UiText>{insight.detail}</UiText></p>
               </div>
             </li>
           );

@@ -259,8 +259,8 @@ export const SECTION_FIELDS: Record<HomepageSectionType, SectionFields> = {
         kind: "choice",
         defaultValue: "image-right",
         options: [
-          { value: "image-left", label: "Left" },
-          { value: "image-right", label: "Right" },
+          { value: "image-left", label: "On left" },
+          { value: "image-right", label: "On right" },
           { value: "backdrop", label: "Behind text" },
         ],
         presets: ["classic", "tahafi"],
@@ -272,8 +272,8 @@ export const SECTION_FIELDS: Record<HomepageSectionType, SectionFields> = {
         kind: "choice",
         defaultValue: "image-left",
         options: [
-          { value: "image-left", label: "Left" },
-          { value: "image-right", label: "Right" },
+          { value: "image-left", label: "On left" },
+          { value: "image-right", label: "On right" },
         ],
         presets: ["honey"],
         showIf: has("imageUrl"),
@@ -311,7 +311,7 @@ export const SECTION_FIELDS: Record<HomepageSectionType, SectionFields> = {
       { key: "heading", label: "Heading", kind: "text", max: 200 },
       { key: "bodyText", label: "Text", kind: "textarea", max: 500, rows: 2 },
       { key: "ctaLabel", label: "Button text", kind: "text", max: 60 },
-      { key: "linkUrl", label: "Link", kind: "link", hint: "The whole banner links here." },
+      { key: "linkUrl", label: "Link address", kind: "link", hint: "The whole banner links here." },
       { key: "imageUrl", label: "Photograph (optional)", kind: "image", altKey: "imageAltText", spec: "promoDesktop", hint: "Without a photo it is a text band." },
       { key: "mobileImageUrl", label: "Phone photograph (optional)", kind: "image", spec: "promoPhone", hint: "Without it, phones show the middle of the photograph above.", showIf: has("imageUrl") },
     ],
@@ -335,7 +335,7 @@ export const SECTION_FIELDS: Record<HomepageSectionType, SectionFields> = {
         kind: "choice",
         defaultValue: "center",
         options: [
-          { value: "start", label: "Left" },
+          { value: "start", label: "On left" },
           { value: "center", label: "Centred" },
         ],
         presets: ["classic", "tahafi"],
@@ -354,7 +354,7 @@ export const SECTION_FIELDS: Record<HomepageSectionType, SectionFields> = {
         kind: "choice",
         defaultValue: "start",
         options: [
-          { value: "start", label: "Left" },
+          { value: "start", label: "On left" },
           { value: "center", label: "Centred" },
         ],
       },
@@ -414,7 +414,7 @@ export const SECTION_FIELDS: Record<HomepageSectionType, SectionFields> = {
         fields: [
           { key: "imageUrl", label: "Photo", kind: "image", altKey: "altText", spec: "galleryPhoto" },
           { key: "caption", label: "Caption", kind: "text", max: 80 },
-          { key: "linkUrl", label: "Link", kind: "link" },
+          { key: "linkUrl", label: "Link address", kind: "link" },
         ],
       },
     ],

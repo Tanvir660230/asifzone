@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Table } from "@/components/ui/table";
 import type { SlowMovingProduct } from "@/lib/api/admin-analytics";
 import { productEditHref } from "@/lib/admin-routes";
+import { UiText } from "@/components/ui/ui-text";
 
 export function SlowMovingTable({ products }: { products: SlowMovingProduct[] }) {
   if (products.length === 0) {
-    return <p className="py-8 text-center text-sm text-fg-subtle">Nothing slow-moving right now.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle"><UiText>Nothing slow-moving right now.</UiText></p>;
   }
 
   return (
@@ -13,9 +14,9 @@ export function SlowMovingTable({ products }: { products: SlowMovingProduct[] })
       <Table>
         <thead className="ui-card-table-head">
           <tr>
-            <th className="pb-2 pr-3">Product</th>
-            <th className="pb-2 pr-3 text-right">Units sold (30d)</th>
-            <th className="pb-2 text-right">Stock on hand</th>
+            <th className="pb-2 pr-3"><UiText>Product</UiText></th>
+            <th className="pb-2 pr-3 text-right"><UiText>Units sold (30d)</UiText></th>
+            <th className="pb-2 text-right"><UiText>Stock on hand</UiText></th>
           </tr>
         </thead>
         <tbody>

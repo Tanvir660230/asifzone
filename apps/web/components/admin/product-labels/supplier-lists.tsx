@@ -23,6 +23,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import { formatCount } from "@/lib/format";
 import { stickerTitle } from "@/lib/sticker-layout";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type Line = { variant: ProductLabelVariant; qtyOrdered: number; qtyReceived: number | null };
 interface Draft {
@@ -171,7 +172,7 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-prose text-sm text-fg-muted">
-            Write down what you order from a supplier, size by size. When the goods arrive, count them in and print every sticker in one go.
+            <UiText>Write down what you order from a supplier, size by size. When the goods arrive, count them in and print every sticker in one go.</UiText>
           </p>
           {canEdit && (
             <Button size="sm" onClick={() => { const d = emptyDraft(); setDraft(d); setSaved(""); setMode("ordered"); }}>
@@ -196,8 +197,8 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
                   </span>
                 </span>
                 <span className="shrink-0 text-right text-sm tabular-nums">
-                  <span className="block font-medium text-fg">{formatCount(b.toPrint)} stickers</span>
-                  <span className="block text-fg-muted">{b.received ? "Counted in" : `${formatCount(b.ordered)} ordered`}</span>
+                  <span className="block font-medium text-fg"><UiText>{formatCount(b.toPrint)} stickers</UiText></span>
+                  <span className="block text-fg-muted"><UiText>{b.received ? "Counted in" : `${formatCount(b.ordered)} ordered`}</UiText></span>
                 </span>
               </button>
             ))}
@@ -255,7 +256,7 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
             <Card className="divide-y divide-line-subtle overflow-hidden p-0">
               {found.isLoading && <Skeleton className="m-3 h-8" />}
               {found.isError && <ErrorState variant="plain" description="Search didn't load." onRetry={() => void found.refetch()} />}
-              {found.data && foundProducts.length === 0 && <p className="p-4 text-sm text-fg-muted">No product matches “{q}”.</p>}
+              {found.data && foundProducts.length === 0 && <p className="p-4 text-sm text-fg-muted"><UiText>No product matches “{q}”.</UiText></p>}
               {foundProducts.map((vs) => {
                 const inList = vs.every((v) => draft.lines.has(v.variantId));
                 return (
@@ -265,7 +266,7 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
                       <span className="block text-fg-muted">{vs.map((v) => v.size).join(" · ")}</span>
                     </span>
                     <Button size="sm" variant="outline" disabled={inList} onClick={() => addProduct(vs)}>
-                      {inList ? "Added" : <><Plus size={14} /> Add</>}
+                      {inList ? "Added" : <><Plus size={14} /> <UiText>Add</UiText></>}
                     </Button>
                   </div>
                 );
@@ -300,13 +301,13 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
               ? "How many of each size you're ordering."
               : "How many actually arrived. A blank box prints the ordered count."}{" "}
             <span className="tabular-nums">
-              {formatCount(totalOrdered)} ordered · {formatCount(totalToPrint)} stickers to print
+              <UiText>{formatCount(totalOrdered)} ordered · {formatCount(totalToPrint)} stickers to print</UiText>
             </span>
           </p>
           {groups.map((g) => (
             <section key={`${g.title}|${g.tag ?? ""}`} className="space-y-2">
               <h3 className="flex items-center gap-2">
-                <span className="font-medium text-fg">{g.title}</span>
+                <span className="font-medium text-fg"><UiText>{g.title}</UiText></span>
                 {g.tag && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-white">{g.tag}</span>}
               </h3>
               <TableContainer>
@@ -318,7 +319,7 @@ export function SupplierLists({ onPrint }: { onPrint: (rows: Array<{ variant: Pr
                         <TableHeaderCell key={s} align="center" className="px-1.5">{s}</TableHeaderCell>
                       ))}
                       <TableHeaderCell align="right">Total</TableHeaderCell>
-                      {canEdit && <TableHeaderCell className="w-10 px-2"><span className="sr-only">Remove</span></TableHeaderCell>}
+                      {canEdit && <TableHeaderCell className="w-10 px-2"><span className="sr-only"><UiText>Remove</UiText></span></TableHeaderCell>}
                     </tr>
                   </TableHead>
                   <tbody>

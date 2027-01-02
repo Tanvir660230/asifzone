@@ -29,6 +29,7 @@ import { CountAddSheet, type AddedToCount } from "./count-add-sheet";
 import { CountWordsProvider } from "./count-words";
 import { GoodsInReview } from "../goods-in/goods-in-review";
 import { GoodsInDone } from "../goods-in/goods-in-done";
+import { UiText } from "@/components/ui/ui-text";
 
 type Tab = "todo" | "done" | "diff";
 
@@ -272,7 +273,7 @@ export function CountScreen({ id }: { id: string }) {
       {ops.error && <p className="mb-3 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">{ops.error}</p>}
       {(s.finalizing || ops.waitingForFinal) && s.status === "DRAFT" && (
         <p role="status" className="mb-3 rounded-xl bg-info-soft px-3 py-2 text-sm text-info-fg">
-          This count is being made final right now. Taps are kept on this phone until it&apos;s done.
+          <UiText>This count is being made final right now. Taps are kept on this phone until it&apos;s done.</UiText>
         </p>
       )}
 
@@ -291,7 +292,7 @@ export function CountScreen({ id }: { id: string }) {
         <p className="mb-1 mt-2 text-xs text-fg-muted">
           Only what&apos;s due today is on a cycle count.{" "}
           <button type="button" onClick={() => setAdding("")} className="font-medium text-accent underline-offset-2 hover:underline">
-            Count something else
+            <UiText>Count something else</UiText>
           </button>
         </p>
       )}
@@ -342,12 +343,12 @@ export function CountScreen({ id }: { id: string }) {
         {query && groups.length > 0 && !closed && (
           <button type="button" onClick={() => setAdding(query.trim())} className="block min-h-[44px] w-full rounded-2xl px-3 py-2.5 text-center text-sm font-medium text-fg-muted hover:bg-accent/[0.03] hover:text-fg">
             <Search size={14} aria-hidden="true" className="mr-1.5 inline-block align-[-2px]" />
-            Not here? Find it in the shop
+            <UiText>Not here? Find it in the shop</UiText>
           </button>
         )}
         {s.unknownItems.length > 0 && (
           <section className="ui-card px-3.5 py-3">
-            <h3 className="ui-subheading">Found, not in the catalogue</h3>
+            <h3 className="ui-subheading"><UiText>Found, not in the catalogue</UiText></h3>
             <ul className="mt-1.5 space-y-1 text-sm text-fg-muted">
               {s.unknownItems.map((u, i) => (
                 <li key={i}>
@@ -372,7 +373,7 @@ export function CountScreen({ id }: { id: string }) {
             <Minus size={15} /> 1
           </button>
           <button type="button" onClick={() => setLastScanned(null)} className="text-xs font-medium opacity-75" aria-label="Hide">
-            OK
+            <UiText>OK</UiText>
           </button>
         </div>
       )}
@@ -394,8 +395,8 @@ export function CountScreen({ id }: { id: string }) {
               <RotateCcw size={17} />
             </Button>
             <Button variant="outline" onClick={() => setAdding(query.trim())} className="px-3" data-testid="count-add-item">
-              <Plus size={17} aria-hidden="true" /> <span className="sm:hidden">Add</span>
-              <span className="hidden sm:inline">Add an item</span>
+              <Plus size={17} aria-hidden="true" /> <span className="sm:hidden"><UiText>Add</UiText></span>
+              <span className="hidden sm:inline"><UiText>Add an item</UiText></span>
             </Button>
             {s.canFinalize ? (
               <Button className="ml-auto flex-1 sm:flex-none" onClick={() => { void ops.flush(); setReviewing(true); }} disabled={countedCount === 0} data-testid={receipt ? "goods-in-check" : undefined}>
@@ -541,7 +542,7 @@ export function CountScreen({ id }: { id: string }) {
 }
 
 function SyncPill({ pending, online }: { pending: number; online: boolean }) {
-  if (!pending) return <span className="shrink-0 text-xs text-fg-subtle">Saved</span>;
+  if (!pending) return <span className="shrink-0 text-xs text-fg-subtle"><UiText>Saved</UiText></span>;
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", online ? "bg-accent/[0.05] text-fg-muted" : "bg-warning-soft text-warning-fg")} role="status">
       {online ? <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden="true" /> : <CloudOff size={12} aria-hidden="true" />}
@@ -556,7 +557,7 @@ function FinalSummary({ result, onCorrect }: { result: NonNullable<Awaited<Retur
   const waiting = result.filter((r) => r.outcome === "WAITING");
   return (
     <section className="ui-card mb-3 px-4 py-3.5">
-      <h2 className="ui-subheading">This count is final</h2>
+      <h2 className="ui-subheading"><UiText>This count is final</UiText></h2>
       <p className="mt-0.5 text-sm text-fg-muted">
         {result.length} items · {result.length - short.length - over.length} matched · {short.length} short · {over.length} over
         {waiting.length > 0 && ` · ${waiting.length} loss${waiting.length === 1 ? "" : "es"} waiting for the owner`}

@@ -12,6 +12,7 @@ import { FilterBar, useFilterState } from "@/components/admin/filters";
 import type { FilterDefinition } from "@/lib/admin/filters";
 import * as paymentsApi from "@/lib/api/payments-admin";
 import { formatCount, formatPrice, formatStoreDateTime } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const FILTERS: readonly FilterDefinition[] = [
   {
@@ -31,6 +32,7 @@ const FILTERS: readonly FilterDefinition[] = [
 /** Finance › Refunds (Blueprint V2 §M): every refund the ledger holds, the ones still to be paid out first. Refunds are
  * recorded and completed on the order (there is no gateway refund API — the money goes back outside the system). */
 export default function RefundsPage() {
+  const t = useUiWords();
   const filters = useFilterState(FILTERS, { pageSizes: [20, 50, 100], defaultPageSize: 50 });
   const { values } = filters;
   const params = {
@@ -62,7 +64,7 @@ export default function RefundsPage() {
           onClearAll={filters.clearAll}
         />
         <TableContainer>
-          <Table aria-label="Refunds">
+          <Table aria-label={t("Refunds")}>
             <TableHead>
               <tr>
                 <TableHeaderCell>Recorded</TableHeaderCell>
@@ -105,11 +107,11 @@ export default function RefundsPage() {
                   <TableCell>
                     {r.status === "COMPLETED" ? (
                       <Badge variant="success" dot>
-                        Paid out{r.completedAt ? ` · ${formatStoreDateTime(r.completedAt)}` : ""}
+                        <UiText>Paid out{r.completedAt ? ` · ${formatStoreDateTime(r.completedAt)}` : ""}</UiText>
                       </Badge>
                     ) : (
                       <Badge variant="warning" dot>
-                        Waiting to be paid out
+                        <UiText>Waiting to be paid out</UiText>
                       </Badge>
                     )}
                   </TableCell>
@@ -123,7 +125,7 @@ export default function RefundsPage() {
         </TableContainer>
         {data && data.total > data.pageSize && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-            <span className="tabular-nums">{formatCount(data.total)} refunds</span>
+            <span className="tabular-nums"><UiText>{formatCount(data.total)} refunds</UiText></span>
             <Pagination page={values.page} totalPages={totalPages} onChange={filters.setPage} className="mt-0" />
           </div>
         )}

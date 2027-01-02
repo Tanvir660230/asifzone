@@ -2,11 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import type { UpdateSavedViewInput } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
 import { notifyUrlStateChange } from "@/hooks/use-url-state";
 import * as adminHomeApi from "@/lib/api/admin-home";
 import { savedViewKeys } from "@/lib/query-keys";
 import { SaveViewButton } from "./save-view-button";
+import { useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Views (P1.8 saved-view foundation): a named query string for a list screen. System views are declared by the screen
@@ -59,10 +61,14 @@ export function applyView(view: ListView) {
 export function useSavedViews(listKey: string) {
   const queryClient = useQueryClient();
   const key = savedViewKeys.list(listKey);
-  const { data } = useQuery({ queryKey: key, queryFn: () => adminHomeApi.listSavedViews(listKey), staleTime: 5 * 60_000 });
+  const { data, isSuccess, isError } = useQuery({ queryKey: key, queryFn: () => adminHomeApi.listSavedViews(listKey), staleTime: 5 * 60_000 });
   const views: ListView[] = (data?.items ?? []).map((v) => ({ id: v.id, label: v.label, query: v.query, mine: v.mine, shared: v.shared, createdBy: v.createdBy }));
   const create = useMutation({ meta: { reportedByCaller: true },
     mutationFn: (input: { label: string; query: string; shared?: boolean }) => adminHomeApi.createSavedView({ listKey, ...input }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+  const change = useMutation({ meta: { reportedByCaller: true },
+    mutationFn: ({ id, input }: { id: string; input: UpdateSavedViewInput }) => adminHomeApi.updateSavedView(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
   const del = useMutation({ meta: { reportedByCaller: true },
@@ -71,20 +77,24 @@ export function useSavedViews(listKey: string) {
   });
   return {
     views,
+    /** Known, or couldn't be loaded. */
+    ready: isSuccess || isError,
+    update: (id: string, input: UpdateSavedViewInput) => change.mutateAsync({ id, input }),
     save: (label: string, query: string, shared = false) => create.mutateAsync({ label, query, shared }),
     remove: (id: string) => del.mutateAsync(id),
-    saving: create.isPending,
+    saving: create.isPending || change.isPending,
   };
 }
 
 export function ViewBar({ listKey, systemViews, activeViewId, search }: { listKey: string; systemViews: ListView[]; activeViewId: string; search: string }) {
+  const t = useUiWords();
   const { views, save, remove, saving } = useSavedViews(listKey);
   const all = [...systemViews.map((v) => ({ ...v, system: true })), ...views];
   const currentQuery = currentViewQuery(search);
   const matching = all.find((v) => v.id === activeViewId) ?? all.find((v) => currentViewQuery(v.query) === currentQuery);
 
   return (
-    <div role="tablist" aria-label="Views" className="flex flex-wrap items-center gap-1 border-b border-line-subtle">
+    <div role="tablist" aria-label={t("Views")} className="flex flex-wrap items-center gap-1 border-b border-line-subtle">
       {all.map((view) => {
         const active = matching?.id === view.id;
         return (
@@ -96,10 +106,10 @@ export function ViewBar({ listKey, systemViews, activeViewId, search }: { listKe
               onClick={() => applyView(view)}
               className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", active ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-fg")}
             >
-              {view.label}
+              {"system" in view ? t(view.label) : view.label}
             </button>
             {view.mine && (
-              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-line-strong hover:text-fg-muted">
+              <button type="button" onClick={() => remove(view.id)} aria-label={t("Delete view {name}").replace("{name}", () => view.label)} className="text-line-strong hover:text-fg-muted">
                 <X size={12} />
               </button>
             )}

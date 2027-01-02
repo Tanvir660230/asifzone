@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import type { BoughtStart } from "./bought-sheet";
 import { ItemThumb } from "./item-thumb";
 import { num } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 const COVER = [3, 5, 7, 14, 30];
 
@@ -76,7 +77,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
         {/* the two questions: for how many days, and (optionally) how many pieces */}
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div>
-            <p className="mb-1.5 text-sm font-medium text-fg">Cover</p>
+            <p className="mb-1.5 text-sm font-medium text-fg"><UiText>Cover</UiText></p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Days to cover">
               {COVER.map((d) => (
                 <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={cn("h-9 rounded-full px-3.5 text-sm font-medium transition-colors", days === d ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg hover:bg-accent/[0.08]")}>
@@ -86,7 +87,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
             </div>
           </div>
           <div>
-            <label htmlFor="buy-pieces" className="mb-1.5 block text-sm font-medium text-fg">Bringing (pieces)</label>
+            <label htmlFor="buy-pieces" className="mb-1.5 block text-sm font-medium text-fg"><UiText>Bringing (pieces)</UiText></label>
             <div className="flex items-center gap-1.5">
               <button type="button" aria-label="Fewer pieces" onClick={() => setPiecesText(String(Math.max(0, (pieces ?? total) - 1)))} className="grid h-10 w-10 place-items-center rounded-xl bg-accent/[0.05]"><Minus className="h-4 w-4" /></button>
               <input id="buy-pieces" inputMode="numeric" placeholder={String(total || "")} value={piecesText} onChange={(e) => setPiecesText(e.target.value.replace(/\D/g, ""))} className="ui-card h-10 w-20 text-center text-base font-semibold tabular-nums text-fg" />
@@ -107,15 +108,15 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
         {plan.isLoading ? (
           <div className="space-y-2" aria-busy="true"><Skeleton className="h-16 w-full rounded-2xl" /><Skeleton className="h-40 w-full rounded-2xl" /></div>
         ) : plan.isError ? (
-          <p className="text-sm text-fg-muted">{getErrorMessage(plan.error, "The buy list couldn't be worked out.")} <button type="button" className="underline" onClick={() => plan.refetch()}>Try again</button></p>
+          <p className="text-sm text-fg-muted">{getErrorMessage(plan.error, "The buy list couldn't be worked out.")} <button type="button" className="underline" onClick={() => plan.refetch()}><UiText>Try again</UiText></button></p>
         ) : lines.length === 0 ? (
           <p className="rounded-2xl bg-success-soft px-4 py-6 text-center text-sm text-success-fg max-sm:py-5" data-testid="buy-plan-empty">Nothing to buy for {days} days — every item has enough.</p>
         ) : (
           <>
             <dl className="grid grid-cols-3 gap-2" aria-live="polite">
-              <div className="rounded-2xl bg-accent/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">Pieces</dt><dd className="text-xl font-semibold tabular-nums text-fg">{num(total)}</dd></div>
-              <div className="rounded-2xl bg-accent/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted">At buy price</dt><dd className="text-xl font-semibold tabular-nums text-fg">{value > 0 ? formatPriceWhole(value) : "—"}</dd></div>
-              <div className={cn("rounded-2xl px-3 py-2.5", owedLines.length ? "bg-danger-soft" : "bg-accent/[0.04]")}><dt className={cn("text-xs", owedLines.length ? "text-danger-fg" : "text-fg-muted")}>Orders waiting</dt><dd className={cn("text-xl font-semibold tabular-nums", owedLines.length ? "text-danger-fg" : "text-fg")}>{num(plan.data!.totals.ordersWaiting)}</dd></div>
+              <div className="rounded-2xl bg-accent/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted"><UiText>Pieces</UiText></dt><dd className="text-xl font-semibold tabular-nums text-fg">{num(total)}</dd></div>
+              <div className="rounded-2xl bg-accent/[0.04] px-3 py-2.5"><dt className="text-xs text-fg-muted"><UiText>At buy price</UiText></dt><dd className="text-xl font-semibold tabular-nums text-fg">{value > 0 ? formatPriceWhole(value) : "—"}</dd></div>
+              <div className={cn("rounded-2xl px-3 py-2.5", owedLines.length ? "bg-danger-soft" : "bg-accent/[0.04]")}><dt className={cn("text-xs", owedLines.length ? "text-danger-fg" : "text-fg-muted")}><UiText>Orders waiting</UiText></dt><dd className={cn("text-xl font-semibold tabular-nums", owedLines.length ? "text-danger-fg" : "text-fg")}>{num(plan.data!.totals.ordersWaiting)}</dd></div>
             </dl>
             {pieces !== null && pieces < plan.data!.totals.owedPieces && (
               <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">{num(plan.data!.totals.owedPieces)} pieces are owed to customers — those stay in, even past {num(pieces)}.</p>
@@ -166,7 +167,7 @@ export function BuyPlanSheet({ canEditSettings, onRecord, onClose }: { canEditSe
                 </section>
               );
             })}
-            <p className="text-xs text-fg-muted">Sales: the last 8 weeks, recent days counted more. ★ in the message marks what customers are waiting for.</p>
+            <p className="text-xs text-fg-muted"><UiText>Sales: the last 8 weeks, recent days counted more. ★ in the message marks what customers are waiting for.</UiText></p>
           </>
         )}
       </div>
@@ -210,7 +211,7 @@ function SetSupplier({ lines, onDone }: { lines: BuyPlanLine[]; onDone: () => vo
         }
       }}
     >
-      <option value="">Set usual supplier…</option>
+      <option value=""><UiText>Set usual supplier…</UiText></option>
       {options.map((s) => <option key={s.id} value={s.id}>{s.displayName}</option>)}
     </Select>
   );

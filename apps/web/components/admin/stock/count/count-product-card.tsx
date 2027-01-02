@@ -7,6 +7,7 @@ import { ItemThumb } from "@/components/admin/stock/item-thumb";
 import { cn } from "@/lib/utils";
 import type { CountField } from "./use-count-ops";
 import { useHoldRepeat } from "./use-hold-repeat";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface LineFigures {
   good: number;
@@ -63,7 +64,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
         {lines.length > 1 && countedLines.length > 0 && (
           <span className="shrink-0 text-right">
             <span className="block text-lg font-semibold tabular-nums leading-none text-fg">{total}</span>
-            <span className="text-2xs text-fg-muted">total</span>
+            <span className="text-2xs text-fg-muted"><UiText>total</UiText></span>
           </span>
         )}
       </header>
@@ -96,7 +97,7 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium text-fg">
                     {variantWords(l)}
-                    {l.repeatShort && <span className="shrink-0 rounded-full bg-warning-soft px-1.5 py-px text-2xs font-medium text-warning-fg">Often short</span>}
+                    {l.repeatShort && <span className="shrink-0 rounded-full bg-warning-soft px-1.5 py-px text-2xs font-medium text-warning-fg"><UiText>Often short</UiText></span>}
                   </p>
                   <p className="truncate text-xs tabular-nums text-fg-muted">
                     {seesExpected && l.expected !== null ? (
@@ -155,8 +156,8 @@ export function CountProductCard({ productName, lines, figures, seesExpected, re
                   )}
                 </div>
               </div>
-              {recount && !readOnly && <p className="mt-1.5 text-xs text-warning-fg">Far from the books — count it once more to be sure.</p>}
-              {needsReason.has(l.variantId) && <p className="mt-1.5 text-xs font-medium text-warning-fg">Short — open ⋯ and say why before finishing.</p>}
+              {recount && !readOnly && <p className="mt-1.5 text-xs text-warning-fg"><UiText>Far from the books — count it once more to be sure.</UiText></p>}
+              {needsReason.has(l.variantId) && <p className="mt-1.5 text-xs font-medium text-warning-fg"><UiText>Short — open ⋯ and say why before finishing.</UiText></p>}
             </li>
           );
         })}

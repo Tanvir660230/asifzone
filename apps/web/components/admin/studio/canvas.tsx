@@ -15,6 +15,7 @@ import {
   type StudioUpdateMessage,
 } from "@/lib/studio/preview-protocol";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 interface CanvasProps {
   sections: StudioSection[];
@@ -32,6 +33,7 @@ interface CanvasProps {
  * layout, exactly as on that device), scaled down to fit the canvas. Draft changes are posted to it as they happen.
  */
 export function Canvas({ sections, design, selectedId, device, onSelect, onEmptyIds, scrollRequest }: CanvasProps) {
+  const t = useUiWords();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -71,8 +73,8 @@ export function Canvas({ sections, design, selectedId, device, onSelect, onEmpty
   // Coalesce bursts of keystrokes into one re-render of the frame.
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => send(latest.current), 60);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => send(latest.current), 60);
+    return () => clearTimeout(timer);
   }, [sections, design, selectedId, ready]);
 
   useEffect(() => {
@@ -97,7 +99,7 @@ export function Canvas({ sections, design, selectedId, device, onSelect, onEmpty
         <iframe
           ref={frameRef}
           src={STUDIO_FRAME_PATH}
-          title={`Homepage preview — ${device}`}
+          title={t("Homepage preview")}
           className="h-full w-full border-0"
           data-testid="studio-frame"
           data-device-width={deviceWidth}
@@ -105,7 +107,7 @@ export function Canvas({ sections, design, selectedId, device, onSelect, onEmpty
       </div>
       {!ready && (
         <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-fg-muted">
-          <Spinner /> Loading your homepage…
+          <Spinner /> <UiText>Loading your homepage…</UiText>
         </div>
       )}
     </div>

@@ -51,7 +51,7 @@ export function MonthlySharing() {
         <p className="text-sm text-fg-muted">A month is shared once it is closed in the books and you have checked its profit. Then each partner&apos;s share is posted once, at that month&apos;s rate.</p>
       </div>
       {q.isLoading ? <div className="p-5 sm:p-6"><Skeleton className="h-24 w-full" /></div>
-        : q.isError ? <div className="p-5 sm:p-6"><Alert variant="danger" title="Couldn't load the months" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert></div>
+        : q.isError ? <div className="p-5 sm:p-6"><Alert variant="danger" loadFailed title="Couldn't load the months" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert></div>
         : months.length === 0 ? <p className="px-5 py-4 text-sm text-fg-muted sm:px-6">No finished months since the books started.</p>
         : (
           <>
@@ -174,7 +174,7 @@ export function Corrections({ partnerNames }: { partnerNames: Map<string, string
         <Button size="sm" variant="outline" loading={detect.isPending} onClick={() => detect.mutate()}>Check shared months</Button>
       </div>
       {q.isLoading ? <div className="p-5 sm:p-6"><Skeleton className="h-16 w-full" /></div>
-        : q.isError ? <div className="p-5 sm:p-6"><Alert variant="danger" title="Couldn't load corrections" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert></div>
+        : q.isError ? <div className="p-5 sm:p-6"><Alert variant="danger" loadFailed title="Couldn't load corrections" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert></div>
         : (
           <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle text-sm">
             {open.length === 0 && done.length === 0 && <li className="px-5 py-4 text-fg-muted sm:px-6">Nothing to correct.</li>}
@@ -239,7 +239,7 @@ export function StatementModal({ partnerId, name, onClose }: { partnerId: string
       description={q.data ? `${formatBookDate(q.data.from)} to ${formatBookDate(q.data.to)} · what the business owes ${name}` : undefined}
       footer={<Button variant="outline" onClick={onClose}>Close</Button>}>
       {q.isLoading ? <Skeleton className="h-40 w-full" />
-        : q.isError ? <Alert variant="danger" title="Couldn't load the statement" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>
+        : q.isError ? <Alert variant="danger" loadFailed title="Couldn't load the statement" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>
         : s && (
           <div className="space-y-3 text-sm">
             {s.reconciled

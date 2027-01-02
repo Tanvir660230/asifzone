@@ -51,6 +51,7 @@ const ORDER_FIELDS = [
   "courierTrackingLink",
   "createdAt",
   "updatedAt",
+  "invoiceFields", // the store's own fields it chose to print on the invoice (getOrderForCustomer)
   "previewImageUrl", // first line's product photo, attached by the customer order list
 ] as const;
 

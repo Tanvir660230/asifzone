@@ -42,7 +42,7 @@ test("build, publish and order from a campaign landing page", async ({ page, bro
 
   await page.goto("/admin/marketing/landing-pages");
   await page.getByTestId("lp-new").click();
-  await page.getByLabel("Name").fill(`E2E campaign ${RUN}`);
+  await page.getByLabel("Name", { exact: true }).fill(`E2E campaign ${RUN}`);
   await page.getByLabel("Address").fill(slug);
   await page.getByPlaceholder("Search products by name…").fill(product.name);
   await page.getByRole("button", { name: new RegExp(product.name) }).first().click();

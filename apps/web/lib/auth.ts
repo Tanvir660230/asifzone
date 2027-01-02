@@ -4,8 +4,13 @@ import type {
   AcceptAdminInviteInput,
   UpdateAdminInput,
   GoogleLoginInput,
+  CreateOwnRoleInput,
+  OwnRoleView,
+  UpdateOwnRoleInput,
   Permission,
   AdminRoleName,
+  AdminLanguage,
+  StatusWords,
 } from "@clothing-brand/shared";
 import { apiFetch } from "./api-client";
 import { clearAdminHint } from "./admin-hint";
@@ -16,10 +21,14 @@ export interface AdminUser {
   name: string;
   email: string;
   role: AdminRoleName;
+  /** The role the store made itself, when this admin has one; its name is what the console shows. */
+  ownRole?: { id: string; name: string } | null;
   /** Resolved by the API from the admin's current role (Phase 10). */
   permissions: Permission[];
   /** 2-step sign-in is on for this admin (admin audit phase 2). */
   twoStepEnabled?: boolean;
+  /** The language this person reads the console in (docs/ADMIN_LANGUAGE.md). */
+  language?: AdminLanguage;
 }
 
 /** A sign-in either finishes (session cookies set) or, with 2-step sign-in on, waits for the code. */
@@ -37,6 +46,7 @@ export interface AdminAccount {
   name: string;
   email: string;
   role: AdminRoleName;
+  ownRole: { id: string; name: string } | null;
   isActive: boolean;
   createdAt: string;
   twoStepEnabled?: boolean;
@@ -54,6 +64,7 @@ export interface AdminInvite {
   name: string;
   email: string;
   role: AdminRoleName;
+  ownRole: { id: string; name: string } | null;
   expiresAt: string;
   createdAt: string;
 }
@@ -102,6 +113,9 @@ export function logoutAllDevices() {
   return apiFetch<void>("/api/auth/logout-all", { method: "POST" });
 }
 
+/** The language of this person's own console; `current-admin` carries it back. */
+export const saveAdminLanguage = (language: AdminLanguage) => apiFetch<{ language: AdminLanguage }>("/api/v1/admin/language", { method: "PUT", body: { language } });
+
 export interface AdminSession {
   id: string;
   userAgent: string | null;
@@ -126,13 +140,25 @@ export function revokeAdminSession(id: string) {
 }
 
 export function getCurrentAdmin() {
-  return apiFetch<{ admin: AdminUser }>("/api/auth/me");
+  /** orderStatusWords: what this store calls its order statuses (docs/STATUS_NAMES.md). */
+  return apiFetch<{ admin: AdminUser; orderStatusWords?: StatusWords }>("/api/auth/me");
 }
 
 /** Each role and what it can do — from the API's role map (the web never re-derives it). */
 export interface RoleCatalogEntry { role: string; kind: "ALL" | "STORE" | "FINANCE"; permissions: string[]; lacks: string[] }
+/** What a role the store makes itself may be made of (docs/OWN_ROLES.md). */
+export interface OwnRoleChoices { permissions: Permission[]; needs: Partial<Record<Permission, Permission[]>>; never: Permission[] }
 export function listAdmins() {
-  return apiFetch<{ admins: AdminAccount[]; roles: RoleCatalogEntry[] }>("/api/auth/admins");
+  return apiFetch<{ admins: AdminAccount[]; roles: RoleCatalogEntry[]; ownRoles: OwnRoleView[]; ownRoleChoices: OwnRoleChoices }>("/api/auth/admins");
+}
+export function createOwnRole(input: CreateOwnRoleInput) {
+  return apiFetch<{ role: OwnRoleView }>("/api/auth/own-roles", { method: "POST", body: input });
+}
+export function updateOwnRole(id: string, input: UpdateOwnRoleInput) {
+  return apiFetch<{ role: OwnRoleView }>(`/api/auth/own-roles/${id}`, { method: "PATCH", body: input });
+}
+export function deleteOwnRole(id: string) {
+  return apiFetch<void>(`/api/auth/own-roles/${id}`, { method: "DELETE" });
 }
 
 export function setAdminActive(id: string, isActive: boolean) {

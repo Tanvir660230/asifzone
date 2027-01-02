@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { OwnFieldShown } from "./own-fields";
 import type { OrderStatus } from "./schemas/order";
 
 /**
@@ -134,6 +135,8 @@ export interface PackingSheet {
   courierConsignmentId: string | null;
   trackingNumber: string | null;
   courierNote: string | null;
+  /** The store's own fields set to show on the packing sheet, where filled in. */
+  ownFields: OwnFieldShown[];
   createdAt: string;
   totalUnits: number;
   items: PackingSheetItem[];

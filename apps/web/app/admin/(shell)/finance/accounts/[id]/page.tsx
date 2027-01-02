@@ -11,6 +11,7 @@ import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
 import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/admin/empty-state";
+import { RecordNotShown } from "@/components/admin/record-not-shown";
 import { PageHeader } from "@/components/admin/page-header";
 import { AccountDialog } from "@/components/admin/finance/account-dialog";
 import { MatchDialog } from "@/components/admin/finance/match-dialog";
@@ -22,6 +23,7 @@ import * as financeApi from "@/lib/api/finance";
 import type { BankTransaction, BankTransactionStatus, MovementStatus } from "@/lib/api/finance";
 import { formatPrice, formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const LINE_BADGE: Record<BankTransactionStatus, "success" | "warning" | "danger" | "neutral" | "info"> = {
   UNMATCHED: "warning",
@@ -62,7 +64,7 @@ export default function FinanceAccountPage() {
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't update the movement")),
   });
 
-  if (account.isError) return <EmptyState icon={Landmark} title="Account not found" />;
+  if (account.isError && !account.data) return <RecordNotShown error={account.error} onRetry={() => void account.refetch()} icon={Landmark} goneTitle="This money account isn't here" failedTitle="The money account couldn't load" backHref="/admin/finance/accounts" backLabel="All money accounts" />;
   const a = account.data;
   const all = accounts.data?.financialAccounts ?? [];
 
@@ -94,11 +96,11 @@ export default function FinanceAccountPage() {
           {[
             ["Balance", formatPrice(a.currentBalance)],
             ["Opening balance", formatPrice(a.openingBalance)],
-            ["Reconciled to", a.lastReconciledThrough ?? "never"],
+            ["Checked with the statement up to", a.lastReconciledThrough ?? "never"],
             ["Approval above", a.approvalThreshold === null ? "no approval step" : formatPrice(a.approvalThreshold)],
           ].map(([label, value]) => (
             <Card key={label} className="p-4">
-              <p className="text-xs font-semibold text-fg-muted">{label}</p>
+              <p className="text-xs font-semibold text-fg-muted"><UiText>{label}</UiText></p>
               <p className="mt-1 text-lg font-semibold tabular-nums text-fg">{value}</p>
             </Card>
           ))}
@@ -109,7 +111,7 @@ export default function FinanceAccountPage() {
         <div className="flex gap-1 rounded-full border border-line-subtle p-1" role="tablist">
           {(["ledger", "movements", "statement"] as const).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("rounded-full px-3 py-1 text-sm", tab === t ? "bg-accent text-accent-fg" : "text-fg-muted hover:text-fg")}>
-              {t === "ledger" ? "Ledger" : t === "movements" ? "Movements" : "Statement lines"}
+              <UiText>{t === "ledger" ? "Ledger" : t === "movements" ? "Movements" : "Statement lines"}</UiText>
             </button>
           ))}
         </div>
@@ -176,7 +178,7 @@ export default function FinanceAccountPage() {
                         <span className="flex flex-wrap justify-end gap-1">
                           <Button size="sm" variant="ghost" onClick={() => act.mutate({ movementId: m.id, action: "reject" })}>{m.receiverAdminId ? "Cancel" : "Reject"}</Button>
                           {m.receiverAdminId ? (
-                            <span className="self-center text-xs text-fg-muted">Waiting for the receiver</span>
+                            <span className="self-center text-xs text-fg-muted"><UiText>Waiting for the receiver</UiText></span>
                           ) : (
                             <Button size="sm" onClick={() => act.mutate({ movementId: m.id, action: "approve" })}>Approve</Button>
                           )}
@@ -212,7 +214,7 @@ export default function FinanceAccountPage() {
                     <TableCell align="right" className="tabular-nums">{l.debit ? formatPrice(l.debit) : ""}</TableCell>
                     <TableCell>
                       <Badge variant={LINE_BADGE[l.status]}>{l.status.replace("_", " ").toLowerCase()}</Badge>
-                      {l.status === "PARTIALLY_MATCHED" && <span className="ml-2 text-xs text-fg-muted">{formatPrice(l.unmatchedAmount)} open</span>}
+                      {l.status === "PARTIALLY_MATCHED" && <span className="ml-2 text-xs text-fg-muted"><UiText>{formatPrice(l.unmatchedAmount)} open</UiText></span>}
                     </TableCell>
                     <TableCell align="right">
                       {can("finance.reconcile") && (

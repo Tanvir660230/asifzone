@@ -28,6 +28,7 @@ import * as booksApi from "@/lib/api/finance-books";
 import type { AdCampaign, UnlinkedAdTag } from "@/lib/api/finance-books";
 import { formatBookDate, formatPrice, formatPriceWhole, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 /** The month before `date` (YYYY-MM) — the month-end check looks at the month that just ended. */
@@ -45,7 +46,7 @@ function MissingDays({ month, canConfirm, onConfirm }: { month: string; canConfi
   if (q.isLoading || q.isError || !gaps.length) return null;
   return (
     <Alert variant="warning" title={`${month}: ${countLabel(gaps.reduce((s, g) => s + g.missing.length, 0), "campaign day")} without spend or a confirmed zero`} className="items-start">
-      <p>The month stays Draft and can&rsquo;t be shared until each day has its spend, or someone confirms it spent nothing.</p>
+      <p><UiText>The month stays Draft and can&rsquo;t be shared until each day has its spend, or someone confirms it spent nothing.</UiText></p>
       <ul className="mt-2 space-y-1.5" data-testid="ad-gaps">
         {gaps.map((g) => (
           <li key={g.campaignId} className="flex flex-wrap items-center gap-2">
@@ -76,20 +77,20 @@ function UnlinkedTags({ tags, campaigns, canLink, onLinked }: { tags: UnlinkedAd
   return (
     <Card className="p-0" data-testid="unlinked-ad-tags">
       <div className="space-y-1 px-5 pt-4 sm:px-6">
-        <h2 className="ui-subheading">Ad visits not linked to a campaign</h2>
-        <p className="text-sm text-fg-muted">Each ad link carries a campaign tag (utm_campaign). Pick the campaign each tag belongs to and its visits and orders start counting for it.</p>
+        <h2 className="ui-subheading"><UiText>Ad visits not linked to a campaign</UiText></h2>
+        <p className="text-sm text-fg-muted"><UiText>Each ad link carries a campaign tag (utm_campaign). Pick the campaign each tag belongs to and its visits and orders start counting for it.</UiText></p>
       </div>
       <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">
         {tags.map((t) => (
           <li key={t.tag} className="flex flex-wrap items-center gap-3 px-5 py-3 sm:px-6">
             <span className="min-w-0 flex-1">
               <span className="block font-mono text-sm text-fg">{t.tag}</span>
-              <span className="block text-xs text-fg-muted tabular-nums">{t.sessions.toLocaleString("en-US")} visits · {t.orders} order{t.orders === 1 ? "" : "s"}</span>
+              <span className="block text-xs text-fg-muted tabular-nums"><UiText>{t.sessions.toLocaleString("en-US")} visits · {t.orders} order{t.orders === 1 ? "" : "s"}</UiText></span>
             </span>
             {canLink && open.length > 0 && (
               <span className="flex w-full gap-2 sm:w-auto">
                 <Select aria-label={`Campaign for ${t.tag}`} className="min-w-0 flex-1 sm:w-56" value={choice[t.tag] ?? ""} onChange={(e) => setChoice((c) => ({ ...c, [t.tag]: e.target.value }))}>
-                  <option value="">Choose campaign…</option>
+                  <option value=""><UiText>Choose campaign…</UiText></option>
                   {open.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </Select>
                 <Button size="sm" variant="outline" disabled={!choice[t.tag]} loading={link.isPending && link.variables?.tag === t.tag} onClick={() => link.mutate({ tag: t.tag, campaignId: choice[t.tag]! })}>Link</Button>
@@ -165,7 +166,7 @@ export default function AdSpendPage() {
     >
       {accounts.data && adAccounts.length === 0 && (
         <Alert variant="info" title="Add your ad account first">
-          Create a money account of type <strong>Ad account</strong> in <Link href="/admin/finance/accounts?new=account" className="text-accent hover:underline">Money accounts</Link> (for Meta, its reference is the ad account id, act_…). Top it up with a transfer from bKash or the bank; spend is taken out of it day by day.
+          <UiText>Create a money account of type <strong><UiText>Ad account</UiText></strong> in <Link href="/admin/finance/accounts?new=account" className="text-accent hover:underline"><UiText>Money accounts</UiText></Link> (for Meta, its reference is the ad account id, act_…). Top it up with a transfer from bKash or the bank; spend is taken out of it day by day.</UiText>
         </Alert>
       )}
       {behind && (
@@ -173,12 +174,12 @@ export default function AdSpendPage() {
           variant="warning"
           title={`Ad spend is recorded up to ${formatBookDate(behind)}`}
         >
-          Profit counts the days after it at no ad cost. In Ads Manager, export the days since with Day, Campaign name, Campaign ID and Amount spent, then import that file here.
+          <UiText>Profit counts the days after it at no ad cost. In Ads Manager, export the days since with Day, Campaign name, Campaign ID and Amount spent, then import that file here.</UiText>
           {can("finance.transact") && adAccounts.length > 0 && <Button size="sm" className="mt-3 flex" onClick={() => setImporting(true)} data-testid="ads-behind-import"><FileUp className="h-4 w-4" /> Import the file</Button>}
         </Alert>
       )}
       {d && !d.meta.connected && (
-        <p className="text-sm text-fg-muted">Tip: connect <Link href="/admin/settings?pane=integrations" className="text-accent hover:underline">Meta ad spend</Link> (and TikTok ad spend) in Settings › Integrations and the real daily spend comes in by itself.</p>
+        <p className="text-sm text-fg-muted"><UiText>Tip: connect <Link href="/admin/settings?pane=integrations" className="text-accent hover:underline"><UiText>Meta ad spend</UiText></Link> (and TikTok ad spend) in Settings › Integrations and the real daily spend comes in by itself.</UiText></p>
       )}
 
       <div className="flex flex-wrap items-end gap-3">
@@ -189,7 +190,7 @@ export default function AdSpendPage() {
       {allowed && <MissingDays month={previousMonth(t)} canConfirm={can("finance.post")} onConfirm={setZeroFor} />}
 
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Campaigns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Campaigns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {d && (
         <>
           <SummaryStrip
@@ -226,15 +227,15 @@ export default function AdSpendPage() {
                   {d.campaigns.map((c) => (
                     <TableRow key={c.id} data-testid="campaign-row">
                       <TableCell>
-                        <span className="block font-medium text-fg">{c.name} {!c.isActive && <Badge>paused</Badge>} {c.archivedAt && <Badge variant="outline">archived</Badge>}</span>
+                        <span className="block font-medium text-fg">{c.name} {!c.isActive && <Badge><UiText>paused</UiText></Badge>} {c.archivedAt && <Badge variant="outline"><UiText>archived</UiText></Badge>}</span>
                         <span className="block text-xs text-fg-muted">
-                          {c.adAccount.name} · {formatBookDate(c.startDate)}{c.endDate ? ` → ${formatBookDate(c.endDate)}` : ""}
-                          {c.budgetType ? ` · ${c.budgetType === "DAILY" ? `${formatPrice(c.budget!)} a day` : `${formatPrice(c.budget!)} in all`}` : ""}
+                          <UiText>{c.adAccount.name} · {formatBookDate(c.startDate)}{c.endDate ? ` → ${formatBookDate(c.endDate)}` : ""}
+                          {c.budgetType ? ` · ${c.budgetType === "DAILY" ? `${formatPrice(c.budget!)} a day` : `${formatPrice(c.budget!)} in all`}` : ""}</UiText>
                         </span>
                       </TableCell>
                       <TableCell align="right" className="tabular-nums">
                         {formatPrice(c.spend)}
-                        {c.plannedSpend > 0 && <span className="block text-xs text-fg-muted">{formatPrice(c.plannedSpend)} from budget</span>}
+                        {c.plannedSpend > 0 && <span className="block text-xs text-fg-muted"><UiText>{formatPrice(c.plannedSpend)} from budget</UiText></span>}
                         {c.foreignSpend?.map((f) => <span key={f.currency} className="block text-xs text-fg-muted">{f.currency} {f.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>)}
                       </TableCell>
                       <TableCell align="right" className="tabular-nums">{c.orders}</TableCell>
@@ -259,7 +260,7 @@ export default function AdSpendPage() {
               </Table>
             </Card>
           )}
-          <p className="text-xs text-fg-muted">Orders count when the shopper arrived through the campaign (utm_campaign = its id or name) or landed on its page. Profit after ads, by day and per order, is in <Link href="/admin/finance/profit" className="text-accent hover:underline">Profit</Link>.</p>
+          <p className="text-xs text-fg-muted"><UiText>Orders count when the shopper arrived through the campaign (utm_campaign = its id or name) or landed on its page. Profit after ads, by day and per order, is in <Link href="/admin/finance/profit" className="text-accent hover:underline"><UiText>Profit</UiText></Link>.</UiText></p>
         </>
       )}
       {editing && <CampaignModal campaign={editing === "new" ? null : editing} adAccounts={adAccounts} onClose={() => setEditing(null)} onDone={() => { setEditing(null); refresh(); }} />}
@@ -285,7 +286,7 @@ function ConfirmZeroModal({ gap, onClose, onDone }: { gap: { campaignId: string;
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="confirm-zero-save">Confirm {countLabel(chosen.size, "day")}</Button></>}>
       <div className="space-y-4">
         <fieldset>
-          <legend className="text-sm font-medium text-fg">Days</legend>
+          <legend className="text-sm font-medium text-fg"><UiText>Days</UiText></legend>
           <ul className="mt-2 grid max-h-56 grid-cols-2 gap-x-4 gap-y-1 overflow-auto sm:grid-cols-3">
             {gap.missing.map((d) => (
               <li key={d}>
@@ -341,9 +342,9 @@ function CampaignModal({ campaign, adAccounts, onClose, onDone }: { campaign: Ad
         <Field htmlFor="cp-end" label="Ends" hint={budgetType === "LIFETIME" ? "Needed to spread a total budget" : "Leave empty while it runs"}><Input id="cp-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
         <Field htmlFor="cp-btype" label="Budget">
           <Select id="cp-btype" value={budgetType} onChange={(e) => setBudgetType(e.target.value as "" | "DAILY" | "LIFETIME")}>
-            <option value="DAILY">Per day</option>
-            <option value="LIFETIME">Total for the campaign</option>
-            <option value="">None (only actual spend)</option>
+            <option value="DAILY"><UiText>Per day</UiText></option>
+            <option value="LIFETIME"><UiText>Total for the campaign</UiText></option>
+            <option value=""><UiText>None (only actual spend)</UiText></option>
           </Select>
         </Field>
         {budgetType && <Field htmlFor="cp-budget" label={budgetType === "DAILY" ? "Amount a day" : "Total amount"} required><Input id="cp-budget" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} /></Field>}
@@ -354,15 +355,15 @@ function CampaignModal({ campaign, adAccounts, onClose, onDone }: { campaign: Ad
         )}
         {campaign?.budgetHistory && campaign.budgetHistory.length > 1 && (
           <div className="sm:col-span-2 text-xs text-fg-muted">
-            <p className="font-medium text-fg">Budget history</p>
-            <ul className="mt-1 space-y-0.5">{campaign.budgetHistory.map((b) => <li key={b.from} className="tabular-nums">From {formatBookDate(b.from)}: {b.budget === null ? "no budget" : `${formatPrice(b.budget)}${b.budgetType === "DAILY" ? " a day" : " in all"}`}</li>)}</ul>
+            <p className="font-medium text-fg"><UiText>Budget history</UiText></p>
+            <ul className="mt-1 space-y-0.5">{campaign.budgetHistory.map((b) => <li key={b.from} className="tabular-nums"><UiText>From {formatBookDate(b.from)}: {b.budget === null ? "no budget" : `${formatPrice(b.budget)}${b.budgetType === "DAILY" ? " a day" : " in all"}`}</UiText></li>)}</ul>
           </div>
         )}
         <Field htmlFor="cp-ext" label="Meta campaign id" hint="Links Meta's spend and utm_campaign to it"><Input id="cp-ext" value={externalId} onChange={(e) => setExternalId(e.target.value)} maxLength={64} /></Field>
         <Field htmlFor="cp-landing" label="Landing page" hint="e.g. /lp/cap — orders that land there count for it"><Input id="cp-landing" value={landing} onChange={(e) => setLanding(e.target.value)} maxLength={200} /></Field>
         {campaign && (
           <Field htmlFor="cp-active" label="Status" hint="A paused campaign books no more budget">
-            <Select id="cp-active" value={active ? "1" : "0"} onChange={(e) => setActive(e.target.value === "1")}><option value="1">Running</option><option value="0">Paused / ended</option></Select>
+            <Select id="cp-active" value={active ? "1" : "0"} onChange={(e) => setActive(e.target.value === "1")}><option value="1"><UiText>Running</UiText></option><option value="0"><UiText>Paused / ended</UiText></option></Select>
           </Field>
         )}
       </div>
@@ -407,7 +408,7 @@ function SpendModal({ campaign, defaultRate, onClose, onDone }: { campaign: AdCa
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-day-spend">Save</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field htmlFor="sp-mode" label="For" className="sm:col-span-2">
-          <Select id="sp-mode" value={mode} onChange={(e) => setMode(e.target.value as "DAY" | "PERIOD")}><option value="DAY">One day</option><option value="PERIOD">A period (total)</option></Select>
+          <Select id="sp-mode" value={mode} onChange={(e) => setMode(e.target.value as "DAY" | "PERIOD")}><option value="DAY"><UiText>One day</UiText></option><option value="PERIOD"><UiText>A period (total)</UiText></option></Select>
         </Field>
         {period ? (
           <>
@@ -418,9 +419,9 @@ function SpendModal({ campaign, defaultRate, onClose, onDone }: { campaign: AdCa
           <Field htmlFor="sp-date" label="Day"><Input id="sp-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
         )}
         <Field htmlFor="sp-cur" label="Currency" className={period ? "sm:col-span-2" : undefined}>
-          <Select id="sp-cur" value={currency} onChange={(e) => setCurrency(e.target.value as "LOCAL" | "USD")}><option value="USD">USD (as Ads Manager shows)</option><option value="LOCAL">Taka</option></Select>
+          <Select id="sp-cur" value={currency} onChange={(e) => setCurrency(e.target.value as "LOCAL" | "USD")}><option value="USD"><UiText>USD (as Ads Manager shows)</UiText></option><option value="LOCAL"><UiText>Taka</UiText></option></Select>
         </Field>
-        <Field htmlFor="sp-amount" label={`${period ? "Total spent" : "Spent"} (${usd ? "USD" : "taka"})`} required className="sm:col-span-2"><Input id="sp-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
+        <Field htmlFor="sp-amount" label={period ? (usd ? "Total spent (USD)" : "Total spent (taka)") : usd ? "Spent (USD)" : "Spent (taka)"} required className="sm:col-span-2"><Input id="sp-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
         {usd && (
           <>
             <Field htmlFor="sp-rate" label="Taka per USD" hint={defaultRate ? `Empty = default ${defaultRate} (marked an estimate)` : "Or set a default in Owner's summary › Settings"}>
@@ -429,7 +430,7 @@ function SpendModal({ campaign, defaultRate, onClose, onDone }: { campaign: AdCa
             <Field htmlFor="sp-charged" label="Taka charged on the card" hint="From the statement — exact, wins over the rate">
               <Input id="sp-charged" inputMode="decimal" value={charged} onChange={(e) => setCharged(e.target.value)} />
             </Field>
-            {amount !== "" && !charged && (effectiveRate ?? 0) > 0 && <p className="text-xs text-fg-muted sm:col-span-2">≈ {formatPrice(Math.round(Number(amount) * effectiveRate! * 100) / 100)} in the books{rate ? "" : " (estimate at the default rate)"}</p>}
+            {amount !== "" && !charged && (effectiveRate ?? 0) > 0 && <p className="text-xs text-fg-muted sm:col-span-2"><UiText>≈ {formatPrice(Math.round(Number(amount) * effectiveRate! * 100) / 100)} in the books{rate ? "" : " (estimate at the default rate)"}</UiText></p>}
           </>
         )}
       </div>
@@ -470,12 +471,12 @@ function CsvModal({ adAccounts, defaultRate, onClose, onDone }: { adAccounts: fi
           <div className="space-y-3" data-testid="ad-csv-preview">
             <p className="text-sm text-fg">
               {countLabel(p.rows, "row")} · <span className="tabular-nums">{formatPrice(p.total)}</span> · {p.new} new · {p.replace} replace · {p.same} unchanged
-              {p.newCampaigns.length > 0 && <> · new {p.newCampaigns.length === 1 ? "campaign" : "campaigns"}: {p.newCampaigns.join(", ")}</>}
-              {p.estimated > 0 && <> · {p.estimated} at the default rate (estimate)</>}
+              {p.newCampaigns.length > 0 && <> <UiText>· new {p.newCampaigns.length === 1 ? "campaign" : "campaigns"}: {p.newCampaigns.join(", ")}</UiText></>}
+              {p.estimated > 0 && <> <UiText>· {p.estimated} at the default rate (estimate)</UiText></>}
             </p>
             {p.errors.length > 0 && (
               <Alert variant="danger" title={`${countLabel(p.errors.length, "line")} can't be read — fix the file, nothing is imported until then`}>
-                <ul className="list-disc pl-5">{p.errors.slice(0, 8).map((e) => <li key={e.line}>Line {e.line}: {e.error}</li>)}</ul>
+                <ul className="list-disc pl-5">{p.errors.slice(0, 8).map((e) => <li key={e.line}><UiText>Line {e.line}: {e.error}</UiText></li>)}</ul>
               </Alert>
             )}
             <div className="ui-inset max-h-64 overflow-auto">
@@ -487,8 +488,8 @@ function CsvModal({ adAccounts, defaultRate, onClose, onDone }: { adAccounts: fi
                       <TableCell className="whitespace-nowrap">{formatBookDate(l.date)}</TableCell>
                       <TableCell>{l.campaign}</TableCell>
                       <TableCell align="right" className="tabular-nums">{l.currency} {l.spend.toFixed(2)}</TableCell>
-                      <TableCell align="right" className="tabular-nums">{formatPrice(l.amount)}{l.previous !== null && l.action === "REPLACE" && <span className="block text-xs text-fg-muted">was {formatPrice(l.previous)}</span>}</TableCell>
-                      <TableCell><Badge variant={l.action === "NEW" ? "success" : l.action === "REPLACE" ? "warning" : "neutral"}>{l.action === "NEW" ? "new" : l.action === "REPLACE" ? "replace" : "same"}</Badge></TableCell>
+                      <TableCell align="right" className="tabular-nums">{formatPrice(l.amount)}{l.previous !== null && l.action === "REPLACE" && <span className="block text-xs text-fg-muted"><UiText>was {formatPrice(l.previous)}</UiText></span>}</TableCell>
+                      <TableCell><Badge variant={l.action === "NEW" ? "success" : l.action === "REPLACE" ? "warning" : "neutral"}><UiText>{l.action === "NEW" ? "new" : l.action === "REPLACE" ? "replace" : "same"}</UiText></Badge></TableCell>
                     </TableRow>
                   ))}
                 </tbody>

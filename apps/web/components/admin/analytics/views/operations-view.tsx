@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Info, Clock, Truck, CheckCircle2 } from "lucide-react";
+import { Clock, Truck, CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatTile, StatTileSkeleton } from "@/components/admin/stat-tile";
 import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked-bar-list";
@@ -13,6 +13,7 @@ import { CallbackReportCard } from "@/components/admin/analytics/callback-report
 import { useCapability } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText } from "@/components/ui/ui-text";
 
 type RangeOption = 7 | 30 | 90 | "all";
 const RANGE_OPTIONS: RangeOption[] = [7, 30, 90, "all"];
@@ -40,8 +41,8 @@ export default function OperationalAnalyticsPage() {
     <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="ui-heading">Operations analytics</h2>
-          <p className="mt-1 text-sm text-fg-muted">How fast orders move through fulfillment, and who&apos;s doing what in the admin panel.</p>
+          <h2 className="ui-heading"><UiText>Operations analytics</UiText></h2>
+          <p className="mt-1 text-sm text-fg-muted"><UiText>How fast orders move through fulfillment, and who&apos;s doing what in the admin panel.</UiText></p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
@@ -53,7 +54,7 @@ export default function OperationalAnalyticsPage() {
                 range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
-              {opt === "all" ? "All" : `${opt}D`}
+              <UiText>{opt === "all" ? "All" : `${opt}D`}</UiText>
             </button>
           ))}
         </div>
@@ -61,7 +62,7 @@ export default function OperationalAnalyticsPage() {
 
       {/* Fulfillment speed */}
       <section>
-        <h2 className="ui-group-label mb-3">Fulfillment speed</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Fulfillment speed</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!fulfillment ? (
             Array.from({ length: 4 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -86,7 +87,7 @@ export default function OperationalAnalyticsPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Most active admins</CardTitle>
+            <CardTitle><UiText>Most active admins</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -97,7 +98,7 @@ export default function OperationalAnalyticsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Most common actions</CardTitle>
+            <CardTitle><UiText>Most common actions</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -107,14 +108,6 @@ export default function OperationalAnalyticsPage() {
           </CardContent>
         </Card>
       </section>
-
-      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
-        <p className="text-sm text-info-fg">
-          API error rate and request-performance monitoring aren&apos;t shown — no request or error log exists in the database today;
-          that needs new server instrumentation (e.g. an APM tool), not a query against existing data.
-        </p>
-      </Card>
     </div>
   );
 }
