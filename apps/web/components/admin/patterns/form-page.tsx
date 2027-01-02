@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { ModuleTabs } from "@/components/admin/module-tabs";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface FormPageProps {
   title: string;
@@ -57,7 +58,7 @@ export function FormPage({ title, description, action, tabs = true, onSubmit, di
           )}
         >
           <p className="mr-auto text-xs text-fg-muted" role="status">
-            {saving ? "Saving…" : dirty ? "Unsaved changes" : status}
+            <UiText>{saving ? "Saving…" : dirty ? "Unsaved changes" : status}</UiText>
           </p>
           <Button type="submit" variant="brass" disabled={!dirty || saving || saveDisabled} loading={saving}>
             {saveLabel}

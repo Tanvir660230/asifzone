@@ -15,6 +15,8 @@ import { ROLE_HINTS, ROLE_NAMES } from "@/components/admin/role-summary";
 import { PERMISSION_GROUPS, permissionWords, setPowers } from "@/lib/admin/permission-words";
 import { describeApiError } from "@/lib/api-client";
 import { createOwnRole, updateOwnRole, type OwnRoleChoices, type RoleCatalogEntry } from "@/lib/auth";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** A new role starts from a built-in one (or from another of the store's own); an existing one is changed in place. */
 export type RoleDraft = { edit: OwnRoleView } | { copyOf: { basedOn: OwnRoleBase; permissions: readonly Permission[]; name?: string } };
@@ -30,6 +32,7 @@ interface Props {
 }
 
 export function OwnRoleForm({ draft, builtIn, choices, onClose }: Props) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const formId = useId();
   const editing = "edit" in draft ? draft.edit : null;
@@ -48,7 +51,7 @@ export function OwnRoleForm({ draft, builtIn, choices, onClose }: Props) {
     },
     onSuccess: ({ role }) => {
       void queryClient.invalidateQueries({ queryKey: ["admin-team"] });
-      toast.success(editing ? `${role.name} saved` : `${role.name} is ready. Give it to someone from their ⋯ menu`);
+      toast.success(fill(say(editing ? "{name} saved" : "{name} is ready. Give it to someone from their ⋯ menu"), { name: role.name }));
       onClose();
     },
     onError: (err) => toast.error(describeApiError(err, "The role couldn't be saved")),
@@ -69,14 +72,14 @@ export function OwnRoleForm({ draft, builtIn, choices, onClose }: Props) {
     <Modal
       open
       onClose={requestClose}
-      title={editing ? `Change ${editing.name}` : "Make a role"}
+      title={editing ? fill(say("Change {name}"), { name: editing.name }) : "Make a role"}
       description="Tick what this role may do. It can do nothing else."
       widthClassName="max-w-4xl"
       footer={prompt ?? (
         <>
           <p className="mr-auto self-center text-sm text-fg-muted" aria-live="polite">
-            {ticked.size === 0 ? "Tick at least one" : `${ticked.size} of ${choices.permissions.length}`}
-            {affected > 0 && ` · ${affected} ${affected === 1 ? "person changes" : "people change"} right away`}
+            <UiText>{ticked.size === 0 ? "Tick at least one" : `${ticked.size} of ${choices.permissions.length}`}
+            {affected > 0 && ` · ${affected} ${affected === 1 ? "person changes" : "people change"} right away`}</UiText>
           </p>
           <Button type="button" variant="outline" onClick={requestClose}>Cancel</Button>
           <Button type="submit" form={formId} loading={save.isPending} disabled={ticked.size === 0} data-testid="own-role-save">Save</Button>
@@ -114,14 +117,14 @@ export function OwnRoleForm({ draft, builtIn, choices, onClose }: Props) {
                 setTouched(true);
               }}
             />
-            {nameError && <p id="own-role-name-error" className="ui-field-error">{nameError}</p>}
+            {nameError && <p id="own-role-name-error" className="ui-field-error"><UiText>{nameError}</UiText></p>}
           </div>
           {!editing && (
             <div>
               <Label htmlFor="own-role-from">Start from</Label>
               <Select id="own-role-from" value={from} onChange={(e) => startFrom(e.target.value as OwnRoleBase | typeof NOTHING)}>
-                <option value={NOTHING}>Nothing ticked</option>
-                {builtIn.filter((r) => r.kind !== "ALL").map((r) => <option key={r.role} value={r.role}>{ROLE_NAMES[r.role] ?? r.role} — {ROLE_HINTS[r.role]}</option>)}
+                <option value={NOTHING}><UiText>Nothing ticked</UiText></option>
+                {builtIn.filter((r) => r.kind !== "ALL").map((r) => <option key={r.role} value={r.role}>{say(ROLE_NAMES[r.role] ?? r.role)} — {say(ROLE_HINTS[r.role] ?? "")}</option>)}
               </Select>
             </div>
           )}
@@ -134,22 +137,22 @@ export function OwnRoleForm({ draft, builtIn, choices, onClose }: Props) {
             if (!powers.length) return null;
             return (
               <fieldset key={group.title} className="ui-inset mb-4 break-inside-avoid p-3.5">
-                <legend className="sr-only">{group.title}</legend>
+                <legend className="sr-only"><UiText>{group.title}</UiText></legend>
                 <div className="mb-1 flex items-center justify-between gap-3">
-                  <p className="ui-subheading" aria-hidden="true">{group.title}</p>
+                  <p className="ui-subheading" aria-hidden="true"><UiText>{group.title}</UiText></p>
                   <button
                     type="button"
                     className="ui-hit text-xs font-medium text-accent underline-offset-4 hover:underline"
-                    aria-label={on === powers.length ? `Clear all of ${group.title}` : `Tick all of ${group.title}`}
+                    aria-label={fill(say(on === powers.length ? "Clear all of {name}" : "Tick all of {name}"), { name: say(group.title) })}
                     onClick={() => set(powers.map(([p]) => p), on !== powers.length)}
                   >
-                    {on === powers.length ? "Clear all" : "Tick all"}
+                    <UiText>{on === powers.length ? "Clear all" : "Tick all"}</UiText>
                   </button>
                 </div>
                 {powers.map(([power, words]) => (
                   <label key={power} className="flex min-h-9 cursor-pointer items-center gap-2.5 py-1 text-sm text-fg [@media(pointer:coarse)]:min-h-11">
                     <Checkbox checked={ticked.has(power)} onChange={(e) => set([power], e.target.checked)} />
-                    <span className="min-w-0">{words}</span>
+                    <span className="min-w-0"><UiText>{words}</UiText></span>
                   </label>
                 ))}
               </fieldset>
@@ -158,8 +161,8 @@ export function OwnRoleForm({ draft, builtIn, choices, onClose }: Props) {
         </div>
 
         <div className="rounded-xl bg-surface-muted px-3.5 py-3 text-sm text-fg-muted">
-          <p className="font-medium text-fg">Only an owner can</p>
-          <p className="mt-1">{choices.never.map(permissionWords).join(" · ")}</p>
+          <p className="font-medium text-fg"><UiText>Only an owner can</UiText></p>
+          <p className="mt-1">{choices.never.map((p) => say(permissionWords(p))).join(" · ")}</p>
         </div>
       </form>
     </Modal>

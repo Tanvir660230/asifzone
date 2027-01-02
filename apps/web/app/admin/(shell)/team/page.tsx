@@ -56,6 +56,8 @@ const authApi = {
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { ApiError } from "@/lib/api-client";
 import { formatStoreDate, timeAgo } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInviteInput) => Promise<void>; onCancel: () => void }) {
   const {
@@ -74,12 +76,12 @@ function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInvi
       <div>
         <Label htmlFor="name">Full name</Label>
         <Input id="name" autoComplete="name" {...register("name")} />
-        {errors.name && <p className="ui-field-error">{errors.name.message}</p>}
+        {errors.name && <p className="ui-field-error"><UiText>{errors.name.message}</UiText></p>}
       </div>
       <div>
         <Label htmlFor="email">Email</Label>
         <Input id="email" type="email" autoComplete="email" {...register("email")} />
-        {errors.email && <p className="ui-field-error">{errors.email.message}</p>}
+        {errors.email && <p className="ui-field-error"><UiText>{errors.email.message}</UiText></p>}
       </div>
       <div>
         <Label htmlFor="role">Role</Label>
@@ -93,7 +95,7 @@ function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInvi
         />
       </div>
       <p className="text-xs text-fg-muted">
-        They&rsquo;ll get an email with a link to set their own password — you won&rsquo;t need to share a password with them.
+        <UiText>They&rsquo;ll get an email with a link to set their own password — you won&rsquo;t need to share a password with them.</UiText>
       </p>
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={onCancel}>
@@ -132,12 +134,12 @@ function EditAdminForm({
       <div>
         <Label htmlFor="edit-name">Full name</Label>
         <Input id="edit-name" autoComplete="name" {...register("name")} />
-        {errors.name && <p className="ui-field-error">{errors.name.message}</p>}
+        {errors.name && <p className="ui-field-error"><UiText>{errors.name.message}</UiText></p>}
       </div>
       <div>
         <Label htmlFor="edit-email">Email</Label>
         <Input id="edit-email" type="email" autoComplete="email" {...register("email")} />
-        {errors.email && <p className="ui-field-error">{errors.email.message}</p>}
+        {errors.email && <p className="ui-field-error"><UiText>{errors.email.message}</UiText></p>}
       </div>
       <div>
         <Label htmlFor="edit-role">Role</Label>
@@ -180,9 +182,9 @@ function SetPasswordForm({
       <div>
         <Label htmlFor="new-password">New password</Label>
         <PasswordInput id="new-password" autoComplete="new-password" {...register("password")} />
-        {errors.password && <p className="ui-field-error">{errors.password.message}</p>}
+        {errors.password && <p className="ui-field-error"><UiText>{errors.password.message}</UiText></p>}
       </div>
-      <p className="text-xs text-fg-muted">They&rsquo;ll be signed out everywhere and need to log in again with this password.</p>
+      <p className="text-xs text-fg-muted"><UiText>They&rsquo;ll be signed out everywhere and need to log in again with this password.</UiText></p>
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
@@ -206,6 +208,7 @@ function MemberMenu({ admin, isSelf, onEdit, onPassword, onPhoneLine, onResetTwo
   onSignOut: () => void;
   onToggleActive: () => void;
 }) {
+  const t = useUiWords();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const items: DropdownMenuItem[] = [
@@ -218,10 +221,10 @@ function MemberMenu({ admin, isSelf, onEdit, onPassword, onPhoneLine, onResetTwo
   ];
   return (
     <>
-      <IconButton ref={ref} size="sm" variant="ghost" aria-label={`Actions for ${admin.name}`} onClick={() => setOpen((o) => !o)}>
+      <IconButton ref={ref} size="sm" variant="ghost" aria-label={fill(t("Actions for {name}"), { name: admin.name })} onClick={() => setOpen((o) => !o)}>
         <MoreHorizontal size={16} />
       </IconButton>
-      <DropdownMenu open={open} onClose={() => setOpen(false)} anchorRef={ref} items={items} label={`Actions for ${admin.name}`} />
+      <DropdownMenu open={open} onClose={() => setOpen(false)} anchorRef={ref} items={items} label={fill(t("Actions for {name}"), { name: admin.name })} />
     </>
   );
 }
@@ -243,12 +246,11 @@ function InviteLinkPanel({ result, onDone }: { result: { email: string; emailSen
     <div className="space-y-4" data-testid="invite-link-panel">
       {result.emailSent ? (
         <p className="text-sm text-fg-muted">
-          We emailed an invite to <strong className="font-medium text-fg">{result.email}</strong>. You can also send them this link yourself.
+          <UiText>We emailed an invite to <strong className="font-medium text-fg">{result.email}</strong>. You can also send them this link yourself.</UiText>
         </p>
       ) : (
         <div className="rounded-lg border border-warning-line bg-warning-soft px-3 py-2.5 text-sm text-warning-fg" role="status">
-          The invite is ready, but the email to <strong className="font-medium">{result.email}</strong> couldn&rsquo;t be sent (the store&rsquo;s email
-          sending isn&rsquo;t fully set up). Send them this link on WhatsApp or another chat — it works for 7 days.
+          <UiText>The invite is ready, but the email to <strong className="font-medium">{result.email}</strong> couldn&rsquo;t be sent (the store&rsquo;s email sending isn&rsquo;t fully set up). Send them this link on WhatsApp or another chat — it works for 7 days.</UiText>
         </div>
       )}
       <div>
@@ -270,6 +272,7 @@ function InviteLinkPanel({ result, onDone }: { result: { email: string; emailSen
 }
 
 export default function AdminTeamPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { data: currentAdmin } = useCurrentAdmin();
   const { data: adminsData, isLoading: adminsLoading } = useQuery({ queryKey: ["admin-team"], queryFn: authApi.listAdmins });
@@ -354,28 +357,27 @@ export default function AdminTeamPage() {
   }
 
   async function handleToggleActive(admin: AdminAccount) {
-    const verb = admin.isActive ? "Deactivate" : "Reactivate";
-    if (!(await confirm(`${verb} ${admin.name}'s account?`))) return;
+    if (!(await confirm(fill(t(admin.isActive ? "Deactivate the account of {name}?" : "Reactivate the account of {name}?"), { name: admin.name })))) return;
     try {
       await activeMutation.mutateAsync({ id: admin.id, isActive: !admin.isActive });
-      toast.success(`${admin.name} ${admin.isActive ? "deactivated" : "reactivated"}`);
+      toast.success(fill(t(admin.isActive ? "{name} deactivated" : "{name} reactivated"), { name: admin.name }));
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Failed to update account");
     }
   }
 
   async function handleResetTwoStep(admin: AdminAccount) {
-    if (!(await confirm(`Reset ${admin.name}'s 2-step sign-in? They'll be signed out, can sign in with just their password, and should set it up again.`))) return;
+    if (!(await confirm(fill(t("Reset the sign-in code of {name}? They'll be signed out, can sign in with just their password, and should set it up again."), { name: admin.name })))) return;
     resetTwoStepMutation.mutate(admin.id);
   }
 
   async function handleSignOut(admin: AdminAccount) {
-    if (!(await confirm(`Sign ${admin.name} out of every device?`))) return;
+    if (!(await confirm(fill(t("Sign {name} out of every device?"), { name: admin.name })))) return;
     signOutMutation.mutate(admin.id);
   }
 
   async function handleRevokeInvite(inviteId: string, email: string) {
-    if (!(await confirm(`Revoke the invite for ${email}?`))) return;
+    if (!(await confirm(fill(t("Revoke the invite for {name}?"), { name: email })))) return;
     await revokeInviteMutation.mutateAsync(inviteId);
   }
 
@@ -387,14 +389,14 @@ export default function AdminTeamPage() {
           <Plus size={16} /> Invite admin
         </Button>
       }
-      intro={<>Who can open the Store Console. Accounts only ever come from an invite sent here — there&rsquo;s no public sign-up.</>}
+      intro={<><UiText>Who can open the Store Console. Accounts only ever come from an invite sent here — there&rsquo;s no public sign-up.</UiText></>}
     >
       {ownersWithoutTwoStep.length > 0 && (
         <Card className="mb-4 flex items-start gap-3 p-4" data-testid="team-two-step-nudge">
           <ShieldOff className="mt-0.5 h-5 w-5 shrink-0 text-warning-fg" aria-hidden />
           <p className="text-sm text-fg">
-            {ownersWithoutTwoStep.map((a) => a.name).join(", ")} {ownersWithoutTwoStep.length === 1 ? "is an owner" : "are owners"} without 2-step sign-in.
-            <span className="text-fg-muted"> Owners can see everything — turn it on from the account menu (top right) › 2-step sign-in.</span>
+            {fill(t(ownersWithoutTwoStep.length === 1 ? "{names} is an owner without 2-step sign-in." : "{names} are owners without 2-step sign-in."), { names: ownersWithoutTwoStep.map((a) => a.name).join(", ") })}
+            <span className="text-fg-muted"> <UiText>Owners can see everything — turn it on from the account menu (top right) › 2-step sign-in.</UiText></span>
           </p>
         </Card>
       )}
@@ -407,9 +409,9 @@ export default function AdminTeamPage() {
               <TableHeaderCell>Role</TableHeaderCell>
               <TableHeaderCell>2-step</TableHeaderCell>
               <TableHeaderCell>Last active</TableHeaderCell>
-              <TableHeaderCell align="right">Sessions</TableHeaderCell>
+              <TableHeaderCell align="right">Devices</TableHeaderCell>
               <TableHeaderCell>Status</TableHeaderCell>
-              <TableHeaderCell align="right"><span className="sr-only">Actions</span></TableHeaderCell>
+              <TableHeaderCell align="right"><span className="sr-only"><UiText>Actions</UiText></span></TableHeaderCell>
             </tr>
           </TableHead>
           <tbody>
@@ -419,21 +421,21 @@ export default function AdminTeamPage() {
               return (
                 <TableRow key={admin.id}>
                   <TableCell data-cell="title">
-                    <span className="block font-medium text-fg">{admin.name}{isSelf && <span className="font-normal text-fg-muted"> (you)</span>}</span>
+                    <span className="block font-medium text-fg">{admin.name}{isSelf && <span className="font-normal text-fg-muted"> <UiText>(you)</UiText></span>}</span>
                     <span className="block text-xs text-fg-muted">{admin.email}</span>
                   </TableCell>
-                  <TableCell>{roleName(admin)}</TableCell>
+                  <TableCell>{roleName(admin, t)}</TableCell>
                   <TableCell data-cell="badge">
                     <Badge variant={admin.twoStepEnabled ? "success" : fullAccess.has(admin.role) ? "warning" : "neutral"} dot>
-                      {admin.twoStepEnabled ? "On" : "Off"}
+                      <UiText>{admin.twoStepEnabled ? "On" : "Off"}</UiText>
                     </Badge>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-fg-muted" title={admin.lastActiveAt ?? undefined}>
-                    {admin.lastActiveAt ? timeAgo(admin.lastActiveAt) : "Never"}
+                    <UiText>{admin.lastActiveAt ? timeAgo(admin.lastActiveAt) : "Never"}</UiText>
                   </TableCell>
                   <TableCell align="right" className="tabular-nums">{admin.activeSessions ?? 0}</TableCell>
                   <TableCell data-cell="badge">
-                    <Badge variant={admin.isActive ? "neutral" : "danger"}>{admin.isActive ? `Joined ${formatStoreDate(admin.createdAt)}` : "Deactivated"}</Badge>
+                    <Badge variant={admin.isActive ? "neutral" : "danger"}><UiText>{admin.isActive ? `Joined ${formatStoreDate(admin.createdAt)}` : "Deactivated"}</UiText></Badge>
                   </TableCell>
                   <TableCell align="right" data-cell="action">
                     <MemberMenu
@@ -456,7 +458,7 @@ export default function AdminTeamPage() {
 
       {(invitesLoading || (invitesData && invitesData.invites.length > 0)) && (
         <>
-          <h2 className="ui-heading mb-3 mt-8">Pending invites</h2>
+          <h2 className="ui-heading mb-3 mt-8"><UiText>Pending invites</UiText></h2>
           <TableContainer>
             <Table className="min-w-[560px]">
               <TableHead>
@@ -464,7 +466,7 @@ export default function AdminTeamPage() {
                   <TableHeaderCell>Invited</TableHeaderCell>
                   <TableHeaderCell>Role</TableHeaderCell>
                   <TableHeaderCell>Expires</TableHeaderCell>
-                  <TableHeaderCell align="right"><span className="sr-only">Actions</span></TableHeaderCell>
+                  <TableHeaderCell align="right"><span className="sr-only"><UiText>Actions</UiText></span></TableHeaderCell>
                 </tr>
               </TableHead>
               <tbody>
@@ -475,10 +477,10 @@ export default function AdminTeamPage() {
                       <span className="block font-medium text-fg">{invite.name}</span>
                       <span className="block text-xs text-fg-muted">{invite.email}</span>
                     </TableCell>
-                    <TableCell>{roleName(invite)}</TableCell>
+                    <TableCell>{roleName(invite, t)}</TableCell>
                     <TableCell className="text-fg-muted">{formatStoreDate(invite.expiresAt)}</TableCell>
                     <TableCell align="right" data-cell="action">
-                      <IconButton size="sm" variant="ghost" onClick={() => handleRevokeInvite(invite.id, invite.email)} aria-label={`Revoke the invite for ${invite.email}`}>
+                      <IconButton size="sm" variant="ghost" onClick={() => handleRevokeInvite(invite.id, invite.email)} aria-label={fill(t("Revoke the invite for {name}"), { name: invite.email })}>
                         <Trash2 size={16} />
                       </IconButton>
                     </TableCell>
@@ -493,7 +495,7 @@ export default function AdminTeamPage() {
       <TeamRoles />
 
       <Modal open={inviting} onClose={() => setInviting(false)} title="Invite admin">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <InviteForm onSubmit={handleInvite} onCancel={() => setInviting(false)} />
       </Modal>
 
@@ -516,7 +518,7 @@ export default function AdminTeamPage() {
       <Modal
         open={Boolean(passwordAdmin)}
         onClose={() => setPasswordAdmin(null)}
-        title={passwordAdmin ? `Set password for ${passwordAdmin.name}` : "Set password"}
+        title={passwordAdmin ? fill(t("Set a password for {name}"), { name: passwordAdmin.name }) : "Set password"}
       >
         {passwordAdmin && (
           <SetPasswordForm
@@ -526,7 +528,7 @@ export default function AdminTeamPage() {
         )}
       </Modal>
 
-      <Modal open={Boolean(phoneAdmin)} onClose={() => setPhoneAdmin(null)} title={phoneAdmin ? `Phone line for ${phoneAdmin.name}` : "Phone line"}>
+      <Modal open={Boolean(phoneAdmin)} onClose={() => setPhoneAdmin(null)} title={phoneAdmin ? fill(t("Phone line for {name}"), { name: phoneAdmin.name }) : "Phone line"}>
         {phoneAdmin && (
           <StaffLineForm
             adminId={phoneAdmin.id}
