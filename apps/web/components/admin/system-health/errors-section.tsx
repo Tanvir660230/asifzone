@@ -12,7 +12,8 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as opsApi from "@/lib/api/ops";
 import { attentionKeys } from "@/lib/query-keys";
 import { formatCount, formatStoreDateTime, timeAgo } from "@/lib/format";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 type Status = "open" | "resolved";
 
@@ -22,20 +23,21 @@ const STATUS_OPTIONS = [
 ] as const;
 
 function ErrorDetail({ id }: { id: string }) {
+  const say = useUiWords();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: opsApi.errorKeys.detail(id), queryFn: () => opsApi.getError(id) });
   if (isError) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading || !data) return <div className="h-24 animate-pulse rounded-xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
+  if (isLoading || !data) return <div className="h-24 animate-pulse rounded-xl bg-accent/[0.04]" aria-busy="true" aria-label={say("Loading")} />;
   return (
     <div className="space-y-2">
       <p className="text-sm text-fg-muted">
-        First seen {formatStoreDateTime(data.firstSeenAt)} · last seen {formatStoreDateTime(data.lastSeenAt)}
+        {fill(say("First seen {when}"), { when: formatStoreDateTime(data.firstSeenAt) })} · {fill(say("last seen {when}"), { when: formatStoreDateTime(data.lastSeenAt) })}
       </p>
       {data.sampleStack && (
         <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-accent/[0.035] p-3 font-mono text-xs text-fg">{data.sampleStack}</pre>
       )}
       {data.lastCorrelationId && (
         <p className="text-sm text-fg-muted">
-          Support code <span className="select-all font-mono text-fg">{data.lastCorrelationId}</span> — share it with your developer to find this in the logs.
+          <UiText>Support code <span className="select-all font-mono text-fg">{data.lastCorrelationId}</span> — share it with your developer to find this in the logs.</UiText>
         </p>
       )}
     </div>
@@ -54,7 +56,7 @@ function ErrorRow({ row, canRepair, onResolve, resolving }: { row: opsApi.ErrorG
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 break-words text-base font-medium text-fg">{row.title}</p>
             <p className="mt-0.5 truncate text-sm text-fg-muted">
-              {where}
+              <UiText>{where}</UiText>
               {row.lastPath ? ` · ${row.lastPath}` : ""}
             </p>
           </div>
@@ -80,6 +82,7 @@ function ErrorRow({ row, canRepair, onResolve, resolving }: { row: opsApi.ErrorG
 /** Admin › System health › Errors (Site health): what broke on the server or in visitors' browsers, one row per kind of
  * failure. "Mark fixed" hides a row until it happens again. */
 export function ErrorsSection() {
+  const say = useUiWords();
   const [status, setStatus] = useState<Status>("open");
   const canRepair = useCapability("ops.repair");
   const queryClient = useQueryClient();
@@ -99,17 +102,17 @@ export function ErrorsSection() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="errors-heading" className="ui-heading">
-            Errors
+            <UiText>Errors</UiText>
           </h2>
-          <p className="text-sm text-fg-muted">Things that broke on the server or in a visitor&apos;s browser. Each row is one kind of error.</p>
+          <p className="text-sm text-fg-muted"><UiText>Things that broke on the server or in a visitor&apos;s browser. Each row is one kind of error.</UiText></p>
         </div>
-        <SegmentedControl aria-label="Show errors" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+        <SegmentedControl aria-label={say("Show errors")} options={STATUS_OPTIONS} value={status} onChange={setStatus} />
       </div>
       <div className="ui-card overflow-hidden">
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} className="py-10" />
         ) : isLoading || !data ? (
-          <div className="h-40 animate-pulse bg-accent/[0.03]" aria-busy="true" aria-label="Loading" />
+          <div className="h-40 animate-pulse bg-accent/[0.03]" aria-busy="true" aria-label={say("Loading")} />
         ) : data.items.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}

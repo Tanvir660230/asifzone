@@ -43,6 +43,7 @@ import type { OrderStatus } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const PAGE_SIZE = 30;
 type StatusFilter = "open" | "handled" | "all";
@@ -69,7 +70,7 @@ function DeliveryState({ message }: { message: ConversationMessageRow }) {
   if (message.delivery === "failed")
     return (
       <span className="flex items-center gap-1 text-danger-fg" title={message.deliveryError ?? undefined}>
-        <AlertCircle size={13} aria-hidden="true" /> Not delivered{message.deliveryError ? ` — ${message.deliveryError}` : ""}
+        <AlertCircle size={13} aria-hidden="true" /> <UiText>Not delivered</UiText>{message.deliveryError ? ` — ${message.deliveryError}` : ""}
       </span>
     );
   return (
@@ -129,6 +130,7 @@ function deliveryHint(channel: ReplyChannel, thread: ConversationDetail, length:
 /** The reply window of the channel being written on: a quiet countdown, a note about Meta's human-agent rule, or why
  * it's closed. Comments, email and SMS have none. */
 function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: ReplyChannel }) {
+  const say = useUiWords();
   if (channel !== "WHATSAPP" && channel !== "MESSENGER" && channel !== "INSTAGRAM") return null;
   if (thread.channel === "FB_COMMENT") return null;
   const w = thread.replyWindow;
@@ -137,8 +139,12 @@ function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: 
       <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">
         <Clock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
         {channel === "WHATSAPP"
-          ? `More than 24 hours since their last message — WhatsApp now allows only an approved template.${thread.phone ? " Or reply by SMS." : ""}`
-          : `${CHANNEL_META[channel].label} only allows replies within 7 days of the customer's last message.`}
+          ? say(
+              thread.phone
+                ? "More than 24 hours since their last message — WhatsApp now allows only an approved template. Or reply by SMS."
+                : "More than 24 hours since their last message — WhatsApp now allows only an approved template.",
+            )
+          : fill(say("{channel} only allows replies within 7 days of the customer's last message."), { channel: CHANNEL_META[channel].label })}
       </p>
     );
   }
@@ -148,7 +154,7 @@ function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: 
   const left = w.closesAt ? timeUntil(w.closesAt) : null;
   return left ? (
     <p className="flex items-center gap-1 text-xs text-fg-subtle">
-      <Clock size={12} aria-hidden="true" /> Reply window closes in {left}
+      <Clock size={12} aria-hidden="true" /> {fill(say("Reply window closes in {time}"), { time: say(left) })}
     </p>
   ) : null;
 }
@@ -157,6 +163,7 @@ function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: 
 type AddText = (text: string) => boolean;
 
 function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDetail; addRef: RefObject<AddText | null>; helper: HelperTab | null; onHelper: (tab: HelperTab | null) => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canEmail = useCapability("inbox.replyEmail");
   const canSms = useCapability("inbox.replySms");
@@ -183,7 +190,7 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
     onSuccess: () => {
       setBody("");
       setDraft(null);
-      toast.success(`Reply queued · ${replyChannelLabel(channel!, thread.channel)}`);
+      toast.success(`${say("Reply queued")} · ${say(replyChannelLabel(channel!, thread.channel))}`);
       refresh();
     },
     onError: (err) => toast.error(describeApiError(err, "Couldn't send the reply")),
@@ -222,14 +229,14 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
     return (
       <p className="border-t border-line-subtle px-6 py-4 text-sm text-fg-muted max-sm:px-4">
         {thread.replyChannels.length === 0 ? (
-          "This customer left no way to reply."
+          say("This customer left no way to reply.")
         ) : (
           <>
-            Replies on this channel aren&apos;t set up on this store yet —{" "}
+            <UiText>Replies on this channel aren&apos;t set up on this store yet —{" "}
             <Link href="/admin/settings" className="text-accent hover:underline">
               <UiText>Settings</UiText>
             </Link>
-            .
+            .</UiText>
           </>
         )}
       </p>
@@ -257,7 +264,7 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-fg-muted"><UiText>Reply on</UiText></span>
         {options.length > 1 ? (
-          <SegmentedControl aria-label="Reply on" value={channel} onChange={(v) => setChannel(v)} options={options.map((c) => ({ value: c, label: replyChannelLabel(c, thread.channel) }))} />
+          <SegmentedControl aria-label={say("Reply on")} value={channel} onChange={(v) => setChannel(v)} options={options.map((c) => ({ value: c, label: replyChannelLabel(c, thread.channel) }))} />
         ) : (
           <span className="text-sm font-medium text-fg">{replyChannelLabel(channel, thread.channel)}</span>
         )}
@@ -293,11 +300,11 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
             disabled={closed}
             onChange={(e) => setBody(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={`Write to ${thread.contactName.split(" ")[0]}…`}
+            placeholder={fill(say("Write to {name}…"), { name: thread.contactName.split(" ")[0] ?? "" })}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={cn("text-xs", tooLong ? "text-danger-fg" : "text-fg-subtle")}>
-              {tooLong ? `${formatCount(body.trim().length)}/${max} — too long` : deliveryHint(channel, thread, body.trim().length)}
+              <UiText>{tooLong ? `${formatCount(body.trim().length)}/${max} — too long` : deliveryHint(channel, thread, body.trim().length)}</UiText>
             </p>
             <Button type="submit" size="sm" disabled={!ready}>
               {send.isPending ? "Sending…" : "Send reply"}
@@ -310,6 +317,7 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
 }
 
 function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => void; helper: HelperTab | null; onHelper: (tab: HelperTab | null) => void }) {
+  const say = useUiWords();
   const addRef = useRef<AddText | null>(null);
   const messagesRef = useRef<HTMLOListElement>(null);
   const canOrder = useOrderPermissions().manage;
@@ -361,7 +369,7 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
   });
 
   if (isError && !thread) return <ErrorState onRetry={() => refetch()} />;
-  if (isLoading || !thread) return <div className="m-6 h-40 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
+  if (isLoading || !thread) return <div className="m-6 h-40 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label={say("Loading")} />;
 
   const me = currentAdmin?.admin.id;
   // Chat to order: the new-order form opens with this chat's name and number, and the order stays linked to the chat.
@@ -401,7 +409,7 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
                 <UserCheck size={13} aria-hidden="true" />
-                {thread.assignedTo ? <>Handled by {thread.assignedTo.id === me ? "you" : thread.assignedTo.name}</> : "Not assigned"}
+                {thread.assignedTo ? (thread.assignedTo.id === me ? say("Handled by you") : fill(say("Handled by {name}"), { name: thread.assignedTo.name })) : say("Not assigned")}
                 {thread.assignedTo?.id === me ? (
                   <button type="button" className="font-medium text-accent hover:underline" disabled={assign.isPending} onClick={() => assign.mutate(false)}>
                     <UiText>Unassign</UiText>
@@ -414,19 +422,19 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
               </p>
               {thread.customer && (
                 <Link href={`/admin/customers/${thread.customer.id}`} className="mt-1 inline-flex items-center gap-1 text-sm text-accent hover:underline">
-                  <UserRound size={13} aria-hidden="true" /> Customer with this number: {thread.customer.name}
+                  <UserRound size={13} aria-hidden="true" /> <UiText>Customer with this number</UiText>: {thread.customer.name}
                 </Link>
               )}
               <PhoneHistory phone={thread.phone} />
             </div>
             <div className="flex flex-wrap items-center gap-1">
               {mobile && (
-                <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" title="WhatsApp" className="ui-hit rounded-full p-1.5 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
+                <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label={say("Open WhatsApp")} title="WhatsApp" className="ui-hit rounded-full p-1.5 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
                   <MessageCircle size={17} aria-hidden="true" />
                 </a>
               )}
               {thread.phone && (
-                <CallLink phone={thread.phone} aria-label="Call" title="Call" className="ui-hit rounded-full p-1.5 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
+                <CallLink phone={thread.phone} aria-label={say("Call")} title="Call" className="ui-hit rounded-full p-1.5 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
                   <Phone size={17} aria-hidden="true" />
                 </CallLink>
               )}
@@ -446,10 +454,10 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
               </Button>
               <button
                 type="button"
-                aria-label="Delete conversation"
+                aria-label={say("Delete conversation")}
                 title="Delete conversation"
                 onClick={async () => {
-                  if (await confirm(`Delete the conversation "${thread.subject}"? This can't be undone.`)) remove.mutate();
+                  if (await confirm(fill(say("Delete the conversation “{name}”? This can't be undone."), { name: thread.subject }))) remove.mutate();
                 }}
                 className="ui-hit rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-fg"
               >
@@ -461,7 +469,7 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
         {thread.orders.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle px-6 py-2.5 text-sm max-sm:px-4" data-testid="chat-orders">
             <span className="flex items-center gap-1.5 text-fg-muted">
-              <ShoppingBag size={14} aria-hidden="true" /> {thread.orders.length === 1 ? "Order from this chat:" : `${thread.orders.length} orders from this chat:`}
+              <ShoppingBag size={14} aria-hidden="true" /> <UiText>{thread.orders.length === 1 ? "Order from this chat:" : `${thread.orders.length} orders from this chat:`}</UiText>
             </span>
             {thread.orders.map((o) => (
               <Link
@@ -477,7 +485,7 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
             ))}
           </div>
         )}
-        <ol ref={messagesRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-4 max-sm:px-4" aria-label="Messages">
+        <ol ref={messagesRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-4 max-sm:px-4" aria-label={say("Messages")}>
           {thread.messages.map((m) => (
             <MessageBlock key={m.id} message={m} contactName={thread.contactName} thread={thread.channel} />
           ))}
@@ -493,6 +501,7 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
 /** Messages › Inbox (Blueprint V2 R2): conversations with customers, Mail-style — a list and a thread. Staff reply by
  * email or SMS from here (DR-4, owner 2026-10-08); each reply shows whether it was delivered. */
 export default function InboxPage() {
+  const say = useUiWords();
   const words = useUiWords();
   const router = useRouter();
   const pathname = usePathname();
@@ -543,10 +552,10 @@ export default function InboxPage() {
   return (
     <ListPage title="Inbox" description={description} descriptionOnPhone>
       <div className={cn("ui-card grid overflow-hidden lg:h-[calc(100dvh-13.25rem)] lg:min-h-[520px] lg:grid-cols-[380px_minmax(0,1fr)]", helper && openId && "xl:grid-cols-[288px_minmax(0,1fr)]")}>
-        <section aria-label="Conversations" className={cn("flex min-h-0 flex-col border-line-subtle lg:border-r", openId && "hidden lg:flex")}>
+        <section aria-label={say("Conversations")} className={cn("flex min-h-0 flex-col border-line-subtle lg:border-r", openId && "hidden lg:flex")}>
           <div className="space-y-2 border-b border-line-subtle p-3">
             <SegmentedControl
-              aria-label="Show"
+              aria-label={say("Show")}
               value={status}
               onChange={(value) => {
                 setPage(1);
@@ -592,7 +601,7 @@ export default function InboxPage() {
                 setPage(1);
               }}
               placeholder={words("Search name, phone, message…")}
-              aria-label="Search conversations"
+              aria-label={say("Search conversations")}
             />
           </div>
           <ul className="min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto">
@@ -635,7 +644,7 @@ export default function InboxPage() {
                         )}
                       </span>
                       <span className="block truncate text-sm text-fg-subtle">{c.preview}</span>
-                      {c.assignedTo && <span className="mt-0.5 block truncate text-xs text-fg-subtle">Handled by {c.assignedTo.id === currentAdmin?.admin.id ? "you" : c.assignedTo.name}</span>}
+                      {c.assignedTo && <span className="mt-0.5 block truncate text-xs text-fg-subtle">{c.assignedTo.id === currentAdmin?.admin.id ? say("Handled by you") : fill(say("Handled by {name}"), { name: c.assignedTo.name })}</span>}
                     </span>
                   </button>
                 </li>
@@ -649,7 +658,7 @@ export default function InboxPage() {
             </div>
           )}
         </section>
-        <section aria-label="Conversation" className={cn("min-h-0", !openId && "hidden lg:block")}>
+        <section aria-label={say("Conversation")} className={cn("min-h-0", !openId && "hidden lg:block")}>
           {openId ? (
             <Thread key={openId} id={openId} onBack={() => setParam({ open: null })} helper={helper} onHelper={setHelper} />
           ) : (

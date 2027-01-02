@@ -16,6 +16,8 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { formatStoreDate, countLabel } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/image-url";
 import * as storageApi from "@/lib/api/storage";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -42,6 +44,7 @@ function folderOf(filePath: string) {
 }
 
 export default function StoragePage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const { confirm, dialog } = useConfirmDialog();
   const { can, ready: adminReady } = useCapabilities();
@@ -65,7 +68,7 @@ export default function StoragePage() {
   const trashMutation = useMutation({
     mutationFn: storageApi.moveUnusedToTrash,
     onSuccess: (res) => {
-      toast.success(`${countLabel(res.moved, "file")} moved to trash (${formatBytes(res.bytes)})`);
+      toast.success(fill(say(`${countLabel(res.moved, "file")} moved to trash ({size})`), { size: formatBytes(res.bytes) }));
       refresh();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -85,8 +88,7 @@ export default function StoragePage() {
   async function handleTrash() {
     const paths = [...selected];
     const ok = await confirm(
-      `Move ${countLabel(paths.length, "unused file")} (${formatBytes(selectedBytes)}) to trash? They stop being served right away, ` +
-        "but can be restored from the trash below for 30 days.",
+      fill(say(`Move ${countLabel(paths.length, "unused file")} ({size}) to trash? They stop being served right away, but can be restored from the trash below for 30 days.`), { size: formatBytes(selectedBytes) }),
       "Move to trash",
     );
     if (ok) trashMutation.mutate(paths);
@@ -106,7 +108,7 @@ export default function StoragePage() {
   if (adminReady && !canManage) {
     return (
       <ListPage title="Storage">
-        <p className="text-sm text-fg-muted">Only store owners can clean up uploaded files.</p>
+        <p className="text-sm text-fg-muted"><UiText>Only store owners can clean up uploaded files.</UiText></p>
       </ListPage>
     );
   }
@@ -115,9 +117,9 @@ export default function StoragePage() {
     <ListPage title="Storage">
       {dialog}
       <p data-page-intro="" className="-mt-3 mb-4 max-w-3xl text-sm text-fg-muted">
-        Images uploaded to the site that nothing uses any more — an old banner, a replaced category image, a photo removed
+        <UiText>Images uploaded to the site that nothing uses any more — an old banner, a replaced category image, a photo removed
         from a description, or an upload that was never saved. A file counts as in use if it appears anywhere in the store&apos;s
-        data, including past orders and email campaigns. Uploads from the last {report?.graceDays ?? 7} days are never listed.
+        data, including past orders and email campaigns. Uploads from the last {report?.graceDays ?? 7} days are never listed.</UiText>
       </p>
 
       <SummaryStrip
@@ -131,7 +133,7 @@ export default function StoragePage() {
       />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="ui-subheading">Unused files</h2>
+        <h2 className="ui-subheading"><UiText>Unused files</UiText></h2>
         <Button variant="destructive" size="sm" disabled={selected.size === 0 || trashMutation.isPending} onClick={handleTrash}>
           <Trash2 size={14} />
           {trashMutation.isPending ? "Moving…" : `Move ${selected.size || ""} to trash`}
@@ -144,7 +146,7 @@ export default function StoragePage() {
               <tr>
                 <TableHeaderCell className="w-10">
                   <Checkbox
-                    aria-label="Select all"
+                    aria-label={say("Select all")}
                     checked={allSelected}
                     onChange={() => setSelected(allSelected ? new Set() : new Set(report?.unused.map((f) => f.path)))}
                   />
@@ -168,7 +170,7 @@ export default function StoragePage() {
               {report?.unused.map((file) => (
                 <tr key={file.path} className="ui-table-row">
                   <td className="px-4 py-2">
-                    <Checkbox aria-label={`Select ${file.path}`} checked={selected.has(file.path)} onChange={() => toggle(file.path)} />
+                    <Checkbox aria-label={fill(say("Select {name}"), { name: file.path })} checked={selected.has(file.path)} onChange={() => toggle(file.path)} />
                   </td>
                   <td className="px-4 py-2">
                     <a href={resolveImageUrl(`/uploads/${file.path}`)} target="_blank" rel="noreferrer" className="block h-12 w-12 overflow-hidden rounded bg-surface-muted">
@@ -176,7 +178,7 @@ export default function StoragePage() {
                       <img src={resolveImageUrl(`/uploads/${file.path}`)} alt="" loading="lazy" className="h-full w-full object-cover" />
                     </a>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2 text-fg">{folderOf(file.path)}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-fg"><UiText>{folderOf(file.path)}</UiText></td>
                   <td className="max-w-[18rem] truncate px-4 py-2 text-fg-muted" title={file.path}>
                     {file.path}
                   </td>
@@ -188,18 +190,18 @@ export default function StoragePage() {
         </Table>
       </TableContainer>
 
-      <h2 className="ui-subheading mb-3">Trash</h2>
-      <p className="-mt-2 mb-3 text-sm text-fg-muted">Restore a batch to put its files back exactly where they were. Each batch is deleted for good after 30 days.</p>
+      <h2 className="ui-subheading mb-3"><UiText>Trash</UiText></h2>
+      <p className="-mt-2 mb-3 text-sm text-fg-muted"><UiText>Restore a batch to put its files back exactly where they were. Each batch is deleted for good after 30 days.</UiText></p>
       <div className="ui-card overflow-hidden">
         {trashQuery.data?.length === 0 && <EmptyState icon={Trash2} title="Trash is empty" />}
         {trashQuery.data?.map((batch) => (
           <div key={batch.batch} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle px-4 py-3 first:border-t-0">
             <div className="text-sm">
               <div className="font-medium text-fg">
-                {countLabel(batch.files.length, "file")} · {formatBytes(batch.bytes)}
+                <UiText>{countLabel(batch.files.length, "file")}</UiText> · {formatBytes(batch.bytes)}
               </div>
               <div className="text-fg-muted">
-                Moved {formatStoreDate(batch.movedAt)} · deleted for good in {countLabel(daysLeft(batch.expiresAt), "day")}
+                {fill(say("Moved {date}"), { date: formatStoreDate(batch.movedAt) })} · {say(`deleted for good in ${countLabel(daysLeft(batch.expiresAt), "day")}`)}
               </div>
             </div>
             <Button
