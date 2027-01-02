@@ -10,6 +10,7 @@ import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked
 import { CohortRetentionGrid } from "@/components/admin/cohort-retention-grid";
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import * as biApi from "@/lib/api/bi";
+import { useCapability } from "@/hooks/use-capability";
 import * as customersApi from "@/lib/api/admin-customers";
 import { formatPrice, formatPriceWhole } from "@/lib/format";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
@@ -32,11 +33,12 @@ export default function CustomerIntelligencePage() {
   // The Reports page's own date range (top right) drives this view too: it had its own 7D/30D/90D/All chips beside it, two
   // period controls on one screen (audit 2026-12-24). These endpoints take a rolling "last N days", like Overview's funnel.
   const { range } = useBiDateRange();
+  const canSeeCustomers = useCapability("customers.view");
   const apiDays = Math.max(1, Math.round((range.to.getTime() - range.from.getTime()) / 86_400_000) + 1);
   const legacyDays = apiDays;
 
   const { data: overview } = useQuery({ queryKey: ["bi-customers-overview"], queryFn: biApi.getExecutiveOverview });
-  const { data: stats } = useQuery({ queryKey: ["bi-customers-stats"], queryFn: customersApi.getCustomerStats });
+  const { data: stats } = useQuery({ queryKey: ["bi-customers-stats"], queryFn: customersApi.getCustomerStats, enabled: canSeeCustomers });
 
   const { data: rfm } = useQuery({ queryKey: ["bi-customers-rfm"], queryFn: () => analyticsApi.getCustomerRfmTable(50) });
   const { data: frequency } = useQuery({ queryKey: ["bi-customers-frequency"], queryFn: analyticsApi.getPurchaseFrequencyDistribution });
@@ -75,7 +77,7 @@ export default function CustomerIntelligencePage() {
 
       {/* Segments — reused directly from the customers list's own stats endpoint, so counts here
           always match filtering the customers list by the same tag. */}
-      <section>
+      {canSeeCustomers && <section>
         <h2 className="ui-group-label mb-3">Segments (lifetime)</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
           {!stats ? (
@@ -95,7 +97,7 @@ export default function CustomerIntelligencePage() {
             </>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* RFM & frequency */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">

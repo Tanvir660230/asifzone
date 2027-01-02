@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import * as biApi from "@/lib/api/bi";
 import type { AutomatedInsight } from "@/lib/api/bi";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const SEVERITY_RANK: Record<AutomatedInsight["severity"], number> = { critical: 0, warning: 1, info: 2 };
 
@@ -31,7 +32,7 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <h2 className="ui-heading flex items-center gap-2">
           <Sparkles size={17} className="text-fg-muted" />
-          Insights
+          <UiText>Insights</UiText>
         </h2>
         <Link
           href="/admin/analytics/overview?view=insights"
@@ -50,7 +51,7 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
                 <Icon size={15} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-fg">{insight.title}</p>
+                <p className="text-sm font-medium text-fg"><UiText>{insight.title}</UiText></p>
                 <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{insight.detail}</p>
               </div>
             </li>

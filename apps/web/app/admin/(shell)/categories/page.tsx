@@ -6,7 +6,7 @@ import { Plus, RotateCcw, Trash2, ArchiveX, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Category, CreateCategoryInput, ReorderCategoriesInput } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMessageRow, TableRow } from "@/components/ui/table";
 import { Modal } from "@/components/ui/modal";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -24,16 +24,17 @@ import { SegmentedControl } from "@/components/ui/tabs";
 export default function CategoriesPage() {
   const queryClient = useQueryClient();
   const canPurge = useCapability("catalog.purge"); // PD-10.1: permanent delete is OWNER-only
+  const canSeeStock = useCapability("inventory.view");
   const [tab, setTab] = useState<"active" | "trash">("active");
   const CATEGORIES_KEY = ["categories", tab] as const;
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: CATEGORIES_KEY,
     queryFn: () => categoriesApi.listCategories({ trashed: tab === "trash" }),
   });
   const { data: stockData } = useQuery({
     queryKey: ["categories", "stock-map"],
     queryFn: categoriesApi.getCategoryStockMap,
-    enabled: tab === "active",
+    enabled: tab === "active" && canSeeStock,
   });
   // Wide screens: tree + inspector, the selection in the URL (?category=<id> | new). Phones: the same form in a modal.
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -248,6 +249,8 @@ export default function CategoriesPage() {
             <div key={i} className="ui-card h-16 animate-pulse" />
           ))}
         </div>
+      ) : isError && !data ? (
+        <ErrorState variant="bordered" title="The categories couldn't load" onRetry={() => void refetch()} />
       ) : tab === "trash" ? (
         <TableContainer>
           <Table aria-label="Categories in trash">

@@ -150,7 +150,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         </div>
 
         {supplierId && open.isLoading && <Skeleton className="h-24 w-full" />}
-        {open.isError && <Alert variant="danger" title="The supplier's open items couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => open.refetch()}>Retry</Button>}>{getErrorMessage(open.error, "")}</Alert>}
+        {open.isError && <Alert variant="danger" loadFailed title="The supplier's open items couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => open.refetch()}>Retry</Button>}>{getErrorMessage(open.error, "")}</Alert>}
         {open.data && rows.filter((r) => r.hint).length === 0 && (
           <p className="text-sm text-fg-muted">{credit ? "Nothing returned to this supplier waits for a credit." : "Nothing received, ordered or produced by this supplier waits for a bill."} You can still add expense lines.</p>
         )}

@@ -1,6 +1,7 @@
 import type {
   CreateShippingZoneInput,
   IntegrationsView,
+  SettingsOverview,
   ShippingZoneRow,
   StoreSettings,
   UpdateSettingsInput,
@@ -91,7 +92,7 @@ export function getProviderStatus() {
   return apiFetch<{ providers: ProviderStatusEntry[] }>("/api/v1/ops/providers");
 }
 
-/** Phase 12 D-4: booleans only — which provider-backed actions work on this deployment (GET /api/v1/ops/capabilities). */
+/** Phase 12 D-4: booleans only — which provider-backed actions work on this deployment. Read from the answer every admin may have, whatever their role. */
 export interface ProviderCapabilities {
   sms: boolean;
   email: boolean;
@@ -101,7 +102,7 @@ export interface ProviderCapabilities {
 }
 
 export function getProviderCapabilities() {
-  return apiFetch<{ capabilities: ProviderCapabilities }>("/api/v1/ops/capabilities");
+  return apiFetch<{ capabilities: ProviderCapabilities }>("/api/v1/admin/store-capabilities");
 }
 
 /** Settings › Integrations — third-party credentials (OWNER). Secrets come back only as a source + last-4 hint. */
@@ -180,6 +181,11 @@ export function listSettingsHistory(before?: string | null) {
   const qs = new URLSearchParams({ limit: "20" });
   if (before) qs.set("before", before);
   return apiFetch<{ items: SettingsRevision[]; nextCursor: string | null; notRestorable: string[] }>(`/api/settings/history?${qs}`);
+}
+
+/** Settings › All rules (docs/ALL_RULES.md). */
+export function getSettingsOverview() {
+  return apiFetch<SettingsOverview>("/api/settings/overview");
 }
 
 export function restoreSettingsRevision(id: string) {

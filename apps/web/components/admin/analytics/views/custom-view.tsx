@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarX, Download, FileBarChart, Plus, X } from "lucide-react";
-import { DISPLAY_LOCALE, METRIC_DEFINITIONS, METRIC_PRESETS, metricDefinition, type MetricDefinition, type MetricGrouping } from "@clothing-brand/shared";
+import { commonGroupings, DISPLAY_LOCALE, METRIC_DEFINITIONS, METRIC_PRESETS, metricDefinition, readReportQuery, REPORT_FIGURES_MAX, REPORT_LIST_KEY, type MetricDefinition, type MetricGrouping } from "@clothing-brand/shared";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { ViewBar, type ListView } from "@/components/admin/filters/view-bar";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import * as metricsApi from "@/lib/api/metrics";
+import { ReportScheduleRow } from "@/components/admin/analytics/report-schedule-row";
 import { formatCount, formatPrice } from "@/lib/format";
 import { URL_STATE_EVENT } from "@/hooks/use-url-state";
 
@@ -27,8 +28,6 @@ import { URL_STATE_EVENT } from "@/hooks/use-url-state";
  *
  * URL: m=<keys,comma> p=<preset | "page"> g=<grouping> c=1 (compare with the period before).
  */
-const LIST_KEY = "reports";
-const MAX_FIGURES = 8;
 const ACTIVE = METRIC_DEFINITIONS.filter((d) => d.status === "active");
 
 const PRESET_LABELS: Record<(typeof METRIC_PRESETS)[number], string> = {
@@ -61,13 +60,6 @@ function formatValue(def: MetricDefinition | undefined, v: number | null | undef
   return formatCount(v);
 }
 
-/** Groupings every chosen figure supports (the server refuses the rest). */
-function commonGroupings(keys: string[]): MetricGrouping[] {
-  const defs = keys.map(metricDefinition).filter((d): d is MetricDefinition => Boolean(d));
-  if (!defs.length) return [];
-  return (Object.keys(GROUP_LABELS) as MetricGrouping[]).filter((g) => defs.every((d) => d.groupings.includes(g)));
-}
-
 /** The report lives in React state and the address bar mirrors it (so it can be shared and saved as a view). Saved views
  * and Back change the address bar through the History API (view-bar.tsx); the page follows. Quick changes in a row are
  * never lost, because each builds on the state, not on an address bar the router may not have written yet. */
@@ -93,12 +85,9 @@ export default function CustomReportView() {
   }, []);
   const { range } = useBiDateRange();
 
-  const keys = useMemo(() => (params.get("m") ?? "").split(",").filter((k) => metricDefinition(k)?.status === "active").slice(0, MAX_FIGURES), [params]);
-  const presetParam = params.get("p");
-  const preset = presetParam && (METRIC_PRESETS as readonly string[]).includes(presetParam) ? presetParam : null;
+  // Read the way the server reads a saved report, so what is sent is what is on the screen.
+  const { figures: keys, preset, groupBy, compare } = useMemo(() => readReportQuery(params.toString()), [params]);
   const groupings = commonGroupings(keys);
-  const groupBy = groupings.find((g) => g === params.get("g")) ?? null;
-  const compare = params.get("c") === "1" && !groupBy;
 
   function set(next: Record<string, string | null>) {
     const q = new URLSearchParams(params.toString());
@@ -127,7 +116,7 @@ export default function CustomReportView() {
 
   return (
     <div className="space-y-5 max-sm:space-y-4">
-      <ViewBar listKey={LIST_KEY} systemViews={STARTERS} activeViewId={params.get("view") ?? ""} search={params.toString()} />
+      <ViewBar listKey={REPORT_LIST_KEY} systemViews={STARTERS} activeViewId={params.get("view") ?? ""} search={params.toString()} />
 
       <Card className="space-y-4 p-4" data-testid="custom-report-builder">
         <div className="space-y-2">
@@ -149,7 +138,7 @@ export default function CustomReportView() {
               ))}
             </ul>
           )}
-          {keys.length < MAX_FIGURES && (
+          {keys.length < REPORT_FIGURES_MAX && (
             <div className="flex items-center gap-2">
               <Plus size={16} aria-hidden="true" className="shrink-0 text-fg-subtle" />
               <Select id="add-figure" value="" disabled={!ready} onChange={(e) => e.target.value && set({ m: [...keys, e.target.value].join(",") })} className="flex-1">
@@ -182,6 +171,7 @@ export default function CustomReportView() {
             Compare with the period before
           </label>
         )}
+        {keys.length > 0 && <ReportScheduleRow search={params.toString()} hasPeriod={preset !== null} />}
       </Card>
 
       {!request ? (
@@ -236,7 +226,7 @@ function GroupedTable({ data, keys, groupLabel }: { data: metricsApi.MetricsResp
   return (
     <Card className="overflow-hidden p-0" data-testid="custom-report-table">
       <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
-        <p className="text-sm text-fg-muted tabular-nums">{rows.length.toLocaleString(DISPLAY_LOCALE)} rows</p>
+        <p className="text-sm text-fg-muted tabular-nums">{rows.length.toLocaleString(DISPLAY_LOCALE)} {rows.length === 1 ? "row" : "rows"}</p>
         <Button size="sm" variant="outline" onClick={exportCsv}><Download size={14} aria-hidden="true" /> CSV</Button>
       </div>
       <HScrollShadow>

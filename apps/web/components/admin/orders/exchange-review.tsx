@@ -10,6 +10,7 @@ import * as adjustmentsApi from "@/lib/api/admin-order-adjustments";
 import { formatPrice } from "@/lib/format";
 import { adjustmentErrorOf } from "@/lib/order-adjustment-errors";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * What approving an exchange will do, from the server's exchange preview (the same D6 pricing approval uses): what the
@@ -79,7 +80,7 @@ export function ExchangeReview({
             <label key={o.value} className={cn("flex min-h-11 items-start gap-3 rounded-xl border p-3 text-sm", compensation === o.value ? "border-accent" : "border-line-subtle", !o.allowed && "opacity-50")}>
               <input type="radio" name="exchange-compensation" className="mt-1" disabled={!o.allowed} checked={compensation === o.value} onChange={() => onCompensation(o.value)} />
               <span>
-                <span className="font-medium text-fg">{o.label}</span>
+                <span className="font-medium text-fg"><UiText>{o.label}</UiText></span>
                 <span className="block text-xs text-fg-muted">{o.allowed ? o.hint : "Not available for this order."}</span>
               </span>
             </label>

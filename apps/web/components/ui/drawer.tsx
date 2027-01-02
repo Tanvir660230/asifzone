@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { isTypingTarget } from "@/lib/keyboard";
 import { isTopLayer } from "@/lib/layer-stack";
@@ -101,7 +102,7 @@ export function Drawer({
           {announcement}
         </p>
         <div className="glass sticky top-0 z-raised flex shrink-0 items-center gap-3 border-b border-line-subtle px-5 py-3.5">
-          <div className="min-w-0 flex-1 truncate font-display text-lg tracking-tight text-fg">{title}</div>
+          <div className="min-w-0 flex-1 truncate font-display text-lg tracking-tight text-fg"><UiText>{title}</UiText></div>
           {(onPrev || onNext) && (
             <div className="flex shrink-0 items-center gap-1">
               {navLabel && <span className="hidden text-xs tabular-nums text-fg-subtle sm:inline">{navLabel}</span>}

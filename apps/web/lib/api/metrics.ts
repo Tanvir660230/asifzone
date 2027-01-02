@@ -1,4 +1,4 @@
-import type { MetricGrouping } from "@clothing-brand/shared";
+import type { MetricGrouping, ReportScheduleRow, ReportTime } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 
 /** The reusable metrics API (docs/METRICS_REGISTRY.md §5). Every value is computed by the server's metrics engine; the
@@ -37,4 +37,14 @@ export function getMetrics(params: MetricsParams) {
  * the store timezone. */
 export function pickedDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The saved reports this person gets in their bell (docs/OWN_REPORTS.md). */
+export function listReportSchedules() {
+  return apiFetch<{ items: ReportScheduleRow[] }>("/api/v1/metrics/report-schedules");
+}
+
+/** null stops it. */
+export function setReportSchedule(viewId: string, every: ReportTime | null) {
+  return apiFetch<{ items: ReportScheduleRow[] }>(`/api/v1/metrics/report-schedules/${viewId}`, { method: "PUT", body: { every } });
 }

@@ -46,6 +46,13 @@ export interface SavedAnswerView {
   examples: string[];
 }
 
+/** A saved answer as it would be sent to one customer now: live values filled in. */
+export interface ReadyAnswer {
+  id: string;
+  title: string;
+  text: string;
+}
+
 export interface SavedAnswersList {
   suggested: SavedAnswerView[];
   approved: SavedAnswerView[];
