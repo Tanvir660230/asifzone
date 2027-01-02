@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/ui/empty-state";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { formatPrice, initials, orderStatusBadgeClass, orderStatusShortLabel, timeAgo } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 const LIMIT = 7;
 
@@ -23,12 +24,12 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
   return (
     <Card className="flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="ui-heading">Recent orders</h2>
+        <h2 className="ui-heading"><UiText>Recent orders</UiText></h2>
         <Link
           href="/admin/orders"
           className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
-          All orders <ArrowUpRight size={14} />
+          <UiText>All orders</UiText> <ArrowUpRight size={14} />
         </Link>
       </div>
 

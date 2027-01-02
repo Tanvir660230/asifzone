@@ -30,6 +30,7 @@ import { StartCallingButton } from "@/components/admin/softphone/start-calling-b
 import { CallsLiveStrip } from "@/components/admin/softphone/calls-live-strip";
 import { MissedCallsCard } from "@/components/admin/softphone/missed-calls-card";
 import { rememberOrdersListUrl } from "@/lib/admin/orders-return";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The Orders workspace: a live summary line, a filterable list (status tabs, work-queue views), bulk actions and the order
  * drawer. Today's totals live on Home; each view is the same queue object the server counts. Composition only —
@@ -214,7 +215,7 @@ export default function OrdersPage() {
         action={
           perms.manage ? (
             <Link href="/admin/orders/new" className={buttonVariants({ size: "sm" })}>
-              <Plus size={14} /> Create order
+              <Plus size={14} /> <UiText>Create order</UiText>
             </Link>
           ) : undefined
         }
@@ -247,7 +248,7 @@ export default function OrdersPage() {
           )}
           {perms.manage && (
             <Link href="/admin/orders/new" className={buttonVariants({ variant: "primary" })}>
-              <Plus size={16} /> Create order
+              <Plus size={16} /> <UiText>Create order</UiText>
             </Link>
           )}
         </div>
@@ -284,7 +285,7 @@ export default function OrdersPage() {
         <p className="mt-3 text-sm text-fg-muted">
           Printing tonight&apos;s labels?{" "}
           <Link href="/admin/orders/tonight" className="font-medium text-fg underline">
-            Tonight&apos;s packing
+            <UiText>Tonight&apos;s packing</UiText>
           </Link>{" "}
           prints only what is in stock and lists the labels printed earlier.
         </p>
@@ -375,7 +376,7 @@ export default function OrdersPage() {
               <p className="mt-4 text-center text-sm text-fg-muted xl:mt-3 xl:text-left" data-testid="orders-history-hint">
                 Finished orders — delivered and settled, or cancelled with nothing left to do — are in{" "}
                 <Link href="/admin/orders/history" className="font-medium text-accent underline-offset-2 hover:underline">
-                  Order history
+                  <UiText>Order history</UiText>
                 </Link>
                 .
               </p>

@@ -47,7 +47,7 @@ export function PackagingBlock({ productId, sizes }: { productId: string; sizes:
   });
 
   if (q.isLoading) return <Skeleton className="h-24 w-full" />;
-  if (q.isError) return <Alert variant="warning" title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError) return <Alert variant="warning" loadFailed title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const rules = q.data?.rules ?? [];
   const choices = (materials.data?.groups.find((g) => g.key === "MATERIAL")?.items ?? []);
   const qtyOk = /^\d+$/.test(qty.trim()) && Number(qty) >= 1;

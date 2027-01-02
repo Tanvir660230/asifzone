@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /* ─────────────────────────── SegmentedControl ───────────────────────────
    A small set of mutually exclusive options that switch a view in place (chart range, login
@@ -70,7 +71,7 @@ export function SegmentedControl<T extends string | number>({
               active ? "bg-surface text-fg shadow-float ring-1 ring-ink-900/[0.06]" : "text-fg-muted hover:text-fg",
             )}
           >
-            {option.label}
+            <UiText>{option.label}</UiText>
           </button>
         );
       })}
@@ -161,7 +162,7 @@ export function NavTabs({ tabs, scrollable = false, className, "aria-label": ari
             aria-current={active ? "page" : undefined}
             className={navTabClass(active)}
           >
-            {t.label}
+            <UiText>{t.label}</UiText>
           </Link>
         );
       })}

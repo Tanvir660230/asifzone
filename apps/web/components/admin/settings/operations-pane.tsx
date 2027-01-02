@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Controller } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
+import { ALERT_NUMBERS, ALERT_NUMBER_KEYS, readBillUnitsCheck, type BillUnitsCheck } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +15,12 @@ import { useCapability } from "@/hooks/use-capability";
 import { getAdminUsage } from "@/lib/api/admin-usage";
 import { usageForFlag, usageLine } from "@/lib/admin/feature-usage";
 import { formatStoreDate } from "@/lib/format";
+
+const BILL_UNITS_HINT: Record<BillUnitsCheck, string> = {
+  SEVERAL: "Asked when a purchase has more than one item or size. With a single number there is nothing to add up.",
+  ALWAYS: "Asked on every purchase, even for one item.",
+  OFF: "Shown but never required. When it is typed, it must still match.",
+};
 
 /** Settings › Operations — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
@@ -87,6 +94,30 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           “Cash on Delivery available” follows your Cash on Delivery switch under Checkout; delivery times follow your delivery zones.
         </p>
         {sectionFooter("policy")}
+      </section>
+
+      <section id="settings-section-exchanges" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Exchanges</h2>
+            <p className="ui-settings-card-desc">
+              How long after delivery staff can exchange an item from the order page. After that they must write a reason. The website does not show these.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="exchangeDaysCustomer">Customer wants another size or colour (days)</Label>
+            <Input id="exchangeDaysCustomer" type="number" min={1} max={90} step={1} {...register("exchangeDaysCustomer", { valueAsNumber: true })} />
+            {errors.exchangeDaysCustomer && <p className="ui-field-error">{errors.exchangeDaysCustomer.message}</p>}
+          </div>
+          <div>
+            <Label htmlFor="exchangeDaysOurs">Wrong or faulty item (days)</Label>
+            <Input id="exchangeDaysOurs" type="number" min={1} max={90} step={1} {...register("exchangeDaysOurs", { valueAsNumber: true })} />
+            {errors.exchangeDaysOurs && <p className="ui-field-error">{errors.exchangeDaysOurs.message}</p>}
+          </div>
+        </div>
+        {sectionFooter("exchanges")}
       </section>
 
       <section id="settings-section-productOrder" className="ui-settings-card">
@@ -222,6 +253,67 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           A daily courier check surfaces these for human follow-up — it never alters orders, stock, or money automatically.
         </p>
         {sectionFooter("dispatch")}
+      </section>
+
+      <section id="settings-section-alerts" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Warnings</h2>
+            <p className="ui-settings-card-desc">How long to wait before the admin points something out. Nothing here changes an order, stock or the books.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {ALERT_NUMBER_KEYS.map((key) => {
+            const n = ALERT_NUMBERS[key];
+            return (
+              <div key={key}>
+                <Label htmlFor={key}>{n.label} ({n.unit})</Label>
+                <Input id={key} type="number" min={n.min} max={n.max} step={1} aria-describedby={`${key}-hint`} {...register(key, { valueAsNumber: true })} />
+                <p id={`${key}-hint`} className="ui-field-hint">{n.hint}</p>
+                {errors[key] && <p className="ui-field-error">{errors[key]?.message}</p>}
+              </div>
+            );
+          })}
+        </div>
+        {sectionFooter("alerts")}
+      </section>
+
+      <section id="settings-section-buying" className="ui-settings-card">
+        <div className="ui-settings-card-head">
+          <div>
+            <h2 className="ui-settings-card-title">Buying</h2>
+            <p className="ui-settings-card-desc">
+              A purchase can ask for the total units printed on the supplier&apos;s bill. The items must add up to it, so a wrong or missing size is caught before stock changes.
+            </p>
+          </div>
+        </div>
+        <Controller
+          control={control}
+          name="billUnitsCheck"
+          render={({ field }) => {
+            const value = readBillUnitsCheck(field.value);
+            return (
+              <div>
+                <p className="ui-label" aria-hidden="true">Ask for the units on the bill</p>
+                <SegmentedControl
+                  aria-label="Ask for the units on the bill"
+                  size="md"
+                  className="max-sm:w-full"
+                  value={value}
+                  onChange={(v) => field.onChange(v)}
+                  options={[
+                    { value: "SEVERAL", label: "Several", testId: "bill-units-several" },
+                    { value: "ALWAYS", label: "Always", testId: "bill-units-always" },
+                    { value: "OFF", label: "Optional", testId: "bill-units-off" },
+                  ]}
+                />
+                <p className="ui-field-hint">{BILL_UNITS_HINT[value]}</p>
+              </div>
+            );
+          }}
+        />
+        {sectionFooter("buying")}
       </section>
 
       <section id="settings-section-courierFees" className="ui-settings-card">

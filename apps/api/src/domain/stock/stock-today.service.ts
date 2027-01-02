@@ -3,7 +3,7 @@
  *
  *   fill       bottles sold and not yet filled (fill-to-order sizes owed), for how many waiting orders, and any material
  *              that can't cover them — null when nothing is owed or the store has no fill-to-order products
- *   reorder    bought items (materials, finished goods) that are low or out, or should be ordered within 3 days to arrive
+ *   reorder    bought items (materials, finished goods) that are low or out, or should be ordered within the store's reorderWithinDays to arrive
  *              before they run out, with something to order — soonest first, with the usual (else last) supplier
  *   count      this week's cycle count: items ranked by the value they used in the last 30 days; the top 80% of that value
  *              is counted every 7 days, the next 15% every 30, the rest every 90; due when never counted or counted that
@@ -12,8 +12,9 @@
  *
  * Nothing here is stored: it is worked out from the stock list (stock-items.service) on each read.
  */
-import { addDays } from "@clothing-brand/shared";
+import { ALERT_NUMBERS, addDays, readAlertNumbers } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { getSettings } from "../../modules/settings/settings.service";
 import { AWAITING_COURIER_STATUSES, lastFullCount } from "./count.service";
 import { getFinanceContext } from "../finance/finance-context";
 import { openAutoFillFailures } from "./auto-fill.service";
@@ -24,7 +25,6 @@ import { expiringSoon } from "./stock-lots.service";
 import { shrinkage } from "./stock-insights.service";
 
 export const COUNT_MAX = 8;
-export const REORDER_WITHIN_DAYS = 3;
 
 interface Rankable { variantId: string; name: string; group: string; usedValue: number }
 
@@ -55,8 +55,8 @@ export function cycleCountDue<T extends Rankable>(items: T[], lastCounted: Map<s
     .slice(0, max);
 }
 
-export function reorderDue<T extends Pick<StockListItem, "variantId" | "status" | "reorder">>(items: T[], today: string): T[] {
-  const soon = addDays(today, REORDER_WITHIN_DAYS);
+export function reorderDue<T extends Pick<StockListItem, "variantId" | "status" | "reorder">>(items: T[], today: string, withinDays: number = ALERT_NUMBERS.reorderWithinDays.fallback): T[] {
+  const soon = addDays(today, withinDays);
   return items
     .filter((i) => i.reorder && i.reorder.suggested > 0 && (i.status === "LOW" || i.status === "OUT" || i.reorder.orderBy <= soon))
     .sort((a, b) => a.reorder!.orderBy.localeCompare(b.reorder!.orderBy));
@@ -98,7 +98,7 @@ export async function stockToday(viewer: { canSeeCost: boolean }) {
     };
   }
 
-  const due = reorderDue(items, today);
+  const due = reorderDue(items, today, readAlertNumbers(await getSettings()).reorderWithinDays);
   let reorder = null;
   if (due.length) {
     const last = await lastPurchasePrice(due.map((i) => i.variantId));

@@ -123,7 +123,7 @@ export function CallsCenter() {
     );
 
   return (
-    <ListPage loadErrors
+    <ListPage
       title="Calls"
       titleInBar={!softphone}
       description="Who is waiting for a call back, parcels to ask about, and every call on the store line."

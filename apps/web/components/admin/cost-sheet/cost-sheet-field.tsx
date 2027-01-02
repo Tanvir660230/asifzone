@@ -74,7 +74,7 @@ export function CostSheetField({ productId }: { productId: string }) {
 
   if (!can("costing.view")) return <p className="text-sm text-fg-muted">Costs are visible to people with costing access.</p>;
   if (q.isLoading) return <Skeleton className="h-72 w-full" />;
-  if (q.isError || !sheet || !size) return <Alert variant="danger" title="Cost & profit couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !sheet || !size) return <Alert variant="danger" loadFailed title="Cost & profit couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
 
   const canEdit = can("costing.adjust");
   const editKey = (kind: CostLineKind) => keyOf(kind, scope === "size" ? size.variantId : null);

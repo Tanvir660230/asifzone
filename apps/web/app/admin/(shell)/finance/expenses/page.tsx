@@ -90,7 +90,7 @@ export default function ExpensesPage() {
       <section className="space-y-2">
         <h2 className="ui-heading">Recurring costs</h2>
         {commitments.isLoading && <Skeleton className="h-24 w-full" />}
-        {commitments.isError && <Alert variant="danger" title="Recurring costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => commitments.refetch()}>Retry</Button>}>{getErrorMessage(commitments.error, "")}</Alert>}
+        {commitments.isError && <Alert variant="danger" loadFailed title="Recurring costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => commitments.refetch()}>Retry</Button>}>{getErrorMessage(commitments.error, "")}</Alert>}
         {commitments.data && (commitments.data.commitments.length ? (
           <div className="grid gap-3 lg:grid-cols-2">
             {commitments.data.commitments.map((c) => (
@@ -130,7 +130,7 @@ export default function ExpensesPage() {
           </div>
         </div>
         {list.isLoading && <Skeleton className="h-32 w-full" />}
-        {list.isError && <Alert variant="danger" title="Expenses couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+        {list.isError && <Alert variant="danger" loadFailed title="Expenses couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
         {list.data && (list.data.expenses.length ? (
           <div className="liquid divide-y divide-line overflow-hidden text-sm">
             {list.data.expenses.map((e) => (

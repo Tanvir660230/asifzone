@@ -144,7 +144,7 @@ export default function CourierCostsPage() {
       </Card>
 
       {q.isLoading && <Skeleton className="h-48 w-full" />}
-      {q.isError && <Alert variant="danger" title="Courier costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Courier costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
 
       {d && t && (
         <>

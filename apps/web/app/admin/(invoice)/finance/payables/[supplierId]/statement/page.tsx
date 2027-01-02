@@ -26,7 +26,7 @@ export default function SupplierStatementPage() {
   const closing = a ? (a.statement.length ? a.statement[a.statement.length - 1]!.balance : a.opening) : 0;
   const period = from || to ? `${from ? formatBookDate(from) : "Start"} – ${to ? formatBookDate(to) : "today"}` : a ? `As of ${formatBookDate(a.asOf)}` : null;
   return (
-    <DocumentPage noun="statement" loading={q.isLoading} error={q.isError || !a ? getErrorMessage(q.error, "Try again.") : null} onRetry={() => void q.refetch()}>
+    <DocumentPage kind="statement" noun="statement" loading={q.isLoading} error={q.isError || !a ? getErrorMessage(q.error, "Try again.") : null} onRetry={() => void q.refetch()}>
       {(paper) => a && (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 print:hidden" data-testid="statement-range">
@@ -37,7 +37,7 @@ export default function SupplierStatementPage() {
               <Input id="st-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
             </Field>
           </div>
-          <DocumentSheet paper={paper} title="Supplier statement" number={a.supplier.code} date={period} signatures={["Prepared by", "Agreed by the supplier"]}>
+          <DocumentSheet kind="statement" paper={paper} title="Supplier statement" number={a.supplier.code} date={period} signatures={["Prepared by", "Agreed by the supplier"]}>
             <dl className="mb-5">
               <dt className="text-xs font-medium text-fg-subtle">Supplier</dt>
               <dd className="font-medium text-fg">{a.supplier.displayName}</dd>

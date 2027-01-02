@@ -1,7 +1,8 @@
 import { Check } from "lucide-react";
-import type { Order, OrderStatus } from "@clothing-brand/shared";
+import { orderWaitingFor, type Order, type OrderStatus } from "@clothing-brand/shared";
 import { formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The fulfilment path an order walks, with the statuses that count as having reached each step. */
 const STEPS: { label: string; reachedBy: OrderStatus[] }[] = [
@@ -32,7 +33,7 @@ export function OrderProgress({ order }: { order: Order }) {
     return (
       <div className="ui-card flex flex-wrap items-center gap-x-2 px-5 py-3.5 text-sm">
         <span className={cn("h-2 w-2 rounded-full", order.status === "RETURNED" ? "bg-danger-solid" : "bg-ink-400")} aria-hidden />
-        <span className="font-semibold text-fg">{orderStatusLabel(order.status)}</span>
+        <span className="font-semibold text-fg"><UiText>{orderStatusLabel(order.status)}</UiText></span>
         {closedAt && <span className="text-fg-muted">· {formatStoreDateTime(closedAt)}</span>}
       </div>
     );
@@ -44,6 +45,7 @@ export function OrderProgress({ order }: { order: Order }) {
     return history.find((h) => STEPS[index]!.reachedBy.includes(h.status))?.createdAt;
   };
 
+  const waiting = orderWaitingFor(order);
   const currentLabel = current === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : STEPS[current]?.label;
 
   return (
@@ -71,7 +73,7 @@ export function OrderProgress({ order }: { order: Order }) {
                 {done ? <Check size={13} strokeWidth={3} aria-hidden /> : i + 1}
               </span>
               <span className={cn("mt-2 text-sm max-sm:mt-1.5 max-sm:text-xs", here ? "font-semibold text-fg" : done ? "font-medium text-fg" : "text-fg-subtle")}>
-                {i === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : step.label}
+                <UiText>{i === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : step.label}</UiText>
               </span>
               <span className="mt-0.5 text-xs text-fg-subtle max-sm:hidden">{at ? formatStoreDateTime(at) : " "}</span>
             </li>
@@ -79,9 +81,10 @@ export function OrderProgress({ order }: { order: Order }) {
         })}
       </ol>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5 text-sm sm:hidden" aria-hidden>
-        <span className="font-semibold text-fg">{currentLabel}</span>
+        <span className="font-semibold text-fg"><UiText>{currentLabel}</UiText></span>
         {reachedAt(current) && <span className="text-fg-muted">· {formatStoreDateTime(reachedAt(current)!)}</span>}
       </p>
+      {waiting && <p className="mt-3 border-t border-line-subtle pt-3 text-sm text-fg-muted" data-testid="order-waiting">{waiting}</p>}
     </nav>
   );
 }

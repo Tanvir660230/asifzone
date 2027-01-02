@@ -194,8 +194,11 @@ globals.css, so a change to one reaches every page:
 The admin's reading sizes come from variables on `[data-surface="admin"]` (`--text-xs` 13 px, `--text-sm` 15 px, with
 their line heights); `text-xs` / `text-sm` read them, and tables reset them to Tailwind's own. Phone spacing is written
 on the element (`max-sm:space-y-4`, `max-sm:px-4`), never by a CSS rule that rewrites another class. Numbers and dates
-format with `DISPLAY_LOCALE` from `@clothing-brand/shared`. A page made of many separate figures shows
-`QueryErrorNotice` (or `ListPage loadErrors`) so a part that failed to load says so and can be retried.
+format with `DISPLAY_LOCALE` from `@clothing-brand/shared`. The admin frame shows
+`QueryErrorNotice` above every page, so a part that failed to load says so and can be retried; a page doesn't add its own. A
+request made by the frame itself (a menu badge) carries `meta: FRAME_QUERY` and is left out. Show "nothing here yet" only
+once the answer arrived (`data && items.length === 0`), never just `!isLoading`. A submit button that must work from the
+first second waits with `useHydrated()`.
 `tests/architecture/admin-style-drift.test.ts` keeps a baseline of the old forms (palette greys, status steps, hand-built
 cards, locale-less formatting); a count may only go down.
 
