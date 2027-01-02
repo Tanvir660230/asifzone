@@ -140,11 +140,11 @@ export function activeSettingsItem(pathname: string, pane: string | null): strin
   return null;
 }
 
-/** Search the list: every word must appear in the label, hint or keywords. */
-export function filterSettings(groups: SettingsGroup[], query: string): SettingsGroup[] {
+/** Search the list: every word must appear in the label, hint or keywords, in English or in the reader's language (`t`). */
+export function filterSettings(groups: SettingsGroup[], query: string, t: (phrase: string) => string = (p) => p): SettingsGroup[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return groups;
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => words.every((w) => `${i.label} ${i.hint} ${i.keywords}`.toLowerCase().includes(w))) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => words.every((w) => `${i.label} ${i.hint} ${i.keywords} ${t(i.label)} ${t(i.hint)}`.toLowerCase().includes(w))) }))
     .filter((g) => g.items.length > 0);
 }

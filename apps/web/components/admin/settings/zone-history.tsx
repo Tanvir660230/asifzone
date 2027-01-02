@@ -14,10 +14,10 @@ const LABELS: Record<string, string> = {
   freeOverAmount: "Free delivery over",
 };
 
-function formatZoneValue(field: string, value: unknown): string {
-  if (value === null || value === undefined) return field === "freeOverAmount" ? "No free delivery" : "—";
+function formatZoneValue(field: string, value: unknown, t: (phrase: string) => string): string {
+  if (value === null || value === undefined) return field === "freeOverAmount" ? t("No free delivery") : "—";
   if (field === "fee" || field === "freeOverAmount") return formatPrice(Number(value));
-  if (field === "isActive") return value ? "On" : "Off";
+  if (field === "isActive") return t(value ? "On" : "Off");
   if (field === "matches" && Array.isArray(value)) return value.map((m) => String(m).split(":").slice(1).join(":")).join(", ") || "—";
   return String(value);
 }

@@ -17,6 +17,7 @@ import { describeApiError } from "@/lib/api-client";
 import { getReasonLists, listReasonHistory, restoreReasonRevision, saveReasonList } from "@/lib/api/reason-lists";
 import { cn } from "@/lib/utils";
 import { ChangeHistory } from "./change-history";
+import { UiText } from "@/components/ui/ui-text";
 
 type Item = Pick<StaffReason, "id" | "label" | "meaning" | "hidden">;
 const plain = (items: readonly Item[]): Item[] => items.map(({ id, label, meaning, hidden }) => ({ id, label, meaning, hidden }));
@@ -119,7 +120,7 @@ function ListCard({ list, saved, version, open, onToggle }: { list: ReasonListKe
             <span className="ui-settings-card-desc block">{def.where}</span>
           </span>
           <span className="flex shrink-0 items-center gap-2 pt-0.5 text-xs text-fg-muted">
-            {dirty && !open ? "Not saved" : <span className="tabular-nums">{items.length - hidden} shown</span>}
+            {dirty && !open ? "Not saved" : <span className="tabular-nums"><UiText>{items.length - hidden} shown</UiText></span>}
             <ChevronDown className={cn("h-4 w-4 transition-transform duration-fast", open && "rotate-180")} aria-hidden="true" />
           </span>
         </button>
@@ -159,12 +160,12 @@ function ListCard({ list, saved, version, open, onToggle }: { list: ReasonListKe
                   {def.meanings && (
                     <div className="min-w-0 max-sm:order-3">
                       {isBuiltIn ? (
-                        <p className="truncate text-xs text-fg-subtle">{r.label.trim() === meaningLabel(list, r.meaning) ? "Built in" : `Counts as ${meaningLabel(list, r.meaning)}`}</p>
+                        <p className="truncate text-xs text-fg-subtle"><UiText>{r.label.trim() === meaningLabel(list, r.meaning) ? "Built in" : `Counts as ${meaningLabel(list, r.meaning)}`}</UiText></p>
                       ) : (
                         <Select aria-label={`What ${name} counts as in reports`} value={r.meaning ?? ""} onChange={(e) => set(r.id, { meaning: e.target.value })}>
-                          <option value="" disabled>Counts as…</option>
+                          <option value="" disabled><UiText>Counts as…</UiText></option>
                           {def.meanings.map((m) => (
-                            <option key={m.value} value={m.value}>{m.label}</option>
+                            <option key={m.value} value={m.value}><UiText>{m.label}</UiText></option>
                           ))}
                         </Select>
                       )}
@@ -176,7 +177,7 @@ function ListCard({ list, saved, version, open, onToggle }: { list: ReasonListKe
                         <X className="h-4 w-4" aria-hidden="true" />
                       </IconButton>
                     ) : r.id === def.locked ? (
-                      <span className="text-xs text-fg-subtle">Always</span>
+                      <span className="text-xs text-fg-subtle"><UiText>Always</UiText></span>
                     ) : (
                       <Switch checked={!r.hidden} disabled={save.isPending} onChange={(on) => set(r.id, { hidden: !on })} aria-label={`Show ${name} to staff`} />
                     )}
@@ -192,8 +193,9 @@ function ListCard({ list, saved, version, open, onToggle }: { list: ReasonListKe
               Add a reason
             </Button>
             <p className="min-w-0 flex-1 basis-56 text-xs text-fg-subtle">
-              {def.meanings ? "Reports count your own reason under the one it counts as. " : ""}
-              Switch a reason off when you no longer want it; past records keep it.
+              <UiText>{def.meanings
+                ? "Reports count your own reason under the one it counts as. Switch a reason off when you no longer want it; past records keep it."
+                : "Switch a reason off when you no longer want it; past records keep it."}</UiText>
             </p>
           </div>
 
@@ -201,7 +203,7 @@ function ListCard({ list, saved, version, open, onToggle }: { list: ReasonListKe
             <div className="ui-settings-footer" role="status">
               <p className={cn("flex min-w-0 flex-1 items-center gap-2 text-sm", problem ? "text-danger-fg" : "text-fg")}>
                 <span className="ui-settings-dirty-dot" aria-hidden="true" />
-                {problem ?? "Unsaved changes"}
+                <UiText>{problem ?? "Unsaved changes"}</UiText>
               </p>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setDraft(null)}>Discard</Button>

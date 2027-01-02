@@ -161,6 +161,8 @@ export function ruleMatches(c: RuleConditions, f: OrderFacts): boolean {
   return true;
 }
 
+/** Whole phrases: the console looks each up in the reader's language (apps/web/lib/admin/bn.ts). */
+const VIA_WORDS = { told: "from a phone or shop order", chat: "from a chat", website: "from the website" } as const;
 
 /** The rule's "if" in words, for the list and the log: "COD, outside Dhaka, ৳3,000 or more" (BDT). */
 export function describeConditions(c: RuleConditions, currency: string, tagNames?: ReadonlyMap<string, string>, categoryNames?: ReadonlyMap<string, string>, trigger: RuleTrigger = "PLACED"): string {
@@ -170,7 +172,7 @@ export function describeConditions(c: RuleConditions, currency: string, tagNames
   else if (c.minTotal !== undefined) parts.push(`${money(c.minTotal)} or more`);
   else if (c.maxTotal !== undefined) parts.push(`up to ${money(c.maxTotal)}`);
   if (c.payment?.length === 1) parts.push(c.payment[0] === "COD" ? "cash on delivery" : "paid online");
-  if (c.via) parts.push(`from ${c.via.map((v) => (v === "told" ? "a phone or shop order" : v === "chat" ? "a chat" : "the website")).join(" or ")}`);
+  if (c.via) parts.push(c.via.map((v) => VIA_WORDS[v]).join(" or ").replaceAll(" or from ", " or "));
   if (c.fromAd) parts.push("from an ad");
   if (c.dhaka) parts.push(c.dhaka === "inside" ? "inside Dhaka" : "outside Dhaka");
   if (c.customer) parts.push(c.customer === "new" ? "first order" : "repeat customer");

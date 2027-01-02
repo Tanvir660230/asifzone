@@ -14,6 +14,7 @@ import { describeApiError } from "@/lib/api-client";
 import * as settingsApi from "@/lib/api/settings";
 import type { AdSignalsView, PurchaseTiming } from "@/lib/api/settings";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const QUERY_KEY = ["settings-ad-signals"];
 
@@ -57,15 +58,16 @@ function wait(minutes: number | null): string {
 
 /** Where the Purchase is sent on the order's way: a three-stop line with the sending stop filled. */
 function Journey({ timing }: { timing: PurchaseTiming }) {
+  const t = useUiWords();
   const sentAt = timing === "placed" ? 0 : 1;
   return (
-    <ol className="mt-4 flex items-start" aria-label={`Purchase is sent at: ${STEPS[sentAt]}`}>
+    <ol className="mt-4 flex items-start" aria-label={`${t("Purchase is sent at:")} ${t(STEPS[sentAt]!)}`}>
       {STEPS.map((step, i) => (
         <li key={step} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
           {i > 0 && <span aria-hidden="true" className={cn("absolute right-1/2 top-[0.3125rem] h-px w-full", i <= sentAt ? "bg-accent/50" : "bg-line")} />}
           <span aria-hidden="true" className={cn("relative h-2.5 w-2.5 rounded-full ring-4 ring-surface", i === sentAt ? "bg-accent" : i < sentAt ? "bg-accent/50" : "bg-line-strong")} />
-          <span className={cn("text-caption leading-tight", i === sentAt ? "font-medium text-fg" : "text-fg-subtle")}>{step}</span>
-          <span className={cn("text-caption font-medium leading-none text-accent", i !== sentAt && "invisible")}>Purchase sent</span>
+          <span className={cn("text-caption leading-tight", i === sentAt ? "font-medium text-fg" : "text-fg-subtle")}><UiText>{step}</UiText></span>
+          <span className={cn("text-caption font-medium leading-none text-accent", i !== sentAt && "invisible")}><UiText>Purchase sent</UiText></span>
         </li>
       ))}
     </ol>
@@ -75,14 +77,15 @@ function Journey({ timing }: { timing: PurchaseTiming }) {
 function Figure({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dt className="text-xs text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-fg">{value}</dd>
-      {hint && <dd className="text-xs text-fg-subtle">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-subtle"><UiText>{hint}</UiText></dd>}
     </div>
   );
 }
 
 export function AdSignalsPane() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: QUERY_KEY, queryFn: settingsApi.getAdSignals });
   const [picked, setPicked] = useState<PurchaseTiming | null>(null);
@@ -121,17 +124,21 @@ export function AdSignalsPane() {
   return (
     <div className="space-y-5" data-testid="ad-signals-pane">
       {!sending.meta && !sending.tiktok && (
-        <Alert variant="warning" title="No purchases are being sent yet" action={<Link href="/admin/settings?pane=integrations" className="text-sm font-medium underline underline-offset-4">Integrations</Link>}>
-          Add the Meta Pixel&apos;s Conversions API token or the TikTok Events token first. This choice starts to matter once one is connected.
+        <Alert variant="warning" title="No purchases are being sent yet" action={<Link href="/admin/settings?pane=integrations" className="text-sm font-medium underline underline-offset-4"><UiText>Integrations</UiText></Link>}>
+          <UiText>Add the Meta Pixel&apos;s Conversions API token or the TikTok Events token first. This choice starts to matter once one is connected.</UiText>
         </Alert>
       )}
 
       <section className="ui-settings-card" aria-labelledby="ad-signals-title">
         <div className="ui-settings-card-head">
           <div>
-            <h2 id="ad-signals-title" className="ui-settings-card-title">When an order counts as a purchase</h2>
+            <h2 id="ad-signals-title" className="ui-settings-card-title"><UiText>When an order counts as a purchase</UiText></h2>
             <p className="ui-settings-card-desc">
-              What {platforms || "the ad platforms"} are told about a website order. Ads spend toward whatever is counted as a purchase.
+              {platforms ? (
+                <UiText>What {<>{platforms}</>} are told about a website order. Ads spend toward whatever is counted as a purchase.</UiText>
+              ) : (
+                <UiText>What the ad platforms are told about a website order. Ads spend toward whatever is counted as a purchase.</UiText>
+              )}
             </p>
           </div>
         </div>
@@ -160,8 +167,8 @@ export function AdSignalsPane() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex min-h-6 flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-fg">{c.title}</span>
-                      {timing === c.value && <Badge variant="success" dot>In use</Badge>}
+                      <span className="text-sm font-semibold text-fg"><UiText>{c.title}</UiText></span>
+                      {timing === c.value && <Badge variant="success" dot><UiText>In use</UiText></Badge>}
                     </span>
                     <span className="mt-0.5 block text-xs text-fg-muted">{c.line}</span>
                   </span>
@@ -172,7 +179,7 @@ export function AdSignalsPane() {
 
                 <span className="mt-4 flex items-baseline gap-2 border-t border-line-subtle pt-4">
                   <span className="text-2xl font-semibold tabular-nums tracking-tight text-fg">{counts[c.value]}</span>
-                  <span className="text-xs text-fg-muted">purchases the ads would have seen in the last {week.days} days</span>
+                  <span className="text-xs text-fg-muted"><UiText>purchases the ads would have seen in the last {week.days} days</UiText></span>
                 </span>
 
                 <Journey timing={c.value} />
@@ -190,7 +197,7 @@ export function AdSignalsPane() {
           <div className="ui-settings-footer" role="status">
             <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-fg">
               <span className="ui-settings-dirty-dot" aria-hidden="true" />
-              Applies to orders placed after you save. Orders already placed stay as they were.
+              <UiText>Applies to orders placed after you save. Orders already placed stay as they were.</UiText>
             </p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setPicked(null)}>Cancel</Button>
@@ -203,19 +210,19 @@ export function AdSignalsPane() {
       <section className="ui-settings-card" aria-labelledby="ad-signals-week">
         <div className="ui-settings-card-head">
           <div>
-            <h2 id="ad-signals-week" className="ui-settings-card-title">Your last {week.days} days</h2>
-            <p className="ui-settings-card-desc">Website orders only. Orders typed in by the team are reported through the chat they came from.</p>
+            <h2 id="ad-signals-week" className="ui-settings-card-title"><UiText>Your last {week.days} days</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Website orders only. Orders typed in by the team are reported through the chat they came from.</UiText></p>
           </div>
         </div>
         {week.placed === 0 ? (
-          <p className="text-sm text-fg-muted">No website orders in the last {week.days} days, so there is nothing to compare yet.</p>
+          <p className="text-sm text-fg-muted"><UiText>No website orders in the last {week.days} days, so there is nothing to compare yet.</UiText></p>
         ) : (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
             <Figure label="Placed" value={String(week.placed)} />
             <Figure label="Confirmed" value={String(week.confirmed)} hint={`${Math.round((week.confirmed / week.placed) * 100)}% of placed`} />
             <Figure label="Cancelled first" value={String(week.cancelled)} hint="never confirmed" />
             <Figure label="Still waiting" value={String(week.waiting)} />
-            <Figure label="Wait for a confirm" value={wait(week.typicalWaitMinutes)} hint={week.slowWaitMinutes !== null ? `1 in 10 takes over ${wait(week.slowWaitMinutes)}` : undefined} />
+            <Figure label="Wait for a confirm" value={t(wait(week.typicalWaitMinutes))} hint={week.slowWaitMinutes !== null ? `1 in 10 takes over ${wait(week.slowWaitMinutes)}` : undefined} />
           </dl>
         )}
       </section>

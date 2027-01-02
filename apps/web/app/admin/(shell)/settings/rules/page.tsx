@@ -27,6 +27,8 @@ import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { RuleHistory } from "@/components/admin/settings/rule-history";
 import { formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
 import { ownStatusName } from "@/lib/status";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { listWords } from "@/lib/ui-words";
 
 const rulesKey = ["automation-rules"] as const;
 const runsKey = ["automation-runs"] as const;
@@ -63,14 +65,16 @@ function waitText(hours: number) {
 /** Wait choices in the editor; a saved wait outside them is offered too. */
 const WAIT_CHOICES = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 96, 120, 168, 336];
 
-function whenText(r: Pick<Rule, "trigger" | "statusTo" | "afterHours">) {
-  if (r.trigger === "PLACED") return "A new order comes in";
-  if (r.trigger === "PAID") return "A customer pays";
-  if (r.trigger === "RETURN_ASKED") return "A customer asks for a return or exchange";
-  if (r.trigger === "STOCK_LOW") return "A product runs low";
-  if (r.trigger === "LEAD_LEFT") return "Someone leaves without ordering";
-  if (r.trigger === "WAITING") return `An order is still ${statusWord(r.statusTo ?? "PENDING").toLowerCase()} after ${waitText(r.afterHours ?? 1)}`;
-  return `An order becomes ${statusWord(r.statusTo ?? "DELIVERED").toLowerCase()}`;
+function WhenText({ r }: { r: Pick<Rule, "trigger" | "statusTo" | "afterHours"> }) {
+  const t = useUiWords();
+  const status = (s: RuleStatus) => <>{t(statusWord(s)).toLowerCase()}</>;
+  if (r.trigger === "PLACED") return <UiText>A new order comes in</UiText>;
+  if (r.trigger === "PAID") return <UiText>A customer pays</UiText>;
+  if (r.trigger === "RETURN_ASKED") return <UiText>A customer asks for a return or exchange</UiText>;
+  if (r.trigger === "STOCK_LOW") return <UiText>A product runs low</UiText>;
+  if (r.trigger === "LEAD_LEFT") return <UiText>Someone leaves without ordering</UiText>;
+  if (r.trigger === "WAITING") return <UiText>An order is still {status(r.statusTo ?? "PENDING")} after {<>{t(waitText(r.afterHours ?? 1))}</>}</UiText>;
+  return <UiText>An order becomes {status(r.statusTo ?? "DELIVERED")}</UiText>;
 }
 
 /** Hold and who-calls only fit an order that still waits for its confirmation call. */
@@ -90,29 +94,29 @@ function FlowStep({ n, title, last = false, children }: { n: number; title: stri
         {n}
       </span>
       <h3 id={id} className="ui-group-label mb-3 flex h-6 items-center">
-        {title}
+        <UiText>{title}</UiText>
       </h3>
       <div className="space-y-3">{children}</div>
     </div>
   );
 }
 
-function actionText(a: RuleAction, people: Map<string, string>, tags: Map<string, string>) {
+function actionText(a: RuleAction, people: Map<string, string>, tags: Map<string, string>, t: (phrase: string) => string) {
   switch (a.type) {
     case "task":
-      return `task "${a.title}"${a.assigneeId ? ` for ${people.get(a.assigneeId) ?? "a teammate"}` : a.role ? ` for ${a.role.toLowerCase()}` : ""}${a.due === "tomorrow" ? ", tomorrow" : ""}`;
+      return `${a.assigneeId ? `${t("task for")} ${people.get(a.assigneeId) ?? t("a teammate")}:` : a.role ? t(a.role === "STAFF" ? "task for staff:" : a.role === "MANAGER" ? "task for a manager:" : "task for the owner:") : t("task")} "${a.title}"${a.due === "tomorrow" ? `, ${t("tomorrow")}` : ""}`;
     case "assign_calls":
-      return `calls to ${people.get(a.adminId) ?? "a teammate"}`;
+      return `${t("calls to")} ${people.get(a.adminId) ?? t("a teammate")}`;
     case "hold":
-      return `hold ${a.hours} h`;
+      return t(`hold ${a.hours} h`);
     case "note":
-      return `note "${a.text}"`;
+      return `${t("note")} "${a.text}"`;
     case "tag":
-      return `tag the ${a.on} ${tags.get(a.tagId) ?? "(tag gone)"}`;
+      return `${t(a.on === "order" ? "tag the order" : "tag the customer")} ${tags.get(a.tagId) ?? t("(tag gone)")}`;
     case "sms":
-      return "SMS to the customer";
+      return t("SMS to the customer");
     case "alert":
-      return `bell "${a.title}"`;
+      return `${t("bell")} "${a.title}"`;
   }
 }
 
@@ -384,17 +388,17 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
               }}
             >
               <optgroup label="Orders">
-                <option value="PLACED">A new order comes in</option>
-                <option value="STATUS">An order changes status</option>
-                <option value="WAITING">An order waits too long</option>
-                <option value="PAID">A customer pays</option>
-                <option value="RETURN_ASKED">A customer asks for a return or exchange</option>
+                <option value="PLACED"><UiText>A new order comes in</UiText></option>
+                <option value="STATUS"><UiText>An order changes status</UiText></option>
+                <option value="WAITING"><UiText>An order waits too long</UiText></option>
+                <option value="PAID"><UiText>A customer pays</UiText></option>
+                <option value="RETURN_ASKED"><UiText>A customer asks for a return or exchange</UiText></option>
               </optgroup>
               <optgroup label="Before an order">
-                <option value="LEAD_LEFT">Someone leaves without ordering</option>
+                <option value="LEAD_LEFT"><UiText>Someone leaves without ordering</UiText></option>
               </optgroup>
               <optgroup label="Stock">
-                <option value="STOCK_LOW">A product runs low</option>
+                <option value="STOCK_LOW"><UiText>A product runs low</UiText></option>
               </optgroup>
             </Select>
           </Field>
@@ -403,7 +407,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
               <Select id="rule-status" value={d.statusTo ?? ""} onChange={(e) => setWhen({ trigger: d.trigger, statusTo: e.target.value as RuleStatus, afterHours: d.afterHours })}>
                 {(waiting ? WAIT_STATUSES : CHANGE_STATUSES).map((s) => (
                   <option key={s} value={s}>
-                    {statusWord(s)}
+                    <UiText>{statusWord(s)}</UiText>
                   </option>
                 ))}
               </Select>
@@ -414,18 +418,18 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
               <Select id="rule-wait" value={String(d.afterHours ?? "")} onChange={(e) => set({ afterHours: Number(e.target.value) })}>
                 {waitChoices.map((h) => (
                   <option key={h} value={h}>
-                    {waitText(h)}
+                    <UiText>{waitText(h)}</UiText>
                   </option>
                 ))}
               </Select>
             </Field>
           )}
         </div>
-        {d.trigger === "PAID" && <p className="text-sm text-fg-muted">Money paid online, or a payment you record. Not the courier&apos;s cash on delivery.</p>}
-        {d.trigger === "RETURN_ASKED" && <p className="text-sm text-fg-muted">Asked by the customer from their account. Returns your team makes don&apos;t count.</p>}
-        {d.trigger === "STOCK_LOW" && <p className="text-sm text-fg-muted">Once per product, naming the sizes that just ran low. Each product&apos;s low number is on its own page. Products you fill or buy after the sale don&apos;t count.</p>}
-        {d.trigger === "LEAD_LEFT" && <p className="text-sm text-fg-muted">They typed their number, then stopped for 15 minutes. It runs once per person, in calling hours, when they show in Incomplete orders.</p>}
-        {waiting && <p className="text-sm text-fg-muted">Checked every 15 minutes. It acts once per wait, on waits that run out after you save.</p>}
+        {d.trigger === "PAID" && <p className="text-sm text-fg-muted"><UiText>Money paid online, or a payment you record. Not the courier&apos;s cash on delivery.</UiText></p>}
+        {d.trigger === "RETURN_ASKED" && <p className="text-sm text-fg-muted"><UiText>Asked by the customer from their account. Returns your team makes don&apos;t count.</UiText></p>}
+        {d.trigger === "STOCK_LOW" && <p className="text-sm text-fg-muted"><UiText>Once per product, naming the sizes that just ran low. Each product&apos;s low number is on its own page. Products you fill or buy after the sale don&apos;t count.</UiText></p>}
+        {d.trigger === "LEAD_LEFT" && <p className="text-sm text-fg-muted"><UiText>They typed their number, then stopped for 15 minutes. It runs once per person, in calling hours, when they show in Incomplete orders.</UiText></p>}
+        {waiting && <p className="text-sm text-fg-muted"><UiText>Checked every 15 minutes. It acts once per wait, on waits that run out after you save.</UiText></p>}
       </FlowStep>
 
       <FlowStep n={2} title="Only if">
@@ -433,8 +437,8 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
           <div className="grid grid-cols-2 gap-3">
             <Field label="How low" htmlFor="rule-low">
               <Select id="rule-low" value={c.soldOut ? "out" : "low"} onChange={(e) => setCond({ soldOut: e.target.value === "out" ? true : undefined })}>
-                <option value="low">At its low number</option>
-                <option value="out">None left</option>
+                <option value="low"><UiText>At its low number</UiText></option>
+                <option value="out"><UiText>None left</UiText></option>
               </Select>
             </Field>
             <Field label="Sold in 30 days, at least" htmlFor="rule-sold">
@@ -443,8 +447,8 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             <div className="col-span-2">
               <Field label="Category" htmlFor="rule-category">
                 <Select id="rule-category" value={c.categoryId ?? ""} onChange={(e) => setCond({ categoryId: e.target.value || undefined })}>
-                  <option value="">Any</option>
-                  {c.categoryId && !(categories.data?.categories ?? []).some((x) => x.id === c.categoryId) && <option value={c.categoryId}>{categories.data ? "A category that is gone" : "Loading…"}</option>}
+                  <option value=""><UiText>Any</UiText></option>
+                  {c.categoryId && !(categories.data?.categories ?? []).some((x) => x.id === c.categoryId) && <option value={c.categoryId}><UiText>{categories.data ? "A category that is gone" : "Loading…"}</UiText></option>}
                   {(categories.data?.categories ?? []).map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
@@ -464,16 +468,16 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
           </Field>
           {subject === "ORDER" && <Field label="Payment" htmlFor="rule-pay">
             <Select id="rule-pay" value={c.payment?.[0] ?? ""} onChange={(e) => setCond({ payment: e.target.value ? [e.target.value as "COD" | "PREPAID"] : undefined })}>
-              <option value="">Any</option>
-              <option value="COD">Cash on delivery</option>
-              <option value="PREPAID">Paid online</option>
+              <option value=""><UiText>Any</UiText></option>
+              <option value="COD"><UiText>Cash on delivery</UiText></option>
+              <option value="PREPAID"><UiText>Paid online</UiText></option>
             </Select>
           </Field>}
           <Field label="Area" htmlFor="rule-area">
             <Select id="rule-area" value={c.dhaka ?? ""} onChange={(e) => setCond({ dhaka: (e.target.value || undefined) as RuleConditions["dhaka"] })}>
-              <option value="">Anywhere</option>
-              <option value="inside">Inside Dhaka</option>
-              <option value="outside">Outside Dhaka</option>
+              <option value=""><UiText>Anywhere</UiText></option>
+              <option value="inside"><UiText>Inside Dhaka</UiText></option>
+              <option value="outside"><UiText>Outside Dhaka</UiText></option>
             </Select>
           </Field>
           <Field label="Came from" htmlFor="rule-via">
@@ -485,25 +489,25 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                 setCond(subject === "LEAD" ? { fromAd: v === "ad" ? true : undefined } : v === "ad" ? { via: ["website"], fromAd: true } : { via: v ? [v as "website" | "chat" | "told"] : undefined, fromAd: undefined });
               }}
             >
-              <option value="">Anywhere</option>
-              {subject === "ORDER" && <option value="website">The website</option>}
-              <option value="ad">An ad (website)</option>
-              {subject === "ORDER" && <option value="chat">A chat</option>}
-              {subject === "ORDER" && <option value="told">Phone or shop</option>}
+              <option value=""><UiText>Anywhere</UiText></option>
+              {subject === "ORDER" && <option value="website"><UiText>The website</UiText></option>}
+              <option value="ad"><UiText>An ad (website)</UiText></option>
+              {subject === "ORDER" && <option value="chat"><UiText>A chat</UiText></option>}
+              {subject === "ORDER" && <option value="told"><UiText>Phone or shop</UiText></option>}
             </Select>
           </Field>
           <Field label="Customer" htmlFor="rule-customer">
             <Select id="rule-customer" value={c.customer ?? ""} onChange={(e) => setCond({ customer: (e.target.value || undefined) as RuleConditions["customer"] })}>
-              <option value="">Anyone</option>
-              <option value="new">First order</option>
-              <option value="repeat">Ordered before</option>
+              <option value=""><UiText>Anyone</UiText></option>
+              <option value="new"><UiText>First order</UiText></option>
+              <option value="repeat"><UiText>Ordered before</UiText></option>
             </Select>
           </Field>
           {subject === "ORDER" && <Field label="Delivery risk" htmlFor="rule-risk">
             <Select id="rule-risk" value={c.risk ?? ""} onChange={(e) => setCond({ risk: (e.target.value || undefined) as RuleConditions["risk"] })}>
-              <option value="">Any</option>
-              <option value="medium">Medium or high</option>
-              <option value="high">High only</option>
+              <option value=""><UiText>Any</UiText></option>
+              <option value="medium"><UiText>Medium or high</UiText></option>
+              <option value="high"><UiText>High only</UiText></option>
             </Select>
           </Field>}
           <Field label="Pieces at least" htmlFor="rule-pieces">
@@ -512,7 +516,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
           {subject === "ORDER" && (ownTags.length > 0 || c.tagId) && (
             <Field label="Order tagged" htmlFor="rule-tag">
               <Select id="rule-tag" value={c.tagId ?? ""} onChange={(e) => setCond({ tagId: e.target.value || undefined })}>
-                <option value="">Any or none</option>
+                <option value=""><UiText>Any or none</UiText></option>
                 {ownTags
                   .filter((t) => t.id === c.tagId || tagsFor("order").includes(t))
                   .map((t) => (
@@ -526,7 +530,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
         </div>
         )}
         <p className="text-sm text-fg-muted" aria-live="polite">
-          {preview.isError
+          <UiText>{preview.isError
             ? "Couldn't check last month."
             : preview.data
               ? subject === "PRODUCT"
@@ -536,12 +540,12 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                 : waiting
                 ? `Last 30 days: it would have run on ${preview.data.matched} of the ${preview.data.looked} orders that waited that long.`
                 : `Last 30 days: it would have run on ${preview.data.matched} of ${preview.data.looked} orders.`
-              : "Checking last month…"}
+              : "Checking last month…"}</UiText>
         </p>
       </FlowStep>
 
       <FlowStep n={3} title="Then" last>
-        {d.actions.length === 0 && <p className="text-sm text-fg-muted">Add at least one thing for the rule to do.</p>}
+        {d.actions.length === 0 && <p className="text-sm text-fg-muted"><UiText>Add at least one thing for the rule to do.</UiText></p>}
         <ol className="space-y-3">
           {d.actions.map((a, i) => (
             <li key={i} className="ui-inset space-y-3 p-3">
@@ -574,9 +578,9 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                         setAction(i, { ...a, assigneeId: v.startsWith("p:") ? v.slice(2) : null, role: v.startsWith("r:") ? (v.slice(2) as "OWNER" | "MANAGER" | "STAFF") : null });
                       }}
                     >
-                      <option value="">Anyone</option>
-                      <option value="r:STAFF">Any staff</option>
-                      <option value="r:MANAGER">Any manager</option>
+                      <option value=""><UiText>Anyone</UiText></option>
+                      <option value="r:STAFF"><UiText>Any staff</UiText></option>
+                      <option value="r:MANAGER"><UiText>Any manager</UiText></option>
                       {(people.data ?? []).map((p) => (
                         <option key={p.id} value={`p:${p.id}`}>
                           {p.name}
@@ -584,8 +588,8 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                       ))}
                     </Select>
                     <Select aria-label="Due" value={a.due} onChange={(e) => setAction(i, { ...a, due: e.target.value as "today" | "tomorrow" })}>
-                      <option value="today">Due today</option>
-                      <option value="tomorrow">Due tomorrow</option>
+                      <option value="today"><UiText>Due today</UiText></option>
+                      <option value="tomorrow"><UiText>Due tomorrow</UiText></option>
                     </Select>
                   </div>
                 </>
@@ -593,7 +597,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
               {a.type === "assign_calls" && (
                 <Select aria-label="Who calls" value={a.adminId} onChange={(e) => setAction(i, { ...a, adminId: e.target.value })}>
                   <option value="" disabled>
-                    Choose a person…
+                    <UiText>Choose a person…</UiText>
                   </option>
                   {(people.data ?? []).map((p) => (
                     <option key={p.id} value={p.id}>
@@ -607,7 +611,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                   <Select aria-label="For how long" value={String(a.hours)} onChange={(e) => setAction(i, { ...a, hours: Number(e.target.value) })}>
                     {[1, 2, 4, 6, 12, 24, 48].map((h) => (
                       <option key={h} value={h}>
-                        {h} hour{h > 1 ? "s" : ""}
+                        <UiText>{h} hour{h > 1 ? "s" : ""}</UiText>
                       </option>
                     ))}
                   </Select>
@@ -624,12 +628,12 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                       setAction(i, { ...a, on, tagId: tagsFor(on).some((t) => t.id === a.tagId) ? a.tagId : "" });
                     }}
                   >
-                    <option value="order">The order</option>
-                    <option value="customer">The customer</option>
+                    <option value="order"><UiText>The order</UiText></option>
+                    <option value="customer"><UiText>The customer</UiText></option>
                   </Select>
                   <Select aria-label="Which tag" value={a.tagId} onChange={(e) => setAction(i, { ...a, tagId: e.target.value })} disabled={tagsFor(a.on).length === 0}>
                     <option value="" disabled>
-                      {tagsFor(a.on).length === 0 ? "No tags yet" : "Pick one"}
+                      <UiText>{tagsFor(a.on).length === 0 ? "No tags yet" : "Pick one"}</UiText>
                     </option>
                     {tagsFor(a.on).map((t) => (
                       <option key={t.id} value={t.id}>
@@ -639,9 +643,9 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                   </Select>
                   {tagsFor(a.on).length === 0 && (
                     <p className="col-span-2 text-sm text-fg-muted">
-                      Make a tag first in{" "}
+                      <UiText>Make a tag first in</UiText>{" "}
                       <Link href="/admin/settings?pane=tags" className="font-medium text-fg underline">
-                        Settings › Tags
+                        <UiText>Settings › Tags</UiText>
                       </Link>
                       .
                     </p>
@@ -668,12 +672,12 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             <Plus size={16} aria-hidden="true" /> Add a step
           </Button>
         )}
-        <p className="text-sm text-fg-muted">A rule never books a courier, changes a price or cancels an order.</p>
+        <p className="text-sm text-fg-muted"><UiText>A rule never books a courier, changes a price or cancels an order.</UiText></p>
       </FlowStep>
 
       <div className="flex items-center gap-2 text-sm text-fg-muted">
         <Switch checked={d.enabled ?? true} onChange={(enabled) => set({ enabled })} aria-label="Rule on" />
-        {(d.enabled ?? true) ? `On — runs on ${subject === "ORDER" ? "every order" : subject === "PRODUCT" ? "every product" : "everyone"} that fits` : "Off — saved, not running"}
+        <UiText>{(d.enabled ?? true) ? (subject === "ORDER" ? "On — runs on every order that fits" : subject === "PRODUCT" ? "On — runs on every product that fits" : "On — runs on everyone that fits") : "Off — saved, not running"}</UiText>
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t border-line-subtle pt-4">
@@ -710,7 +714,7 @@ function RecentRuns() {
   if (runs.isLoading) return <div className="h-32 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
   if (runs.isError) return <ErrorState onRetry={() => runs.refetch()} />;
   const items = runs.data?.runs ?? [];
-  if (!items.length) return <p className="text-sm text-fg-muted">Nothing yet. What each rule does shows here, one by one.</p>;
+  if (!items.length) return <p className="text-sm text-fg-muted"><UiText>Nothing yet. What each rule does shows here, one by one.</UiText></p>;
   return (
     <ul className="ui-card divide-y divide-line-subtle overflow-hidden">
       {items.map((r) => (
@@ -720,10 +724,10 @@ function RecentRuns() {
               {r.orderNumber ?? r.subjectLabel}
             </Link>
             <span className="text-fg-muted">· {r.rule.name}</span>
-            {r.outcome !== "DONE" && <Badge variant={r.outcome === "FAILED" ? "danger" : "warning"}>{r.outcome === "FAILED" ? "Didn't run" : "Partly"}</Badge>}
+            {r.outcome !== "DONE" && <Badge variant={r.outcome === "FAILED" ? "danger" : "warning"}><UiText>{r.outcome === "FAILED" ? "Didn't run" : "Partly"}</UiText></Badge>}
             <span className="ml-auto text-xs text-fg-subtle">{formatStoreDateTime(r.createdAt)}</span>
           </p>
-          <p className="mt-0.5 text-sm text-fg-muted">{r.detail.join(" · ")}</p>
+          <p className="mt-0.5 text-sm text-fg-muted"><UiText>{r.detail.join(" · ")}</UiText></p>
         </li>
       ))}
     </ul>
@@ -733,6 +737,7 @@ function RecentRuns() {
 /** Settings › Rules (ERP redesign 2026-12-17): "when an order comes in, do this for me" — tasks, who calls, holds,
  * notes, bell alerts. Never courier booking, prices or cancelling. */
 export default function RulesPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: rulesKey, queryFn: api.listRules });
   const people = useQuery({ queryKey: ["task-people"], queryFn: getTaskPeople, staleTime: 5 * 60_000 });
@@ -786,12 +791,12 @@ export default function RulesPage() {
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-fg">
                     {r.name}
-                    {!r.enabled && <Badge>Off</Badge>}
+                    {!r.enabled && <Badge><UiText>Off</UiText></Badge>}
                   </span>
                   <span className="mt-0.5 block text-sm text-fg-muted">
-                    {whenText(r)} · {r.summary} → {r.actions.map((a) => actionText(a, names, tagNames)).join(", ")}
+                    <WhenText r={r} /> · {listWords(t, r.summary)} → {r.actions.map((a) => actionText(a, names, tagNames, t)).join(", ")}
                   </span>
-                  <span className="mt-0.5 block text-xs text-fg-subtle">{r.runCount === 0 ? "Hasn't run yet" : `Ran ${r.runCount} time${r.runCount > 1 ? "s" : ""}`}</span>
+                  <span className="mt-0.5 block text-xs text-fg-subtle"><UiText>{r.runCount === 0 ? "Hasn't run yet" : `Ran ${r.runCount} time${r.runCount > 1 ? "s" : ""}`}</UiText></span>
                 </span>
                 <ChevronRight size={16} className="shrink-0 text-fg-subtle" aria-hidden="true" />
               </button>
@@ -804,7 +809,7 @@ export default function RulesPage() {
       {data && (
         <section className="mt-8" aria-labelledby="rule-starters">
           <h2 id="rule-starters" className="ui-subheading mb-3">
-            Start from
+            <UiText>Start from</UiText>
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {STARTERS.map((s) => (
@@ -814,8 +819,8 @@ export default function RulesPage() {
                   onClick={() => open(s.input)}
                   className="ui-card flex h-full w-full flex-col items-start gap-1 p-4 text-left transition-colors duration-fast hover:bg-accent/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
-                  <span className="text-sm font-medium text-fg">{s.label}</span>
-                  <span className="text-sm text-fg-muted">{s.hint}</span>
+                  <span className="text-sm font-medium text-fg"><UiText>{s.label}</UiText></span>
+                  <span className="text-sm text-fg-muted"><UiText>{s.hint}</UiText></span>
                 </button>
               </li>
             ))}
@@ -825,7 +830,7 @@ export default function RulesPage() {
 
       <section className="mt-8" aria-labelledby="rule-log">
         <h2 id="rule-log" className="ui-subheading mb-3">
-          What rules did
+          <UiText>What rules did</UiText>
         </h2>
         <RecentRuns />
       </section>

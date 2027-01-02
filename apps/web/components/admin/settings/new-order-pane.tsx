@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { NEW_ORDER_CARD_NAMES, NEW_ORDER_PART_NAMES, NEW_ORDER_STATE_NAMES } from "@/lib/admin/new-order-form";
 import { describeApiError } from "@/lib/api-client";
 import * as settingsApi from "@/lib/api/settings";
+import { UiText } from "@/components/ui/ui-text";
 
 const same = (a: NewOrderForm, b: NewOrderForm) => JSON.stringify(changedNewOrderForm(a)) === JSON.stringify(changedNewOrderForm(b));
 
@@ -49,25 +50,25 @@ export function NewOrderPane() {
 
   return (
     <section className="ui-settings-card" aria-labelledby="new-order-form-title" data-testid="new-order-pane">
-      <h2 id="new-order-form-title" className="ui-settings-card-title">New order form</h2>
+      <h2 id="new-order-form-title" className="ui-settings-card-title"><UiText>New order form</UiText></h2>
       <p className="ui-settings-card-desc">
-        What staff see when they enter an order. The phone, name, address and items are always there. Something already filled in, such as an email from an incomplete order, still shows.
+        <UiText>What staff see when they enter an order. The phone, name, address and items are always there. Something already filled in, such as an email from an incomplete order, still shows.</UiText>
       </p>
 
-      <h3 className="ui-subheading mt-6">Optional parts</h3>
+      <h3 className="ui-subheading mt-6"><UiText>Optional parts</UiText></h3>
       <ul className="mt-2 divide-y divide-line-subtle border-y border-line-subtle">
         {NEW_ORDER_PARTS.map((part) => {
           const { label, hint } = NEW_ORDER_PART_NAMES[part];
           return (
             <li key={part} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div className="min-w-0">
-                <label htmlFor={`new-order-${part}`} className="text-sm font-medium text-fg">{label}</label>
-                {hint && <p className="ui-field-hint">{hint}</p>}
+                <label htmlFor={`new-order-${part}`} className="text-sm font-medium text-fg"><UiText>{label}</UiText></label>
+                {hint && <p className="ui-field-hint"><UiText>{hint}</UiText></p>}
               </div>
               <div className="shrink-0 sm:w-44">
                 <Select id={`new-order-${part}`} value={form.parts[part]} disabled={save.isPending} onChange={(e) => setPart(part, e.target.value as NewOrderPartState)}>
                   {NEW_ORDER_PART_CHOICES[part].map((state) => (
-                    <option key={state} value={state}>{NEW_ORDER_STATE_NAMES[state]}</option>
+                    <option key={state} value={state}><UiText>{NEW_ORDER_STATE_NAMES[state]}</UiText></option>
                   ))}
                 </Select>
               </div>
@@ -76,8 +77,8 @@ export function NewOrderPane() {
         })}
       </ul>
 
-      <h3 className="ui-subheading mt-6">Top to bottom</h3>
-      <p className="ui-field-hint">Put first what you ask first.</p>
+      <h3 className="ui-subheading mt-6"><UiText>Top to bottom</UiText></h3>
+      <p className="ui-field-hint"><UiText>Put first what you ask first.</UiText></p>
       <ol className="mt-2 divide-y divide-line-subtle border-y border-line-subtle" data-testid="new-order-cards">
         {form.cards.map((card, i) => {
           const name = NEW_ORDER_CARD_NAMES[card];
@@ -85,8 +86,8 @@ export function NewOrderPane() {
             <li key={card} className="flex items-center gap-3 py-2">
               <span className="w-5 text-sm tabular-nums text-fg-subtle" aria-hidden="true">{i + 1}</span>
               <span className="min-w-0 flex-1 text-sm font-medium text-fg">
-                {name}
-                {card === "own" && <Link href="/admin/settings?pane=fields" className="ml-2 font-medium text-accent underline-offset-4 hover:underline">Choose them</Link>}
+                <UiText>{name}</UiText>
+                {card === "own" && <Link href="/admin/settings?pane=fields" className="ml-2 font-medium text-accent underline-offset-4 hover:underline"><UiText>Choose them</UiText></Link>}
               </span>
               <IconButton type="button" aria-label={`Move ${name} up`} disabled={i === 0 || save.isPending} onClick={() => move(i, -1)}>
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
@@ -100,7 +101,7 @@ export function NewOrderPane() {
       </ol>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Link href="/admin/orders/new" className={buttonVariants({ variant: "outline", size: "sm" })}>Open New order</Link>
+        <Link href="/admin/orders/new" className={buttonVariants({ variant: "outline", size: "sm" })}><UiText>Open New order</UiText></Link>
         {changedNewOrderForm(form) && (
           <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={() => setDraft(NEW_ORDER_DEFAULTS)}>Back to the built-in form</Button>
         )}
@@ -110,7 +111,7 @@ export function NewOrderPane() {
         <div className="ui-settings-footer" role="status">
           <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-fg">
             <span className="ui-settings-dirty-dot" aria-hidden="true" />
-            Unsaved changes
+            <UiText>Unsaved changes</UiText>
           </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setDraft(null)}>Discard</Button>

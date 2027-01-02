@@ -1,9 +1,9 @@
 /** English phrase → the phrase to show instead. Null: show what the code says. */
 export type UiWords = Readonly<Record<string, string>> | null;
 
-/** A number, an amount of money, a date or a month, as the console writes them: "1,204", "-$12,500" (any currency sign), "2 Jan 2027", "January". */
+/** A number, an amount of money, a date or a month, as the console writes them: "1,204", "-$12,500" (any currency sign), "2 Jan 2027", "January"; also a money field's own "(৳)". */
 const FIGURE =
-  /\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: \d{4})?|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b(?: \d{4})?|(?<![\p{L}\p{N}])[-−]?\p{Sc}?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*/gu;
+  /\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: \d{4})?|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b(?: \d{4})?|(?<![\p{L}\p{N}])[-−]?\p{Sc}?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*|(?<=\()\p{Sc}(?=\))/gu;
 
 const own = (words: NonNullable<UiWords>, key: string) => (Object.hasOwn(words, key) ? words[key] : undefined);
 
@@ -31,6 +31,9 @@ export function wordFor(words: UiWords, phrase: string, whole = false): string {
   const other = find(words, key, whole);
   return other === undefined ? phrase : phrase.replace(phrase.trim(), () => other);
 }
+
+/** A list put together from fixed phrases ("cash on delivery, outside Dhaka"): each on its own, in the other language. */
+export const listWords = (t: (phrase: string) => string, text: string): string => text.split(", ").map(t).join(", ");
 
 /** A sentence with parts that aren't text (a bold figure, a link) in it: they are {a}, {b}… in the list, in the order they
  * stand in English. Null when the list doesn't have it. `whole`: only as one sentence, not its " · " parts each on their own. */

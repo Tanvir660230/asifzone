@@ -46,9 +46,9 @@ export function StatusNamesPane() {
 
   return (
     <section className="ui-settings-card" aria-labelledby="status-names-title" data-testid="status-names-pane">
-      <h2 id="status-names-title" className="ui-settings-card-title">Status names</h2>
+      <h2 id="status-names-title" className="ui-settings-card-title"><UiText>Status names</UiText></h2>
       <p className="ui-settings-card-desc">
-        Use the words your team says, in any language. Only the name changes: stock, courier and accounts work as before, and customers keep seeing the built-in names.
+        <UiText>Use the words your team says, in any language. Only the name changes: stock, courier and accounts work as before, and customers keep seeing the built-in names.</UiText>
       </p>
 
       <ul className="mt-4 divide-y divide-line-subtle border-y border-line-subtle">
@@ -75,7 +75,7 @@ export function StatusNamesPane() {
                   aria-describedby={clash ? `${id}-error` : `${id}-hint`}
                   onChange={(e) => setDraft({ ...names, [status]: e.target.value })}
                 />
-                {clash && <p id={`${id}-error`} role="alert" className="ui-field-error">{names[clash]?.trim() ? "Two statuses can't have the same name" : `“${ORDER_STATUS_NAMES[clash]}” is already the name of another status`}</p>}
+                {clash && <p id={`${id}-error`} role="alert" className="ui-field-error"><UiText>{names[clash]?.trim() ? "Two statuses can't have the same name" : `“${ORDER_STATUS_NAMES[clash]}” is already the name of another status`}</UiText></p>}
               </div>
             </li>
           );
@@ -90,7 +90,7 @@ export function StatusNamesPane() {
         <div className="ui-settings-footer" role="status">
           <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-fg">
             <span className="ui-settings-dirty-dot" aria-hidden="true" />
-            Unsaved changes
+            <UiText>Unsaved changes</UiText>
           </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setDraft(null)}>Discard</Button>

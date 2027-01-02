@@ -99,49 +99,50 @@ export function settingPane(field: string): string | null {
   return FIELDS[field]?.pane ?? null;
 }
 
-/** A value as a person reads it; `null` (never set / cleared) reads "Empty", or what the store then gets. */
-export function formatSettingValue(field: string, value: unknown): string {
+/** `t` puts the fixed words in the reader's language; what someone typed stays as it is.
+ * A value as a person reads it; `null` (never set / cleared) reads "Empty", or what the store then gets. */
+export function formatSettingValue(field: string, value: unknown, t: (phrase: string) => string = (p) => p): string {
   const kind = FIELDS[field]?.kind ?? "text";
-  if (value === null || value === undefined || value === "") return kind === "papers" ? "Built-in look" : kind === "neworder" ? "Built-in form" : kind === "statuses" ? "Built-in names" : "Empty";
+  if (value === null || value === undefined || value === "") return t(kind === "papers" ? "Built-in look" : kind === "neworder" ? "Built-in form" : kind === "statuses" ? "Built-in names" : "Empty");
   const words = FIELDS[field]?.words?.[String(value)];
-  if (words) return words;
+  if (words) return t(words);
   const n = typeof value === "number" ? value : Number(value);
   switch (kind) {
     case "bool":
-      return value ? "On" : "Off";
+      return t(value ? "On" : "Off");
     case "money":
       return Number.isFinite(n) ? formatPrice(n) : String(value);
     case "percent":
       return `${n}%`;
     case "days":
-      return `${n} ${n === 1 ? "day" : "days"}`;
+      return t(`${n} ${n === 1 ? "day" : "days"}`);
     case "hours":
-      return `${n} ${n === 1 ? "hour" : "hours"}`;
+      return t(`${n} ${n === 1 ? "hour" : "hours"}`);
     case "minutes":
-      return `${n} min`;
+      return t(`${n} min`);
     case "set":
-      return "Your own words";
+      return t("Your own words");
     case "image":
-      return "An image";
+      return t("An image");
     case "features": {
       const entries = typeof value === "object" && value ? Object.entries(value as Record<string, unknown>) : [];
-      if (!entries.length) return "Store defaults";
-      return entries.map(([id, on]) => `${FEATURE_FLAGS[id as FeatureFlag]?.label ?? id} ${on ? "on" : "off"}`).join(", ");
+      if (!entries.length) return t("Store defaults");
+      return entries.map(([id, on]) => `${t(FEATURE_FLAGS[id as FeatureFlag]?.label ?? id)} ${t(on ? "on" : "off")}`).join(", ");
     }
     case "neworder":
-      return newOrderFormWords(value);
+      return newOrderFormWords(value, t);
     case "statuses":
-      return statusNamesInWords(value);
+      return statusNamesInWords(value, t);
     case "papers": {
       const saved = paperDesignSchema.safeParse(value);
-      if (!saved.success) return "Empty";
+      if (!saved.success) return t("Empty");
       const papers = PAPER_KINDS.flatMap((paper) => {
         const look = Object.entries(saved.data[paper] ?? {});
         if (!look.length) return [];
-        const said = look.map(([part, v]) => `${PAPER_PARTS[part as keyof typeof PAPER_PARTS]} ${v === true ? "on" : v === false ? "off" : v || "empty"}`);
-        return [`${PAPER_NAMES[paper].one}: ${said.join(", ")}`];
+        const said = look.map(([part, v]) => `${t(PAPER_PARTS[part as keyof typeof PAPER_PARTS])} ${v === true ? t("on") : v === false ? t("off") : v || t("empty")}`);
+        return [`${t(PAPER_NAMES[paper].one)}: ${said.join(", ")}`];
       });
-      return papers.join("; ") || "Built-in look";
+      return papers.join("; ") || t("Built-in look");
     }
     default:
       return typeof value === "object" ? JSON.stringify(value) : String(value);

@@ -17,6 +17,7 @@ import { PAPER_NAMES } from "@/lib/admin/papers";
 import { describeApiError } from "@/lib/api-client";
 import * as settingsApi from "@/lib/api/settings";
 import { PaperExample } from "./paper-example";
+import { UiText } from "@/components/ui/ui-text";
 
 type Part = "logo" | "contact" | "address" | "codes" | "signatures";
 
@@ -64,17 +65,17 @@ export function PapersPane() {
     {
       id: "logo",
       label: "Logo",
-      hint: !store.logoUrl ? <>No logo yet. Add one in <PaneLink pane="branding">Store &amp; branding</PaneLink></> : roll ? "On a full sheet only" : undefined,
+      hint: !store.logoUrl ? <><UiText>No logo yet. Add one in</UiText> <PaneLink pane="branding"><UiText>Store &amp; branding</UiText></PaneLink></> : roll ? "On a full sheet only" : undefined,
     },
     {
       id: "contact",
       label: "Phone and email",
-      hint: !store.contactPhone && !store.contactEmail ? <>None yet. Add them in <PaneLink pane="contact">Contact &amp; support</PaneLink></> : undefined,
+      hint: !store.contactPhone && !store.contactEmail ? <><UiText>None yet. Add them in</UiText> <PaneLink pane="contact"><UiText>Contact &amp; support</UiText></PaneLink></> : undefined,
     },
     {
       id: "address",
       label: "Shop address",
-      hint: !storeAddress(store) ? <>No address yet. Add it in <PaneLink pane="contact">Contact &amp; support</PaneLink></> : undefined,
+      hint: !storeAddress(store) ? <><UiText>No address yet. Add it in</UiText> <PaneLink pane="contact"><UiText>Contact &amp; support</UiText></PaneLink></> : undefined,
     },
     kind === "invoice"
       ? { id: "codes", label: "Product codes (SKU)", hint: roll ? "On a full sheet only" : undefined }
@@ -85,40 +86,40 @@ export function PapersPane() {
     <section className="ui-settings-card" aria-labelledby="papers-title" data-testid="papers-pane">
       <div className="ui-settings-card-head">
         <div>
-          <h2 id="papers-title" className="ui-settings-card-title">Your printed papers</h2>
-          <p className="ui-settings-card-desc">Choose what each paper shows. The amounts and items on it never change.</p>
+          <h2 id="papers-title" className="ui-settings-card-title"><UiText>Your printed papers</UiText></h2>
+          <p className="ui-settings-card-desc"><UiText>Choose what each paper shows. The amounts and items on it never change.</UiText></p>
         </div>
       </div>
 
       <SegmentedControl<PaperKind> aria-label="Which paper" className="max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1" value={kind} onChange={setKind} options={PAPER_KINDS.map((k) => ({ value: k, label: PAPER_NAMES[k].many }))} />
-      <p className="mt-2 text-sm text-fg-muted">{PAPER_NAMES[kind].from}</p>
+      <p className="mt-2 text-sm text-fg-muted"><UiText>{PAPER_NAMES[kind].from}</UiText></p>
 
       <div className="mt-5 grid gap-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
           <div>
-            <p className="mb-1.5 text-sm font-medium text-fg">Paper size</p>
+            <p className="mb-1.5 text-sm font-medium text-fg"><UiText>Paper size</UiText></p>
             <SegmentedControl<Paper> aria-label="Usual paper size" value={design.size} onChange={(size) => set({ size })} options={PAPER_OPTIONS} />
-            <p className="mt-1.5 text-xs text-fg-muted">The print page opens with this. 80 and 58 mm are receipt printers.</p>
+            <p className="mt-1.5 text-xs text-fg-muted"><UiText>The print page opens with this. 80 and 58 mm are receipt printers.</UiText></p>
           </div>
 
           <ul className="divide-y divide-line-subtle border-y border-line-subtle">
             {parts.map(({ id, label, hint }) => (
               <li key={id} className="flex min-h-11 items-center justify-between gap-3 py-2.5">
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium text-fg">{label}</span>
-                  {hint && <span className="block text-xs text-fg-muted">{hint}</span>}
+                  <span className="block text-sm font-medium text-fg"><UiText>{label}</UiText></span>
+                  {hint && <span className="block text-xs text-fg-muted"><UiText>{hint}</UiText></span>}
                 </span>
                 <Switch checked={design[id]} onChange={(on) => set({ [id]: on })} disabled={save.isPending} aria-label={label} />
               </li>
             ))}
           </ul>
 
-          {kind === "invoice" && <p className="text-xs text-fg-muted">Want a gift note or a shop name on it too? Choose it in <PaneLink pane="fields">Your fields</PaneLink>.</p>}
+          {kind === "invoice" && <p className="text-xs text-fg-muted"><UiText>Want a gift note or a shop name on it too? Choose it in <PaneLink pane="fields"><UiText>Your fields</UiText></PaneLink>.</UiText></p>}
 
           <div>
-            <label htmlFor="paper-note" className="mb-1.5 block text-sm font-medium text-fg">Note at the bottom</label>
+            <label htmlFor="paper-note" className="mb-1.5 block text-sm font-medium text-fg"><UiText>Note at the bottom</UiText></label>
             <Textarea id="paper-note" rows={3} maxLength={PAPER_NOTE_MAX} value={design.note} placeholder={kind === "invoice" ? "Exchange within 3 days with this invoice." : "Nothing"} onChange={(e) => set({ note: e.target.value })} />
-            <p className="mt-1.5 text-xs text-fg-muted">Any language. Keep private things out of it.</p>
+            <p className="mt-1.5 text-xs text-fg-muted"><UiText>Any language. Keep private things out of it.</UiText></p>
           </div>
 
           {!builtIn && (
@@ -129,7 +130,7 @@ export function PapersPane() {
         </div>
 
         <div className="ui-inset min-w-0 self-start bg-surface-muted p-3 sm:p-5 xl:sticky xl:top-20">
-          <p className="mb-3 text-xs font-medium text-fg-muted">Example</p>
+          <p className="mb-3 text-xs font-medium text-fg-muted"><UiText>Example</UiText></p>
           <PaperExample kind={kind} design={design} store={store} />
         </div>
       </div>
@@ -138,7 +139,7 @@ export function PapersPane() {
         <div className="ui-settings-footer" role="status">
           <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-fg">
             <span className="ui-settings-dirty-dot" aria-hidden="true" />
-            Not saved yet.
+            <UiText>Not saved yet.</UiText>
           </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setDraft(null)}>Cancel</Button>

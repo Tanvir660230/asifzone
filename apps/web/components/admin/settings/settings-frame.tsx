@@ -36,6 +36,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { useNavAccess } from "@/hooks/use-nav-access";
 import { activeSettingsItem, filterSettings, settingsGroupsFor, type SettingsGroup, type SettingsIcon } from "@/lib/admin/settings-map";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const ICONS: Record<SettingsIcon, LucideIcon> = {
   store: Palette,
@@ -79,16 +80,17 @@ function Frame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const pane = useSearchParams().get("pane");
   const access = useNavAccess();
+  const t = useUiWords();
   const [query, setQuery] = useState("");
   const groups = access.ready ? settingsGroupsFor(access) : [];
-  const shown = filterSettings(groups, query);
+  const shown = filterSettings(groups, query, t);
   const active = activeSettingsItem(pathname, pane);
   // A phone opening Settings itself sees the list first, like the Settings app; a link to a pane opens the pane.
   const inSettingsItself = pathname.replace(/\/+$/, "") === "/admin/settings";
   const phoneHome = inSettingsItself && pane === null;
 
   const search = <SearchInput value={query} onChange={setQuery} placeholder="Find a setting" aria-label="Find a setting" />;
-  const empty = query && shown.length === 0 ? <p className="px-3 py-4 text-sm text-fg-subtle">No setting matches &ldquo;{query}&rdquo;.</p> : null;
+  const empty = query && shown.length === 0 ? <p className="px-3 py-4 text-sm text-fg-subtle"><UiText>No setting matches &ldquo;{query}&rdquo;.</UiText></p> : null;
 
   return (
     <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8 xl:grid-cols-[16rem_minmax(0,56rem)]" data-testid="settings-frame">
@@ -109,7 +111,7 @@ function Frame({ children }: { children: ReactNode }) {
           href="/admin/settings"
           className={cn("mb-3 min-h-10 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg lg:hidden", inSettingsItself ? "inline-flex" : "hidden md:inline-flex")}
         >
-          <ChevronLeft size={16} aria-hidden="true" /> All settings
+          <ChevronLeft size={16} aria-hidden="true" /> <UiText>All settings</UiText>
         </Link>
         {children}
       </div>
@@ -122,7 +124,7 @@ function Frame({ children }: { children: ReactNode }) {
           {shown.map((group) => (
             <section key={group.label} aria-labelledby={`settings-group-${group.label}`}>
               <h2 id={`settings-group-${group.label}`} className="mb-1.5 px-1 text-xs font-medium text-fg-subtle">
-                {group.label}
+                <UiText>{group.label}</UiText>
               </h2>
               <ul className="divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface ring-1 ring-line-subtle">
                 {group.items.map((item) => {
@@ -134,8 +136,8 @@ function Frame({ children }: { children: ReactNode }) {
                           <Icon size={16} aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-medium text-fg">{item.label}</span>
-                          <span className="block truncate text-xs text-fg-subtle">{item.hint}</span>
+                          <span className="block text-sm font-medium text-fg"><UiText>{item.label}</UiText></span>
+                          <span className="block truncate text-xs text-fg-subtle"><UiText>{item.hint}</UiText></span>
                         </span>
                         <ChevronRight size={16} className="shrink-0 text-fg-subtle" aria-hidden="true" />
                       </Link>
@@ -153,9 +155,10 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 function RailGroup({ group, active }: { group: SettingsGroup; active: string | null }) {
+  const t = useUiWords();
   return (
     <div>
-      <p className="mb-1 px-3 text-xs font-medium text-fg-subtle">{group.label}</p>
+      <p className="mb-1 px-3 text-xs font-medium text-fg-subtle"><UiText>{group.label}</UiText></p>
       <ul className="flex flex-col gap-0.5">
         {group.items.map((item) => {
           const Icon = ICONS[item.icon];
@@ -164,7 +167,7 @@ function RailGroup({ group, active }: { group: SettingsGroup; active: string | n
             <li key={item.id}>
               <Link
                 href={item.href}
-                title={item.hint}
+                title={t(item.hint)}
                 aria-current={on ? "page" : undefined}
                 data-active={on ? "true" : undefined}
                 className="ui-settings-nav-item items-center py-1.5"
@@ -172,7 +175,7 @@ function RailGroup({ group, active }: { group: SettingsGroup; active: string | n
                 <span className="ui-settings-nav-icon mt-0">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="truncate text-sm font-medium">{item.label}</span>
+                <span className="truncate text-sm font-medium"><UiText>{item.label}</UiText></span>
               </Link>
             </li>
           );

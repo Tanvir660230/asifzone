@@ -18,6 +18,7 @@ import { describeApiError } from "@/lib/api-client";
 import { getOwnTags, listOwnTagHistory, restoreOwnTagRevision, saveOwnTags } from "@/lib/api/own-tags";
 import { cn } from "@/lib/utils";
 import { ChangeHistory } from "./change-history";
+import { UiText } from "@/components/ui/ui-text";
 
 const COLOUR_LABEL: Record<OwnTagColour, string> = { grey: "Grey", blue: "Blue", green: "Green", amber: "Amber", red: "Red" };
 const USE_LABEL: Record<OwnTagUse, string> = { both: "Both", orders: "Orders", customers: "Customers" };
@@ -92,8 +93,8 @@ function TagsCard({ saved }: { saved: OwnTagList }) {
 
   return (
     <section className="ui-settings-card" aria-labelledby="own-tags-title">
-      <h2 id="own-tags-title" className="ui-settings-card-title">Your tags</h2>
-      <p className="ui-settings-card-desc">Put them on orders and customers, then filter the list by one. Customers never see them.</p>
+      <h2 id="own-tags-title" className="ui-settings-card-title"><UiText>Your tags</UiText></h2>
+      <p className="ui-settings-card-desc"><UiText>Put them on orders and customers, then filter the list by one. Customers never see them.</UiText></p>
 
       {tags.length > 0 && (
         <ul className="mt-4 divide-y divide-line-subtle border-y border-line-subtle">
@@ -137,7 +138,7 @@ function TagsCard({ saved }: { saved: OwnTagList }) {
                   <span className="min-w-0 max-lg:flex-1">
                     <Select aria-label={`Where ${name} is used`} value={t.usedOn} onChange={(e) => set(t.id, { usedOn: e.target.value as OwnTagUse })}>
                       {Object.entries(USE_LABEL).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
+                        <option key={value} value={value}><UiText>{label}</UiText></option>
                       ))}
                     </Select>
                   </span>
@@ -170,13 +171,13 @@ function TagsCard({ saved }: { saved: OwnTagList }) {
             </Button>
           ))}
       </div>
-      {saved.tags.length > 0 && <p className="mt-3 text-xs text-fg-subtle">Switch a tag off when you no longer want it. Orders and customers that have it keep it.</p>}
+      {saved.tags.length > 0 && <p className="mt-3 text-xs text-fg-subtle"><UiText>Switch a tag off when you no longer want it. Orders and customers that have it keep it.</UiText></p>}
 
       {dirty && (
         <div className="ui-settings-footer" role="status">
           <p className={cn("flex min-w-0 flex-1 items-center gap-2 text-sm", problem ? "text-danger-fg" : "text-fg")}>
             <span className="ui-settings-dirty-dot" aria-hidden="true" />
-            {problem ?? "Unsaved changes"}
+            <UiText>{problem ?? "Unsaved changes"}</UiText>
           </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setDraft(null)}>Discard</Button>

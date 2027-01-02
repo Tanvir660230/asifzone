@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partsFor, sentenceFor, wordFor } from "./ui-words";
+import { listWords, partsFor, sentenceFor, wordFor } from "./ui-words";
 
 const W = { Save: "সেভ করুন", "Don't approve": "অনুমোদন নয়" };
 
@@ -24,6 +24,13 @@ describe("wordFor with numbers in the sentence", () => {
     expect(wordFor(N, " ৳12,500 at cost ")).toBe(" কেনা দামে ৳12,500 ");
     expect(wordFor(N, "-৳17,670 at cost")).toBe("কেনা দামে -৳17,670");
     expect(wordFor(N, "January 2027 so far")).toBe("January 2027, এ পর্যন্ত");
+  });
+  it("takes a currency sign on its own in brackets, as a money field's label writes it", () => {
+    expect(wordFor({ "Delivery fee ({n})": "ডেলিভারি চার্জ ({n})" }, "Delivery fee (৳)")).toBe("ডেলিভারি চার্জ (৳)");
+  });
+  it("reads a list of fixed phrases one by one, and leaves an amount with a comma in it whole", () => {
+    const L = { "outside Dhaka": "ঢাকার বাইরে", "{n} or more": "{n} বা বেশি" };
+    expect(listWords((p) => wordFor(L, p), "৳3,000 or more, outside Dhaka, tagged VIP")).toBe("৳3,000 বা বেশি, ঢাকার বাইরে, tagged VIP");
   });
   it("prefers the exact sentence, and leaves one it doesn't know as it was", () => {
     expect(wordFor(N, "24 hours")).toBe("পুরো একদিন");

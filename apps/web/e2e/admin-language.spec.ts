@@ -26,7 +26,7 @@ async function setLanguage(page: Page, language: "en" | "bn") {
 }
 
 test("a person reads their own console in Bangla, and goes back to English", async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   await login(page);
   await setLanguage(page, "en");
   try {
@@ -61,6 +61,18 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     await page.goto("/admin/products/new", NAV);
     await expect(page.getByTestId("wizard-step-basics")).toContainText("মূল তথ্য", NAV);
     await expect(page.getByLabel("পণ্যের নাম").first()).toBeVisible(NAV);
+    // Settings: the list on the side (a phone's first page), a page's own words, and search in Bangla.
+    await page.goto("/admin/settings", NAV);
+    const find = page.getByPlaceholder("সেটিংস খুঁজুন").filter({ visible: true });
+    await expect(async () => {
+      await find.fill("ছাপার কাগজ");
+      await expect(page.getByRole("link", { name: /ছাপার কাগজ/ }).filter({ visible: true })).toHaveCount(1, { timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    await page.goto("/admin/settings?pane=operations", NAV);
+    await expect(page.getByRole("heading", { name: "দোকানের নিয়ম" })).toBeVisible(NAV);
+    await page.goto("/admin/settings?pane=papers", NAV);
+    await expect(page.getByRole("heading", { name: "আপনার ছাপার কাগজ" })).toBeVisible(NAV);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.goto("/admin/orders/new", NAV);
 
     await expect(async () => {

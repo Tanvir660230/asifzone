@@ -14,10 +14,10 @@ export const NEW_ORDER_STATE_NAMES: Record<NewOrderPartState, string> = { hide: 
 export const NEW_ORDER_CARD_NAMES: Record<NewOrderCard, string> = { customer: "Customer", address: "Delivery address", own: "Your fields", items: "Items" };
 
 /** The saved form in words, for the settings history. */
-export function newOrderFormWords(value: unknown): string {
+export function newOrderFormWords(value: unknown, t: (phrase: string) => string = (p) => p): string {
   const saved = newOrderFormSchema.safeParse(value);
-  if (!saved.success) return "Empty";
-  const parts = NEW_ORDER_PARTS.flatMap((p) => (saved.data.parts?.[p] ? [`${NEW_ORDER_PART_NAMES[p].label}: ${NEW_ORDER_STATE_NAMES[saved.data.parts[p]!].toLowerCase()}`] : []));
-  const order = saved.data.cards ? [`order: ${saved.data.cards.map((c) => NEW_ORDER_CARD_NAMES[c]).join(", ")}`] : [];
-  return [...parts, ...order].join("; ") || "Built-in form";
+  if (!saved.success) return t("Empty");
+  const parts = NEW_ORDER_PARTS.flatMap((p) => (saved.data.parts?.[p] ? [`${t(NEW_ORDER_PART_NAMES[p].label)}: ${t(NEW_ORDER_STATE_NAMES[saved.data.parts[p]!]).toLowerCase()}`] : []));
+  const order = saved.data.cards ? [`${t("order:")} ${saved.data.cards.map((c) => t(NEW_ORDER_CARD_NAMES[c])).join(", ")}`] : [];
+  return [...parts, ...order].join("; ") || t("Built-in form");
 }

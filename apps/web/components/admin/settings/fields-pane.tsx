@@ -32,6 +32,7 @@ import { describeApiError } from "@/lib/api-client";
 import { getOwnFields, listOwnFieldHistory, restoreOwnFieldRevision, saveOwnFields } from "@/lib/api/own-fields";
 import { cn } from "@/lib/utils";
 import { ChangeHistory } from "./change-history";
+import { UiText } from "@/components/ui/ui-text";
 
 const TYPE_LABEL: Record<OwnFieldType, string> = { text: "Text", number: "Number", date: "Date", choice: "Choice", yesno: "Yes / no" };
 const NEW_ORDER_LABEL: Record<OwnFieldNewOrder, string> = { no: "Don't ask", ask: "Ask", must: "Required" };
@@ -108,8 +109,8 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
 
   return (
     <section className="ui-settings-card" aria-labelledby="own-fields-title">
-      <h2 id="own-fields-title" className="ui-settings-card-title">Your fields</h2>
-      <p className="ui-settings-card-desc">Things you want to note on every order, customer, supplier or employee. Staff fill them in. You can filter orders and customers by them. Customers see only the ones you put on the invoice.</p>
+      <h2 id="own-fields-title" className="ui-settings-card-title"><UiText>Your fields</UiText></h2>
+      <p className="ui-settings-card-desc"><UiText>Things you want to note on every order, customer, supplier or employee. Staff fill them in. You can filter orders and customers by them. Customers see only the ones you put on the invoice.</UiText></p>
 
       {OWN_FIELD_PLACES.map((place) => {
         const rows = fields.filter((f) => f.place === place);
@@ -150,18 +151,18 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
                         />
                         <div className="w-28 shrink-0 max-lg:order-2 lg:w-auto">
                           {old ? (
-                            <p className="text-sm text-fg-muted" title="What kind of field it is can't change once saved">{TYPE_LABEL[f.type]}</p>
+                            <p className="text-sm text-fg-muted" title="What kind of field it is can't change once saved"><UiText>{TYPE_LABEL[f.type]}</UiText></p>
                           ) : (
                             <Select aria-label={`What ${name} holds`} value={f.type} onChange={(e) => { const type = e.target.value as OwnFieldType; set(f.id, { type, choices: type === "choice" && !f.choices.length ? [newChoice(), newChoice()] : f.choices }); }}>
                               {OWN_FIELD_TYPES.map((t) => (
-                                <option key={t} value={t}>{TYPE_LABEL[t]}</option>
+                                <option key={t} value={t}><UiText>{TYPE_LABEL[t]}</UiText></option>
                               ))}
                             </Select>
                           )}
                         </div>
                         {ownFieldListed(place) ? (
                           <label className="flex min-h-10 items-center gap-2 text-sm text-fg max-lg:order-4">
-                            <Checkbox checked={f.inList} disabled={f.hidden} onChange={(e) => set(f.id, { inList: e.target.checked })} /> On the list
+                            <Checkbox checked={f.inList} disabled={f.hidden} onChange={(e) => set(f.id, { inList: e.target.checked })} /> <UiText>On the list</UiText>
                           </label>
                         ) : (
                           <span aria-hidden="true" className="max-lg:hidden" />
@@ -179,7 +180,7 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
                       {place === "orders" && !f.hidden && (
                         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-fg lg:ml-[5.75rem]">
                           <label className="flex items-center gap-2">
-                            New order
+                            <UiText>New order</UiText>
                             <Select className="w-40" aria-label={`${name} on New order`} value={f.newOrder} onChange={(e) => set(f.id, { newOrder: e.target.value as OwnFieldNewOrder })}>
                               {OWN_FIELD_NEW_ORDER.map((v) => (
                                 <option key={v} value={v}>{NEW_ORDER_LABEL[v]}</option>
@@ -187,11 +188,11 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
                             </Select>
                           </label>
                           <label className="flex min-h-10 items-center gap-2">
-                            <Checkbox checked={f.onPacking} onChange={(e) => set(f.id, { onPacking: e.target.checked })} /> On the packing sheet
+                            <Checkbox checked={f.onPacking} onChange={(e) => set(f.id, { onPacking: e.target.checked })} /> <UiText>On the packing sheet</UiText>
                           </label>
                           <label className="flex min-h-10 items-center gap-2">
                             <Checkbox checked={f.onInvoice} onChange={(e) => set(f.id, { onInvoice: e.target.checked })} />
-                            <span>On the invoice <span className="text-fg-muted">(customers see it)</span></span>
+                            <span><UiText>On the invoice</UiText> <span className="text-fg-muted"><UiText>(customers see it)</UiText></span></span>
                           </label>
                         </div>
                       )}
@@ -209,13 +210,13 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
           </div>
         );
       })}
-      {saved.fields.length > 0 && <p className="mt-4 text-xs text-fg-subtle">Switch a field off when you no longer want it. What was filled in stays readable.</p>}
+      {saved.fields.length > 0 && <p className="mt-4 text-xs text-fg-subtle"><UiText>Switch a field off when you no longer want it. What was filled in stays readable.</UiText></p>}
 
       {dirty && (
         <div className="ui-settings-footer" role="status">
           <p className={cn("flex min-w-0 flex-1 items-center gap-2 text-sm", problem ? "text-danger-fg" : "text-fg")}>
             <span className="ui-settings-dirty-dot" aria-hidden="true" />
-            {problem ?? "Unsaved changes"}
+            <UiText>{problem ?? "Unsaved changes"}</UiText>
           </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => setDraft(null)}>Discard</Button>
@@ -234,7 +235,7 @@ function Choices({ field, saved, disabled, onChange }: { field: OwnField; saved?
   const set = (id: string, patch: Partial<OwnField["choices"][number]>) => onChange(field.choices.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   return (
     <fieldset className="mt-2 lg:ml-[5.75rem]" disabled={disabled}>
-      <legend className="ui-label">Choices</legend>
+      <legend className="ui-label"><UiText>Choices</UiText></legend>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {field.choices.filter((c) => !c.hidden).map((c, i) => (
           <li key={c.id} className="flex items-center gap-1">
@@ -256,7 +257,7 @@ function Choices({ field, saved, disabled, onChange }: { field: OwnField; saved?
       </ul>
       {off.length > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-x-1 text-xs text-fg-muted">
-          Taken away:
+          <UiText>Taken away:</UiText>
           {off.map((c) => (
             <Button key={c.id} type="button" variant="ghost" size="sm" onClick={() => set(c.id, { hidden: false })} aria-label={`Bring ${c.label} back`}>{c.label}</Button>
           ))}

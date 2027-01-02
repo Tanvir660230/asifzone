@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UiText } from "@/components/ui/ui-text";
 import type { SettingsSection } from "@/components/admin/settings/settings-context";
 
 /** Short names for the chips that jump to a card inside a long settings pane. */
@@ -80,7 +81,7 @@ export function SectionJump({ sections }: { sections: readonly SettingsSection[]
           aria-current={active === s ? "location" : undefined}
           onClick={() => setActive(s)}
         >
-          {SECTION_SHORT[s]}
+          <UiText>{SECTION_SHORT[s]}</UiText>
         </a>
       ))}
     </nav>

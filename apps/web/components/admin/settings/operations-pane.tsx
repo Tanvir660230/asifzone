@@ -15,6 +15,7 @@ import { useCapability } from "@/hooks/use-capability";
 import { getAdminUsage } from "@/lib/api/admin-usage";
 import { usageForFlag, usageLine } from "@/lib/admin/feature-usage";
 import { formatStoreDate } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 const BILL_UNITS_HINT: Record<BillUnitsCheck, string> = {
   SEVERAL: "Asked when a purchase has more than one item or size. With a single number there is nothing to add up.",
@@ -33,9 +34,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-policy" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Store policy</h2>
+            <h2 className="ui-settings-card-title"><UiText>Store policy</UiText></h2>
             <p className="ui-settings-card-desc">
-              Shown on product pages, Shipping &amp; Returns, FAQ, and search metadata. Blank fields make no promise.
+              <UiText>Shown on product pages, Shipping &amp; Returns, FAQ, and search metadata. Blank fields make no promise.</UiText>
             </p>
           </div>
         </div>
@@ -48,7 +49,7 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
               const kind = field.value === "EXCHANGE" ? "EXCHANGE" : "RETURN";
               return (
                 <div className="sm:col-span-2">
-                  <p className="ui-label">What you offer</p>
+                  <p className="ui-label"><UiText>What you offer</UiText></p>
                   <SegmentedControl
                     aria-label="What you offer"
                     size="md"
@@ -61,9 +62,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
                   />
                   {/* The hint speaks for the choice made, not the other one. */}
                   <p className="ui-field-hint" data-testid="policy-kind-hint">
-                    {kind === "EXCHANGE"
+                    <UiText>{kind === "EXCHANGE"
                       ? "The storefront and landing pages promise a size exchange (the customer pays the courier) and a free exchange for a defect, never a refund."
-                      : "Customers can return or exchange within the window below; the storefront states it on product pages and in the FAQ."}
+                      : "Customers can return or exchange within the window below; the storefront states it on product pages and in the FAQ."}</UiText>
                   </p>
                 </div>
               );
@@ -72,26 +73,26 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div>
             <Label htmlFor="returnWindowDays">Return window (days)</Label>
             <Input id="returnWindowDays" type="number" min={1} step={1} placeholder="e.g. 7" {...register("returnWindowDays", { valueAsNumber: true })} />
-            <p className="ui-field-hint">Blank: store states no return window.</p>
+            <p className="ui-field-hint"><UiText>Blank: store states no return window.</UiText></p>
           </div>
           <div>
             <Label htmlFor="returnConditions">Return conditions</Label>
             <Input id="returnConditions" placeholder="e.g. Unused items in their original packaging" {...register("returnConditions")} />
-            <p className="ui-field-hint">Read as “… can be returned or exchanged within N days of delivery.”</p>
+            <p className="ui-field-hint"><UiText>Read as “… can be returned or exchanged within N days of delivery.”</UiText></p>
           </div>
           <fieldset className="sm:col-span-2">
-            <legend className="ui-label">Dispatch time</legend>
+            <legend className="ui-label"><UiText>Dispatch time</UiText></legend>
             <div className="flex items-center gap-2">
               <Input id="handlingDaysMin" aria-label="Dispatch time, from (business days)" className="w-20" type="number" min={1} step={1} placeholder="1" {...register("handlingDaysMin", { valueAsNumber: true })} />
               <span aria-hidden className="text-fg-muted">–</span>
               <Input id="handlingDaysMax" aria-label="Dispatch time, to (business days)" className="w-20" type="number" min={1} step={1} placeholder="2" {...register("handlingDaysMax", { valueAsNumber: true })} />
-              <span className="text-sm text-fg-muted">business days</span>
+              <span className="text-sm text-fg-muted"><UiText>business days</UiText></span>
             </div>
             {errors.handlingDaysMax && <p className="ui-field-error">{errors.handlingDaysMax.message}</p>}
           </fieldset>
         </div>
         <p className="ui-field-hint mt-4">
-          “Cash on Delivery available” follows your Cash on Delivery switch under Checkout; delivery times follow your delivery zones.
+          <UiText>“Cash on Delivery available” follows your Cash on Delivery switch under Checkout; delivery times follow your delivery zones.</UiText>
         </p>
         {sectionFooter("policy")}
       </section>
@@ -99,9 +100,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-exchanges" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Exchanges</h2>
+            <h2 className="ui-settings-card-title"><UiText>Exchanges</UiText></h2>
             <p className="ui-settings-card-desc">
-              How long after delivery staff can exchange an item from the order page. After that they must write a reason. The website does not show these.
+              <UiText>How long after delivery staff can exchange an item from the order page. After that they must write a reason. The website does not show these.</UiText>
             </p>
           </div>
         </div>
@@ -123,8 +124,8 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-productOrder" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Product order</h2>
-            <p className="ui-settings-card-desc">The order categories and All products open in. Shoppers can still pick another.</p>
+            <h2 className="ui-settings-card-title"><UiText>Product order</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>The order categories and All products open in. Shoppers can still pick another.</UiText></p>
           </div>
         </div>
         <Controller
@@ -145,9 +146,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
                   ]}
                 />
                 <p className="ui-field-hint">
-                  {value === "best_selling"
+                  <UiText>{value === "best_selling"
                     ? "Most units ordered in the last 30 days come first, updated every 15 minutes. Products without orders follow, newest first."
-                    : "The product added last comes first."}
+                    : "The product added last comes first."}</UiText>
                 </p>
               </div>
             );
@@ -159,9 +160,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-confirmation" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Confirmation calls</h2>
+            <h2 className="ui-settings-card-title"><UiText>Confirmation calls</UiText></h2>
             <p className="ui-settings-card-desc">
-              Follow-up cadence for unconfirmed orders. After the last unanswered call an order moves to Escalated calls for a manager to decide — or is cancelled by itself, if you turn that on below.
+              <UiText>Follow-up cadence for unconfirmed orders. After the last unanswered call an order moves to Escalated calls for a manager to decide — or is cancelled by itself, if you turn that on below.</UiText>
             </p>
           </div>
         </div>
@@ -185,13 +186,13 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div>
             <Label htmlFor="confirmationFreshMinutes">Call new orders first for (minutes)</Label>
             <Input id="confirmationFreshMinutes" type="number" min={0} max={720} step={5} aria-describedby="confirmationFreshMinutes-hint" {...register("confirmationFreshMinutes", { valueAsNumber: true })} />
-            <p id="confirmationFreshMinutes-hint" className="ui-field-hint">Take next call gives a new order before all others. 0 turns this off.</p>
+            <p id="confirmationFreshMinutes-hint" className="ui-field-hint"><UiText>Take next call gives a new order before all others. 0 turns this off.</UiText></p>
             {errors.confirmationFreshMinutes && <p className="ui-field-error">{errors.confirmationFreshMinutes.message}</p>}
           </div>
           <div>
             <Label htmlFor="confirmationLinkWaitMinutes">Wait for the SMS confirm link (minutes)</Label>
             <Input id="confirmationLinkWaitMinutes" type="number" min={0} max={720} step={5} aria-describedby="confirmationLinkWaitMinutes-hint" {...register("confirmationLinkWaitMinutes", { valueAsNumber: true })} />
-            <p id="confirmationLinkWaitMinutes-hint" className="ui-field-hint">A new order stays in Call later this long, so the customer can confirm it first.</p>
+            <p id="confirmationLinkWaitMinutes-hint" className="ui-field-hint"><UiText>A new order stays in Call later this long, so the customer can confirm it first.</UiText></p>
             {errors.confirmationLinkWaitMinutes && <p className="ui-field-error">{errors.confirmationLinkWaitMinutes.message}</p>}
           </div>
           <div>
@@ -207,10 +208,10 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             <div className="ui-setting-row mt-4" data-enabled={field.value ? "true" : undefined}>
               <div className="ui-setting-row-head">
                 <div>
-                  <p className="text-sm font-semibold text-fg">Cancel the order after the last unanswered call</p>
+                  <p className="text-sm font-semibold text-fg"><UiText>Cancel the order after the last unanswered call</UiText></p>
                   <p className="ui-field-hint">
-                    Off: the order waits in Escalated calls for an owner or manager. On: it is cancelled by itself and its stock is
-                    freed. An order with money already paid or a parcel booked is never cancelled this way.
+                    <UiText>Off: the order waits in Escalated calls for an owner or manager. On: it is cancelled by itself and its stock is
+                    freed. An order with money already paid or a parcel booked is never cancelled this way.</UiText>
                   </p>
                 </div>
                 <Switch ref={field.ref} aria-label="Cancel the order after the last unanswered call" checked={Boolean(field.value)} onChange={field.onChange} />
@@ -224,9 +225,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-dispatch" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Dispatch &amp; courier follow-up</h2>
+            <h2 className="ui-settings-card-title"><UiText>Dispatch &amp; courier follow-up</UiText></h2>
             <p className="ui-settings-card-desc">
-              Booking with Steadfast moves an order to Processing. Scanning the parcel out in Dispatch scan marks it Shipped and sends the SMS.
+              <UiText>Booking with Steadfast moves an order to Processing. Scanning the parcel out in Dispatch scan marks it Shipped and sends the SMS.</UiText>
             </p>
           </div>
         </div>
@@ -235,7 +236,7 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div>
             <Label htmlFor="parcelCheckDays">Ask the customer about a parcel after (days)</Label>
             <Input id="parcelCheckDays" type="number" min={1} max={14} step={1} aria-describedby="parcelCheckDays-hint" {...register("parcelCheckDays", { valueAsNumber: true })} />
-            <p id="parcelCheckDays-hint" className="ui-field-hint">Still with the courier by then: it shows in Calls › Parcels.</p>
+            <p id="parcelCheckDays-hint" className="ui-field-hint"><UiText>Still with the courier by then: it shows in Calls › Parcels.</UiText></p>
             {errors.parcelCheckDays && <p className="ui-field-error">{errors.parcelCheckDays.message}</p>}
           </div>
           <div>
@@ -250,7 +251,7 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           </div>
         </div>
         <p className="ui-field-hint mt-3">
-          A daily courier check surfaces these for human follow-up — it never alters orders, stock, or money automatically.
+          <UiText>A daily courier check surfaces these for human follow-up — it never alters orders, stock, or money automatically.</UiText>
         </p>
         {sectionFooter("dispatch")}
       </section>
@@ -258,8 +259,8 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-alerts" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Warnings</h2>
-            <p className="ui-settings-card-desc">How long to wait before the admin points something out. Nothing here changes an order, stock or the books.</p>
+            <h2 className="ui-settings-card-title"><UiText>Warnings</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>How long to wait before the admin points something out. Nothing here changes an order, stock or the books.</UiText></p>
           </div>
         </div>
 
@@ -268,9 +269,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             const n = ALERT_NUMBERS[key];
             return (
               <div key={key}>
-                <Label htmlFor={key}>{n.label} ({n.unit})</Label>
+                <Label htmlFor={key}><UiText>{n.label}</UiText> (<UiText>{n.unit}</UiText>)</Label>
                 <Input id={key} type="number" min={n.min} max={n.max} step={1} aria-describedby={`${key}-hint`} {...register(key, { valueAsNumber: true })} />
-                <p id={`${key}-hint`} className="ui-field-hint">{n.hint}</p>
+                <p id={`${key}-hint`} className="ui-field-hint"><UiText>{n.hint}</UiText></p>
                 {errors[key] && <p className="ui-field-error">{errors[key]?.message}</p>}
               </div>
             );
@@ -282,9 +283,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-buying" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Buying</h2>
+            <h2 className="ui-settings-card-title"><UiText>Buying</UiText></h2>
             <p className="ui-settings-card-desc">
-              A purchase can ask for the total units printed on the supplier&apos;s bill. The items must add up to it, so a wrong or missing size is caught before stock changes.
+              <UiText>A purchase can ask for the total units printed on the supplier&apos;s bill. The items must add up to it, so a wrong or missing size is caught before stock changes.</UiText>
             </p>
           </div>
         </div>
@@ -295,7 +296,7 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             const value = readBillUnitsCheck(field.value);
             return (
               <div>
-                <p className="ui-label" aria-hidden="true">Ask for the units on the bill</p>
+                <p className="ui-label" aria-hidden="true"><UiText>Ask for the units on the bill</UiText></p>
                 <SegmentedControl
                   aria-label="Ask for the units on the bill"
                   size="md"
@@ -308,7 +309,7 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
                     { value: "OFF", label: "Optional", testId: "bill-units-off" },
                   ]}
                 />
-                <p className="ui-field-hint">{BILL_UNITS_HINT[value]}</p>
+                <p className="ui-field-hint"><UiText>{BILL_UNITS_HINT[value]}</UiText></p>
               </div>
             );
           }}
@@ -319,18 +320,18 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-courierFees" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Delivery zones &amp; courier return fees</h2>
-            <p className="ui-settings-card-desc">Area delivery charges and estimated round-trip return fees for reporting.</p>
+            <h2 className="ui-settings-card-title"><UiText>Delivery zones &amp; courier return fees</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Area delivery charges and estimated round-trip return fees for reporting.</UiText></p>
           </div>
         </div>
 
         <Link href="/admin/settings/delivery-zones" className="ui-setting-link-row mb-4">
           <div>
-            <p className="font-medium text-fg">Delivery zones &amp; shipping fees</p>
-            <p className="text-xs text-fg-muted">Set per-area delivery charges and free-delivery thresholds.</p>
+            <p className="font-medium text-fg"><UiText>Delivery zones &amp; shipping fees</UiText></p>
+            <p className="text-xs text-fg-muted"><UiText>Set per-area delivery charges and free-delivery thresholds.</UiText></p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
-            Manage zones
+            <UiText>Manage zones</UiText>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         </Link>
@@ -358,7 +359,7 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
           </div>
         </div>
         <p className="ui-field-hint mt-3">
-          Estimated round-trip cost when a booked order is cancelled or partially returned — used for the dashboard&rsquo;s cancellation-loss estimate.
+          <UiText>Estimated round-trip cost when a booked order is cancelled or partially returned — used for the dashboard&rsquo;s cancellation-loss estimate.</UiText>
         </p>
         {sectionFooter("courierFees")}
       </section>
@@ -366,9 +367,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-production" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Production</h2>
+            <h2 className="ui-settings-card-title"><UiText>Production</UiText></h2>
             <p className="ui-settings-card-desc">
-              For a store that makes its own products: materials, recipes and production runs under Stock &amp; buying.
+              <UiText>For a store that makes its own products: materials, recipes and production runs under Stock &amp; buying.</UiText>
             </p>
           </div>
         </div>
@@ -379,10 +380,10 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             <div className="ui-setting-row" data-enabled={field.value ? "true" : undefined}>
               <div className="ui-setting-row-head">
                 <div>
-                  <p className="text-sm font-semibold text-fg">We make our own products</p>
+                  <p className="text-sm font-semibold text-fg"><UiText>We make our own products</UiText></p>
                   <p className="ui-field-hint">
-                    Shows Production before there is anything in it. Turning it off only hides the menu: materials,
-                    recipes and runs stay, and a store that already has them keeps seeing Production.
+                    <UiText>Shows Production before there is anything in it. Turning it off only hides the menu: materials,
+                    recipes and runs stay, and a store that already has them keeps seeing Production.</UiText>
                   </p>
                 </div>
                 <Switch ref={field.ref} aria-label="We make our own products" checked={Boolean(field.value)} onChange={field.onChange} />
@@ -396,9 +397,9 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-features" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Admin features</h2>
+            <h2 className="ui-settings-card-title"><UiText>Admin features</UiText></h2>
             <p className="ui-settings-card-desc">
-              Turn parts of the admin on or off for everyone. Off hides it from the menu and stops new changes. Nothing it made is deleted, and what the website already shows keeps working.
+              <UiText>Turn parts of the admin on or off for everyone. Off hides it from the menu and stops new changes. Nothing it made is deleted, and what the website already shows keeps working.</UiText>
             </p>
           </div>
         </div>
@@ -410,25 +411,25 @@ export function OperationsPane({ ctx }: { ctx: SettingsPaneContext }) {
             return (
               <div className="space-y-5">
                 {usage.data?.countingSince && usage.data.countingSince > usage.data.since && (
-                  <p className="ui-field-hint">Page opens are counted from {formatStoreDate(usage.data.countingSince)}, so the numbers are still filling in.</p>
+                  <p className="ui-field-hint"><UiText>Page opens are counted from {formatStoreDate(usage.data.countingSince)}, so the numbers are still filling in.</UiText></p>
                 )}
                 {FEATURE_GROUPS.map((group) => {
                   const flags = OWNER_SWITCHABLE_FLAGS.filter((flag) => FEATURE_FLAGS[flag].group === group);
                   if (!flags.length) return null;
                   return (
                     <div key={group} className="space-y-3">
-                      <h3 className="ui-eyebrow">{group}</h3>
+                      <h3 className="ui-eyebrow"><UiText>{group}</UiText></h3>
                       {flags.map((flag) => {
                         const on = value[flag] ?? isFeatureEnabled(flag);
                         return (
                           <div key={flag} className="ui-setting-row" data-enabled={on ? "true" : undefined} data-testid={`feature-${flag}`}>
                             <div className="ui-setting-row-head">
                               <div>
-                                <p className="text-sm font-semibold text-fg">{FEATURE_FLAGS[flag].label}</p>
-                                <p className="ui-field-hint">{FEATURE_FLAGS[flag].description}</p>
+                                <p className="text-sm font-semibold text-fg"><UiText>{FEATURE_FLAGS[flag].label}</UiText></p>
+                                <p className="ui-field-hint"><UiText>{FEATURE_FLAGS[flag].description}</UiText></p>
                                 {usage.data && (
                                   <p className="ui-field-hint mt-1 tabular-nums" data-testid={`feature-usage-${flag}`}>
-                                    {usageLine(usageForFlag(flag, usage.data.pages).opens, usage.data.days)}
+                                    <UiText>{usageLine(usageForFlag(flag, usage.data.pages).opens, usage.data.days)}</UiText>
                                   </p>
                                 )}
                               </div>

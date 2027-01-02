@@ -255,6 +255,7 @@ import { SETTINGS_HISTORY_KEY, SettingsHistoryPane } from "@/components/admin/se
 
 import { SECTIONS, type SettingsPaneContext, type SettingsSection } from "@/components/admin/settings/settings-context";
 import { SectionJump } from "@/components/admin/settings/section-jump";
+import { UiText } from "@/components/ui/ui-text";
 
 
 
@@ -584,12 +585,12 @@ export default function SettingsPage() {
           {dirty ? (
             <>
               <span className="ui-settings-dirty-dot" aria-hidden="true" />
-              <span className="font-medium text-warning-fg">Unsaved changes</span>
+              <span className="font-medium text-warning-fg"><UiText>Unsaved changes</UiText></span>
             </>
           ) : (
             <>
               <Check className="h-3.5 w-3.5 text-fg-subtle" aria-hidden="true" />
-              <span className="text-fg-subtle">Up to date</span>
+              <span className="text-fg-subtle"><UiText>Up to date</UiText></span>
             </>
           )}
         </div>

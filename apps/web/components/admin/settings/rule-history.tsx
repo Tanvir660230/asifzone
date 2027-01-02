@@ -15,7 +15,7 @@ export function RuleHistory({ rules }: { rules: Rule[] }) {
       load={listRuleHistory}
       restore={restoreRuleRevision}
       label={(f) => RULE_FIELD_LABELS[f] ?? f}
-      format={(field, value) => formatRuleValue(field, value, tags)}
+      format={(field, value, t) => formatRuleValue(field, value, tags, t)}
       title={(rev) => changedName(rev, rules, "A rule")}
       noun="rule"
       heading="Rule changes"

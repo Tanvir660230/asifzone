@@ -26,8 +26,8 @@ function sameValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-function inWords(field: string, value: unknown): string {
-  return value === null || value === undefined || value === "" ? formatSettingValue(field, value).replace("Empty", "Not set") : formatSettingValue(field, value);
+function inWords(field: string, value: unknown, t: (phrase: string) => string): string {
+  return formatSettingValue(field, value, (p) => t(p === "Empty" ? "Not set" : p));
 }
 
 function ruleHref(field: string, pane: string): string {
@@ -36,18 +36,18 @@ function ruleHref(field: string, pane: string): string {
 }
 
 /** Every rule with its value now beside what it started as, in the order of the settings pages. */
-export function ruleRows(settings: StoreSettings, originals: SettingsOverview["originals"]): RuleRow[] {
+export function ruleRows(settings: StoreSettings, originals: SettingsOverview["originals"], t: (phrase: string) => string = (p) => p): RuleRow[] {
   const values = settings as unknown as Record<string, unknown>;
   return RULE_PANES.flatMap((pane) =>
     SETTING_FIELDS.filter((f) => settingPane(f) === pane && !NOT_RULES.has(f) && f in originals).map((field) => {
       const changed = !sameValue(values[field], originals[field]);
       return {
         field,
-        label: settingLabel(field),
+        label: t(settingLabel(field)),
         pane,
         href: ruleHref(field, pane),
-        now: inWords(field, values[field]),
-        original: inWords(field, originals[field]),
+        now: inWords(field, values[field], t),
+        original: inWords(field, originals[field], t),
         changed,
         canPutBack: changed && !OWN_PAGE_ONLY.has(field),
       };
