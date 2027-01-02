@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCapabilities } from "@/hooks/use-capability";
 import * as financeApi from "@/lib/api/finance";
 import { cn } from "@/lib/utils";
+import { FRAME_QUERY } from "@/lib/admin/load-failures";
 
 const monthName = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 
@@ -16,7 +17,7 @@ const monthName = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateS
 export function PeriodChip({ className }: { className?: string }) {
   const { can, ready } = useCapabilities();
   const allowed = ready && can("finance.view");
-  const q = useQuery({ queryKey: financeApi.alertKeys.monthEnd("default"), queryFn: () => financeApi.getMonthEnd(), enabled: allowed, staleTime: 5 * 60_000 });
+  const q = useQuery({ queryKey: financeApi.alertKeys.monthEnd("default"), queryFn: () => financeApi.getMonthEnd(), enabled: allowed, staleTime: 5 * 60_000, meta: FRAME_QUERY });
   if (!allowed || !q.data) return null;
   const c = q.data;
   const final = c.label === "FINAL";

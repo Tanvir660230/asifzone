@@ -87,7 +87,7 @@ export default function JournalsPage() {
         <Field htmlFor="j-to" label="To" className="w-[calc(50%-6px)] sm:w-40"><Input id="j-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       {list.isLoading && <Skeleton className="h-48 w-full" />}
-      {list.isError && <Alert variant="danger" title="Journals couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Journals couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.journals.length === 0 && <EmptyState icon={FileStack} title={filtered ? "Nothing matches" : "No journals yet"} description={filtered ? "Try other filters." : "Entries appear as the business trades."} />}
       <Card className="divide-y divide-line-subtle overflow-hidden p-0" hidden={!list.data || list.data.journals.length === 0}>
         {list.data?.journals.map((j) => {

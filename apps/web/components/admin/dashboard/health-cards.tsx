@@ -12,6 +12,7 @@ import type { PaymentsOverview } from "@/lib/api/payments-admin";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
+import { UiText } from "@/components/ui/ui-text";
 
 function HealthCardShell({ title, icon, href, linkLabel, children }: { title: string; icon: ReactNode; href: string; linkLabel: string; children: ReactNode }) {
   return (
@@ -117,7 +118,7 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
                     <XCircle size={14} className="shrink-0 text-danger-fg" />
                     <span className="truncate text-fg">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
                     <span className="text-fg-subtle">· {providerLabel(f.provider)}</span>
-                    <span className="ml-auto shrink-0 text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
+                    <span className="ml-auto shrink-0 text-xs text-fg-subtle"><UiText>{timeAgo(f.failedAt)}</UiText></span>
                   </li>
                 ))}
               </ul>
@@ -208,7 +209,7 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
                 {SEGMENTS.map((seg) => (
                   <span key={seg.key} className="flex items-center gap-1.5 text-xs text-fg-muted">
                     <span className={cn("h-2 w-2 rounded-full", seg.dot)} />
-                    {seg.label} <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
+                    <UiText>{seg.label}</UiText> <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
                   </span>
                 ))}
               </div>

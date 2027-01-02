@@ -12,6 +12,7 @@ import { orderKeys } from "@/components/admin/orders/order-domain";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 export function workItemHref(ref: OperationsItemRef): string {
   return "queue" in ref ? `/admin/orders?queue=${ref.queue}` : `/admin/orders?f.exception=${ref.exception}`;
@@ -132,15 +133,15 @@ export function WorkLine({ counts, stages, hints = true, layout = "list", classN
               {idle ? <Check size={15} /> : step}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-fg-subtle">{stage.label}</p>
+              <p className="text-xs font-medium text-fg-subtle"><UiText>{stage.label}</UiText></p>
               {loading ? (
                 <Skeleton className="mt-1 h-6 w-40" />
               ) : idle ? (
-                <p className="mt-0.5 text-fg-muted">Nothing waiting</p>
+                <p className="mt-0.5 text-fg-muted"><UiText>Nothing waiting</UiText></p>
               ) : (
                 <Link href={workItemHref(stage.primary)} className="mt-0.5 block text-fg hover:underline">
                   <span className="font-display text-2xl tabular-nums tracking-tight">{formatCount(main)}</span>{" "}
-                  <span className="text-fg-muted">{stage.primary.label}</span>
+                  <span className="text-fg-muted"><UiText>{stage.primary.label}</UiText></span>
                 </Link>
               )}
               {extras.length > 0 && (
@@ -151,12 +152,12 @@ export function WorkLine({ counts, stages, hints = true, layout = "list", classN
                       href={workItemHref(m)}
                       className={cn("hover:underline", "exception" in m ? "text-warning-fg" : "text-fg-muted")}
                     >
-                      <span className="tabular-nums">{formatCount(m.n)}</span> {m.label}
+                      <span className="tabular-nums">{formatCount(m.n)}</span> <UiText>{m.label}</UiText>
                     </Link>
                   ))}
                 </p>
               )}
-              {hints && !idle && !loading && <p className="mt-1 hidden text-xs text-fg-subtle sm:block">{action.hint}</p>}
+              {hints && !idle && !loading && <p className="mt-1 hidden text-xs text-fg-subtle sm:block"><UiText>{action.hint}</UiText></p>}
             </div>
             {!idle &&
               !loading &&
@@ -167,7 +168,7 @@ export function WorkLine({ counts, stages, hints = true, layout = "list", classN
                   aria-disabled={main === 0 || undefined}
                   className={cn(buttonVariants({ size: "sm" }), "w-full sm:w-auto", main === 0 && "pointer-events-none opacity-50")}
                 >
-                  <action.icon size={14} /> {action.label}
+                  <action.icon size={14} /> <UiText>{action.label}</UiText>
                 </Link>
               ) : (
                 // Open goes where the work is: the stage's main list, or — when that is empty — the first list with something in it.
@@ -175,7 +176,7 @@ export function WorkLine({ counts, stages, hints = true, layout = "list", classN
                   href={main === 0 && extras[0] && stage.id !== "returns" ? workItemHref(extras[0]) : action.href!}
                   className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full sm:w-auto")}
                 >
-                  <action.icon size={14} /> {action.label}
+                  <action.icon size={14} /> <UiText>{action.label}</UiText>
                 </Link>
               ))}
           </section>
@@ -217,8 +218,8 @@ function WorkStrip({ counts, shown, className }: { counts: ReturnType<typeof use
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className={cn("text-xs font-medium", isNext ? "text-success-fg" : "text-fg-subtle")}>{stage.label}</span>
-                  {idle ? <Check size={13} className="text-success-fg" aria-hidden="true" /> : isNext ? <span className="text-xs font-semibold text-success-fg">Next</span> : null}
+                  <span className={cn("text-xs font-medium", isNext ? "text-success-fg" : "text-fg-subtle")}><UiText>{stage.label}</UiText></span>
+                  {idle ? <Check size={13} className="text-success-fg" aria-hidden="true" /> : isNext ? <span className="text-xs font-semibold text-success-fg"><UiText>Next</UiText></span> : null}
                 </span>
                 {loading ? (
                   <Skeleton className="h-6 w-10" />

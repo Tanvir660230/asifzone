@@ -2,9 +2,6 @@
   "app/admin/(auth)/layout.tsx": {
     "handCard": 1
   },
-  "app/admin/(invoice)/finance/payroll/runs/[id]/payslips/page.tsx": {
-    "centredColumn": 3
-  },
   "app/admin/(shell)/categories/page.tsx": {
     "handCard": 1
   },
@@ -205,7 +202,7 @@
     "statusStep": 1
   },
   "components/admin/stock/stock-list.tsx": {
-    "statusStep": 4
+    "statusStep": 3
   },
   "components/admin/stock/today-list.tsx": {
     "statusStep": 1

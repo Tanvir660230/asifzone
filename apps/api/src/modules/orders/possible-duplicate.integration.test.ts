@@ -31,8 +31,8 @@ describe("possible duplicate orders", () => {
 
     const res = await owner.get(`/api/orders?pageSize=200&search=${encodeURIComponent(p.slice(-8))}`);
     const byId = new Map(res.body.items.map((o: { id: string; possibleDuplicateOf: unknown }) => [o.id, o.possibleDuplicateOf]));
-    expect(byId.get(first.id)).toEqual({ id: second.id, orderNumber: second.orderNumber });
-    expect(byId.get(second.id)).toEqual({ id: first.id, orderNumber: first.orderNumber });
+    expect(byId.get(first.id)).toEqual({ id: second.id, orderNumber: second.orderNumber, withinHours: 48 });
+    expect(byId.get(second.id)).toEqual({ id: first.id, orderNumber: first.orderNumber, withinHours: 48 });
 
     const list = await owner.get(`/api/orders?pageSize=200&sortBy=createdAt&sortDir=desc`);
     const all = new Map(list.body.items.map((o: { id: string; possibleDuplicateOf: unknown }) => [o.id, o.possibleDuplicateOf]));
@@ -41,7 +41,7 @@ describe("possible duplicate orders", () => {
     expect(all.get(recent.id)).toBeNull(); // its twin is 4 days old
 
     const detail = await owner.get(`/api/orders/${first.id}`);
-    expect(detail.body.order.possibleDuplicateOf).toEqual({ id: second.id, orderNumber: second.orderNumber });
+    expect(detail.body.order.possibleDuplicateOf).toEqual({ id: second.id, orderNumber: second.orderNumber, withinHours: 48 });
 
     // Once it ships, the flag is gone (the parcel already left).
     for (const s of ["CONFIRMED", "SHIPPED"] as const) await updateOrderStatus(second.id, { status: s }, admin);

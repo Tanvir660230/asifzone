@@ -13,6 +13,7 @@ import { addLot, deleteLot, getSizeCurve, listLots, planKeys } from "@/lib/api/s
 import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { num } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * More about one item (stock page phases 3 + 6, owner 2026-12-02): where its count stands, its expiry lots, and — for a
@@ -27,7 +28,7 @@ export function CountState({ item }: { item: StockListItem }) {
       <div className="rounded-xl bg-info-soft px-3 py-2.5 text-sm text-info-fg" data-testid="stock-item-counting">
         Counted <b>{num(item.counting.good)}</b> in “{item.counting.name}” — books say {num(item.figures.onShelf)}
         {diff !== 0 ? ` (${diff > 0 ? "+" : ""}${num(diff)})` : ""}. Not final yet.{" "}
-        <Link href={`/admin/stock/count/${item.counting.sessionId}`} className="font-medium underline underline-offset-4">Open the count</Link>
+        <Link href={`/admin/stock/count/${item.counting.sessionId}`} className="font-medium underline underline-offset-4"><UiText>Open the count</UiText></Link>
       </div>
     );
   }
@@ -59,10 +60,10 @@ export function LotsSection({ item, canAdjust }: { item: StockListItem; canAdjus
   return (
     <section aria-labelledby={`lots-${item.variantId}`} className="space-y-2" data-testid="stock-item-lots">
       <div className="flex items-center justify-between gap-2">
-        <h3 id={`lots-${item.variantId}`} className="ui-subheading">Expiry dates</h3>
+        <h3 id={`lots-${item.variantId}`} className="ui-subheading"><UiText>Expiry dates</UiText></h3>
         {canAdjust && !adding && <Button size="sm" variant="ghost" onClick={() => setAdding(true)} data-testid="stock-item-lot-add">Add a lot</Button>}
       </div>
-      {lots.length === 0 && !adding && <p className="text-xs text-fg-muted">No expiry dates. Add one for anything that goes off (food, oil).</p>}
+      {lots.length === 0 && !adding && <p className="text-xs text-fg-muted"><UiText>No expiry dates. Add one for anything that goes off (food, oil).</UiText></p>}
       {lots.length > 0 && (
         <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
           {lots.map((l) => (
@@ -80,12 +81,12 @@ export function LotsSection({ item, canAdjust }: { item: StockListItem; canAdjus
       )}
       {adding && (
         <form className="grid grid-cols-[6rem_minmax(0,1fr)_auto] items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (Number(qty) > 0 && expires) add.mutate(); }}>
-          <label className="text-xs text-fg-muted">Pieces<Input inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} className="mt-1" /></label>
-          <label className="text-xs text-fg-muted">Expires on<Input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} className="mt-1" /></label>
+          <label className="text-xs text-fg-muted"><UiText>Pieces</UiText><Input inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} className="mt-1" /></label>
+          <label className="text-xs text-fg-muted"><UiText>Expires on</UiText><Input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} className="mt-1" /></label>
           <Button type="submit" size="sm" loading={add.isPending} disabled={!(Number(qty) > 0 && expires)}>Add</Button>
         </form>
       )}
-      {lots.length > 0 && <p className="text-xs text-fg-muted">What is left assumes the earliest-expiring were sold first.</p>}
+      {lots.length > 0 && <p className="text-xs text-fg-muted"><UiText>What is left assumes the earliest-expiring were sold first.</UiText></p>}
     </section>
   );
 }
@@ -100,9 +101,9 @@ export function SizePlan({ item }: { item: StockListItem }) {
   return (
     <section aria-labelledby={`sizes-${item.variantId}`} className="space-y-2" data-testid="stock-item-size-plan">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`sizes-${item.variantId}`} className="ui-subheading">Plan a batch by size</h3>
+        <h3 id={`sizes-${item.variantId}`} className="ui-subheading"><UiText>Plan a batch by size</UiText></h3>
         <label className="flex items-center gap-2 text-xs text-fg-muted">
-          Pieces <Input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, ""))} className="h-9 w-20 text-center tabular-nums" />
+          <UiText>Pieces</UiText> <Input inputMode="numeric" value={text} onChange={(e) => setText(e.target.value.replace(/\D/g, ""))} className="h-9 w-20 text-center tabular-nums" />
         </label>
       </div>
       {sizes.length > 0 && (

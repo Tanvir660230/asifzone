@@ -172,7 +172,6 @@ export const ORDER_QUEUE_IDS = [
   "cancelledReturned",
 ] as const;
 /** Owner decision Q6 (blueprint P1.2): a COD order still PENDING this long is a Home item. Nothing is released automatically. */
-export const COD_PENDING_ALERT_HOURS = 48;
 export type OrderQueueId = (typeof ORDER_QUEUE_IDS)[number];
 
 export type OrderQueueFilter = Pick<

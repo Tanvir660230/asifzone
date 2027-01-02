@@ -11,6 +11,7 @@ import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
 import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/admin/empty-state";
+import { RecordNotShown } from "@/components/admin/record-not-shown";
 import { PageHeader } from "@/components/admin/page-header";
 import { AccountDialog } from "@/components/admin/finance/account-dialog";
 import { MatchDialog } from "@/components/admin/finance/match-dialog";
@@ -62,7 +63,7 @@ export default function FinanceAccountPage() {
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't update the movement")),
   });
 
-  if (account.isError) return <EmptyState icon={Landmark} title="Account not found" />;
+  if (account.isError && !account.data) return <RecordNotShown error={account.error} onRetry={() => void account.refetch()} icon={Landmark} goneTitle="This money account isn't here" failedTitle="The money account couldn't load" backHref="/admin/finance/accounts" backLabel="All money accounts" />;
   const a = account.data;
   const all = accounts.data?.financialAccounts ?? [];
 
@@ -94,7 +95,7 @@ export default function FinanceAccountPage() {
           {[
             ["Balance", formatPrice(a.currentBalance)],
             ["Opening balance", formatPrice(a.openingBalance)],
-            ["Reconciled to", a.lastReconciledThrough ?? "never"],
+            ["Checked with the statement up to", a.lastReconciledThrough ?? "never"],
             ["Approval above", a.approvalThreshold === null ? "no approval step" : formatPrice(a.approvalThreshold)],
           ].map(([label, value]) => (
             <Card key={label} className="p-4">

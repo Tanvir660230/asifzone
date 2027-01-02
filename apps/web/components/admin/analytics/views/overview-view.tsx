@@ -46,6 +46,7 @@ import * as notificationsApi from "@/lib/api/notifications";
 import * as metricsApi from "@/lib/api/metrics";
 import { formatPrice, formatPriceWhole, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 function toBarItems<T>(
   rows: T[] | undefined,
@@ -586,7 +587,7 @@ export default function ExecutiveOverviewPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm text-fg">{item.title}</p>
                       {item.body && <p className="mt-0.5 truncate text-xs text-fg-muted">{item.body}</p>}
-                      <p className="mt-0.5 text-xs text-fg-subtle">{timeAgo(item.createdAt)}</p>
+                      <p className="mt-0.5 text-xs text-fg-subtle"><UiText>{timeAgo(item.createdAt)}</UiText></p>
                     </div>
                     {!item.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brass-400" />}
                   </div>

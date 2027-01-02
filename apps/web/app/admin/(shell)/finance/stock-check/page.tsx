@@ -113,7 +113,7 @@ export default function StockCheckPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {report.isLoading && <div className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-64 w-full" /></div>}
-      {report.isError && <Alert variant="danger" title="The stock check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => report.refetch()}>Retry</Button>}>{getErrorMessage(report.error, "")}</Alert>}
+      {report.isError && <Alert variant="danger" loadFailed title="The stock check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => report.refetch()}>Retry</Button>}>{getErrorMessage(report.error, "")}</Alert>}
       {d && (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">

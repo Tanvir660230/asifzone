@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { itemsInShort } from "@/lib/admin/call-items";
 import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
 import { talkTime, type SelectedNumber } from "./call-format";
+import { UiText } from "@/components/ui/ui-text";
 
 export const callLogKey = (filters: CallLogFilters) => ["phone-calls", "log", filters] as const;
 
@@ -106,7 +107,7 @@ export function CallLogList({ filters, selected, onSelect, searching }: { filter
                     {c.recording && (
                       <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-fg-subtle" title="Recorded — open to play">
                         <AudioLines size={12} aria-hidden="true" />
-                        <span className="sr-only">Recorded</span>
+                        <span className="sr-only"><UiText>Recorded</UiText></span>
                       </span>
                     )}
                   </span>

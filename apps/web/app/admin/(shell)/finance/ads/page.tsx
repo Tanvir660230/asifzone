@@ -189,7 +189,7 @@ export default function AdSpendPage() {
       {allowed && <MissingDays month={previousMonth(t)} canConfirm={can("finance.post")} onConfirm={setZeroFor} />}
 
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Campaigns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Campaigns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {d && (
         <>
           <SummaryStrip

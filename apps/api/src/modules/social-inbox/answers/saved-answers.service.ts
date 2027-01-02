@@ -1,4 +1,4 @@
-import { DHAKA_DELIVERY_DAYS, OUTSIDE_DHAKA_DELIVERY_DAYS } from "@clothing-brand/shared";
+import { DHAKA_DELIVERY_DAYS, OUTSIDE_DHAKA_DELIVERY_DAYS, type ReadyAnswer } from "@clothing-brand/shared";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../../config/prisma";
 import { env } from "../../../config/env";
@@ -59,6 +59,14 @@ export async function renderSavedAnswer(answer: string, ctx: { contactName: stri
     if (out.includes(`{${key}}`)) out = out.split(`{${key}}`).join(await value());
   }
   return out.replace(/[ \t]{2,}/g, " ").trim();
+}
+
+/** The approved answers ready to put in a reply to this conversation, most used first. Reading them counts nothing. */
+export async function readyAnswers(conversationId: string): Promise<ReadyAnswer[]> {
+  const c = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { contactName: true } });
+  if (!c) throw AppError.notFound("Conversation not found");
+  const rows = await prisma.savedAnswer.findMany({ where: { status: "APPROVED" }, orderBy: [{ hits: "desc" }, { title: "asc" }], select: { id: true, title: true, answer: true } });
+  return Promise.all(rows.map(async (r) => ({ id: r.id, title: r.title, text: await renderSavedAnswer(r.answer, c) })));
 }
 
 /** A learned reply, generalised: the store's own website address becomes {website}. */
