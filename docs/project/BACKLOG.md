@@ -47,7 +47,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | **In review** |
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | **In review**. Left: own fields on the invoice, a payment receipt |
 | A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **In review** (payment received, return asked, pieces, tags, SMS). Left: stock low, lead left |
-| A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | After A5 |
+| A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | **In review** |
 | A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | **In review** (the switch, the menu, statuses, Home, Orders, one order, New order). Left: the other pages, own words for a status |
 | A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | After A1, A4 |
 | A13 | **Own reports** | Choose the figures, grouping and dates, save it, get it by message each morning | L | |
@@ -248,3 +248,13 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   At 1280 × 800 the header and the reply box left almost no room for the messages, and a long chat opened at its oldest message.
 - Chosen: three buttons over the reply box, one tap to add the words, a person still sends. Closed until asked for.
 - Details: [INBOX_HELPER.md](../INBOX_HELPER.md).
+
+### A10 New order form, your way
+
+- Read: shops ask [Zoho](https://help.zoho.com/portal/ja/community/topic/feature-request-option-to-hide-default-system-fields-on-items?page=2) for a way to hide
+  built-in fields they never use. In [Odoo](https://apps.odoo.com/apps/modules/14.0/web_custom_modifier) hiding a field or making it required takes an add-on.
+- Found here: A3's own fields already have Don't ask / Ask / Required on New order, so the built-in parts get the same idea, plus "behind a button", which three of them already were.
+- Chosen: seven optional parts (email, where they saw us, notes, coupon, agreed price, sold in the shop, already paid) and the order of the four cards. Only email, where they
+  saw us and notes can be required: the others don't apply to every order. The server checks a required part too.
+- Something already filled in shows even when its part is hidden, so nothing is saved that staff can't see.
+- Left out: a different form per person, moving single fields between cards, and other starting values for the two ticks at the end.

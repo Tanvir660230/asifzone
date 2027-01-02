@@ -1141,6 +1141,8 @@ export interface StoreSettings {
   labelWording?: unknown;
   /** How the printed papers look — read it with readPaperDesigns. */
   paperDesign?: unknown;
+  /** What New order asks for — read it with readNewOrderForm. */
+  newOrderForm?: unknown;
   logoUrl: string | null;
   logoOnDarkUrl: string | null;
   faviconUrl: string | null;

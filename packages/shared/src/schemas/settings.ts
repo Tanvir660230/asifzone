@@ -6,6 +6,7 @@ import { alertNumberFields } from "../alert-numbers";
 import { BILL_UNITS_CHECKS } from "../bill-check";
 import { nullableEmail, nullableString, nullableMediaUrl } from "./common";
 import { labelWordingSchema } from "../label-wording";
+import { newOrderFormSchema } from "../new-order-form";
 import { paperDesignSchema } from "../paper-design";
 
 /** A number input left blank (or one this page disabled, like defaultTaxRate while tax is off) comes
@@ -40,6 +41,7 @@ export const updateSettingsSchema = z.object({
   /** The shop's own words for product names on shipping labels (label-wording.ts). */
   labelWording: labelWordingSchema.nullable().optional(),
   paperDesign: paperDesignSchema.nullable().optional(),
+  newOrderForm: newOrderFormSchema.nullable().optional(),
   logoUrl: nullableMediaUrl(),
   logoOnDarkUrl: nullableMediaUrl(),
   faviconUrl: nullableMediaUrl(),

@@ -36,6 +36,7 @@ export * from "./schemas/saved-view";
 export * from "./schemas/print-preferences";
 export * from "./label-wording";
 export * from "./paper-design";
+export * from "./new-order-form";
 export * from "./schemas/conversation";
 export * from "./reply-window";
 export * from "./schemas/saved-answer";

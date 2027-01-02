@@ -1,9 +1,9 @@
 "use client";
 
-import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, offeredOwnFields, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
-import { useEffect, useId, useMemo, useState } from "react";
+import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, missingNewOrderParts, type NewOrderCard, type NewOrderPart, normalizeBdPhone, offeredOwnFields, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom, readNewOrderForm } from "@clothing-brand/shared";
+import { Fragment, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search, User, MapPin, Package, Plus, X, CheckCircle2, Store } from "lucide-react";
@@ -43,6 +43,7 @@ import { OWN_FIELDS_KEY, useOwnFields } from "@/hooks/use-own-fields";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as leadsApi from "@/lib/api/checkout-leads";
+import { getSettings } from "@/lib/api/settings";
 import * as productsApi from "@/lib/api/products";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import { getQuote } from "@/lib/api/quote";
@@ -86,6 +87,18 @@ function stockNote(trackInventory: boolean, v: ProductVariant, available: boolea
 }
 
 const FIELD_NAMES = { customerPhone: "the phone", customerName: "the name", customerEmail: "the email", shippingAddressLine: "the address", shippingDistrict: "the district", shippingArea: "the area", notes: "the note" } as const;
+
+/** A part the store requires (Settings › New order form): where it is, and what it is called beside the button. */
+const PART_FIELDS: Partial<Record<NewOrderPart, { id: string; name: string }>> = {
+  email: { id: "customerEmail", name: "the email" },
+  heardFrom: { id: "heardFrom", name: "where they saw us" },
+  notes: { id: "notes", name: "the note" },
+};
+
+/** The form's cards in the store's order. */
+function inOrder(order: readonly NewOrderCard[], cards: Record<NewOrderCard, ReactNode>) {
+  return order.map((card) => <Fragment key={card}>{cards[card]}</Fragment>);
+}
 
 /** Opens a field most orders don't need. */
 function AddButton({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) {
@@ -172,11 +185,15 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
   const ownMissing = askedFields.filter((f) => newOrderFieldProblem(f, ownTyped[f.id]));
   const [submitError, setSubmitError] = useState<string | null>(null);
   const formId = useId();
-  // Fields few orders need stay behind a button until they are asked for or have something in them.
-  const [opened, setOpened] = useState<ReadonlySet<"email" | "notes" | "coupon">>(new Set());
+  // Which optional parts this store has, and how (Settings › New order form). One behind a button opens when asked for or filled in.
+  const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings, staleTime: 5 * 60 * 1000 });
+  const form = useMemo(() => readNewOrderForm(settings.data?.settings.newOrderForm), [settings.data]);
+  const [opened, setOpened] = useState<ReadonlySet<NewOrderPart>>(new Set());
+  const isShown = (part: NewOrderPart) => form.parts[part] === "show" || form.parts[part] === "must" || opened.has(part);
+  const partLabel = (part: NewOrderPart, required: string, optional: string) => (form.parts[part] === "must" ? required : optional);
   const [finding, setFinding] = useState(false);
   const [repeatMissing, setRepeatMissing] = useState<string[]>([]);
-  function reveal(what: "email" | "notes" | "coupon", fieldId: string) {
+  function reveal(what: NewOrderPart, fieldId: string) {
     setOpened((prev) => new Set(prev).add(what));
     requestAnimationFrame(() => document.getElementById(fieldId)?.focus());
   }
@@ -204,8 +221,13 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
   const shippingArea = watch("shippingArea");
   const customerPhone = watch("customerPhone");
   const shippingAddressLine = watch("shippingAddressLine") ?? "";
-  const showEmail = opened.has("email") || !!watch("customerEmail") || !!errors.customerEmail;
-  const showNotes = opened.has("notes") || !!watch("notes") || !!errors.notes;
+  const email = watch("customerEmail");
+  const notes = watch("notes");
+  const showEmail = isShown("email") || !!email || !!errors.customerEmail;
+  const showNotes = isShown("notes") || !!notes || !!errors.notes;
+  const showHeardFrom = isShown("heardFrom") || !!heardFrom;
+  const partsMissing = missingNewOrderParts(form, { customerEmail: email, heardFrom, notes });
+  const partError = (part: NewOrderPart) => (submitCount > 0 && partsMissing.includes(part) ? <p className="ui-field-error"><UiText>Fill this in</UiText></p> : null);
   const [phoneHistory, setPhoneHistory] = useState<PhoneHistory | null>(null);
 
   /** The phone field shows 01XXXXXXXXX once staff leave it or paste, however it was typed (Bangla digits, +880…). */
@@ -435,13 +457,17 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
   }
 
   // The button sits after the summary, so a missing field can be off the screen: name it beside the button too, until it is fixed.
-  const toFix: string[] = submitCount > 0 ? (Object.keys(FIELD_NAMES) as Array<keyof typeof FIELD_NAMES>).filter((k) => errors[k]).map((k): string => FIELD_NAMES[k]).concat(ownMissing.map((f) => f.name)) : [];
+  const toFix: string[] = submitCount > 0 ? (Object.keys(FIELD_NAMES) as Array<keyof typeof FIELD_NAMES>).filter((k) => errors[k]).map((k): string => FIELD_NAMES[k]).concat(partsMissing.map((p) => PART_FIELDS[p]?.name ?? p), ownMissing.map((f) => f.name)) : [];
   const problem = toFix.length > 0 ? `Check ${toFix.join(", ")}` : submitError;
 
   async function onSubmit(values: FormValues) {
     setSubmitError(null);
     if (items.length === 0) {
       setSubmitError("Add at least one item to the order");
+      return;
+    }
+    if (partsMissing.length) {
+      document.getElementById(PART_FIELDS[partsMissing[0]!]?.id ?? "")?.focus();
       return;
     }
     if (ownMissing.length) {
@@ -488,6 +514,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
       if (err instanceof ApiError && (err.details as { code?: string } | undefined)?.code === "QUOTE_CHANGED") void refetchQuote();
       // The fields were changed in Settings while this form was open: show them as they are now.
       if (err instanceof ApiError && (err.details as { code?: string } | undefined)?.code === "FIELD_INVALID") void queryClient.invalidateQueries({ queryKey: OWN_FIELDS_KEY });
+      if (err instanceof ApiError && (err.details as { code?: string } | undefined)?.code === "PART_MISSING") void queryClient.invalidateQueries({ queryKey: ["settings"] });
       setSubmitError(err instanceof ApiError ? err.message : "Could not create order");
     }
   }
@@ -542,7 +569,8 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px] lg:gap-8 max-sm:gap-4">
         <form id={formId} onSubmit={handleSubmit(onSubmit, () => setSubmitError(null))} className="space-y-5 lg:order-1">
-          {/* Customer */}
+          {inOrder(form.cards, {
+          customer: (
           <div className="ui-card p-5">
             <div className="mb-4 flex min-h-9 items-center gap-2.5">
               <User size={16} className="text-fg-subtle" />
@@ -654,15 +682,15 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 />
               </div>
               <div className={cn("sm:col-span-2", !showEmail && "hidden")}>
-                <Label htmlFor="customerEmail">Email (optional)</Label>
+                <Label htmlFor="customerEmail">{partLabel("email", "Email", "Email (optional)")}</Label>
                 <Input id="customerEmail" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} {...register("customerEmail")} />
-                {errors.customerEmail && <p className="ui-field-error">{errors.customerEmail.message}</p>}
+                {errors.customerEmail ? <p className="ui-field-error">{errors.customerEmail.message}</p> : partError("email")}
               </div>
             </div>
-            {!showEmail && <AddButton label="Add an email" onClick={() => reveal("email", "customerEmail")} />}
+            {!showEmail && form.parts.email === "button" && <AddButton label="Add an email" onClick={() => reveal("email", "customerEmail")} />}
           </div>
-
-          {/* Shipping */}
+          ),
+          address: (
           <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <MapPin size={16} className="text-fg-subtle" />
@@ -695,8 +723,9 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 errors={{ district: errors.shippingDistrict?.message, area: errors.shippingArea?.message }}
               />
               <PlaceReadout read={placeRead} onPick={pickPlace} />
+              {showHeardFrom && (
               <div className="sm:col-span-2">
-                <Label htmlFor="heardFrom">Where did they see us? (optional)</Label>
+                <Label htmlFor="heardFrom">{partLabel("heardFrom", "Where did they see us?", "Where did they see us? (optional)")}</Label>
                 <Select id="heardFrom" value={heardFrom} onChange={(e) => setHeardFrom(isOrderHeardFrom(e.target.value) ? e.target.value : "")}>
                   <option value=""><UiText>Not asked</UiText></option>
                   {ORDER_HEARD_FROM.map((v) => (
@@ -705,20 +734,21 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                     </option>
                   ))}
                 </Select>
-                <p className="ui-field-hint"><UiText>Ask the customer — it shows which ads bring phone and chat orders.</UiText></p>
+                {partError("heardFrom") ?? <p className="ui-field-hint"><UiText>Ask the customer — it shows which ads bring phone and chat orders.</UiText></p>}
               </div>
+              )}
               <div className={cn("sm:col-span-2", !showNotes && "hidden")}>
-                <Label htmlFor="notes">Order notes (optional)</Label>
+                <Label htmlFor="notes">{partLabel("notes", "Order notes", "Order notes (optional)")}</Label>
                 <Textarea id="notes" rows={2} aria-invalid={!!errors.notes} {...register("notes")} />
-                {errors.notes && <p className="ui-field-error">{errors.notes.message}</p>}
+                {errors.notes ? <p className="ui-field-error">{errors.notes.message}</p> : partError("notes")}
               </div>
             </div>
-            {!showNotes && <AddButton label="Add a note" onClick={() => reveal("notes", "notes")} />}
+            {!showHeardFrom && form.parts.heardFrom === "button" && <AddButton label="Where did they see us?" onClick={() => reveal("heardFrom", "heardFrom")} />}
+            {!showNotes && form.parts.notes === "button" && <AddButton label="Add a note" onClick={() => reveal("notes", "notes")} />}
           </div>
-
-          <NewOrderFields fields={askedFields} typed={ownTyped} tried={submitCount > 0} onChange={(id, v) => setOwnTyped((t) => ({ ...t, [id]: v }))} />
-
-          {/* Items */}
+          ),
+          own: <NewOrderFields fields={askedFields} typed={ownTyped} tried={submitCount > 0} onChange={(id, v) => setOwnTyped((t) => ({ ...t, [id]: v }))} />,
+          items: (
           <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <Package size={16} className="text-fg-subtle" />
@@ -833,7 +863,8 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
 
             {items.length > 0 && <StaffSizeCheck lines={items} onSwap={swapSize} onAssist={setSizeAssist} />}
           </div>
-
+          ),
+          })}
         </form>
 
         {/* Summary */}
@@ -853,7 +884,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               ))}
             </div>
 
-            {opened.has("coupon") ? (
+            {isShown("coupon") ? (
             <div>
               <div className="flex gap-2">
                 <Input
@@ -877,7 +908,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               {couponError && <p className="ui-field-error">{couponError}</p>}
               {quote?.coupon && <p className="mt-1 text-xs text-success-fg">Coupon &ldquo;{quote.coupon.code}&rdquo; applied</p>}
             </div>
-            ) : (
+            ) : form.parts.coupon === "button" && (
               <AddButton label="Add a coupon" onClick={() => reveal("coupon", "couponCode")} className="-mt-2" />
             )}
 
@@ -942,7 +973,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 ))}
             </div>
 
-            {perms.adjustPrice && items.length > 0 && (
+            {perms.adjustPrice && form.parts.price !== "hide" && items.length > 0 && (
               <div className="space-y-3 border-t border-line-subtle pt-4" data-testid="staff-pricing">
                 <p className="text-sm font-medium text-fg">{inShop ? "Price agreed in the shop" : "Price agreed on the call"}</p>
                 {!inShop && (
@@ -974,6 +1005,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               </div>
             )}
 
+            {form.parts.shop !== "hide" && (
             <div className="space-y-3 border-t border-line-subtle pt-4" data-testid="shop-sale">
               <label className="flex items-start gap-2 text-sm text-fg">
                 <Checkbox className="mt-0.5" checked={inShop} onChange={(e) => toggleInShop(e.target.checked)} data-testid="sold-in-shop" />
@@ -1009,19 +1041,24 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 </div>
               )}
             </div>
+            )}
             {!inShop && (
               <>
                 <label className="flex items-center gap-2 border-t border-line-subtle pt-4 text-sm text-fg">
                   <Checkbox checked={confirmNow} onChange={(e) => setConfirmNow(e.target.checked)} />
                   <UiText>Customer confirmed on the call — create it Confirmed</UiText>
                 </label>
-                <label className="flex items-center gap-2 text-sm text-fg">
-                  <Checkbox checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
-                  <UiText>Already paid (cash in hand / bKash / Nagad)</UiText>
-                </label>
-                <p className="text-xs text-fg-subtle">
-                  <UiText>Payment method: Cash on Delivery. Leave unchecked to keep this order Unpaid until collected.</UiText>
-                </p>
+                {form.parts.paid !== "hide" && (
+                  <>
+                    <label className="flex items-center gap-2 text-sm text-fg">
+                      <Checkbox checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
+                      <UiText>Already paid (cash in hand / bKash / Nagad)</UiText>
+                    </label>
+                    <p className="text-xs text-fg-subtle">
+                      <UiText>Payment method: Cash on Delivery. Leave unchecked to keep this order Unpaid until collected.</UiText>
+                    </p>
+                  </>
+                )}
               </>
             )}
           </div>

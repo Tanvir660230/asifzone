@@ -27,7 +27,7 @@ import {
   subtract,
   transitionNeedsReason,
   transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, searchTextForms, shiftDay } from "@clothing-brand/shared";
-import { priceCutNeedsApproval, readAlertNumbers, type PriceCutPolicy } from "@clothing-brand/shared";
+import { missingNewOrderParts, NEW_ORDER_PART_ASKED, priceCutNeedsApproval, readAlertNumbers, readNewOrderForm, type PriceCutPolicy } from "@clothing-brand/shared";
 import { ownTagsOfCustomers, ownTagsOfOrders } from "../own-tags/own-tags.service";
 import { checkNewOrderFields, getOwnFields, orderOwnFieldWhere, ownFieldsOf, saveOwnFieldValues } from "../own-fields/own-fields.service";
 import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
@@ -808,6 +808,9 @@ export async function createManualOrder(input: AdminCreateOrderInput, adminId: s
   if (input.conversationId && !(await prisma.conversation.findUnique({ where: { id: input.conversationId }, select: { id: true } }))) {
     throw AppError.notFound("That conversation no longer exists");
   }
+  // The optional parts this store requires (Settings › New order form).
+  const asked = missingNewOrderParts(readNewOrderForm((await getSettings()).newOrderForm), input);
+  if (asked.length) throw AppError.badRequest(`Fill in: ${asked.map((p) => NEW_ORDER_PART_ASKED[p]).join(", ")}`, { code: "PART_MISSING", parts: asked });
   const ownFields = await checkNewOrderFields(input.ownFields);
   // ERP OS W4: a staff member without orders.approve_price_cut whose agreed total cuts past the owner's limit.
   const approvalPolicy = staffPricing?.finalTotal !== undefined && permissions && !permissions.includes(APPROVE_PRICE_CUT) ? await getApprovalPolicy() : null;

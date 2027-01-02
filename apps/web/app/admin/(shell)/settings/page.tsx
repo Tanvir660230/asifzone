@@ -45,6 +45,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 
 import {
+  ClipboardPen,
   FileText,
   Check,
   CreditCard,
@@ -145,6 +146,7 @@ import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
 import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
 import { ReasonsPane } from "@/components/admin/settings/reasons-pane";
 import { FieldsPane } from "@/components/admin/settings/fields-pane";
+import { NewOrderPane } from "@/components/admin/settings/new-order-pane";
 import { PapersPane } from "@/components/admin/settings/papers-pane";
 import { TagsPane } from "@/components/admin/settings/tags-pane";
 
@@ -269,7 +271,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "papers" | "reasons" | "tags" | "fields" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "neworder" | "papers" | "reasons" | "tags" | "fields" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -326,6 +328,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Reasons",
     description: "What staff pick when they cancel, schedule or change a price",
     icon: ListChecks,
+    sections: [],
+  },
+  {
+    value: "neworder",
+    label: "New order form",
+    shortLabel: "New order",
+    description: "What staff fill in on New order, and in which order",
+    icon: ClipboardPen,
     sections: [],
   },
   {
@@ -665,6 +675,8 @@ export default function SettingsPage() {
         <TagsPane />
       ) : tab === "fields" ? (
         <FieldsPane />
+      ) : tab === "neworder" ? (
+        <NewOrderPane />
       ) : tab === "papers" ? (
         <PapersPane />
       ) : tab !== "integrations" ? (

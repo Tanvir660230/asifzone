@@ -1,4 +1,5 @@
 import { FEATURE_FLAGS, PAPER_KINDS, paperDesignSchema, type FeatureFlag } from "@clothing-brand/shared";
+import { newOrderFormWords } from "@/lib/admin/new-order-form";
 import { PAPER_NAMES, PAPER_PARTS } from "@/lib/admin/papers";
 import { formatPrice } from "@/lib/format";
 
@@ -6,7 +7,7 @@ import { formatPrice } from "@/lib/format";
  * How Settings › Change history names a stored setting and shows its value. One entry per field the store settings save
  * can change; a field missing here still shows, under its raw name, so a new setting never disappears from the history.
  */
-type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image" | "features" | "papers";
+type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image" | "features" | "papers" | "neworder";
 
 const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   storeName: { label: "Store name", pane: "branding" },
@@ -23,6 +24,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   newsletterText: { label: "Newsletter text", pane: "branding" },
   timezone: { label: "Time zone", pane: "branding" },
   paperDesign: { label: "Printed papers", pane: "papers", kind: "papers" },
+  newOrderForm: { label: "New order form", pane: "neworder", kind: "neworder" },
   contactEmail: { label: "Contact email", pane: "contact" },
   contactPhone: { label: "Contact phone", pane: "contact" },
   whatsappLabel: { label: "WhatsApp button text", pane: "contact" },
@@ -114,6 +116,8 @@ export function formatSettingValue(field: string, value: unknown): string {
       if (!entries.length) return "Store defaults";
       return entries.map(([id, on]) => `${FEATURE_FLAGS[id as FeatureFlag]?.label ?? id} ${on ? "on" : "off"}`).join(", ");
     }
+    case "neworder":
+      return newOrderFormWords(value);
     case "papers": {
       const saved = paperDesignSchema.safeParse(value);
       if (!saved.success) return "Empty";

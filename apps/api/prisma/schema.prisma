@@ -3416,6 +3416,8 @@ model StoreSetting {
   labelWording                 Json?
   /// How the printed papers look, only what differs from the built-in look — paper-design.ts in shared.
   paperDesign                  Json?
+  /// What New order asks for, only what differs from the built-in form — new-order-form.ts in shared.
+  newOrderForm                 Json?
   /// The shop's default print settings per print page ({ [surface]: prefs }) — print-preferences.ts in shared.
   printDefaults                Json?
   logoUrl                      String?

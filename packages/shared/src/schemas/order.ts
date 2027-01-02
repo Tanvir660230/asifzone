@@ -139,7 +139,7 @@ export const quoteRequestSchema = z.object({
 export const adminCreateOrderSchema = z.object({
   items: z.array(checkoutItemSchema).min(1, "Add at least one item"),
   customerId: z.string().cuid().optional(),
-  customerName: z.string().min(1).max(200),
+  customerName: z.string().min(1, "Write the name").max(200),
   customerEmail: nullableEmail(),
   customerPhone: bdPhoneSchema(),
   shippingDivision: z.enum(BD_DIVISIONS),
