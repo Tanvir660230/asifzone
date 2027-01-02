@@ -356,7 +356,7 @@ function AttentionMarker({ order, hideSyncError = false, short = false }: { orde
     >
       <AlertCircle size={11} className="shrink-0" aria-hidden="true" />
       <span className="sr-only"><UiText>Needs attention:</UiText> <UiText>{text}</UiText></span>
-      <span className="truncate" aria-hidden="true"><UiText>{short && first.key === "possible-duplicate" ? "Duplicate" : first.label}</UiText></span>
+      <span className="truncate" aria-hidden="true"><UiText>{short && first.key === "possible-duplicate" ? "Duplicate?" : first.label}</UiText></span>
       {items.length > 1 && <span className="shrink-0" aria-hidden="true">+{items.length - 1}</span>}
     </span>
   );

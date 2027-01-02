@@ -2636,4 +2636,5 @@ export const BN: Readonly<Record<string, string>> = {
   "Tell courier: details changed": "কুরিয়ারকে জানান: তথ্য বদলেছে",
   "Exchange request awaiting review": "বদলের অনুরোধ দেখা বাকি",
   "Return request awaiting review": "ফেরতের অনুরোধ দেখা বাকি",
+  "Duplicate?": "দুবার?",
 };
