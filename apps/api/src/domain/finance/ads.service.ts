@@ -6,8 +6,9 @@
  * then what is prepaid with Meta (or, negative, owed to it).
  */
 import type { AdBudgetType, Prisma } from "@prisma/client";
-import { addDays, businessDate } from "@clothing-brand/shared";
+import { addDays, businessDayStartUtc } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { utcInstant } from "../metrics/store-time";
 import { recordFinanceAudit, type FinanceActor } from "./finance-audit";
 import { businessToday, getFinanceContext } from "./finance-context";
 import { financeTransaction } from "./finance-tx";
@@ -614,6 +615,7 @@ export async function listCampaigns(q: { from?: string; to?: string }) {
   const to = q.to ?? today;
   const from = q.from ?? `${to.slice(0, 7)}-01`;
   const campaigns = await prisma.adCampaign.findMany({ where: { businessId: business.id }, include: { adAccount: { select: { id: true, name: true } }, spendDays: true, budgetChanges: { orderBy: { effectiveDate: "asc" } } }, orderBy: [{ isActive: "desc" }, { startDate: "desc" }] });
+  const attributedTo = await orderAttribution(campaigns, from, to, business.timezone);
   const out = [];
   for (const c of campaigns) {
     const actual = new Map(c.spendDays.map((d) => [businessDateOf(d.date), toMinor(d.amount, cur)]));
@@ -631,7 +633,7 @@ export async function listCampaigns(q: { from?: string; to?: string }) {
       if (day < from || day > to || !d.originalCurrency || !d.originalAmount) continue;
       foreign[d.originalCurrency] = (foreign[d.originalCurrency] ?? 0) + toMinor(d.originalAmount, cur);
     }
-    const attributed = await attributedOrders(c, from, to, business.timezone);
+    const attributed = attributedTo(c);
     const spend = actualMinor + plannedMinor;
     const revenue = attributed.reduce((s, o) => s + toMinor(o.total, cur), 0);
     out.push({
@@ -661,43 +663,50 @@ export async function listCampaigns(q: { from?: string; to?: string }) {
  * the orders those sessions placed, so the owner can link each tag to its campaign.
  */
 async function unlinkedCampaignTags(campaigns: Array<{ externalId: string | null; name: string; utmTags: string[] }>, from: string, to: string, tz: string) {
-  const claimed = new Set(campaigns.flatMap((c) => [c.externalId, c.name, ...c.utmTags]).filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase()));
-  const start = new Date(`${addDays(from, -1)}T00:00:00Z`);
-  const end = new Date(`${addDays(to, 1)}T23:59:59Z`);
-  const views = await prisma.pageView.findMany({ where: { utmCampaign: { not: null }, createdAt: { gte: start, lte: end } }, select: { sessionId: true, utmCampaign: true, createdAt: true }, distinct: ["sessionId", "utmCampaign"] });
-  const sessionsByTag = new Map<string, Set<string>>();
-  for (const v of views) {
-    const d = businessDate(v.createdAt, tz);
-    if (d < from || d > to || claimed.has(v.utmCampaign!.toLowerCase())) continue;
-    const set = sessionsByTag.get(v.utmCampaign!) ?? new Set<string>();
-    set.add(v.sessionId);
-    sessionsByTag.set(v.utmCampaign!, set);
-  }
-  if (!sessionsByTag.size) return [];
-  const ordered = await prisma.order.findMany({ where: { deletedAt: null, sessionId: { in: [...new Set([...sessionsByTag.values()].flatMap((s) => [...s]))] } }, select: { sessionId: true } });
-  const orderSessions = ordered.map((o) => o.sessionId!);
-  return [...sessionsByTag]
-    .map(([tag, sessions]) => ({ tag, sessions: sessions.size, orders: orderSessions.filter((s) => sessions.has(s)).length }))
-    .sort((a, b) => b.sessions - a.sessions)
-    .slice(0, 20);
+  const claimed = [...new Set(campaigns.flatMap((c) => [c.externalId, c.name, ...c.utmTags]).filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase()))];
+  // Counted in the database: a month of ad traffic is far too many page views to load here.
+  return prisma.$queryRaw<Array<{ tag: string; sessions: number; orders: number }>>`
+    WITH visits AS (
+      SELECT DISTINCT "utmCampaign" AS tag, "sessionId"
+      FROM "PageView"
+      WHERE "utmCampaign" IS NOT NULL
+        AND "createdAt" >= ${utcInstant(businessDayStartUtc(from, tz))} AND "createdAt" < ${utcInstant(businessDayStartUtc(addDays(to, 1), tz))}
+        AND NOT (lower("utmCampaign") = ANY(${claimed}::text[]))
+    ), top AS (
+      SELECT tag, count(*)::int AS sessions FROM visits GROUP BY tag ORDER BY sessions DESC, tag LIMIT 20
+    ), placed AS (
+      SELECT v.tag, count(*)::int AS orders
+      FROM visits v JOIN top USING (tag) JOIN "Order" o ON o."sessionId" = v."sessionId" AND o."deletedAt" IS NULL
+      GROUP BY v.tag
+    )
+    SELECT top.tag, top.sessions, coalesce(placed.orders, 0)::int AS orders
+    FROM top LEFT JOIN placed USING (tag)
+    ORDER BY top.sessions DESC, top.tag`;
 }
 
-async function attributedOrders(c: { externalId: string | null; name: string; landingPath: string | null; utmTags: string[] }, from: string, to: string, tz: string) {
-  const start = new Date(`${addDays(from, -1)}T00:00:00Z`);
-  const end = new Date(`${addDays(to, 1)}T23:59:59Z`);
-  const orders = await prisma.order.findMany({ where: { deletedAt: null, sessionId: { not: null }, createdAt: { gte: start, lte: end } }, select: { id: true, total: true, status: true, sessionId: true, createdAt: true } });
-  const inRange = orders.filter((o) => {
-    const d = businessDate(o.createdAt, tz);
-    return d >= from && d <= to;
-  });
-  if (!inRange.length) return [];
-  const keys = [c.externalId, c.name, ...c.utmTags].filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase());
-  const views = await prisma.pageView.findMany({
-    where: { sessionId: { in: inRange.map((o) => o.sessionId!) }, OR: [{ utmCampaign: { not: null } }, ...(c.landingPath ? [{ path: { startsWith: c.landingPath } }] : [])] },
-    select: { sessionId: true, utmCampaign: true, path: true },
-  });
-  const sessions = new Set(views.filter((v) => (v.utmCampaign && keys.includes(v.utmCampaign.toLowerCase())) || (c.landingPath && v.path?.startsWith(c.landingPath))).map((v) => v.sessionId));
-  return inRange.filter((o) => sessions.has(o.sessionId!));
+/**
+ * The period's orders by the campaign that brought them. The orders and their sessions' page views are read once for the
+ * whole list, never once per campaign: with a few dozen campaigns that kept the database busy for minutes.
+ */
+async function orderAttribution(campaigns: Array<{ landingPath: string | null }>, from: string, to: string, tz: string) {
+  const orders = campaigns.length
+    ? await prisma.order.findMany({
+        where: { deletedAt: null, sessionId: { not: null }, createdAt: { gte: businessDayStartUtc(from, tz), lt: businessDayStartUtc(addDays(to, 1), tz) } },
+        select: { total: true, status: true, sessionId: true },
+      })
+    : [];
+  const landingPaths = [...new Set(campaigns.map((c) => c.landingPath).filter((p): p is string => Boolean(p)))];
+  const views = orders.length
+    ? await prisma.pageView.findMany({
+        where: { sessionId: { in: [...new Set(orders.map((o) => o.sessionId!))] }, OR: [{ utmCampaign: { not: null } }, ...landingPaths.map((p) => ({ path: { startsWith: p } }))] },
+        select: { sessionId: true, utmCampaign: true, path: true },
+      })
+    : [];
+  return (c: { externalId: string | null; name: string; landingPath: string | null; utmTags: string[] }) => {
+    const keys = new Set([c.externalId, c.name, ...c.utmTags].filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase()));
+    const sessions = new Set(views.filter((v) => (v.utmCampaign && keys.has(v.utmCampaign.toLowerCase())) || (c.landingPath && v.path.startsWith(c.landingPath))).map((v) => v.sessionId));
+    return orders.filter((o) => sessions.has(o.sessionId!));
+  };
 }
 
 // ── Month-end ad-spend completeness (blueprint P0.7; owner decisions Q16 = A, Q-E) ─────────────────────────────────────
