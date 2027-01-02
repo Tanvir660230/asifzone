@@ -15,6 +15,7 @@ import { UiText } from "@/components/ui/ui-text";
 import { ActiveSessionsDialog } from "@/components/admin/active-sessions-dialog";
 import { roleName } from "@/components/admin/role-summary";
 import { TwoStepDialog } from "@/components/admin/two-step-dialog";
+import { loadBanglaWords } from "@/lib/admin/bangla-words";
 
 /** "Store Owner" -> "SO" — fallback avatar monogram, same convention as the storefront header's logo fallback. */
 function getInitials(name: string): string {
@@ -43,6 +44,7 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
     if (savingLanguage || !admin || language === (admin.language ?? "en")) return;
     setSavingLanguage(true);
     try {
+      if (language === "bn") await loadBanglaWords();
       await saveAdminLanguage(language);
       setOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["current-admin"] });
