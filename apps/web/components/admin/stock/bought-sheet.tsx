@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { billUnitsNeeded } from "@clothing-brand/shared";
+import { Check, Plus, X } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -286,9 +288,16 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   // the bill counts what was bought — litres, dozens — so a line entered that way counts in its own unit here
   const unitsEntered = lines.reduce((s, l, i) => s + (l.buy ? Number(l.buy.qty) || 0 : totals[i]!.qty), 0);
   const documentUnits = /^\d+(\.\d{1,4})?$/.test(documentTotal.trim()) ? Number(documentTotal) : 0;
-  const documentError = !documentUnits
-    ? "Enter the total units printed on the bill or receipt"
+  // asked when the store wants it (Settings › Orders & delivery › Buying): by default only when there is something to add up
+  const numbersEntered = lines.reduce((s, l) => s + l.choice.variants.filter((v) => qtyOf(l.qty[v.variantId]) > 0).length, 0);
+  const unitsNeeded = billUnitsNeeded(overview.billUnitsCheck, numbersEntered);
+  const unitsShown = unitsNeeded || overview.billUnitsCheck === "OFF";
+  const unitsTyped = unitsShown && documentTotal.trim() !== "";
+  const documentError = !unitsTyped
+    ? unitsNeeded ? "Enter the total units printed on the bill or receipt" : null
+    : !documentUnits ? "A number like 20"
     : lines.length && Math.abs(documentUnits - unitsEntered) > 1e-6 ? `The items add up to ${num(unitsEntered)}, the bill says ${num(documentUnits)} — check each line` : null;
+  const unitsMatch = unitsTyped && !documentError && numbersEntered > 0;
   const valid = lines.length > 0 && lineErrors.every((e) => !e) && (ordering || extraErrors.every((e) => !e)) && !supplierError && !documentError && (ordering || ((!needsPayer || Boolean(paidFrom)) && !partError && !advanceError)) && date <= todayLocal()
     && (!ordering || !expectedDate || expectedDate >= date) && (!ordering || lines.every((l) => !qtyOf(l.damaged)));
   // what will be received, one row per colour / size — shown before saving
@@ -302,7 +311,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
 
   const body = (): stockApi.PurchaseBody => ({
     date,
-    documentTotal: documentUnits,
+    ...(unitsTyped ? { documentTotal: documentUnits } : {}),
     ...(supplierId ? { supplierId } : {}),
     supplierName: supplier.trim() || null,
     lines: lines.flatMap((l, i) => {
@@ -347,7 +356,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     mutationFn: async (): Promise<{ text: string; purchaseId?: string }> => {
       const b = body();
       if (ordering) {
-        const o: stockApi.OrderBody = { date: b.date, supplierName: b.supplierName, documentTotal: b.documentTotal, expectedDate: expectedDate || null, lines: b.lines };
+        const o: stockApi.OrderBody = { date: b.date, supplierName: b.supplierName, ...(b.documentTotal ? { documentTotal: b.documentTotal } : {}), expectedDate: expectedDate || null, lines: b.lines };
         const r = await stockApi.recordStockOrder(o, idempotencyKeyFor(formId, o));
         return { text: r.replayed ? "Already ordered — nothing was added twice" : `Ordered (${r.order.number}) — it waits under Expected deliveries${r.order.status === "SUBMITTED" ? " until an approver approves it" : ""}` };
       }
@@ -395,7 +404,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
     });
   };
 
-  const title = ordering ? "Ordered goods" : asPage ? "New purchase" : "Record purchase";
+  const title = ordering ? "Ordered goods" : "Record purchase";
   const description = ordering ? "What you ordered and its price. Stock goes up when it arrives." : "What arrived, what you paid and who paid it — one item or many.";
   const footer = guard.prompt ?? (
     <>
@@ -406,9 +415,16 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
       <Button type="submit" form="stock-bought-form" loading={save.isPending || recorded} disabled={recorded} data-testid="bought-save">{recorded ? "Recorded — opening it" : reviewing ? (ordering ? "Confirm order" : "Confirm and record") : ordering ? "Review order" : "Review purchase"}</Button>
     </>
   );
+  // the other way in: pieces counted on the phone. Offered while the form is empty, so nothing typed is left behind.
+  const offerCount = !dirty && !ordering && !reviewing && can("inventory.adjust");
   const content = (
       <form id="stock-bought-form" className="space-y-6 max-sm:space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
         {problem && <div ref={errorRef}><ProblemAlert problem={problem} /></div>}
+        {offerCount && (
+          <p className="text-sm text-fg-muted" data-testid="bought-count-instead">
+            Many sizes, or no price yet? <Link href="/admin/stock/goods-in?start=1" className="font-medium text-accent underline-offset-4 hover:underline">Count the delivery instead</Link>
+          </p>
+        )}
         {canOrder && !simple && !reviewing && (
           <div className="space-y-1.5">
             <p className="ui-label" aria-hidden="true">Has it arrived?</p>
@@ -444,7 +460,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
               </tbody>
               <tfoot>
                 <tr className="border-t border-line-subtle">
-                  <th scope="row" className="pt-2 text-left font-medium text-fg">On the bill · matches</th>
+                  <th scope="row" className="pt-2 text-left font-medium text-fg">{unitsTyped ? "On the bill · matches" : "In all"}</th>
                   <td className="pt-2 text-right font-semibold tabular-nums text-fg" data-testid="bought-review-total">{num(unitsEntered)}</td>
                 </tr>
               </tfoot>
@@ -510,6 +526,19 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
               {q && results.length === 0 && <li className="px-3 py-3 text-sm text-fg-muted">Nothing matches &ldquo;{query}&rdquo;. New items are added under Materials or Products first.</li>}
             </ul>
           </div>
+          {unitsShown && lines.length > 0 && (
+          <Field
+            htmlFor="bought-document-total"
+            label={unitsNeeded ? "Units on the bill" : "Units on the bill (optional)"}
+            required={unitsNeeded}
+            hint={documentError && (tried || unitsTyped) ? undefined
+              : unitsMatch ? <span className="inline-flex items-center gap-1 text-success-fg" data-testid="bought-units-match"><Check size={14} aria-hidden="true" /> The items add up to the bill.</span>
+              : `Typed from the supplier's bill, as it counts them (10 litre = 10). The items above add up to ${num(unitsEntered)}.`}
+            error={tried || (unitsTyped && numbersEntered > 0) ? documentError : undefined}
+          >
+            <Input id="bought-document-total" inputMode="decimal" className="tabular-nums sm:max-w-40" value={documentTotal} onChange={(e) => setDocumentTotal(e.target.value)} data-testid="bought-document-total" />
+          </Field>
+          )}
         </section>
 
         <section aria-labelledby="bought-extras" className={cn("space-y-3", ordering && "hidden")}>
@@ -559,16 +588,6 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
           </Field>
           <Field htmlFor="bought-date" label="Date">
             <Input id="bought-date" type="date" value={date} max={todayLocal()} onChange={(e) => setDate(e.target.value)} />
-          </Field>
-          <Field
-            htmlFor="bought-document-total"
-            label="Units on the bill"
-            required
-            className="sm:col-span-2"
-            hint={documentError && tried ? undefined : `Typed from the supplier's bill, as it counts them (10 litre = 10). The items above add up to ${num(unitsEntered)}.`}
-            error={tried ? documentError : undefined}
-          >
-            <Input id="bought-document-total" inputMode="decimal" className="tabular-nums sm:max-w-40" value={documentTotal} onChange={(e) => setDocumentTotal(e.target.value)} data-testid="bought-document-total" />
           </Field>
           {ordering && (
             <Field htmlFor="bought-expected" label="Expected by" hint="Optional." error={tried && expectedDate && expectedDate < date ? "After the order date" : undefined}>

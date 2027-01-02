@@ -1,4 +1,4 @@
-import type { CreateSavedViewInput, ListPreferences, PrintPrefs, PrintPrefsView, PrintSurface, SavedViewRow } from "@clothing-brand/shared";
+import type { CreateSavedViewInput, HomeLayout, ListPreferences, PrintPrefs, PrintPrefsView, PrintSurface, SavedViewRow, UpdateSavedViewInput } from "@clothing-brand/shared";
 import { apiFetch } from "../api-client";
 import type { OrderStats } from "./admin-orders";
 import type { PaymentsOverview } from "./payments-admin";
@@ -45,6 +45,10 @@ export function createSavedView(input: CreateSavedViewInput) {
   return apiFetch<SavedViewRow>("/api/v1/admin/views", { method: "POST", body: input });
 }
 
+export function updateSavedView(id: string, input: UpdateSavedViewInput) {
+  return apiFetch<SavedViewRow>(`/api/v1/admin/views/${id}`, { method: "PATCH", body: input });
+}
+
 export function deleteSavedView(id: string) {
   return apiFetch<void>(`/api/v1/admin/views/${id}`, { method: "DELETE" });
 }
@@ -56,6 +60,14 @@ export function getListPreferences(listKey: string) {
 
 export function updateListPreferences(listKey: string, patch: ListPreferences) {
   return apiFetch<ListPreferences>(`/api/v1/admin/list-preferences/${encodeURIComponent(listKey)}`, { method: "PUT", body: patch });
+}
+
+/** Home as this person arranged it; null = the built-in one. */
+export function getHomeLayout() {
+  return apiFetch<{ layout: HomeLayout | null }>("/api/v1/admin/home-layout");
+}
+export function saveHomeLayout(layout: HomeLayout | null) {
+  return apiFetch<{ layout: HomeLayout | null }>("/api/v1/admin/home-layout", { method: "PUT", body: { layout } });
 }
 
 /** Print settings (docs/superpowers/plans/2026-12-11-print-settings-sync.md): this device → this admin's last → shop. */

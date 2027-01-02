@@ -1,6 +1,7 @@
 import type { CallPushSubscriptionInput, PhoneCallHeartbeatInput, PhoneCallPresenceView } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
-import { permissionsForRole } from "@clothing-brand/shared";
+import { permissionsForAdmin } from "@clothing-brand/shared";
+import { PERMISSION_FIELDS } from "../../domain/auth/authorization";
 import { AppError } from "../../lib/app-error";
 import { captureError } from "../../lib/observability/error-capture";
 import { getProviders, pushPublicKey } from "../../providers/registry";
@@ -36,8 +37,8 @@ export async function recordHeartbeat(adminId: string, input: PhoneCallHeartbeat
 
 /** Admins who may take calls (orders.read), active. */
 async function callTakers() {
-  const admins = await prisma.adminUser.findMany({ where: { isActive: true }, select: { id: true, name: true, role: true }, orderBy: { name: "asc" } });
-  return admins.filter((a) => permissionsForRole(a.role).includes("orders.read"));
+  const admins = await prisma.adminUser.findMany({ where: { isActive: true }, select: { id: true, name: true, ...PERMISSION_FIELDS }, orderBy: { name: "asc" } });
+  return admins.filter((a) => permissionsForAdmin(a).includes("orders.read"));
 }
 
 export async function presenceView(adminId: string, now: Date = new Date()): Promise<PhoneCallPresenceView> {

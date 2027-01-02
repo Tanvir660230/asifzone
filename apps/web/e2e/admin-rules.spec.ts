@@ -82,3 +82,58 @@ test("a waiting rule: an order still not confirmed after some hours (ERP OS W7)"
   await expect(page.getByRole("listitem").filter({ hasText: name }).filter({ has: page.getByRole("switch") })).toHaveCount(0);
   expect(crashes).toEqual([]);
 });
+
+test("a rule that waits for a payment, counts pieces and puts on one of the store's tags", async ({ page }) => {
+  test.setTimeout(180_000);
+  const crashes: string[] = [];
+  page.on("pageerror", (e) => crashes.push(e.message.split("\n")[0]!));
+  page.on("dialog", (d) => d.accept());
+  const tag = { id: "e2e-rule-tag", name: "E2E paid", colour: "green", usedOn: "orders", hidden: false };
+  await page.route("**/api/own-tags", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { tags: [tag], version: "e2e" } }) : r.continue()));
+  await login(page);
+  await page.goto("/admin/settings/rules", NAV);
+  await page.getByRole("button", { name: /Customer paid/ }).click({ timeout: 60_000 });
+  await expect(page.getByLabel("This happens")).toHaveValue("PAID");
+  await expect(page.getByLabel("New status")).toHaveCount(0);
+  await page.getByLabel("Pieces at least").fill("10");
+  await expect(page.getByText(/Last 30 days: it would have run on \d+ of \d+ orders/)).toBeVisible({ timeout: 30_000 });
+
+  await page.getByLabel("Action 1", { exact: true }).selectOption("tag");
+  await expect(page.getByRole("button", { name: "Add rule" })).toBeDisabled();
+  await page.getByLabel("Tag what").selectOption("customer");
+  await expect(page.getByText("Make a tag first in")).toBeVisible(); // this one is for orders only
+  await page.getByLabel("Tag what").selectOption("order");
+  await page.getByLabel("Which tag").selectOption({ label: "E2E paid" });
+  const sent = page.waitForRequest((r) => r.url().endsWith("/api/automation/rules") && r.method() === "POST");
+  await page.route("**/api/automation/rules", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 201, json: { rule: {} } }) : r.continue()));
+  await page.getByRole("button", { name: "Add rule" }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ trigger: "PAID", statusTo: null, afterHours: null, conditions: { minPieces: 10 }, actions: [{ type: "tag", on: "order", tagId: "e2e-rule-tag" }] });
+  await expect(page.getByText("it runs on the next payment")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(crashes).toEqual([]);
+});
+
+test("a rule can text the customer: fill-ins, how it reads and how many SMS it is", async ({ page }) => {
+  test.setTimeout(180_000);
+  await login(page);
+  await page.goto("/admin/settings/rules", NAV);
+  await page.getByRole("button", { name: /Parcel out 5 days/ }).click({ timeout: 60_000 });
+  const step = page.getByLabel("Action 1", { exact: true });
+  await expect(step.locator("option", { hasText: "Send the customer an SMS" })).toHaveCount(1, { timeout: 20_000 });
+  await step.selectOption("sms");
+  await expect(page.getByRole("button", { name: "Add rule" })).toBeDisabled();
+  await page.getByLabel("SMS text").fill("Order");
+  await page.getByRole("button", { name: "Order number" }).click();
+  await expect(page.getByLabel("SMS text")).toHaveValue("Order {orderNumber}");
+  await expect(page.getByTestId("rule-sms-example")).toHaveText("Order AB12CD");
+  await expect(page.getByTestId("rule-sms-length")).toContainText("12 letters, 1 SMS each");
+  await page.getByLabel("SMS text").fill("আপনার পার্সেল পথে আছে। ".repeat(4));
+  await expect(page.getByTestId("rule-sms-length")).toContainText("2 SMS each");
+  // One SMS a rule: a second step doesn't offer it.
+  await page.getByRole("button", { name: "Add a step" }).click();
+  await expect(page.getByLabel("Action 2", { exact: true }).locator("option", { hasText: "Send the customer an SMS" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add rule" })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  if (process.env.SHOT) { await page.getByLabel("SMS text").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/sms-${page.viewportSize()!.width}.png` }); }
+});

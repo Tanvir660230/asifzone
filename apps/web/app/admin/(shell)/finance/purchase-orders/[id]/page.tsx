@@ -76,7 +76,7 @@ export default function PurchaseOrderPage() {
       }
     >
       {receivable && overview.data && !overview.data.costingActive && (
-        <Alert variant="info" title="Receipts post after the valuation cutover">You can prepare a receipt now; posting it waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>
+        <Alert variant="info" title="Confirm the value of your stock first">You can prepare a receipt now; posting it waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>
       )}
       {o.closedReason && <p className="text-sm text-fg-muted">{o.status === "CANCELLED" ? "Cancelled" : "Closed"}: {o.closedReason}</p>}
 

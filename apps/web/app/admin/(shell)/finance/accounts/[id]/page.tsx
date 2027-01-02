@@ -94,7 +94,7 @@ export default function FinanceAccountPage() {
           {[
             ["Balance", formatPrice(a.currentBalance)],
             ["Opening balance", formatPrice(a.openingBalance)],
-            ["Reconciled to", a.lastReconciledThrough ?? "never"],
+            ["Checked with the statement up to", a.lastReconciledThrough ?? "never"],
             ["Approval above", a.approvalThreshold === null ? "no approval step" : formatPrice(a.approvalThreshold)],
           ].map(([label, value]) => (
             <Card key={label} className="p-4">
