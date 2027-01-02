@@ -13,6 +13,7 @@ import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DetailSection } from "./detail-section";
 import { financeEventLabel } from "@/lib/admin/finance-event-label";
+import { UiText } from "@/components/ui/ui-text";
 
 export const STATUS: Record<string, { label: string; variant: "success" | "warning" | "danger" | "neutral" }> = {
   POSTED: { label: "In the books", variant: "success" },
@@ -37,7 +38,7 @@ export function AccountingSection({ order }: { order: Order }) {
       title="Accounting"
       icon={BookOpen}
       testId="order-accounting"
-      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-fg-muted hover:text-fg">Sales accounting</Link>}
+      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-fg-muted hover:text-fg"><UiText>Sales accounting</UiText></Link>}
     >
       {q.isLoading && <Skeleton className="h-16 w-full" />}
       {q.isError && <p className="text-sm text-danger-fg">The books couldn&apos;t be read: {getErrorMessage(q.error, "")}</p>}
@@ -46,7 +47,7 @@ export function AccountingSection({ order }: { order: Order }) {
           {q.data.exceptions.filter((e) => e.status !== "RESOLVED").map((e) => (
             <Link key={e.id} href="/admin/finance/exceptions" className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg hover:bg-warning-100">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0">{e.title}<span className="block text-xs text-warning-fg">Finance exception · {e.status === "OPEN" ? "open — review it" : "acknowledged"}</span></span>
+              <span className="min-w-0"><UiText>{e.title}</UiText><span className="block text-xs text-warning-fg">Finance exception · {e.status === "OPEN" ? "open — review it" : "acknowledged"}</span></span>
             </Link>
           ))}
           {q.data.events.length === 0 ? (

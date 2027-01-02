@@ -85,7 +85,7 @@ export default function SettlementsPage() {
   return (
     <ListPage
       title="Courier & gateway payouts"
-      description="Cash on delivery and online payments sit in clearing until the courier or gateway pays out. A settlement moves them to the bank, with the fees the statement shows."
+      description="Cash on delivery and online payments wait with the courier or gateway until it pays out. A settlement moves them to the bank, with the fees the statement shows."
       action={
         can("finance.transact") && (
           <div className="flex gap-2">
@@ -100,9 +100,9 @@ export default function SettlementsPage() {
 
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="ui-group-label">Waiting in clearing</h2>
-          <Select aria-label="Clearing account" value={positionOf} onChange={(e) => setPositionOf(e.target.value)} className="w-72">
-            <option value="">Choose a clearing account…</option>
+          <h2 className="ui-group-label">Not paid out yet</h2>
+          <Select aria-label="Courier or gateway" value={positionOf} onChange={(e) => setPositionOf(e.target.value)} className="w-72">
+            <option value="">Choose a courier or gateway…</option>
             {clearing.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </Select>
           {position.data && <span className="text-sm text-fg" data-testid="clearing-balance">Open: <span className="font-semibold tabular-nums">{formatPrice(position.data.balance)}</span></span>}
@@ -271,7 +271,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
     >
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field htmlFor="st-from" label="Paid out by (clearing)" required>
+          <Field htmlFor="st-from" label="Paid out by" required>
             <Select id="st-from" value={head.clearingFinancialAccountId} onChange={set("clearingFinancialAccountId")}>
               {clearing.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </Select>

@@ -7,17 +7,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, MessageCircle, Phone, PhoneOff, PartyPopper, ShoppingBag, SkipForward, UserX, X } from "lucide-react";
 import {
   CHECKOUT_LEAD_MAX_TRIES,
-  CHECKOUT_LEAD_REASON_LABELS,
   checkoutLeadWhatsAppText,
   leadCallPriority,
   orderSourceLabel,
   toBdInternationalDigits,
   type CheckoutLeadDto,
   type RecordCheckoutLeadActionInput,
+  type StaffReason,
 } from "@clothing-brand/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import * as leadsApi from "@/lib/api/checkout-leads";
 import * as settingsApi from "@/lib/api/settings";
 import { formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
@@ -34,8 +35,6 @@ import { forgetRunList, rememberInRun, runList } from "./calling-run";
 // New order is a big form: it loads when someone actually wants to order, not with calling mode.
 const NewOrderForm = dynamic(() => import("@/components/admin/orders/new-order-form").then((m) => m.NewOrderForm), { loading: () => <CardSkeleton /> });
 
-/** Why they asked to be called later — one tap instead of typing during a call. */
-const LATER_NOTES = ["Will ask family", "Busy now", "Arranging the money", "Wants photos on WhatsApp"];
 
 /** Incomplete orders that are due now, best first (leadCallPriority) — the same list the Incomplete page shows. */
 const NONE: ReadonlySet<string> = new Set();
@@ -52,10 +51,10 @@ export function useDueLeads(skipped: ReadonlySet<string> = NONE) {
   return { list, due, later };
 }
 
-function flashFor(input: RecordCheckoutLeadActionInput): Flash {
+function flashFor(input: RecordCheckoutLeadActionInput, reasons: readonly StaffReason[]): Flash {
   if (input.action === "NO_ANSWER") return { tone: "neutral", title: "No answer", detail: "Saved — they come back for another try" };
   if (input.action === "CALL_LATER") return { tone: "neutral", title: "Call later", detail: input.callAt ? formatStoreDateTime(input.callAt.toISOString()) : undefined };
-  if (input.action === "NOT_INTERESTED") return { tone: "neutral", title: "Closed", detail: input.reason ? CHECKOUT_LEAD_REASON_LABELS[input.reason] : undefined };
+  if (input.action === "NOT_INTERESTED") return { tone: "neutral", title: "Closed", detail: reasons.find((r) => r.id === input.reasonId)?.label };
   if (input.action === "DO_NOT_CONTACT") return { tone: "neutral", title: "Won't call again" };
   return { tone: "neutral", title: "Saved" };
 }
@@ -66,6 +65,7 @@ function flashFor(input: RecordCheckoutLeadActionInput): Flash {
  * is gone from everyone's queue as soon as a call is written down.
  */
 export function LeadQueue({ autoDial, onDone }: { autoDial: boolean; onDone: () => void }) {
+  const reasons = useStaffReasons("lead");
   const queryClient = useQueryClient();
   // Skips outlive leaving calling mode (calling-run.ts): coming back carries on after them.
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set(runList("skippedLeads")));
@@ -114,7 +114,7 @@ export function LeadQueue({ autoDial, onDone }: { autoDial: boolean; onDone: () 
 
   const done = (id: string, input: RecordCheckoutLeadActionInput) => {
     setHandled((h) => new Set([...h, id]));
-    setFlash(flashFor(input));
+    setFlash(flashFor(input, reasons));
     onDone();
     flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
   };
@@ -177,6 +177,8 @@ function LeadCallCard({
   onOrder: () => void;
   onSkip: () => void;
 }) {
+  // Why they asked to be called later: one tap instead of typing during a call.
+  const laterNotes = useStaffReasons("callback").map((r) => r.label);
   const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000 });
   const [step, setStep] = useState<"outcomes" | "later" | "no">("outcomes");
   const [laterNote, setLaterNote] = useState("");
@@ -332,7 +334,7 @@ function LeadCallCard({
                 <StepFrame title="When to call again?" onBack={() => setStep("outcomes")}>
                   {/* Why first (optional), then when: tapping a time saves both and moves on. */}
                   <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Why later?">
-                    {LATER_NOTES.map((n) => (
+                    {laterNotes.map((n) => (
                       <button
                         key={n}
                         type="button"

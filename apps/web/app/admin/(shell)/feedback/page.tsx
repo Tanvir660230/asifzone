@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,8 @@ import { CHANNEL_FILTERS, CHANNEL_META, ChannelIcon, INTENT_LABEL, replyChannelL
 import { Select } from "@/components/ui/select";
 import { TemplatePicker } from "@/components/admin/inbox/template-picker";
 import { PhoneHistory } from "@/components/admin/inbox/phone-history";
+import { BESIDE, HelperButtons, ReplyHelper, type HelperTab } from "@/components/admin/inbox/reply-helper";
+import { addToReply } from "@/lib/admin/reply-text";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -150,7 +152,10 @@ function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: 
   ) : null;
 }
 
-function Composer({ thread }: { thread: ConversationDetail }) {
+/** Puts words in the reply box; false when nothing can be typed now (the WhatsApp window has closed). */
+type AddText = (text: string) => boolean;
+
+function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDetail; addRef: RefObject<AddText | null>; helper: HelperTab | null; onHelper: (tab: HelperTab | null) => void }) {
   const queryClient = useQueryClient();
   const canEmail = useCapability("inbox.replyEmail");
   const canSms = useCapability("inbox.replySms");
@@ -192,6 +197,26 @@ function Composer({ thread }: { thread: ConversationDetail }) {
     onError: (err) => toast.error(describeApiError(err, "Couldn't discard the draft")),
   });
 
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    addRef.current = (text) => {
+      if (!box.current || box.current.disabled) return false;
+      setBody((typed) => addToReply(typed, text));
+      // After the drawer that covered the chat on a small screen has given the focus back.
+      setTimeout(() => {
+        const el = box.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+        el.scrollTop = el.scrollHeight;
+      }, 50);
+      return true;
+    };
+    return () => {
+      addRef.current = null;
+    };
+  }, [addRef]);
+
   if (!channel) {
     return (
       <p className="border-t border-line-subtle px-6 py-4 text-sm text-fg-muted max-sm:px-4">
@@ -222,7 +247,7 @@ function Composer({ thread }: { thread: ConversationDetail }) {
 
   return (
     <form
-      className="space-y-2 border-t border-line-subtle px-6 py-4 max-sm:px-4"
+      className="space-y-2 border-t border-line-subtle px-5 py-3 max-sm:px-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) send.mutate();
@@ -235,8 +260,10 @@ function Composer({ thread }: { thread: ConversationDetail }) {
         ) : (
           <span className="text-sm font-medium text-fg">{replyChannelLabel(channel, thread.channel)}</span>
         )}
+        {!closed && <WindowNote thread={thread} channel={channel} />}
       </div>
-      <WindowNote thread={thread} channel={channel} />
+      {closed && <WindowNote thread={thread} channel={channel} />}
+      <HelperButtons open={helper} onOpen={onHelper} />
       {closed && channel === "WHATSAPP" ? (
         <TemplatePicker thread={thread} onSent={refresh} />
       ) : (
@@ -259,7 +286,8 @@ function Composer({ thread }: { thread: ConversationDetail }) {
           </label>
           <Textarea
             id="inbox-reply"
-            rows={4}
+            ref={box}
+            rows={3}
             value={body}
             disabled={closed}
             onChange={(e) => setBody(e.target.value)}
@@ -280,7 +308,9 @@ function Composer({ thread }: { thread: ConversationDetail }) {
   );
 }
 
-function Thread({ id, onBack }: { id: string; onBack: () => void }) {
+function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => void; helper: HelperTab | null; onHelper: (tab: HelperTab | null) => void }) {
+  const addRef = useRef<AddText | null>(null);
+  const messagesRef = useRef<HTMLOListElement>(null);
   const canOrder = useOrderPermissions().manage;
   const queryClient = useQueryClient();
   const { data: currentAdmin } = useCurrentAdmin();
@@ -293,6 +323,11 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
     refetchInterval: (q) =>
       q.state.data?.messages.some((m) => m.delivery === "sending") ? 4000 : q.state.data && SOCIAL_THREADS.has(q.state.data.channel) ? 15_000 : false,
   });
+  // The newest message is what needs an answer: a chat opens at its end, and follows each new message.
+  const lastMessageId = thread?.messages.at(-1)?.id;
+  useEffect(() => {
+    messagesRef.current?.scrollTo({ top: messagesRef.current.scrollHeight });
+  }, [lastMessageId]);
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: inboxKeys.list });
     queryClient.invalidateQueries({ queryKey: attentionKeys.all });
@@ -332,109 +367,125 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
   const newOrderHref = `/admin/orders/new?${new URLSearchParams({ conversation: thread.id, name: thread.contactName, ...(thread.phone ? { phone: thread.phone } : {}) }).toString()}`;
   const mobile = thread.phone && isBdMobileLocal(normalizeBdPhone(thread.phone)) ? toBdInternationalDigits(thread.phone) : null;
   const handled = thread.status === "HANDLED";
+  const use = async (text: string) => {
+    if (addRef.current?.(text)) {
+      // Over the chat on a small screen: get out of the way of what was just added.
+      if (!window.matchMedia(BESIDE).matches) onHelper(null);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Copied. A reply can't be typed here now");
+    } catch {
+      toast.error("A reply can't be typed here now");
+    }
+  };
 
   return (
-    <article className="flex h-full min-h-0 flex-col">
-      <header className="border-b border-line-subtle px-6 py-4 max-sm:px-4">
-        <button type="button" onClick={onBack} className="mb-3 flex items-center gap-1 text-sm font-medium text-accent lg:hidden">
-          <ArrowLeft size={14} aria-hidden="true" /> Inbox
-        </button>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="ui-heading flex items-center gap-2">
-              <ChannelIcon channel={thread.channel} size={17} className="text-fg-muted" />
-              {thread.subject}
-            </h2>
-            <p className="mt-1 text-sm text-fg-muted">
-              <span className="font-medium text-fg">{thread.contactName}</span>
-              {[thread.email, thread.phone].filter(Boolean).length > 0 && <> · {[thread.email, thread.phone].filter(Boolean).join(" · ")}</>}
-            </p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-              <UserCheck size={13} aria-hidden="true" />
-              {thread.assignedTo ? <>Handled by {thread.assignedTo.id === me ? "you" : thread.assignedTo.name}</> : "Not assigned"}
-              {thread.assignedTo?.id === me ? (
-                <button type="button" className="font-medium text-accent hover:underline" disabled={assign.isPending} onClick={() => assign.mutate(false)}>
-                  Unassign
-                </button>
-              ) : (
-                <button type="button" className="font-medium text-accent hover:underline" disabled={assign.isPending} onClick={() => assign.mutate(true)}>
-                  Assign to me
-                </button>
+    <div className="flex h-full min-h-0">
+      <article className="flex min-w-0 flex-1 flex-col">
+        <header className="border-b border-line-subtle px-5 py-3 max-sm:px-4">
+          <button type="button" onClick={onBack} className="mb-3 flex items-center gap-1 text-sm font-medium text-accent lg:hidden">
+            <ArrowLeft size={14} aria-hidden="true" /> Inbox
+          </button>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="ui-heading flex items-center gap-2">
+                <ChannelIcon channel={thread.channel} size={17} className="text-fg-muted" />
+                {thread.subject}
+              </h2>
+              <p className="mt-1 text-sm text-fg-muted">
+                <span className="font-medium text-fg">{thread.contactName}</span>
+                {[thread.email, thread.phone].filter(Boolean).length > 0 && <> · {[thread.email, thread.phone].filter(Boolean).join(" · ")}</>}
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
+                <UserCheck size={13} aria-hidden="true" />
+                {thread.assignedTo ? <>Handled by {thread.assignedTo.id === me ? "you" : thread.assignedTo.name}</> : "Not assigned"}
+                {thread.assignedTo?.id === me ? (
+                  <button type="button" className="font-medium text-accent hover:underline" disabled={assign.isPending} onClick={() => assign.mutate(false)}>
+                    Unassign
+                  </button>
+                ) : (
+                  <button type="button" className="font-medium text-accent hover:underline" disabled={assign.isPending} onClick={() => assign.mutate(true)}>
+                    Assign to me
+                  </button>
+                )}
+              </p>
+              {thread.customer && (
+                <Link href={`/admin/customers/${thread.customer.id}`} className="mt-1 inline-flex items-center gap-1 text-sm text-accent hover:underline">
+                  <UserRound size={13} aria-hidden="true" /> Customer with this number: {thread.customer.name}
+                </Link>
               )}
-            </p>
-            {thread.customer && (
-              <Link href={`/admin/customers/${thread.customer.id}`} className="mt-1 inline-flex items-center gap-1 text-sm text-accent hover:underline">
-                <UserRound size={13} aria-hidden="true" /> Customer with this number: {thread.customer.name}
-              </Link>
-            )}
-            <PhoneHistory phone={thread.phone} />
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {mobile && (
-              <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" title="WhatsApp" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
-                <MessageCircle size={17} aria-hidden="true" />
-              </a>
-            )}
-            {thread.phone && (
-              <CallLink phone={thread.phone} aria-label="Call" title="Call" className="rounded-full p-2 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
-                <Phone size={17} aria-hidden="true" />
-              </CallLink>
-            )}
-            {canOrder && (
-              <Link href={newOrderHref} className={buttonVariants({ size: "sm" })} data-testid="chat-create-order">
-                <Plus size={14} aria-hidden="true" /> Create order
-              </Link>
-            )}
-            <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate(handled ? "OPEN" : "HANDLED")}>
-              {handled ? (
-                <>
-                  <RotateCcw size={14} aria-hidden="true" /> Move to New
-                </>
-              ) : (
-                "Mark as handled"
+              <PhoneHistory phone={thread.phone} />
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {mobile && (
+                <a href={`https://wa.me/${mobile}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp" title="WhatsApp" className="ui-hit rounded-full p-1.5 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
+                  <MessageCircle size={17} aria-hidden="true" />
+                </a>
               )}
-            </Button>
-            <button
-              type="button"
-              aria-label="Delete conversation"
-              title="Delete conversation"
-              onClick={async () => {
-                if (await confirm(`Delete the conversation "${thread.subject}"? This can't be undone.`)) remove.mutate();
-              }}
-              className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-fg"
-            >
-              <Trash2 size={16} aria-hidden="true" />
-            </button>
+              {thread.phone && (
+                <CallLink phone={thread.phone} aria-label="Call" title="Call" className="ui-hit rounded-full p-1.5 text-fg-muted transition-colors hover:bg-accent/[0.05] hover:text-fg">
+                  <Phone size={17} aria-hidden="true" />
+                </CallLink>
+              )}
+              {canOrder && (
+                <Link href={newOrderHref} className={buttonVariants({ size: "sm" })} data-testid="chat-create-order">
+                  <Plus size={14} aria-hidden="true" /> Create order
+                </Link>
+              )}
+              <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate(handled ? "OPEN" : "HANDLED")}>
+                {handled ? (
+                  <>
+                    <RotateCcw size={14} aria-hidden="true" /> Move to New
+                  </>
+                ) : (
+                  "Mark as handled"
+                )}
+              </Button>
+              <button
+                type="button"
+                aria-label="Delete conversation"
+                title="Delete conversation"
+                onClick={async () => {
+                  if (await confirm(`Delete the conversation "${thread.subject}"? This can't be undone.`)) remove.mutate();
+                }}
+                className="ui-hit rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-fg"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
-      {thread.orders.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle px-6 py-2.5 text-sm max-sm:px-4" data-testid="chat-orders">
-          <span className="flex items-center gap-1.5 text-fg-muted">
-            <ShoppingBag size={14} aria-hidden="true" /> {thread.orders.length === 1 ? "Order from this chat:" : `${thread.orders.length} orders from this chat:`}
-          </span>
-          {thread.orders.map((o) => (
-            <Link
-              key={o.id}
-              href={`/admin/orders/${o.id}`}
-              className="ui-card inline-flex max-w-full flex-wrap items-center gap-x-1.5 px-2.5 py-0.5 text-sm text-fg transition-colors duration-fast hover:border-line-strong"
-            >
-              <span className="whitespace-nowrap font-medium tabular-nums">{o.orderNumber}</span>
-              <span className="whitespace-nowrap text-fg-muted">
-                {orderStatusShortLabel(o.status as OrderStatus)} · {formatPrice(o.total)}
-              </span>
-            </Link>
+        </header>
+        {thread.orders.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-line-subtle px-6 py-2.5 text-sm max-sm:px-4" data-testid="chat-orders">
+            <span className="flex items-center gap-1.5 text-fg-muted">
+              <ShoppingBag size={14} aria-hidden="true" /> {thread.orders.length === 1 ? "Order from this chat:" : `${thread.orders.length} orders from this chat:`}
+            </span>
+            {thread.orders.map((o) => (
+              <Link
+                key={o.id}
+                href={`/admin/orders/${o.id}`}
+                className="ui-card inline-flex max-w-full flex-wrap items-center gap-x-1.5 px-2.5 py-0.5 text-sm text-fg transition-colors duration-fast hover:border-line-strong"
+              >
+                <span className="whitespace-nowrap font-medium tabular-nums">{o.orderNumber}</span>
+                <span className="whitespace-nowrap text-fg-muted">
+                  {orderStatusShortLabel(o.status as OrderStatus)} · {formatPrice(o.total)}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+        <ol ref={messagesRef} className="flex-1 space-y-3 overflow-y-auto px-5 py-4 max-sm:px-4" aria-label="Messages">
+          {thread.messages.map((m) => (
+            <MessageBlock key={m.id} message={m} contactName={thread.contactName} thread={thread.channel} />
           ))}
-        </div>
-      )}
-      <ol className="flex-1 space-y-3 overflow-y-auto px-6 py-5 max-sm:px-4" aria-label="Messages">
-        {thread.messages.map((m) => (
-          <MessageBlock key={m.id} message={m} contactName={thread.contactName} thread={thread.channel} />
-        ))}
-      </ol>
-      <Composer key={thread.id} thread={thread} />
-      {dialog}
-    </article>
+        </ol>
+        <Composer key={thread.id} thread={thread} addRef={addRef} helper={helper} onHelper={onHelper} />
+        {dialog}
+      </article>
+      {helper && <ReplyHelper tab={helper} thread={thread} onUse={use} onClose={() => onHelper(null)} />}
+    </div>
   );
 }
 
@@ -452,6 +503,8 @@ export default function InboxPage() {
   const { data: currentAdmin } = useCurrentAdmin();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  // Stays open from one chat to the next, until it is closed.
+  const [helper, setHelper] = useState<HelperTab | null>(null);
   const debounced = useDebouncedValue(search, 350);
 
   const setParam = (patch: Record<string, string | null>) => {
@@ -487,7 +540,7 @@ export default function InboxPage() {
 
   return (
     <ListPage title="Inbox" description={description} descriptionOnPhone>
-      <div className="ui-card grid overflow-hidden lg:h-[calc(100dvh-15rem)] lg:min-h-[520px] lg:grid-cols-[380px_1fr]">
+      <div className={cn("ui-card grid overflow-hidden lg:h-[calc(100dvh-13.25rem)] lg:min-h-[520px] lg:grid-cols-[380px_minmax(0,1fr)]", helper && openId && "xl:grid-cols-[288px_minmax(0,1fr)]")}>
         <section aria-label="Conversations" className={cn("flex min-h-0 flex-col border-line-subtle lg:border-r", openId && "hidden lg:flex")}>
           <div className="space-y-2 border-b border-line-subtle p-3">
             <SegmentedControl
@@ -500,7 +553,7 @@ export default function InboxPage() {
               options={STATUS.map((s) => ({ value: s.value, label: s.label }))}
             />
             <div className="flex items-center justify-between gap-3">
-              <label className="flex items-center gap-2 text-sm text-fg-muted">
+              <label className="flex items-center gap-2 whitespace-nowrap text-sm text-fg-muted">
                 <Checkbox
                   checked={mine}
                   onChange={(e) => {
@@ -515,7 +568,7 @@ export default function InboxPage() {
               </label>
               <Select
                 id="inbox-channel"
-                className="h-8 w-auto py-0 text-sm"
+                className="h-8 w-auto min-w-0 py-0 text-sm"
                 value={channel ?? ""}
                 onChange={(e) => {
                   setPage(1);
@@ -596,7 +649,7 @@ export default function InboxPage() {
         </section>
         <section aria-label="Conversation" className={cn("min-h-0", !openId && "hidden lg:block")}>
           {openId ? (
-            <Thread key={openId} id={openId} onBack={() => setParam({ open: null })} />
+            <Thread key={openId} id={openId} onBack={() => setParam({ open: null })} helper={helper} onHelper={setHelper} />
           ) : (
             <div className="hidden h-full items-center justify-center text-sm text-fg-subtle lg:flex">Select a conversation to read it</div>
           )}

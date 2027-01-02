@@ -325,6 +325,17 @@ function PackingSheetCard({ sheet: s, packed, onToggle }: { sheet: PackingSheet;
         </tbody>
       </Table>
 
+      {s.ownFields.length > 0 && (
+        <dl className="mt-3 space-y-1 text-sm" data-testid="sheet-own-fields">
+          {s.ownFields.map((f) => (
+            <div key={f.id} className="flex flex-wrap gap-x-1.5 print:break-inside-avoid">
+              <dt className="text-fg-muted print:text-fg">{f.name}:</dt>
+              <dd className="min-w-0 whitespace-pre-wrap break-words font-medium text-fg">{f.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
       {s.courierNote && <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg-muted print:bg-transparent print:px-0">Courier note: {s.courierNote}</p>}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">

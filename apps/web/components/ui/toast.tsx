@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import { variants } from "@/lib/motion";
 import { toastTopEdge } from "@/lib/toast-position";
 import { IconButton } from "./icon-button";
@@ -233,7 +234,7 @@ export function Toaster({ placement = "bottom" }: { placement?: "bottom" | "top"
             >
               <Icon size={18} className={cn("mt-0.5 shrink-0", className)} aria-hidden="true" />
               <p className={cn("flex-1 text-sm", top ? "text-fg" : "text-ink-800")}>
-                {t.message}
+                <UiText>{t.message}</UiText>
                 {t.count > 1 && (
                   <span className="ml-1.5 rounded-full bg-surface-muted px-1.5 text-xs font-medium tabular-nums text-fg-muted">
                     ×{t.count}

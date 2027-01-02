@@ -393,7 +393,7 @@ function PostModal({ adjustment, onClose, onDone }: { adjustment: number; onClos
     <Modal
       open
       onClose={onClose}
-      title="Post the valuation cutover"
+      title="Confirm the value of your stock"
       widthClassName="max-w-md"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="destructive" loading={post.isPending} disabled={typed !== "POST"} onClick={() => post.mutate()} data-testid="confirm-post">Post and activate costing</Button></>}
     >

@@ -96,7 +96,7 @@ describe("purchase orders", () => {
 
     const po = await createPurchaseOrder({
       supplierId,
-      expectedDate: "2026-12-31",
+      expectedDate: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
       lines: [
         { lineType: "STOCK", variantId: v.A, qtyOrdered: 20, unitPrice: 120, taxCodeId: taxId },
         { lineType: "STOCK", variantId: v.B, qtyOrdered: 10, unitPrice: 50 },

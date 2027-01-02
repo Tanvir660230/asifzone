@@ -12,6 +12,7 @@ import { orderAttention, orderKeys, useOrderPermissions } from "@/components/adm
 import { useOrderCommands } from "@/components/admin/orders/use-order-commands";
 import { useOrderDetailCommands } from "@/components/admin/orders/detail/use-order-detail-commands";
 import { DetailHeader, OrderPhoneActionBar } from "@/components/admin/orders/detail/detail-header";
+import { OwnFieldsCard } from "@/components/admin/own-fields/own-fields-card";
 import { CustomerSection } from "@/components/admin/orders/detail/customer-section";
 import { CourierRecordSection } from "@/components/admin/orders/courier-record";
 import { ItemsSection } from "@/components/admin/orders/detail/items-section";
@@ -134,6 +135,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
     // Order Operations phase 3: the confirmation call panel (outcomes, retries, escalation, call history).
     followUp: <CallPanel order={order} perms={perms} commands={commands} onChangeOrder={() => setDialog("modify")} onAdjustPrice={() => setDialog("price")} onRecorded={recorded} />,
     timeline: <ActivityTimeline order={order} />,
+    ownFields: <OwnFieldsCard key={order.id} place="orders" recordId={order.id} held={order.ownFields} canEdit={perms.manage && !order.deletedAt} />,
     notes: <NotesSection order={order} detail={detail} perms={perms} />,
     // My work: follow-ups on this order (call back at 4 pm, send the exchange on Sunday…).
     tasks: order.deletedAt ? null : <RecordTasks type="ORDER" id={order.id} label={order.orderNumber} />,
@@ -170,6 +172,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
             <Slot order={callFirst ? 3 : 2}>{sections.courier}</Slot>
             {!callFirst && <Slot order={3}>{sections.followUp}</Slot>}
             <Slot order={11}>{sections.accounting}</Slot>
+            <Slot order={11}>{sections.ownFields}</Slot>
             <Slot order={12}>{sections.tasks}</Slot>
             <Slot order={12}>{sections.notes}</Slot>
             <Slot order={13}>{sections.returns}</Slot>
@@ -189,6 +192,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
           {sections.courierCosts}
           {sections.timeline}
           {sections.accounting}
+          {sections.ownFields}
           {sections.tasks}
           {sections.notes}
           {sections.returns}

@@ -20,6 +20,7 @@ import { formatPrice } from "@/lib/format";
 import { Amount, CostFigures, FinancialStatusBadge, legTitle } from "@/components/admin/courier-costs/courier-cost-ui";
 import { ShipmentCostDrawer } from "@/components/admin/courier-costs/shipment-cost-drawer";
 import { DetailSection } from "./detail-section";
+import { UiText } from "@/components/ui/ui-text";
 
 function LegRow({ leg, onOpen }: { leg: Shipment; onOpen: () => void }) {
   const f = leg.figures;
@@ -95,7 +96,7 @@ function AddLegDialog({ data, orderId, open, onClose }: { data: OrderShipments; 
       <div className="space-y-3">
         <Field htmlFor="leg-kind" label="Which parcel">
           <Select id="leg-kind" value={choice} onChange={(e) => setChoice(e.target.value)}>
-            {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            {options.map((o) => <option key={o.key} value={o.key}><UiText>{o.label}</UiText></option>)}
           </Select>
         </Field>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -151,7 +152,7 @@ export function CourierCostsSection({ order }: { order: { id: string } }) {
             <div key={ex.returnRequestId} className="ui-inset space-y-3 p-3.5" data-testid="exchange-costs">
               <div className="flex flex-wrap items-center gap-2">
                 <Repeat size={14} className="text-fg-subtle" aria-hidden="true" />
-                <span className="text-sm font-medium text-fg">Exchange{ex.exchangeOrder ? ` · ${ex.exchangeOrder.orderNumber}` : ""}</span>
+                <span className="text-sm font-medium text-fg"><UiText>Exchange</UiText>{ex.exchangeOrder ? ` · ${ex.exchangeOrder.orderNumber}` : ""}</span>
                 <span className="text-xs text-fg-muted">{ex.operationalStatus === "EXCHANGE_COMPLETED" ? "Completed" : "In progress"}</span>
                 <span className="ml-auto"><FinancialStatusBadge status={ex.summary.financialStatus} /></span>
               </div>
