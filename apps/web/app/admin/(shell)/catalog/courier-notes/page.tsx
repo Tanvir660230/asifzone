@@ -20,6 +20,8 @@ import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const TEXT_MAX = 160;
 
@@ -34,6 +36,7 @@ interface Draft {
 
 const EMPTY_DRAFT: Draft = { name: "", text: "", trigger: "PRODUCT", minDiscountPercent: "40", isActive: true, sortOrder: "0" };
 
+/** Where a note goes, in English: shown through UiText or `say`. */
 function appliesTo(rule: catalogApi.CourierNoteRuleRow) {
   if (rule.trigger === "DISCOUNT") return `Any order with an item ${rule.minDiscountPercent}%+ off`;
   const parts = [];
@@ -46,6 +49,7 @@ function appliesTo(rule: catalogApi.CourierNoteRuleRow) {
  * ticked on products or categories; discount rules apply by themselves. When an order is booked, every rule that applies
  * is joined into the parcel note Steadfast prints for the rider, followed by the customer's own note. */
 export default function CourierNotesPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -96,8 +100,8 @@ export default function CourierNotesPage() {
   async function handleDelete(rule: catalogApi.CourierNoteRuleRow) {
     const used = rule.productCount + rule.categoryCount;
     const message = used
-      ? `Delete "${rule.name}"? It is ticked on ${appliesTo(rule)} and will be removed from them. Orders not yet booked stop sending it.`
-      : `Delete "${rule.name}"?`;
+      ? fill(say("Delete “{name}”? It is ticked on {where} and will be removed from them. Orders not yet booked stop sending it."), { name: rule.name, where: say(appliesTo(rule)) })
+      : fill(say("Delete “{name}”?"), { name: rule.name });
     if (!(await confirm(message))) return;
     try {
       await catalogApi.deleteCourierNoteRule(rule.id);
@@ -127,9 +131,11 @@ export default function CourierNotesPage() {
       }
       intro={
         <>
+            <UiText>
             Instructions printed on the parcel for the courier&rsquo;s rider, e.g. <em>পারফিউম — প্যাকেট খোলা যাবে না</em>. Tick a note on a product
             (in the product editor&rsquo;s Pricing step) or a whole category, or make it apply to any order with a big discount. When an order is booked,
             every note that applies is sent together, followed by the customer&rsquo;s own note. Staff can still rewrite it on an order before booking.
+            </UiText>
         </>
       }
       footnote={!canManage && "Only the store owner can change courier notes."}
@@ -144,7 +150,7 @@ export default function CourierNotesPage() {
             </Button>
           }
         >
-          Check your connection and try again.
+          <UiText>Check your connection and try again.</UiText>
         </Alert>
       ) : (
         <TableContainer>
@@ -177,16 +183,16 @@ export default function CourierNotesPage() {
                   </TableCell>
                   <TableCell className="min-w-[10rem] text-fg-muted">
                     <span className="block">{appliesTo(rule)}</span>
-                    {rule.trigger === "DISCOUNT" && <span className="text-xs text-fg-subtle">Off the compare-at price, incl. flash sale and coupon</span>}
+                    {rule.trigger === "DISCOUNT" && <span className="text-xs text-fg-subtle"><UiText>Off the compare-at price, incl. flash sale and coupon</UiText></span>}
                   </TableCell>
-                  <TableCell>{rule.isActive ? <Badge variant="success">Active</Badge> : <Badge>Off</Badge>}</TableCell>
+                  <TableCell>{rule.isActive ? <Badge variant="success"><UiText>Active</UiText></Badge> : <Badge><UiText>Off</UiText></Badge>}</TableCell>
                   {canManage && (
                     <TableCell>
                       <div className="flex justify-end gap-4">
-                        <button onClick={() => openEditor(rule)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Edit ${rule.name}`}>
+                        <button onClick={() => openEditor(rule)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={fill(say("Edit {name}"), { name: rule.name })}>
                           <Pencil size={16} />
                         </button>
-                        <button onClick={() => handleDelete(rule)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${rule.name}`}>
+                        <button onClick={() => handleDelete(rule)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={fill(say("Delete {name}"), { name: rule.name })}>
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -200,7 +206,7 @@ export default function CourierNotesPage() {
       )}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add courier note" : "Edit courier note"} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -212,7 +218,7 @@ export default function CourierNotesPage() {
           <div>
             <Label htmlFor="cn-name">Name</Label>
             <Input id="cn-name" value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Perfume" />
-            <p className="mt-1 text-xs text-fg-muted">Only staff see this — it labels the checkbox on products.</p>
+            <p className="mt-1 text-xs text-fg-muted"><UiText>Only staff see this — it labels the checkbox on products.</UiText></p>
           </div>
           <div>
             <Label htmlFor="cn-text">What the courier sees</Label>
@@ -226,11 +232,11 @@ export default function CourierNotesPage() {
               placeholder="পারফিউম — প্যাকেট খোলা যাবে না"
             />
             <p className="mt-1 text-xs text-fg-muted">
-              Keep it short; the rider reads it on the parcel. {draft.text.length}/{TEXT_MAX}
+              <UiText>Keep it short; the rider reads it on the parcel. {draft.text.length}/{TEXT_MAX}</UiText>
             </p>
           </div>
           <fieldset>
-            <legend className="mb-1.5 text-sm font-medium text-fg">When it applies</legend>
+            <legend className="mb-1.5 text-sm font-medium text-fg"><UiText>When it applies</UiText></legend>
             <div className="space-y-2">
               <label className="flex items-start gap-2 text-sm text-fg">
                 <input
@@ -241,8 +247,8 @@ export default function CourierNotesPage() {
                   onChange={() => setDraft({ ...draft, trigger: "PRODUCT" })}
                 />
                 <span>
-                  Products I tick it on
-                  <span className="block text-xs text-fg-muted">On the product, or on a category for all its products.</span>
+                  <UiText>Products I tick it on</UiText>
+                  <span className="block text-xs text-fg-muted"><UiText>On the product, or on a category for all its products.</UiText></span>
                 </span>
               </label>
               <label className="flex items-start gap-2 text-sm text-fg">
@@ -254,8 +260,8 @@ export default function CourierNotesPage() {
                   onChange={() => setDraft({ ...draft, trigger: "DISCOUNT" })}
                 />
                 <span>
-                  Any order with a big discount
-                  <span className="block text-xs text-fg-muted">Automatic — no ticking needed.</span>
+                  <UiText>Any order with a big discount</UiText>
+                  <span className="block text-xs text-fg-muted"><UiText>Automatic — no ticking needed.</UiText></span>
                 </span>
               </label>
             </div>
@@ -274,7 +280,7 @@ export default function CourierNotesPage() {
                   />
                   <span className="text-sm text-fg-muted">%</span>
                 </div>
-                <p className="mt-1 text-xs text-fg-muted">Measured from the compare-at (&ldquo;was&rdquo;) price to what the customer paid, after flash sale, bundle and coupon.</p>
+                <p className="mt-1 text-xs text-fg-muted"><UiText>Measured from the compare-at (&ldquo;was&rdquo;) price to what the customer paid, after flash sale, bundle and coupon.</UiText></p>
               </div>
             )}
           </fieldset>
@@ -282,11 +288,11 @@ export default function CourierNotesPage() {
             <div>
               <Label htmlFor="cn-order">Order in the note</Label>
               <Input id="cn-order" type="number" inputMode="numeric" min={0} max={1000} value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })} />
-              <p className="mt-1 text-xs text-fg-muted">Lower comes first.</p>
+              <p className="mt-1 text-xs text-fg-muted"><UiText>Lower comes first.</UiText></p>
             </div>
             <label className="flex items-center gap-2 self-center text-sm text-fg">
               <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
-              Active
+              <UiText>Active</UiText>
             </label>
           </div>
           <div className="flex justify-end gap-2 pt-2">

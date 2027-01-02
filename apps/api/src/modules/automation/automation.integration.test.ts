@@ -56,7 +56,7 @@ async function rule(input: Parameters<typeof createRule>[0]) {
   return r;
 }
 
-const facts = (over: Partial<OrderFacts> = {}): OrderFacts => ({ total: 1500, paymentMethod: "COD", via: "website", fromAd: false, district: "Dhaka", earlierOrders: 0, risk: "low", ...over });
+const facts = (over: Partial<OrderFacts> = {}): OrderFacts => ({ total: 1500, paymentMethod: "COD", via: "website", fromAd: false, district: "Dhaka", earlierOrders: 0, risk: "low", pieces: 1, tagIds: [], ...over });
 
 describe("rules — matching", () => {
   it("every condition given must hold; an unknown fact fails its condition", () => {

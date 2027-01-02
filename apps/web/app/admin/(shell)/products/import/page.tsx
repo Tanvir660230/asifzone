@@ -17,6 +17,7 @@ import * as catalogApi from "@/lib/api/catalog";
 import { ApiError, describeApiError } from "@/lib/api-client";
 import { useCapability } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const SHOW_ISSUES = 100;
 
@@ -28,6 +29,7 @@ const Tile = ({ label, value, tone = "default" }: { label: string; value: number
 );
 
 export default function ProductImportPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const mayImport = useCapability("products.import");
   const { data: typesData } = useQuery({ queryKey: ["catalog-types", "all"], queryFn: () => catalogApi.listTypes(true) });
@@ -53,7 +55,7 @@ export default function ProductImportPage() {
     setFileName("");
     if (!file) return;
     if (file.size > PRODUCT_IMPORT_LIMITS.maxBytes) {
-      setFileError(`That file is ${(file.size / 1_000_000).toFixed(1)} MB; the limit is ${PRODUCT_IMPORT_LIMITS.maxBytes / 1_000_000} MB. Split it into smaller files.`);
+      setFileError(say(`That file is ${(file.size / 1_000_000).toFixed(1)} MB; the limit is ${PRODUCT_IMPORT_LIMITS.maxBytes / 1_000_000} MB. Split it into smaller files.`));
       return;
     }
     setFileName(file.name);
@@ -99,7 +101,7 @@ export default function ProductImportPage() {
   const canImport = mayImport && report !== null && willWrite > 0 && (!hasErrors || (skipInvalid && !fileLevel)) && !result && busy === null;
 
   return (
-    <ListPage loadErrors title="Import & export products" className="space-y-6 max-sm:space-y-4">
+    <ListPage title="Import & export products" className="space-y-6 max-sm:space-y-4">
       <FormSection title="Get a file" description="One row per variant. Export what you have to edit it in a spreadsheet, or start from an empty template for one product type.">
         <div className="flex flex-wrap items-end gap-3">
           <a href={productsApi.exportFullCsvUrl()}>
@@ -110,10 +112,10 @@ export default function ProductImportPage() {
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-full sm:w-auto">
               <label htmlFor="template-type" className="mb-1 block text-xs text-fg-muted">
-                Empty template for
+                <UiText>Empty template for</UiText>
               </label>
               <Select id="template-type" value={typeId} onChange={(e) => setTypeId(e.target.value)} className="w-full sm:w-72">
-                <option value="">Any type (no attribute columns)</option>
+                <option value=""><UiText>Any type (no attribute columns)</UiText></option>
                 {types.filter((t) => t.isActive).map((t) => (
                   <option key={t.typeId} value={t.typeId}>
                     {t.name}
@@ -129,27 +131,37 @@ export default function ProductImportPage() {
           </div>
         </div>
         <details className="mt-4 text-sm text-fg-muted">
-          <summary className="cursor-pointer text-fg">How the file works</summary>
+          <summary className="cursor-pointer text-fg"><UiText>How the file works</UiText></summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>
+              <UiText>
               Each row is one variant. Give the product&rsquo;s own columns (name, prices, category…) on its first row; the <code>slug</code> goes on every row and ties
               them together. A product whose slug already exists is updated; otherwise it is created.
+              </UiText>
             </li>
             <li>
-              A blank cell on an existing product means <strong>leave it as it is</strong>. An import never deletes anything: variants missing from the file stay.
+              <UiText>
+              A blank cell on an existing product means <strong><UiText>leave it as it is</UiText></strong>. An import never deletes anything: variants missing from the file stay.
+              </UiText>
             </li>
             <li>
-              New products are always created as <strong>drafts</strong>; the <code>status</code> column is only informational. Publish from the product list when they&rsquo;re complete.
+              <UiText>
+              New products are always created as <strong><UiText>drafts</UiText></strong>; the <code>status</code> column is only informational. Publish from the product list when they&rsquo;re complete.
               Images can&rsquo;t be imported; add them in the editor.
+              </UiText>
             </li>
             <li>
+              <UiText>
               <code>category</code> is a category&rsquo;s slug or name; <code>product_type</code> is a type&rsquo;s key or name; <code>attr:&lt;key&gt;</code> columns hold the type&rsquo;s
               details (yes/no for switches, <code>a|b</code> for multiple choices, YYYY-MM-DD for dates). <code>materials</code> looks like <code>Cotton:80|Polyester:20</code>.
+              </UiText>
             </li>
-            <li>A blank <code>variant_sku</code> on a new variant gets a SKU from the store&rsquo;s SKU pattern. Changed stock is recorded in the stock history as &ldquo;Changed by CSV import&rdquo;.</li>
-            <li>Lowering a price by import notifies customers who wished for the product, exactly as it does when you edit it.</li>
+            <li><UiText>A blank <code>variant_sku</code> on a new variant gets a SKU from the store&rsquo;s SKU pattern. Changed stock is recorded in the stock history as &ldquo;Changed by CSV import&rdquo;.</UiText></li>
+            <li><UiText>Lowering a price by import notifies customers who wished for the product, exactly as it does when you edit it.</UiText></li>
             <li>
-              Save as <strong>CSV UTF-8</strong>. Text that begins with = + - or @ is prefixed with an apostrophe in exports so a spreadsheet can&rsquo;t run it as a formula; the apostrophe is removed on import.
+              <UiText>
+              Save as <strong><UiText>CSV UTF-8</UiText></strong>. Text that begins with = + - or @ is prefixed with an apostrophe in exports so a spreadsheet can&rsquo;t run it as a formula; the apostrophe is removed on import.
+              </UiText>
             </li>
           </ul>
         </details>
@@ -157,14 +169,14 @@ export default function ProductImportPage() {
 
       <FormSection title="Import" description="Check the file first: nothing is written until you press Import.">
         {!mayImport ? (
-          <p className="text-sm text-fg-muted">Only the store owner can import products, because an import can change prices across the whole catalog.</p>
+          <p className="text-sm text-fg-muted"><UiText>Only the store owner can import products, because an import can change prices across the whole catalog.</UiText></p>
         ) : (
           <div className="space-y-4">
             <div>
               <input
                 type="file"
                 accept=".csv,text/csv"
-                aria-label="CSV file"
+                aria-label={say("CSV file")}
                 onChange={(e) => onFile(e.target.files?.[0])}
                 className="block w-full text-sm text-fg file:mr-3 file:rounded-full file:border file:border-line file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium hover:file:border-line-strong"
               />
@@ -198,23 +210,23 @@ export default function ProductImportPage() {
 
           {report.ignoredColumns.length > 0 && (
             <p className="text-sm text-fg-muted">
-              Ignored columns (not part of the import): <span className="font-medium">{report.ignoredColumns.join(", ")}</span>
+              <UiText>Ignored columns (not part of the import):</UiText> <span className="font-medium">{report.ignoredColumns.join(", ")}</span>
             </p>
           )}
 
           {report.errors.length > 0 && (
             <section data-testid="import-errors">
               <h3 className="mb-2 text-sm font-medium text-danger-fg">
-                {report.errors.length} problem{report.errors.length === 1 ? "" : "s"} to fix
+                <UiText>{report.errors.length} problem{report.errors.length === 1 ? "" : "s"} to fix</UiText>
               </h3>
               <div className="overflow-x-auto rounded-lg border border-danger-line">
                 <Table>
                   <thead className="bg-danger-soft text-xs font-medium text-fg-muted">
                     <tr>
-                      <th className="px-3 py-2">Line</th>
-                      <th className="px-3 py-2">Column</th>
-                      <th className="px-3 py-2">Product</th>
-                      <th className="px-3 py-2">Problem</th>
+                      <th className="px-3 py-2"><UiText>Line</UiText></th>
+                      <th className="px-3 py-2"><UiText>Column</UiText></th>
+                      <th className="px-3 py-2"><UiText>Product</UiText></th>
+                      <th className="px-3 py-2"><UiText>Problem</UiText></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -229,19 +241,19 @@ export default function ProductImportPage() {
                   </tbody>
                 </Table>
               </div>
-              {report.errors.length > SHOW_ISSUES && <p className="mt-1 text-xs text-fg-muted">…and {report.errors.length - SHOW_ISSUES} more.</p>}
+              {report.errors.length > SHOW_ISSUES && <p className="mt-1 text-xs text-fg-muted"><UiText>…and {report.errors.length - SHOW_ISSUES} more.</UiText></p>}
             </section>
           )}
 
           {report.warnings.length > 0 && (
             <details data-testid="import-warnings" className="text-sm">
               <summary className="cursor-pointer text-fg">
-                {report.warnings.length} note{report.warnings.length === 1 ? "" : "s"} (won&rsquo;t block the import)
+                <UiText>{report.warnings.length} note{report.warnings.length === 1 ? "" : "s"} (won&rsquo;t block the import)</UiText>
               </summary>
               <ul className="mt-2 space-y-1 text-fg">
                 {report.warnings.slice(0, SHOW_ISSUES).map((w, i) => (
                   <li key={i}>
-                    {w.row ? `Line ${w.row}: ` : ""}
+                    {w.row ? `${say(`Line ${w.row}`)}: ` : ""}
                     {w.message}
                   </li>
                 ))}
@@ -251,7 +263,7 @@ export default function ProductImportPage() {
 
           {report.items.length > 0 && (
             <section>
-              <h3 className="mb-2 text-sm font-medium text-fg">What will happen{report.items.length < willWrite + report.summary.unchanged ? " (first products shown)" : ""}</h3>
+              <h3 className="mb-2 text-sm font-medium text-fg"><UiText>{report.items.length < willWrite + report.summary.unchanged ? "What will happen (first products shown)" : "What will happen"}</UiText></h3>
               <ul className="ui-inset divide-y divide-line-subtle">
                 {report.items.map((item) => (
                   <li key={item.slug} className="px-3 py-2 text-sm">
@@ -262,11 +274,11 @@ export default function ProductImportPage() {
                           item.action === "create" ? "bg-emerald-100 text-emerald-800" : item.changes.length ? "bg-brass-100 text-brass-800" : "bg-surface-hover text-fg-muted",
                         )}
                       >
-                        {item.action === "create" ? "New" : item.changes.length ? "Update" : "No change"}
+                        <UiText>{item.action === "create" ? "New" : item.changes.length ? "Update" : "No change"}</UiText>
                       </span>
                       <span className="font-medium text-fg">{item.name}</span>
                       <span className="text-xs text-fg-subtle">
-                        {item.slug} · {item.variants} variant{item.variants === 1 ? "" : "s"} · line{item.rows.length === 1 ? "" : "s"} {item.rows.join(", ")}
+                        {item.slug} · <UiText>{item.variants} variant{item.variants === 1 ? "" : "s"}</UiText> · {say(item.rows.length === 1 ? "line" : "lines")} {item.rows.join(", ")}
                       </span>
                     </div>
                     {item.changes.length > 0 && (
@@ -274,7 +286,7 @@ export default function ProductImportPage() {
                         {item.changes.slice(0, 12).map((c, i) => (
                           <li key={i}>{c}</li>
                         ))}
-                        {item.changes.length > 12 && <li>…and {item.changes.length - 12} more</li>}
+                        {item.changes.length > 12 && <li><UiText>…and {item.changes.length - 12} more</UiText></li>}
                       </ul>
                     )}
                   </li>
@@ -287,14 +299,14 @@ export default function ProductImportPage() {
             <div className="flex flex-wrap items-center gap-4 border-t border-line-subtle pt-4">
               {hasErrors && !fileLevel && willWrite > 0 && (
                 <label className="flex items-center gap-2 text-sm text-fg">
-                  <Checkbox checked={skipInvalid} onChange={(e) => setSkipInvalid(e.target.checked)} aria-label="Skip products with errors" />
-                  Import the {willWrite} valid product{willWrite === 1 ? "" : "s"} and skip the {report.summary.invalid} with errors
+                  <Checkbox checked={skipInvalid} onChange={(e) => setSkipInvalid(e.target.checked)} aria-label={say("Skip products with errors")} />
+                  <UiText>Import the {willWrite} valid product{willWrite === 1 ? "" : "s"} and skip the {report.summary.invalid} with errors</UiText>
                 </label>
               )}
               <Button type="button" variant="brass" disabled={!canImport} onClick={runImport}>
                 {busy === "import" ? "Importing…" : willWrite > 0 ? `Import ${willWrite} product${willWrite === 1 ? "" : "s"}` : "Nothing to import"}
               </Button>
-              {hasErrors && !skipInvalid && <span className="text-xs text-fg-muted">Fix the problems and check the file again, or skip the products with errors.</span>}
+              {hasErrors && !skipInvalid && <span className="text-xs text-fg-muted"><UiText>Fix the problems and check the file again, or skip the products with errors.</UiText></span>}
             </div>
           )}
         </div>
@@ -303,7 +315,7 @@ export default function ProductImportPage() {
       {result && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm" data-testid="import-result">
           <p className="font-medium text-emerald-900">
-            Import finished: {result.created} created, {result.updated} updated, {result.skipped} left as they were.
+            <UiText>Import finished: {result.created} created, {result.updated} updated, {result.skipped} left as they were.</UiText>
           </p>
           {result.failed.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-danger-fg">
@@ -315,11 +327,13 @@ export default function ProductImportPage() {
             </ul>
           )}
           <p className="mt-2 text-fg">
-            New products are drafts. <Link href="/admin/products" className="underline">Review them in the product list</Link>, add images and publish when they&rsquo;re complete.
+            <UiText>
+            New products are drafts. <Link href="/admin/products" className="underline"><UiText>Review them in the product list</UiText></Link>, add images and publish when they&rsquo;re complete.
+          </UiText>
           </p>
         </div>
       )}
-      <p className="text-xs text-fg-subtle">{fileName && `File: ${fileName}`}</p>
+      <p className="text-xs text-fg-subtle">{fileName && `${say("File")}: ${fileName}`}</p>
     </ListPage>
   );
 }

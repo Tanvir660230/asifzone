@@ -2,6 +2,7 @@
 
 import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface TooltipProps {
   content: ReactNode;
@@ -33,7 +34,7 @@ export function Tooltip({ content, children, side = "top", className }: TooltipP
           className,
         )}
       >
-        {content}
+        <UiText>{content}</UiText>
       </span>
     </span>
   );

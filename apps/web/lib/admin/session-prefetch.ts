@@ -25,7 +25,7 @@ export async function prefetchAdminSession(): Promise<DehydratedState | null> {
   const token = (await cookies()).get("access_token")?.value;
   if (!token) return null;
   const cookie = `access_token=${token}`;
-  const [me, capabilities] = await Promise.allSettled([getJson("/api/auth/me", cookie), getJson("/api/v1/ops/capabilities", cookie)]);
+  const [me, capabilities] = await Promise.allSettled([getJson("/api/auth/me", cookie), getJson("/api/v1/admin/store-capabilities", cookie)]);
   if (me.status !== "fulfilled") return null;
   const queryClient = new QueryClient();
   queryClient.setQueryData(["current-admin"], me.value);

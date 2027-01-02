@@ -1,7 +1,7 @@
 import { formatVariantSuffix } from "@clothing-brand/shared";
 import type { Order } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
-import { orderStatusBadgeClass, orderStatusLabel } from "@/lib/format";
+import { orderStatusBadgeClass, customerOrderStatusLabel } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 import { orderShippingCharged } from "@/lib/order-shipping";
 
@@ -10,7 +10,7 @@ export function OrderSummaryCard({ order }: { order: Order }) {
     <div className="rounded-lg border border-ink-100 bg-cream-50 p-6 text-left shadow-sm transition-shadow duration-150 ease-smooth hover:shadow-float">
       <div className="mb-4 flex items-center justify-between border-b border-ink-100 pb-4">
         <span className="text-sm text-ink-500">Status</span>
-        <Badge className={orderStatusBadgeClass(order.status)}>{orderStatusLabel(order.status)}</Badge>
+        <Badge className={orderStatusBadgeClass(order.status)}>{customerOrderStatusLabel(order.status)}</Badge>
       </div>
 
       <div className="space-y-2 text-sm">

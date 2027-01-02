@@ -12,6 +12,7 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import * as biApi from "@/lib/api/bi";
 import { formatBusinessDate, formatPrice, formatPriceWhole, countLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 // Every number here is a registry metric computed by the server (docs/METRICS_REGISTRY.md); this page only formats them.
 export default function FinancialAnalyticsPage() {
@@ -28,15 +29,15 @@ export default function FinancialAnalyticsPage() {
   return (
     <div className="space-y-8 max-sm:space-y-4">
       <div>
-        <h2 className="ui-heading">Financial analytics</h2>
+        <h2 className="ui-heading"><UiText>Financial analytics</UiText></h2>
         <p className="mt-1 text-sm text-fg-muted">
-          Realised sales (COD at delivery, online at payment), returns, refunds and cash — one definition per number.
+          <UiText>Realised sales (COD at delivery, online at payment), returns, refunds and cash — one definition per number.</UiText>
         </p>
       </div>
 
       <section>
-        <h2 className="ui-group-label mb-3">This month</h2>
-        <p className="-mt-2 mb-3 text-xs text-fg-subtle">Click a number to see what it&apos;s made of.</p>
+        <h2 className="ui-group-label mb-3"><UiText>This month</UiText></h2>
+        <p className="-mt-2 mb-3 text-xs text-fg-subtle"><UiText>Click a number to see what it&apos;s made of.</UiText></p>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 11 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -57,17 +58,17 @@ export default function FinancialAnalyticsPage() {
           )}
         </div>
         <p className="mt-2 text-xs text-fg-subtle">
-          Realised net sales = gross merchandise − discounts − merchandise VAT − merchandise refunds. Shipping and VAT are reported
+          <UiText>Realised net sales = gross merchandise − discounts − merchandise VAT − merchandise refunds. Shipping and VAT are reported
           separately. A refund first covers any overpayment, then merchandise (up to what is left of the order), then shipping and
           other charges.
           {overview && overview.merchandiseVatUnrecordedOrdersThisMonth > 0
             ? ` ${countLabel(overview.merchandiseVatUnrecordedOrdersThisMonth, "order")} this month ${overview.merchandiseVatUnrecordedOrdersThisMonth === 1 ? "has" : "have"} no VAT record, so their merchandise is shown as charged.`
-            : ""}
+            : ""}</UiText>
         </p>
       </section>
 
       <section>
-        <h2 className="ui-group-label mb-3">Right now</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Right now</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
           {!overview ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -82,7 +83,7 @@ export default function FinancialAnalyticsPage() {
       </section>
 
       <section>
-        <h2 className="ui-group-label mb-3">Lifetime</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Lifetime</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 6 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -99,7 +100,7 @@ export default function FinancialAnalyticsPage() {
       </section>
 
       <section>
-        <h2 className="ui-group-label mb-3">Money leaving the business (lifetime)</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Money leaving the business (lifetime)</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
           {!costs ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -116,20 +117,20 @@ export default function FinancialAnalyticsPage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>Daily sales vs. cost vs. margin — sales estimate (last 30 days)</CardTitle>
-            <p className="text-xs text-fg-muted">From each order&rsquo;s recorded cost, before delivery, packaging, ads and running costs. Book profit is in <Link href="/admin/finance/profit" className="text-accent hover:underline">Reports › Profit</Link>.</p>
+            <CardTitle><UiText>Daily sales vs. cost vs. margin — sales estimate (last 30 days)</UiText></CardTitle>
+            <p className="text-xs text-fg-muted"><UiText>From each order&rsquo;s recorded cost, before delivery, packaging, ads and running costs. Book profit is in <Link href="/admin/finance/profit" className="text-accent hover:underline"><UiText>Reports › Profit</UiText></Link>.</UiText></p>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {recentTrend.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No orders recorded yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No orders recorded yet.</UiText></p>
             ) : (
               <Table className="min-w-[420px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Date</th>
-                    <th className="pb-2 pr-4">Net merchandise</th>
-                    <th className="pb-2 pr-4">COGS</th>
-                    <th className="pb-2">Margin (estimate)</th>
+                    <th className="pb-2 pr-4"><UiText>Date</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Net merchandise</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>COGS</UiText></th>
+                    <th className="pb-2"><UiText>Margin (estimate)</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -145,9 +146,9 @@ export default function FinancialAnalyticsPage() {
               </Table>
             )}
             <p className="mt-3 text-xs text-fg-subtle">
-              Cost of goods and margin use the cost recorded on each order line when it was sold; margin excludes VAT. Lines with no recorded cost
-              (sold before cost was recorded, or with no cost price) are left out rather than counted at zero
-              {profitTrend && profitTrend.costCoverage.missing > 0 ? ` — ${countLabel(profitTrend.costCoverage.missing, "such line")} in this window` : ""}.
+              <UiText>Cost of goods and margin use the cost recorded on each order line when it was sold; margin excludes VAT. Lines with no recorded cost
+              (sold before cost was recorded, or with no cost price) are left out rather than counted at zero.</UiText>
+              {profitTrend && profitTrend.costCoverage.missing > 0 && <> <UiText>{countLabel(profitTrend.costCoverage.missing, "such line")} in this window.</UiText></>}
             </p>
           </CardContent>
         </Card>
@@ -157,7 +158,7 @@ export default function FinancialAnalyticsPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              <TrendingUp size={16} className="mr-1.5 inline" /> VAT collected (lifetime)
+              <TrendingUp size={16} className="mr-1.5 inline" /> <UiText>VAT collected (lifetime)</UiText>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -177,8 +178,8 @@ export default function FinancialAnalyticsPage() {
       <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
         <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
         <p className="text-sm text-info-fg">
-          VAT is summed from each order&apos;s own tax record. Orders placed before tax was recorded are counted, not estimated — changing the tax
-          rate today never changes a past figure.
+          <UiText>VAT is summed from each order&apos;s own tax record. Orders placed before tax was recorded are counted, not estimated — changing the tax
+          rate today never changes a past figure.</UiText>
         </p>
       </Card>
       <MetricDrillDown target={target} onClose={() => setTarget(null)} />

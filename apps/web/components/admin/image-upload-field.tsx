@@ -8,6 +8,8 @@ import { ApiError } from "@/lib/api-client";
 import { resolveImageUrl } from "@/lib/image-url";
 import { checkFit, imageSpec, ratioLabel, type ImageSpecKey } from "@/lib/image-specs";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 // Rejected client-side rather than left to fail slowly server-side, particularly over a weak admin-on-mobile connection.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -44,6 +46,7 @@ interface ImageUploadFieldProps {
  * single-image setting (logo, favicon, category, banner, homepage section, payment graphic) uses this one component.
  */
 export function ImageUploadField({ label, value, onChange, upload, spec: specKey, hint, frame = "wide", uploadLabel = "Click to upload an image" }: ImageUploadFieldProps) {
+  const t = useUiWords();
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
     };
   }, [value, specKey]);
 
-  const verdict = spec && size ? checkFit(spec, size.w, size.h) : null;
+  const verdict = spec && size ? checkFit(spec, size.w, size.h, t) : null;
   // With a spec, the preview and the empty drop zone take the frame's own shape: wide frames span the column, square
   // and portrait ones stay a thumbnail's width.
   const specFrame = spec ? { style: { aspectRatio: `${spec.ratio[0]} / ${spec.ratio[1]}` } as CSSProperties, className: spec.ratio[0] / spec.ratio[1] >= 1.3 ? "w-full max-w-md" : "w-32" } : null;
@@ -91,7 +94,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
         {spec && (
           <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-fg-muted" data-testid="image-spec-size">
             <Ruler size={12} aria-hidden="true" />
-            {spec.width} × {spec.height} px · {ratioLabel(spec.ratio)}
+            <UiText>{spec.width} × {spec.height} px · {ratioLabel(spec.ratio)}</UiText>
           </span>
         )}
       </div>
@@ -106,7 +109,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
             type="button"
             onClick={() => onChange("")}
             className="absolute right-1.5 top-1.5 rounded-full bg-accent/70 p-1 text-accent-fg"
-            aria-label={`Remove ${label.replace(/\s*\(optional\)\s*$/i, "").toLowerCase()}`}
+            aria-label={fill(t("Remove {name}"), { name: t(label.replace(/\s*\(optional\)\s*$/i, "")).toLowerCase() })}
           >
             <Trash2 size={14} />
           </button>
@@ -123,7 +126,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
           style={specFrame?.style}
         >
           <Upload size={18} aria-hidden="true" />
-          <span className="px-1 text-center text-xs">{mutation.isPending ? "Uploading…" : uploadLabel}</span>
+          <span className="px-1 text-center text-xs"><UiText>{mutation.isPending ? "Uploading…" : uploadLabel}</UiText></span>
         </button>
       )}
       <input
@@ -134,7 +137,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
         className="hidden"
         onChange={(e) => handleSelected(e.target.files?.[0] ?? null)}
       />
-      {error && <p className="ui-field-error">{error}</p>}
+      {error && <p className="ui-field-error"><UiText>{error}</UiText></p>}
       {verdict && (
         <p
           className={cn("mt-1.5 flex items-start gap-1.5 text-xs", verdict.kind === "ok" ? "text-success-fg" : "text-warning-fg")}
@@ -142,10 +145,10 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
           data-fit={verdict.kind}
         >
           {verdict.kind === "ok" ? <CircleCheck size={13} className="mt-px shrink-0" aria-hidden="true" /> : <TriangleAlert size={13} className="mt-px shrink-0" aria-hidden="true" />}
-          <span>{verdict.kind === "ok" ? `${size!.w} × ${size!.h} px — fits the frame.` : verdict.message}</span>
+          <span><UiText>{verdict.kind === "ok" ? `${size!.w} × ${size!.h} px — fits the frame.` : verdict.message}</UiText></span>
         </p>
       )}
-      {spec && <p className="mt-1 text-xs text-fg-subtle">Shown on {spec.usedIn}.</p>}
+      {spec && <p className="mt-1 text-xs text-fg-subtle">{fill(t("Shown on {place}."), { place: t(spec.usedIn) })}</p>}
       {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
     </div>
   );

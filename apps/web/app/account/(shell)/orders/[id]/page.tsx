@@ -24,7 +24,7 @@ import { getMyOrder } from "@/lib/api/customers";
 import { createReturnRequest } from "@/lib/api/return-requests";
 import { getProductBySlug, listStorefrontProducts } from "@/lib/api/storefront";
 import { useCartStore } from "@/store/cart";
-import { formatPrice, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
+import { formatPrice, formatStoreDateTime, customerOrderStatusLabel } from "@/lib/format";
 import { productDisplayPrice } from "@/lib/pricing-display";
 import { variantAvailabilityOf } from "@/lib/availability-display";
 import { ApiError } from "@/lib/api-client";
@@ -274,7 +274,7 @@ export default function AccountOrderDetailPage() {
             {order.statusHistory.map((entry, i) => (
               <li key={entry.id} className="relative text-sm" aria-current={i === order.statusHistory.length - 1 ? "step" : undefined}>
                 <span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full bg-accent ring-4 ring-surface" aria-hidden="true" />
-                <p className="font-medium text-fg">{orderStatusLabel(entry.status)}</p>
+                <p className="font-medium text-fg">{customerOrderStatusLabel(entry.status)}</p>
                 <p className="text-xs text-fg-muted">{formatStoreDateTime(entry.createdAt)}</p>
                 {entry.note && <p className="mt-1 text-ink-600">{entry.note}</p>}
               </li>
@@ -387,7 +387,7 @@ export default function AccountOrderDetailPage() {
                   latestReturnRequest.status === "APPROVED" &&
                   latestReturnRequest.type === "RETURN" && (
                     <p className="mt-0.5 text-ink-500">
-                      Refund status follows the order status above — currently <span className="font-medium">{orderStatusLabel(order.status)}</span>.
+                      Refund status follows the order status above — currently <span className="font-medium">{customerOrderStatusLabel(order.status)}</span>.
                     </p>
                   )
                 )}

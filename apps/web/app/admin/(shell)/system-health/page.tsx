@@ -17,6 +17,8 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as opsApi from "@/lib/api/ops";
 import { formatCount, formatStoreDateTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const reliabilityKey = ["ops-reliability"] as const;
 
@@ -50,10 +52,10 @@ function CheckRow({ check }: { check: Check }) {
         <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden="true" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-base font-medium text-fg">{check.title}</p>
-        <p className="mt-0.5 text-sm text-fg-muted">{ok ? check.what : (check.summary ?? check.what)}</p>
+        <p className="text-base font-medium text-fg"><UiText>{check.title}</UiText></p>
+        <p className="mt-0.5 text-sm text-fg-muted"><UiText>{ok ? check.what : (check.summary ?? check.what)}</UiText></p>
       </div>
-      <span className={cn("shrink-0 text-sm tabular-nums", ok ? "text-fg-subtle" : "font-semibold text-warning-fg")}>{ok ? "OK" : formatCount(check.count)}</span>
+      <span className={cn("shrink-0 text-sm tabular-nums", ok ? "text-fg-subtle" : "font-semibold text-warning-fg")}><UiText>{ok ? "OK" : formatCount(check.count)}</UiText></span>
       {!ok && <ChevronRight size={16} className="mt-0.5 shrink-0 text-fg-subtle transition-transform duration-fast group-open:rotate-90" aria-hidden="true" />}
     </div>
   );
@@ -65,8 +67,8 @@ function CheckRow({ check }: { check: Check }) {
         <div className="space-y-3 px-5 pb-5 pl-[52px]">
           {check.fix && (
             <p className="text-sm text-fg">
-              <span className="font-medium">How to fix: </span>
-              {check.fix}
+              <span className="font-medium"><UiText>How to fix:</UiText> </span>
+              <UiText>{check.fix}</UiText>
             </p>
           )}
           {check.items}
@@ -112,6 +114,7 @@ const orderLink = (id: string, number: string) => (
 /** Administration › System health (Admin V2): the reliability report — background jobs and the consistency checks that
  * compare stored numbers with their ledgers. Read-only; each finding says how it is put right. */
 export default function SystemHealthPage() {
+  const say = useUiWords();
   const canRepair = useCapability("ops.repair");
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -138,8 +141,8 @@ export default function SystemHealthPage() {
         count: ch.webhook.last48h.state === "HEALTHY" ? 0 : ch.webhook.last48h.checks.filter((c) => !c.ok).length,
         summary: [
           ch.webhook.last48h.state === "DEGRADED" ? "Steadfast's updates have a problem" : "Steadfast's updates aren't proven yet",
-          ch.webhook.lastRejection ? `last refused call ${timeAgo(ch.webhook.lastRejection.at)}: ${REJECTION_REASON[ch.webhook.lastRejection.reason] ?? ch.webhook.lastRejection.reason}` : null,
-          `status check at ${POLL_PACE[ch.polling.level] ?? "full pace"}`,
+          ch.webhook.lastRejection ? fill(say("last refused call {when}: {why}"), { when: say(timeAgo(ch.webhook.lastRejection.at)), why: say(REJECTION_REASON[ch.webhook.lastRejection.reason] ?? ch.webhook.lastRejection.reason) }) : null,
+          fill(say("status check at {pace}"), { pace: say(POLL_PACE[ch.polling.level] ?? "full pace") }),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -148,8 +151,8 @@ export default function SystemHealthPage() {
           <ItemTable
             head={["Result", "Check (last 48 h)"]}
             rows={ch.webhook.last48h.checks.map((c) => [
-              <span key="c" className={cn(c.ok ? "text-fg" : "font-medium text-warning-fg")}>{c.ok ? "OK" : "Not yet"}</span>,
-              <span key="d" className="text-fg-muted">{c.detail}</span>,
+              <span key="c" className={cn(c.ok ? "text-fg" : "font-medium text-warning-fg")}><UiText>{c.ok ? "OK" : "Not yet"}</UiText></span>,
+              <span key="d" className="text-fg-muted"><UiText>{c.detail}</UiText></span>,
             ])}
           />
         ),
@@ -213,7 +216,7 @@ export default function SystemHealthPage() {
               rows={s.courierBookings.items.map((c) => [
                 orderLink(c.orderId, c.orderNumber),
                 formatStoreDateTime(c.startedAt),
-                c.outcomeUnknown ? "Outcome unknown — check Steadfast first" : c.safeToRetry ? "Safe to book again" : "Still in progress",
+                say(c.outcomeUnknown ? "Outcome unknown — check Steadfast first" : c.safeToRetry ? "Safe to book again" : "Still in progress"),
               ])}
             />
           ),
@@ -246,7 +249,7 @@ export default function SystemHealthPage() {
                 v.currentStock,
                 v.ledgerSum,
                 <Link key="l" href={`/admin/inventory?tab=movements&variantId=${v.variantId}`} className="ui-hit whitespace-nowrap text-accent hover:underline">
-                  Movements
+                  <UiText>Stock history</UiText>
                 </Link>,
               ])}
             />
@@ -264,7 +267,7 @@ export default function SystemHealthPage() {
               head={["Product", "Field", "Shows", "Should be"]}
               rows={s.readModelDrift.items.map((r) => [
                 <Link key="p" href={`/admin/products/${r.productId}/edit`} className="text-accent hover:underline">
-                  Open product
+                  <UiText>Open product</UiText>
                 </Link>,
                 r.issue,
                 r.stored ?? "—",
@@ -330,14 +333,14 @@ export default function SystemHealthPage() {
       />
       <ModuleTabs />
       {isError && !data && <ErrorState onRetry={() => refetch()} />}
-      {isLoading && !data && <div className="h-96 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
+      {isLoading && !data && <div className="h-96 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label={say("Loading")} />}
       {data && (
         <div className="space-y-4">
           <div className={cn("flex items-center gap-3 rounded-2xl px-5 py-4", attention ? "bg-warning-soft" : "bg-success-soft")}>
             {attention ? <AlertTriangle size={22} className="text-warning-fg" aria-hidden="true" /> : <CheckCircle2 size={22} className="text-success-fg" aria-hidden="true" />}
             <div>
-              <p className="text-base font-semibold text-fg">{attention ? `${attention} check${attention === 1 ? "" : "s"} need${attention === 1 ? "s" : ""} a look` : "Everything is running normally"}</p>
-              <p className="text-sm text-fg-muted">Checked {timeAgo(data.generatedAt)}</p>
+              <p className="text-base font-semibold text-fg"><UiText>{attention ? `${attention} check${attention === 1 ? "" : "s"} need${attention === 1 ? "s" : ""} a look` : "Everything is running normally"}</UiText></p>
+              <p className="text-sm text-fg-muted">{fill(say("Checked {when}"), { when: say(timeAgo(data.generatedAt)) })}</p>
             </div>
           </div>
           <ul className="ui-card divide-y divide-line-subtle overflow-hidden">
@@ -346,11 +349,13 @@ export default function SystemHealthPage() {
             ))}
           </ul>
           <p className="text-sm text-fg-muted">
+            <UiText>
             Payment, SMS, email and courier connections are under{" "}
             <Link href="/admin/settings" className="text-accent underline underline-offset-2">
-              Settings
+              <UiText>Settings</UiText>
             </Link>
             .
+            </UiText>
           </p>
         </div>
       )}

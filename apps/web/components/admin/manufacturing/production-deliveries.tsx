@@ -21,18 +21,21 @@ import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrder, ProductionReceiptSummary } from "@/lib/api/manufacturing";
 import { formatPrice, formatBookDate } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const STATUS = { DRAFT: { variant: "neutral", label: "draft" }, POSTED: { variant: "success", label: "in stock" }, REVERSED: { variant: "neutral", label: "reversed" } } as const;
 
 /** Deliveries from production and their inspection (docs/MANUFACTURING.md §8): what arrived, what was accepted into stock,
  * rejected or sent back for rework — per size and colour, against the plan. */
 export function ProductionDeliveries({ order, can, onChanged }: { order: ProductionOrder; can: (c: "manufacturing.manage" | "manufacturing.move_stock" | "manufacturing.approve") => boolean; onChanged: () => void }) {
+  const say = useUiWords();
   const [recording, setRecording] = useState(false);
   const [reversing, setReversing] = useState<ProductionReceiptSummary | null>(null);
   const receivable = ["APPROVED", "IN_PRODUCTION", "PARTIALLY_RECEIVED", "RECEIVED"].includes(order.status);
   const post = useMutation({
     mutationFn: (id: string) => mfg.postProductionReceipt(id),
-    onSuccess: (r) => { onChanged(); toast.success(`${r.receipt.number} posted — accepted units are in stock`); },
+    onSuccess: (r) => { onChanged(); toast.success(fill(say("{number} posted — accepted units are in stock"), { number: r.receipt.number })); },
     onError: (err) => toast.error(getErrorMessage(err, "The delivery couldn't be posted")),
   });
   const remove = useMutation({
@@ -49,13 +52,13 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="ui-heading">Deliveries</h2>
+        <h2 className="ui-heading"><UiText>Deliveries</UiText></h2>
         {can("manufacturing.manage") && receivable && <Button size="sm" onClick={() => setRecording(true)} data-testid="record-delivery"><PackageCheck className="h-4 w-4" /> Record delivery</Button>}
       </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="mo-progress">
         {([["Planned", p.planned], ["Delivered", p.delivered], ["Accepted", p.accepted], ["Rejected", p.rejected], ["Still due", p.outstanding]] as const).map(([label, n]) => (
           <Card key={label} className="p-3">
-            <dt className="text-xs text-fg-muted">{label}</dt>
+            <dt className="text-xs text-fg-muted"><UiText>{label}</UiText></dt>
             <dd className={label === "Rejected" && n > 0 ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{n.toLocaleString(DISPLAY_LOCALE)}</dd>
           </Card>
         ))}
@@ -95,12 +98,12 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
           {order.receipts.map((r) => (
             <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className="font-mono text-xs text-fg">{r.number}<span className="ml-2 font-sans text-fg-muted">{formatBookDate(r.receiptDate)}{r.deliveryRef ? ` · ref ${r.deliveryRef}` : ""}</span></p>
-                <p className="text-xs text-fg-muted">{r.delivered} delivered · {r.accepted} accepted{r.rejected ? ` · ${r.rejected} rejected` : ""}{r.rework ? ` · ${r.rework} rework` : ""}{r.inspectionNotes ? ` · ${r.inspectionNotes}` : ""}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</p>
+                <p className="font-mono text-xs text-fg">{r.number}<span className="ml-2 font-sans text-fg-muted">{formatBookDate(r.receiptDate)}{r.deliveryRef ? ` · ${say("ref")} ${r.deliveryRef}` : ""}</span></p>
+                <p className="text-xs text-fg-muted"><UiText>{r.delivered} delivered · {r.accepted} accepted{r.rejected ? ` · ${r.rejected} rejected` : ""}{r.rework ? ` · ${r.rework} rework` : ""}</UiText>{r.inspectionNotes ? ` · ${r.inspectionNotes}` : ""}{r.reversalReason ? ` · ${say("reversed")}: ${r.reversalReason}` : ""}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {r.value !== null && <span className="tabular-nums">{formatPrice(r.value)}{r.provisionalUnitCost !== null ? <span className="ml-1 text-xs text-fg-muted">({formatUnitCost(r.provisionalUnitCost, "unit")}, provisional)</span> : null}</span>}
-                <Badge variant={STATUS[r.status].variant}>{STATUS[r.status].label}</Badge>
+                {r.value !== null && <span className="tabular-nums">{formatPrice(r.value)}{r.provisionalUnitCost !== null ? <span className="ml-1 text-xs text-fg-muted">({formatUnitCost(r.provisionalUnitCost, say("unit"))}, {say("provisional")})</span> : null}</span>}
+                <Badge variant={STATUS[r.status].variant}>{say(STATUS[r.status].label)}</Badge>
                 {r.status === "DRAFT" && can("manufacturing.move_stock") && <Button size="sm" loading={post.isPending} onClick={() => post.mutate(r.id)} data-testid="post-delivery">Post to stock</Button>}
                 {r.status === "DRAFT" && can("manufacturing.manage") && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate(r.id)}>Delete</Button>}
                 {r.status === "POSTED" && can("manufacturing.approve") && receivable && <Button size="sm" variant="ghost" onClick={() => setReversing(r)}>Reverse</Button>}
@@ -109,10 +112,10 @@ export function ProductionDeliveries({ order, can, onChanged }: { order: Product
           ))}
         </Card>
       ) : (
-        <p className="text-sm text-fg-muted">Nothing delivered yet.</p>
+        <p className="text-sm text-fg-muted"><UiText>Nothing delivered yet.</UiText></p>
       )}
       {recording && <DeliveryModal order={order} canPost={can("manufacturing.move_stock")} canApprove={can("manufacturing.approve")} onClose={() => setRecording(false)} onDone={() => { onChanged(); setRecording(false); }} />}
-      {reversing && <ReasonModal title={`Reverse ${reversing.number}`} hint="The accepted units leave stock again at this delivery's cost. Units already sold can't be reversed." loading={reverse.isPending} onClose={() => setReversing(null)} onConfirm={(reason) => reverse.mutate({ id: reversing.id, reason })} />}
+      {reversing && <ReasonModal title={fill(say("Reverse {number}"), { number: reversing.number })} hint="The accepted units leave stock again at this delivery's cost. Units already sold can't be reversed." loading={reverse.isPending} onClose={() => setReversing(null)} onConfirm={(reason) => reverse.mutate({ id: reversing.id, reason })} />}
     </section>
   );
 }
@@ -121,6 +124,7 @@ type Row = { delivered: string; accepted: string; rejected: string; rework: stri
 const n = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : s.trim() === "" ? 0 : NaN);
 
 function DeliveryModal({ order, canPost, canApprove, onClose, onDone }: { order: ProductionOrder; canPost: boolean; canApprove: boolean; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [rows, setRows] = useState<Record<string, Row>>(Object.fromEntries(order.lines.map((l) => [l.id, { delivered: "", accepted: "", rejected: "", rework: "", reason: "" }])));
   const [deliveryRef, setDeliveryRef] = useState("");
   const [notes, setNotes] = useState("");
@@ -141,12 +145,12 @@ function DeliveryModal({ order, canPost, canApprove, onClose, onDone }: { order:
       const p = await mfg.postProductionReceipt(r.id, over.length ? overReason.trim() : null);
       return { number: p.receipt.number, posted: true };
     },
-    onSuccess: (r) => { toast.success(r.posted ? `${r.number} posted — accepted units are in stock` : `${r.number} saved as a draft`); onDone(); },
+    onSuccess: (r) => { toast.success(r.posted ? fill(say("{number} posted — accepted units are in stock"), { number: r.number }) : fill(say("{number} saved as a draft"), { number: r.number })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The delivery couldn't be saved")),
   });
   const ready = parsed.length > 0 && bad.length === 0;
   return (
-    <Modal open onClose={onClose} title={`Record delivery — ${order.number}`} description="Inspect each size and colour: only accepted units go into stock. Delivered = accepted + rejected + sent back for rework." widthClassName="max-w-4xl"
+    <Modal open onClose={onClose} title={fill(say("Record delivery — {number}"), { number: order.number })} description="Inspect each size and colour: only accepted units go into stock. Delivered = accepted + rejected + sent back for rework." widthClassName="max-w-4xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="outline" loading={save.isPending} disabled={!ready} onClick={() => save.mutate(false)}>Save draft</Button>{canPost && <Button loading={save.isPending} disabled={!ready || (over.length > 0 && (!canApprove || overReason.trim().length < 3))} onClick={() => save.mutate(true)} data-testid="post-receipt">Post to stock</Button>}</>}>
       <div className="space-y-4">
         <div className="ui-inset overflow-hidden">
@@ -168,19 +172,19 @@ function DeliveryModal({ order, canPost, canApprove, onClose, onDone }: { order:
                     <TableCell className="whitespace-nowrap">{l.size} / {l.color || "—"}</TableCell>
                     <TableCell align="right" className="tabular-nums">{l.outstanding}</TableCell>
                     {(["accepted", "rejected", "rework"] as const).map((k) => (
-                      <TableCell key={k} align="right"><Input aria-label={`${l.size} ${l.color} ${k}`} inputMode="numeric" className="ml-auto w-20 text-right tabular-nums" placeholder="0" value={rows[l.id]![k]} onChange={(e) => set(l.id, { [k]: e.target.value })} data-testid={`${k}-${l.sku}`} /></TableCell>
+                      <TableCell key={k} align="right"><Input aria-label={`${l.size} ${l.color} ${say(k)}`} inputMode="numeric" className="ml-auto w-20 text-right tabular-nums" placeholder="0" value={rows[l.id]![k]} onChange={(e) => set(l.id, { [k]: e.target.value })} data-testid={`${k}-${l.sku}`} /></TableCell>
                     ))}
-                    <TableCell><Input aria-label={`${l.size} ${l.color} reject reason`} className="min-w-40" value={rows[l.id]!.reason} onChange={(e) => set(l.id, { reason: e.target.value })} disabled={!(n(rows[l.id]!.rejected) > 0)} /></TableCell>
+                    <TableCell><Input aria-label={`${l.size} ${l.color} ${say("reject reason")}`} className="min-w-40" value={rows[l.id]!.reason} onChange={(e) => set(l.id, { reason: e.target.value })} disabled={!(n(rows[l.id]!.rejected) > 0)} /></TableCell>
                   </TableRow>
                 ))}
               </tbody>
             </Table>
           </HScrollShadow>
         </div>
-        {bad.length > 0 && <Alert variant="danger" title="Check the quantities">{bad.map((x) => `${x.l.size} / ${x.l.color}`).join(", ")}: whole numbers, and a reason for any rejects.</Alert>}
+        {bad.length > 0 && <Alert variant="danger" title="Check the quantities">{fill(say("{names}: whole numbers, and a reason for any rejects."), { names: bad.map((x) => `${x.l.size} / ${x.l.color}`).join(", ") })}</Alert>}
         {over.length > 0 && (canApprove
           ? <Field htmlFor="dl-over" label="Why accept more than planned?" required><Textarea id="dl-over" rows={2} value={overReason} onChange={(e) => setOverReason(e.target.value)} /></Field>
-          : <Alert variant="warning" title="More than planned">Accepting beyond the plan needs an approver — save it as a draft.</Alert>)}
+          : <Alert variant="warning" title="More than planned"><UiText>Accepting beyond the plan needs an approver — save it as a draft.</UiText></Alert>)}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field htmlFor="dl-ref" label="Delivery note / challan"><Input id="dl-ref" value={deliveryRef} onChange={(e) => setDeliveryRef(e.target.value)} maxLength={100} /></Field>
           <Field htmlFor="dl-notes" label="Inspection notes"><Input id="dl-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="e.g. AQL 2.5, stitching checked" /></Field>

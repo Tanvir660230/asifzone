@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LENS_HINTS, LENS_NAMES, chooseLens, lensKind, readScannerPrefs, rearLenses, startZoom, writeScannerPrefs, zoomSteps, type Lens } from "@/lib/scanner/lenses";
 import { NO_CHECKSUM_FORMATS, loadDetector, type CodeDetector } from "@/lib/scanner/detector";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Track capabilities iOS Safari / Android Chrome have that TypeScript's DOM types don't list. */
 interface ExtendedCapabilities extends MediaTrackCapabilities {
@@ -468,7 +469,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                 >
                   <XCircle size={56} strokeWidth={1.75} aria-hidden="true" />
                   <span className="text-xl font-semibold leading-snug">{stopMessage}</span>
-                  <span className="text-sm text-white/80">Tap to keep scanning</span>
+                  <span className="text-sm text-white/80"><UiText>Tap to keep scanning</UiText></span>
                 </button>
               )}
 
@@ -530,7 +531,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
               {phase === "starting" && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-sm">
                   <div className="flex items-center gap-2.5 rounded-full bg-black/75 px-4 py-2 text-sm font-medium">
-                    <Loader2 size={16} className="animate-spin" /> Starting camera…
+                    <Loader2 size={16} className="animate-spin" /> <UiText>Starting camera…</UiText>
                   </div>
                 </div>
               )}
@@ -565,7 +566,7 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
                 className="h-12 min-w-0 flex-1 rounded-2xl bg-white/15 px-4 text-base text-white placeholder:text-white/55 focus:bg-white/20 focus:outline-none"
               />
               <button type="submit" disabled={!typed.trim()} className="h-12 shrink-0 rounded-2xl bg-white px-4 text-sm font-semibold text-fg disabled:opacity-50">
-                Add
+                <UiText>Add</UiText>
               </button>
             </form>
           )}
@@ -595,13 +596,13 @@ export function CameraScanner({ onCode, onClose, title = "Scan parcel", scannedC
               </span>
               {macro && lens?.kind !== "macro" && lens?.kind !== "auto" && (
                 <button type="button" onClick={() => pickLens(macro)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fg">
-                  Try Close-up
+                  <UiText>Try Close-up</UiText>
                 </button>
               )}
             </div>
           ) : (
             <p className="text-center text-xs text-white/80" aria-live="polite">
-              Hold the barcode or QR code inside the box — about 15–25 cm away.
+              <UiText>Hold the barcode or QR code inside the box — about 15–25 cm away.</UiText>
             </p>
           )}
 

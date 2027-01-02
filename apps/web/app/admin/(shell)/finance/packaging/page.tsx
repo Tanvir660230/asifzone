@@ -68,7 +68,7 @@ export default function PackagingPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {data.isLoading && <Skeleton className="h-40 w-full" />}
-      {data.isError && <Alert variant="danger" title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => data.refetch()}>Retry</Button>}>{getErrorMessage(data.error, "")}</Alert>}
+      {data.isError && <Alert variant="danger" loadFailed title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => data.refetch()}>Retry</Button>}>{getErrorMessage(data.error, "")}</Alert>}
       {d && (
         <>
           {(d.materials.length === 0 || d.rules.length === 0) && (

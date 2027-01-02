@@ -10,6 +10,7 @@ import { formatBusinessDate } from "@/lib/format";
 import { addDays } from "@/lib/profit-period";
 import { cn } from "@/lib/utils";
 import { money } from "@/components/admin/finance/profit-chart";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * The dashboard's look at profit (docs/FINANCE_PROFIT_DASHBOARD.md): yesterday, the last 7 days and the ads behind them,
@@ -40,14 +41,14 @@ export function ProfitGlance() {
           <Figure label="Profit yesterday" value={yesterday ? yesterday.salesProfit : 0} />
           <Figure label="Last 7 days" value={weekProfit} />
           <p className="col-span-2 text-xs text-fg-muted">
-            {money(sum(week, "sales"))} sales · {money(sum(week, "ads"))} on ads this week
-            {Math.round(weekCorrections) !== 0 && <> · stock corrections {money(-weekCorrections)} apart</>}
+            <UiText>{money(sum(week, "sales"))} sales · {money(sum(week, "ads"))} on ads this week</UiText>
+            {Math.round(weekCorrections) !== 0 && <> <UiText>· stock corrections {money(-weekCorrections)} apart</UiText></>}
           </p>
         </div>
         <div className="flex flex-col">
           <div className="flex items-center justify-between text-sm font-medium text-fg-muted">
-            <span>Profit, last 14 days</span>
-            <span className="flex items-center gap-0.5 text-accent">Open Profit<ChevronRight className="h-4 w-4" aria-hidden /></span>
+            <span><UiText>Profit, last 14 days</UiText></span>
+            <span className="flex items-center gap-0.5 text-accent"><UiText>Open Profit</UiText><ChevronRight className="h-4 w-4" aria-hidden /></span>
           </div>
           {/* Small bars from a centre line — green days earned, red days lost. The figures are in the label. */}
           <div className="mt-3 flex h-20 items-stretch gap-[3px]" role="img" aria-label={`Profit by day: ${days.map((x) => `${formatBusinessDate(x.date)} ${money(x.salesProfit)}`).join(", ")}`}>
@@ -72,9 +73,9 @@ function Figure({ label, value }: { label: string; value: number }) {
   const loss = value < 0;
   return (
     <div className="min-w-0">
-      <p className="text-sm font-medium text-fg-muted">{label}</p>
+      <p className="text-sm font-medium text-fg-muted"><UiText>{label}</UiText></p>
       <p className={cn("mt-1 truncate text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl", loss ? "text-danger-fg" : "text-fg")}>
-        {loss ? `${money(-value)} loss` : money(value)}
+        <UiText>{loss ? `${money(-value)} loss` : money(value)}</UiText>
       </p>
     </div>
   );

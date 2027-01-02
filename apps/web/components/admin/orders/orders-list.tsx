@@ -36,6 +36,8 @@ import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMess
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
 import { formatCount, formatPrice, formatStoreDate, formatStoreTime, orderStatusBadgeClass, orderStatusLabel, orderStatusShortLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { OwnFieldLines } from "@/components/admin/own-fields/own-field-lines";
+import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
 import { CourierTrustBadge } from "./courier-record";
 import { CourierCell, HoldChip, OrderRiskBadge, OrderStatusBadge, PaymentBadges } from "./order-badges";
 import { OrderSourceMark } from "./order-source";
@@ -47,6 +49,7 @@ import type { OrderOptionalColumn, SortColumn } from "./use-orders-list-state";
 import { Thumbnail } from "@/components/admin/thumbnail";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface OrdersListProps {
   items: AdminOrderListItem[];
@@ -124,7 +127,7 @@ function SortableHeader({
           active ? "text-fg" : "text-fg-muted hover:text-fg",
         )}
       >
-        {label}
+        <UiText>{label}</UiText>
         <Icon size={12} className={active ? "text-fg" : "text-fg-subtle"} aria-hidden="true" />
       </button>
     </TableHeaderCell>
@@ -219,7 +222,7 @@ function StatusPicker({ order, commands, canManage, canCancel, card = false }: {
         )}
       >
         <OrderStatusIcon status={order.status} size={12} className={cn("shrink-0", card && "max-sm:hidden")} />
-        {orderStatusShortLabel(order.status)}
+        <UiText>{orderStatusShortLabel(order.status)}</UiText>
         <ChevronDown size={11} className="opacity-60" aria-hidden="true" />
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="start" role="menu" aria-label={`Move ${order.orderNumber} to`} className="w-60 p-1.5">
@@ -238,7 +241,7 @@ function StatusPicker({ order, commands, canManage, canCancel, card = false }: {
             className="ui-menu-item"
           >
             <OrderStatusIcon status={s} size={14} className="shrink-0" />
-            {orderStatusLabel(s)}
+            <UiText>{orderStatusLabel(s)}</UiText>
           </button>
         ))}
       </Popover>
@@ -352,8 +355,8 @@ function AttentionMarker({ order, hideSyncError = false, short = false }: { orde
       data-testid="order-attention"
     >
       <AlertCircle size={11} className="shrink-0" aria-hidden="true" />
-      <span className="sr-only">Needs attention: {text}</span>
-      <span className="truncate" aria-hidden="true">{short && first.key === "possible-duplicate" ? "Duplicate" : first.label}</span>
+      <span className="sr-only"><UiText>Needs attention:</UiText> <UiText>{text}</UiText></span>
+      <span className="truncate" aria-hidden="true"><UiText>{short && first.key === "possible-duplicate" ? "Duplicate?" : first.label}</UiText></span>
       {items.length > 1 && <span className="shrink-0" aria-hidden="true">+{items.length - 1}</span>}
     </span>
   );
@@ -607,7 +610,7 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
               {shows("courier") && <TableHeaderCell className="hidden px-3 py-2.5 2xl:table-cell">Courier</TableHeaderCell>}
               {shows("placed") && <SortableHeader column="createdAt" label="Placed" props={props} className="hidden 2xl:table-cell" />}
               <TableHeaderCell align="right" className="px-3 py-2.5">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only"><UiText>Actions</UiText></span>
               </TableHeaderCell>
             </tr>
           </TableHead>
@@ -659,6 +662,8 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                 {shows("product") && (
                   <TableCell className={pad}>
                     <ProductCell summary={order.itemsSummary} compact={density === "compact"} />
+                    <OwnTagChips tags={order.ownTags} max={2} className="mt-1 flex" />
+                    <OwnFieldLines fields={order.ownFields} className="mt-1" />
                   </TableCell>
                 )}
                 <TableCell className={pad}>
@@ -685,6 +690,13 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                   <span className="flex flex-col items-start gap-1">
                     <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} />
                     <HoldChip holdUntil={order.holdUntil} />
+                    {/* Normally under the product, where there is room for words. */}
+                    {!shows("product") && (
+                      <>
+                        <OwnTagChips tags={order.ownTags} max={2} />
+                        <OwnFieldLines fields={order.ownFields} className="max-w-32" />
+                      </>
+                    )}
                     {/* The packing table's one job: being prepared → Packed, one click (Undo in the toast). */}
                     {perms.manage && order.status === "PROCESSING" && canMarkPacked(order) && (
                       <Button
@@ -810,6 +822,8 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
 
                 {/* Where it stands on the left; on the right a call and the one most common next step, a solid button
                     (ChatGPT concept 12). The row has the card's full width, so both fit on one line. */}
+                <OwnTagChips tags={order.ownTags} max={2} className="mt-2 flex" />
+                <OwnFieldLines fields={order.ownFields} className="mt-2 max-w-full" />
                 <div className="relative z-[1] mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
                   {/* When the chips wrap on a touch screen, the lines sit far enough apart that the courier record's
                       44px touch area doesn't reach up over the status button. */}

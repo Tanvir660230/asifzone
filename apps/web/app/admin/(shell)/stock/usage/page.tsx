@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Gauge } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { PermissionState } from "@/components/admin/permission-state";
 import { useCapabilities } from "@/hooks/use-capability";
 import * as stockApi from "@/lib/api/stock";
 import type { UsageFlag } from "@/lib/api/stock";
+import { UiText } from "@/components/ui/ui-text";
 
 const FLAG: Record<UsageFlag, { label: string; hint: string }> = {
   OVER_RECIPE: { label: "More than the recipes", hint: "Fills used more than their recipes say — a recipe quantity too low, or breakage while filling." },
@@ -47,7 +49,7 @@ export default function MaterialUsagePage() {
       title="Material usage"
       description="Where each material went this month — bought, used in fills, packed, wasted, counted — and what to look into."
       action={
-        <Field htmlFor="usage-month" label={<span className="sr-only">Month</span>}>
+        <Field htmlFor="usage-month" label={<span className="sr-only"><UiText>Month</UiText></span>}>
           <Input id="usage-month" type="month" value={month} max={thisMonth()} onChange={(e) => setMonth(e.target.value)} className="w-44" data-testid="usage-month" />
         </Field>
       }
@@ -75,8 +77,8 @@ export default function MaterialUsagePage() {
             </TableHead>
             <tbody>
               {q.isLoading && <TableSkeleton rows={5} cols={cols} />}
-              {q.isError && <TableMessageRow colSpan={cols}>Usage couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
-              {!valid && <TableMessageRow colSpan={cols}>Choose a month.</TableMessageRow>}
+              {q.isError && <TableMessageRow colSpan={cols}><ErrorPanelMark /><UiText>Usage couldn&apos;t be loaded.</UiText> <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
+              {!valid && <TableMessageRow colSpan={cols}><UiText>Choose a month.</UiText></TableMessageRow>}
               {rows.map((r) => (
                 <TableRow key={r.variantId} data-testid="usage-row">
                   <TableCell><span className="font-medium text-fg">{r.name}</span><span className="block text-xs text-fg-muted">{r.unit}</span></TableCell>
@@ -100,7 +102,7 @@ export default function MaterialUsagePage() {
         </HScrollShadow>
         {q.isSuccess && rows.length === 0 && <EmptyState icon={Gauge} title="No materials yet" description="Add materials under Production › Materials; their use shows here month by month." />}
       </Card>
-      <p className="text-xs text-fg-muted">Opening + bought − sent back − used − packed − wasted ± counts (and returns from orders) = closing. &ldquo;Recipes say&rdquo; is what the month&apos;s fills planned from their recipes.</p>
+      <p className="text-xs text-fg-muted"><UiText>Opening + bought − sent back − used − packed − wasted ± counts (and returns from orders) = closing. “Recipes say” is what the month&apos;s fills planned from their recipes.</UiText></p>
     </ListPage>
   );
 }

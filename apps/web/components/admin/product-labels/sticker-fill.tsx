@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import * as warehouseApi from "@/lib/api/warehouse";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { formatCount } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Stickers from stock (print & packing phase 3): one tap loads the new pieces not stickered yet, or every piece on the
@@ -43,12 +44,12 @@ export function StickerFill({ onFill }: { onFill: (lines: StickerFillLine[], wha
     <Card className="space-y-3 p-4" data-testid="sticker-fill">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="ui-subheading">Fill from stock</h2>
-          <p className="text-xs text-fg-muted">One sticker per piece. Replaces the list below.</p>
+          <h2 className="ui-subheading"><UiText>Fill from stock</UiText></h2>
+          <p className="text-xs text-fg-muted"><UiText>One sticker per piece. Replaces the list below.</UiText></p>
         </div>
         {products.length > 1 && (
           <Select aria-label="Which product" value={productId} onChange={(e) => setProductId(e.target.value)} className="w-full sm:w-56">
-            <option value="">All products</option>
+            <option value=""><UiText>All products</UiText></option>
             {products.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -59,21 +60,21 @@ export function StickerFill({ onFill }: { onFill: (lines: StickerFillLine[], wha
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button variant="outline" disabled={!freshLines.length} loading={fresh.isLoading} onClick={() => load("new", freshLines)} data-testid="fill-new">
-          <PackagePlus size={14} /> New stock {freshLines.length ? `· ${formatCount(pieces(freshLines))} pcs` : ""}
+          <PackagePlus size={14} /> {`New stock${freshLines.length ? ` · ${formatCount(pieces(freshLines))} pcs` : ""}`}
         </Button>
         <Button variant="outline" disabled={!returnedLines.length} loading={returned.isLoading} onClick={() => load("returned", returnedLines)} data-testid="fill-returned">
-          <Undo2 size={14} /> Returned {returnedLines.length ? `· ${formatCount(pieces(returnedLines))} pcs` : ""}
+          <Undo2 size={14} /> {`Returned${returnedLines.length ? ` · ${formatCount(pieces(returnedLines))} pcs` : ""}`}
         </Button>
         <Button variant="outline" disabled={!shelfLines.length} loading={shelf.isLoading} onClick={() => load("shelf", shelfLines)} data-testid="fill-shelf">
-          <Boxes size={14} /> Everything on the shelf {shelfLines.length ? `· ${formatCount(pieces(shelfLines))} pcs` : ""}
+          <Boxes size={14} /> {`Everything on the shelf${shelfLines.length ? ` · ${formatCount(pieces(shelfLines))} pcs` : ""}`}
         </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-        Returned in the last
+        <UiText>Returned in the last</UiText>
         <SegmentedControl aria-label="Returned in the last" value={days} onChange={setDays} options={[{ value: "1", label: "1 day" }, { value: "3", label: "3 days" }, { value: "7", label: "7 days" }]} />
       </div>
-      {(fresh.isError || shelf.isError || returned.isError) && <p className="text-xs text-danger-fg">Stock didn&apos;t load. Reopen the page to try again.</p>}
-      {fresh.isSuccess && !freshLines.length && <p className="text-xs text-fg-muted">No new stock waiting for stickers in the last 14 days.</p>}
+      {(fresh.isError || shelf.isError || returned.isError) && <p className="text-xs text-danger-fg"><UiText>Stock didn&apos;t load. Reopen the page to try again.</UiText></p>}
+      {fresh.isSuccess && !freshLines.length && <p className="text-xs text-fg-muted"><UiText>No new stock waiting for stickers in the last 14 days.</UiText></p>}
     </Card>
   );
 }

@@ -7,6 +7,7 @@ import { readBdAddress } from "@clothing-brand/shared";
 import { formatPriceWhole } from "@/lib/format";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** The order query the order page already uses — a call from that page costs no extra request. */
 const orderKey = (id: string) => ["admin-order", id] as const;
@@ -26,6 +27,7 @@ interface Step {
  * saved from them.
  */
 export function CallScript({ orderId }: { orderId: string }) {
+  const t = useUiWords();
   const { data } = useQuery({ queryKey: orderKey(orderId), queryFn: () => adminOrdersApi.getOrder(orderId), staleTime: 30_000 });
   const order = data?.order;
   const [open, setOpen] = useState(true);
@@ -39,7 +41,7 @@ export function CallScript({ orderId }: { orderId: string }) {
   const steps: Step[] = [
     { key: "hello", say: "Greet them and say you are calling to confirm their order", detail: order.customerName },
     { key: "items", say: "Read the items and check the size", detail: lines.join(" — ") },
-    { key: "total", say: "Tell them the amount to pay at the door", detail: `${formatPriceWhole(order.total)} ${order.paymentMethod === "COD" ? "cash on delivery" : "paid online"}` },
+    { key: "total", say: "Tell them the amount to pay at the door", detail: `${formatPriceWhole(order.total)} ${order.paymentMethod === "COD" ? t("cash on delivery") : t("paid online")}` },
     {
       key: "address",
       say: "Check the address and ask for a landmark",
@@ -58,8 +60,8 @@ export function CallScript({ orderId }: { orderId: string }) {
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-fg-muted"
       >
         <span>
-          Checklist · {done.size}/{steps.length}
-          {all && <span className="ml-1.5 text-success-fg">ready to confirm</span>}
+          <UiText>Checklist</UiText> · {done.size}/{steps.length}
+          {all && <span className="ml-1.5 text-success-fg"><UiText>ready to confirm</UiText></span>}
         </span>
         <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform duration-base", open && "rotate-180")} />
       </button>
@@ -96,10 +98,10 @@ export function CallScript({ orderId }: { orderId: string }) {
                   </span>
                   <span className="min-w-0 space-y-0.5">
                     <span className="block text-sm font-medium text-fg">
-                      {s.say}
+                      <UiText>{s.say}</UiText>
                     </span>
                     <span className="block text-xs text-fg-muted">{s.detail}</span>
-                    {s.warn && !ticked && <span className="block text-xs text-warning-fg">{s.warn}</span>}
+                    {s.warn && !ticked && <span className="block text-xs text-warning-fg"><UiText>{s.warn}</UiText></span>}
                   </span>
                 </button>
               </li>

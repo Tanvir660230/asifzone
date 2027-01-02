@@ -32,10 +32,11 @@ import {
   type TimelineTone,
 } from "@/components/ui/timeline";
 import { getCustomerTimeline } from "@/lib/api/phone-calls";
-import { formatPriceWhole, formatStoreDateTime } from "@/lib/format";
-import { statusOf } from "@/lib/status";
+import { formatPriceWhole, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { useCallEnded } from "./softphone-provider";
 import { CallRecording } from "@/components/admin/calls/call-recording";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export const customerTimelineKey = (phone: string, limit: number) =>
   ["phone-calls", "timeline", phone, limit] as const;
@@ -62,7 +63,7 @@ const STATUS_TONE: Record<string, TimelineTone> = {
 };
 
 /** How one event reads: its glyph, colour, headline and the quiet line under it. */
-function describe(e: CustomerTimelineEvent): {
+function describe(e: CustomerTimelineEvent, t: (phrase: string) => string): {
   icon: LucideIcon;
   tone: TimelineTone;
   title: string;
@@ -74,21 +75,21 @@ function describe(e: CustomerTimelineEvent): {
       return {
         icon: ShoppingBag,
         tone: "info",
-        title: `Ordered ${e.orderNumber ?? ""}`.trim(),
+        title: fill(t("Ordered {order}"), { order: e.orderNumber ?? "" }).trim(),
         meta: e.amount != null ? formatPriceWhole(e.amount) : null,
       };
     case "STATUS":
       return {
         icon: PackageCheck,
         tone: STATUS_TONE[e.code ?? ""] ?? "neutral",
-        title: `${e.orderNumber ?? "Order"} ${statusOf("order", e.code ?? "").label.toLowerCase()}`,
+        title: `${e.orderNumber ?? t("Order")} ${t(orderStatusLabel(e.code ?? "")).toLowerCase()}`,
         meta: who.slice(3) || null,
       };
     case "CONFIRM":
       return {
         icon: PhoneOutgoing,
         tone: e.code === "CONFIRMED" ? "success" : "neutral",
-        title: `Confirmation call: ${(CONFIRMATION_OUTCOME_LABELS[e.code as ConfirmationOutcome] ?? words(e.code ?? "")).toLowerCase()}`,
+        title: fill(t("Confirmation call: {result}"), { result: t(CONFIRMATION_OUTCOME_LABELS[e.code as ConfirmationOutcome] ?? words(e.code ?? "")).toLowerCase() }),
         meta: `${e.orderNumber ?? ""}${who}`.replace(/^ · /, "") || null,
       };
     case "CALL": {
@@ -103,7 +104,7 @@ function describe(e: CustomerTimelineEvent): {
             : e.code === "MISSED"
               ? "warning"
               : "neutral",
-        title: `${e.direction === "IN" ? "They called" : "We called"}: ${result.toLowerCase()}${e.durationSec ? ` · ${duration(e.durationSec)}` : ""}`,
+        title: `${e.direction === "IN" ? t("They called") : t("We called")}: ${t(result).toLowerCase()}${e.durationSec ? ` · ${duration(e.durationSec)}` : ""}`,
         meta: `${e.orderNumber ?? ""}${who}`.replace(/^ · /, "") || null,
       };
     }
@@ -111,21 +112,21 @@ function describe(e: CustomerTimelineEvent): {
       return {
         icon: Wallet,
         tone: (e.amount ?? 0) >= 0 ? "success" : "neutral",
-        title: `Store credit ${(e.amount ?? 0) >= 0 ? "+" : "−"}${formatPriceWhole(Math.abs(e.amount ?? 0))}`,
-        meta: `${words(e.code ?? "")}${e.orderNumber ? ` · ${e.orderNumber}` : ""}${who}`,
+        title: `${t("Store credit")} ${(e.amount ?? 0) >= 0 ? "+" : "−"}${formatPriceWhole(Math.abs(e.amount ?? 0))}`,
+        meta: `${t(words(e.code ?? ""))}${e.orderNumber ? ` · ${e.orderNumber}` : ""}${who}`,
       };
     case "ISSUE":
       return {
         icon: AlertTriangle,
         tone: "warning",
-        title: `Problem reported: ${words(e.code ?? "other").toLowerCase()}`,
+        title: fill(t("Problem reported: {problem}"), { problem: t(words(e.code ?? "other")).toLowerCase() }),
         meta: `${e.orderNumber ?? ""}${who}`.replace(/^ · /, "") || null,
       };
     case "RETURN":
       return {
         icon: RotateCcw,
         tone: "warning",
-        title: `${e.code === "EXCHANGE" ? "Exchange" : "Return"} asked`,
+        title: e.code === "EXCHANGE" ? t("Exchange asked") : t("Return asked"),
         meta: e.orderNumber,
       };
     case "LEAD":
@@ -133,12 +134,12 @@ function describe(e: CustomerTimelineEvent): {
         icon: ShoppingCart,
         tone: e.orderId ? "success" : "neutral",
         title: e.orderId
-          ? `Checkout finished as ${e.orderNumber ?? "an order"}`
-          : "Stopped at checkout",
+          ? fill(t("Checkout finished as {order}"), { order: e.orderNumber ?? t("an order") })
+          : t("Stopped at checkout"),
         meta:
           [
             e.amount != null ? formatPriceWhole(e.amount) : null,
-            e.code && e.code !== "OPEN" ? words(e.code) : null,
+            e.code && e.code !== "OPEN" ? t(words(e.code)) : null,
           ]
             .filter(Boolean)
             .join(" · ") || null,
@@ -147,7 +148,7 @@ function describe(e: CustomerTimelineEvent): {
       return {
         icon: MessageCircle,
         tone: "neutral",
-        title: `${e.direction === "IN" ? "Message from them" : "We replied"} on ${CHANNEL[e.code ?? ""] ?? words(e.code ?? "chat")}`,
+        title: fill(e.direction === "IN" ? t("Message from them on {channel}") : t("We replied on {channel}"), { channel: CHANNEL[e.code ?? ""] ?? t(words(e.code ?? "chat")) }),
         meta: e.by,
       };
   }
@@ -164,6 +165,7 @@ export function CustomerTimelineList({
   phone: string;
   pageSize?: number;
 }) {
+  const t = useUiWords();
   const [limit, setLimit] = useState(pageSize);
   const { data, isPending, isError, refetch, isFetching } = useQuery({
     queryKey: customerTimelineKey(phone, limit),
@@ -175,7 +177,7 @@ export function CustomerTimelineList({
 
   if (isPending) {
     return (
-      <div className="space-y-3" aria-busy="true" aria-label="Loading history">
+      <div className="space-y-3" aria-busy="true" aria-label={t("Loading history")}>
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex gap-3">
             <Skeleton className="h-7 w-7 rounded-full" />
@@ -194,7 +196,7 @@ export function CustomerTimelineList({
         className="flex items-center justify-between gap-3 text-sm text-fg-muted"
         role="status"
       >
-        <span>Couldn&apos;t load the history.</span>
+        <span><UiText>Couldn&apos;t load the history.</UiText></span>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
           Try again
         </Button>
@@ -204,15 +206,15 @@ export function CustomerTimelineList({
   if (data.events.length === 0)
     return (
       <p className="text-sm text-fg-muted">
-        Nothing recorded for this number yet.
+        <UiText>Nothing recorded for this number yet.</UiText>
       </p>
     );
 
   return (
     <div data-testid="customer-timeline">
-      <Timeline aria-label="History for this number">
+      <Timeline aria-label={t("History for this number")}>
         {data.events.map((e, i, all) => {
-          const d = describe(e);
+          const d = describe(e, t);
           const Icon = d.icon;
           return (
             <TimelineItem
@@ -266,6 +268,7 @@ export function CustomerHistoryButton({
   name?: string | null;
   className?: string;
 }) {
+  const t = useUiWords();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -278,12 +281,12 @@ export function CustomerHistoryButton({
         }
         data-testid="customer-history-open"
       >
-        <History size={13} aria-hidden="true" /> History
+        <History size={13} aria-hidden="true" /> <UiText>History</UiText>
       </button>
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
-        title={name ? `${name} · history` : `${phone} · history`}
+        title={`${name || phone} · ${t("history")}`}
       >
         {open && <CustomerTimelineList phone={phone} />}
       </Drawer>

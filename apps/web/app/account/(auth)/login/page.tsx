@@ -17,6 +17,7 @@ import { AuthModeToggle } from "@/components/account/auth-mode-toggle";
 import { enterSignedIn, loginCustomer, loginWithGoogle } from "@/lib/customer-auth";
 import { mergeGuestWishlist } from "@/lib/wishlist-merge";
 import { ApiError } from "@/lib/api-client";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export default function AccountLoginPage() {
   return (
@@ -29,6 +30,7 @@ export default function AccountLoginPage() {
 type Mode = "email" | "phone";
 
 function LoginForm() {
+  const hydrated = useHydrated();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<Mode>("email");
   const [serverError, setServerError] = useState<string | null>(null);
@@ -137,7 +139,7 @@ function LoginForm() {
             Remember me
           </label>
 
-          <Button type="submit" variant="brass" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" variant="brass" className="w-full" disabled={!hydrated || isSubmitting}>
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </form>

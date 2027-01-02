@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api-client";
 import * as paymentsAdminApi from "@/lib/api/payments-admin";
 import { formatPrice, formatStoreDateTime } from "@/lib/format";
 import { invalidateOrderQueries, orderKeys } from "../order-domain";
+import { UiText } from "@/components/ui/ui-text";
 
 const STATUS_VARIANT: Record<PaymentLinkDto["status"], "success" | "neutral" | "warning" | "danger"> = {
   ACTIVE: "success",
@@ -99,7 +100,7 @@ export function PaymentLinksPanel({
   return (
     <div className="ui-inset mt-4 space-y-3 p-3.5" data-testid="order-payment-links">
       <p className="flex items-center gap-2 text-sm font-medium text-fg">
-        <Link2 size={14} /> Payment link
+        <Link2 size={14} /> <UiText>Payment link</UiText>
       </p>
 
       {active && (
@@ -138,7 +139,7 @@ export function PaymentLinksPanel({
             <Select id="link-expiry" value={expiresInHours} onChange={(e) => setExpiresInHours(Number(e.target.value))}>
               {EXPIRY_OPTIONS.map((o) => (
                 <option key={o.hours} value={o.hours}>
-                  {o.label}
+                  <UiText>{o.label}</UiText>
                 </option>
               ))}
             </Select>
@@ -146,11 +147,11 @@ export function PaymentLinksPanel({
           <fieldset className="flex items-center gap-3 pb-2 text-sm text-fg">
             <legend className="sr-only">Send it now</legend>
             <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={channels.includes("SMS")} onChange={() => toggle("SMS")} /> Send by SMS
+              <input type="checkbox" checked={channels.includes("SMS")} onChange={() => toggle("SMS")} /> <UiText>Send by SMS</UiText>
             </label>
             {hasEmail && (
               <label className="flex items-center gap-1.5">
-                <input type="checkbox" checked={channels.includes("EMAIL")} onChange={() => toggle("EMAIL")} /> Email
+                <input type="checkbox" checked={channels.includes("EMAIL")} onChange={() => toggle("EMAIL")} /> <UiText>Email</UiText>
               </label>
             )}
           </fieldset>

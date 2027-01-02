@@ -31,6 +31,8 @@ import { cn } from "@/lib/utils";
 import { resolveImageUrl } from "@/lib/image-url";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/empty-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export default function BannersPage() {
   const queryClient = useQueryClient();
@@ -124,7 +126,7 @@ export default function BannersPage() {
       )}
       {isError && <ErrorState title="Banners couldn't be loaded" onRetry={() => void refetch()} />}
       {!isLoading && !isError && banners.length === 0 && (
-        <p className="text-fg-subtle">No banners yet — the homepage hero uses a default layout until you add one.</p>
+        <p className="text-fg-subtle"><UiText>No banners yet — the homepage hero uses a default layout until you add one.</UiText></p>
       )}
       {!isLoading && banners.length > 0 && (
         <DndContext id="banners-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -168,6 +170,7 @@ function SortableBannerCard({
   onDelete: (banner: Banner) => void;
   onToggle: (isActive: boolean) => void;
 }) {
+  const t = useUiWords();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: banner.id });
   const style = { transform: CSS.Transform.toString(transform), transition };
   const status = scheduleStatus(banner);
@@ -187,7 +190,7 @@ function SortableBannerCard({
         <button
           type="button"
           className="absolute left-2 top-2 touch-none rounded-full bg-accent/60 p-1.5 text-accent-fg active:cursor-grabbing"
-          aria-label="Drag to reorder"
+          aria-label={t("Drag to reorder")}
           {...attributes}
           {...listeners}
         >
@@ -197,23 +200,23 @@ function SortableBannerCard({
       <div className="p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Badge>{banner.placement === "HERO_CAROUSEL" ? "Hero" : "Promo strip"}</Badge>
-            {status && <Badge className={status.className}>{status.label}</Badge>}
+            <Badge><UiText>{banner.placement === "HERO_CAROUSEL" ? "Hero" : "Promo strip"}</UiText></Badge>
+            {status && <Badge className={status.className}><UiText>{status.label}</UiText></Badge>}
           </div>
           <div className="-mr-2 flex items-center">
-            <IconButton aria-label={`Edit ${banner.title || "banner"}`} onClick={() => onEdit(banner)}>
+            <IconButton aria-label={banner.title ? fill(t("Edit {name}"), { name: banner.title }) : t("Edit banner")} onClick={() => onEdit(banner)}>
               <Pencil size={15} />
             </IconButton>
-            <IconButton aria-label={`Delete ${banner.title || "banner"}`} className="hover:text-danger-fg" onClick={() => onDelete(banner)}>
+            <IconButton aria-label={banner.title ? fill(t("Delete {name}"), { name: banner.title }) : t("Delete banner")} className="hover:text-danger-fg" onClick={() => onDelete(banner)}>
               <Trash2 size={15} />
             </IconButton>
           </div>
         </div>
-        <p className={cn("text-sm font-medium", banner.title ? "text-fg" : "text-fg-subtle")}>{banner.title || "No title"}</p>
+        <p className={cn("text-sm font-medium", banner.title ? "text-fg" : "text-fg-subtle")}>{banner.title || t("No title")}</p>
         {banner.subtitle && <p className="text-xs text-fg-muted">{banner.subtitle}</p>}
         <div className="mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-line-subtle pt-3">
-          <span className="text-sm text-fg">{banner.isActive ? "Shown on the website" : "Hidden"}</span>
-          <Switch aria-label={`Show ${banner.title || "this banner"} on the website`} checked={banner.isActive} onChange={onToggle} />
+          <span className="text-sm text-fg"><UiText>{banner.isActive ? "Shown on the website" : "Hidden"}</UiText></span>
+          <Switch aria-label={banner.title ? fill(t("Show {name} on the website"), { name: banner.title }) : t("Show this banner on the website")} checked={banner.isActive} onChange={onToggle} />
         </div>
       </div>
     </div>
@@ -227,7 +230,7 @@ function BannerPicture({ src, alt }: { src: string; alt: string }) {
     return (
       <div className="flex h-36 w-full flex-col items-center justify-center gap-1.5 bg-surface-muted text-fg-subtle">
         <ImageOff size={20} aria-hidden="true" />
-        <span className="text-xs">Picture missing — edit to upload it again</span>
+        <span className="text-xs"><UiText>Picture missing — edit to upload it again</UiText></span>
       </div>
     );
   }
