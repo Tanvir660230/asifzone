@@ -14,6 +14,9 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from "@clothing-brand/shared";
+import { ownFieldFilterLabel } from "@/components/admin/own-fields/own-field-filter";
+import { useOwnFields } from "@/hooks/use-own-fields";
+import { useOwnTags } from "@/hooks/use-own-tags";
 import { useSearchInUrl } from "@/hooks/use-search-in-url";
 import { useListPreferences } from "@/hooks/use-list-preferences";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -64,6 +67,8 @@ type OrderFilterFields = {
   "f.delivery": UrlField<string>;
   "f.division": UrlField<string>;
   "f.district": UrlField<string>;
+  "f.tag": UrlField<string>;
+  "f.field": UrlField<string>;
   from: UrlField<string>;
   to: UrlField<string>;
   "f.ops": UrlField<string>;
@@ -85,7 +90,7 @@ const ORDERS_URL_SCHEMA = {
 const ALIASES = ORDER_FILTER_URL_ALIASES as UrlAliases<typeof ORDERS_URL_SCHEMA>;
 
 /** The filters behind the "Filters" popover (everything except search, status and queue). */
-const MORE_KEYS = ["f.payment", "f.method", "f.courier", "f.delivery", "f.division", "f.district", "from", "to", "f.ops", "f.opsDay", "f.exception"] as const;
+const MORE_KEYS = ["f.payment", "f.method", "f.courier", "f.delivery", "f.division", "f.district", "f.tag", "f.field", "from", "to", "f.ops", "f.opsDay", "f.exception"] as const;
 
 /**
  * All of the Orders list's view state in one place, persisted in the URL: view (active/trash), search, multi-status, the
@@ -110,6 +115,8 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
     courierStatus: url["f.delivery"] as string,
     division: url["f.division"] as BdDivision | "",
     district: url["f.district"] as string,
+    ownTag: url["f.tag"] as string,
+    ownField: url["f.field"] as string,
     dateFrom: url.from as string,
     dateTo: url.to as string,
     opsEvent: url["f.ops"] as OrderOpsEvent | "",
@@ -166,6 +173,8 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
       courierStatus: more.courierStatus || undefined,
       shippingDivision: more.division || undefined,
       shippingDistrict: more.district || undefined,
+      ownTag: more.ownTag || undefined,
+      ownField: more.ownField || undefined,
       dateFrom: more.dateFrom || undefined,
       dateTo: more.dateTo || undefined,
       ...(more.opsEvent && more.opsDate ? { opsEvent: more.opsEvent, opsDate: more.opsDate } : {}),
@@ -190,6 +199,8 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
 
   // Chip wording and order come from the Orders filter definitions (order-filters.ts); removing a chip goes through the
   // same URL patches as the controls, so paging and dependent filters (district under division) reset the same way.
+  const tagName = useOwnTags().find((t) => t.id === url["f.tag"])?.name;
+  const ownFields = useOwnFields();
   const chips = useMemo(() => {
     const values: FilterValues = Object.fromEntries(ORDER_FILTERS.map((f) => [f.key, url[f.key as keyof typeof url] as string | string[]]));
     const out: FilterChip[] = [];
@@ -208,11 +219,11 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
         else if (chip.filterKey === "f.division") push({ "f.division": "", "f.district": "" });
         else push({ [chip.filterKey]: "" } as Partial<typeof url>);
       };
-      out.push({ key: chip.id, label: chip.label, onRemove: remove });
+      out.push({ key: chip.id, label: chip.filterKey === "f.tag" ? `Tag: ${tagName ?? "…"}` : chip.filterKey === "f.field" ? ownFieldFilterLabel(ownFields, chip.value) : chip.label, onRemove: remove });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url]);
+  }, [url, tagName, ownFields]);
 
   return {
     view,
@@ -232,6 +243,8 @@ export function useOrdersListState({ mode = "work" }: { mode?: "work" | "history
       setCourierStatus: (v: string) => set({ "f.delivery": v }),
       setDivision: (v: BdDivision | "") => set({ "f.division": v, "f.district": "" }),
       setDistrict: (v: string) => set({ "f.district": v }),
+      setOwnTag: (v: string) => set({ "f.tag": v }),
+      setOwnField: (v: string) => set({ "f.field": v }),
       setDateFrom: (v: string) => set({ from: v }),
       setDateTo: (v: string) => set({ to: v }),
       /** Both ends at once (a one-tap preset): one history entry, one reload. */

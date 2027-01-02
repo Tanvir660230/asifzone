@@ -25,6 +25,8 @@ import * as financeApi from "@/lib/api/finance";
 import type { BudgetRow, CashForecast } from "@/lib/api/finance";
 import { formatMonthSpan, formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 type View = "forecast" | "budget";
 const SOURCE_LABEL: Record<CashForecast["lines"][number]["source"], string> = { CLEARING: "in transit", SUPPLIER_BILL: "supplier bill", COMMITMENT: "recurring cost", LOAN: "loan", PURCHASE_ORDER: "purchase order", PAYROLL: "payroll" };
@@ -32,6 +34,7 @@ const SOURCE_LABEL: Record<CashForecast["lines"][number]["source"], string> = { 
 /** Budgets and cash (docs/FINANCE_BUDGETS.md): what cash will look like over the coming weeks from what is already known,
  * how long it lasts at the recent pace, and how the year is going against plan. */
 export default function BudgetsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const allowed = can("finance.view");
   const [view, setView] = useState<View>("forecast");
@@ -45,32 +48,33 @@ export default function BudgetsPage() {
   }
   return (
     <ListPage title="Budgets & cash forecast" description="The cash coming and going over the next weeks, how long it lasts, and the year against plan." className="space-y-6 max-sm:space-y-4">
-      <SegmentedControl aria-label="View" options={[{ value: "forecast" as const, label: "Cash forecast" }, { value: "budget" as const, label: "Budget vs actual" }]} value={view} onChange={setView} />
+      <SegmentedControl aria-label={say("View")} options={[{ value: "forecast" as const, label: "Cash forecast" }, { value: "budget" as const, label: "Budget vs actual" }]} value={view} onChange={setView} />
       {view === "forecast" ? <Forecast /> : <Budgets canEdit={can("finance.transact")} />}
     </ListPage>
   );
 }
 
 function Forecast() {
+  const say = useUiWords();
   const [weeks, setWeeks] = useState(13);
   const q = useQuery({ queryKey: financeApi.budgetKeys.forecast(weeks), queryFn: () => financeApi.getCashForecast(weeks) });
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="The forecast couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="The forecast couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const f = q.data;
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Cash now" value={formatPrice(f.opening)} hint={`${f.money.length} cash, bank and wallet account${f.money.length === 1 ? "" : "s"}`} />
-        <Stat label="Lowest point" value={formatPrice(f.lowest.balance)} hint={f.lowest.week ? `week ${f.lowest.week} (to ${f.lowest.date})` : "today"} tone={f.lowest.balance < 0 ? "danger" : undefined} />
-        <Stat label={`In ${f.weeks} weeks`} value={formatPrice(f.closing)} tone={f.closing < 0 ? "danger" : undefined} />
-        <Stat label="Runway" value={f.runway.months === null ? "Not falling" : `${f.runway.months} months`} hint={`${f.runway.averageMonthlyChange >= 0 ? "+" : ""}${formatPrice(f.runway.averageMonthlyChange)} a month over ${formatMonthSpan(f.runway.basis)}`} />
+        <Stat label="Lowest point" value={formatPrice(f.lowest.balance)} hint={f.lowest.week ? fill(say("week {week} (to {date})"), { week: f.lowest.week, date: f.lowest.date }) : "today"} tone={f.lowest.balance < 0 ? "danger" : undefined} />
+        <Stat label={say(`In ${f.weeks} weeks`)} value={formatPrice(f.closing)} tone={f.closing < 0 ? "danger" : undefined} />
+        <Stat label="Runway" value={f.runway.months === null ? say("Not falling") : say(`${f.runway.months} months`)} hint={fill(say("{amount} a month over {months}"), { amount: `${f.runway.averageMonthlyChange >= 0 ? "+" : ""}${formatPrice(f.runway.averageMonthlyChange)}`, months: formatMonthSpan(f.runway.basis) })} />
       </dl>
-      {f.lowest.balance < 0 && <Alert variant="warning" title={`Cash runs short in week ${f.lowest.week}`}>Known payments exceed cash by {formatPrice(-f.lowest.balance)}. Expected sales aren&apos;t in this forecast — check what will come in before then.</Alert>}
+      {f.lowest.balance < 0 && <Alert variant="warning" title={fill(say("Cash runs short in week {week}"), { week: f.lowest.week })}><UiText>Known payments exceed cash by {formatPrice(-f.lowest.balance)}. Expected sales aren&apos;t in this forecast — check what will come in before then.</UiText></Alert>}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="ui-heading">Week by week</h2>
-        <Select aria-label="Weeks" value={String(weeks)} onChange={(e) => setWeeks(Number(e.target.value))} className="w-36">
-          <option value="13">13 weeks</option>
-          <option value="26">26 weeks</option>
+        <h2 className="ui-heading"><UiText>Week by week</UiText></h2>
+        <Select aria-label={say("Weeks")} value={String(weeks)} onChange={(e) => setWeeks(Number(e.target.value))} className="w-36">
+          <option value="13"><UiText>13 weeks</UiText></option>
+          <option value="26"><UiText>26 weeks</UiText></option>
         </Select>
       </div>
       {/* Nothing known in the window: one line says so, instead of a table of identical weeks. */}
@@ -78,7 +82,7 @@ function Forecast() {
         <EmptyState
           icon={CalendarClock}
           variant="bordered"
-          title={`Nothing known is due in the next ${f.weeks} weeks`}
+          title={say(`Nothing known is due in the next ${f.weeks} weeks`)}
           description="Supplier bills by due date, recurring costs, loan instalments and open purchase orders show here week by week as they are added."
         />
       ) : (
@@ -100,12 +104,12 @@ function Forecast() {
           </Table>
         </HScrollShadow>
       </Card>
-      <h2 className="ui-heading">What it is made of</h2>
+      <h2 className="ui-heading"><UiText>What it is made of</UiText></h2>
       {f.lines.length > 0 && (
         <Card className="divide-y divide-line p-0 text-sm">
           {f.lines.map((l, i) => (
             <div key={`${l.ref}-${l.date}-${i}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="forecast-line">
-              <span className="min-w-0"><span className="tabular-nums text-fg-muted">{l.date}</span> · {l.label} <Badge variant="neutral">{SOURCE_LABEL[l.source]}</Badge></span>
+              <span className="min-w-0"><span className="tabular-nums text-fg-muted">{l.date}</span> · {l.label} <Badge variant="neutral"><UiText>{SOURCE_LABEL[l.source]}</UiText></Badge></span>
               <span className={l.amount < 0 ? "tabular-nums text-fg" : "tabular-nums text-success-fg"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
             </div>
           ))}
@@ -113,12 +117,13 @@ function Forecast() {
       )}
       </>
       )}
-      <p className="text-xs text-fg-muted">Includes money in transit, supplier bills by due date, recurring costs, planned loan instalments and open purchase orders. Expected sales are not forecast.</p>
+      <p className="text-xs text-fg-muted"><UiText>Includes money in transit, supplier bills by due date, recurring costs, planned loan instalments and open purchase orders. Expected sales are not forecast.</UiText></p>
     </div>
   );
 }
 
 function Budgets({ canEdit }: { canEdit: boolean }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const list = useQuery({ queryKey: financeApi.budgetKeys.list(), queryFn: financeApi.listBudgets });
   const [chosen, setChosen] = useState("");
@@ -128,7 +133,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
   const [editing, setEditing] = useState<BudgetRow | "new" | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: financeApi.budgetKeys.list() });
   if (list.isLoading) return <Skeleton className="h-48 w-full" />;
-  if (list.isError) return <Alert variant="danger" title="Budgets couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>;
+  if (list.isError) return <Alert variant="danger" loadFailed title="Budgets couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>;
   const d = one.data;
   return (
     <div className="space-y-4">
@@ -148,7 +153,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
       {d && (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label={`Profit planned to ${d.through}`} value={formatPrice(d.totals.netProfit.budgetYtd)} />
+            <Stat label={fill(say("Profit planned to {month}"), { month: d.through })} value={formatPrice(d.totals.netProfit.budgetYtd)} />
             <Stat label="Actual profit" value={formatPrice(d.totals.netProfit.actualYtd)} />
             <Stat label="Against plan" value={`${d.totals.netProfit.variance >= 0 ? "+" : "−"}${formatPrice(Math.abs(d.totals.netProfit.variance))}`} tone={d.totals.netProfit.variance < 0 ? "danger" : undefined} />
             <Stat label="Planned for the year" value={formatPrice(d.totals.netProfit.budgetYear)} />
@@ -176,9 +181,9 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
               </HScrollShadow>
             </Card>
           ) : (
-            <p className="text-sm text-fg-muted">Nothing planned or booked in this budget&apos;s months yet — plan an account to begin.</p>
+            <p className="text-sm text-fg-muted"><UiText>Nothing planned or booked in this budget&apos;s months yet — plan an account to begin.</UiText></p>
           )}
-          <p className="text-xs text-fg-muted">Actuals are the income statement&apos;s own figures. Green is better than plan: more income or less cost.</p>
+          <p className="text-xs text-fg-muted"><UiText>Actuals are the income statement&apos;s own figures. Green is better than plan: more income or less cost.</UiText></p>
         </>
       )}
       {creating && <CreateBudgetModal onClose={() => setCreating(false)} onDone={(newId) => { setCreating(false); setChosen(newId); refresh(); }} />}
@@ -188,6 +193,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
 }
 
 function CreateBudgetModal({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
+  const say = useUiWords();
   const now = new Date().toISOString().slice(0, 7);
   const [name, setName] = useState("");
   const [start, setStart] = useState(now);
@@ -196,7 +202,7 @@ function CreateBudgetModal({ onClose, onDone }: { onClose: () => void; onDone: (
   const valid = name.trim().length >= 2 && /^\d{4}-\d{2}$/.test(start);
   const save = useMutation({
     mutationFn: () => financeApi.createBudget({ name: name.trim(), startMonth: start, months: 12, copyFrom: copy ? "LAST_YEAR" : null, adjustPct: Number(pct) || 0 }),
-    onSuccess: (b) => { toast.success(`${b.name} created${b.lines ? ` with ${b.lines} planned figures` : ""}`); onDone(b.id); },
+    onSuccess: (b) => { toast.success(fill(b.lines ? say("{name} created with {count} planned figures") : say("{name} created"), { name: b.name, count: b.lines })); onDone(b.id); },
     onError: (err) => toast.error(getErrorMessage(err, "The budget couldn't be created")),
   });
   return (
@@ -207,8 +213,8 @@ function CreateBudgetModal({ onClose, onDone }: { onClose: () => void; onDone: (
         <Field htmlFor="bg-start" label="First month" required><Input id="bg-start" type="month" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field htmlFor="bg-copy" label="Start from">
           <Select id="bg-copy" value={copy ? "last" : "empty"} onChange={(e) => setCopy(e.target.value === "last")}>
-            <option value="last">The same months last year</option>
-            <option value="empty">An empty plan</option>
+            <option value="last"><UiText>The same months last year</UiText></option>
+            <option value="empty"><UiText>An empty plan</UiText></option>
           </Select>
         </Field>
         {copy && <Field htmlFor="bg-pct" label="Change from last year (%)" hint="10 plans everything 10% higher"><Input id="bg-pct" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} /></Field>}
@@ -243,7 +249,7 @@ function PlanModal({ budget, row, onClose, onDone }: { budget: financeApi.Budget
         {!row && (
           <Field htmlFor="pl-acc" label="Account" required>
             <Select id="pl-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">Choose…</option>
+              <option value=""><UiText>Choose…</UiText></option>
               {plAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
             </Select>
           </Field>
@@ -265,9 +271,9 @@ function PlanModal({ budget, row, onClose, onDone }: { budget: financeApi.Budget
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "danger" }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={tone === "danger" ? "text-lg font-semibold tabular-nums text-danger-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-muted"><UiText>{hint}</UiText></dd>}
     </Card>
   );
 }

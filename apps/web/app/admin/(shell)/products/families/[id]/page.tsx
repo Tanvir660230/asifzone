@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Layers, Trash2, X } from "lucide-react";
 import { PRODUCT_FAMILY_MAX_MEMBERS, type ProductFamilyDetail } from "@clothing-brand/shared";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { ApiError } from "@/lib/api-client";
 import * as familiesApi from "@/lib/api/product-families";
 import { thumbnailUrl } from "@/lib/image-url";
+import { UiText } from "@/components/ui/ui-text";
 
 type Member = ProductFamilyDetail["members"][number];
 const LIST = "/admin/products/families";
@@ -121,6 +123,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
     return (
       <div className="space-y-4">
         <BackLink href={LIST} label="Product families" />
+        <ErrorPanelMark />
         <EmptyState icon={Layers} title="Couldn't load this family" description={family.error instanceof ApiError ? family.error.message : "Check the connection and try again."} action={<Button onClick={() => void family.refetch()}>Try again</Button>} />
       </div>
     );
@@ -153,9 +156,9 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
           </Field>
 
           <div>
-            <p className="mb-2 text-sm font-medium text-fg">Products ({members.length})</p>
+            <p className="mb-2 text-sm font-medium text-fg"><UiText>Products ({members.length})</UiText></p>
             {members.length === 0 ? (
-              <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-fg-muted max-sm:py-5">Add at least two products below.</p>
+              <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>Add at least two products below.</UiText></p>
             ) : (
               <ol className="ui-inset divide-y divide-line" data-testid="family-members">
                 {members.map((m, i) => {
@@ -167,7 +170,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 block text-sm font-medium text-fg">{m.name}</span>
-                        <Badge variant={status.variant} className="mt-1">{status.label}</Badge>
+                        <Badge variant={status.variant} className="mt-1"><UiText>{status.label}</UiText></Badge>
                       </span>
                       <Input
                         aria-label={`Tile name for ${m.name}`}
@@ -197,7 +200,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
           </div>
 
           {full ? (
-            <p className="text-sm text-fg-muted">A family holds up to {PRODUCT_FAMILY_MAX_MEMBERS} products.</p>
+            <p className="text-sm text-fg-muted"><UiText>A family holds up to {PRODUCT_FAMILY_MAX_MEMBERS} products.</UiText></p>
           ) : (
             <Field htmlFor="family-add" label="Add a product" hint="Search by name. A product can be in more than one family.">
               <ProductPicker

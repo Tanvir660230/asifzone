@@ -9,7 +9,7 @@ booked until then. Owner decisions of 2026-11-22.
   its status; the state machine is unchanged.
 - Every hold is also an `OrderHold` row (reason, until, whether it released stock, who started and ended it, outcome
   `RESUMED` / `CONFIRMED` / `CANCELLED` / `TRASHED`) for the timeline and the hold report.
-- A reason and a date are required (`placeOrderHoldSchema`; "Other" needs a note). The date is in the future and at most
+- A reason and a date are required (`placeOrderHoldSchema`; "Other" needs a note). The store can rename, hide and add reasons (REASON_LISTS.md). The date is in the future and at most
   30 days away. Not on a booked order, nor while a courier booking is in flight.
 - Two holds per order; a third needs an owner or manager (`orders.escalations`).
 

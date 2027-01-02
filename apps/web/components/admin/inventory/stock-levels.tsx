@@ -16,9 +16,11 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as inventoryApi from "@/lib/api/inventory";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatCount, formatPrice, formatPriceWhole } from "@/lib/format";
+import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
 import type { AdjustStockPrefill } from "@/components/admin/adjust-stock-modal";
 import { Thumbnail } from "@/components/admin/thumbnail";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 type State = StockLevelRow["state"];
 
@@ -37,7 +39,6 @@ const STATE_BADGE: Record<State, { label: string; variant: "danger" | "warning" 
   UNLIMITED: { label: "Not tracked", variant: "neutral" },
 };
 
-const TAB_BASE = "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors duration-fast ease-smooth";
 
 /**
  * Inventory › Stock levels (Blueprint V2 §O): one row per variant with what can still be sold (Available), what unshipped
@@ -47,6 +48,7 @@ const TAB_BASE = "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-
  * engine (the same figures as Finance › Reports › Inventory valuation), with the store total above the table.
  */
 export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: AdjustStockPrefill) => void; canAdjust: boolean }) {
+  const say = useUiWords();
   const [state, setState] = useState<State | "">("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -78,30 +80,28 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
         <SearchInput
           wrapperClassName="w-full sm:w-72"
           placeholder="Search product or SKU…"
-          aria-label="Search stock levels"
+          aria-label={say("Search stock levels")}
           value={search}
           onChange={(v) => {
             setSearch(v);
             setPage(1);
           }}
         />
-        <div role="group" aria-label="Filter by stock state" className="flex flex-nowrap items-center gap-1 overflow-x-auto">
+        <div role="group" aria-label={say("Filter by stock state")} className="flex flex-nowrap items-center gap-1 overflow-x-auto">
           {STATE_TABS.map((t) => {
             const on = state === t.id;
             return (
-              <button
+              <FilterChip
                 key={t.label}
-                type="button"
-                aria-pressed={on}
+                on={on}
+                count={data && formatCount(data.counts[t.countKey])}
                 onClick={() => {
                   setState(t.id);
                   setPage(1);
                 }}
-                className={cn(TAB_BASE, on ? "bg-accent/[0.08] text-fg" : "text-fg-muted hover:bg-accent/[0.04] hover:text-fg")}
               >
                 {t.label}
-                {data && <span className="tabular-nums text-fg-subtle">{formatCount(data.counts[t.countKey])}</span>}
-              </button>
+              </FilterChip>
             );
           })}
         </div>
@@ -111,16 +111,16 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
             className="ml-auto flex items-baseline gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm text-fg-muted hover:bg-accent/[0.04] hover:text-fg"
             title="Inventory valuation report"
           >
-            Stock value
+            <UiText>Stock value</UiText>
             <span className="font-semibold tabular-nums text-fg">
-              {valuation.isError ? "unavailable" : valuation.data ? formatPriceWhole(valuation.data.totals.value) : "…"}
+              <UiText>{valuation.isError ? "unavailable" : valuation.data ? formatPriceWhole(valuation.data.totals.value) : "…"}</UiText>
             </span>
           </Link>
         )}
       </div>
 
       <TableContainer>
-        <Table aria-label="Stock levels">
+        <Table aria-label={say("Stock levels")}>
           <TableHead>
             <tr>
               <TableHeaderCell>Product</TableHeaderCell>
@@ -136,7 +136,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
               )}
               <TableHeaderCell>State</TableHeaderCell>
               <TableHeaderCell align="right">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only"><UiText>Actions</UiText></span>
               </TableHeaderCell>
             </tr>
           </TableHead>
@@ -173,7 +173,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                         <span className="block max-w-[200px] truncate text-xs text-fg-subtle">
                           {[label, r.sku].filter(Boolean).join(" · ")}
                           {!r.active && " · inactive"}
-                          {r.shownSoldOut && <span className="text-danger-fg"> · shown as sold out</span>}
+                          {r.shownSoldOut && <span className="text-danger-fg"> <UiText>· shown as sold out</UiText></span>}
                         </span>
                       </span>
                     </span>
@@ -204,9 +204,9 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                     >
                       <span className="block text-fg">
                         {cost ? formatPrice(cost.value) : "—"}
-                        {cost?.status === "INCOMPLETE" && <span className="ml-1 text-warning-fg" aria-label="incomplete cost">*</span>}
+                        {cost?.status === "INCOMPLETE" && <span className="ml-1 text-warning-fg" aria-label={say("incomplete cost")}>*</span>}
                       </span>
-                      {cost?.avgUnitCost != null && <span className="block text-xs text-fg-subtle">{formatPrice(cost.avgUnitCost)} each</span>}
+                      {cost?.avgUnitCost != null && <span className="block text-xs text-fg-subtle"><UiText>{formatPrice(cost.avgUnitCost)} each</UiText></span>}
                     </TableCell>
                   )}
                   <TableCell>
@@ -225,9 +225,9 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
                         href={`/admin/inventory?tab=movements&variantId=${r.variantId}`}
                         className={buttonVariants({ variant: "ghost", size: "sm" })}
                         title="Stock movements of this variant"
-                        aria-label="History"
+                        aria-label={say("History")}
                       >
-                        <History size={14} aria-hidden /> <span className="hidden 2xl:inline">History</span>
+                        <History size={14} aria-hidden /> <span className="hidden 2xl:inline"><UiText>History</UiText></span>
                       </Link>
                     </span>
                   </TableCell>
@@ -241,7 +241,7 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
       {data && data.total > pageSize && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
           <span className="tabular-nums">
-            {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, data.total)} of {formatCount(data.total)}
+            <UiText>{(page - 1) * pageSize + 1}–{Math.min(page * pageSize, data.total)} of {formatCount(data.total)}</UiText>
           </span>
           <Pagination page={page} totalPages={totalPages} onChange={setPage} className="mt-0" />
         </div>

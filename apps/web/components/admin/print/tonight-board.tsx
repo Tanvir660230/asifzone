@@ -15,6 +15,7 @@ import * as warehouseApi from "@/lib/api/warehouse";
 import { formatCount, formatStoreDateTime } from "@/lib/format";
 import { pieceName } from "@/lib/print-readiness";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Tonight (docs/WAREHOUSE_OPERATIONS.md §3.6): the evening's packing as four steps in the order they happen — goods in,
@@ -69,23 +70,23 @@ export function TonightBoard() {
           label="Goods in"
           action={
             <Link href="/admin/stock" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <PackagePlus size={14} aria-hidden="true" /> Receive
-              <span className="sr-only"> goods</span>
+              <PackagePlus size={14} aria-hidden="true" /> <UiText>Receive</UiText>
+              <span className="sr-only"> <UiText>goods</UiText></span>
             </Link>
           }
         >
           <p className="text-fg">
             {t.lastStockIn ? (
               <>
-                Last received <span className="tabular-nums">{formatStoreDateTime(t.lastStockIn.at)}</span>
+                <UiText>Last received</UiText> <span className="tabular-nums">{formatStoreDateTime(t.lastStockIn.at)}</span>
                 <span className="text-fg-muted"> · {formatCount(t.lastStockIn.pieces)} pcs</span>
               </>
             ) : (
-              <span className="text-fg-muted">No goods received yet</span>
+              <span className="text-fg-muted"><UiText>No goods received yet</UiText></span>
             )}
           </p>
           {!goodsInTonight && t.waiting.length > 0 && (
-            <p className="mt-1 text-sm text-fg-muted">Goods came today? Receive them — before or after the print, both work.</p>
+            <p className="mt-1 text-sm text-fg-muted"><UiText>Goods came today? Receive them — before or after the print, both work.</UiText></p>
           )}
         </Step>
 
@@ -103,7 +104,7 @@ export function TonightBoard() {
           }
         >
           {toPrint.length === 0 ? (
-            <p className="text-fg-muted">Nothing new to print</p>
+            <p className="text-fg-muted"><UiText>Nothing new to print</UiText></p>
           ) : (
             <>
               <p className="text-fg">
@@ -118,7 +119,7 @@ export function TonightBoard() {
                 <p className="mt-1 text-sm text-warning-fg">
                   {unbooked} not booked with the courier yet — their label has no parcel number.{" "}
                   <Link href="/admin/orders?queue=readyToBook" className="font-medium underline">
-                    Book them
+                    <UiText>Book them</UiText>
                   </Link>
                 </p>
               )}
@@ -134,12 +135,12 @@ export function TonightBoard() {
           label="Pack"
           action={
             <Link href="/admin/orders?queue=toPack" className={next === 3 ? cn(buttonVariants({ variant: "primary" }), "max-sm:h-12 max-sm:w-full") : buttonVariants({ variant: "outline", size: "sm" })}>
-              <ScanLine size={next === 3 ? 16 : 14} aria-hidden="true" /> Pack scan
+              <ScanLine size={next === 3 ? 16 : 14} aria-hidden="true" /> <UiText>Pack scan</UiText>
             </Link>
           }
         >
           <p className="text-fg">
-            <Big n={t.packedTonight} /> <span className="text-fg-muted">packed tonight</span>
+            <Big n={t.packedTonight} /> <span className="text-fg-muted"><UiText>packed tonight</UiText></span>
           </p>
           {toPack.length > 0 && (
             <>
@@ -169,13 +170,13 @@ export function TonightBoard() {
           action={
             t.toHandOver > 0 && (
               <Link href="/admin/orders?queue=handoverPending" className={next === 4 ? cn(buttonVariants({ variant: "primary" }), "max-sm:h-12 max-sm:w-full") : buttonVariants({ variant: "outline", size: "sm" })}>
-                <Truck size={next === 4 ? 16 : 14} aria-hidden="true" /> Hand over
+                <Truck size={next === 4 ? 16 : 14} aria-hidden="true" /> <UiText>Hand over</UiText>
               </Link>
             )
           }
         >
           <p className="text-fg">
-            <Big n={t.toHandOver} /> <span className="text-fg-muted">packed, not given to the courier</span>
+            <Big n={t.toHandOver} /> <span className="text-fg-muted"><UiText>packed, not given to the courier</UiText></span>
           </p>
           {t.handedOverTonight > 0 && <p className="mt-1 text-sm text-fg-muted">{formatCount(t.handedOverTonight)} given to the courier tonight</p>}
         </Step>
@@ -188,6 +189,7 @@ export function TonightBoard() {
 
 /** One step. Its button sits at the right; on a phone the step to do next has it full width under the text. */
 function Step({ n, done, current = false, label, action, children }: { n: number; done: boolean; current?: boolean; label: string; action?: ReactNode; children: ReactNode }) {
+  const t = useUiWords();
   return (
     <section
       aria-label={label}
@@ -204,7 +206,7 @@ function Step({ n, done, current = false, label, action, children }: { n: number
         {done ? <Check size={15} /> : n}
       </span>
       <div className={cn("min-w-0 flex-1", current && "max-sm:basis-[calc(100%-2.75rem)]")}>
-        <p className={cn("text-xs font-medium", current ? "text-fg" : "text-fg-subtle")}>{current ? `${label} · do this next` : label}</p>
+        <p className={cn("text-xs font-medium", current ? "text-fg" : "text-fg-subtle")}>{current ? t("{step} · do this next").replace("{step}", t(label)) : t(label)}</p>
         <div className="mt-0.5">{children}</div>
       </div>
       {action && <div className={cn("shrink-0", current && "max-sm:w-full")}>{action}</div>}
@@ -226,7 +228,7 @@ function OrderList({ orders, label, showPrinted, open }: { orders: TonightOrder[
     <details className="group mt-2" open={open}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-fg-muted [&::-webkit-details-marker]:hidden">
         <ChevronDown size={15} className="transition-transform group-open:rotate-180" aria-hidden="true" />
-        {label} ({orders.length})
+        <UiText>{label}</UiText> ({orders.length})
       </summary>
       <ul className="ui-inset divide-y divide-line-subtle">
         {orders.slice(0, shown).map((o) => (
@@ -255,7 +257,7 @@ function Waiting({ t }: { t: TonightResponse }) {
   if (t.waiting.length === 0) {
     return (
       <p className="flex items-center gap-2 text-sm text-fg-muted">
-        <PackageCheck size={16} className="text-success-fg" aria-hidden="true" /> Every piece is in stock.
+        <PackageCheck size={16} className="text-success-fg" aria-hidden="true" /> <UiText>Every piece is in stock.</UiText>
       </p>
     );
   }
@@ -264,7 +266,7 @@ function Waiting({ t }: { t: TonightResponse }) {
     <section aria-labelledby="waiting-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="waiting-title" className="ui-heading flex items-center gap-2">
-          <Clock size={17} className="text-warning-fg" aria-hidden="true" /> Not in stock yet
+          <Clock size={17} className="text-warning-fg" aria-hidden="true" /> <UiText>Not in stock yet</UiText>
         </h2>
         <p className="text-sm text-fg-subtle">
           {t.waiting.length} order{t.waiting.length === 1 ? "" : "s"}
@@ -272,7 +274,7 @@ function Waiting({ t }: { t: TonightResponse }) {
         </p>
       </div>
       <Card className="p-0">
-        <p className="border-b border-line-subtle px-4 py-2 text-xs font-medium text-fg-subtle sm:px-6">Pieces to find</p>
+        <p className="border-b border-line-subtle px-4 py-2 text-xs font-medium text-fg-subtle sm:px-6"><UiText>Pieces to find</UiText></p>
         <ul className="divide-y divide-line-subtle">
           {t.shortages.map((s) => (
             <li key={s.variantId} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2 text-sm sm:px-6">
@@ -291,7 +293,7 @@ function Waiting({ t }: { t: TonightResponse }) {
           <OrderList orders={t.waiting} label="The orders" showPrinted />
         </div>
       </Card>
-      <p className="text-xs text-fg-subtle">They print and pack with the rest — find these pieces on the shelf. A piece packed that the stock didn&apos;t show goes on today&apos;s count, so the stock gets put right.</p>
+      <p className="text-xs text-fg-subtle"><UiText>They print and pack with the rest — find these pieces on the shelf. A piece packed that the stock didn&apos;t show goes on today&apos;s count, so the stock gets put right.</UiText></p>
     </section>
   );
 }

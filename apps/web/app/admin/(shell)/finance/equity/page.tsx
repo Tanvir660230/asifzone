@@ -28,6 +28,8 @@ import { idempotencyKeyFor, partnerPaymentScope, settleIdempotencyKey } from "@/
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 import { OwedToOwner } from "@/components/admin/finance/owed-to-owner";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const METHODS: Array<{ value: PaymentMethod; label: string }> = [
@@ -76,18 +78,18 @@ export default function EquityPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {(overview.isLoading || shares.isLoading) && <div className="space-y-3"><Skeleton className="h-56 w-full" /><Skeleton className="h-56 w-full" /></div>}
-      {overview.isError && <Alert variant="danger" title="Couldn't load the owner and partners" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}
-      {shares.isError && <Alert variant="danger" title="Couldn't load what each partner is owed" action={<Button size="sm" variant="outline" onClick={() => shares.refetch()}>Retry</Button>}>{getErrorMessage(shares.error, "")}</Alert>}
+      {overview.isError && <Alert variant="danger" loadFailed title="Couldn't load the owner and partners" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}
+      {shares.isError && <Alert variant="danger" loadFailed title="Couldn't load what each partner is owed" action={<Button size="sm" variant="outline" onClick={() => shares.refetch()}>Retry</Button>}>{getErrorMessage(shares.error, "")}</Alert>}
       {shares.data && !shares.data.booksStarted && (
-        <Alert variant="warning" title="The books haven't started">Profit — and so each partner&apos;s share — is known only from the books&apos; opening date. Set it in <Link href="/admin/finance/opening" className="font-medium underline underline-offset-2">Start the books</Link>.</Alert>
+        <Alert variant="warning" title="The books haven't started"><UiText>Profit — and so each partner&apos;s share — is known only from the books&apos; opening date. Set it in <Link href="/admin/finance/opening" className="font-medium underline underline-offset-2"><UiText>Start the books</UiText></Link>.</UiText></Alert>
       )}
       {d && (
         <>
           {owner ? <OwnerSection owner={owner} canAct={can("finance.transact")} onEdit={() => setEditing(owner)} /> : (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
               <div className="min-w-0">
-                <h2 className="ui-heading">Who owns the business?</h2>
-                <p className="text-sm text-fg-muted">Add the owner to see everything they have put in and taken out, in one place.</p>
+                <h2 className="ui-heading"><UiText>Who owns the business?</UiText></h2>
+                <p className="text-sm text-fg-muted"><UiText>Add the owner to see everything they have put in and taken out, in one place.</UiText></p>
               </div>
               {can("finance.configure") && <Button size="sm" onClick={() => setEditing("owner")} data-testid="add-owner"><Crown className="h-4 w-4" /> Add the owner</Button>}
             </Card>
@@ -96,14 +98,14 @@ export default function EquityPage() {
 
           {others.map((p) => <PartnerSection key={p.id} partner={p} shares={shareOf(p.id)} canAct={can("finance.transact")} onEdit={() => setEditing(p)} />)}
           {others.length === 0 && owner && (
-            <p className="text-sm text-fg-muted">No partners yet. A working partner who shares the profit is added with <span className="font-medium text-fg">Add partner</span>.</p>
+            <p className="text-sm text-fg-muted"><UiText>No partners yet. A working partner who shares the profit is added with <span className="font-medium text-fg"><UiText>Add partner</UiText></span>.</UiText></p>
           )}
           {others.some((p) => p.profitSharePct !== null) && <MonthlySharing />}
           {others.length > 0 && <Corrections partnerNames={new Map(others.map((p) => [p.id, p.name]))} />}
 
           <Card className="p-0">
             <button type="button" onClick={() => setShowEquity((v) => !v)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left" aria-expanded={showEquity}>
-              <span><span className="block text-base font-semibold text-fg">Equity on the balance sheet</span><span className="text-sm text-fg-muted">{formatPrice(d.equity.total)} as of {formatBookDate(d.asOf)}</span></span>
+              <span><span className="block text-base font-semibold text-fg"><UiText>Equity on the balance sheet</UiText></span><span className="text-sm text-fg-muted"><UiText>{formatPrice(d.equity.total)} · {formatBookDate(d.asOf)}</UiText></span></span>
               <ChevronDown className={cn("h-4 w-4 text-fg-muted transition-transform", showEquity && "rotate-180")} />
             </button>
             {showEquity && (
@@ -111,7 +113,7 @@ export default function EquityPage() {
                 {d.equity.lines.map((l, i) => (
                   <div key={l.accountId ?? `line-${i}`} className="flex justify-between gap-3 px-5 py-2.5">
                     <span className="min-w-0 text-fg-muted"><span className="font-mono text-xs text-fg-subtle">{l.code}</span> {l.name}</span>
-                    <span className="shrink-0 tabular-nums text-fg">{l.amount === null ? "restricted" : formatPrice(l.amount)}</span>
+                    <span className="shrink-0 tabular-nums text-fg"><UiText>{l.amount === null ? "restricted" : formatPrice(l.amount)}</UiText></span>
                   </div>
                 ))}
               </div>
@@ -127,6 +129,7 @@ export default function EquityPage() {
 // ── the owner ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function OwnerSection({ owner, canAct, onEdit }: { owner: Partner; canAct: boolean; onEdit: () => void }) {
+  const say = useUiWords();
   const activity = useQuery({ queryKey: financeApi.partnerKeys.activity(owner.id), queryFn: () => financeApi.getPartnerActivity(owner.id) });
   const payouts = useQuery({ queryKey: financeApi.partnerKeys.payouts(), queryFn: financeApi.getOwnerPayouts });
   const [money, setMoney] = useState<"INVEST" | "WITHDRAW" | null>(null);
@@ -134,7 +137,7 @@ function OwnerSection({ owner, canAct, onEdit }: { owner: Partner; canAct: boole
   const open = (payouts.data?.payouts ?? []).filter((p) => !p.taken);
   const take = useMutation({
     mutationFn: (ids: string[]) => financeApi.markPayoutsTaken(ids),
-    onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["finance"] }); toast.success(`${r.taken.length} payout${r.taken.length === 1 ? "" : "s"} recorded as taken by ${owner.name}`); },
+    onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["finance"] }); toast.success(fill(say("Payouts recorded as taken by {name}: {count}"), { name: owner.name, count: r.taken.length })); },
     onError: (e) => toast.error(getErrorMessage(e, "Couldn't record the payouts")),
   });
   return (
@@ -145,7 +148,7 @@ function OwnerSection({ owner, canAct, onEdit }: { owner: Partner; canAct: boole
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent"><Crown className="h-5 w-5" /></span>
             <div className="min-w-0">
               <p className="text-lg font-semibold tracking-tight text-fg">{owner.name}</p>
-              <p className="text-sm text-fg-muted">Owner since {formatBookDate(owner.joinedOn)}{owner.phone ? ` · ${owner.phone}` : ""}{owner.email ? ` · ${owner.email}` : ""}</p>
+              <p className="text-sm text-fg-muted"><UiText>Owner since {formatBookDate(owner.joinedOn)}{owner.phone ? ` · ${owner.phone}` : ""}{owner.email ? ` · ${owner.email}` : ""}</UiText></p>
             </div>
           </div>
           <Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button>
@@ -168,15 +171,15 @@ function OwnerSection({ owner, canAct, onEdit }: { owner: Partner; canAct: boole
         <div className="space-y-3 border-t border-line-subtle bg-surface-muted px-5 py-4 sm:px-6" data-testid="owner-payouts">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-base font-semibold text-fg">Payouts not yet marked as taken</p>
-              <p className="text-sm text-fg-muted">Steadfast and EPS money that went to {firstName(owner.name)}. Each becomes a withdrawal on the payout&apos;s date.</p>
+              <p className="text-base font-semibold text-fg"><UiText>Payouts not yet marked as taken</UiText></p>
+              <p className="text-sm text-fg-muted">{fill(say("Steadfast and EPS money that went to {name}. Each becomes a withdrawal on the payout's date."), { name: firstName(owner.name) })}</p>
             </div>
-            {canAct && <Button size="sm" variant="outline" loading={take.isPending} onClick={() => take.mutate(open.map((p) => p.id))}>All taken by {firstName(owner.name)}</Button>}
+            {canAct && <Button size="sm" variant="outline" loading={take.isPending} onClick={() => take.mutate(open.map((p) => p.id))}>{fill(say("All taken by {name}"), { name: firstName(owner.name) })}</Button>}
           </div>
           <ul className="divide-y divide-line-subtle text-sm">
             {open.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0"><span className="font-medium text-fg">{p.reference.replace(/^steadfast:/, "Steadfast ")}</span><span className="block text-xs text-fg-muted">{formatBookDate(p.date)} · paid into {p.paidInto.name}</span></span>
+                <span className="min-w-0"><span className="font-medium text-fg">{p.reference.replace(/^steadfast:/, "Steadfast ")}</span><span className="block text-xs text-fg-muted">{formatBookDate(p.date)} · {fill(say("paid into {name}"), { name: p.paidInto.name })}</span></span>
                 <span className="flex shrink-0 items-center gap-2"><span className="tabular-nums">{formatPrice(p.amount)}</span>{canAct && <Button size="sm" variant="ghost" onClick={() => take.mutate([p.id])}>Taken</Button>}</span>
               </li>
             ))}
@@ -184,7 +187,7 @@ function OwnerSection({ owner, canAct, onEdit }: { owner: Partner; canAct: boole
         </div>
       )}
 
-      <Timeline items={activity.data?.items ?? []} loading={activity.isLoading} empty="Nothing put in or taken out yet." name={owner.name} />
+      <Timeline items={activity.data?.items ?? []} loading={activity.isLoading} empty={say("Nothing put in or taken out yet.")} name={owner.name} />
       {money && <OwnerMoneyModal kind={money} ownerName={owner.name} onClose={() => setMoney(null)} />}
     </Card>
   );
@@ -198,11 +201,11 @@ function Figures({ children, cols = 3 }: { children: ReactNode; cols?: 2 | 3 }) 
 function Figure({ label, value, tone, strong, loading, hint }: { label: string; value: number | undefined; tone?: "in"; strong?: boolean; loading?: boolean; hint?: string }) {
   return (
     <div className={cn("flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:block sm:p-4", strong && "bg-surface-muted")}>
-      <dt className="text-sm font-medium text-fg-muted sm:text-sm">{label}</dt>
+      <dt className="text-sm font-medium text-fg-muted sm:text-sm"><UiText>{label}</UiText></dt>
       <dd className={cn("text-lg font-semibold tabular-nums tracking-tight sm:mt-1 sm:text-xl", tone === "in" ? "text-success-fg" : "text-fg")}>
         {loading || value === undefined ? <Skeleton className="h-6 w-24 sm:h-7 sm:w-28" /> : `${value < 0 ? "−" : ""}${formatPrice(Math.abs(value))}`}
       </dd>
-      {hint && <dd className="mt-0.5 hidden text-xs text-fg-subtle sm:block">{hint}</dd>}
+      {hint && <dd className="mt-0.5 hidden text-xs text-fg-subtle sm:block"><UiText>{hint}</UiText></dd>}
     </div>
   );
 }
@@ -223,6 +226,7 @@ function tidyLine(text: string, name: string): { text: string; approxDay: boolea
 }
 
 function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[]; loading: boolean; empty: string; name: string }) {
+  const say = useUiWords();
   const [all, setAll] = useState(false);
   const groups = useMemo(() => {
     const m = new Map<string, PartnerActivityItem[]>();
@@ -231,7 +235,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
   }, [items, all]);
   return (
     <div className="border-t border-line-subtle px-5 py-4 sm:px-6">
-      <p className="mb-2 text-base font-semibold text-fg">History</p>
+      <p className="mb-2 text-base font-semibold text-fg"><UiText>History</UiText></p>
       {loading ? <Skeleton className="h-24 w-full" /> : items.length === 0 ? <p className="text-sm text-fg-muted">{empty}</p> : (
         <div className="space-y-4">
           {groups.map(([ym, rows]) => (
@@ -248,7 +252,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
                         </span>
                         <span className="min-w-0">
                           <span className="block text-fg" title={i.description}>{line.text}</span>
-                          <span className="text-xs text-fg-muted">{KIND_LABEL[i.kind]} · {line.approxDay ? `${monthLabel(i.date.slice(0, 7))}, day not recorded` : formatBookDate(i.date)}</span>
+                          <span className="text-xs text-fg-muted"><UiText>{KIND_LABEL[i.kind]} · {line.approxDay ? `${monthLabel(i.date.slice(0, 7))} · day not recorded` : formatBookDate(i.date)}</UiText></span>
                         </span>
                       </span>
                       <span className={cn("shrink-0 tabular-nums font-medium", i.amount >= 0 ? "text-success-fg" : "text-fg")}>{i.amount >= 0 ? "+" : "−"}{formatPrice(Math.abs(i.amount))}</span>
@@ -258,7 +262,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
               </ul>
             </div>
           ))}
-          {items.length > 12 && <Button size="sm" variant="ghost" className="-ml-3" onClick={() => setAll((v) => !v)}>{all ? "Show less" : `Show all ${items.length}`}</Button>}
+          {items.length > 12 && <Button size="sm" variant="ghost" className="-ml-3" onClick={() => setAll((v) => !v)}>{all ? "Show less" : say(`Show all ${items.length}`)}</Button>}
         </div>
       )}
     </div>
@@ -268,6 +272,7 @@ function Timeline({ items, loading, empty, name }: { items: PartnerActivityItem[
 // ── a working partner ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 function PartnerSection({ partner, shares, canAct, onEdit }: { partner: Partner; shares: PartnerShares | null; canAct: boolean; onEdit: () => void }) {
+  const say = useUiWords();
   const activity = useQuery({ queryKey: financeApi.partnerKeys.activity(partner.id), queryFn: () => financeApi.getPartnerActivity(partner.id) });
   const [paying, setPaying] = useState(false);
   const [capital, setCapital] = useState<"CONTRIBUTE" | "RETURN" | null>(null);
@@ -284,20 +289,20 @@ function PartnerSection({ partner, shares, canAct, onEdit }: { partner: Partner;
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-semibold tracking-tight text-fg">
                 {partner.name}
-                {partner.profitSharePct !== null && <Badge variant={partner.shareConfirmed ? "success" : "warning"}>{partner.profitSharePct}% of monthly profit</Badge>}
-                {s?.status === "LEFT" && <Badge variant="neutral">Left {partner.leftOn ? formatBookDate(partner.leftOn) : ""}</Badge>}
-                {s?.status === "NO_CURRENT_SHARE" && <Badge variant="neutral">No profit share now</Badge>}
-                {partner.ownershipPct !== null && <Badge variant="neutral">Owns {partner.ownershipPct}%</Badge>}
+                {partner.profitSharePct !== null && <Badge variant={partner.shareConfirmed ? "success" : "warning"}><UiText>{partner.profitSharePct}% of monthly profit</UiText></Badge>}
+                {s?.status === "LEFT" && <Badge variant="neutral"><UiText>Left {partner.leftOn ? formatBookDate(partner.leftOn) : ""}</UiText></Badge>}
+                {s?.status === "NO_CURRENT_SHARE" && <Badge variant="neutral"><UiText>No profit share now</UiText></Badge>}
+                {partner.ownershipPct !== null && <Badge variant="neutral"><UiText>Owns {partner.ownershipPct}%</UiText></Badge>}
               </p>
-              <p className="text-sm text-fg-muted">{ROLE_LABEL[partner.role]} since {formatBookDate(partner.joinedOn)}{partner.phone ? ` · ${partner.phone}` : ""}{partner.email ? ` · ${partner.email}` : ""}</p>
+              <p className="text-sm text-fg-muted"><UiText>{ROLE_LABEL[partner.role]} · since {formatBookDate(partner.joinedOn)}{partner.phone ? ` · ${partner.phone}` : ""}{partner.email ? ` · ${partner.email}` : ""}</UiText></p>
             </div>
           </div>
           <Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button>
         </div>
         {partner.profitSharePct !== null && (
           <p className="text-sm text-fg-muted">
-            Shares {partner.profitSharePct}% of each month&apos;s net profit, from {formatBookDate(partner.shareFrom ?? partner.joinedOn)}. A loss month shares nothing.
-            {isWorkingRole(partner.role) ? ` ${name} puts in no capital and bears no loss.` : ""}
+            <UiText>Shares {partner.profitSharePct}% of each month&apos;s net profit, from {formatBookDate(partner.shareFrom ?? partner.joinedOn)}. A loss month shares nothing.
+            </UiText>{isWorkingRole(partner.role) ? ` ${fill(say("{name} puts in no capital and bears no loss."), { name })}` : ""}
           </p>
         )}
         {/* One source (the ledger, partner-statement.service): owed − waiting for approval = can be paid now. */}
@@ -307,25 +312,24 @@ function PartnerSection({ partner, shares, canAct, onEdit }: { partner: Partner;
             : <Figure label="Can be paid now" value={b?.availableToPay} strong loading={!b}
                 hint={b ? (b.pendingCommitments > 0 ? `Owed ${formatPrice(b.postedPayable)} − ${formatPrice(b.pendingCommitments)} waiting for approval` : b.postedPayable > 0 ? "Everything owed" : "Nothing owed now") : undefined} />}
           <Figure label="Earned" value={b?.finalizedEarnings} tone="in" loading={!b} hint="Shares that are in the books" />
-          <Figure label="Paid" value={b?.paymentsCompleted} loading={!b} hint={`What ${name} has received, less any reversed`} />
+          <Figure label="Paid" value={b?.paymentsCompleted} loading={!b} hint={fill(say("What {name} has received, less any reversed"), { name })} />
         </Figures>
         {b && b.unclassified !== 0 && (
-          <Alert variant="warning" title="An entry needs a look">{formatPrice(Math.abs(b.unclassified))} on {name}&apos;s account came from a journal that isn&apos;t a share or a payment. It&apos;s in the history below.</Alert>
+          <Alert variant="warning" title="An entry needs a look">{fill(say("{amount} on {name}'s account came from a journal that isn't a share or a payment. It's in the history below."), { amount: formatPrice(Math.abs(b.unclassified)), name })}</Alert>
         )}
         {s?.runningMonth && (
           <div className="flex items-start gap-3 rounded-xl bg-surface-muted p-4 text-sm">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
             <p className="text-fg-muted">
-              <span className="font-medium text-fg">{monthLabel(s.runningMonth.period)} so far:</span> profit {s.runningMonth.profitSoFar < 0 ? `−${formatPrice(-s.runningMonth.profitSoFar)}` : formatPrice(s.runningMonth.profitSoFar)} → {name}&apos;s share{" "}
-              <span className="font-medium tabular-nums text-fg">{formatPrice(s.runningMonth.shareSoFar)}</span>. It is fixed when the month ends.
+              {fill(say("{month} so far: profit {profit} → {name}'s share {share}. It is fixed when the month ends."), { month: monthLabel(s.runningMonth.period), profit: s.runningMonth.profitSoFar < 0 ? `−${formatPrice(-s.runningMonth.profitSoFar)}` : formatPrice(s.runningMonth.profitSoFar), name, share: formatPrice(s.runningMonth.shareSoFar) })}
             </p>
           </div>
         )}
         {s && (
           <div className="flex flex-wrap gap-2">
             {canAct && (s.balances.availableToPay > 0
-              ? <Button size="sm" onClick={() => setPaying(true)} data-testid="pay-partner">Pay {name} {formatPrice(s.balances.availableToPay)}</Button>
-              : <Button size="sm" variant="outline" onClick={() => setPaying(true)} data-testid="pay-partner-advance">Pay {name} in advance</Button>)}
+              ? <Button size="sm" onClick={() => setPaying(true)} data-testid="pay-partner">{fill(say("Pay {name} {amount}"), { name, amount: formatPrice(s.balances.availableToPay) })}</Button>
+              : <Button size="sm" variant="outline" onClick={() => setPaying(true)} data-testid="pay-partner-advance">{fill(say("Pay {name} in advance"), { name })}</Button>)}
             <Button size="sm" variant="ghost" onClick={() => setStatement(true)} data-testid="partner-statement">Statement</Button>
           </div>
         )}
@@ -334,7 +338,7 @@ function PartnerSection({ partner, shares, canAct, onEdit }: { partner: Partner;
       {/* Capital is not profit: what the partner put in and took back, on their capital account — its own figures. */}
       {b && (isInvestorRole(partner.role) || b.capital.contributed !== 0 || b.capital.returned !== 0) && (
         <div className="space-y-3 border-t border-line-subtle px-5 py-4 sm:px-6" data-testid="partner-capital">
-          <p className="text-base font-semibold text-fg">Capital</p>
+          <p className="text-base font-semibold text-fg"><UiText>Capital</UiText></p>
           <Figures>
             <Figure label="Put in" value={b.capital.contributed} />
             <Figure label="Returned" value={b.capital.returned} />
@@ -350,15 +354,15 @@ function PartnerSection({ partner, shares, canAct, onEdit }: { partner: Partner;
       )}
       {s && s.shares.length > 0 && (
         <div className="border-t border-line-subtle px-5 py-4 sm:px-6">
-          <p className="mb-2 text-base font-semibold text-fg">Month by month</p>
+          <p className="mb-2 text-base font-semibold text-fg"><UiText>Month by month</UiText></p>
           <ul className="divide-y divide-line-subtle text-sm" data-testid="profit-share-months">
             {s.shares.map((m) => (
               <li key={m.id} className="flex items-start justify-between gap-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block font-medium text-fg">{monthLabel(m.period)}</span>
                   <span className="text-xs text-fg-muted">
-                    {m.netProfit < 0 ? `Loss ${formatPrice(-m.netProfit)} — nothing shared` : `Profit ${formatPrice(m.netProfit)} × ${m.sharePct}% = ${formatPrice(m.monthShare)}`}
-                    {m.corrections.map((c) => ` · ${c.kind === "CARRIED" ? "carried" : `${monthLabel(c.period)} changed`} ${c.amount >= 0 ? "+" : "−"}${formatPrice(Math.abs(c.amount))}`).join("")}
+                    <UiText>{m.netProfit < 0 ? `Loss ${formatPrice(-m.netProfit)} — nothing shared` : `Profit ${formatPrice(m.netProfit)} × ${m.sharePct}% = ${formatPrice(m.monthShare)}`}
+                    {m.corrections.map((c) => ` · ${c.kind === "CARRIED" ? say("carried over") : fill(say("{month} changed"), { month: monthLabel(c.period) })} ${c.amount >= 0 ? "+" : "−"}${formatPrice(Math.abs(c.amount))}`).join("")}</UiText>
                   </span>
                 </span>
                 <span className="shrink-0 font-medium tabular-nums text-fg">{formatPrice(m.amount)}</span>
@@ -367,7 +371,7 @@ function PartnerSection({ partner, shares, canAct, onEdit }: { partner: Partner;
           </ul>
         </div>
       )}
-      <Timeline items={activity.data?.items ?? []} loading={activity.isLoading} empty="No shares or payments yet." name={partner.name} />
+      <Timeline items={activity.data?.items ?? []} loading={activity.isLoading} empty={say("No shares or payments yet.")} name={partner.name} />
       {/* What can be paid now; a negative figure means already paid that much in advance. */}
       {paying && s && <PayModal partner={partner} owed={s.balances.paidInAdvance > 0 ? -s.balances.paidInAdvance : s.balances.availableToPay} onClose={() => setPaying(false)} />}
       {capital && b && <PartnerCapitalModal kind={capital} partner={partner} net={b.capital.net} onClose={() => setCapital(null)} />}
@@ -378,6 +382,7 @@ function PartnerSection({ partner, shares, canAct, onEdit }: { partner: Partner;
 
 /** Capital in (to the partner's capital account) or back (at most what is in it — the API checks it again). */
 function PartnerCapitalModal({ kind, partner, net, onClose }: { kind: "CONTRIBUTE" | "RETURN"; partner: Partner; net: number; onClose: () => void }) {
+  const say = useUiWords();
   const qc = useQueryClient();
   const accounts = useMoneyAccounts();
   const [amount, setAmount] = useState("");
@@ -396,14 +401,14 @@ function PartnerCapitalModal({ kind, partner, net, onClose }: { kind: "CONTRIBUT
     onError: (e) => toast.error(getErrorMessage(e, "Couldn't save")),
   });
   return (
-    <Modal open onClose={onClose} title={back ? `Capital returned to ${partner.name}` : `Capital put in by ${partner.name}`}
-      description={back ? `At most ${formatPrice(net)} — the capital ${partner.name} has in the business.` : "Money the partner puts into the business as capital — not a profit share."} widthClassName="max-w-md"
+    <Modal open onClose={onClose} title={back ? fill(say("Capital returned to {name}"), { name: partner.name }) : fill(say("Capital put in by {name}"), { name: partner.name })}
+      description={back ? fill(say("At most {amount} — the capital {name} has in the business."), { amount: formatPrice(net), name: partner.name }) : "Money the partner puts into the business as capital — not a profit share."} widthClassName="max-w-md"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-capital">Save</Button></>}>
       <div className="space-y-4">
         <Field htmlFor="pc-amount" label="Amount" required error={back && n > net ? `At most ${formatPrice(net)}` : undefined}><Input id="pc-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
-        <div className="space-y-1.5"><p className="text-sm font-medium text-fg">How</p><SegmentedControl aria-label="Method" value={method} onChange={setMethod} options={METHODS} /></div>
+        <div className="space-y-1.5"><p className="text-sm font-medium text-fg"><UiText>How</UiText></p><SegmentedControl aria-label={say("Method")} value={method} onChange={setMethod} options={METHODS} /></div>
         <Field htmlFor="pc-acc" label={back ? "From" : "Into"} required>
-          <Select id="pc-acc" value={account} onChange={(e) => setAccount(e.target.value)}><option value="">Choose…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+          <Select id="pc-acc" value={account} onChange={(e) => setAccount(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
         <Field htmlFor="pc-date" label="Date" required><Input id="pc-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field htmlFor="pc-note" label="Note"><Input id="pc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></Field>
@@ -420,6 +425,7 @@ function useMoneyAccounts() {
 }
 
 function PayModal({ partner, owed, onClose }: { partner: Partner; owed: number; onClose: () => void }) {
+  const say = useUiWords();
   const qc = useQueryClient();
   const accounts = useMoneyAccounts();
   const [amount, setAmount] = useState(owed > 0 ? String(owed) : "");
@@ -436,23 +442,23 @@ function PayModal({ partner, owed, onClose }: { partner: Partner; owed: number; 
   const valid = Boolean(from) && n > 0 && (!advance || advanceReason.trim().length >= 3) && Boolean(date) && date <= today();
   const save = useMutation({
     mutationFn: () => financeApi.payPartner(partner.id, body, idempotencyKeyFor(partnerPaymentScope(partner.id), body)),
-    onSuccess: (r) => { settleIdempotencyKey(partnerPaymentScope(partner.id)); void qc.invalidateQueries({ queryKey: ["finance"] }); toast.success(r.movement.status === "POSTED" ? `Paid ${formatPrice(n)} to ${partner.name}` : "Payment waits for approval"); onClose(); },
+    onSuccess: (r) => { settleIdempotencyKey(partnerPaymentScope(partner.id)); void qc.invalidateQueries({ queryKey: ["finance"] }); toast.success(r.movement.status === "POSTED" ? fill(say("Paid {amount} to {name}"), { amount: formatPrice(n), name: partner.name }) : "Payment waits for approval"); onClose(); },
     onError: (e) => toast.error(getErrorMessage(e, "The payment couldn't be saved")),
   });
   return (
-    <Modal open onClose={onClose} title={`Pay ${partner.name}`} description={owed < 0 ? `Already paid ${formatPrice(-owed)} in advance.` : `Owed now: ${formatPrice(owedNow)}.`} widthClassName="max-w-md"
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-pay">Pay {n > 0 ? formatPrice(n) : ""}</Button></>}>
+    <Modal open onClose={onClose} title={fill(say("Pay {name}"), { name: partner.name })} description={owed < 0 ? `Already paid ${formatPrice(-owed)} in advance.` : `Owed now: ${formatPrice(owedNow)}.`} widthClassName="max-w-md"
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-pay">{n > 0 ? `Pay ${formatPrice(n)}` : "Pay"}</Button></>}>
       <div className="space-y-4">
         <Field htmlFor="pp-amount" label="Amount" required><Input id="pp-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         {advance && n > 0 && (
           <Field htmlFor="pp-advance" label="Reason for the advance" required
-            hint={`${formatPrice(n - owedNow)} is more than ${partner.name} is owed, so it is paid in advance. Their next shares make it up; nothing is taken back.`}>
+            hint={fill(say("{amount} is more than {name} is owed, so it is paid in advance. Their next shares make it up; nothing is taken back."), { amount: formatPrice(n - owedNow), name: partner.name })}>
             <Input id="pp-advance" value={advanceReason} onChange={(e) => setAdvanceReason(e.target.value)} maxLength={300} placeholder="e.g. Eid advance, agreed" data-testid="pay-advance-reason" />
           </Field>
         )}
-        <div className="space-y-1.5"><p className="text-sm font-medium text-fg">How</p><SegmentedControl aria-label="Payment method" value={method} onChange={setMethod} options={METHODS} /></div>
+        <div className="space-y-1.5"><p className="text-sm font-medium text-fg"><UiText>How</UiText></p><SegmentedControl aria-label={say("Payment method")} value={method} onChange={setMethod} options={METHODS} /></div>
         <Field htmlFor="pp-from" label="Paid from" required>
-          <Select id="pp-from" value={from} onChange={(e) => setFrom(e.target.value)}><option value="">Choose…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+          <Select id="pp-from" value={from} onChange={(e) => setFrom(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
         <Field htmlFor="pp-date" label="Paid on" required><Input id="pp-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field htmlFor="pp-note" label="Note" hint="Transaction ID, who handed it over…"><Input id="pp-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></Field>
@@ -462,6 +468,7 @@ function PayModal({ partner, owed, onClose }: { partner: Partner; owed: number; 
 }
 
 function OwnerMoneyModal({ kind, ownerName, onClose }: { kind: "INVEST" | "WITHDRAW"; ownerName: string; onClose: () => void }) {
+  const say = useUiWords();
   const qc = useQueryClient();
   const accounts = useMoneyAccounts();
   const [amount, setAmount] = useState("");
@@ -479,14 +486,14 @@ function OwnerMoneyModal({ kind, ownerName, onClose }: { kind: "INVEST" | "WITHD
   });
   const into = kind === "INVEST";
   return (
-    <Modal open onClose={onClose} title={into ? `Money put in by ${ownerName}` : `Money taken out by ${ownerName}`}
+    <Modal open onClose={onClose} title={into ? fill(say("Money put in by {name}"), { name: ownerName }) : fill(say("Money taken out by {name}"), { name: ownerName })}
       description={into ? "Cash given to the business. A cost paid from his own pocket is recorded in Expenses as “paid by the owner”." : "Money taken from the business for himself."} widthClassName="max-w-md"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-owner-money">Save</Button></>}>
       <div className="space-y-4">
         <Field htmlFor="om-amount" label="Amount" required><Input id="om-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
-        <div className="space-y-1.5"><p className="text-sm font-medium text-fg">How</p><SegmentedControl aria-label="Method" value={method} onChange={setMethod} options={METHODS} /></div>
+        <div className="space-y-1.5"><p className="text-sm font-medium text-fg"><UiText>How</UiText></p><SegmentedControl aria-label={say("Method")} value={method} onChange={setMethod} options={METHODS} /></div>
         <Field htmlFor="om-acc" label={into ? "Into" : "From"} required>
-          <Select id="om-acc" value={account} onChange={(e) => setAccount(e.target.value)}><option value="">Choose…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+          <Select id="om-acc" value={account} onChange={(e) => setAccount(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
         <Field htmlFor="om-date" label="Date" required><Input id="om-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field htmlFor="om-note" label="Note"><Input id="om-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></Field>
@@ -496,6 +503,7 @@ function OwnerMoneyModal({ kind, ownerName, onClose }: { kind: "INVEST" | "WITHD
 }
 
 function PartnerModal({ partner, asOwner, onClose }: { partner: Partner | null; asOwner: boolean; onClose: () => void }) {
+  const say = useUiWords();
   const qc = useQueryClient();
   const [form, setForm] = useState({
     name: partner?.name ?? "", phone: partner?.phone ?? "", email: partner?.email ?? "", joinedOn: partner?.joinedOn ?? "", leftOn: partner?.leftOn ?? "",
@@ -512,17 +520,17 @@ function PartnerModal({ partner, asOwner, onClose }: { partner: Partner | null; 
       ...(partner ? {} : { role: form.role }),
       ...(sharing ? { profitSharePct: pct, shareFrom: form.shareFrom || form.joinedOn, lossRule: "ZERO_IN_LOSS_MONTHS", shareConfirmedNote: pct ? `Confirmed by the owner in the admin, ${today()}` : null } : {}),
     }),
-    onSuccess: (p) => { void qc.invalidateQueries({ queryKey: ["finance"] }); toast.success(partner ? `${p.name} saved` : `${p.name} added`); onClose(); },
+    onSuccess: (p) => { void qc.invalidateQueries({ queryKey: ["finance"] }); toast.success(partner ? fill(say("{name} saved"), { name: p.name }) : fill(say("{name} added"), { name: p.name })); onClose(); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't save")),
   });
   return (
-    <Modal open onClose={onClose} title={partner ? `Edit ${partner.name}` : isOwnerRole(form.role) ? "Add the owner" : "Add partner"} widthClassName="max-w-lg"
+    <Modal open onClose={onClose} title={partner ? fill(say("Edit {name}"), { name: partner.name }) : isOwnerRole(form.role) ? "Add the owner" : "Add partner"} widthClassName="max-w-lg"
       description={isOwnerRole(form.role) ? "The owner keeps what is left after the partners' shares. What he puts in and takes out is listed on his card." : "A working partner shares the monthly profit for their work and puts in no capital."}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="save-partner">Save</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         {!partner && !asOwner && (
           <Field htmlFor="pt-role" label="Who" className="sm:col-span-2">
-            <Select id="pt-role" value={form.role} onChange={set("role")}><option value="WORKING">Working partner — shares profit, no capital</option><option value="INVESTOR">Investor partner — puts in capital</option></Select>
+            <Select id="pt-role" value={form.role} onChange={set("role")}><option value="WORKING"><UiText>Working partner — shares profit, no capital</UiText></option><option value="INVESTOR"><UiText>Investor partner — puts in capital</UiText></option></Select>
           </Field>
         )}
         <Field htmlFor="pt-name" label="Name" required className="sm:col-span-2"><Input id="pt-name" value={form.name} onChange={set("name")} maxLength={120} /></Field>

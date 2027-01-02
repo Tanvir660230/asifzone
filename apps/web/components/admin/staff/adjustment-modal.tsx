@@ -10,6 +10,8 @@ import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import { formatPrice } from "@/lib/format";
+import { useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export const payMonthLabel = (key: string) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const thisMonth = () => new Date().toLocaleDateString("en-CA").slice(0, 7);
@@ -20,6 +22,7 @@ const thisMonth = () => new Date().toLocaleDateString("en-CA").slice(0, 7);
  * `employee` omitted = a bonus for everyone who works that month.
  */
 export function AdjustmentModal({ type, employee, onClose }: { type: "BONUS" | "DEDUCTION"; employee?: { id: string; name: string }; onClose: () => void }) {
+  const say = useUiWords();
   const qc = useQueryClient();
   const [form, setForm] = useState({ amount: "", periodKey: thisMonth(), note: "" });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
@@ -33,13 +36,13 @@ export function AdjustmentModal({ type, employee, onClose }: { type: "BONUS" | "
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ["finance"] });
       const n = r.adjustments.length;
-      toast.success(employee ? `${bonus ? "Bonus" : "Deduction"} of ${formatPrice(Number(amount))} saved for ${payMonthLabel(form.periodKey)}` : `Bonus saved for ${n} ${n === 1 ? "person" : "people"}`);
+      toast.success(employee ? fill(bonus ? say("Bonus of {amount} saved for {month}") : say("Deduction of {amount} saved for {month}"), { amount: formatPrice(Number(amount)), month: payMonthLabel(form.periodKey) }) : say(`Bonus saved for ${n} ${n === 1 ? "person" : "people"}`));
       onClose();
     },
     onError: (err) => toast.error(getErrorMessage(err, bonus ? "The bonus couldn't be saved" : "The deduction couldn't be saved")),
   });
   return (
-    <Modal open onClose={onClose} title={bonus ? `Give a bonus to ${who}` : `Deduct from ${who}'s pay`} widthClassName="max-w-md"
+    <Modal open onClose={onClose} title={bonus ? fill(say("Give a bonus to {name}"), { name: who }) : fill(say("Deduct from {name}'s pay"), { name: who })} widthClassName="max-w-md"
       description={bonus ? "Paid with that month's salary. The monthly salary stays as it is." : "Taken from that month's salary, once."}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="adjustment-save">{bonus ? "Give bonus" : "Deduct"}</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">

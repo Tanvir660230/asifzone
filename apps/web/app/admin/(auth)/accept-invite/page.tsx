@@ -12,6 +12,7 @@ import { PasswordInput } from "@/components/account/password-input";
 import { PasswordStrengthMeter } from "@/components/account/password-strength-meter";
 import { acceptAdminInvite } from "@/lib/auth";
 import { ApiError } from "@/lib/api-client";
+import { UiText } from "@/components/ui/ui-text";
 
 export default function AcceptInvitePage() {
   return (
@@ -52,13 +53,12 @@ function AcceptInviteForm() {
   if (!token) {
     return (
       <div>
-        <h1 className="mb-1 font-display text-2xl text-fg">Invalid invite link</h1>
+        <h1 className="mb-1 font-display text-2xl text-fg"><UiText>Invalid invite link</UiText></h1>
         <p className="text-sm text-fg-muted">
-          This link is missing its token. Ask whoever invited you to send a new one from{" "}
+          <UiText>This link is missing its token. Ask whoever invited you to send a new one from{" "}
           <Link href="/admin/team" className="text-fg underline hover:text-fg">
-            Team
-          </Link>
-          .
+            <UiText>Team</UiText>
+          </Link>.</UiText>
         </p>
       </div>
     );
@@ -66,8 +66,8 @@ function AcceptInviteForm() {
 
   return (
     <div>
-      <h1 className="mb-1 font-display text-2xl text-fg">Set your password</h1>
-      <p className="mb-6 text-sm text-fg-muted">You&rsquo;ve been invited to the store console. Choose a password to finish setting up your account.</p>
+      <h1 className="mb-1 font-display text-2xl text-fg"><UiText>Set your password</UiText></h1>
+      <p className="mb-6 text-sm text-fg-muted"><UiText>You&rsquo;ve been invited to the store console. Choose a password to finish setting up your account.</UiText></p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <input type="hidden" {...register("token")} />

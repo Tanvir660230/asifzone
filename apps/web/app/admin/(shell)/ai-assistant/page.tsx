@@ -18,6 +18,7 @@ import * as aiApi from "@/lib/api/ai";
 import { ApiError } from "@/lib/api-client";
 import { toast } from "@/components/ui/toast";
 import { useCapability } from "@/hooks/use-capability";
+import { UiText } from "@/components/ui/ui-text";
 
 const CONTENT_TYPES: Array<{ value: AiContentType; label: string }> = [
   { value: "product_description", label: "Product description" },
@@ -77,7 +78,7 @@ export default function AiAssistantPage() {
       {aiOff ? (
         <p className="flex items-center gap-2 text-sm text-fg-muted" data-testid="ai-off">
           <Bot size={16} className="shrink-0" aria-hidden />
-          The AI assistant isn&rsquo;t switched on for this store yet. The insights below work without it.
+          <UiText>The AI assistant isn&rsquo;t switched on for this store yet. The insights below work without it.</UiText>
         </p>
       ) : (
         canUseAi && <AssistantChat configured={configured} />
@@ -86,7 +87,7 @@ export default function AiAssistantPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Not selling (last 30 days)</CardTitle>
+            <CardTitle><UiText>Not selling (last 30 days)</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {slowMoving && (
@@ -106,7 +107,7 @@ export default function AiAssistantPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Selling faster this week</CardTitle>
+            <CardTitle><UiText>Selling faster this week</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {bestSelling && (
@@ -131,7 +132,7 @@ export default function AiAssistantPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Running out soon</CardTitle>
+            <CardTitle><UiText>Running out soon</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {demandForecast && (
@@ -156,7 +157,7 @@ export default function AiAssistantPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles size={18} className="text-fg-muted" />
-            AI content generator
+            <UiText>AI content generator</UiText>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -164,15 +165,15 @@ export default function AiAssistantPage() {
             <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
               <Bot size={18} className="shrink-0 text-fg-muted" />
               <span>
-                AI content generation is wired up but not turned on — set{" "}
+                <UiText>AI content generation is wired up but not turned on — set{" "}
                 <code className="rounded bg-surface-hover px-1 py-0.5 text-xs">ANTHROPIC_API_KEY</code> on the API server to
-                enable product descriptions, SEO copy, marketing copy, emails, and campaign ideas.
+                enable product descriptions, SEO copy, marketing copy, emails, and campaign ideas.</UiText>
               </span>
             </div>
           ) : !canUseAi ? (
             <div className="ui-card flex items-center gap-3 p-4 text-sm text-fg-muted">
               <Bot size={18} className="shrink-0 text-fg-muted" />
-              <span>AI generation uses billed API usage, so it&rsquo;s restricted to store owners.</span>
+              <span><UiText>AI generation uses billed API usage, so it&rsquo;s restricted to store owners.</UiText></span>
             </div>
           ) : (
             <div className="space-y-4">
@@ -221,7 +222,7 @@ export default function AiAssistantPage() {
                   <>
                     <div className="sm:col-span-2">
                       <Label htmlFor="ai-topic">
-                        Topic {type === "campaign_suggestion" ? "(optional)" : ""}
+                        {type === "campaign_suggestion" ? "Topic (optional)" : "Topic"}
                       </Label>
                       <Textarea
                         id="ai-topic"

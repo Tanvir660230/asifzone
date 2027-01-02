@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { variantWords, type LineFigures } from "./count-product-card";
 import { useCountWords } from "./count-words";
 import { NumberPad } from "./number-pad";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export const SHORT_REASONS: Array<{ value: StockCountReason; label: string }> = [
   { value: "DAMAGED", label: "Damaged" },
@@ -51,6 +52,7 @@ export function LineSheet({
   onSave: (input: { reason: StockCountReason | null; note: string | null; location: string | null }) => Promise<void>;
   onRemove: () => void;
 }) {
+  const say = useUiWords();
   const words = useCountWords();
   const [reason, setReason] = useState<StockCountReason | "">("");
   const [note, setNote] = useState("");
@@ -103,13 +105,13 @@ export function LineSheet({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3 rounded-xl bg-accent/[0.035] px-3 py-2.5">
           <div>
-            <p className="text-sm font-medium text-fg">{words.receipt ? "Came damaged" : "Damaged on the shelf"}</p>
-            <p className="text-xs text-fg-muted">{words.receipt ? "Not put into stock or billed — give it back." : "Not sellable — kept out of stock at the final."}</p>
+            <p className="text-sm font-medium text-fg"><UiText>{words.receipt ? "Came damaged" : "Damaged on the shelf"}</UiText></p>
+            <p className="text-xs text-fg-muted"><UiText>{words.receipt ? "Not put into stock or billed — give it back." : "Not sellable — kept out of stock at the final."}</UiText></p>
           </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              aria-label="One less damaged"
+              aria-label={say("One less damaged")}
               disabled={f.damaged <= 0}
               onClick={() => onDamaged({ delta: -1 })}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-line-strong bg-surface disabled:opacity-30"
@@ -117,7 +119,7 @@ export function LineSheet({
               <Minus size={16} />
             </button>
             <span className="min-w-[2rem] text-center text-xl font-semibold tabular-nums">{f.damaged}</span>
-            <button type="button" aria-label="One more damaged" onClick={() => onDamaged({ delta: 1 })} className="flex h-10 w-10 items-center justify-center rounded-full border border-line-strong bg-surface">
+            <button type="button" aria-label={say("One more damaged")} onClick={() => onDamaged({ delta: 1 })} className="flex h-10 w-10 items-center justify-center rounded-full border border-line-strong bg-surface">
               <Plus size={16} />
             </button>
           </div>
@@ -128,7 +130,7 @@ export function LineSheet({
               <option value="">—</option>
               {options.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  <UiText>{o.label}</UiText>
                 </option>
               ))}
             </Select>

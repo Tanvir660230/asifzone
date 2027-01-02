@@ -15,6 +15,7 @@ import { missedCallsKey } from "@/components/admin/softphone/missed-calls-card";
 import { useCallEnded, useSoftphone } from "@/components/admin/softphone/softphone-provider";
 import { itemsInShort } from "@/lib/admin/call-items";
 import { waitedFor, type SelectedNumber } from "./call-format";
+import { UiText } from "@/components/ui/ui-text";
 
 const POLL_MS = 20_000;
 
@@ -112,7 +113,7 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
               </span>
               <span className="shrink-0 text-right text-xs text-fg-muted">
                 <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-warning-fg">{waitedFor(m.firstRangAt)}</span>
-                waiting
+                <UiText>waiting</UiText>
               </span>
             </button>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -123,7 +124,7 @@ export function CallbackList({ meId, selected, onSelect }: { meId: string | unde
               ) : (
                 // A phone or the narrow column beside an open caller: the button is the handset alone, so a caller stays one row.
                 <Button size="sm" className="min-h-[36px] max-sm:min-h-[44px] max-sm:w-11 max-sm:px-0 group-data-[split]/split:min-h-[44px] group-data-[split]/split:w-11 group-data-[split]/split:px-0" disabled={softphone?.busy || busy} loading={callBack.isPending && callBack.variables?.phone === m.phone} onClick={() => callBack.mutate(m)}>
-                  <Phone size={16} aria-hidden="true" /> <span className="max-sm:sr-only group-data-[split]/split:sr-only">Call back</span>
+                  <Phone size={16} aria-hidden="true" /> <span className="max-sm:sr-only group-data-[split]/split:sr-only"><UiText>Call back</UiText></span>
                 </Button>
               )}
               {mine && !softphone?.busy && (

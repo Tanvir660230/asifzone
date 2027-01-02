@@ -10,6 +10,7 @@ import { buildAccordionItems, productPageLayout, sanitizeRichTextSpecs } from "@
 import { productSeoFields } from "@/lib/seo";
 import { resolveImageUrl } from "@/lib/image-url";
 import type { PreviewReadyMessage, PreviewUpdateMessage } from "@/lib/wizard/preview-protocol";
+import { UiText } from "@/components/ui/ui-text";
 
 // Real, aggregate signals need a live product with real traffic — a draft has none, same as the admin's /preview/:id.
 const NO_SIGNALS = { isFastSelling: false };
@@ -62,7 +63,7 @@ function ProductPageMode({ product, policy }: { product: Product; policy: StoreP
           {blocks.map((b) => (
             <div key={b.key} className="rounded-xl border border-dashed border-line px-4 py-6 text-center max-sm:py-5">
               <p className="font-display text-lg text-fg">{b.title}</p>
-              <p className="mt-1 text-xs text-fg-subtle">Filled in from live store data on the real page</p>
+              <p className="mt-1 text-xs text-fg-subtle"><UiText>Filled in from live store data on the real page</UiText></p>
             </div>
           ))}
         </div>
@@ -74,7 +75,7 @@ function ProductPageMode({ product, policy }: { product: Product; policy: StoreP
 function ListingMode({ product }: { product: Product }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <p className="mb-4 text-xs text-fg-subtle">{product.category.name} · category page</p>
+      <p className="mb-4 text-xs text-fg-subtle"><UiText>{product.category.name} · category page</UiText></p>
       <ProductGrid products={[product]} />
     </div>
   );
@@ -94,7 +95,7 @@ function SearchMode({ product }: { product: Product }) {
         </div>
       </div>
       <div>
-        <p className="mb-4 text-sm text-fg-muted">Search results</p>
+        <p className="mb-4 text-sm text-fg-muted"><UiText>Search results</UiText></p>
         <ProductGrid products={[product]} />
       </div>
     </div>
@@ -130,7 +131,7 @@ function SerpMode({ product }: { product: Product }) {
         <p className="text-sm text-fg">{url?.host ?? seo.canonical}</p>
         <p className="truncate text-xs text-fg-muted">{url?.href ?? seo.canonical}</p>
         <p className="mt-1 line-clamp-1 text-xl text-info-fg">{seo.title}</p>
-        <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{seo.description ?? "No description — search engines will pick text from the page."}</p>
+        <p className="mt-1 line-clamp-2 text-sm text-fg-muted"><UiText>{seo.description ?? "No description — search engines will pick text from the page."}</UiText></p>
       </div>
     </div>
   );
@@ -154,7 +155,7 @@ export function LivePreviewFrame({ policy }: { policy: StorePolicy }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  if (!message) return <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">Loading preview…</p>;
+  if (!message) return <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5"><UiText>Loading preview…</UiText></p>;
   const { product, mode } = message;
   return (
     <div data-testid={`preview-mode-${mode}`}>

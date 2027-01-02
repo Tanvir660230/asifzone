@@ -23,6 +23,7 @@ import { formatPrice } from "@/lib/format";
 import { idempotencyKeyFor, partnerPaymentScope, settleIdempotencyKey } from "@/lib/idempotency";
 import { AccountChips, AmountInput, ChoiceChips } from "./glass";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText } from "@/components/ui/ui-text";
 
 export type QuickAddKind = "EXPENSE" | "PAY_SUPPLIER" | "TRANSFER" | "OWNER_OUT" | "OWNER_IN" | "PAY_PARTNER";
 
@@ -65,14 +66,14 @@ export function QuickAdd({ home, initial, partnerId, onClose }: { home: OwnerHom
               <li key={c.kind}>
                 <button type="button" onClick={() => setKind(c.kind)} className="liquid group flex h-full w-full items-center gap-3 px-4 py-3 text-left sm:flex-col sm:items-start sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50" data-testid={`quick-add-${c.kind.toLowerCase()}`}>
                   <span className="liquid-key h-11 w-11 shrink-0"><c.icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span>
-                  <span className="min-w-0"><span className="block text-base font-semibold text-fg">{c.title}</span><span className="mt-0.5 block text-sm text-fg-muted">{c.detail}</span></span>
+                  <span className="min-w-0"><span className="block text-base font-semibold text-fg"><UiText>{c.title}</UiText></span><span className="mt-0.5 block text-sm text-fg-muted"><UiText>{c.detail}</UiText></span></span>
                 </button>
               </li>
             ))}
           </ul>
         ) : (
           <div className="space-y-5">
-            {!initial && <button type="button" onClick={() => setKind(undefined)} className="-mt-1 inline-flex min-h-11 items-center gap-1 text-sm text-fg-muted hover:text-fg"><ChevronLeft className="h-4 w-4" aria-hidden="true" /> Back</button>}
+            {!initial && <button type="button" onClick={() => setKind(undefined)} className="-mt-1 inline-flex min-h-11 items-center gap-1 text-sm text-fg-muted hover:text-fg"><ChevronLeft className="h-4 w-4" aria-hidden="true" /> <UiText>Back</UiText></button>}
             {(kind === "OWNER_OUT" || kind === "OWNER_IN") && <OwnerMoneyForm into={kind === "OWNER_IN"} onDone={onClose} />}
             {kind === "PAY_SUPPLIER" && <PickSupplier onClose={onClose} />}
             {kind === "PAY_PARTNER" && <PayPartnerForm partners={partners} initialId={partnerId} onDone={onClose} />}
@@ -191,7 +192,7 @@ function PayPartnerForm({ partners, initialId, onDone }: { partners: NonNullable
       />
       {partner && (
         <p className="-mt-3 text-center text-sm text-fg-muted">
-          {partner.available > 0 ? `Can be paid now: ${formatPrice(partner.available)}${partner.pending > 0 ? ` (${formatPrice(partner.pending)} waiting for approval)` : ""}` : "Nothing can be paid right now — shares are added when each month ends"}
+          <UiText>{partner.available > 0 ? `Can be paid now: ${formatPrice(partner.available)}${partner.pending > 0 ? ` (${formatPrice(partner.pending)} waiting for approval)` : ""}` : "Nothing can be paid right now — shares are added when each month ends"}</UiText>
         </p>
       )}
       <AccountChips label="Paid from" accounts={money.accounts.filter((a) => a.currentBalance > 0)} value={account} onChange={setAccount} empty="No account has money in it right now." testId="qp-account" />
@@ -244,7 +245,7 @@ function PickSupplier({ onClose }: { onClose: () => void }) {
   }
   if (ageing.isError) return <p className="text-sm text-danger-fg">{getErrorMessage(ageing.error, "Suppliers couldn't be loaded")}</p>;
   if (!ageing.data) return <Skeleton className="h-40 w-full rounded-2xl" />;
-  if (!owed.length) return <p className="liquid px-5 py-4 text-sm text-fg-muted" data-testid="quick-add-no-suppliers">You don&apos;t owe any supplier right now.</p>;
+  if (!owed.length) return <p className="liquid px-5 py-4 text-sm text-fg-muted" data-testid="quick-add-no-suppliers"><UiText>You don&apos;t owe any supplier right now.</UiText></p>;
   return (
     <ul className="liquid divide-y divide-line-subtle overflow-hidden" data-testid="quick-add-suppliers">
       {owed.map((s) => (
@@ -252,9 +253,9 @@ function PickSupplier({ onClose }: { onClose: () => void }) {
           <button type="button" disabled={opening !== null} onClick={() => void open(s.supplier.id)} className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left text-sm hover:bg-white/60 disabled:opacity-60">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-fg">{s.supplier.displayName}</span>
-              <span className={s.overdue >= 1 ? "block text-xs text-danger-fg" : "block text-xs text-fg-muted"}>{s.overdue >= 1 ? `${formatPrice(s.overdue)} overdue` : "Not due yet"}</span>
+              <span className={s.overdue >= 1 ? "block text-xs text-danger-fg" : "block text-xs text-fg-muted"}><UiText>{s.overdue >= 1 ? `${formatPrice(s.overdue)} overdue` : "Not due yet"}</UiText></span>
             </span>
-            <span className="tabular-nums text-fg">{opening === s.supplier.id ? "Opening…" : formatPrice(s.balance)}</span>
+            <span className="tabular-nums text-fg"><UiText>{opening === s.supplier.id ? "Opening…" : formatPrice(s.balance)}</UiText></span>
           </button>
         </li>
       ))}

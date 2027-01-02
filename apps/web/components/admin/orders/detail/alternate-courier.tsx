@@ -14,6 +14,8 @@ import * as adminOrdersApi from "@/lib/api/admin-orders";
 import type { AlternateCourierId } from "@/lib/api/admin-orders";
 import { ApiError } from "@/lib/api-client";
 import { invalidateOrderQueries } from "../order-domain";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
@@ -25,6 +27,7 @@ const NAMES: Record<AlternateCourierId, string> = { pathao: "Pathao", redx: "Red
  * Quiet by default: a folded line under the main booking button.
  */
 export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "orderNumber"> }) {
+  const say = useUiWords();
   const [courier, setCourier] = useState<AlternateCourierId>("pathao");
   const [pick, setPick] = useState<{ cityId?: number; zoneId?: number; areaId?: number }>({});
   const [open, setOpen] = useState(false);
@@ -46,19 +49,19 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
     mutationFn: () => adminOrdersApi.bookAlternateCourier(order.id, courier, { cityId, zoneId, areaId, areaName: area?.name }),
     onSuccess: () => {
       invalidateOrderQueries(queryClient, order.id);
-      toast.success(`${order.orderNumber} booked with ${NAMES[courier]}`);
+      toast.success(fill(say("{order} booked with {courier}"), { order: order.orderNumber, courier: NAMES[courier] }));
     },
-    onError: (err) => toast.error(errorText(err, `Couldn't book with ${NAMES[courier]}`)),
+    onError: (err) => toast.error(errorText(err, fill(say("Couldn't book with {courier}"), { courier: NAMES[courier] }))),
   });
 
   const ready = courier === "pathao" ? Boolean(cityId && zoneId) : Boolean(areaId);
 
   return (
     <details className="ui-inset p-3.5" data-testid="alternate-courier" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="cursor-pointer text-sm font-medium text-fg">Book with Pathao or RedX instead</summary>
+      <summary className="cursor-pointer text-sm font-medium text-fg"><UiText>Book with Pathao or RedX instead</UiText></summary>
       <div className="mt-3 space-y-3">
         <SegmentedControl
-          aria-label="Courier"
+          aria-label={say("Courier")}
           value={courier}
           onChange={(v) => {
             setCourier(v);
@@ -69,15 +72,14 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
             { value: "redx", label: "RedX" },
           ]}
         />
-        {places.isLoading && <p className="text-sm text-fg-muted">Loading {NAMES[courier]}&rsquo;s areas…</p>}
-        {places.isError && <p className="text-sm text-danger-fg">{errorText(places.error, `Couldn't load ${NAMES[courier]}'s areas`)}</p>}
+        {places.isLoading && <p className="text-sm text-fg-muted">{fill(say("Loading {courier}'s areas…"), { courier: NAMES[courier] })}</p>}
+        {places.isError && <p className="text-sm text-danger-fg">{errorText(places.error, fill(say("Couldn't load {courier}'s areas"), { courier: NAMES[courier] }))}</p>}
         {data && !data.configured && (
           <p className="text-sm text-fg-muted">
-            {NAMES[courier]} isn&apos;t connected yet —{" "}
+            <UiText><span>{NAMES[courier]}</span> isn&apos;t connected yet —{" "}
             <Link href="/admin/settings?pane=integrations" className="font-medium text-fg underline underline-offset-2 hover:text-accent">
-              add its keys in Settings › Integrations
-            </Link>
-            .
+              <UiText>add its keys in Settings › Integrations</UiText>
+            </Link>.</UiText>
           </p>
         )}
         {data?.configured && (
@@ -86,7 +88,7 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
               <>
                 <Field label="City" htmlFor="alt-city">
                   <Select id="alt-city" value={cityId ?? ""} onChange={(e) => setPick({ cityId: Number(e.target.value) || undefined })}>
-                    <option value="">Pick a city</option>
+                    <option value=""><UiText>Pick a city</UiText></option>
                     {data.cities.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -96,7 +98,7 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
                 </Field>
                 <Field label="Zone" htmlFor="alt-zone">
                   <Select id="alt-zone" value={zoneId ?? ""} onChange={(e) => setPick({ cityId, zoneId: Number(e.target.value) || undefined })} disabled={!cityId}>
-                    <option value="">Pick a zone</option>
+                    <option value=""><UiText>Pick a zone</UiText></option>
                     {data.zones.map((z) => (
                       <option key={z.id} value={z.id}>
                         {z.name}
@@ -108,7 +110,7 @@ export function AlternateCourierBooking({ order }: { order: Pick<Order, "id" | "
             )}
             <Field label={courier === "pathao" ? "Area (optional)" : "Delivery area"} htmlFor="alt-area">
               <Select id="alt-area" value={areaId ?? ""} onChange={(e) => setPick({ cityId, zoneId, areaId: Number(e.target.value) || undefined })} disabled={courier === "pathao" && !zoneId}>
-                <option value="">{courier === "pathao" ? "Any area in the zone" : "Pick an area"}</option>
+                <option value=""><UiText>{courier === "pathao" ? "Any area in the zone" : "Pick an area"}</UiText></option>
                 {data.areas.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}

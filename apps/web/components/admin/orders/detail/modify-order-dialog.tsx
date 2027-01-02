@@ -10,6 +10,8 @@ import { useModificationFlow } from "@/components/orders/adjustments/use-modific
 import * as adjustmentsApi from "@/lib/api/admin-order-adjustments";
 import { formatPrice } from "@/lib/format";
 import { invalidateOrderQueries } from "../order-domain";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Staff change of an order's contents / delivery details (docs/ORDER_ADJUSTMENTS.md §3, §10): the shared change-order
  * flow against the staff endpoints. The server prices it, decides whether it applies now or waits for payment, and
@@ -20,6 +22,7 @@ export function ModifyOrderDialog({ order, open, onClose }: { order: Order; open
 }
 
 function ModifyOrderDialogBody({ order, onClose }: { order: Order; onClose: () => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const [collectLater, setCollectLater] = useState(false);
   const flow = useModificationFlow({
@@ -56,7 +59,7 @@ function ModifyOrderDialogBody({ order, onClose }: { order: Order; onClose: () =
     <Modal
       open
       onClose={onClose}
-      title={`Change order ${order.orderNumber}`}
+      title={fill(say("Change order {order}"), { order: order.orderNumber })}
       description={flow.step === "edit" ? "Edit items, quantities, sizes or delivery details. Prices and totals are calculated by the store." : "Review the result before applying it."}
       widthClassName="max-w-2xl"
     >
@@ -76,9 +79,9 @@ function ModifyOrderDialogBody({ order, onClose }: { order: Order; onClose: () =
                 onChange={(e) => setCollectLater(e.target.checked)}
               />
               <span>
-                Apply now and collect the difference later
+                <UiText>Apply now and collect the difference later</UiText>
                 <span className="block text-xs text-fg-muted">
-                  Otherwise the change waits until the customer pays the difference (send them a payment link from Payments).
+                  <UiText>Otherwise the change waits until the customer pays the difference (send them a payment link from Payments).</UiText>
                 </span>
               </span>
             </label>

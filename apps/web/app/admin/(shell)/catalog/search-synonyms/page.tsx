@@ -22,6 +22,8 @@ import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface Draft {
   terms: string[];
@@ -44,6 +46,7 @@ function TermChips({ terms }: { terms: readonly string[] }) {
  * built-in dictionary. The "Test a search" box shows exactly what a shopper's query finds with the current groups.
  * `?add=<word>` (linked from the no-result searches report) opens a new group with that word already in it. */
 export default function SearchSynonymsPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const canManage = useCanManageCatalog();
@@ -94,7 +97,7 @@ export default function SearchSynonymsPage() {
   });
 
   async function handleDelete(row: catalogApi.SearchSynonymRow) {
-    if (!(await confirm(`Delete the group "${row.terms.join(", ")}"? Searches for these words stop finding each other.`))) return;
+    if (!(await confirm(fill(say("Delete the group “{words}”? Searches for these words stop finding each other."), { words: row.terms.join(", ") })))) return;
     try {
       await catalogApi.deleteSearchSynonym(row.id);
       refresh();
@@ -106,7 +109,7 @@ export default function SearchSynonymsPage() {
 
   const columns: DataTableColumn<catalogApi.SearchSynonymRow>[] = [
       { id: "terms", header: "Words that find each other", card: "title", cell: (row) => <TermChips terms={row.terms} /> },
-      { id: "status", header: "Status", className: "w-28", cell: (row) => (row.isActive ? <Badge variant="success">Active</Badge> : <Badge>Off</Badge>) },
+      { id: "status", header: "Status", className: "w-28", cell: (row) => (row.isActive ? <Badge variant="success"><UiText>Active</UiText></Badge> : <Badge><UiText>Off</UiText></Badge>) },
     ];
   const rowActions = (row: catalogApi.SearchSynonymRow) => [
     { label: "Edit", icon: Pencil, onSelect: () => openEditor(row) },
@@ -125,9 +128,11 @@ export default function SearchSynonymsPage() {
       }
       intro={
         <>
+          <UiText>
           Words customers type that should find the same products. Put every spelling in one group — e.g. <em>ator, attar, আতর, perfume</em> —
           and searching any of them finds products that use any other, across the whole store. For a word that only fits one product, use
-          that product&rsquo;s <strong>search tags</strong> instead.
+          that product&rsquo;s <strong><UiText>search tags</UiText></strong> instead.
+          </UiText>
         </>
       }
       footnote={!canManage && "Only the store owner can change search synonyms."}
@@ -146,17 +151,17 @@ export default function SearchSynonymsPage() {
         {debouncedQuery && preview.data && (
           <div className="mt-3 space-y-3 text-sm">
             <div>
-              <p className="mb-1.5 text-xs font-medium text-fg-muted">Searches for</p>
+              <p className="mb-1.5 text-xs font-medium text-fg-muted"><UiText>Searches for</UiText></p>
               <TermChips terms={preview.data.terms} />
             </div>
             <div>
               <p className="mb-1.5 text-xs font-medium text-fg-muted">
-                {preview.data.total === 0 ? "No products found" : `${preview.data.total} product${preview.data.total === 1 ? "" : "s"} found`}
+                <UiText>{preview.data.total === 0 ? "No products found" : `${preview.data.total} product${preview.data.total === 1 ? "" : "s"} found`}</UiText>
               </p>
               {preview.data.total === 0 ? (
                 <p className="text-fg-muted">
-                  Customers searching this see nothing. Add it to a synonym group with a word your products use, or add it as a search tag on the
-                  right products.
+                  <UiText>Customers searching this see nothing. Add it to a synonym group with a word your products use, or add it as a search tag on the
+                  right products.</UiText>
                 </p>
               ) : (
                 <ul className="divide-y divide-line-subtle rounded-md border border-line-subtle bg-white/60">
@@ -174,7 +179,7 @@ export default function SearchSynonymsPage() {
                     </li>
                   ))}
                   {preview.data.total > preview.data.products.length && (
-                    <li className="px-3 py-2 text-xs text-fg-subtle">…and {preview.data.total - preview.data.products.length} more</li>
+                    <li className="px-3 py-2 text-xs text-fg-subtle"><UiText>…and {preview.data.total - preview.data.products.length} more</UiText></li>
                   )}
                 </ul>
               )}
@@ -199,9 +204,9 @@ export default function SearchSynonymsPage() {
 
       {data && data.builtIn.length > 0 && (
         <details className="ui-card mt-6 p-4">
-          <summary className="cursor-pointer text-sm font-medium text-fg">Built-in synonyms ({data.builtIn.length} groups) — always on</summary>
+          <summary className="cursor-pointer text-sm font-medium text-fg"><UiText>Built-in synonyms ({data.builtIn.length} groups) — always on</UiText></summary>
           <p className="mt-2 text-xs text-fg-muted">
-            Search already knows these. A group you add above that uses one of these words covers all of that word&rsquo;s spellings too.
+            <UiText>Search already knows these. A group you add above that uses one of these words covers all of that word&rsquo;s spellings too.</UiText>
           </p>
           <ul className="mt-3 space-y-2">
             {data.builtIn.map((group, i) => (
@@ -214,7 +219,7 @@ export default function SearchSynonymsPage() {
       )}
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add synonym group" : "Edit synonym group"} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -226,12 +231,12 @@ export default function SearchSynonymsPage() {
           <div>
             <Label htmlFor="syn-terms">Words</Label>
             <TagInput id="syn-terms" value={draft.terms} onChange={(terms) => setDraft({ ...draft, terms })} max={30} />
-            <p className="mt-1 text-xs text-fg-muted">Press Enter or comma after each word. e.g. ator, attar, আতর, perfume</p>
+            <p className="mt-1 text-xs text-fg-muted"><UiText>Press Enter or comma after each word. e.g. ator, attar, আতর, perfume</UiText></p>
           </div>
           {editing !== "new" && (
             <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
-              Active — turn off to stop using this group without deleting it
+              <UiText>Active — turn off to stop using this group without deleting it</UiText>
             </label>
           )}
           <div className="flex justify-end gap-2 pt-2">

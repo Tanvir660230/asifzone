@@ -3,6 +3,8 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export interface BulkResultRow {
   orderId: string;
@@ -20,6 +22,7 @@ export interface BulkResult {
 
 /** One results dialog for every bulk action (status, trash, restore, delete, courier booking/sync, delivery score). */
 export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: BulkResult | null; onClose: () => void; onOpenOrder: (id: string) => void }) {
+  const t = useUiWords();
   if (!result) return null;
   const groups = [
     { key: "ok", label: result.succeededLabel, rows: result.succeeded, Icon: CheckCircle2, tone: "text-success-fg" },
@@ -31,7 +34,7 @@ export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: Bul
       open
       onClose={onClose}
       title={result.title}
-      description={`${result.succeeded.length} ${result.succeededLabel.toLowerCase()}, ${result.failed.length} failed.`}
+      description={fill(t("{done} {what}, {failed} failed."), { done: result.succeeded.length, what: t(result.succeededLabel).toLowerCase(), failed: result.failed.length })}
       widthClassName="max-w-lg"
       footer={
         <Button variant="outline" size="sm" onClick={onClose}>
@@ -41,9 +44,9 @@ export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: Bul
     >
       <div className="space-y-4">
         {groups.map(({ key, label, rows, Icon, tone }) => (
-          <section key={key} aria-label={label}>
+          <section key={key} aria-label={t(label)}>
             <h3 className={`mb-1.5 flex items-center gap-1.5 text-xs font-semibold ${tone}`}>
-              <Icon size={13} aria-hidden="true" /> {label} ({rows.length})
+              <Icon size={13} aria-hidden="true" /> <UiText>{label}</UiText> ({rows.length})
             </h3>
             <ul className="ui-inset max-h-48 divide-y divide-line-subtle overflow-y-auto text-sm">
               {rows.map((row) => (
@@ -58,7 +61,7 @@ export function BulkResultDialog({ result, onClose, onOpenOrder }: { result: Bul
                   >
                     {row.orderNumber}
                   </button>
-                  {row.detail && <span className="text-right text-fg-muted">{row.detail}</span>}
+                  {row.detail && <span className="text-right text-fg-muted"><UiText>{row.detail}</UiText></span>}
                 </li>
               ))}
             </ul>

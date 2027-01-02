@@ -342,7 +342,7 @@ describe("financial core — posted-entry immutability", () => {
     expect(res.body.correction).toMatchObject({ kind: "CORRECTION", correctsEntryId: original.id, totalDebit: 450 });
     const after = (await owner.get(`/journals/${original.id}`)).body;
     expect(after).toMatchObject({ status: "POSTED", totalDebit: 500, reversedBy: { id: res.body.reversal.id }, correctedBy: { id: res.body.correction.id } });
-    const ledger = (await owner.get(`/accounts/${acc["6300"]}/ledger?from=2026-08-06&to=2026-12-31`)).body;
+    const ledger = (await owner.get(`/accounts/${acc["6300"]}/ledger?from=2026-08-06&to=2099-12-31`)).body;
     expect(ledger.closingBalance - ledger.openingBalance).toBe(450);
   });
 });
@@ -423,6 +423,10 @@ describe("financial core — transactional audit trail", () => {
     expect((byReason.body.entries as Row[]).map((e) => e.id)).toContain(withReason.id);
 
     expect((await owner.get("/audit?q=zzz-no-such-word")).body.total).toBe(0);
+    // The page sends the codes behind the words it shows, so the words on the screen find the row.
+    const byCodes = (await owner.get(`/audit?q=${encodeURIComponent("zzz-no-such-word")}&codes=${encodeURIComponent("nothing.|journal. .post")}&pageSize=200`)).body;
+    expect(byCodes.total).toBeGreaterThan(0);
+    expect((byCodes.entries as Row[]).every((e) => `${e.actorLabel} ${e.action} ${e.entityType} ${e.reason ?? ""}`.includes("journal.post"))).toBe(true);
     // % and _ are searched as written, not as wildcards.
     expect((await owner.get(`/audit?q=${encodeURIComponent("%")}`)).body.total).toBe(all.entries.filter((e) => `${e.actorLabel} ${e.action} ${e.entityType} ${e.reason ?? ""}`.includes("%")).length);
   });

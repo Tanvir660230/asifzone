@@ -25,12 +25,15 @@ import * as purchasingApi from "@/lib/api/purchasing";
 import type { SupplierInvoice, SupplierInvoiceKind } from "@/lib/api/purchasing";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const errorCode = (err: unknown) => (err instanceof ApiError ? (err.details as { code?: string } | undefined)?.code : undefined);
 
 /** Supplier bills and credit notes (docs/FINANCE_PHASE_4E.md): what you owe each supplier. Posting a bill moves goods
  * received from "not yet invoiced" into payables; a price different from the order adjusts the goods' cost. */
 export default function SupplierInvoicesPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("ap.view");
@@ -47,7 +50,7 @@ export default function SupplierInvoicesPage() {
 
   const post = useMutation({
     mutationFn: ({ invoice, reason }: { invoice: SupplierInvoice; reason?: string }) => purchasingApi.postSupplierInvoice(invoice.id, reason),
-    onSuccess: (r) => { refresh(); setVariance(null); toast.success(`${r.invoice.number} posted`); },
+    onSuccess: (r) => { refresh(); setVariance(null); toast.success(fill(say("{number} posted"), { number: r.invoice.number })); },
     onError: (err, v) => {
       if (errorCode(err) === "INVOICE_PRICE_VARIANCE" && can("purchasing.approve") && !v.reason) setVariance({ invoice: v.invoice, message: getErrorMessage(err, "") });
       else toast.error(getErrorMessage(err, "The document couldn't be posted"));
@@ -60,7 +63,7 @@ export default function SupplierInvoicesPage() {
   });
   const voidIt = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => purchasingApi.voidSupplierInvoice(id, reason),
-    onSuccess: (i) => { refresh(); setVoiding(null); toast.success(`${i.number} voided`); },
+    onSuccess: (i) => { refresh(); setVoiding(null); toast.success(fill(say("{number} voided"), { number: i.number })); },
     onError: (err) => toast.error(getErrorMessage(err, "The document couldn't be voided")),
   });
 
@@ -87,20 +90,20 @@ export default function SupplierInvoicesPage() {
     >
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Number, reference or supplier" wrapperClassName="w-full sm:w-72" />
-        <Select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)} className="w-full sm:w-40">
-          <option value="">Bills and credits</option>
-          <option value="INVOICE">Bills</option>
-          <option value="CREDIT_NOTE">Credit notes</option>
+        <Select aria-label={say("Kind")} value={kind} onChange={(e) => setKind(e.target.value)} className="w-full sm:w-40">
+          <option value=""><UiText>Bills and credits</UiText></option>
+          <option value="INVOICE"><UiText>Bills</UiText></option>
+          <option value="CREDIT_NOTE"><UiText>Credit notes</UiText></option>
         </Select>
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-40">
-          <option value="">Every status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="POSTED">Posted</option>
-          <option value="VOID">Void</option>
+        <Select aria-label={say("Status")} value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-40">
+          <option value=""><UiText>Every status</UiText></option>
+          <option value="DRAFT"><UiText>Draft</UiText></option>
+          <option value="POSTED"><UiText>Posted</UiText></option>
+          <option value="VOID"><UiText>Void</UiText></option>
         </Select>
       </div>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Supplier bills couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Supplier bills couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.invoices.length === 0 && <EmptyState icon={FileText} title={filtered ? "Nothing matches" : "No supplier bills yet"} description={filtered ? "Try other filters." : "Enter a bill when a supplier invoices goods you received or a service you ordered."} />}
       {/* A list, so a table: one bill per row with its lines under the number. The card per bill showed three on a screen. */}
       {list.data && list.data.invoices.length > 0 && (
@@ -114,7 +117,7 @@ export default function SupplierInvoicesPage() {
                 <TableHeaderCell>Due</TableHeaderCell>
                 <TableHeaderCell align="right">Amount</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
-                <TableHeaderCell align="right"><span className="sr-only">Actions</span></TableHeaderCell>
+                <TableHeaderCell align="right"><span className="sr-only"><UiText>Actions</UiText></span></TableHeaderCell>
               </tr>
             </TableHead>
             <tbody>
@@ -122,34 +125,34 @@ export default function SupplierInvoicesPage() {
                 <TableRow key={i.id} className="align-top" data-testid="invoice-card">
                   <TableCell data-cell="title"><div className="min-w-0 font-normal">
                     <p className="font-medium text-fg">
-                      {i.number} <span className="font-normal text-fg-muted">· {i.kind === "INVOICE" ? "bill" : "credit note"} {i.supplierRef}</span>
+                      {i.number} <span className="font-normal text-fg-muted">· {say(i.kind === "INVOICE" ? "bill" : "credit note")} {i.supplierRef}</span>
                     </p>
                     <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                       {i.lines.map((l) => (
                         <li key={l.id}>
-                          {INVOICE_LINE_LABEL[l.lineType]}: <span className="text-fg">{l.description}</span>
+                          <UiText>{INVOICE_LINE_LABEL[l.lineType]}</UiText>: <span className="text-fg">{l.description}</span>
                           {l.goodsReceipt && !l.description.includes(l.goodsReceipt.number) && <> · {l.goodsReceipt.number}</>}
                           {l.purchaseReturn && !l.description.includes(l.purchaseReturn.number) && <> · {l.purchaseReturn.number}</>}
-                          {l.productionOrder && <> · <Link href={`/admin/manufacturing/production-orders/${l.productionOrder.id}`} className="underline-offset-4 hover:underline">open order</Link></>}
-                          <span className="tabular-nums"> · {l.quantity} × {formatPrice(l.unitPrice)}{l.tax ? ` + tax ${formatPrice(l.tax)}` : ""}</span>
-                          {l.priceDifference ? <span className={l.priceDifference > 0 ? "text-warning-fg" : undefined}> · price difference {formatPrice(l.priceDifference)}</span> : null}
+                          {l.productionOrder && <> · <Link href={`/admin/manufacturing/production-orders/${l.productionOrder.id}`} className="underline-offset-4 hover:underline"><UiText>open order</UiText></Link></>}
+                          <span className="tabular-nums"> · <UiText>{l.quantity} × {formatPrice(l.unitPrice)}{l.tax ? ` + tax ${formatPrice(l.tax)}` : ""}</UiText></span>
+                          {l.priceDifference ? <span className={l.priceDifference > 0 ? "text-warning-fg" : undefined}> · <UiText>price difference {formatPrice(l.priceDifference)}</UiText></span> : null}
                         </li>
                       ))}
                     </ul>
-                    {(i.varianceReason || i.voidReason) && <p className="mt-0.5 text-xs text-fg-muted">{[i.varianceReason && `Price variance approved: ${i.varianceReason}`, i.voidReason && `Voided: ${i.voidReason}`].filter(Boolean).join(" · ")}</p>}
+                    {(i.varianceReason || i.voidReason) && <p className="mt-0.5 text-xs text-fg-muted">{[i.varianceReason && `${say("Price variance approved")}: ${i.varianceReason}`, i.voidReason && `${say("Voided")}: ${i.voidReason}`].filter(Boolean).join(" · ")}</p>}
                   </div></TableCell>
                   <TableCell data-label="Supplier">{i.supplier.displayName}</TableCell>
                   <TableCell data-label="Date" className="whitespace-nowrap text-fg-muted">{formatBookDate(i.invoiceDate)}</TableCell>
                   <TableCell data-label="Due" className="whitespace-nowrap">
-                    {i.kind === "INVOICE" && i.dueDate ? <span className={i.overdue ? "text-danger-fg" : "text-fg-muted"}>{formatBookDate(i.dueDate)}{i.overdue ? " (overdue)" : ""}</span> : <span className="text-fg-subtle">—</span>}
+                    {i.kind === "INVOICE" && i.dueDate ? <span className={i.overdue ? "text-danger-fg" : "text-fg-muted"}><UiText>{formatBookDate(i.dueDate)}{i.overdue ? " (overdue)" : ""}</UiText></span> : <span className="text-fg-subtle">—</span>}
                   </TableCell>
                   <TableCell data-label="Amount" align="right" className="whitespace-nowrap font-medium">
                     {i.kind === "CREDIT_NOTE" ? "−" : ""}{formatPrice(i.total)}
                     {i.status === "POSTED" && i.outstanding !== null && i.settled > 0 && (
-                      <span className="block text-xs font-normal text-fg-muted">{i.outstanding === 0 ? (i.kind === "INVOICE" ? "paid in full" : "fully used") : `${formatPrice(i.outstanding)} ${i.kind === "INVOICE" ? "still owed" : "left"}`}</span>
+                      <span className="block text-xs font-normal text-fg-muted"><UiText>{i.outstanding === 0 ? (i.kind === "INVOICE" ? "paid in full" : "fully used") : `${formatPrice(i.outstanding)} ${i.kind === "INVOICE" ? "still owed" : "left"}`}</UiText></span>
                     )}
                   </TableCell>
-                  <TableCell data-cell="badge"><Badge variant={INVOICE_STATUS_BADGE[i.status]} className="capitalize">{INVOICE_STATUS_LABEL[i.status]}</Badge></TableCell>
+                  <TableCell data-cell="badge"><Badge variant={INVOICE_STATUS_BADGE[i.status]} className="capitalize">{say(INVOICE_STATUS_LABEL[i.status])}</Badge></TableCell>
                   <TableCell data-cell="action" align="right">
                     {can("ap.manage") && i.status !== "VOID" && (
                       <div className="flex justify-end gap-2">
@@ -169,11 +172,11 @@ export default function SupplierInvoicesPage() {
         <SupplierInvoiceModal
           kind={creating}
           onClose={() => setCreating(null)}
-          onDone={(invoice, posted) => { refresh(); setCreating(null); toast.success(`${invoice.number} ${posted ? "posted" : "saved as a draft"}`); }}
+          onDone={(invoice, posted) => { refresh(); setCreating(null); toast.success(fill(posted ? say("{number} posted") : say("{number} saved as a draft"), { number: invoice.number })); }}
         />
       )}
-      {voiding && <ReasonModal title={`Void ${voiding.number}`} hint="Its journal is reversed; a price difference it put on the goods comes off again. The goods or costs it billed can then be billed again." loading={voidIt.isPending} onClose={() => setVoiding(null)} onConfirm={(reason) => voidIt.mutate({ id: voiding.id, reason })} />}
-      {variance && <ReasonModal title={`Approve the price on ${variance.invoice.number}`} hint={variance.message} loading={post.isPending} onClose={() => setVariance(null)} onConfirm={(reason) => post.mutate({ invoice: variance.invoice, reason })} />}
+      {voiding && <ReasonModal title={fill(say("Void {number}"), { number: voiding.number })} hint="Its journal is reversed; a price difference it put on the goods comes off again. The goods or costs it billed can then be billed again." loading={voidIt.isPending} onClose={() => setVoiding(null)} onConfirm={(reason) => voidIt.mutate({ id: voiding.id, reason })} />}
+      {variance && <ReasonModal title={fill(say("Approve the price on {number}"), { number: variance.invoice.number })} hint={variance.message} loading={post.isPending} onClose={() => setVariance(null)} onConfirm={(reason) => post.mutate({ invoice: variance.invoice, reason })} />}
     </ListPage>
   );
 }

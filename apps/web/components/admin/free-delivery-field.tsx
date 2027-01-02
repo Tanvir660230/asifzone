@@ -5,6 +5,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { NO_SIZE_VALUE, variantShipsFree, type CreateProductInput } from "@clothing-brand/shared";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SegmentedControl } from "@/components/ui/tabs";
+import { UiText } from "@/components/ui/ui-text";
 
 type Mode = "none" | "all" | "some";
 
@@ -49,7 +50,7 @@ export function FreeDeliveryField({ form }: { form: UseFormReturn<CreateProductI
 
       {mode === "some" && (
         <fieldset className="ui-inset space-y-2 p-3" data-testid="free-delivery-variants">
-          <legend className="px-1 text-xs text-fg-muted">Tick the variants that ship free</legend>
+          <legend className="px-1 text-xs text-fg-muted"><UiText>Tick the variants that ship free</UiText></legend>
           {variants.map((v, i) => (
             <label key={v.id ?? i} className="flex min-h-9 items-center gap-2.5 text-sm text-fg">
               <Checkbox
@@ -63,8 +64,8 @@ export function FreeDeliveryField({ form }: { form: UseFormReturn<CreateProductI
       )}
 
       <p className="text-xs text-fg-muted">
-        Delivery is free when every item in the cart has free delivery. If the cart also has other items, the normal delivery fee applies.
-        Orders already placed keep the delivery fee they were charged.
+        <UiText>Delivery is free when every item in the cart has free delivery. If the cart also has other items, the normal delivery fee applies.
+        Orders already placed keep the delivery fee they were charged.</UiText>
       </p>
     </div>
   );

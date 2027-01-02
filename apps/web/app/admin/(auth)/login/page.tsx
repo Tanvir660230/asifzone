@@ -13,6 +13,8 @@ import { OrDivider } from "@/components/account/or-divider";
 import { loginAdmin, loginAdminTwoStep, loginAdminWithGoogle, needsTwoStep, type SignInResponse } from "@/lib/auth";
 import { ApiError } from "@/lib/api-client";
 import { publicRuntimeConfig } from "@/lib/runtime-config";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { UiText } from "@/components/ui/ui-text";
 
 export default function LoginPage() {
   return (
@@ -23,6 +25,7 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
+  const hydrated = useHydrated();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -72,8 +75,8 @@ function LoginForm() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-fg">Sign in</h1>
-      <p className="mb-7 mt-1 text-sm text-fg-muted">to manage your store</p>
+      <h1 className="text-2xl font-semibold tracking-tight text-fg"><UiText>Sign in</UiText></h1>
+      <p className="mb-7 mt-1 text-sm text-fg-muted"><UiText>to manage your store</UiText></p>
 
       {publicRuntimeConfig().googleClientId && (
         <>
@@ -97,7 +100,7 @@ function LoginForm() {
 
         {serverError && <p className="text-sm text-danger-fg">{serverError}</p>}
 
-        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!hydrated || isSubmitting}>
           {isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>
@@ -127,9 +130,9 @@ function TwoStepForm({ challenge, onDone, onRestart }: { challenge: string; onDo
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-fg">Enter your code</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-fg"><UiText>Enter your code</UiText></h1>
       <p className="mb-7 mt-1 text-sm text-fg-muted">
-        {useRecovery ? "Type one of the recovery codes you saved when you turned on 2-step sign-in. Each works once." : "Open your authenticator app and type the 6-digit code for this store."}
+        <UiText>{useRecovery ? "Type one of the recovery codes you saved when you turned on 2-step sign-in. Each works once." : "Open your authenticator app and type the 6-digit code for this store."}</UiText>
       </p>
       <form onSubmit={submit} className="space-y-4">
         <div>
@@ -161,10 +164,10 @@ function TwoStepForm({ challenge, onDone, onRestart }: { challenge: string; onDo
             setError(null);
           }}
         >
-          {useRecovery ? "Use the app's code" : "Lost your phone? Use a recovery code"}
+          <UiText>{useRecovery ? "Use the app's code" : "Lost your phone? Use a recovery code"}</UiText>
         </button>
         <button type="button" className="shrink-0 text-fg-muted hover:text-fg" onClick={onRestart}>
-          Start over
+          <UiText>Start over</UiText>
         </button>
       </div>
     </div>

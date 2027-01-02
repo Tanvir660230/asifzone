@@ -14,6 +14,8 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { CallFinder } from "./call-finder";
 import { useSoftphone, type LineStatus } from "./softphone-provider";
+import { FRAME_QUERY } from "@/lib/admin/load-failures";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 function statusOf(line: LineStatus): { label: string; tone: "ok" | "off" | "wait" | "bad" } {
   if (!line.available) return { label: "Calls off", tone: "off" };
@@ -43,6 +45,7 @@ const SUPPORT_HINT: Record<Exclude<CallPushSupport, "ready">, string> = {
  * store has an IP Call BD line.
  */
 export function PhoneMenu({ className }: { className?: string }) {
+  const say = useUiWords();
   const softphone = useSoftphone();
   const { can, ready } = useCapabilities();
   const mayCall = ready && can("orders.view");
@@ -54,8 +57,9 @@ export function PhoneMenu({ className }: { className?: string }) {
     enabled: Boolean(softphone) && mayCall,
     staleTime: 5 * 60_000,
     retry: false,
+    meta: FRAME_QUERY,
   });
-  const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: open && mayCall, staleTime: 30_000 });
+  const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: open && mayCall, staleTime: 30_000, meta: FRAME_QUERY });
 
   const [support, setSupport] = useState<CallPushSupport>("unsupported");
   const [pushOn, setPushOn] = useState(false);
@@ -106,22 +110,22 @@ export function PhoneMenu({ className }: { className?: string }) {
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label={`Phone: ${status.label}`}
+        aria-label={`${say("Phone")}: ${say(status.label)}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title={`Phone · ${status.label}`}
+        title={`${say("Phone")} · ${say(status.label)}`}
         data-testid="phone-menu"
         className={cn("relative flex h-10 w-10 items-center justify-center rounded-full text-fg transition-colors duration-fast ease-smooth hover:bg-accent/[0.06] hover:text-fg", className)}
       >
         {line.available ? <Phone size={18} strokeWidth={1.9} /> : <PhoneOff size={18} strokeWidth={1.9} />}
         <span aria-hidden="true" className={cn("absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full ring-2 ring-surface", DOT[status.tone], status.tone === "wait" && "motion-safe:animate-pulse")} />
       </button>
-      <Popover open={open} onClose={() => setOpen(false)} anchorRef={buttonRef} align="end" aria-label="Phone" sheetOnPhone className="w-[min(92vw,22rem)]">
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={buttonRef} align="end" aria-label={say("Phone")} sheetOnPhone className="w-[min(92vw,22rem)]">
         <div className="space-y-4 p-4 text-sm" data-testid="phone-menu-panel">
           <div className="flex items-center gap-2.5">
             <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", DOT[status.tone])} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-fg">{status.label}</p>
+              <p className="font-semibold text-fg"><UiText>{status.label}</UiText></p>
               {line.available && line.state === "error" && line.error && <p className="text-xs text-fg-muted">{line.error}</p>}
             </div>
             {line.available && line.state === "error" && (
@@ -142,45 +146,45 @@ export function PhoneMenu({ className }: { className?: string }) {
 
           <label className="flex items-start gap-3 border-t border-line-subtle pt-3">
             <span className="min-w-0 flex-1">
-              <span className="block font-medium text-fg">Take incoming calls</span>
+              <span className="block font-medium text-fg"><UiText>Take incoming calls</UiText></span>
               <span className="block text-xs text-fg-muted">
-                {line.available ? "Customers ringing the store ring here." : "Off: calls ring for the rest of the team. You can still call out."}
+                <UiText>{line.available ? "Customers ringing the store ring here." : "Off: calls ring for the rest of the team. You can still call out."}</UiText>
               </span>
             </span>
-            <Switch checked={line.available} onChange={line.setAvailable} aria-label="Take incoming calls" />
+            <Switch checked={line.available} onChange={line.setAvailable} aria-label={say("Take incoming calls")} />
           </label>
 
           <div className="border-t border-line-subtle pt-3">
             <div className="flex items-start gap-3">
               <span className="min-w-0 flex-1">
-                <span className="block font-medium text-fg">Notify this device when the admin is closed</span>
+                <span className="block font-medium text-fg"><UiText>Notify this device when the admin is closed</UiText></span>
                 <span className="block text-xs text-fg-muted">
-                  {support === "ready"
+                  <UiText>{support === "ready"
                     ? pushOn
                       ? "A customer ringing shows here as a notification. Tap it to see who it was and call back."
                       : "Phones can't ring a closed web app. This shows the call as a notification instead."
-                    : SUPPORT_HINT[support]}
+                    : SUPPORT_HINT[support]}</UiText>
                 </span>
               </span>
-              <Switch checked={pushOn} onChange={(v) => void togglePush(v)} disabled={pushBusy || (support !== "ready" && !pushOn)} aria-label="Notify this device when the admin is closed" />
+              <Switch checked={pushOn} onChange={(v) => void togglePush(v)} disabled={pushBusy || (support !== "ready" && !pushOn)} aria-label={say("Notify this device when the admin is closed")} />
             </div>
             {pushOn && (
               <button type="button" onClick={sendTest} className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">
-                <BellRing size={12} aria-hidden="true" /> Send a test
+                <BellRing size={12} aria-hidden="true" /> <UiText>Send a test</UiText>
               </button>
             )}
           </div>
 
           {team.length > 0 && (
             <div className="border-t border-line-subtle pt-3">
-              <p className="mb-1.5 text-xs font-medium text-fg-subtle">Team</p>
+              <p className="mb-1.5 text-xs font-medium text-fg-subtle"><UiText>Team</UiText></p>
               <ul className="space-y-1">
                 {team.map((t) => (
                   <li key={t.adminId} className="flex items-center gap-2">
                     <span className={cn("h-2 w-2 shrink-0 rounded-full", !t.available ? "bg-line-strong" : t.online ? "bg-success-600" : "bg-accent/[0.15] ring-1 ring-inset ring-ink-400")} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-fg">{t.name}</span>
                     <span className="shrink-0 text-xs text-fg-muted">
-                      {!t.available ? "Calls off" : t.online ? "Taking calls" : t.devices > 0 ? "Notified on phone" : "Not online"}
+                      <UiText>{!t.available ? "Calls off" : t.online ? "Taking calls" : t.devices > 0 ? "Notified on phone" : "Not online"}</UiText>
                     </span>
                   </li>
                 ))}
@@ -190,13 +194,13 @@ export function PhoneMenu({ className }: { className?: string }) {
 
           {watch && (
             <p className="border-t border-line-subtle pt-3 text-xs text-fg-muted" data-testid="line-watch">
-              {watch.state === "watching"
+              <UiText>{watch.state === "watching"
                 ? "The server is listening on the store line: every ring is logged, even with nobody in the admin."
                 : watch.state === "connecting"
                   ? "The server is joining the store line…"
                   : watch.state === "off"
                     ? watch.detail ?? "The server isn't listening on the line."
-                    : `The server can't listen on the line: ${watch.detail ?? "unknown problem"}`}
+                    : `${say("The server can't listen on the line:")} ${watch.detail ?? say("unknown problem")}`}</UiText>
             </p>
           )}
         </div>

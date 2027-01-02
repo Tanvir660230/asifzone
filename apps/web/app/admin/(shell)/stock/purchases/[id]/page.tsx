@@ -21,6 +21,8 @@ import * as stockApi from "@/lib/api/stock";
 import type { StockPurchase } from "@/lib/api/stock";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const money = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatPrice(v));
 const unitsOf = (p: StockPurchase) => p.lines.reduce((s, l) => s + l.quantity, 0);
@@ -28,8 +30,8 @@ const unitsOf = (p: StockPurchase) => p.lines.reduce((s, l) => s + l.quantity, 0
 /** Paid / part paid / not paid, from the supplier's bill as it stands now. */
 function paymentBadge(p: StockPurchase) {
   if (!p.bill) return null;
-  if (p.bill.stillToPay <= 0) return <Badge variant="success">Paid</Badge>;
-  return p.bill.paid > 0 ? <Badge variant="warning">Part paid</Badge> : <Badge variant="warning">Not paid</Badge>;
+  if (p.bill.stillToPay <= 0) return <Badge variant="success"><UiText>Paid</UiText></Badge>;
+  return p.bill.paid > 0 ? <Badge variant="warning"><UiText>Part paid</UiText></Badge> : <Badge variant="warning"><UiText>Not paid</UiText></Badge>;
 }
 
 /**
@@ -39,6 +41,7 @@ function paymentBadge(p: StockPurchase) {
  * own id or by its goods receipt's id (the Purchases list is a list of receipts), and is where a new purchase lands.
  */
 export default function PurchasePage() {
+  const say = useUiWords();
   const { id } = useParams<{ id: string }>();
   const saved = useSearchParams().get("saved") === "1";
   const qc = useQueryClient();
@@ -64,11 +67,11 @@ export default function PurchasePage() {
           onRetry={missing ? undefined : () => void q.refetch()}
           variant="bordered"
         />
-        <Link href={back.href} className={buttonVariants({ size: "sm", variant: "outline" })}>Back to Purchases</Link>
+        <Link href={back.href} className={buttonVariants({ size: "sm", variant: "outline" })}><UiText>Back to Purchases</UiText></Link>
       </div>
     );
   }
-  if (!p) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-9 w-64" /><Skeleton className="h-24 w-full rounded-xl" /><Skeleton className="h-56 w-full rounded-xl" /></div>;
+  if (!p) return <div className="space-y-4" aria-busy="true" aria-label={say("Loading")}><Skeleton className="h-9 w-64" /><Skeleton className="h-24 w-full rounded-xl" /><Skeleton className="h-56 w-full rounded-xl" /></div>;
 
   const units = unitsOf(p);
   const paidAll = p.bill && p.extras !== null ? p.bill.paid + p.extras : null;
@@ -83,21 +86,21 @@ export default function PurchasePage() {
       subtitle={facts}
       status={
         <span className="flex flex-wrap items-center gap-1.5">
-          <Badge variant={p.complete ? "success" : "warning"}>{p.complete ? "In stock" : "Not finished"}</Badge>
+          <Badge variant={p.complete ? "success" : "warning"}><UiText>{p.complete ? "In stock" : "Not finished"}</UiText></Badge>
           {p.mode === "BOOKED" && paymentBadge(p)}
-          {p.moneyPending && <Badge variant="neutral" title="What was paid is kept with the purchase and goes into the books when they start">Not in the books yet</Badge>}
-          {p.duplicateMatches > 0 && <Badge variant="warning">Possible duplicate</Badge>}
+          {p.moneyPending && <Badge variant="neutral" title={say("What was paid is kept with the purchase and goes into the books when they start")}><UiText>Not in the books yet</UiText></Badge>}
+          {p.duplicateMatches > 0 && <Badge variant="warning"><UiText>Possible duplicate</UiText></Badge>}
         </span>
       }
       actions={
         <>
           {canPay && <Button size="sm" onClick={() => setPaying(true)} loading={paying && account.isFetching} data-testid="purchase-pay">Add payment</Button>}
           <Link href={`/admin/stock/purchases/${p.id}/voucher`} className={cn(buttonVariants({ size: "sm", variant: canPay ? "outline" : "primary" }))} data-testid="purchase-print">
-            <Printer className="h-4 w-4" aria-hidden="true" /> Print voucher
+            <Printer className="h-4 w-4" aria-hidden="true" /> <UiText>Print voucher</UiText>
           </Link>
           {can("purchasing.receive") && (
             <Link href="/admin/stock/purchases/new" className={cn(buttonVariants({ size: "sm", variant: "outline" }))} data-testid="purchase-another">
-              <Plus className="h-4 w-4" aria-hidden="true" /> Record another
+              <Plus className="h-4 w-4" aria-hidden="true" /> <UiText>Record another</UiText>
             </Link>
           )}
         </>
@@ -107,26 +110,26 @@ export default function PurchasePage() {
           <RecordSection title="Payment" data-testid="purchase-payment">
             <Card className="divide-y divide-line p-0 text-sm">
               {p.bill === null ? (
-                <p className="px-4 py-3 text-fg-muted">Your role can&apos;t see what was paid.</p>
+                <p className="px-4 py-3 text-fg-muted"><UiText>Your role can&apos;t see what was paid.</UiText></p>
               ) : (
                 <>
-                  {(p.paidNow ?? 0) > 0 && <Row label={`Paid on the day${payer ? ` from ${payer}` : ""}`} value={money(p.paidNow)} />}
+                  {(p.paidNow ?? 0) > 0 && <Row label={payer ? fill(say("Paid on the day from {name}"), { name: payer }) : "Paid on the day"} value={money(p.paidNow)} />}
                   {(p.fromAdvance ?? 0) > 0 && <Row label="From the advance given earlier" value={money(p.fromAdvance)} />}
                   {laterPaid > 0 && <Row label="Paid later" value={money(laterPaid)} />}
                   {(p.extras ?? 0) > 0 && <Row label="Extra costs, paid on the day" value={money(p.extras)} />}
-                  {p.bill.paid <= 0 && (p.extras ?? 0) <= 0 && <p className="px-4 py-3 text-fg-muted">Nothing paid yet.</p>}
+                  {p.bill.paid <= 0 && (p.extras ?? 0) <= 0 && <p className="px-4 py-3 text-fg-muted"><UiText>Nothing paid yet.</UiText></p>}
                   <Row label="Still to pay" value={money(p.bill.stillToPay)} strong tone={p.bill.stillToPay > 0 ? "warning" : undefined} />
                 </>
               )}
             </Card>
-            {p.moneyPending && <p className="text-xs text-fg-muted">Stock costing hasn&apos;t started on this store, so these figures are kept with the purchase and not in the books.</p>}
+            {p.moneyPending && <p className="text-xs text-fg-muted"><UiText>Stock costing hasn&apos;t started on this store, so these figures are kept with the purchase and not in the books.</UiText></p>}
           </RecordSection>
           <RecordSection title="Supplier">
             <Card className="space-y-2 p-4 text-sm">
               <p className="font-medium text-fg">{p.supplier.name}</p>
               {p.supplier.id && can("ap.view")
-                ? <Link href={`/admin/finance/payables/${p.supplier.id}`} className="inline-flex min-h-11 items-center font-medium text-fg underline underline-offset-4 sm:min-h-0" data-testid="purchase-supplier-account">Supplier account and statement</Link>
-                : <p className="text-fg-muted">{p.supplier.id ? "Your role can't see the supplier's account." : "No supplier record — it was recorded with a name only."}</p>}
+                ? <Link href={`/admin/finance/payables/${p.supplier.id}`} className="inline-flex min-h-11 items-center font-medium text-fg underline underline-offset-4 sm:min-h-0" data-testid="purchase-supplier-account"><UiText>Supplier account and statement</UiText></Link>
+                : <p className="text-fg-muted"><UiText>{p.supplier.id ? "Your role can't see the supplier's account." : "No supplier record — it was recorded with a name only."}</UiText></p>}
             </Card>
           </RecordSection>
           {(p.receipt?.number || p.invoice?.number) && (
@@ -143,14 +146,14 @@ export default function PurchasePage() {
       {saved && (
         <div data-testid="purchase-saved">
           <Alert variant="success" title="Purchase recorded">
-            {units.toLocaleString("en-US")} {units === 1 ? "unit is" : "units are"} in stock.
+            <UiText>{units.toLocaleString("en-US")} {units === 1 ? "unit is" : "units are"} in stock.</UiText>
             {p.bill && p.mode === "BOOKED" && (p.bill.stillToPay > 0
-              ? ` ${formatPrice(p.bill.stillToPay)} is still to pay ${p.supplier.name}.`
-              : " It is paid in full.")}
+              ? ` ${fill(say("{amount} is still to pay {name}."), { amount: formatPrice(p.bill.stillToPay), name: p.supplier.name })}`
+              : ` ${say("It is paid in full.")}`)}
           </Alert>
         </div>
       )}
-      {!p.complete && <Alert variant="warning" title="This purchase isn't finished">Part of it was saved. Open Stock — it shows at the top with a Finish button.</Alert>}
+      {!p.complete && <Alert variant="warning" title="This purchase isn't finished"><UiText>Part of it was saved. Open Stock — it shows at the top with a Finish button.</UiText></Alert>}
 
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4 max-sm:gap-3" data-testid="purchase-figures">
         <Stat label="Purchase total" value={money(p.total)} />
@@ -166,7 +169,7 @@ export default function PurchasePage() {
               <span className="min-w-0">
                 <span className="block text-fg">{l.name}</span>
                 <span className="block text-xs text-fg-muted tabular-nums">
-                  {l.quantity.toLocaleString("en-US")} {l.unit}{l.unitCost !== null ? ` × ${formatPrice(l.unitCost)}` : ""}{l.damaged ? ` · ${l.damaged} arrived damaged` : ""}{l.discount ? ` · ${formatPrice(l.discount)} off` : ""}
+                  <UiText>{l.quantity.toLocaleString("en-US")} {l.unit}{l.unitCost !== null ? ` × ${formatPrice(l.unitCost)}` : ""}{l.damaged ? ` · ${l.damaged} arrived damaged` : ""}{l.discount ? ` · ${formatPrice(l.discount)} off` : ""}</UiText>
                 </span>
               </span>
               <span className="font-medium tabular-nums text-fg">{money(l.amount)}</span>
@@ -174,16 +177,16 @@ export default function PurchasePage() {
           ))}
           {p.extrasLines.map((e, i) => (
             <div key={`x${i}`} className="flex items-center justify-between gap-4 px-4 py-2.5">
-              <span className="min-w-0 text-fg">{e.description} <span className="text-xs text-fg-muted">· extra cost</span></span>
+              <span className="min-w-0 text-fg">{e.description} <span className="text-xs text-fg-muted">· <UiText>extra cost</UiText></span></span>
               <span className="tabular-nums text-fg">{money(e.amount)}</span>
             </div>
           ))}
           <div className="flex items-center justify-between gap-4 px-4 py-3 font-semibold">
-            <span className="text-fg">Total</span>
+            <span className="text-fg"><UiText>Total</UiText></span>
             <span className="tabular-nums text-fg">{money(p.total)}</span>
           </div>
         </Card>
-        {p.lines.some((l) => l.unitCost !== null) && p.extrasLines.length > 0 && <p className="text-xs text-fg-muted">Each item&apos;s cost per unit includes its share of the extra costs.</p>}
+        {p.lines.some((l) => l.unitCost !== null) && p.extrasLines.length > 0 && <p className="text-xs text-fg-muted"><UiText>Each item&apos;s cost per unit includes its share of the extra costs.</UiText></p>}
       </RecordSection>
 
       {p.note && (
@@ -193,7 +196,7 @@ export default function PurchasePage() {
       )}
 
       {paying && account.isError && (
-        <Alert variant="danger" title="The supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void account.refetch()}>Retry</Button>}>{getErrorMessage(account.error, "")}</Alert>
+        <Alert variant="danger" loadFailed title="The supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void account.refetch()}>Retry</Button>}>{getErrorMessage(account.error, "")}</Alert>
       )}
       {paying && account.data && !account.isFetching && (
         <SupplierPaymentModal
@@ -215,7 +218,7 @@ export default function PurchasePage() {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warning" }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={cn("text-lg font-semibold tabular-nums", tone === "warning" ? "text-warning-fg" : "text-fg")}>{value}</dd>
     </Card>
   );
@@ -224,7 +227,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wa
 function Row({ label, value, strong, tone }: { label: string; value: React.ReactNode; strong?: boolean; tone?: "warning" }) {
   return (
     <div className={cn("flex items-center justify-between gap-4 px-4 py-2.5", strong && "font-semibold")}>
-      <span className="min-w-0 text-fg">{label}</span>
+      <span className="min-w-0 text-fg"><UiText>{label}</UiText></span>
       <span className={cn("shrink-0 tabular-nums", tone === "warning" ? "text-warning-fg" : "text-fg")}>{value}</span>
     </div>
   );

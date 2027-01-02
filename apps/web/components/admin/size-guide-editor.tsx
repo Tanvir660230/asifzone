@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table } from "@/components/ui/table";
 import { FormSection } from "@/components/admin/form-section";
+import { UiText } from "@/components/ui/ui-text";
 
 interface SizeGuideEditorProps {
   typeName: string;
@@ -28,7 +29,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
   if (sizeGuide.mode === "NOT_APPLICABLE") {
     return (
       <FormSection title="Size chart">
-        <p className="text-sm text-fg-muted">Size guide is not applicable for {typeName}.</p>
+        <p className="text-sm text-fg-muted"><UiText>Size guide is not applicable for {typeName}.</UiText></p>
       </FormSection>
     );
   }
@@ -52,7 +53,7 @@ export function SizeGuideEditor({ typeName, sizeGuide, watch, setValue }: SizeGu
       <div className="space-y-4">
         <label className="flex items-center gap-2 text-sm font-medium text-fg">
           <Checkbox checked={enabled} onChange={(e) => update({ ...sg, enabled: e.target.checked })} />
-          Show Size Guide on Storefront
+          <UiText>Show Size Guide on Storefront</UiText>
         </label>
 
         {isOverride && (

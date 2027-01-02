@@ -13,11 +13,12 @@ import { orderLineAmount, type OrderPermissions } from "../order-domain";
 import { BlockedHint, DetailSection } from "./detail-section";
 import { Thumbnail } from "@/components/admin/thumbnail";
 import { MakeLine, useOrderMakeStatus } from "@/components/admin/manufacturing/made-to-order";
+import { UiText } from "@/components/ui/ui-text";
 
 function Row({ label, value, tone, strong }: { label: string; value: string; tone?: "success"; strong?: boolean }) {
   return (
     <div className={cn("flex justify-between gap-4", strong ? "border-t border-line-subtle pt-2 text-base font-semibold text-fg" : "text-fg-muted", tone === "success" && "text-success-fg")}>
-      <dt>{label}</dt>
+      <dt><UiText>{label}</UiText></dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
   );
@@ -25,10 +26,10 @@ function Row({ label, value, tone, strong }: { label: string; value: string; ton
 
 /** A filled-to-order line: its bottles filled and ready to pack, or still to be filled (Stock › Filled). */
 function FillBadge({ line }: { line: OrderFillLine }) {
-  if (line.status === "READY") return <Badge variant="success" className="mt-1" data-testid="order-item-fill">Filled — ready to pack</Badge>;
+  if (line.status === "READY") return <Badge variant="success" className="mt-1" data-testid="order-item-fill"><UiText>Filled — ready to pack</UiText></Badge>;
   return (
     <Badge variant="warning" className="mt-1" data-testid="order-item-fill">
-      {line.status === "PARTLY_FILLED" ? `${line.filled} of ${line.units} filled — ${line.toFill} to fill` : `Awaiting filling (${line.toFill})`}
+      <UiText>{line.status === "PARTLY_FILLED" ? `${line.filled} of ${line.units} filled — ${line.toFill} to fill` : `Awaiting filling (${line.toFill})`}</UiText>
     </Badge>
   );
 }
@@ -71,12 +72,12 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
                 <span className="font-medium text-fg">{item.productNameSnapshot}</span>
               )}
               <p className="text-xs text-fg-muted">
-                {[formatVariantLabel(item.sizeSnapshot, item.colorSnapshot, "/"), `SKU ${item.skuSnapshot}`].filter(Boolean).join(" · ")}
+                <UiText>{[formatVariantLabel(item.sizeSnapshot, item.colorSnapshot, "/"), `SKU ${item.skuSnapshot}`].filter(Boolean).join(" · ")}</UiText>
               </p>
               <p className="mt-0.5 text-xs text-fg-muted">
                 {item.quantity} × {formatPrice(item.priceSnapshot)}
-                {item.returnedQuantity > 0 && <span className="ml-2 font-medium text-warning-fg">{item.returnedQuantity} returned</span>}
-                {item.restockedQuantity > 0 && <span className="ml-2 text-fg-subtle">{item.restockedQuantity} back in stock</span>}
+                {item.returnedQuantity > 0 && <span className="ml-2 font-medium text-warning-fg"><UiText>{item.returnedQuantity} returned</UiText></span>}
+                {item.restockedQuantity > 0 && <span className="ml-2 text-fg-subtle"><UiText>{item.restockedQuantity} back in stock</UiText></span>}
               </p>
               {onShelf && fillOf.has(item.id) && <FillBadge line={fillOf.get(item.id)!} />}
               {make.on && make.lines.has(item.id) && <MakeLine orderId={order.id} line={make.lines.get(item.id)!} canMake={make.canMake} />}
@@ -88,7 +89,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
 
       {order.notes && (
         <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg">
-          <span className="font-medium text-fg">Customer note: </span>
+          <span className="font-medium text-fg"><UiText>Customer note:</UiText> </span>
           {order.notes}
         </p>
       )}
@@ -107,7 +108,7 @@ export function ItemsSection({ order, perms, onAdjustPrice }: { order: Order; pe
       {perms.adjustPrice && !order.deletedAt && (
         <div className="ml-auto mt-3 flex max-w-sm justify-end">
           {blocker ? (
-            <BlockedHint>Price can&apos;t be adjusted: {blocker.charAt(0).toLowerCase() + blocker.slice(1)}.</BlockedHint>
+            <BlockedHint><UiText>Price can&apos;t be adjusted: {blocker.charAt(0).toLowerCase() + blocker.slice(1)}.</UiText></BlockedHint>
           ) : (
             <Button variant="outline" size="sm" onClick={onAdjustPrice} data-testid="open-price-adjust">
               <BadgePercent size={14} aria-hidden="true" /> {adjustment !== 0 ? "Edit price adjustment" : "Adjust price"}

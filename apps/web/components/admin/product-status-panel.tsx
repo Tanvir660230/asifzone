@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { ProductStatusBadge } from "@/components/admin/product-status-badge";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface ProductStatusPanelProps {
   status: ProductStatus;
@@ -36,14 +37,14 @@ function CheckRow({ check, onFix }: { check: CompletenessCheck; onFix: (key: Com
         <span className={cn(check.status === "ok" ? "text-fg-muted" : "text-fg")}>
           {check.label}
           {check.status === "missing" && check.required && (
-            <span className="ml-1.5 text-caption font-semibold text-danger-fg">required</span>
+            <span className="ml-1.5 text-caption font-semibold text-danger-fg"><UiText>required</UiText></span>
           )}
         </span>
         {check.status === "missing" && (
           <p className="text-xs text-fg-muted">
             {check.detail ?? check.hint}{" "}
             <button type="button" className="font-medium text-fg underline underline-offset-2" onClick={() => onFix(check.key)}>
-              Fix
+              <UiText>Fix</UiText>
             </button>
           </p>
         )}
@@ -75,7 +76,7 @@ export function ProductStatusPanel({ status, result, busy, onAction, onFix }: Pr
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <ProductStatusBadge status={status} />
-              <span className="text-xs text-fg-muted">Completeness</span>
+              <span className="text-xs text-fg-muted"><UiText>Completeness</UiText></span>
             </div>
             <button
               type="button"
@@ -83,7 +84,7 @@ export function ProductStatusPanel({ status, result, busy, onAction, onFix }: Pr
               className="mt-1 flex items-center gap-1 text-sm font-medium text-fg hover:underline"
               aria-expanded={open}
             >
-              {summary}
+              <UiText>{summary}</UiText>
               <ChevronDown size={14} className={cn("transition-transform duration-base ease-smooth", open && "rotate-180")} />
             </button>
           </div>
@@ -141,7 +142,7 @@ export function ProductStatusPanel({ status, result, busy, onAction, onFix }: Pr
 
       {blocked && status !== "PUBLISHED" && (
         <p className="mt-3 rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-xs text-danger-fg" role="status">
-          Before this can go {status === "READY" ? "live" : "ready or live"}: {result.blockers.map((b) => b.detail ?? b.label).join(" · ")}
+          <UiText>Before this can go {status === "READY" ? "live" : "ready or live"}: {result.blockers.map((b) => b.detail ?? b.label).join(" · ")}</UiText>
         </p>
       )}
 

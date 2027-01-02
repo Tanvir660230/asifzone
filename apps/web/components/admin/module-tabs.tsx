@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { UiText } from "@/components/ui/ui-text";
 import { NavTabs, navTabClass } from "@/components/ui/tabs";
 import { ancestryOf, moduleOf, navNode, resolveNavNode, sectionTabsFor } from "@/lib/admin/navigation";
 import { useNavAccess } from "@/hooks/use-nav-access";
@@ -58,7 +59,7 @@ function MoreTools({ items }: { items: Array<{ label: string; href: string }> })
         data-testid="more-tools"
         className={navTabClass(false)}
       >
-        More tools
+        <UiText>More tools</UiText>
         <ChevronDown className="h-3.5 w-3.5" aria-hidden />
       </button>
       <DropdownMenu

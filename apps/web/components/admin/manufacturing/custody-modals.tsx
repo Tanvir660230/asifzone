@@ -14,11 +14,14 @@ import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrder } from "@/lib/api/manufacturing";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const whole = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
 
 /** Issue business-supplied material to the order (stock → work in progress). Defaults to what the plan still needs. */
 export function IssueModal({ order, canApprove, onClose, onDone }: { order: ProductionOrder; canApprove: boolean; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const lines = order.materials.filter((m) => m.suppliedBy === "BUSINESS");
   const [qty, setQty] = useState<Record<string, string>>(Object.fromEntries(lines.map((m) => [m.id, String(Math.max(0, Math.min(m.plannedQty - m.issuedQty + m.returnedQty, m.inStock)))])));
   const [note, setNote] = useState("");
@@ -35,25 +38,25 @@ export function IssueModal({ order, canApprove, onClose, onDone }: { order: Prod
     onError: (err) => toast.error(getErrorMessage(err, "The materials couldn't be issued")),
   });
   return (
-    <Modal open onClose={onClose} title={`Issue materials — ${order.number}`} description="The material leaves stock at its average cost and is held as work in progress for this order." widthClassName="max-w-2xl"
+    <Modal open onClose={onClose} title={fill(say("Issue materials — {number}"), { number: order.number })} description="The material leaves stock at its average cost and is held as work in progress for this order." widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={issue.isPending} disabled={invalid || !chosen.length || short.length > 0 || (over.length > 0 && (!canApprove || reason.trim().length < 3))} onClick={() => issue.mutate()} data-testid="confirm-issue">Issue</Button></>}>
       <div className="space-y-3">
-        {lines.length === 0 && <p className="text-sm text-fg-muted">Every material on this order is supplied by the producer.</p>}
+        {lines.length === 0 && <p className="text-sm text-fg-muted"><UiText>Every material on this order is supplied by the producer.</UiText></p>}
         {lines.map((m) => (
           <div key={m.id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-3 border-b border-line pb-2 last:border-0">
             <div className="min-w-0 text-sm">
               <span className="font-mono text-xs text-fg-muted">{m.sku}</span>
               <span className="block truncate">{m.name}</span>
-              <span className="text-xs text-fg-muted">planned {m.plannedQty.toLocaleString(DISPLAY_LOCALE)} · issued {(m.issuedQty - m.returnedQty).toLocaleString(DISPLAY_LOCALE)} · in stock {m.inStock.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}</span>
+              <span className="text-xs text-fg-muted"><UiText>planned {m.plannedQty.toLocaleString(DISPLAY_LOCALE)} · issued {(m.issuedQty - m.returnedQty).toLocaleString(DISPLAY_LOCALE)} · in stock {m.inStock.toLocaleString(DISPLAY_LOCALE)}</UiText> {m.stockUnit}</span>
             </div>
             <Field htmlFor={`iss-${m.id}`} label={m.stockUnit}><Input id={`iss-${m.id}`} inputMode="numeric" value={qty[m.id] ?? ""} onChange={(e) => setQty((q) => ({ ...q, [m.id]: e.target.value }))} /></Field>
           </div>
         ))}
-        {short.length > 0 && <Alert variant="danger" title="Not enough in stock">{short.map((x) => x.m.sku).join(", ")} — receive more before issuing.</Alert>}
+        {short.length > 0 && <Alert variant="danger" title="Not enough in stock">{fill(say("{names} — receive more before issuing."), { names: short.map((x) => x.m.sku).join(", ") })}</Alert>}
         {over.length > 0 && (canApprove ? (
           <Field htmlFor="iss-reason" label="Why issue more than planned?" required><Textarea id="iss-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         ) : (
-          <Alert variant="warning" title="More than planned">Issuing beyond the plan needs an approver.</Alert>
+          <Alert variant="warning" title="More than planned"><UiText>Issuing beyond the plan needs an approver.</UiText></Alert>
         ))}
         <Field htmlFor="iss-note" label="Note"><Input id="iss-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. first cutting batch" /></Field>
       </div>
@@ -63,6 +66,7 @@ export function IssueModal({ order, canApprove, onClose, onDone }: { order: Prod
 
 /** Return unused material from the producer to stock, at the order's average issued cost. */
 export function ReturnModal({ order, onClose, onDone }: { order: ProductionOrder; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const lines = order.materials.filter((m) => m.suppliedBy === "BUSINESS" && m.atProducer > 0);
   const [qty, setQty] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
@@ -76,13 +80,13 @@ export function ReturnModal({ order, onClose, onDone }: { order: ProductionOrder
     onError: (err) => toast.error(getErrorMessage(err, "The material couldn't be returned")),
   });
   return (
-    <Modal open onClose={onClose} title={`Return unused material — ${order.number}`} description="Only what is still with the producer can come back." widthClassName="max-w-2xl"
+    <Modal open onClose={onClose} title={fill(say("Return unused material — {number}"), { number: order.number })} description="Only what is still with the producer can come back." widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={ret.isPending} disabled={!chosen.length || tooMany.length > 0} onClick={() => ret.mutate()} data-testid="confirm-return">Return</Button></>}>
       <div className="space-y-3">
-        {lines.length === 0 && <p className="text-sm text-fg-muted">Nothing is with the producer.</p>}
+        {lines.length === 0 && <p className="text-sm text-fg-muted"><UiText>Nothing is with the producer.</UiText></p>}
         {lines.map((m) => (
           <div key={m.id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-3 border-b border-line pb-2 last:border-0">
-            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-fg-muted">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{m.atProducer.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit} with the producer</span></div>
+            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-fg-muted">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{fill(say("{amount} with the producer"), { amount: `${m.atProducer.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}` })}</span></div>
             <Field htmlFor={`ret-${m.id}`} label={m.stockUnit}><Input id={`ret-${m.id}`} inputMode="numeric" value={qty[m.id] ?? ""} placeholder="0" onChange={(e) => setQty((q) => ({ ...q, [m.id]: e.target.value }))} /></Field>
           </div>
         ))}
@@ -95,6 +99,7 @@ export function ReturnModal({ order, onClose, onDone }: { order: ProductionOrder
 
 /** Record what the producer used and scrapped of the issued material (totals so far). Nothing posts — it stays in WIP. */
 export function UsageModal({ order, onClose, onDone }: { order: ProductionOrder; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const lines = order.materials.filter((m) => m.suppliedBy === "BUSINESS" && m.issuedQty > 0);
   const [values, setValues] = useState<Record<string, { used: string; scrap: string }>>(Object.fromEntries(lines.map((m) => [m.id, { used: String(m.consumedQty), scrap: String(m.scrappedQty) }])));
   const parsed = lines.map((m) => ({ m, used: whole(values[m.id]?.used ?? "0"), scrap: whole(values[m.id]?.scrap ?? "0") }));
@@ -105,17 +110,17 @@ export function UsageModal({ order, onClose, onDone }: { order: ProductionOrder;
     onError: (err) => toast.error(getErrorMessage(err, "Usage couldn't be recorded")),
   });
   return (
-    <Modal open onClose={onClose} title={`Record material usage — ${order.number}`} description="Totals so far: what went into the products and what was scrapped. The rest is still with the producer." widthClassName="max-w-2xl"
+    <Modal open onClose={onClose} title={fill(say("Record material usage — {number}"), { number: order.number })} description="Totals so far: what went into the products and what was scrapped. The rest is still with the producer." widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!lines.length || bad.length > 0} onClick={() => save.mutate()} data-testid="confirm-usage">Save</Button></>}>
       <div className="space-y-3">
         {lines.map((m) => (
           <div key={m.id} className="grid grid-cols-[minmax(0,1fr)_6rem_6rem] items-end gap-3 border-b border-line pb-2 last:border-0">
-            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-fg-muted">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{(m.issuedQty - m.returnedQty).toLocaleString(DISPLAY_LOCALE)} {m.stockUnit} issued, net of returns</span></div>
+            <div className="min-w-0 text-sm"><span className="font-mono text-xs text-fg-muted">{m.sku}</span><span className="block truncate">{m.name}</span><span className="text-xs text-fg-muted">{fill(say("{amount} issued, net of returns"), { amount: `${(m.issuedQty - m.returnedQty).toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}` })}</span></div>
             <Field htmlFor={`use-${m.id}`} label="Used"><Input id={`use-${m.id}`} inputMode="numeric" value={values[m.id]?.used ?? ""} onChange={(e) => setValues((v) => ({ ...v, [m.id]: { ...v[m.id]!, used: e.target.value } }))} /></Field>
             <Field htmlFor={`scr-${m.id}`} label="Scrapped"><Input id={`scr-${m.id}`} inputMode="numeric" value={values[m.id]?.scrap ?? ""} onChange={(e) => setValues((v) => ({ ...v, [m.id]: { ...v[m.id]!, scrap: e.target.value } }))} /></Field>
           </div>
         ))}
-        {bad.length > 0 && <Alert variant="danger" title="More than was issued">{bad.map((x) => x.m.sku).join(", ")}: used + scrapped can&apos;t exceed what was issued, net of returns.</Alert>}
+        {bad.length > 0 && <Alert variant="danger" title="More than was issued">{fill(say("{names}: used + scrapped can't exceed what was issued, net of returns."), { names: bad.map((x) => x.m.sku).join(", ") })}</Alert>}
       </div>
     </Modal>
   );

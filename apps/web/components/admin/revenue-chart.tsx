@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { RevenuePoint } from "@/lib/api/admin-analytics";
 import { formatBusinessDate, formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { ChartFrame, type ChartTableData } from "@/components/admin/chart-frame";
+import { UiText } from "@/components/ui/ui-text";
 
 const WIDTH = 760;
 const HEIGHT = 280;
@@ -176,7 +177,7 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
             <p className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-fg">{formatPrice(hovered.revenue)}</p>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-muted">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-              {hovered.orders} order{hovered.orders === 1 ? "" : "s"}
+              <UiText>{hovered.orders} order{hovered.orders === 1 ? "" : "s"}</UiText>
             </p>
           </div>
         )}

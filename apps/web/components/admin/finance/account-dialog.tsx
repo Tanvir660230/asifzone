@@ -15,6 +15,7 @@ import * as booksApi from "@/lib/api/finance-books";
 import { listAdmins } from "@/lib/auth";
 import { useCapabilities } from "@/hooks/use-capability";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText } from "@/components/ui/ui-text";
 
 const KINDS: FinancialAccountKind[] = ["CASH", "BANK", "MOBILE_WALLET", "PAYMENT_GATEWAY", "AD_PLATFORM", "OTHER"];
 const NAME_HINT: Partial<Record<FinancialAccountKind, string>> = { BANK: "City Bank current", MOBILE_WALLET: "bKash merchant", AD_PLATFORM: "Meta ads — main", CASH: "Cash — Manager" };
@@ -130,7 +131,7 @@ export function AccountDialog({ account, onClose }: { account?: FinancialAccount
         {kind === "CASH" && holders.length > 0 && (
           <Field htmlFor="fa-custodian" label="Held by" hint="The person this cash is with — they hand it over and count it" className="sm:col-span-2">
             <Select id="fa-custodian" value={custodianId} onChange={(e) => setCustodianId(e.target.value)} data-testid="account-custodian">
-              <option value="">Nobody in particular</option>
+              <option value=""><UiText>Nobody in particular</UiText></option>
               {holders.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
@@ -163,8 +164,8 @@ export function AccountDialog({ account, onClose }: { account?: FinancialAccount
         {editing ? (
           <Field htmlFor="fa-active" label="Status" hint="An account with a balance or pending movements can't be deactivated">
             <Select id="fa-active" value={isActive ? "1" : "0"} onChange={(e) => setActive(e.target.value === "1")}>
-              <option value="1">Active</option>
-              <option value="0">Inactive</option>
+              <option value="1"><UiText>Active</UiText></option>
+              <option value="0"><UiText>Inactive</UiText></option>
             </Select>
           </Field>
         ) : (

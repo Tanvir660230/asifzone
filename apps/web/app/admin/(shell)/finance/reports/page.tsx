@@ -25,6 +25,7 @@ import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 type Format = "money" | "int" | "pct" | "text";
 interface Column { key: string; label: string; format: Format }
@@ -77,7 +78,7 @@ const REPORTS: Record<ReportId, { label: string; capability: Capability; period:
     shape: (d) => ({
       columns: [{ key: "label", label: "Origin", format: "text" }, { key: "entries", label: "Postings", format: "int" }, { key: "debit", label: "Cost up", format: "money" }, { key: "credit", label: "Cost down", format: "money" }, { key: "net", label: "Net", format: "money" }],
       rows: arr(d.rows),
-      totals: [{ label: `Net on ${String(obj(d.account).code ?? "")} ${String(obj(d.account).name ?? "")}`.trim(), value: num(obj(d.totals).net) }],
+      totals: [{ label: "Net change", value: num(obj(d.totals).net) }],
       tie: "The net equals the cost-adjustment account's movement for the period (reversals count under what they reverse).",
     }),
   },
@@ -103,6 +104,7 @@ const show = (v: unknown, f: Format) => {
 /** Purchasing, payables and inventory reports (docs/FINANCE_PHASE_4G.md). Every total says which account or check it
  * agrees with; each report downloads as CSV. */
 export default function FinanceReportsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const available = (Object.keys(REPORTS) as ReportId[]).filter((id) => can(REPORTS[id].capability));
   // ?report=<id> opens a report directly (Inventory › Stock levels links its stock value to the valuation)
@@ -130,7 +132,7 @@ export default function FinanceReportsPage() {
       <div className="flex flex-wrap items-end gap-3">
         <Field htmlFor="report" label="Report" className="w-full sm:w-64">
           <Select id="report" value={id ?? ""} onChange={(e) => setChosen(e.target.value as ReportId)} data-testid="report-select">
-            {available.map((r) => <option key={r} value={r}>{REPORTS[r].label}</option>)}
+            {available.map((r) => <option key={r} value={r}>{say(REPORTS[r].label)}</option>)}
           </Select>
         </Field>
         {def?.period && (
@@ -148,18 +150,18 @@ export default function FinanceReportsPage() {
       </div>
 
       {q.isLoading && <Skeleton className="h-64 w-full" />}
-      {q.isError && <Alert variant="danger" title="The report couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="The report couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {shaped && (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="report-totals">
             {shaped.totals.map((t) => (
               <Card key={t.label} className="p-4">
-                <dt className="text-sm text-fg-muted">{t.label}</dt>
+                <dt className="text-sm text-fg-muted"><UiText>{t.label}</UiText></dt>
                 <dd className="text-lg font-semibold tabular-nums text-fg">{show(t.value, t.format ?? "money")}</dd>
               </Card>
             ))}
           </dl>
-          <p className="text-xs text-fg-muted">{shaped.tie}</p>
+          <p className="text-xs text-fg-muted"><UiText>{shaped.tie}</UiText></p>
           {shaped.rows.length ? (
             <Card className="overflow-hidden p-0">
               <HScrollShadow>
@@ -170,7 +172,7 @@ export default function FinanceReportsPage() {
                   <tbody>
                     {shaped.rows.map((r, i) => (
                       <TableRow key={i} data-testid="report-row">
-                        {shaped.columns.map((c) => <TableCell key={c.key} align={c.format === "text" ? undefined : "right"} className={c.format === "text" ? (c.key === "name" || c.key === "label" ? "min-w-48" : "whitespace-nowrap") : "whitespace-nowrap tabular-nums"}>{show(r[c.key], c.format)}</TableCell>)}
+                        {shaped.columns.map((c) => <TableCell key={c.key} align={c.format === "text" ? undefined : "right"} className={c.format === "text" ? (c.key === "name" || c.key === "label" ? "min-w-48" : "whitespace-nowrap") : "whitespace-nowrap tabular-nums"}>{c.key === "status" ? say(show(r[c.key], c.format)) : show(r[c.key], c.format)}</TableCell>)}
                       </TableRow>
                     ))}
                   </tbody>

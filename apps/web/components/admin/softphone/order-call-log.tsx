@@ -8,6 +8,7 @@ import { formatStoreDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useCallEnded } from "./softphone-provider";
 import { CallRecording } from "@/components/admin/calls/call-recording";
+import { UiText } from "@/components/ui/ui-text";
 
 export const orderCallsKey = (orderId: string) => ["orders", orderId, "phone-calls"] as const;
 
@@ -24,7 +25,7 @@ export function OrderCallLog({ orderId }: { orderId: string }) {
   if (items.length === 0) return null;
   return (
     <div className="space-y-1.5" data-testid="order-call-log">
-      <p className="text-xs font-medium text-fg-muted">Calls</p>
+      <p className="text-xs font-medium text-fg-muted"><UiText>Calls</UiText></p>
       <ul className="space-y-1">
         {items.map((c) => {
           const Icon = c.direction === "IN" ? PhoneIncoming : PhoneOutgoing;

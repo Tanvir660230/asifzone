@@ -16,6 +16,7 @@ import { describeApiError } from "@/lib/api-client";
 import * as targetsApi from "@/lib/api/targets";
 import { formatPriceWhole, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const STATUS: Record<targetsApi.TargetStatus, { label: string; variant: "success" | "info" | "warning" | "danger" | "neutral" }> = {
   ahead: { label: "Ahead", variant: "success" },
@@ -45,7 +46,7 @@ export function MonthTargets({ className }: { className?: string }) {
   if (q.isError) {
     return (
       <Card className={cn("flex items-center justify-between gap-3 p-4 text-sm", className)} data-testid="month-targets">
-        <span className="text-fg-muted">Couldn&rsquo;t load this month&rsquo;s targets.</span>
+        <span className="text-fg-muted"><UiText>Couldn&rsquo;t load this month&rsquo;s targets.</UiText></span>
         <Button size="sm" variant="outline" onClick={() => void q.refetch()}>
           Try again
         </Button>
@@ -66,10 +67,10 @@ export function MonthTargets({ className }: { className?: string }) {
     <Card className={cn("p-4 sm:p-5", className)} data-testid="month-targets">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="ui-subheading">{monthName(d.month)} targets</h2>
+          <h2 className="ui-subheading"><UiText>{monthName(d.month)} targets</UiText></h2>
           <p className="text-xs text-fg-muted">
-            {d.finished ? "Month closed" : `Day ${d.elapsedDays} of ${d.daysInMonth}`}
-            {d.updatedBy && ` · set by ${d.updatedBy}`}
+            <UiText>{d.finished ? "Month closed" : `Day ${d.elapsedDays} of ${d.daysInMonth}`}
+            {d.updatedBy && ` · set by ${d.updatedBy}`}</UiText>
           </p>
         </div>
         {canSet && (
@@ -81,7 +82,7 @@ export function MonthTargets({ className }: { className?: string }) {
 
       {!anyTarget && (
         <p className="mt-3 text-sm text-fg-muted">
-          {canSet ? "Set this month's sales, orders and profit targets to see each day whether the month is on course." : "No targets set for this month yet — the owner sets them."}
+          <UiText>{canSet ? "Set this month's sales, orders and profit targets to see each day whether the month is on course." : "No targets set for this month yet — the owner sets them."}</UiText>
         </p>
       )}
 
@@ -104,13 +105,13 @@ function TargetRow({ label, p, fmt }: { label: string; p: targetsApi.TargetProgr
   return (
     <div className="min-w-0" data-testid={`target-${label.toLowerCase().replace(/\s+/g, "-")}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-fg-muted">{label}</span>
+        <span className="text-sm text-fg-muted"><UiText>{label}</UiText></span>
         {/* the bar's colour carries the status on a phone */}
-        {p.target !== null && <Badge variant={status.variant} className="max-sm:hidden">{status.label}</Badge>}
+        {p.target !== null && <Badge variant={status.variant} className="max-sm:hidden"><UiText>{status.label}</UiText></Badge>}
       </div>
       <p className="mt-0.5 tabular-nums">
         <span className="text-lg font-semibold text-fg max-sm:text-base">{fmt(p.actual)}</span>
-        {p.target !== null && <span className="text-sm text-fg-muted max-sm:block max-sm:text-xs"> of {fmt(p.target)}</span>}
+        {p.target !== null && <span className="text-sm text-fg-muted max-sm:block max-sm:text-xs"> <UiText>of {fmt(p.target)}</UiText></span>}
       </p>
       {p.target !== null ? (
         <>
@@ -126,11 +127,11 @@ function TargetRow({ label, p, fmt }: { label: string; p: targetsApi.TargetProgr
             {pace !== null && pace > 0 && pace < 100 && <span className="absolute -top-1 h-4 w-0.5 rounded bg-fg" style={{ left: `${pace}%` }} title={`Steady pace today: ${fmt(p.expectedByToday ?? 0)}`} aria-hidden />}
           </div>
           <p className="mt-1.5 text-xs text-fg-muted tabular-nums">
-            {Math.round(p.percentDone ?? 0)}% done<span className="max-sm:hidden"> · {p.status === "met" || p.status === "missed" ? "final" : `heading for ${fmt(p.projected)}`}</span>
+            <UiText>{Math.round(p.percentDone ?? 0)}% done</UiText><span className="max-sm:hidden"> <UiText>· {p.status === "met" || p.status === "missed" ? "final" : `heading for ${fmt(p.projected)}`}</UiText></span>
           </p>
         </>
       ) : (
-        <p className="mt-1.5 text-xs text-fg-muted tabular-nums">Heading for {fmt(p.projected)}<span className="max-sm:hidden"> this month</span></p>
+        <p className="mt-1.5 text-xs text-fg-muted tabular-nums"><UiText>Heading for {fmt(p.projected)}</UiText><span className="max-sm:hidden"> <UiText>this month</UiText></span></p>
       )}
     </div>
   );

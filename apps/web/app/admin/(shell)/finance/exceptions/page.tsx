@@ -25,6 +25,7 @@ import type { FinanceException } from "@/lib/api/finance";
 import { formatPrice, formatStoreDate } from "@/lib/format";
 import { groupStockExceptions, type ExceptionGroup } from "@/lib/finance/exception-groups";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const KIND_LABEL: Record<string, string> = {
   MISSING_COST: "Missing cost",
@@ -47,6 +48,7 @@ const POLICY: Record<financeApi.CostPolicy, { label: string; detail: string; rea
 };
 
 export default function FinanceExceptionsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
@@ -78,7 +80,7 @@ export default function FinanceExceptionsPage() {
     mutationFn: () => financeApi.acknowledgeExceptions(batch!.ids, note.trim()),
     onSuccess: (r) => {
       refresh();
-      toast.success(`${r.acknowledged} acknowledged — no value is booked${r.skipped.length ? ` (${r.skipped.length} were already handled)` : ""}`);
+      toast.success(say(r.skipped.length ? `${r.acknowledged} acknowledged — no value is booked (${r.skipped.length} were already handled)` : `${r.acknowledged} acknowledged — no value is booked`));
       setBatch(null);
     },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't acknowledge these")),
@@ -115,12 +117,12 @@ export default function FinanceExceptionsPage() {
     <ListPage title="Missing costs & exceptions" description="Accounting problems the books won't guess about — each names its source record. Missing costs are never invented." className="space-y-6 max-sm:space-y-4">
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="min-w-0 text-sm text-fg">
-          <p>Cost policy: <span className="font-semibold">{POLICY[current].label}</span></p>
-          <p className="text-xs text-fg-muted">{POLICY[current].detail}</p>
+          <p><UiText>Cost policy:</UiText> <span className="font-semibold"><UiText>{POLICY[current].label}</UiText></span></p>
+          <p className="text-xs text-fg-muted"><UiText>{POLICY[current].detail}</UiText></p>
         </div>
         {can("finance.configure") && (
-          <Select aria-label="Cost policy" className="w-full sm:w-64" value={current} disabled={policy.isPending} onChange={(e) => policy.mutate(e.target.value as financeApi.CostPolicy)} data-testid="cost-policy">
-            {(Object.keys(POLICY) as financeApi.CostPolicy[]).map((p) => <option key={p} value={p}>{POLICY[p].label}</option>)}
+          <Select aria-label={say("Cost policy")} className="w-full sm:w-64" value={current} disabled={policy.isPending} onChange={(e) => policy.mutate(e.target.value as financeApi.CostPolicy)} data-testid="cost-policy">
+            {(Object.keys(POLICY) as financeApi.CostPolicy[]).map((p) => <option key={p} value={p}>{say(POLICY[p].label)}</option>)}
           </Select>
         )}
       </Card>
@@ -141,23 +143,23 @@ export default function FinanceExceptionsPage() {
         </Card>
       )}
       <div className="flex flex-wrap gap-3">
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-44">
-          <option value="OPEN">Open</option>
-          <option value="ACKNOWLEDGED">Acknowledged</option>
-          <option value="RESOLVED">Resolved</option>
-          <option value="">All</option>
+        <Select aria-label={say("Status")} value={status} onChange={(e) => setStatus(e.target.value)} className="w-44">
+          <option value="OPEN"><UiText>To decide</UiText></option>
+          <option value="ACKNOWLEDGED"><UiText>Acknowledged</UiText></option>
+          <option value="RESOLVED"><UiText>Resolved</UiText></option>
+          <option value=""><UiText>All</UiText></option>
         </Select>
-        <Select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)} className="w-64">
-          <option value="">Every kind</option>
-          {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        <Select aria-label={say("Kind")} value={kind} onChange={(e) => setKind(e.target.value)} className="w-64">
+          <option value=""><UiText>Every kind</UiText></option>
+          {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{say(l)}</option>)}
         </Select>
       </div>
       {can("finance.reconcile") && groups.length > 0 && (
         <Card className="p-0" data-testid="exception-groups">
           <div className="border-b border-line-subtle px-4 py-3">
-            <h2 className="text-sm font-semibold text-fg">Same lot or same count day</h2>
+            <h2 className="text-sm font-semibold text-fg"><UiText>Same lot or same count day</UiText></h2>
             <p className="text-xs text-fg-muted">
-              Stock that came in or went out together. Where a supplier bill already carries the cost, or a count day was checked, acknowledge the whole group at once. Nothing is booked.
+              <UiText>Stock that came in or went out together. Where a supplier bill already carries the cost, or a count day was checked, acknowledge the whole group at once. Nothing is booked.</UiText>
             </p>
           </div>
           <ul className="divide-y divide-line-subtle">
@@ -166,7 +168,7 @@ export default function FinanceExceptionsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm text-fg" title={g.label}>{g.label}</p>
                   <p className="text-xs tabular-nums text-fg-muted">
-                    {KIND_LABEL[g.kind] ?? g.kind} · {g.ids.length} items · {g.units > 0 ? "+" : ""}{g.units} pcs · {formatStoreDate(g.first)}{g.first.slice(0, 10) !== g.last.slice(0, 10) ? ` – ${formatStoreDate(g.last)}` : ""}
+                    <UiText>{KIND_LABEL[g.kind] ?? g.kind} · {g.ids.length} items · {g.units > 0 ? "+" : ""}{g.units} pcs · {formatStoreDate(g.first)}{g.first.slice(0, 10) !== g.last.slice(0, 10) ? ` – ${formatStoreDate(g.last)}` : ""}</UiText>
                   </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => { setNote(""); setBatch(g); }}>Acknowledge {g.ids.length}</Button>
@@ -176,7 +178,7 @@ export default function FinanceExceptionsPage() {
         </Card>
       )}
       {list.data && list.data.total > list.data.exceptions.length && (
-        <p className="text-xs text-fg-muted tabular-nums">Showing {list.data.exceptions.length} of {list.data.total}. Acknowledge a group and the rest appear.</p>
+        <p className="text-xs text-fg-muted tabular-nums"><UiText>Showing {list.data.exceptions.length} of {list.data.total}. Acknowledge a group and the rest appear.</UiText></p>
       )}
       <Card className="overflow-hidden p-0">
         <HScrollShadow>
@@ -194,11 +196,11 @@ export default function FinanceExceptionsPage() {
             <tbody>
               {list.data?.exceptions.map((e) => (
                 <TableRow key={e.id} data-testid="exception-row">
-                  <TableCell><Badge variant={e.kind === "MISSING_COST" ? "warning" : "neutral"}>{KIND_LABEL[e.kind] ?? e.kind}</Badge></TableCell>
+                  <TableCell><Badge variant={e.kind === "MISSING_COST" ? "warning" : "neutral"}><UiText>{KIND_LABEL[e.kind] ?? e.kind}</UiText></Badge></TableCell>
                   <TableCell className="max-w-md">{e.title}{e.resolutionNote && <span className="block text-xs text-fg-muted">{e.resolutionNote}</span>}</TableCell>
                   <TableCell>{e.orderNumber ?? "—"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{e.amount === null ? "—" : formatPrice(e.amount)}</TableCell>
-                  <TableCell><Badge variant={e.status === "OPEN" ? "warning" : "success"}>{e.status.toLowerCase()}</Badge></TableCell>
+                  <TableCell><Badge variant={e.status === "OPEN" ? "warning" : "success"}><UiText>{e.status === "OPEN" ? "to decide" : e.status === "ACKNOWLEDGED" ? "acknowledged" : "resolved"}</UiText></Badge></TableCell>
                   <TableCell align="right">
                     {e.status !== "RESOLVED" && (
                       <span className="flex flex-wrap justify-end gap-1">
@@ -223,7 +225,7 @@ export default function FinanceExceptionsPage() {
         <Modal
           open
           onClose={() => setBatch(null)}
-          title={`Acknowledge ${batch.ids.length} together`}
+          title={say(`Acknowledge ${batch.ids.length} together`)}
           description={batch.label}
           widthClassName="max-w-lg"
           footer={
@@ -237,7 +239,7 @@ export default function FinanceExceptionsPage() {
         >
           <div className="space-y-4">
             <p className="text-sm text-fg-muted">
-              Each one is marked acknowledged with your note and stays in the record. No cost or value is booked, and the stock itself does not change.
+              <UiText>Each one is marked acknowledged with your note and stays in the record. No cost or value is booked, and the stock itself does not change.</UiText>
             </p>
             <Field htmlFor="ex-batch-note" label="Why these stay as they are" hint="For example: covered by the YG bill for this lot." required>
               <Textarea id="ex-batch-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
@@ -265,7 +267,7 @@ export default function FinanceExceptionsPage() {
           <div className="space-y-4">
             {acting.mode === "estimate" && (
               <>
-                <Alert variant="warning" title="An estimate, not a recorded cost">It is booked labelled ESTIMATED and reported apart from the dashboard&apos;s cost. The suggestion is the catalog&apos;s current cost price.</Alert>
+                <Alert variant="warning" title="An estimate, not a recorded cost"><UiText>It is booked labelled ESTIMATED and reported apart from the dashboard&apos;s cost. The suggestion is the catalog&apos;s current cost price.</UiText></Alert>
                 <Field htmlFor="ex-unit" label="Estimated cost per unit" required>
                   <Input id="ex-unit" inputMode="decimal" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} />
                 </Field>

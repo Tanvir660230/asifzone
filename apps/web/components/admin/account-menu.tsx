@@ -2,15 +2,20 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Keyboard, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff } from "lucide-react";
-import { logoutAdmin, logoutAllDevices } from "@/lib/auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { Keyboard, Languages, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff } from "lucide-react";
+import type { AdminLanguage } from "@clothing-brand/shared";
+import { logoutAdmin, logoutAllDevices, saveAdminLanguage } from "@/lib/auth";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Popover } from "@/components/ui/popover";
+import { SegmentedControl } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
+import { UiText } from "@/components/ui/ui-text";
 import { ActiveSessionsDialog } from "@/components/admin/active-sessions-dialog";
-import { ROLE_NAMES } from "@/components/admin/role-summary";
+import { roleName } from "@/components/admin/role-summary";
 import { TwoStepDialog } from "@/components/admin/two-step-dialog";
+import { loadBanglaWords } from "@/lib/admin/bangla-words";
 
 /** "Store Owner" -> "SO" — fallback avatar monogram, same convention as the storefront header's logo fallback. */
 function getInitials(name: string): string {
@@ -32,6 +37,23 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
   const [twoStepOpen, setTwoStepOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const admin = data?.admin;
+  const queryClient = useQueryClient();
+  const [savingLanguage, setSavingLanguage] = useState(false);
+
+  async function pickLanguage(language: AdminLanguage) {
+    if (savingLanguage || !admin || language === (admin.language ?? "en")) return;
+    setSavingLanguage(true);
+    try {
+      if (language === "bn") await loadBanglaWords();
+      await saveAdminLanguage(language);
+      setOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["current-admin"] });
+    } catch {
+      toast.error("Couldn't change the language. Try again.");
+    } finally {
+      setSavingLanguage(false);
+    }
+  }
 
   async function handleLogout() {
     setOpen(false);
@@ -71,11 +93,21 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
           <div className="px-2.5 pb-2 pt-1.5">
             <p className="truncate text-sm font-semibold text-fg">{admin.name}</p>
             <p className="truncate text-xs text-fg-muted">
-              {admin.email} · {ROLE_NAMES[admin.role] ?? admin.role}
+              {admin.email} · {roleName(admin)}
             </p>
           </div>
         )}
         <div className="my-1 border-t border-line-subtle" />
+        {/* Both names in their own script, so either reader finds the way back. */}
+        <div className="flex items-center gap-2.5 px-2.5 py-1.5 text-sm text-fg">
+          <Languages size={15} className="shrink-0 text-fg-subtle" aria-hidden />
+          <SegmentedControl<AdminLanguage>
+            aria-label="Language of this console"
+            value={admin?.language ?? "en"}
+            onChange={(l) => void pickLanguage(l)}
+            options={[{ value: "en", label: "English" }, { value: "bn", label: "বাংলা" }]}
+          />
+        </div>
         {/* No keyboard on a phone — nothing to list there. */}
         <button
           type="button"
@@ -86,7 +118,7 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
           }}
         >
           <Keyboard size={15} aria-hidden />
-          Keyboard shortcuts
+          <UiText>Keyboard shortcuts</UiText>
         </button>
         <button
           type="button"
@@ -97,7 +129,7 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
           }}
         >
           <MonitorSmartphone size={15} aria-hidden />
-          Active sessions
+          <UiText>Active sessions</UiText>
         </button>
         <button
           type="button"
@@ -108,17 +140,17 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
           }}
         >
           <ShieldCheck size={15} aria-hidden />
-          <span className="flex-1">2-step sign-in</span>
+          <span className="flex-1"><UiText>2-step sign-in</UiText></span>
           <span className={admin?.twoStepEnabled ? "text-xs text-success-fg" : "text-xs text-fg-muted"}>{admin?.twoStepEnabled ? "On" : "Off"}</span>
         </button>
         <div className="my-1 border-t border-line-subtle" />
         <button type="button" className="ui-menu-item" onClick={handleLogout}>
           <LogOut size={15} aria-hidden />
-          Log out
+          <UiText>Log out</UiText>
         </button>
         <button type="button" className="ui-menu-item" onClick={handleLogoutEverywhere} disabled={signingOutEverywhere}>
           <ShieldOff size={15} aria-hidden />
-          {signingOutEverywhere ? "Signing out everywhere…" : "Log out of all devices"}
+          <UiText>{signingOutEverywhere ? "Signing out everywhere…" : "Log out of all devices"}</UiText>
         </button>
       </Popover>
       {confirmDialog}

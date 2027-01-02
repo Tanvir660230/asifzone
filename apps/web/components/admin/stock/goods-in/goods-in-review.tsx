@@ -14,6 +14,7 @@ import { countKeys } from "@/lib/api/stock-count";
 import { formatPriceWhole, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { variantWords, type LineFigures } from "../count/count-product-card";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Check a goods in before Done: per product, every size with how many were asked for, came good and came damaged, and
@@ -133,10 +134,10 @@ export function GoodsInReview({
             {askedNotCounted} size{askedNotCounted === 1 ? " that was" : "s that were"} asked for {askedNotCounted === 1 ? "isn't" : "aren't"} counted — {askedNotCounted === 1 ? "it counts" : "they count"} as none came.
           </p>
         )}
-        {damaged > 0 && <p className="text-xs text-fg-muted">Damaged pieces don&apos;t go into stock and aren&apos;t billed — give them back to the supplier.</p>}
+        {damaged > 0 && <p className="text-xs text-fg-muted"><UiText>Damaged pieces don&apos;t go into stock and aren&apos;t billed — give them back to the supplier.</UiText></p>}
 
         {products.length === 0 ? (
-          <p className="text-sm text-fg-muted">Nothing counted yet.</p>
+          <p className="text-sm text-fg-muted"><UiText>Nothing counted yet.</UiText></p>
         ) : (
           <ul className="space-y-3">
             {products.map((ls) => {
@@ -158,9 +159,9 @@ export function GoodsInReview({
                   </div>
                   <div className="mt-2 text-sm">
                     <div className="grid grid-cols-[1fr_3.5rem_3rem_auto] items-center gap-x-2 pb-1 text-xs text-fg-muted" aria-hidden="true">
-                      <span>Size</span>
-                      <span className="text-right">Asked</span>
-                      <span className="text-right">Came</span>
+                      <span><UiText>Size</UiText></span>
+                      <span className="text-right"><UiText>Asked</UiText></span>
+                      <span className="text-right"><UiText>Came</UiText></span>
                       <span className="min-w-[1px] text-right">{one ? "" : "Price"}</span>
                     </div>
                     <ul>
@@ -172,7 +173,7 @@ export function GoodsInReview({
                               <span className="text-fg">{variantWords(r.l)}</span>
                               {r.damaged > 0 && <span className="ml-1.5 text-xs text-warning-fg">+{r.damaged} damaged</span>}
                               {diff !== null && diff !== 0 && <span className={cn("ml-1.5 text-xs font-medium", diff < 0 ? "text-danger-fg" : "text-info-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
-                              {r.asked === null && r.good > 0 && <span className="ml-1.5 text-xs text-fg-muted">not asked</span>}
+                              {r.asked === null && r.good > 0 && <span className="ml-1.5 text-xs text-fg-muted"><UiText>not asked</UiText></span>}
                             </span>
                             <AskedBox line={r.l} value={typedAsked.get(r.l.variantId) ?? (r.asked === null ? "" : String(r.asked))} onChange={(t) => setTypedAsked((m) => new Map(m).set(r.l.variantId, t))} onCommit={(t) => save.mutate([{ variantId: r.l.variantId, ordered: t.trim() === "" ? null : Number(t) }])} />
                             <span className="text-right font-semibold tabular-nums text-fg" aria-label={`Came ${r.good}`}>{r.good}</span>
@@ -207,9 +208,9 @@ export function GoodsInReview({
             </span>
           </label>
         ) : (
-          <p className="text-xs text-fg-muted">The owner makes the supplier&apos;s bill.</p>
+          <p className="text-xs text-fg-muted"><UiText>The owner makes the supplier&apos;s bill.</UiText></p>
         )}
-        {!info.canFinish && <p className="text-sm text-fg-muted">Someone who receives goods presses Done — your count is saved.</p>}
+        {!info.canFinish && <p className="text-sm text-fg-muted"><UiText>Someone who receives goods presses Done — your count is saved.</UiText></p>}
         {confirming && (
           <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
             {pieces} pcs go into stock now{info.canBill && bill ? ` and the bill of ${formatPriceWhole(value)} is made` : ""}. Orders waiting for these sizes can be printed after.
@@ -223,7 +224,7 @@ export function GoodsInReview({
 function Tile({ label, value, tone }: { label: string; value: number; tone?: "danger" | "warning" | "info" }) {
   return (
     <div className={cn("rounded-xl px-3 py-2.5", tone === "danger" ? "bg-danger-soft text-danger-fg" : tone === "warning" ? "bg-warning-soft text-warning-fg" : tone === "info" ? "bg-info-soft text-info-fg" : "bg-accent/[0.04] text-fg")}>
-      <dt className="text-xs opacity-80">{label}</dt>
+      <dt className="text-xs opacity-80"><UiText>{label}</UiText></dt>
       <dd className="text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   );

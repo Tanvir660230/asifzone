@@ -11,16 +11,18 @@ import { useAddressAutofill } from "@/hooks/use-address-autofill";
 import { missingFromAddress } from "@/lib/admin/address-missing";
 import { PlaceReadout } from "../place-readout";
 import { useOrderDetailCommands } from "./use-order-detail-commands";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** Where the order goes, read back on the call. The most common correction on a call is the address, so it is one tap
  * away here and the call stays on screen. */
 export function CallAddress({ order, onFix }: { order: Order; onFix?: () => void }) {
+  const say = useUiWords();
   const address = [order.shippingAddressLine, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ");
   const missing = missingFromAddress(readBdAddress({ addressLine: order.shippingAddressLine, district: order.shippingDistrict, area: order.shippingArea }));
   return (
     <div className="mt-2 flex items-start justify-between gap-3 border-t border-line-subtle pt-2" data-testid="call-address">
       <div className="min-w-0 text-sm">
-        <p className="break-words text-fg">{address || "No address yet"}</p>
+        <p className="break-words text-fg"><UiText>{address || "No address yet"}</UiText></p>
         {missing && (
           <p className="mt-1 flex items-start gap-1.5 text-warning-fg">
             <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" /> {missing}
@@ -28,7 +30,7 @@ export function CallAddress({ order, onFix }: { order: Order; onFix?: () => void
         )}
       </div>
       {onFix && (
-        <Button variant="outline" size="sm" className="min-h-[40px] shrink-0 px-3" onClick={onFix} aria-label="Fix the address" data-testid="call-fix-address">
+        <Button variant="outline" size="sm" className="min-h-[40px] shrink-0 px-3" onClick={onFix} aria-label={say("Fix the address")} data-testid="call-fix-address">
           <PenLine size={14} aria-hidden="true" /> Fix
         </Button>
       )}

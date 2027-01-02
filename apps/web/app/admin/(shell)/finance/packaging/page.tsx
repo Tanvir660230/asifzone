@@ -29,6 +29,7 @@ import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const RULE_GROUPS: Array<{ label: string; scopes: PackingScope[] }> = [
   { label: "Every parcel", scopes: ["EVERY_PARCEL"] },
@@ -39,6 +40,7 @@ const RULE_GROUPS: Array<{ label: string; scopes: PackingScope[] }> = [
 /** Owner's books §6.2: what a parcel uses (poly, box, sticker), taken from stock when it leaves at its real cost, and how
  * long each material lasts at the current pace. */
 export default function PackagingPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
@@ -47,7 +49,7 @@ export default function PackagingPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: booksApi.booksKeys.all });
   const run = useMutation({
     mutationFn: booksApi.syncOwnerBooks,
-    onSuccess: (r) => { refresh(); toast.success(r.packaging.short.length ? `${r.packaging.movements} taken; ${r.packaging.short.length} short — buy more` : `${r.packaging.movements} packaging use${r.packaging.movements === 1 ? "" : "s"} recorded`); },
+    onSuccess: (r) => { refresh(); toast.success(r.packaging.short.length ? say(`${r.packaging.movements} taken; ${r.packaging.short.length} short — buy more`) : say(`${r.packaging.movements} packaging use${r.packaging.movements === 1 ? "" : "s"} recorded`)); },
     onError: (e) => toast.error(getErrorMessage(e, "Couldn't run it now")),
   });
   const toggle = useMutation({ mutationFn: (v: { id: string; on: boolean }) => booksApi.setPackingRuleActive(v.id, v.on), onSuccess: refresh, onError: (e) => toast.error(getErrorMessage(e, "Couldn't change the rule")) });
@@ -68,7 +70,7 @@ export default function PackagingPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {data.isLoading && <Skeleton className="h-40 w-full" />}
-      {data.isError && <Alert variant="danger" title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => data.refetch()}>Retry</Button>}>{getErrorMessage(data.error, "")}</Alert>}
+      {data.isError && <Alert variant="danger" loadFailed title="Packaging couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => data.refetch()}>Retry</Button>}>{getErrorMessage(data.error, "")}</Alert>}
       {d && (
         <>
           {(d.materials.length === 0 || d.rules.length === 0) && (
@@ -84,14 +86,14 @@ export default function PackagingPage() {
           )}
           {d.rules.length > 0 && (
           <section className="space-y-4" aria-labelledby="packing-rules-title">
-            <h2 id="packing-rules-title" className="ui-heading">What each parcel takes</h2>
+            <h2 id="packing-rules-title" className="ui-heading"><UiText>What each parcel takes</UiText></h2>
             {/* stock UI redesign: the rules grouped by who they apply to, each with its material's stock beside it */}
             {RULE_GROUPS.map((g) => {
               const rules = d.rules.filter((r) => g.scopes.includes(r.scope)).sort((a, b) => Number(b.isActive) - Number(a.isActive) || (a.scopeName ?? "").localeCompare(b.scopeName ?? ""));
               if (!rules.length) return null;
               return (
                 <div key={g.label} className="space-y-1.5" data-testid="packing-rule-group">
-                  <h3 className="ui-group-label">{g.label}</h3>
+                  <h3 className="ui-group-label"><UiText>{g.label}</UiText></h3>
                   <Card className="divide-y divide-line p-0 text-sm">
                     {rules.map((r) => {
                       const m = stockOf.get(r.material.id);
@@ -100,17 +102,17 @@ export default function PackagingPage() {
                         <div key={r.id} className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-3", !r.isActive && "opacity-60")} data-testid="packing-rule">
                           <span className="min-w-0">
                             {r.scopeName && <span className="block font-medium text-fg">{r.scopeName}</span>}
-                            <span className="block text-fg">{r.quantity} × {r.material.product.name}{r.material.size && r.material.size !== "Default" ? ` (${r.material.size})` : ""} <span className="text-fg-muted">{r.per === "UNIT" ? "per item" : "per parcel"}</span></span>
+                            <span className="block text-fg">{r.quantity} × {r.material.product.name}{r.material.size && r.material.size !== "Default" ? ` (${r.material.size})` : ""} <span className="text-fg-muted"><UiText>{r.per === "UNIT" ? "per item" : "per parcel"}</UiText></span></span>
                             <span className="block text-xs text-fg-muted">
-                              {r.isActive ? "On" : "Off"} · from {formatBookDate(r.createdOn)}{r.notes ? ` · ${r.notes}` : ""}
+                              <UiText>{r.isActive ? "On" : "Off"} · from {formatBookDate(r.createdOn)}</UiText>{r.notes ? ` · ${r.notes}` : ""}
                             </span>
                           </span>
                           <span className="flex items-center gap-3">
                             <span className="text-right text-xs tabular-nums text-fg-muted">
-                              {r.material.stock.toLocaleString(DISPLAY_LOCALE)} {r.material.product.stockUnit ?? ""} in stock
-                              {out ? <Badge variant="danger" className="ml-2">Out</Badge> : m?.low ? <Badge variant="warning" className="ml-2">Buy soon</Badge> : null}
+                              {r.material.stock.toLocaleString(DISPLAY_LOCALE)} {r.material.product.stockUnit ?? ""} <UiText>in stock</UiText>
+                              {out ? <Badge variant="danger" className="ml-2"><UiText>Out</UiText></Badge> : m?.low ? <Badge variant="warning" className="ml-2"><UiText>Buy soon</UiText></Badge> : null}
                             </span>
-                            {can("finance.configure") && <Switch checked={r.isActive} onChange={(on) => toggle.mutate({ id: r.id, on })} aria-label={r.isActive ? "Switch the rule off" : "Switch the rule on"} />}
+                            {can("finance.configure") && <Switch checked={r.isActive} onChange={(on) => toggle.mutate({ id: r.id, on })} aria-label={say(r.isActive ? "Switch the rule off" : "Switch the rule on")} />}
                           </span>
                         </div>
                       );
@@ -123,7 +125,7 @@ export default function PackagingPage() {
           )}
           {d.materials.length > 0 && (
             <section className="space-y-2">
-              <h2 className="ui-heading">Materials and how long they last</h2>
+              <h2 className="ui-heading"><UiText>Materials and how long they last</UiText></h2>
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
                 <Table>
@@ -142,7 +144,7 @@ export default function PackagingPage() {
                         <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.stock.toLocaleString(DISPLAY_LOCALE)} {m.unit ?? ""}</TableCell>
                         <TableCell align="right" className="tabular-nums">{m.usedLast30Days.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                         <TableCell align="right" className="whitespace-nowrap">
-                          {m.stock <= 0 ? <Badge variant="danger">Out</Badge> : m.runsOutOn ? <span className="flex items-center justify-end gap-2">{m.low && <Badge variant="warning">Buy soon</Badge>}{formatBookDate(m.runsOutOn)}</span> : <span className="text-fg-muted">—</span>}
+                          {m.stock <= 0 ? <Badge variant="danger"><UiText>Out</UiText></Badge> : m.runsOutOn ? <span className="flex items-center justify-end gap-2">{m.low && <Badge variant="warning"><UiText>Buy soon</UiText></Badge>}{formatBookDate(m.runsOutOn)}</span> : <span className="text-fg-muted">—</span>}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -180,21 +182,21 @@ function RuleModal({ materials, onClose, onDone }: { materials: PackagingOvervie
       <div className="grid gap-3 sm:grid-cols-2">
         <Field htmlFor="pr-scope" label="For">
           <Select id="pr-scope" value={scope} onChange={(e) => setScope(e.target.value as PackingScope)}>
-            <option value="EVERY_PARCEL">Every parcel</option>
-            <option value="CATEGORY">A category</option>
-            <option value="PRODUCT">A product</option>
+            <option value="EVERY_PARCEL"><UiText>Every parcel</UiText></option>
+            <option value="CATEGORY"><UiText>A category</UiText></option>
+            <option value="PRODUCT"><UiText>A product</UiText></option>
           </Select>
         </Field>
         <Field htmlFor="pr-per" label="Counted">
-          <Select id="pr-per" value={per} onChange={(e) => setPer(e.target.value as "PARCEL" | "UNIT")}><option value="PARCEL">Once per parcel</option><option value="UNIT">For each item in it</option></Select>
+          <Select id="pr-per" value={per} onChange={(e) => setPer(e.target.value as "PARCEL" | "UNIT")}><option value="PARCEL"><UiText>Once per parcel</UiText></option><option value="UNIT"><UiText>For each item in it</UiText></option></Select>
         </Field>
         {scope === "CATEGORY" && (
           <Field htmlFor="pr-cat" label="Category" required className="sm:col-span-2">
-            <Select id="pr-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">Choose…</option>{(categories.data?.categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+            <Select id="pr-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{(categories.data?.categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
           </Field>
         )}
         {scope === "PRODUCT" && (
-          <div className="sm:col-span-2"><p className="mb-1.5 text-sm font-medium text-fg">Product</p><ProductPicker selected={product} onChange={(s) => setProduct(s.slice(-1))} /></div>
+          <div className="sm:col-span-2"><p className="mb-1.5 text-sm font-medium text-fg"><UiText>Product</UiText></p><ProductPicker selected={product} onChange={(s) => setProduct(s.slice(-1))} /></div>
         )}
         <Field htmlFor="pr-mat" label="Uses" required>
           <Select id="pr-mat" value={materialId} onChange={(e) => setMaterialId(e.target.value)}>{materials.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>)}</Select>

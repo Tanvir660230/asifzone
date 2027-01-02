@@ -10,10 +10,13 @@ import { getErrorMessage } from "@/lib/api-client";
 import { decidePriceApproval, orderPriceApproval, priceApprovalKeys } from "@/lib/api/price-approvals";
 import { formatPrice } from "@/lib/format";
 import { invalidateOrderQueries } from "../order-domain";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** ERP OS W4: a staff price cut over the owner's limit waiting on this order. The order keeps its price until approved;
  * the owner (or a manager) decides right here. Nothing shows when no cut waits. */
 export function PriceApprovalNotice({ orderId }: { orderId: string }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canDecide = useCapability("orders.approvePriceCut");
   const q = useQuery({ queryKey: priceApprovalKeys.order(orderId), queryFn: () => orderPriceApproval(orderId), staleTime: 30_000 });
@@ -33,10 +36,10 @@ export function PriceApprovalNotice({ orderId }: { orderId: string }) {
   return (
     <Alert variant="warning" title={`Price cut waiting for the owner's OK — ${formatPrice(cut)} off`}>
       <span data-testid="price-approval-notice">
-        Total {formatPrice(a.totalBefore)} → {formatPrice(a.totalAfter)}
-        {a.cutPercent !== null && ` (${a.cutPercent}% of the items)`}
-        {a.requestedBy && ` · asked by ${a.requestedBy}`}
-        {a.note && ` — ${a.note}`}. The order keeps its price until approved.
+        <UiText>{`Total ${formatPrice(a.totalBefore)} → ${formatPrice(a.totalAfter)}`}</UiText>
+        {a.cutPercent !== null && ` · ${say(`${a.cutPercent}% of the items`)}`}
+        {a.requestedBy && ` · ${fill(say("asked by {name}"), { name: a.requestedBy })}`}
+        {a.note && ` — ${a.note}`}. <UiText>The order keeps its price until approved.</UiText>
       </span>
       {canDecide && (
         <div className="mt-2.5 flex flex-wrap gap-2">

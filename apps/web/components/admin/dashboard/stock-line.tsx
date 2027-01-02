@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { MetricCard, MetricCardSkeleton } from "@/components/admin/metric-card";
 import { getStockGlance, smartKeys } from "@/lib/api/stock-smart";
 import { formatCount, formatPriceWhole } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Home's stock line (owner 2026-12-25): how many pieces, what they are worth, and how many are out with the courier. */
 export function StockLine() {
@@ -16,8 +17,8 @@ export function StockLine() {
   return (
     <section aria-label="Stock" data-testid="home-stock">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 className="ui-heading">Stock</h2>
-        <Link href="/admin/stock" className="ui-hit flex shrink-0 items-center gap-0.5 text-sm font-medium text-accent hover:underline">All stock <ArrowUpRight size={13} aria-hidden /></Link>
+        <h2 className="ui-heading"><UiText>Stock</UiText></h2>
+        <Link href="/admin/stock" className="ui-hit flex shrink-0 items-center gap-0.5 text-sm font-medium text-accent hover:underline"><UiText>All stock</UiText> <ArrowUpRight size={13} aria-hidden /></Link>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {!g ? [0, 1, 2, 3].map((k) => <MetricCardSkeleton key={k} />) : (

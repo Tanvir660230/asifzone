@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BulkReceiveDialog } from "./bulk-receive-dialog";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The most parcels one bulk receive takes (bulkReceiveParcelsSchema). */
 const MOST = 100;
@@ -20,11 +21,11 @@ export function PutAwayBar({ orderIds }: { orderIds: string[] }) {
       {ids.length > 0 && (
         <div className="ui-card mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="put-away-bar">
           <div className="min-w-0 flex-1 basis-60 text-sm">
-            <p className="font-medium text-fg">Back in the shop, not in stock yet</p>
-            <p className="mt-0.5 text-fg-muted">Something damaged or missing? Open that order on its own.</p>
+            <p className="font-medium text-fg"><UiText>Back in the shop, not in stock yet</UiText></p>
+            <p className="mt-0.5 text-fg-muted"><UiText>Something damaged or missing? Open that order on its own.</UiText></p>
           </div>
           <Button onClick={() => setReceiving(ids)} className="min-h-[44px] max-sm:w-full" data-testid="put-away-all">
-            <PackageCheck size={16} aria-hidden="true" /> Finish {ids.length === 1 ? "this parcel" : `${ids.length} parcels`}
+            <PackageCheck size={16} aria-hidden="true" /> {ids.length === 1 ? "Finish this parcel" : `Finish ${ids.length} parcels`}
           </Button>
         </div>
       )}

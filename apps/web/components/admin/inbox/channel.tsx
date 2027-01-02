@@ -1,6 +1,7 @@
 import { Facebook, Globe, Instagram, Mail, MessageCircle, MessageSquareText, Smartphone, type LucideIcon } from "lucide-react";
 import type { ConversationChannelName, ReplyChannel } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** How each Inbox channel is named and drawn. Icons stay neutral (ink), like the rest of the admin. */
 export const CHANNEL_META: Record<ConversationChannelName, { label: string; Icon: LucideIcon }> = {
@@ -27,7 +28,7 @@ export function ChannelIcon({ channel, size = 14, className }: { channel: Conver
   return (
     <>
       <Icon size={size} className={cn("shrink-0", className)} aria-hidden="true" />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only"><UiText>{label}</UiText></span>
     </>
   );
 }

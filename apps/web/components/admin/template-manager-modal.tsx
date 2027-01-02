@@ -11,6 +11,8 @@ import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import * as smsTemplatesApi from "@/lib/api/sms-templates";
 import { ApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface TemplateManagerModalProps {
   open: boolean;
@@ -18,6 +20,7 @@ interface TemplateManagerModalProps {
 }
 
 export function TemplateManagerModal({ open, onClose }: TemplateManagerModalProps) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const [newName, setNewName] = useState("");
@@ -68,7 +71,7 @@ export function TemplateManagerModal({ open, onClose }: TemplateManagerModalProp
   return (
     <Modal open={open} onClose={onClose} title="SMS Templates" widthClassName="max-w-2xl">
       <div className="space-y-4">
-        {isLoading && <p className="text-sm text-fg-subtle">Loading…</p>}
+        {isLoading && <p className="text-sm text-fg-subtle"><UiText>Loading…</UiText></p>}
         {templates.map((t) => {
           const draft = editing[t.id] ?? { name: t.name, body: t.body };
           const dirty = draft.name !== t.name || draft.body !== t.body;
@@ -90,7 +93,7 @@ export function TemplateManagerModal({ open, onClose }: TemplateManagerModalProp
                   size="sm"
                   disabled={deleteMutation.isPending}
                   onClick={async () => {
-                    if (await confirm(`Delete the "${t.name}" template?`)) deleteMutation.mutate(t.id);
+                    if (await confirm(fill(say("Delete the \"{name}\" template?"), { name: t.name }))) deleteMutation.mutate(t.id);
                   }}
                 >
                   <Trash2 size={13} /> Delete

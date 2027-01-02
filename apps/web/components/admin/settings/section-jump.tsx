@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UiText } from "@/components/ui/ui-text";
 import type { SettingsSection } from "@/components/admin/settings/settings-context";
 
 /** Short names for the chips that jump to a card inside a long settings pane. */
@@ -14,7 +15,10 @@ const SECTION_SHORT: Record<SettingsSection, string> = {
   policy: "Policy",
   productOrder: "Product order",
   confirmation: "Calls",
+  exchanges: "Exchanges",
   dispatch: "Dispatch",
+  alerts: "Warnings",
+  buying: "Buying",
   courierFees: "Courier fees",
   production: "Production",
   features: "Switches",
@@ -36,6 +40,9 @@ export function SectionJump({ sections }: { sections: readonly SettingsSection[]
     const found = sections.filter((s) => document.getElementById(`settings-section-${s}`));
     setPresent(found);
     setActive(found[0] ?? null);
+    // Opened at one card (a link from All rules): the cards are only here now, after the browser looked for it.
+    const asked = found.find((s) => window.location.hash === `#settings-section-${s}`);
+    if (asked) document.getElementById(`settings-section-${asked}`)?.scrollIntoView({ block: "start" });
     if (found.length < 3 || typeof IntersectionObserver === "undefined") return;
     const visible = new Map<string, number>();
     const observer = new IntersectionObserver(
@@ -74,7 +81,7 @@ export function SectionJump({ sections }: { sections: readonly SettingsSection[]
           aria-current={active === s ? "location" : undefined}
           onClick={() => setActive(s)}
         >
-          {SECTION_SHORT[s]}
+          <UiText>{SECTION_SHORT[s]}</UiText>
         </a>
       ))}
     </nav>

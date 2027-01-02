@@ -15,6 +15,7 @@ import { STEP_DESCRIPTION } from "./step-meta";
 import { useProductBuilder, type ProductBuilderController, type SaveState } from "./use-product-builder";
 import { BasicsStep, MediaStep, PricingStep, VariantsStep, CareStep, SizeGuideStep, ContentStep, SeoStep, PreviewStep, ReviewStep, PublishStep } from "./steps";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText } from "@/components/ui/ui-text";
 
 interface ProductBuilderProps {
   categories: Category[];
@@ -66,7 +67,7 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
               </span>
             }
           >
-            Continue where you left off on &ldquo;{b.recovery.values.name || "a new product"}&rdquo;?
+            <UiText>Continue where you left off on &ldquo;{b.recovery.values.name || "a new product"}&rdquo;?</UiText>
           </Alert>
         </div>
       )}
@@ -78,13 +79,13 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
             <div className="flex items-start justify-between gap-x-3 px-1 sm:items-center sm:gap-x-4">
               <div className="min-w-0 flex-1">
                 {/* On a phone in edit mode the page title above already names the product. */}
-                <p className={cn("truncate font-display text-lg tracking-tight text-fg", b.mode === "edit" && "max-sm:hidden")}>{b.productName || "New product"}</p>
+                <p className={cn("truncate font-display text-lg tracking-tight text-fg", b.mode === "edit" && "max-sm:hidden")}>{b.productName || <UiText>New product</UiText>}</p>
                 <SaveIndicator controller={b} lastStepLabel={lastStep.label} />
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {b.mode === "edit" && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory} aria-label="History">
-                    <History size={15} aria-hidden="true" /> <span className="hidden sm:inline">History</span>
+                    <History size={15} aria-hidden="true" /> <span className="hidden sm:inline"><UiText>History</UiText></span>
                   </Button>
                 )}
                 <Button
@@ -99,7 +100,7 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
                   data-ready={previewDecided || undefined}
                 >
                   {showPreview ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-                  <span className="hidden sm:inline">{showPreview ? "Hide preview" : "Show preview"}</span>
+                  <span className="hidden sm:inline"><UiText>{showPreview ? "Hide preview" : "Show preview"}</UiText></span>
                 </Button>
               </div>
             </div>
@@ -111,9 +112,9 @@ export function ProductBuilder({ categories, initial }: ProductBuilderProps) {
           {b.mode === "edit" && showHistory && (
             <section className="ui-card p-5 sm:p-6" aria-labelledby="builder-history">
               <h2 id="builder-history" className="ui-heading">
-                History
+                <UiText>History</UiText>
               </h2>
-              <p className="mb-4 text-sm text-fg-muted">Who changed what on this product, and when.</p>
+              <p className="mb-4 text-sm text-fg-muted"><UiText>Who changed what on this product, and when.</UiText></p>
               <ProductHistory productId={b.initial!.id} />
             </section>
           )}
@@ -135,7 +136,7 @@ function SaveIndicator({ controller: b, lastStepLabel }: { controller: ProductBu
   if (b.mode === "new") {
     return (
       <p className="flex items-center gap-1.5 text-xs text-fg-muted" data-testid="wizard-autosave-status" aria-live="polite">
-        Not saved yet — the draft is created when you finish {lastStepLabel}.
+        <UiText>Not saved yet — the draft is created when you finish <span><UiText>{lastStepLabel}</UiText></span>.</UiText>
       </p>
     );
   }
@@ -146,7 +147,7 @@ function SaveIndicator({ controller: b, lastStepLabel }: { controller: ProductBu
     saved: { icon: <Check size={13} aria-hidden="true" />, text: "Saved", className: "text-success-fg" },
     error: {
       icon: <CloudOff size={13} aria-hidden="true" />,
-      text: `Couldn't save — ${b.saveError ?? "the server didn't accept the change"}. It retries on your next change.`,
+      text: b.saveError ? `Couldn't save — ${b.saveError}. It retries on your next change.` : "Couldn't save — the server didn't accept the change. It retries on your next change.",
       className: "text-danger-fg",
     },
   };
@@ -158,7 +159,7 @@ function SaveIndicator({ controller: b, lastStepLabel }: { controller: ProductBu
       title={b.lastSavedAt ? `Last saved at ${b.lastSavedAt.toLocaleTimeString(DISPLAY_LOCALE)} · Ctrl/⌘+S saves now` : "Ctrl/⌘+S saves now"}
     >
       {v.icon}
-      <span data-testid="wizard-autosave-status">{v.text}</span>
+      <span data-testid="wizard-autosave-status"><UiText>{v.text}</UiText></span>
     </p>
   );
 }
@@ -204,19 +205,19 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
     <section className="ui-card" aria-labelledby={titleId} key={step.id}>
       <header className="border-b border-line-subtle px-5 py-5 sm:px-7">
         <p className="text-caption font-semibold text-fg-subtle">
-          Step {b.currentIndex + 1} of {total}
+          <UiText>Step {b.currentIndex + 1} of {total}</UiText>
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2 id={titleId} className="font-display text-display-sm text-fg">
-            {step.label}
+            <UiText>{step.label}</UiText>
           </h2>
           {step.issues > 0 && b.mode === "edit" && (
             <Badge variant="warning" dot>
-              {step.issues} required {step.issues === 1 ? "item" : "items"} missing
+              <UiText>{step.issues} required {step.issues === 1 ? "item" : "items"} missing</UiText>
             </Badge>
           )}
         </div>
-        <p className="mt-1.5 max-w-2xl text-sm text-fg-muted">{STEP_DESCRIPTION[step.id]}</p>
+        <p className="mt-1.5 max-w-2xl text-sm text-fg-muted"><UiText>{STEP_DESCRIPTION[step.id]}</UiText></p>
       </header>
 
       <div className="space-y-8 px-5 py-6 animate-fade-in sm:px-7 max-sm:space-y-4 max-sm:py-5">
@@ -233,10 +234,10 @@ function StepCard({ controller: b }: { controller: ProductBuilderController }) {
           <ArrowLeft size={15} aria-hidden="true" /> Back
         </Button>
         <div className="flex items-center gap-3">
-          {b.isCreateStep && <span className="hidden text-xs text-fg-muted sm:inline">Continuing creates the draft</span>}
+          {b.isCreateStep && <span className="hidden text-xs text-fg-muted sm:inline"><UiText>Continuing creates the draft</UiText></span>}
           {step.status === "error" && (
             <span className="flex items-center gap-1 text-xs text-danger-fg">
-              <AlertCircle size={13} aria-hidden="true" /> Check the highlighted fields
+              <AlertCircle size={13} aria-hidden="true" /> <UiText>Check the highlighted fields</UiText>
             </span>
           )}
           {(!isLast || b.isCreateStep) && (

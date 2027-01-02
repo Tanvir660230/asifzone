@@ -15,8 +15,11 @@ import { DataTable, type DataTableColumn, type DataTableRowAction } from "@/comp
 import { EmptyState } from "@/components/ui/empty-state";
 import * as attributesApi from "@/lib/api/attributes";
 import { ApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export default function AttributesPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, error: loadError, refetch } = useQuery({ queryKey: ["attributes"], queryFn: attributesApi.listAttributes });
   const [editing, setEditing] = useState<Attribute | "new" | null>(null);
@@ -56,7 +59,7 @@ export default function AttributesPage() {
   }
 
   async function handleDelete(attribute: Attribute) {
-    if (!(await confirm(`Delete "${attribute.name}"? This cannot be undone.`))) return;
+    if (!(await confirm(fill(say("Delete “{name}”? This cannot be undone."), { name: attribute.name })))) return;
     try {
       await deleteMutation.mutateAsync(attribute.id);
     } catch (err) {
@@ -97,9 +100,9 @@ export default function AttributesPage() {
       }
       intro={
         <>
-          Define reusable option types (Color, Size, Fabric, Pattern…) and their values — used to build variant
+          <UiText>Define reusable option types (Color, Size, Fabric, Pattern…) and their values — used to build variant
           combinations on the product form. (Product fields like &ldquo;Material&rdquo; or &ldquo;Movement&rdquo; are
-          managed under Catalog setup → Attributes.)
+          managed under Catalog setup → Attributes.)</UiText>
         </>
       }
     >
@@ -120,9 +123,9 @@ export default function AttributesPage() {
       <Modal
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing === "new" ? "Add attribute" : `Edit ${editing ? editing.name : ""}`}
+        title={editing === "new" ? "Add attribute" : fill(say("Edit {name}"), { name: editing?.name ?? "" })}
       >
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         {editing !== null && (
           <AttributeForm
             initial={editing === "new" ? undefined : editing}

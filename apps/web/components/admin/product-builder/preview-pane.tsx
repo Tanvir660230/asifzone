@@ -12,6 +12,7 @@ import {
   type PreviewReadyMessage,
   type PreviewUpdateMessage,
 } from "@/lib/wizard/preview-protocol";
+import { UiText } from "@/components/ui/ui-text";
 
 const MODES: { id: PreviewMode; label: string }[] = [
   { id: "product", label: "Product page" },
@@ -73,7 +74,7 @@ export function PreviewPane({ product, height }: { product: Product; height: num
 
   return (
     <div className="ui-inset flex flex-col gap-3 bg-surface-muted/70 p-3 sm:p-4" data-testid="preview-pane">
-      <p className="px-1 text-caption font-semibold text-fg-subtle">Live preview</p>
+      <p className="px-1 text-caption font-semibold text-fg-subtle"><UiText>Live preview</UiText></p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl
           aria-label="Preview surface"
@@ -103,7 +104,7 @@ export function PreviewPane({ product, height }: { product: Product; height: num
         </div>
       </div>
       <p className="px-1 text-caption text-fg-subtle">
-        {deviceWidth}px wide{scale < 1 ? `, shown at ${Math.round(scale * 100)}%` : ""} · updates as you type, before anything is saved
+        <UiText>{deviceWidth}px wide{scale < 1 ? `, shown at ${Math.round(scale * 100)}%` : ""} · updates as you type, before anything is saved</UiText>
       </p>
     </div>
   );

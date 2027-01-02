@@ -24,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { formatStoreDateTime } from "@/lib/format";
 import { ReverseMovement } from "@/components/admin/inventory/reverse-movement";
 import type { StockMovement } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { stockReasonLabel } from "@/lib/admin/stock-reasons";
 
 const REASONS = ["ORDER", "CANCELLATION", "RETURN", "RESTOCK", "ADJUSTMENT", "IMPORT", "DAMAGED", "LOST"] as const;
 
@@ -39,6 +41,7 @@ const REASON_BADGE: Partial<Record<StockMovement["reason"], string>> = {
 };
 
 export default function InventoryPage() {
+  const say = useUiWords();
   const searchParams = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -89,7 +92,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <ListPage loadErrors
+    <ListPage
       title="Stock history & adjustments"
       action={
         <div className="flex gap-2">
@@ -110,7 +113,7 @@ export default function InventoryPage() {
       tabs={false}
       filters={
         <SegmentedControl
-          aria-label="Inventory view"
+          aria-label={say("Inventory view")}
           value={tab}
           onChange={setTab}
           options={[
@@ -126,9 +129,9 @@ export default function InventoryPage() {
       <>
       {(variantId || productId) && (
         <div className="ui-card mb-4 flex items-center gap-2 px-3 py-2 text-sm text-fg-muted">
-          <span>Filtered to a specific {variantId ? "variant" : "product"}.</span>
+          <span><UiText>{variantId ? "Filtered to a specific variant." : "Filtered to a specific product."}</UiText></span>
           <button onClick={() => router.replace("/admin/inventory?tab=movements")} className="text-accent underline">
-            Clear filter
+            <UiText>Clear filter</UiText>
           </button>
         </div>
       )}
@@ -142,10 +145,10 @@ export default function InventoryPage() {
           }}
           className="w-48"
         >
-          <option value="">All reasons</option>
+          <option value=""><UiText>All reasons</UiText></option>
           {REASONS.map((r) => (
             <option key={r} value={r}>
-              {r}
+              {say(stockReasonLabel(r))}
             </option>
           ))}
         </Select>
@@ -171,7 +174,7 @@ export default function InventoryPage() {
                 <TableHeaderCell>Order</TableHeaderCell>
                 <TableHeaderCell>Admin</TableHeaderCell>
                 <TableHeaderCell>Note</TableHeaderCell>
-                <TableHeaderCell><span className="sr-only">Correction</span></TableHeaderCell>
+                <TableHeaderCell><span className="sr-only"><UiText>Correction</UiText></span></TableHeaderCell>
               </tr>
             </TableHead>
             <tbody>
@@ -179,7 +182,7 @@ export default function InventoryPage() {
               {!isLoading && data?.items.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-4 py-10 text-center text-fg-subtle">
-                    No stock movements yet.
+                    <UiText>No stock movements yet.</UiText>
                   </td>
                 </tr>
               )}
@@ -199,7 +202,7 @@ export default function InventoryPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}>{m.reason}</Badge>
+                    <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}><UiText>{stockReasonLabel(m.reason)}</UiText></Badge>
                   </td>
                   <td className={`px-4 py-3 text-right font-medium ${m.change > 0 ? "text-success-fg" : "text-danger-fg"}`}>
                     {m.change > 0 ? `+${m.change}` : m.change}
@@ -207,13 +210,13 @@ export default function InventoryPage() {
                   <td className="px-4 py-3">
                     {m.orderId ? (
                       <Link href={`/admin/orders/${m.orderId}`} className="text-fg-muted hover:underline">
-                        View
+                        <UiText>View</UiText>
                       </Link>
                     ) : (
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-3 text-fg-muted">{m.admin?.name ?? "System"}</td>
+                  <td className="px-4 py-3 text-fg-muted">{m.admin?.name ?? say("System")}</td>
                   <td className="px-4 py-3 text-fg-muted">{m.note ?? "—"}</td>
                   <td className="px-4 py-3 text-right"><ReverseMovement movement={m} /></td>
                 </tr>
@@ -231,7 +234,7 @@ export default function InventoryPage() {
             </div>
           ))}
         {!isLoading && data?.items.length === 0 && (
-          <p className="px-4 py-10 text-center text-fg-subtle">No stock movements yet.</p>
+          <p className="px-4 py-10 text-center text-fg-subtle"><UiText>No stock movements yet.</UiText></p>
         )}
         {data?.items.map((m) => (
           <div key={m.id} className="border-t border-line-subtle p-3.5 first:border-t-0">
@@ -254,13 +257,13 @@ export default function InventoryPage() {
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5 text-xs text-fg-muted">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}>{m.reason}</Badge>
+                <Badge className={REASON_BADGE[m.reason] ?? "bg-surface-hover text-fg"}><UiText>{stockReasonLabel(m.reason)}</UiText></Badge>
                 <span>{formatStoreDateTime(m.createdAt)}</span>
               </div>
               <span className="flex items-center gap-2">
                 {m.orderId && (
                   <Link href={`/admin/orders/${m.orderId}`} className="text-fg-muted hover:underline">
-                    View order
+                    <UiText>View order</UiText>
                   </Link>
                 )}
                 <ReverseMovement movement={m} />
@@ -268,7 +271,7 @@ export default function InventoryPage() {
             </div>
             {(m.admin?.name || m.note) && (
               <div className="mt-2 text-xs text-fg-muted">
-                {m.admin?.name ?? "System"}
+                {m.admin?.name ?? say("System")}
                 {m.note ? ` — ${m.note}` : ""}
               </div>
             )}
@@ -290,10 +293,10 @@ export default function InventoryPage() {
       />
 
       <Modal open={showReconciliation} onClose={() => setShowReconciliation(false)} title="Stock integrity check">
-        {reconciliationQuery.isFetching && <p className="text-sm text-fg-muted">Checking every variant against its ledger…</p>}
+        {reconciliationQuery.isFetching && <p className="text-sm text-fg-muted"><UiText>Checking every variant against its ledger…</UiText></p>}
         {!reconciliationQuery.isFetching && reconciliationQuery.data && (
           reconciliationQuery.data.discrepancies.length === 0 ? (
-            <p className="text-sm text-success-fg">Everything matches — no drift found.</p>
+            <p className="text-sm text-success-fg"><UiText>Everything matches — no drift found.</UiText></p>
           ) : (
             <ul className="space-y-2">
               {reconciliationQuery.data.discrepancies.map((d) => (
@@ -306,7 +309,7 @@ export default function InventoryPage() {
                       {d.productName} — {d.sku}
                     </div>
                     <div className="text-fg-muted">
-                      Stock shows {d.currentStock}, ledger says {d.ledgerSum}
+                      <UiText>Stock shows {d.currentStock}, ledger says {d.ledgerSum}</UiText>
                     </div>
                   </div>
                   <Button
@@ -314,7 +317,7 @@ export default function InventoryPage() {
                     variant="outline"
                     onClick={() => {
                       setShowReconciliation(false);
-                      openAdjust({ variantId: d.variantId, label: `${d.productName} — ${d.sku} (currently ${d.currentStock})` });
+                      openAdjust({ variantId: d.variantId, label: `${d.productName} — ${d.sku} (${say(`currently ${d.currentStock}`)})` });
                     }}
                   >
                     Adjust

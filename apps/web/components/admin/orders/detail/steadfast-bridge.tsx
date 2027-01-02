@@ -14,6 +14,8 @@ import { describeApiError } from "@/lib/api-client";
 import { getParcelHistory, requestCodChange, requestCourierReturn, returnStatusLabel, steadfastPanelUrl } from "@/lib/api/admin-courier";
 import { formatPrice, formatStoreDateTime, timeAgo } from "@/lib/format";
 import { orderKeys } from "../order-domain";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /**
  * Courier bridge on the order page (docs/COURIER_BRIDGE.md): what Steadfast told us about this parcel that needs a person
@@ -35,12 +37,12 @@ export function SteadfastBridge({ order, canManage }: { order: Order; canManage:
       {cancelOpen && (
         <div className="rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-warning-fg" data-testid="courier-cancel-request" role="status">
           <p className="flex items-center gap-1.5 font-semibold">
-            <MessageSquareWarning size={15} aria-hidden="true" /> The courier asked to cancel this parcel
+            <MessageSquareWarning size={15} aria-hidden="true" /> <UiText>The courier asked to cancel this parcel</UiText>
           </p>
           {order.courierCancelNote && <p className="mt-1 break-words">&ldquo;{order.courierCancelNote}&rdquo;</p>}
           <p className="mt-1 text-xs">
-            {order.courierCancelRequestAt ? `${timeAgo(order.courierCancelRequestAt)} · ` : ""}Call the customer first. To keep the sale, tell Steadfast in the panel; to let it go, approve the
-            cancel there.
+            <UiText>{order.courierCancelRequestAt ? `${timeAgo(order.courierCancelRequestAt)} · ` : ""}Call the customer first. To keep the sale, tell Steadfast in the panel; to let it go, approve the
+            cancel there.</UiText>
           </p>
         </div>
       )}
@@ -54,7 +56,7 @@ export function SteadfastBridge({ order, canManage }: { order: Order; canManage:
 
       <div className="flex flex-wrap gap-2">
         <a href={panel} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="open-in-steadfast">
-          <ExternalLink size={13} aria-hidden="true" /> Open in Steadfast
+          <ExternalLink size={13} aria-hidden="true" /> <UiText>Open in Steadfast</UiText>
         </a>
         {canChangeCod && (
           <Button variant={form === "cod" ? "secondary" : "outline"} size="sm" onClick={() => setForm(form === "cod" ? null : "cod")} aria-expanded={form === "cod"}>
@@ -108,9 +110,9 @@ function CodChangeForm({ order, panel, onDone }: { order: Order; panel: string; 
       }}
     >
       <p className="text-xs text-fg-muted">
-        Steadfast now collects <span className="font-medium text-fg tabular-nums">{formatPrice(current)}</span>. Steadfast has no way to change it from here:
+        <UiText>Steadfast now collects <span className="font-medium text-fg tabular-nums">{formatPrice(current)}</span>. Steadfast has no way to change it from here:
         save the new amount, then paste it in the panel (it opens for you). The order stays open until Steadfast shows the new COD; what is
-        collected is booked when the parcel is delivered.
+        collected is booked when the parcel is delivered.</UiText>
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr]">
         <Field htmlFor={`cod-${order.id}`} label="New COD" required>
@@ -142,12 +144,13 @@ function CodChangeForm({ order, panel, onDone }: { order: Order; panel: string; 
 }
 
 function ReturnRequestForm({ order, onDone }: { order: Order; onDone: () => void }) {
+  const say = useUiWords();
   const [reason, setReason] = useState("");
   const refresh = useRefreshOrder(order.id);
   const send = useMutation({
     mutationFn: () => requestCourierReturn(order.id, reason.trim()),
     onSuccess: async (r) => {
-      toast.success(`Steadfast has the return request${r.requestId ? ` (#${r.requestId})` : ""}. A rider brings it back.`);
+      toast.success(r.requestId ? fill(say("Steadfast has the return request (#{request}). A rider brings it back."), { request: r.requestId }) : "Steadfast has the return request. A rider brings it back.");
       await refresh();
       onDone();
     },
@@ -162,7 +165,7 @@ function ReturnRequestForm({ order, onDone }: { order: Order; onDone: () => void
         if (reason.trim().length >= 3) send.mutate();
       }}
     >
-      <p className="text-xs text-fg-muted">Steadfast sends a rider to bring this delivered parcel back (an exchange, a wrong size). Their return charge applies.</p>
+      <p className="text-xs text-fg-muted"><UiText>Steadfast sends a rider to bring this delivered parcel back (an exchange, a wrong size). Their return charge applies.</UiText></p>
       <Field htmlFor={`rr-${order.id}`} label="Why it comes back" required>
         <Textarea id={`rr-${order.id}`} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Size exchange — XL to XXL" />
       </Field>
@@ -180,6 +183,7 @@ function ReturnRequestForm({ order, onDone }: { order: Order; onDone: () => void
 
 /** Every step Steadfast recorded for the parcel — loaded when opened (one courier call, kept 5 minutes). */
 function ParcelHistory({ orderId }: { orderId: string }) {
+  const say = useUiWords();
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState(0);
   const q = useQuery({
@@ -191,11 +195,11 @@ function ParcelHistory({ orderId }: { orderId: string }) {
   return (
     <details className="ui-inset group px-3.5 py-2.5" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} data-testid="parcel-history">
       <summary className="flex cursor-pointer select-none items-center gap-1.5 text-sm font-medium text-fg">
-        <History size={14} className="text-fg-muted" aria-hidden="true" /> Parcel history from Steadfast
+        <History size={14} className="text-fg-muted" aria-hidden="true" /> <UiText>Parcel history from Steadfast</UiText>
       </summary>
       <div className="mt-3">
         {q.isLoading ? (
-          <div className="space-y-2" aria-busy="true" aria-label="Loading the parcel history">
+          <div className="space-y-2" aria-busy="true" aria-label={say("Loading the parcel history")}>
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-4 animate-pulse rounded bg-accent/[0.06]" style={{ width: `${80 - i * 15}%` }} />
             ))}
@@ -208,7 +212,7 @@ function ParcelHistory({ orderId }: { orderId: string }) {
             </Button>
           </div>
         ) : !q.data?.steps.length ? (
-          <p className="text-sm text-fg-muted">Steadfast has no steps for this parcel yet.</p>
+          <p className="text-sm text-fg-muted"><UiText>Steadfast has no steps for this parcel yet.</UiText></p>
         ) : (
           <>
             <ol className="relative space-y-3 border-l border-line-subtle pl-4">
@@ -220,14 +224,14 @@ function ParcelHistory({ orderId }: { orderId: string }) {
                     <span className={`absolute -left-[1.3rem] top-1.5 h-2 w-2 rounded-full ${i === 0 ? "bg-accent" : "bg-line"}`} aria-hidden="true" />
                     <p className="break-words text-sm text-fg">{s.text}</p>
                     <p className="text-xs text-fg-muted">
-                      {s.at ? formatStoreDateTime(s.at) : "time not given"}
-                      {s.by ? ` · ${s.by}` : ""}
+                      <UiText>{s.at ? formatStoreDateTime(s.at) : "time not given"}
+                      {s.by ? ` · ${s.by}` : ""}</UiText>
                     </p>
                   </li>
                 ))}
             </ol>
             <div className="mt-3 flex items-center justify-between gap-2 text-xs text-fg-muted">
-              <span>Checked {timeAgo(q.data.fetchedAt)}</span>
+              <span><UiText>Checked {timeAgo(q.data.fetchedAt)}</UiText></span>
               <Button variant="ghost" size="sm" loading={q.isFetching} onClick={() => setFresh((n) => n + 1)}>
                 <RefreshCw size={12} aria-hidden="true" /> Check again
               </Button>

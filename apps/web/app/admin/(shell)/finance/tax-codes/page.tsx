@@ -21,6 +21,8 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { PermissionState } from "@/components/admin/permission-state";
 import { countLabel } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** A percentage 0–100 with at most 4 decimals — checked as text (the API stores it as a decimal, never a float). */
 const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
@@ -29,6 +31,7 @@ const percentError = (v: string) => (v.trim() === "" || PERCENT.test(v.trim()) ?
 /** Purchase tax codes (docs/FINANCE_PHASE_4.md §19): a rate and the share of it you can recover. No country rules are
  * built in. A code's rate and recoverable share never change — a new rate is a new code; old codes are deactivated. */
 export default function TaxCodesPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("purchasing.view");
@@ -40,7 +43,7 @@ export default function TaxCodesPage() {
 
   const create = useMutation({
     mutationFn: () => purchasingApi.createTaxCode({ code: f.code.trim(), name: f.name.trim(), rate: f.rate.trim(), recoverablePct: f.recoverablePct.trim(), description: f.description }),
-    onSuccess: (t) => { refresh(); setCreating(false); toast.success(`Tax code ${t.code} added`); },
+    onSuccess: (t) => { refresh(); setCreating(false); toast.success(fill(say("Tax code {code} added"), { code: t.code })); },
     onError: (err) => toast.error(getErrorMessage(err, "The tax code couldn't be added")),
   });
   const toggle = useMutation({
@@ -50,7 +53,7 @@ export default function TaxCodesPage() {
   });
   const setup = useMutation({
     mutationFn: purchasingApi.setupPurchasing,
-    onSuccess: (r) => { refresh(); toast.success(r.changes.length ? `Set up: ${countLabel(r.changes.length, "change")}` : "Already set up"); },
+    onSuccess: (r) => { refresh(); toast.success(r.changes.length ? say(`Set up: ${countLabel(r.changes.length, "change")}`) : "Already set up"); },
     onError: (err) => toast.error(getErrorMessage(err, "Set-up failed")),
   });
 
@@ -71,7 +74,7 @@ export default function TaxCodesPage() {
     >
       {status.data && !status.data.readiness.ready && (
         <Alert variant="warning" title="Purchasing accounts not set up">
-          Missing: {status.data.readiness.missing.join(", ")}.{" "}
+          <UiText>Missing</UiText>: {status.data.readiness.missing.join(", ")}.{" "}
           {can("finance.configure") && <Button size="sm" variant="outline" loading={setup.isPending} onClick={() => setup.mutate()}>Set up now</Button>}
         </Alert>
       )}
@@ -95,7 +98,7 @@ export default function TaxCodesPage() {
                   <TableCell>{t.name}{t.description && <span className="block text-xs text-fg-muted">{t.description}</span>}</TableCell>
                   <TableCell align="right" className="tabular-nums">{t.rate}%</TableCell>
                   <TableCell align="right" className="tabular-nums">{t.recoverablePct}%</TableCell>
-                  <TableCell><Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "active" : "inactive"}</Badge></TableCell>
+                  <TableCell><Badge variant={t.isActive ? "success" : "neutral"}><UiText>{t.isActive ? "active" : "inactive"}</UiText></Badge></TableCell>
                   <TableCell align="right">
                     {can("finance.configure") && <Button size="sm" variant="ghost" loading={toggle.isPending && toggle.variables?.id === t.id} onClick={() => toggle.mutate(t)}>{t.isActive ? "Deactivate" : "Activate"}</Button>}
                   </TableCell>

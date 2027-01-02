@@ -10,7 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { listDoorSwaps, type DoorSwapBoardRow } from "@/lib/api/door-swap";
 import { formatPrice, formatStoreDate } from "@/lib/format";
+import { SegmentedControl } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const STATUS: Record<SwapStatusValue, { label: string; variant: "success" | "warning" | "neutral" | "danger" | "info" }> = {
   AWAITING_SWAP: { label: "Waiting for swap", variant: "warning" },
@@ -36,6 +38,7 @@ function rank(r: DoorSwapBoardRow) {
  * or late, and which need a person to decide (delivered at the full price: kept both, or the rider forgot to lower the COD).
  */
 export default function ExchangesPage() {
+  const say = useUiWords();
   const [filter, setFilter] = useState<"open" | "all">("open");
   const list = useQuery({ queryKey: ["door-swaps", filter], queryFn: ({ signal }) => listDoorSwaps(filter, { signal }) });
   const rows = [...(list.data?.items ?? [])].sort((a, b) => rank(a) - rank(b) || (a.createdAt < b.createdAt ? 1 : -1));
@@ -50,18 +53,16 @@ export default function ExchangesPage() {
       description="Size and colour swaps at the customer's door. Open each order to set what happened."
       className="max-w-3xl"
     >
-      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show">
-        {(["open", "all"] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
-          >
-            {f === "open" ? "Needs attention" : "All exchanges"}
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SegmentedControl
+          aria-label={say("Show")}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "open", label: "Needs attention" },
+            { value: "all", label: "All exchanges" },
+          ]}
+        />
         {(counts.check > 0 || counts.late > 0) && (
           <p className="ml-auto text-sm text-fg-muted" data-testid="exchange-board-counts">
             {counts.check > 0 && `${counts.check} to check`}
@@ -74,7 +75,7 @@ export default function ExchangesPage() {
       {list.isError ? (
         <ErrorState description="The exchanges didn't load." onRetry={() => void list.refetch()} />
       ) : list.isLoading ? (
-        <div className="h-64 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />
+        <div className="h-64 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label={say("Loading")} />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={ArrowLeftRight}
@@ -91,7 +92,7 @@ export default function ExchangesPage() {
                 </Link>
                 {r.swapStatus && (
                   <Badge variant={r.needsCheck ? "warning" : STATUS[r.swapStatus].variant} dot>
-                    {r.needsCheck ? "Check: kept both?" : STATUS[r.swapStatus].label}
+                    <UiText>{r.needsCheck ? "Check: kept both?" : STATUS[r.swapStatus].label}</UiText>
                   </Badge>
                 )}
                 <span className="ml-auto text-xs text-fg-muted">{formatStoreDate(r.createdAt)}</span>
@@ -100,17 +101,17 @@ export default function ExchangesPage() {
                 {r.order.customerName} <span className="text-fg-muted">· {r.order.customerPhone}</span>
               </p>
               <p className="text-sm text-fg-muted">
-                {r.item}: {r.from} → {r.to} · {r.reasonLabel}
-                {r.total !== null && r.protectedCod !== null && <span className="tabular-nums"> · {r.total > 0 ? formatPrice(r.total) : "free"} with the old item, {formatPrice(r.protectedCod)} if kept</span>}
+                {r.item}: {r.from} → {r.to} · <UiText>{r.reasonLabel}</UiText>
+                {r.total !== null && r.protectedCod !== null && <span className="tabular-nums"> <UiText>· {r.total > 0 ? formatPrice(r.total) : "free"} with the old item, {formatPrice(r.protectedCod)} if kept</UiText></span>}
               </p>
               {r.swapNote && <p className={cn("mt-1 text-xs", r.needsCheck ? "font-medium text-warning-fg" : "text-fg-muted")}>{r.swapNote}</p>}
               {r.exchangeOrder && (
                 <p className="mt-1 text-xs text-fg-muted">
-                  Replacement{" "}
+                  <UiText>Replacement</UiText>{" "}
                   <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="font-medium text-fg underline-offset-2 hover:underline">
                     {r.exchangeOrder.orderNumber}
                   </Link>
-                  {r.exchangeOrder.courierStatus ? ` · Steadfast: ${r.exchangeOrder.courierStatus.replace(/_/g, " ")}` : ""}
+                  {r.exchangeOrder.courierStatus ? ` · Steadfast: ${say(r.exchangeOrder.courierStatus.replace(/_/g, " "))}` : ""}
                 </p>
               )}
             </li>

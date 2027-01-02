@@ -11,7 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { RETURN_STATUS_LABEL } from "@/lib/account";
 import { AccountEmptyState } from "@/components/account/account-empty-state";
 import { listMyReturnRequests } from "@/lib/api/return-requests";
-import { approvalStatusBadgeVariant, formatStoreDate, orderStatusLabel } from "@/lib/format";
+import { approvalStatusBadgeVariant, formatStoreDate, customerOrderStatusLabel } from "@/lib/format";
 
 export default function AccountReturnsPage() {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["my-return-requests"], queryFn: () => listMyReturnRequests() });
@@ -76,7 +76,7 @@ export default function AccountReturnsPage() {
                 {request.status === "APPROVED" && request.type === "RETURN" && request.order && (
                   <>
                     <dt className="text-fg-muted">Refund</dt>
-                    <dd className="text-fg">{orderStatusLabel(request.order.status)}</dd>
+                    <dd className="text-fg">{customerOrderStatusLabel(request.order.status)}</dd>
                   </>
                 )}
                 {request.status === "APPROVED" && request.type === "EXCHANGE" && (

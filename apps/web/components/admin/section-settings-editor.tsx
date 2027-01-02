@@ -13,6 +13,8 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { JumpChips } from "@/components/admin/jump-chips";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export type SectionLevel = "store" | "template" | "product";
 
@@ -44,6 +46,7 @@ const CONTENT_HELP = {
 /** Turn sections on or off, reorder them, retitle them and (for text sections) write their words — at one level of the
  * store → template → product cascade. Anything left blank inherits from the level below and says so. */
 export function SectionSettingsEditor({ level, base, value, onChange, jumpChips }: SectionSettingsEditorProps) {
+  const t = useUiWords();
   const layerKey = LEVEL_KEY[level];
   // What the page would do without this level's choices (to label "inherited from …"), and with them (the display order).
   const inherited = new Map(resolveSections(base).map((s) => [s.key, s]));
@@ -72,10 +75,10 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
 
   return (
     <div className="space-y-2" data-testid="section-settings">
-      {jumpChips && <JumpChips aria-label="Sections" sections={effective.map((s) => ({ id: `page-section-${s.key}`, label: s.label }))} />}
+      {jumpChips && <JumpChips aria-label={t("Sections")} sections={effective.map((s) => ({ id: `page-section-${s.key}`, label: t(s.label) }))} />}
       {hasOrder && (
         <button type="button" className="text-xs text-fg-muted underline hover:text-fg" onClick={() => onChange(value.map((r) => ({ ...r, sortOrder: null })).filter((r) => !isEmptyOverride(r)))}>
-          Reset the order to {level === "store" ? "the default" : "what it inherits"}
+          <UiText>{level === "store" ? "Reset the order to the default" : "Reset the order to what it inherits"}</UiText>
         </button>
       )}
       <ol className="space-y-2">
@@ -89,19 +92,19 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="flex flex-col">
-                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move ${s.label} up`}>
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={fill(t("Move {name} up"), { name: t(s.label) })}>
                       <ArrowUp size={14} />
                     </button>
-                    <button type="button" onClick={() => move(i, 1)} disabled={i === effective.length - 1} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={`Move ${s.label} down`}>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === effective.length - 1} className="rounded text-fg-subtle hover:text-fg disabled:opacity-25 [@media(pointer:coarse)]:p-[15px]" aria-label={fill(t("Move {name} down"), { name: t(s.label) })}>
                       <ArrowDown size={14} />
                     </button>
                   </div>
                   <div>
-                    <p className={cn("text-sm font-medium", s.enabled ? "text-fg" : "text-fg-muted")}>{s.label}</p>
+                    <p className={cn("text-sm font-medium", s.enabled ? "text-fg" : "text-fg-muted")}><UiText>{s.label}</UiText></p>
                     <p className="text-xs text-fg-subtle">
-                      {AREA_LABEL[s.area]}
+                      <UiText>{AREA_LABEL[s.area]}
                       {setHere ? " · set here" : ""}
-                      {!setHere && level !== "store" && base.source.enabled !== "default" ? ` · from ${SOURCE_LABEL[base.source.enabled]}` : ""}
+                      {!setHere && level !== "store" && base.source.enabled !== "default" ? ` · from ${SOURCE_LABEL[base.source.enabled]}` : ""}</UiText>
                     </p>
                   </div>
                 </div>
@@ -109,11 +112,11 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
                   value={visibility}
                   onChange={(e) => patch(s.key, { enabled: e.target.value === "" ? null : e.target.value === "true" })}
                   className="h-8 w-44 text-xs"
-                  aria-label={`${s.label} visibility`}
+                  aria-label={fill(t("{name} visibility"), { name: t(s.label) })}
                 >
-                  <option value="">{level === "store" ? `Default (${base.enabled ? "shown" : "hidden"})` : `Inherit (${base.enabled ? "shown" : "hidden"})`}</option>
-                  <option value="true">Show</option>
-                  <option value="false">Hide</option>
+                  <option value=""><UiText>{level === "store" ? (base.enabled ? "Default (shown)" : "Default (hidden)") : base.enabled ? "Inherit (shown)" : "Inherit (hidden)"}</UiText></option>
+                  <option value="true"><UiText>Show</UiText></option>
+                  <option value="false"><UiText>Hide</UiText></option>
                 </Select>
               </div>
 
@@ -121,9 +124,9 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
                 <Input
                   value={row?.title ?? ""}
                   onChange={(e) => patch(s.key, { title: e.target.value })}
-                  placeholder={`Title — ${base.title}`}
+                  placeholder={`${t("Title")} — ${base.title}`}
                   className="h-8 text-xs"
-                  aria-label={`${s.label} title`}
+                  aria-label={fill(t("{name} title"), { name: t(s.label) })}
                   maxLength={80}
                 />
               </div>
@@ -131,7 +134,7 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
               {s.contentType !== "none" && (
                 <div className="mt-2">
                   {s.contentType === "video" ? (
-                    <Input value={row?.content ?? ""} onChange={(e) => patch(s.key, { content: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" className="h-8 text-xs" aria-label={`${s.label} link`} />
+                    <Input value={row?.content ?? ""} onChange={(e) => patch(s.key, { content: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" className="h-8 text-xs" aria-label={fill(t("{name} link"), { name: t(s.label) })} />
                   ) : (
                     <Textarea
                       value={row?.content ?? ""}
@@ -139,10 +142,10 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
                       rows={s.contentType === "lines" ? 3 : 2}
                       placeholder={base.content ? `${base.content.slice(0, 140)}${base.content.length > 140 ? "…" : ""}` : s.contentType === "lines" ? "One per line" : "Text"}
                       className="text-xs"
-                      aria-label={`${s.label} text`}
+                      aria-label={fill(t("{name} text"), { name: t(s.label) })}
                     />
                   )}
-                  <p className="mt-0.5 text-xs text-fg-subtle">{CONTENT_HELP[s.contentType]}</p>
+                  <p className="mt-0.5 text-xs text-fg-subtle"><UiText>{CONTENT_HELP[s.contentType]}</UiText></p>
                 </div>
               )}
             </li>
