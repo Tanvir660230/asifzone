@@ -12,6 +12,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import { getOpenDemands, openDemandsKey } from "@/lib/api/manufacturing";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Production home › Made to order (ERP OS W5 P4): every customer order waiting on a run, ready ones first so they get
  * packed. Hidden when no order waits — the section only appears once "Make it" has been used. */
@@ -31,10 +32,10 @@ export function MadeToOrderList() {
   return (
     <Card className="overflow-hidden p-0" data-testid="made-to-order-list">
       <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-4">
-        <h2 className="ui-heading">Made to order</h2>
+        <h2 className="ui-heading"><UiText>Made to order</UiText></h2>
         <p className="text-sm text-fg-muted tabular-nums">
-          {rows.length.toLocaleString(DISPLAY_LOCALE)} waiting
-          {q.data!.ready > 0 && <> · <span className="font-medium text-success-fg">{q.data!.ready.toLocaleString(DISPLAY_LOCALE)} ready to pack</span></>}
+          <UiText>{rows.length.toLocaleString(DISPLAY_LOCALE)} waiting</UiText>
+          {q.data!.ready > 0 && <> · <span className="font-medium text-success-fg"><UiText>{q.data!.ready.toLocaleString(DISPLAY_LOCALE)} ready to pack</UiText></span></>}
         </p>
       </div>
       <ul>
@@ -49,7 +50,7 @@ export function MadeToOrderList() {
                   {d.quantity.toLocaleString(DISPLAY_LOCALE)} × {d.product}{d.label && ` · ${d.label}`} — {d.run.number}{d.run.producer && ` · ${d.run.producer}`}
                 </p>
               </div>
-              <Badge variant={d.ready ? "success" : "info"} className="shrink-0">{d.ready ? "Ready to pack" : "Being made"}</Badge>
+              <Badge variant={d.ready ? "success" : "info"} className="shrink-0"><UiText>{d.ready ? "Ready to pack" : "Being made"}</UiText></Badge>
               <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />
             </Link>
           </li>

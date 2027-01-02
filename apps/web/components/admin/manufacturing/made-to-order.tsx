@@ -20,6 +20,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import { getStoreCapabilities } from "@/lib/api/admin-home";
 import * as mfg from "@/lib/api/manufacturing";
 import type { OrderMakeStatus } from "@/lib/api/manufacturing";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * ERP OS W5 P4: an order's lines made to order. Shown only on a store with production, while the order is still being
@@ -34,12 +35,13 @@ export function useOrderMakeStatus(orderId: string, enabled: boolean) {
 }
 
 export function MakeLine({ orderId, line, canMake }: { orderId: string; line: OrderMakeStatus["lines"][number]; canMake: boolean }) {
+  const say = useUiWords();
   const [open, setOpen] = useState(false);
   if (line.demand) {
     const d = line.demand;
     return (
       <Link href={`/admin/manufacturing/production-orders/${d.productionOrderId}`} className="mt-1 inline-block" data-testid="order-item-make">
-        <Badge variant={d.ready ? "success" : "info"}>{d.ready ? `Made — ready to pack · ${d.number}` : `Being made · ${d.number} · ${MO_STATUS_LABEL[d.status]}`}</Badge>
+        <Badge variant={d.ready ? "success" : "info"}>{d.ready ? `${say("Made — ready to pack")} · ${d.number}` : `${say("Being made")} · ${d.number} · ${say(MO_STATUS_LABEL[d.status])}`}</Badge>
       </Link>
     );
   }
@@ -53,6 +55,7 @@ export function MakeLine({ orderId, line, canMake }: { orderId: string; line: Or
 }
 
 function MakeModal({ orderId, line, onClose }: { orderId: string; line: OrderMakeStatus["lines"][number]; onClose: () => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const [choice, setChoice] = useState<string>(line.openRuns[0]?.id ?? "NEW");
   const make = useMutation({
@@ -63,16 +66,16 @@ function MakeModal({ orderId, line, onClose }: { orderId: string; line: OrderMak
   return (
     <Modal open onClose={onClose} title="Make it" description="Tie this line to the production run that makes it. Stock and packing don't change." footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={make.isPending} onClick={() => make.mutate()} data-testid="make-save">Save</Button></>}>
       <fieldset className="space-y-2">
-        <legend className="sr-only">Run</legend>
+        <legend className="sr-only"><UiText>Run</UiText></legend>
         {line.openRuns.map((r) => (
           <label key={r.id} className="ui-inset flex cursor-pointer items-center gap-3 px-3 py-2.5">
             <input type="radio" name="run" value={r.id} checked={choice === r.id} onChange={() => setChoice(r.id)} />
-            <span className="min-w-0 flex-1 text-sm"><span className="font-medium text-fg">{r.number}</span> <span className="text-fg-muted">· {MO_STATUS_LABEL[r.status]}{r.producer ? ` · ${r.producer}` : ""}</span></span>
+            <span className="min-w-0 flex-1 text-sm"><span className="font-medium text-fg">{r.number}</span> <span className="text-fg-muted">· {say(MO_STATUS_LABEL[r.status])}{r.producer ? ` · ${r.producer}` : ""}</span></span>
           </label>
         ))}
         <label className="ui-inset flex cursor-pointer items-center gap-3 px-3 py-2.5">
           <input type="radio" name="run" value="NEW" checked={choice === "NEW"} onChange={() => setChoice("NEW")} data-testid="make-new-run" />
-          <span className="text-sm font-medium text-fg">Start a new run for it</span>
+          <span className="text-sm font-medium text-fg"><UiText>Start a new run for it</UiText></span>
         </label>
       </fieldset>
     </Modal>
@@ -101,10 +104,10 @@ export function RunDemands({ runId, canManage }: { runId: string; canManage: boo
             <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-subtle px-4 py-3 first:border-t-0">
               <span className="min-w-0 flex-1 basis-56 text-sm">
                 {d.order ? <Link href={`/admin/orders/${d.order.id}`} className="block font-medium text-fg underline-offset-4 hover:underline">{d.order.number}</Link> : "—"}
-                <span className="block text-fg-muted">{d.order?.customerName} · {d.quantity} pcs{d.label ? ` · ${d.label}` : ""}</span>
+                <span className="block text-fg-muted">{d.order?.customerName} · <UiText>{d.quantity} pcs</UiText>{d.label ? ` · ${d.label}` : ""}</span>
               </span>
               <span className="flex shrink-0 items-center gap-2">
-                <Badge variant={d.ready ? "success" : "neutral"}>{d.ready ? "Ready" : "Waiting"}</Badge>
+                <Badge variant={d.ready ? "success" : "neutral"}><UiText>{d.ready ? "Ready" : "Waiting"}</UiText></Badge>
                 {canManage && <Button size="sm" variant="ghost" onClick={() => setReleasing(d.id)}>Release</Button>}
               </span>
             </li>

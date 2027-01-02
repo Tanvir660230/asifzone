@@ -32,10 +32,13 @@ import * as mfg from "@/lib/api/manufacturing";
 import { formatBookDate, formatPrice, upperFirst, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** One production order (docs/MANUFACTURING.md §5): the plan by size and colour, the materials it needs against what is in
  * stock, the planned costs, and the actions its state allows. */
 export default function ProductionOrderPage() {
+  const say = useUiWords();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -49,7 +52,7 @@ export default function ProductionOrderPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: mfg.manufacturingKeys.all });
   const act = useMutation({
     mutationFn: ({ action, reason }: { action: "approve" | "reopen" | "cancel"; reason?: string }) => mfg.productionOrderAction(id, action, reason),
-    onSuccess: (o) => { refresh(); setCancelling(false); toast.success(`${o.number} is ${MO_STATUS_LABEL[o.status]}`); },
+    onSuccess: (o) => { refresh(); setCancelling(false); toast.success(fill(say("{number} is {status}"), { number: o.number, status: say(MO_STATUS_LABEL[o.status]) })); },
     onError: (err) => toast.error(getErrorMessage(err, "That didn't work")),
   });
   const remove = useMutation({
@@ -73,8 +76,8 @@ export default function ProductionOrderPage() {
     <RecordPage
       back={{ href: "/admin/manufacturing/production-orders", label: "Production orders" }}
       title={o.number}
-      subtitle={<>{o.product.name} · {o.inHouse || !o.producer ? "made in-house" : <>by <Link href={`/admin/manufacturing/producers/${o.producer.id}`} className="font-medium text-fg underline-offset-4 hover:underline" data-testid="mo-producer-link">{o.producer.displayName}</Link></>} · ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}</>}
-      status={<Badge variant={MO_STATUS_BADGE[o.status]} data-testid="mo-status">{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>}
+      subtitle={<>{o.product.name} · {o.inHouse || !o.producer ? say("made in-house") : <><UiText>by</UiText> <Link href={`/admin/manufacturing/producers/${o.producer.id}`} className="font-medium text-fg underline-offset-4 hover:underline" data-testid="mo-producer-link">{o.producer.displayName}</Link></>} · {fill(say("ordered {date}"), { date: formatBookDate(o.orderDate) })}{o.expectedDate ? ` · ${fill(say("expected {date}"), { date: formatBookDate(o.expectedDate) })}` : ""}</>}
+      status={<Badge variant={MO_STATUS_BADGE[o.status]} data-testid="mo-status">{upperFirst(say(MO_STATUS_LABEL[o.status]))}</Badge>}
       actions={
         <>
           {can("manufacturing.approve") && o.status === "DRAFT" && <Button size="sm" loading={act.isPending} onClick={() => act.mutate({ action: "approve" })} data-testid="mo-approve">Approve plan</Button>}
@@ -88,17 +91,17 @@ export default function ProductionOrderPage() {
       }
     >
       <ProductionStepper status={o.status} />
-      {o.cancelledReason && <p className="text-sm text-fg-muted">Cancelled: {o.cancelledReason}</p>}
+      {o.cancelledReason && <p className="text-sm text-fg-muted"><UiText>Cancelled: {o.cancelledReason}</UiText></p>}
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Units planned" value={o.plannedUnits.toLocaleString(DISPLAY_LOCALE)} />
-        <Stat label="Bill of materials" value={o.bom ? `Version ${o.bom.version}` : "By hand"} />
-        {o.planned && <Stat label="Planned cost" value={plannedValue(o.planned.totalCost, o.planned.materialsWithoutCost)} hint={o.planned.materialsWithoutCost ? `Excludes ${countLabel(o.planned.materialsWithoutCost, "material")} with no known cost yet` : undefined} />}
-        {o.planned && <Stat label="Planned cost per unit" value={o.planned.costPerUnit === null ? "—" : plannedValue(o.planned.costPerUnit, o.planned.materialsWithoutCost)} />}
+        <Stat label="Bill of materials" value={o.bom ? say(`Version ${o.bom.version}`) : say("By hand")} />
+        {o.planned && <Stat label="Planned cost" value={plannedValue(say, o.planned.totalCost, o.planned.materialsWithoutCost)} hint={o.planned.materialsWithoutCost ? `Excludes ${countLabel(o.planned.materialsWithoutCost, "material")} with no known cost yet` : undefined} />}
+        {o.planned && <Stat label="Planned cost per unit" value={o.planned.costPerUnit === null ? "—" : plannedValue(say, o.planned.costPerUnit, o.planned.materialsWithoutCost)} />}
         {o.wip && o.status !== "CLOSED" && (issuedAny || o.wip.costs > 0) && <Stat label="In work in progress" value={formatPrice(o.wip.total)} hint={`Materials ${formatPrice(o.wip.materials)} · costs ${formatPrice(o.wip.costs)}${o.wip.transferred ? ` · to stock −${formatPrice(o.wip.transferred)}` : ""}`} />}
         {o.finalCost && o.status === "CLOSED" && <Stat label="Final cost per unit" value={o.finalCost.perAcceptedUnit === null ? "—" : formatPrice(o.finalCost.perAcceptedUnit)} hint={`${o.progress.accepted.toLocaleString(DISPLAY_LOCALE)} accepted · total ${formatPrice(o.finalCost.goods)}`} />}
       </dl>
-      {o.terms && <Card className="p-4 text-sm"><p className="text-fg-muted">Agreed rate & terms</p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
+      {o.terms && <Card className="p-4 text-sm"><p className="text-fg-muted"><UiText>Agreed rate & terms</UiText></p><p className="whitespace-pre-line text-fg">{o.terms}</p></Card>}
 
       {o.status !== "CANCELLED" && o.status !== "CLOSED" && <ProductionStages orderId={o.id} can={(c) => can(c as never)} />}
       <RunDemands runId={o.id} canManage={can("manufacturing.manage")} />
@@ -113,10 +116,10 @@ export default function ProductionOrderPage() {
             {/* stock UI redesign: name each one and how much, with the way to buy it */}
             <ul className="mt-1 space-y-0.5" data-testid="mo-shortfalls">
               {shortfalls.map((m) => (
-                <li key={m.id}><span className="font-medium">{m.name}</span>: need {m.plannedQty.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}, {m.inStock.toLocaleString(DISPLAY_LOCALE)} in stock — {m.shortfall.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit} short</li>
+                <li key={m.id}><span className="font-medium">{m.name}</span>: {fill(say("need {needed}, {have} in stock — {short} short"), { needed: `${m.plannedQty.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}`, have: m.inStock.toLocaleString(DISPLAY_LOCALE), short: `${m.shortfall.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}` })}</li>
               ))}
             </ul>
-            <Link href="/admin/stock/purchases/new" className="mt-2 inline-block text-sm font-medium underline underline-offset-4">Buy what&apos;s missing</Link>
+            <Link href="/admin/stock/purchases/new" className="mt-2 inline-block text-sm font-medium underline underline-offset-4"><UiText>Buy what&apos;s missing</UiText></Link>
           </Alert>
         )}
         {o.materials.length ? (
@@ -141,7 +144,7 @@ export default function ProductionOrderPage() {
                       <TableCell className="min-w-56">
                         <span className="font-mono text-xs text-fg-muted">{m.sku}</span>
                         <span className="block text-sm">{m.name}</span>
-                        <span className="block text-xs text-fg-muted">{m.suppliedBy === "PRODUCER" ? "Supplied by the producer" : m.fromBom ? `From BOM${m.qtyPerUnit ? ` · ${Number(m.qtyPerUnit)} ${m.stockUnit} per unit${Number(m.wastagePct) ? ` + ${Number(m.wastagePct)}%` : ""}` : ""}` : "Added by hand"}</span>
+                        <span className="block text-xs text-fg-muted"><UiText>{m.suppliedBy === "PRODUCER" ? "Supplied by the producer" : m.fromBom ? `From BOM${m.qtyPerUnit ? ` · ${fill(say("{amount} per unit"), { amount: `${Number(m.qtyPerUnit)} ${m.stockUnit}` })}${Number(m.wastagePct) ? ` + ${Number(m.wastagePct)}%` : ""}` : ""}` : "Added by hand"}</UiText></span>
                       </TableCell>
                       <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedQty.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}</TableCell>
                       <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : `${m.inStock.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}`}</TableCell>
@@ -149,7 +152,7 @@ export default function ProductionOrderPage() {
                       {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.suppliedBy === "PRODUCER" ? "—" : <>{m.issuedQty.toLocaleString(DISPLAY_LOCALE)} {m.stockUnit}{m.issuedValue !== null && m.issuedQty > 0 ? <span className="block text-xs text-fg-muted">{formatPrice(m.issuedValue)}</span> : null}</>}</TableCell>}
                       {issuedAny && <TableCell align="right" className="whitespace-nowrap tabular-nums text-sm">{m.suppliedBy === "PRODUCER" ? "—" : `${m.consumedQty.toLocaleString(DISPLAY_LOCALE)} · ${m.scrappedQty.toLocaleString(DISPLAY_LOCALE)} · ${m.returnedQty.toLocaleString(DISPLAY_LOCALE)}`}</TableCell>}
                       {issuedAny && <TableCell align="right" className={m.atProducer > 0 ? "whitespace-nowrap font-medium tabular-nums" : "tabular-nums text-fg-muted"}>{m.suppliedBy === "PRODUCER" ? "—" : `${m.atProducer.toLocaleString(DISPLAY_LOCALE)} ${m.stockUnit}`}</TableCell>}
-                      {o.planned && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedCost === null ? (m.suppliedBy === "PRODUCER" ? "in producer price" : o.status === "DRAFT" ? "at approval" : "no cost known") : <>{formatPrice(m.plannedCost)}<span className="block text-xs text-fg-muted">{formatUnitCost(m.plannedUnitCost!, m.stockUnit)}</span></>}</TableCell>}
+                      {o.planned && <TableCell align="right" className="whitespace-nowrap tabular-nums">{m.plannedCost === null ? say(m.suppliedBy === "PRODUCER" ? "in producer price" : o.status === "DRAFT" ? "at approval" : "no cost known") : <>{formatPrice(m.plannedCost)}<span className="block text-xs text-fg-muted">{formatUnitCost(m.plannedUnitCost!, m.stockUnit)}</span></>}</TableCell>}
                     </TableRow>
                   ))}
                 </tbody>
@@ -157,7 +160,7 @@ export default function ProductionOrderPage() {
             </HScrollShadow>
           </Card>
         ) : (
-          <p className="text-sm text-fg-muted">No materials planned — choose a bill of materials or add materials by hand.</p>
+          <p className="text-sm text-fg-muted"><UiText>No materials planned — choose a bill of materials or add materials by hand.</UiText></p>
         )}
       </RecordSection>
 
@@ -167,14 +170,14 @@ export default function ProductionOrderPage() {
       {o.planned && o.status === "DRAFT" && (
         <RecordSection title="Planned costs">
           <Card className="divide-y divide-line p-0 text-sm">
-            <div className="flex justify-between gap-3 px-4 py-2.5"><span>Materials (from stock, at average cost)</span><span className="tabular-nums">{plannedValue(o.planned.materialCost, o.planned.materialsWithoutCost)}</span></div>
+            <div className="flex justify-between gap-3 px-4 py-2.5"><span><UiText>Materials (from stock, at average cost)</UiText></span><span className="tabular-nums">{plannedValue(say, o.planned.materialCost, o.planned.materialsWithoutCost)}</span></div>
             {o.plannedCosts.map((c) => (
               <div key={c.id} className="flex justify-between gap-3 px-4 py-2.5">
-                <span>{c.category.name} <span className="text-xs text-fg-muted">· {COST_GROUP_LABEL[c.category.group]}{c.basis ? ` · ${c.basis}` : ""}</span></span>
+                <span>{c.category.name} <span className="text-xs text-fg-muted">· {say(COST_GROUP_LABEL[c.category.group])}{c.basis ? ` · ${c.basis}` : ""}</span></span>
                 <span className="tabular-nums">{c.amount === null ? "—" : formatPrice(c.amount)}</span>
               </div>
             ))}
-            <div className="flex justify-between gap-3 px-4 py-2.5 font-semibold"><span>Total</span><span className="tabular-nums">{plannedValue(o.planned.totalCost, o.planned.materialsWithoutCost)}</span></div>
+            <div className="flex justify-between gap-3 px-4 py-2.5 font-semibold"><span><UiText>Total</UiText></span><span className="tabular-nums">{plannedValue(say, o.planned.totalCost, o.planned.materialsWithoutCost)}</span></div>
           </Card>
         </RecordSection>
       )}
@@ -190,7 +193,7 @@ export default function ProductionOrderPage() {
           <Card className="divide-y divide-line p-0 text-sm" data-testid="mo-moves">
             {moves.data.moves.map((mv) => (
               <div key={mv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-fg"}>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</span> <span className="font-mono text-xs text-fg-muted">{mv.sku}</span> {mv.quantity.toLocaleString(DISPLAY_LOCALE)} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-fg"> · over plan: {mv.overIssueReason}</span> : null}</span>
+                <span className="min-w-0"><span className={mv.kind === "ISSUE" ? "font-medium text-fg" : "font-medium text-fg"}><UiText>{mv.kind === "ISSUE" ? "Issued" : "Returned"}</UiText></span> <span className="font-mono text-xs text-fg-muted">{mv.sku}</span> {mv.quantity.toLocaleString(DISPLAY_LOCALE)} {mv.stockUnit}{mv.note ? <span className="text-fg-muted"> · {mv.note}</span> : null}{mv.overIssueReason ? <span className="text-xs text-warning-fg"> · {say("over plan")}: {mv.overIssueReason}</span> : null}</span>
                 <span className="whitespace-nowrap tabular-nums text-fg-muted">{o.wip ? `${formatPrice(mv.value)} · ` : ""}{new Date(mv.createdAt).toLocaleString(DISPLAY_LOCALE)}</span>
               </div>
             ))}
@@ -201,23 +204,23 @@ export default function ProductionOrderPage() {
       {custody === "issue" && <IssueModal order={o} canApprove={can("manufacturing.approve")} onClose={() => setCustody(null)} onDone={() => { refresh(); setCustody(null); }} />}
       {custody === "return" && <ReturnModal order={o} onClose={() => setCustody(null)} onDone={() => { refresh(); setCustody(null); }} />}
       {custody === "usage" && <UsageModal order={o} onClose={() => setCustody(null)} onDone={() => { refresh(); setCustody(null); }} />}
-      {cancelling && <ReasonModal title={`Cancel ${o.number}`} hint="Nothing was issued, so the order can be cancelled." loading={act.isPending} onClose={() => setCancelling(false)} onConfirm={(reason) => act.mutate({ action: "cancel", reason })} />}
+      {cancelling && <ReasonModal title={fill(say("Cancel {number}"), { number: o.number })} hint="Nothing was issued, so the order can be cancelled." loading={act.isPending} onClose={() => setCancelling(false)} onConfirm={(reason) => act.mutate({ action: "cancel", reason })} />}
     </RecordPage>
   );
 }
 
 /** A planned figure that is missing some material costs is never shown as a plain (understated) number. */
-function plannedValue(value: number, missing: number): string {
+function plannedValue(say: (phrase: string) => string, value: number, missing: number): string {
   if (!missing) return formatPrice(value);
-  return value === 0 ? "Not known yet" : `${formatPrice(value)}+`;
+  return value === 0 ? say("Not known yet") : `${formatPrice(value)}+`;
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-muted"><UiText>{hint}</UiText></dd>}
     </Card>
   );
 }

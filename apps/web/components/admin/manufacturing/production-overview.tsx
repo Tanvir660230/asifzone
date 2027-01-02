@@ -18,6 +18,7 @@ import * as mfg from "@/lib/api/manufacturing";
 import type { ProductionOrderStatus } from "@/lib/api/manufacturing";
 import { formatPrice, upperFirst } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const pct = (v: number | null) => (v === null ? "—" : `${v.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 1 })}%`);
 const STATUS_ORDER: ProductionOrderStatus[] = ["DRAFT", "APPROVED", "IN_PRODUCTION", "PARTIALLY_RECEIVED", "RECEIVED", "CLOSED"];
@@ -27,6 +28,7 @@ const STATUS_ORDER: ProductionOrderStatus[] = ["DRAFT", "APPROVED", "IN_PRODUCTI
 /** Production in progress, producer performance and what closed runs really cost — the former Overview page, now part of
  * Production home (blueprint P1.8). */
 export function ProductionOverview() {
+  const say = useUiWords();
   const { can } = useCapabilities();
   const allowed = can("manufacturing.view");
   const q = useQuery({ queryKey: mfg.manufacturingKeys.overview(), queryFn: mfg.manufacturingOverview, enabled: allowed });
@@ -36,7 +38,7 @@ export function ProductionOverview() {
   return (
     <div className="space-y-6 max-sm:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="ui-heading">Production runs</h2>
+        <h2 className="ui-heading"><UiText>Production runs</UiText></h2>
         <Link href="/admin/manufacturing/production-orders"><Button size="sm" variant="outline">All production runs</Button></Link>
       </div>
       {q.isLoading && <Skeleton className="h-64 w-full" />}
@@ -50,14 +52,14 @@ export function ProductionOverview() {
             <Stat label="Ready to close" value={d.open.filter((o) => o.readyToClose).length.toLocaleString(DISPLAY_LOCALE)} />
           </dl>
 
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Orders by status">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={say("Orders by status")}>
             {STATUS_ORDER.filter((s) => d.byStatus[s]).map((s) => (
-              <Badge key={s} variant={MO_STATUS_BADGE[s]}>{upperFirst(MO_STATUS_LABEL[s])} · {d.byStatus[s]}</Badge>
+              <Badge key={s} variant={MO_STATUS_BADGE[s]}>{upperFirst(say(MO_STATUS_LABEL[s]))} · {d.byStatus[s]}</Badge>
             ))}
           </div>
 
           <section className="space-y-2">
-            <h2 className="ui-heading">In production</h2>
+            <h2 className="ui-heading"><UiText>In production</UiText></h2>
             {d.open.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -76,11 +78,11 @@ export function ProductionOverview() {
                       {d.open.map((o) => (
                         <TableRow key={o.id} data-testid="overview-open-row">
                           <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
-                          <TableCell className="min-w-48">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? "In-house"}</span></TableCell>
+                          <TableCell className="min-w-48">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? say("In-house")}</span></TableCell>
                           <TableCell align="right" className="whitespace-nowrap tabular-nums">{o.accepted.toLocaleString(DISPLAY_LOCALE)} / {o.planned.toLocaleString(DISPLAY_LOCALE)}</TableCell>
-                          <TableCell className={o.overdue ? "whitespace-nowrap tabular-nums text-danger-fg" : "whitespace-nowrap tabular-nums"}>{o.expectedDate ?? "—"}{o.overdue ? " · late" : ""}</TableCell>
+                          <TableCell className={o.overdue ? "whitespace-nowrap tabular-nums text-danger-fg" : "whitespace-nowrap tabular-nums"}><UiText>{o.expectedDate ?? "—"}{o.overdue ? " · late" : ""}</UiText></TableCell>
                           {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.wip === null ? "—" : formatPrice(o.wip)}</TableCell>}
-                          <TableCell className="whitespace-nowrap"><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(MO_STATUS_LABEL[o.status])}</Badge>{o.readyToClose && <span className="ml-2 text-xs text-success-fg">ready to close</span>}</TableCell>
+                          <TableCell className="whitespace-nowrap"><Badge variant={MO_STATUS_BADGE[o.status]}>{upperFirst(say(MO_STATUS_LABEL[o.status]))}</Badge>{o.readyToClose && <span className="ml-2 text-xs text-success-fg"><UiText>ready to close</UiText></span>}</TableCell>
                         </TableRow>
                       ))}
                     </tbody>
@@ -93,7 +95,7 @@ export function ProductionOverview() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="ui-heading">Producers</h2>
+            <h2 className="ui-heading"><UiText>Producers</UiText></h2>
             {d.producers.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -112,7 +114,7 @@ export function ProductionOverview() {
                     <tbody>
                       {d.producers.map((p) => (
                         <TableRow key={p.producer?.id ?? "in-house"}>
-                          <TableCell className="min-w-40">{p.producer?.displayName ?? "In-house"}</TableCell>
+                          <TableCell className="min-w-40">{p.producer?.displayName ?? say("In-house")}</TableCell>
                           <TableCell align="right" className="tabular-nums">{p.orders}</TableCell>
                           <TableCell align="right" className="tabular-nums">{p.delivered.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                           <TableCell align="right" className="tabular-nums">{pct(p.yieldPct)}</TableCell>
@@ -126,12 +128,12 @@ export function ProductionOverview() {
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-fg-muted">No production yet.</p>
+              <p className="text-sm text-fg-muted"><UiText>No production yet.</UiText></p>
             )}
           </section>
 
           <section className="space-y-2">
-            <h2 className="ui-heading">Recently closed — planned against final</h2>
+            <h2 className="ui-heading"><UiText>Recently closed — planned against final</UiText></h2>
             {d.closed.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -153,7 +155,7 @@ export function ProductionOverview() {
                         return (
                           <TableRow key={o.id} data-testid="overview-closed-row">
                             <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>
-                            <TableCell className="min-w-40">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? "In-house"}</span></TableCell>
+                            <TableCell className="min-w-40">{o.product.name}<span className="block text-xs text-fg-muted">{o.producer?.displayName ?? say("In-house")}</span></TableCell>
                             <TableCell align="right" className="tabular-nums">{o.accepted.toLocaleString(DISPLAY_LOCALE)}</TableCell>
                             <TableCell align="right" className="tabular-nums">{pct(o.yieldPct)}</TableCell>
                             {d.canSeeCost && <TableCell align="right" className="tabular-nums">{o.plannedPerUnit === null ? "—" : formatPrice(o.plannedPerUnit)}</TableCell>}
@@ -167,7 +169,7 @@ export function ProductionOverview() {
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-fg-muted">No order has been closed yet — closing fixes an order&apos;s final cost.</p>
+              <p className="text-sm text-fg-muted"><UiText>No order has been closed yet — closing fixes an order&apos;s final cost.</UiText></p>
             )}
           </section>
         </>
@@ -179,9 +181,9 @@ export function ProductionOverview() {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className="text-lg font-semibold tabular-nums text-fg">{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-muted"><UiText>{hint}</UiText></dd>}
     </Card>
   );
 }

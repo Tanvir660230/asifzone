@@ -15,6 +15,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText } from "@/components/ui/ui-text";
 
 const num = (n: number) => n.toLocaleString(DISPLAY_LOCALE);
 
@@ -47,11 +48,11 @@ export default function ProducersPage() {
                 <Link href={`/admin/manufacturing/producers/${p.producer.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-hover" data-testid="producer-row">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-base font-medium text-fg">{p.producer.displayName}</span>
-                    <span className="block text-sm text-fg-muted">{p.producer.phone ?? p.producer.code} · {num(p.runs)} {p.runs === 1 ? "run" : "runs"}</span>
+                    <span className="block text-sm text-fg-muted"><UiText>{p.producer.phone ?? p.producer.code} · {num(p.runs)} {p.runs === 1 ? "run" : "runs"}</UiText></span>
                   </span>
                   <span className="text-right">
                     <span className="block text-base font-semibold tabular-nums text-fg">{num(p.piecesDue)}</span>
-                    <span className="block text-xs text-fg-muted">pieces due</span>
+                    <span className="block text-xs text-fg-muted"><UiText>pieces due</UiText></span>
                   </span>
                 </Link>
               </li>

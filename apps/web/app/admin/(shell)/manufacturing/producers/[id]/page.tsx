@@ -17,11 +17,14 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as mfg from "@/lib/api/manufacturing";
 import { formatPrice, upperFirst } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const num = (n: number) => n.toLocaleString(DISPLAY_LOCALE);
 
 /** ERP OS W5 P3: one tailor's or factory's account. Paying happens in their payables account, linked here. */
 export default function ProducerAccountPage() {
+  const say = useUiWords();
   const { id } = useParams<{ id: string }>();
   const { can, ready } = useCapabilities();
   const allowed = can("manufacturing.view");
@@ -43,7 +46,7 @@ export default function ProducerAccountPage() {
       back={back}
       title={a.producer.displayName}
       subtitle={[a.producer.phone, a.producer.code].filter(Boolean).join(" · ")}
-      actions={can("ap.view") && <Link href={`/admin/finance/payables/${a.producer.id}`} className={buttonVariants({ size: "sm", variant: "outline" })} data-testid="producer-pay">Bills & payments</Link>}
+      actions={can("ap.view") && <Link href={`/admin/finance/payables/${a.producer.id}`} className={buttonVariants({ size: "sm", variant: "outline" })} data-testid="producer-pay"><UiText>Bills & payments</UiText></Link>}
     >
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Open runs" value={num(a.totals.openRuns)} />
@@ -54,7 +57,7 @@ export default function ProducerAccountPage() {
 
       <RecordSection title="Your materials with them" description="Issued to them and not yet used, returned or written off.">
         {a.materialsWithThem.length === 0 ? (
-          <Card className="px-4 py-5 text-sm text-fg-muted">Nothing of yours is with them now.</Card>
+          <Card className="px-4 py-5 text-sm text-fg-muted"><UiText>Nothing of yours is with them now.</UiText></Card>
         ) : (
           <Card className="overflow-hidden p-0">
             <ul>
@@ -71,7 +74,7 @@ export default function ProducerAccountPage() {
 
       <RecordSection title="Runs">
         {a.runs.length === 0 ? (
-          <Card className="px-4 py-5 text-sm text-fg-muted">No runs yet.</Card>
+          <Card className="px-4 py-5 text-sm text-fg-muted"><UiText>No runs yet.</UiText></Card>
         ) : (
           <Card className="overflow-hidden p-0">
             <ul>
@@ -80,9 +83,9 @@ export default function ProducerAccountPage() {
                   <Link href={`/admin/manufacturing/production-orders/${r.id}`} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-hover" data-testid="producer-run">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-fg">{r.product.name}</span>
-                      <span className="block text-sm text-fg-muted tabular-nums">{r.number} · {num(r.delivered)} of {num(r.planned)} delivered{r.rejected ? ` · ${num(r.rejected)} rejected` : ""}{r.expectedDate ? ` · due ${r.expectedDate}` : ""}</span>
+                      <span className="block text-sm text-fg-muted tabular-nums"><UiText>{r.number} · {num(r.delivered)} of {num(r.planned)} delivered{r.rejected ? ` · ${num(r.rejected)} rejected` : ""}</UiText>{r.expectedDate ? ` · ${fill(say("due {date}"), { date: r.expectedDate })}` : ""}</span>
                     </span>
-                    <Badge variant={MO_STATUS_BADGE[r.status]} className="shrink-0">{upperFirst(MO_STATUS_LABEL[r.status])}</Badge>
+                    <Badge variant={MO_STATUS_BADGE[r.status]} className="shrink-0">{upperFirst(say(MO_STATUS_LABEL[r.status]))}</Badge>
                   </Link>
                 </li>
               ))}
@@ -97,9 +100,9 @@ export default function ProducerAccountPage() {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="ui-card p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className="mt-1 text-xl font-semibold tabular-nums text-fg">{value}</dd>
-      {hint && <dd className="mt-0.5 text-xs text-fg-muted">{hint}</dd>}
+      {hint && <dd className="mt-0.5 text-xs text-fg-muted"><UiText>{hint}</UiText></dd>}
     </div>
   );
 }

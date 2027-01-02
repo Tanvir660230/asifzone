@@ -33,14 +33,17 @@ import { cn } from "@/lib/utils";
 import { formatUnitCost } from "@/components/admin/manufacturing/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** One plain sentence for what a material needs: out, buy some by a date, or how long it lasts — a dot for the first two. */
 function NeedsCell({ item, unit, archived }: { item: StockListItem | undefined; unit: string; archived: boolean }) {
+  const say = useUiWords();
   if (archived || !item) return <span className="text-fg-subtle">—</span>;
   const buy = item.reorder && item.reorder.suggested > 0 ? item.reorder : null;
-  if (item.status === "OUT") return <span className="text-danger-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />Out{buy ? ` · buy ${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit}` : ""}</span>;
-  if (buy || item.status === "LOW") return <span className="text-warning-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? `Buy ${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit} by ${formatBookDate(buy.orderBy)}` : "Running low"}</span>;
-  return <span className="text-fg-muted" data-testid="material-needs">{item.daysLeft !== null ? `Lasts about ${Math.round(item.daysLeft)} days` : "Not used lately"}</span>;
+  if (item.status === "OUT") return <span className="text-danger-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-danger-600 align-middle" />{say("Out")}{buy ? ` · ${fill(say("buy {amount}"), { amount: `${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit}` })}` : ""}</span>;
+  if (buy || item.status === "LOW") return <span className="text-warning-fg" data-testid="material-needs"><span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warning-600 align-middle" />{buy ? fill(say("Buy {amount} by {date}"), { amount: `${buy.suggested.toLocaleString(DISPLAY_LOCALE)} ${unit}`, date: formatBookDate(buy.orderBy) }) : say("Running low")}</span>;
+  return <span className="text-fg-muted" data-testid="material-needs"><UiText>{item.daysLeft !== null ? `Lasts about ${Math.round(item.daysLeft)} days` : "Not used lately"}</UiText></span>;
 }
 
 const SKU_RE = /^[A-Za-z0-9][A-Za-z0-9._-]+$/;
@@ -48,10 +51,11 @@ const TYPES = Object.keys(mfg.MATERIAL_TYPE_LABEL) as mfg.MaterialType[];
 
 /** Raw material / packaging / consumable — "Not set" until someone chooses (docs/MATERIALS_PURCHASING.md §1). */
 function TypeSelect({ id, value, onChange }: { id: string; value: mfg.MaterialType | ""; onChange: (v: mfg.MaterialType | "") => void }) {
+  const say = useUiWords();
   return (
     <Select id={id} value={value} onChange={(e) => onChange(e.target.value as mfg.MaterialType | "")} data-testid="material-type">
-      <option value="">Not set</option>
-      {TYPES.map((t) => <option key={t} value={t}>{mfg.MATERIAL_TYPE_LABEL[t]}</option>)}
+      <option value=""><UiText>Not set</UiText></option>
+      {TYPES.map((t) => <option key={t} value={t}>{say(mfg.MATERIAL_TYPE_LABEL[t])}</option>)}
     </Select>
   );
 }
@@ -60,6 +64,7 @@ function TypeSelect({ id, value, onChange }: { id: string; value: mfg.MaterialTy
  * stock like any item — bought on Stock › Record purchase, counted, issued to fills and production — but never sold.
  * Quantities are whole stock units (ml, cm, g, pcs…). */
 export default function MaterialsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const allowed = can("manufacturing.view");
   const [q, setQ] = useState("");
@@ -97,14 +102,14 @@ export default function MaterialsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <SearchInput value={q} onChange={setQ} placeholder="Search name or SKU" wrapperClassName="w-full sm:w-72" />
-          <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value as mfg.MaterialType | "")} className="sm:w-48" data-testid="material-type-filter">
-            <option value="">All types</option>
-            {TYPES.map((t) => <option key={t} value={t}>{mfg.MATERIAL_TYPE_LABEL[t]}</option>)}
+          <Select aria-label={say("Type")} value={type} onChange={(e) => setType(e.target.value as mfg.MaterialType | "")} className="sm:w-48" data-testid="material-type-filter">
+            <option value=""><UiText>All types</UiText></option>
+            {TYPES.map((t) => <option key={t} value={t}>{say(mfg.MATERIAL_TYPE_LABEL[t])}</option>)}
           </Select>
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
           <Checkbox checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} data-testid="show-archived" />
-          Show archived
+          <UiText>Show archived</UiText>
         </label>
       </div>
       <Card className="overflow-hidden p-0">
@@ -117,12 +122,12 @@ export default function MaterialsPage() {
                 <TableHeaderCell>Needs</TableHeaderCell>
                 {showCost && <TableHeaderCell align="right">Average cost</TableHeaderCell>}
                 {showCost && <TableHeaderCell align="right">Value</TableHeaderCell>}
-                <TableHeaderCell align="right"><span className="sr-only">Actions</span></TableHeaderCell>
+                <TableHeaderCell align="right"><span className="sr-only"><UiText>Actions</UiText></span></TableHeaderCell>
               </tr>
             </TableHead>
             <tbody>
               {list.isLoading && <TableSkeleton rows={4} cols={cols} />}
-              {list.isError && <TableMessageRow colSpan={cols}><ErrorPanelMark />Materials couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
+              {list.isError && <TableMessageRow colSpan={cols}><ErrorPanelMark /><UiText>Materials couldn&apos;t be loaded.</UiText> <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
               {materials.flatMap((m) =>
                 m.variants.map((v, i) => (
                   <TableRow key={v.id} data-testid="material-row" className={cn(m.archived && "opacity-60")}>
@@ -130,8 +135,8 @@ export default function MaterialsPage() {
                       {i === 0 ? (
                         <span className="flex flex-wrap items-center gap-2 font-medium text-fg">
                           {m.name}
-                          {m.materialType && <Badge variant="neutral" data-testid="material-type-badge">{mfg.MATERIAL_TYPE_LABEL[m.materialType]}</Badge>}
-                          {m.archived && <Badge variant="neutral">Archived</Badge>}
+                          {m.materialType && <Badge variant="neutral" data-testid="material-type-badge">{say(mfg.MATERIAL_TYPE_LABEL[m.materialType])}</Badge>}
+                          {m.archived && <Badge variant="neutral"><UiText>Archived</UiText></Badge>}
                         </span>
                       ) : <span className="sr-only">{m.name}</span>}
                       {/* stock UI redesign: the SKU under the name, so the row's actions fit beside the side menu */}
@@ -144,8 +149,8 @@ export default function MaterialsPage() {
                     {showCost && <TableCell align="right" className="tabular-nums">{v.value === null ? "—" : formatPrice(v.value)}</TableCell>}
                     <TableCell align="right">
                       <div className="flex justify-end gap-1 whitespace-nowrap">
-                        {!m.archived && canBuy && <Link href={`/admin/stock?bought=${v.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })} data-testid="material-add-stock">Add stock</Link>}
-                        {!m.archived && canCount && <Link href={`/admin/stock?count=${v.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Count</Link>}
+                        {!m.archived && canBuy && <Link href={`/admin/stock?bought=${v.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })} data-testid="material-add-stock"><UiText>Add stock</UiText></Link>}
+                        {!m.archived && canCount && <Link href={`/admin/stock?count=${v.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}><UiText>Count</UiText></Link>}
                         {i === 0 && canManage && <Button size="sm" variant="outline" onClick={() => setEditing(m)} data-testid="material-edit">Edit</Button>}
                       </div>
                     </TableCell>
@@ -170,6 +175,7 @@ export default function MaterialsPage() {
 }
 
 function MaterialModal({ onClose }: { onClose: () => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [unit, setUnit] = useState("pcs");
@@ -181,7 +187,7 @@ function MaterialModal({ onClose }: { onClose: () => void }) {
   const valid = name.trim().length >= 2 && unit.trim() && variants.every((v) => SKU_RE.test(v.sku.trim())) && (!twins || reason.trim().length >= 3);
   const save = useMutation({
     mutationFn: () => mfg.createMaterial({ name: name.trim(), stockUnit: unit.trim(), materialType: type || null, ...(twins ? { duplicateReason: reason.trim() } : {}), variants: variants.map((v) => ({ sku: v.sku.trim(), spec: v.spec.trim() || "Standard", color: v.color.trim() || null })) }),
-    onSuccess: (m) => { void queryClient.invalidateQueries({ queryKey: mfg.manufacturingKeys.all }); toast.success(`${m.name} added`); onClose(); },
+    onSuccess: (m) => { void queryClient.invalidateQueries({ queryKey: mfg.manufacturingKeys.all }); toast.success(fill(say("{name} added"), { name: m.name })); onClose(); },
     onError: (err) => {
       const d = err instanceof ApiError ? (err.details as { code?: string; matches?: typeof twins } | undefined) : undefined;
       if (d?.code === "MATERIAL_DUPLICATE" && d.matches) return setTwins(d.matches);
@@ -202,16 +208,16 @@ function MaterialModal({ onClose }: { onClose: () => void }) {
           <div data-testid="material-duplicate">
             <Alert variant="warning" title="A material with this name already exists">
               <ul className="mt-1 space-y-0.5">
-                {twins.map((t) => <li key={t.id}>{t.name}{t.stockUnit ? ` (${t.stockUnit})` : ""}{t.archived ? " — archived" : ""}</li>)}
+                {twins.map((t) => <li key={t.id}>{t.name}{t.stockUnit ? ` (${t.stockUnit})` : ""}{t.archived ? ` (${say("archived")})` : ""}</li>)}
               </ul>
-              <p className="mt-2">Buying the same thing under two names splits its stock. Use the one above{twins.some((t) => t.archived) ? " (restore it if archived)" : ""}, or say why this one is different.</p>
+              <p className="mt-2">{say(twins.some((t) => t.archived) ? "Buying the same thing under two names splits its stock. Use the one above (restore it if archived), or say why this one is different." : "Buying the same thing under two names splits its stock. Use the one above, or say why this one is different.")}</p>
               <Field htmlFor="mat-dup-reason" label="Why it is a different material" className="mt-2 text-fg">
                 <Input id="mat-dup-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. a round sticker, not the square one" data-testid="material-duplicate-reason" />
               </Field>
             </Alert>
           </div>
         )}
-        <Alert variant="info">It starts at 0. Add stock with Record purchase (Stock › Record purchase), valued at what you paid.</Alert>
+        <Alert variant="info"><UiText>It starts at 0. Add stock with Record purchase (Stock › Record purchase), valued at what you paid.</UiText></Alert>
         <SizeRows rows={variants} onChange={setVariants} />
         <Button size="sm" variant="outline" onClick={() => setVariants((vs) => [...vs, { key: Math.max(...vs.map((x) => x.key)) + 1, sku: "", spec: "Standard", color: "" }])}><Plus className="h-4 w-4" /> Size</Button>
       </div>
@@ -223,16 +229,17 @@ interface SizeRow { key: number; id?: string; sku: string; spec: string; color: 
 
 /** SKU · spec · colour per size; a size that already exists (has an id) can be renamed but not removed. */
 function SizeRows({ rows, onChange }: { rows: SizeRow[]; onChange: (fn: (rows: SizeRow[]) => SizeRow[]) => void }) {
+  const say = useUiWords();
   const set = (key: number, patch: Partial<SizeRow>) => onChange((vs) => vs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const removable = rows.filter((r) => !r.id).length > (rows.some((r) => r.id) ? 0 : 1);
   return (
     <div className="space-y-2">
       {rows.map((v, i) => (
         <div key={v.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
-          <Field htmlFor={`mv-sku-${v.key}`} label={i === 0 ? "SKU" : undefined}><Input id={`mv-sku-${v.key}`} aria-label={`Size ${i + 1} SKU`} value={v.sku} onChange={(e) => set(v.key, { sku: e.target.value })} /></Field>
-          <Field htmlFor={`mv-spec-${v.key}`} label={i === 0 ? "Size / spec" : undefined}><Input id={`mv-spec-${v.key}`} aria-label={`Size ${i + 1} specification`} value={v.spec} onChange={(e) => set(v.key, { spec: e.target.value })} /></Field>
-          <Field htmlFor={`mv-color-${v.key}`} label={i === 0 ? "Colour" : undefined}><Input id={`mv-color-${v.key}`} aria-label={`Size ${i + 1} colour`} value={v.color} onChange={(e) => set(v.key, { color: e.target.value })} /></Field>
-          <IconButton aria-label={`Remove size ${i + 1}`} disabled={Boolean(v.id) || !removable} onClick={() => onChange((vs) => vs.filter((x) => x.key !== v.key))}><Trash2 className="h-4 w-4" /></IconButton>
+          <Field htmlFor={`mv-sku-${v.key}`} label={i === 0 ? "SKU" : undefined}><Input id={`mv-sku-${v.key}`} aria-label={say(`Size ${i + 1} SKU`)} value={v.sku} onChange={(e) => set(v.key, { sku: e.target.value })} /></Field>
+          <Field htmlFor={`mv-spec-${v.key}`} label={i === 0 ? "Size / spec" : undefined}><Input id={`mv-spec-${v.key}`} aria-label={say(`Size ${i + 1} specification`)} value={v.spec} onChange={(e) => set(v.key, { spec: e.target.value })} /></Field>
+          <Field htmlFor={`mv-color-${v.key}`} label={i === 0 ? "Colour" : undefined}><Input id={`mv-color-${v.key}`} aria-label={say(`Size ${i + 1} colour`)} value={v.color} onChange={(e) => set(v.key, { color: e.target.value })} /></Field>
+          <IconButton aria-label={say(`Remove size ${i + 1}`)} disabled={Boolean(v.id) || !removable} onClick={() => onChange((vs) => vs.filter((x) => x.key !== v.key))}><Trash2 className="h-4 w-4" /></IconButton>
         </div>
       ))}
     </div>
@@ -240,6 +247,7 @@ function SizeRows({ rows, onChange }: { rows: SizeRow[]; onChange: (fn: (rows: S
 }
 
 function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Material; showCost: boolean; onClose: () => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const { confirm, dialog } = useConfirmDialog();
   const [name, setName] = useState(material.name);
@@ -276,17 +284,17 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
         ...(unitsChanged ? { purchaseUnits: units.map((u) => ({ label: u.label.trim(), factor: Number(u.factor) })) } : {}),
       });
     },
-    onSuccess: (m) => done(`${m.name} saved`),
+    onSuccess: (m) => done(fill(say("{name} saved"), { name: m.name })),
     onError: (err) => toast.error(getErrorMessage(err, "The material couldn't be saved")),
   });
   const archive = useMutation({
     mutationFn: () => (material.archived ? mfg.materialAction(material.id, "restore") : mfg.materialAction(material.id, "archive")),
-    onSuccess: (m) => done(m.archived ? `${m.name} archived` : `${m.name} is back`),
+    onSuccess: (m) => done(m.archived ? fill(say("{name} archived"), { name: m.name }) : fill(say("{name} is back"), { name: m.name })),
     onError: (err) => toast.error(getErrorMessage(err, "That didn't work")),
   });
   async function onArchive() {
     if (material.archived) return archive.mutate();
-    const ok = await confirm(`Archive ${material.name}? It leaves the lists and pickers; its history stays and you can bring it back.`, { confirmLabel: "Archive", title: "Archive material", tone: "default" });
+    const ok = await confirm(fill(say("Archive {name}? It leaves the lists and pickers; its history stays and you can bring it back."), { name: material.name }), { confirmLabel: "Archive", title: "Archive material", tone: "default" });
     if (ok) archive.mutate();
   }
   // nothing changed → nothing to send (the API refuses an empty change)
@@ -297,7 +305,7 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
     <Modal
       open
       onClose={onClose}
-      title={`Edit ${material.name}`}
+      title={fill(say("Edit {name}"), { name: material.name })}
       widthClassName="max-w-2xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -320,31 +328,31 @@ function EditMaterialModal({ material, showCost, onClose }: { material: mfg.Mate
           <TypeSelect id="edit-mat-type" value={type} onChange={setType} />
         </Field>
         {showCost && (
-          <Field htmlFor="edit-mat-ref" label={`Reference cost per ${unit || "unit"}`} hint="Used only until the first purchase gives it a real average.">
+          <Field htmlFor="edit-mat-ref" label={fill(say("Reference cost per {unit}"), { unit: unit || say("unit") })} hint="Used only until the first purchase gives it a real average.">
             <Input id="edit-mat-ref" inputMode="decimal" value={refCost} onChange={(e) => setRefCost(e.target.value)} placeholder="e.g. 38" className="sm:w-48" />
           </Field>
         )}
         <Field htmlFor="edit-mat-desc" label="Notes"><Textarea id="edit-mat-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={2} placeholder="Supplier, grade, how it is stored…" /></Field>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-fg">Sizes</p>
+          <p className="text-sm font-medium text-fg"><UiText>Sizes</UiText></p>
           <SizeRows rows={rows} onChange={setRows} />
           <Button size="sm" variant="outline" onClick={() => setRows((vs) => [...vs, { key: Math.max(...vs.map((x) => x.key)) + 1, sku: "", spec: "Standard", color: "" }])}><Plus className="h-4 w-4" /> Size</Button>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-fg">You buy it as</p>
-          <p className="text-xs text-fg-muted">Record purchase lets you enter it in these and turns it into {unit || "the stock unit"} — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</p>
+          <p className="text-sm font-medium text-fg"><UiText>You buy it as</UiText></p>
+          <p className="text-xs text-fg-muted"><UiText>Record purchase lets you enter it in these and turns it into the stock unit — e.g. 1 litre = 1000 ml, 1 dozen = 12 pcs. A unit already used on a purchase keeps its size: to change it, add a new name.</UiText></p>
           {units.map((u, i) => (
             <div key={u.key} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-end gap-2" data-testid="purchase-unit-row">
-              <Field htmlFor={`pu-label-${u.key}`} label={i === 0 ? "Unit" : undefined}><Input id={`pu-label-${u.key}`} aria-label={`Purchase unit ${i + 1}`} value={u.label} maxLength={24} placeholder="litre" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, label: e.target.value } : x)))} /></Field>
+              <Field htmlFor={`pu-label-${u.key}`} label={i === 0 ? "Unit" : undefined}><Input id={`pu-label-${u.key}`} aria-label={say(`Purchase unit ${i + 1}`)} value={u.label} maxLength={24} placeholder="litre" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, label: e.target.value } : x)))} /></Field>
               <span className="pb-2.5 text-sm text-fg-muted">=</span>
-              <Field htmlFor={`pu-factor-${u.key}`} label={i === 0 ? `In ${unit || "stock units"}` : undefined}><Input id={`pu-factor-${u.key}`} aria-label={`${u.label || "Unit"} in ${unit || "stock units"}`} inputMode="decimal" value={u.factor} placeholder="1000" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, factor: e.target.value } : x)))} /></Field>
-              <IconButton aria-label={`Remove purchase unit ${i + 1}`} onClick={() => setUnits((us) => us.filter((x) => x.key !== u.key))}><Trash2 className="h-4 w-4" /></IconButton>
+              <Field htmlFor={`pu-factor-${u.key}`} label={i === 0 ? fill(say("In {unit}"), { unit: unit || say("stock units") }) : undefined}><Input id={`pu-factor-${u.key}`} aria-label={fill(say("{name} in {unit}"), { name: u.label || say("Unit"), unit: unit || say("stock units") })} inputMode="decimal" value={u.factor} placeholder="1000" onChange={(e) => setUnits((us) => us.map((x) => (x.key === u.key ? { ...x, factor: e.target.value } : x)))} /></Field>
+              <IconButton aria-label={say(`Remove purchase unit ${i + 1}`)} onClick={() => setUnits((us) => us.filter((x) => x.key !== u.key))}><Trash2 className="h-4 w-4" /></IconButton>
             </div>
           ))}
-          {!unitsOk && units.length > 0 && <p className="text-sm text-danger-fg">Each unit needs a name (not the stock unit itself) and how many {unit || "stock units"} it holds, up to 4 decimals.</p>}
+          {!unitsOk && units.length > 0 && <p className="text-sm text-danger-fg"><UiText>Each unit needs a name (not the stock unit itself) and how many stock units it holds, up to 4 decimals.</UiText></p>}
           <Button size="sm" variant="outline" disabled={units.length >= 10} onClick={() => setUnits((us) => [...us, { key: Math.max(0, ...us.map((x) => x.key)) + 1, label: "", factor: "" }])}><Plus className="h-4 w-4" /> Unit</Button>
         </div>
-        {material.archived && <Alert variant="info">Archived — restore it to buy, count or use it again.</Alert>}
+        {material.archived && <Alert variant="info"><UiText>Archived — restore it to buy, count or use it again.</UiText></Alert>}
       </div>
       {dialog}
     </Modal>
