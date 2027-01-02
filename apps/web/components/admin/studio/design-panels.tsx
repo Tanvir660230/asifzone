@@ -10,29 +10,39 @@ import type { StudioDraft } from "@/lib/studio/use-studio-draft";
 import { FieldList, type FieldContext } from "./field-controls";
 import { DESIGN_FIELDS } from "./design-fields";
 import { DESIGN_GROUPS, DESIGN_META, designSelectionId } from "./design-meta";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { studioCheckText } from "@/lib/admin/sentence-words";
+
+const CORNER_WORDS = { sharp: "Sharp corners", soft: "Soft corners", round: "Round corners" } as const;
+const BAND_WORDS = { dark: "Dark sections", light: "Light sections" } as const;
 
 /** One line saying what a design group currently does — the outline's second line. */
-function summaryOf(group: StorefrontDesignGroup, design: StorefrontDesign): string {
+function summaryOf(group: StorefrontDesignGroup, design: StorefrontDesign, t: (phrase: string) => string): string {
   switch (group) {
     case "theme": {
-      const t = design.theme ?? {};
-      const parts = [t.accent && `Brand colour ${t.accent.toUpperCase()}`, t.headingFont && "own fonts", t.corners && `${t.corners} corners`, t.bands && `${t.bands} sections`].filter(Boolean);
-      return parts.length ? parts.join(" · ") : "Your theme as designed";
+      const theme = design.theme ?? {};
+      const parts = [
+        theme.accent && `${t("Brand colour")} ${theme.accent.toUpperCase()}`,
+        theme.headingFont && t("own fonts"),
+        theme.corners && t(CORNER_WORDS[theme.corners]),
+        theme.bands && t(BAND_WORDS[theme.bands]),
+      ].filter(Boolean);
+      return parts.length ? parts.join(" · ") : t("Your theme as designed");
     }
     case "announcement": {
       const a = design.announcement;
-      if (!a?.enabled) return "Off";
+      if (!a?.enabled) return t("Off");
       const n = a.messages?.length ?? 0;
-      return n === 1 ? (a.messages[0]?.text ?? "1 message") : `${n} messages, taking turns`;
+      return n === 1 ? (a.messages[0]?.text ?? t("1 message")) : t(`${n} messages, taking turns`);
     }
     case "header": {
       const n = design.header?.menuLinks?.length ?? 0;
-      return n ? `${n} menu link${n === 1 ? "" : "s"} before the categories` : "Categories only";
+      return t(n ? `${n} menu link${n === 1 ? "" : "s"} before the categories` : "Categories only");
     }
     case "footer": {
       const f = design.footer;
       const parts = [f?.about && "own about text", f?.links?.length && `${f.links.length} extra links`, f?.showNewsletter === false && "no newsletter"].filter(Boolean);
-      return parts.length ? parts.join(" · ") : "Standard footer";
+      return t(parts.length ? parts.join(" · ") : "Standard footer");
     }
   }
 }
@@ -46,9 +56,10 @@ interface DesignOutlineProps {
 
 /** The Site design tab's list: the four store-wide parts of the look, each opening its settings on the right. */
 export function DesignOutline({ design, selectedId, checks, onSelect }: DesignOutlineProps) {
+  const t = useUiWords();
   return (
     <div className="h-full overflow-y-auto px-3 py-3">
-      <p className="px-2 pb-2 text-caption font-semibold text-fg-subtle">Every page of your store</p>
+      <p className="px-2 pb-2 text-caption font-semibold text-fg-subtle"><UiText>Every page of your store</UiText></p>
       <ul className="space-y-1">
         {DESIGN_GROUPS.map((group) => {
           const id = designSelectionId(group);
@@ -77,13 +88,13 @@ export function DesignOutline({ design, selectedId, checks, onSelect }: DesignOu
                   {level && (
                     <span
                       className={cn("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface", level === "error" ? "bg-danger-solid" : "bg-warning-solid")}
-                      aria-label={level === "error" ? "Needs fixing" : "Has a suggestion"}
+                      aria-label={t(level === "error" ? "Needs fixing" : "Has a suggestion")}
                     />
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-fg">{meta.label}</span>
-                  <span className="block truncate text-xs text-fg-muted">{summaryOf(group, design)}</span>
+                  <span className="block truncate text-sm font-medium text-fg"><UiText>{meta.label}</UiText></span>
+                  <span className="block truncate text-xs text-fg-muted">{summaryOf(group, design, t)}</span>
                 </span>
               </button>
             </li>
@@ -104,6 +115,7 @@ interface DesignInspectorProps {
 
 /** Settings for one Site design group, live in the preview and saved with the draft like any section edit. */
 export function DesignInspector({ draft, group, layout, categories, checks }: DesignInspectorProps) {
+  const t = useUiWords();
   const meta = DESIGN_META[group];
   const Icon = meta.icon;
   const config = ((draft.design as Record<string, unknown>)[group] ?? {}) as Record<string, unknown>;
@@ -124,8 +136,8 @@ export function DesignInspector({ draft, group, layout, categories, checks }: De
             <Icon size={18} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-fg">{meta.label}</h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">{meta.description}</p>
+            <h2 className="text-base font-semibold text-fg"><UiText>{meta.label}</UiText></h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-muted"><UiText>{meta.description}</UiText></p>
           </div>
           {customised && (
             <Button variant="ghost" size="sm" onClick={() => draft.updateDesign(group, {})}>
@@ -136,16 +148,16 @@ export function DesignInspector({ draft, group, layout, categories, checks }: De
       </header>
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
         {checks.length > 0 && (
-          <ul className="space-y-2" aria-label="Checks for this part">
+          <ul className="space-y-2" aria-label={t("Checks for this part")}>
             {checks.map((check, i) => (
               <li key={`${check.code}-${i}`}>
-                <Alert variant={check.level === "error" ? "danger" : check.level === "warning" ? "warning" : "info"}>{check.message}</Alert>
+                <Alert variant={check.level === "error" ? "danger" : check.level === "warning" ? "warning" : "info"}>{studioCheckText(t, check.message)}</Alert>
               </li>
             ))}
           </ul>
         )}
         <FieldList fields={DESIGN_FIELDS[group]} config={config} onChange={(next, coalesceKey) => draft.updateDesign(group, next, coalesceKey)} context={context} />
-        {group === "theme" && <p className="text-xs leading-relaxed text-fg-subtle">Applies to every page — the preview shows it on the homepage. Shoppers see it after you publish.</p>}
+        {group === "theme" && <p className="text-xs leading-relaxed text-fg-subtle"><UiText>Applies to every page — the preview shows it on the homepage. Shoppers see it after you publish.</UiText></p>}
       </div>
     </div>
   );

@@ -4,7 +4,7 @@
  * rule needs enough data to mean something (a few views never trigger "fix the page"). Pure; money in major units.
  */
 
-import { currencySymbol } from "@clothing-brand/shared";
+import { ALERT_NUMBERS, currencySymbol } from "@clothing-brand/shared";
 
 export type ProductActionKind = "sold_out" | "restock" | "refusals" | "fix_page" | "clear_stock" | "promote";
 
@@ -54,7 +54,6 @@ export interface ProductAction {
   sortKey: number;
 }
 
-export const RESTOCK_DAYS = 7;
 const MIN_VIEWS_FOR_PAGE = 300;
 const MIN_PARCELS_FOR_REFUSALS = 5;
 const MIN_VIEWS_FOR_PROMOTE = 50;
@@ -67,7 +66,7 @@ const n = (v: number) => Math.round(v).toLocaleString("en-US");
 const money = (v: number, currency: string) => `${currencySymbol(currency)}${n(v)}`;
 const perDay = (v: number) => (v >= 1 ? n(v) : v.toFixed(1));
 
-export function productActions(products: ProductSignals[], store: StoreBaseline): ProductAction[] {
+export function productActions(products: ProductSignals[], store: StoreBaseline, restockDays: number = ALERT_NUMBERS.runOutDays.fallback): ProductAction[] {
   const out: ProductAction[] = [];
   for (const p of products) {
     const add = (kind: ProductActionKind, priority: ProductAction["priority"], title: string, detail: string, sortKey: number) =>
@@ -80,7 +79,7 @@ export function productActions(products: ProductSignals[], store: StoreBaseline)
         const days = v.stock / v.unitsPerDay;
         // Priority from the same rounded number the title shows, so "about 3 days" is always "Do today".
         const shown = Math.max(1, Math.round(days));
-        if (days <= RESTOCK_DAYS) add("restock", shown <= 3 ? 1 : 2, `Restock ${v.label} — about ${shown} day${shown === 1 ? "" : "s"} left`, `${n(v.stock)} left, selling about ${perDay(v.unitsPerDay)} a day`, days);
+        if (days <= restockDays) add("restock", shown <= 3 ? 1 : 2, `Restock ${v.label} — about ${shown} day${shown === 1 ? "" : "s"} left`, `${n(v.stock)} left, selling about ${perDay(v.unitsPerDay)} a day`, days);
       }
     }
 
@@ -105,7 +104,7 @@ export function productActions(products: ProductSignals[], store: StoreBaseline)
     const cover = p.variants.reduce((s, v) => s + v.stock, 0) / Math.max(1e-9, p.variants.reduce((s, v) => s + v.unitsPerDay, 0));
     if (p.views >= MIN_VIEWS_FOR_PROMOTE && p.views <= MAX_VIEWS_FOR_PROMOTE && p.orders >= MIN_ORDERS_FOR_PROMOTE && store.viewToOrderRate > 0) {
       const rate = p.orders / p.views;
-      if (rate >= store.viewToOrderRate * 2 && cover > RESTOCK_DAYS * 2) {
+      if (rate >= store.viewToOrderRate * 2 && cover > restockDays * 2) {
         add("promote", 3, "Converts well — show it to more people", `${pct(rate)} of viewers order (store: ${pct(store.viewToOrderRate)}) from only ${n(p.views)} views`, -rate);
       }
     }

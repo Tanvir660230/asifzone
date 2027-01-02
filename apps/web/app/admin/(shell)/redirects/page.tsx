@@ -20,6 +20,8 @@ import { ListPage } from "@/components/admin/patterns/list-page";
 import { DataTable, type DataTableColumn, type DataTableRowAction } from "@/components/admin/data-table";
 import * as redirectsApi from "@/lib/api/admin-redirects";
 import { ApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 function RedirectForm({
   initial,
@@ -44,12 +46,12 @@ function RedirectForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
-        <Label htmlFor="fromPath">From path</Label>
+        <Label htmlFor="fromPath">Old address</Label>
         <Input id="fromPath" placeholder="/old-product-slug" {...register("fromPath")} />
         {errors.fromPath && <p className="ui-field-error">{errors.fromPath.message}</p>}
       </div>
       <div>
-        <Label htmlFor="toPath">To path</Label>
+        <Label htmlFor="toPath">New address</Label>
         <Input id="toPath" placeholder="/product/new-product-slug" {...register("toPath")} />
         {errors.toPath && <p className="ui-field-error">{errors.toPath.message}</p>}
       </div>
@@ -57,13 +59,13 @@ function RedirectForm({
         <div>
           <Label htmlFor="statusCode">Status code</Label>
           <Select id="statusCode" {...register("statusCode", { valueAsNumber: true })}>
-            <option value={301}>301 (Permanent)</option>
-            <option value={302}>302 (Temporary)</option>
+            <option value={301}><UiText>301 (Permanent)</UiText></option>
+            <option value={302}><UiText>302 (Temporary)</UiText></option>
           </Select>
         </div>
         <label className="flex items-center gap-2 pt-6 text-sm text-fg">
           <Checkbox {...register("isActive")} />
-          Active
+          <UiText>Active</UiText>
         </label>
       </div>
       <div className="flex justify-end gap-2 pt-2">
@@ -79,6 +81,7 @@ function RedirectForm({
 }
 
 export default function AdminRedirectsPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, error: loadError, refetch } = useQuery({ queryKey: ["admin-redirects"], queryFn: () => redirectsApi.listRedirects() });
   const [editing, setEditing] = useState<Redirect | "new" | null>(null);
@@ -116,15 +119,15 @@ export default function AdminRedirectsPage() {
   }
 
   async function handleDelete(redirect: Redirect) {
-    if (!(await confirm(`Delete the redirect from "${redirect.fromPath}"?`))) return;
+    if (!(await confirm(fill(t("Delete the redirect from {path}?"), { path: redirect.fromPath })))) return;
     await deleteMutation.mutateAsync(redirect.id);
   }
 
   const columns: DataTableColumn<Redirect>[] = [
-    { id: "from", header: "From", card: "title", cell: (r) => <span className="break-all font-mono text-xs text-fg">{r.fromPath}</span> },
-    { id: "to", header: "To", cell: (r) => <span className="break-all font-mono text-xs text-fg-muted">{r.toPath}</span> },
+    { id: "from", header: "Old address", card: "title", cell: (r) => <span className="break-all font-mono text-xs text-fg">{r.fromPath}</span> },
+    { id: "to", header: "New address", cell: (r) => <span className="break-all font-mono text-xs text-fg-muted">{r.toPath}</span> },
     { id: "code", header: "Type", className: "w-24", cell: (r) => <span className="tabular-nums text-fg-muted">{r.statusCode}</span> },
-    { id: "active", header: "Status", className: "w-28", cell: (r) => <Badge variant={r.isActive ? "success" : "neutral"}>{r.isActive ? "Active" : "Inactive"}</Badge> },
+    { id: "active", header: "Status", className: "w-28", cell: (r) => <Badge variant={r.isActive ? "success" : "neutral"}><UiText>{r.isActive ? "Active" : "Inactive"}</UiText></Badge> },
   ];
   const rowActions = (r: Redirect): DataTableRowAction<Redirect>[] => [
     { label: "Edit", icon: Pencil, onSelect: () => setEditing(r) },
@@ -141,12 +144,12 @@ export default function AdminRedirectsPage() {
       }
       intro={
         <>
-          Old URLs (e.g. after a product or category slug change) that should send visitors and search engines to a new location.
+          <UiText>Old URLs (e.g. after a product or category slug change) that should send visitors and search engines to a new location.</UiText>
         </>
       }
     >
       <DataTable<Redirect>
-        caption="Redirects"
+        caption={t("Redirects")}
         columns={columns}
         rows={isLoading ? undefined : data?.items}
         getRowId={(row) => row.id}

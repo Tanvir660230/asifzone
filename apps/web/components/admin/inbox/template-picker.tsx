@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { describeApiError } from "@/lib/api-client";
 import * as inboxApi from "@/lib/api/inbox";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * WhatsApp after the 24-hour window: Meta allows only an approved template (it charges for each). Staff pick one,
@@ -38,7 +39,7 @@ export function TemplatePicker({ thread, onSent }: { thread: ConversationDetail;
       <p className="text-sm text-fg-muted">
         {describeApiError(error, "Couldn't load your WhatsApp templates.")}{" "}
         <button type="button" className="font-medium text-accent hover:underline" onClick={() => refetch()}>
-          Try again
+          <UiText>Try again</UiText>
         </button>
       </p>
     );
@@ -57,7 +58,7 @@ export function TemplatePicker({ thread, onSent }: { thread: ConversationDetail;
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="wa-template" className="text-sm text-fg-muted">
-          Template
+          <UiText>Template</UiText>
         </label>
         <Select
           id="wa-template"
@@ -91,7 +92,7 @@ export function TemplatePicker({ thread, onSent }: { thread: ConversationDetail;
         {renderTemplate(template, values)}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-fg-subtle">Meta charges for each template message. When they reply, you can write freely again.</p>
+        <p className="text-xs text-fg-subtle"><UiText>Meta charges for each template message. When they reply, you can write freely again.</UiText></p>
         <Button type="button" size="sm" disabled={!filled || send.isPending} loading={send.isPending} onClick={() => send.mutate()}>
           Send template
         </Button>

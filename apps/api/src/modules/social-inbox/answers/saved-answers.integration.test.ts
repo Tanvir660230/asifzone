@@ -170,3 +170,25 @@ describe("answering from the library", () => {
     expect(out.body).toMatch(/^Amader online shop: http/);
   });
 });
+
+describe("putting a saved answer in a reply", () => {
+  it("gives the approved ones, most used first, filled in for this customer, and counts nothing", async () => {
+    const t = await thread("hello");
+    const mine = `ready-${RUN}`;
+    await prisma.savedAnswer.createMany({
+      data: [
+        { title: `${mine} rare`, answer: "Plain", status: "APPROVED", hits: 9001 },
+        { title: `${mine} often`, answer: "Hi {name}, {delivery_time}", status: "APPROVED", hits: 9002 },
+        { title: `${mine} waiting`, answer: "No", status: "SUGGESTED", hits: 9003 },
+      ],
+    });
+    const owner = await asOwner();
+    const res = await owner.get(`/api/v1/admin/conversations/${t.id}/answers`);
+    expect(res.status).toBe(200);
+    const answers = (res.body.answers as Array<{ title: string; text: string }>).filter((a) => a.title.startsWith(mine));
+    expect(answers.map((a) => a.title)).toEqual([`${mine} often`, `${mine} rare`]);
+    expect(answers[0]!.text).toMatch(/^Hi Rahim, Dhakar/);
+    expect((await prisma.savedAnswer.findFirstOrThrow({ where: { title: `${mine} often` } })).hits).toBe(9002);
+    expect((await owner.get("/api/v1/admin/conversations/nope/answers")).status).toBe(404);
+  });
+});

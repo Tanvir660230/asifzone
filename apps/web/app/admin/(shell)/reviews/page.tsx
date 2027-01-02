@@ -20,6 +20,8 @@ import { ReviewPhotoStrip } from "@/components/storefront/review-photos";
 import * as adminReviewsApi from "@/lib/api/admin-reviews";
 import { ApiError } from "@/lib/api-client";
 import { formatStoreDate, approvalStatusBadgeVariant } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const PAGE_SIZE = 20;
 
@@ -38,13 +40,14 @@ const TABS: Array<{ label: string; value: TabValue; query: { status?: ReviewStat
 type Review = ProductReview;
 
 export default function AdminReviewsPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabValue>("CHECK");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
-  const current = TABS.find((t) => t.value === tab)!;
+  const current = TABS.find((x) => x.value === tab)!;
 
   const { data, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ["admin-reviews", tab, page, pageSize],
@@ -55,7 +58,7 @@ export default function AdminReviewsPage() {
     queryKey: ["admin-reviews", "waiting-counts"],
     queryFn: async () => {
       const [check, low] = await Promise.all(
-        [TABS[0]!, TABS[1]!].map((t) => adminReviewsApi.listReviewsAdmin({ ...t.query, page: 1, pageSize: 1 })),
+        [TABS[0]!, TABS[1]!].map((x) => adminReviewsApi.listReviewsAdmin({ ...x.query, page: 1, pageSize: 1 })),
       );
       return { CHECK: check!.total, LOW: low!.total } as Partial<Record<TabValue, number>>;
     },
@@ -124,16 +127,16 @@ export default function AdminReviewsPage() {
       cell: (r) => (
         <div className="text-fg-muted">
           {r.customerName}
-          {r.isVerifiedPurchase && <div className="text-xs text-fg-subtle">Verified purchase</div>}
+          {r.isVerifiedPurchase && <div className="text-xs text-fg-subtle"><UiText>Verified purchase</UiText></div>}
           {r.rating <= 2 && r.status === "PENDING" && r.customer?.phone && (
             <CallLink
               phone={r.customer.phone}
               name={r.customerName}
               className={buttonVariants({ variant: "outline", size: "sm", className: "mt-1.5 min-h-[36px]" })}
-              aria-label={`Call ${r.customerName} about this review`}
+              aria-label={fill(t("Call {name} about this review"), { name: r.customerName })}
             >
               <Phone className="h-3.5 w-3.5" aria-hidden />
-              Call
+              <UiText>Call</UiText>
             </CallLink>
           )}
         </div>
@@ -148,7 +151,7 @@ export default function AdminReviewsPage() {
       cell: (r) => (
         <div className="max-w-md text-fg-muted">
           {r.title && <p className="font-medium text-fg">{r.title}</p>}
-          {r.body ? <p className="line-clamp-3">{r.body}</p> : <p className="italic text-fg-subtle">Stars only, no words</p>}
+          {r.body ? <p className="line-clamp-3">{r.body}</p> : <p className="italic text-fg-subtle"><UiText>Stars only, no words</UiText></p>}
           {/* Customer photos: checked here before approval, since approving publishes them too. */}
           <ReviewPhotoStrip images={r.images ?? []} author={r.customerName} />
         </div>
@@ -161,10 +164,10 @@ export default function AdminReviewsPage() {
       cell: (r) => (
         <div className="flex flex-col items-start gap-1">
           <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
-            {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
+            <UiText>{r.status.charAt(0) + r.status.slice(1).toLowerCase()}</UiText>
           </Badge>
           {/* Listed, but never the quote beside the order form or on the homepage. */}
-          {r.canFeature === false && <span className="text-xs text-fg-subtle">Not quoted</span>}
+          {r.canFeature === false && <span className="text-xs text-fg-subtle"><UiText>Not quoted</UiText></span>}
         </div>
       ),
     },
@@ -212,22 +215,22 @@ export default function AdminReviewsPage() {
       description="5★ reviews from real buyers go live on their own. The rest wait here: tick several to approve or reject them together."
       filters={
         <SegmentedControl
-          aria-label="Which reviews"
+          aria-label={t("Which reviews")}
           value={tab}
           onChange={(value) => goTo({ tab: value })}
-          options={TABS.map((t) => {
-            const n = waiting.data?.[t.value];
-            return { value: t.value, label: n ? `${t.label} · ${n}` : t.label };
+          options={TABS.map((x) => {
+            const n = waiting.data?.[x.value];
+            return { value: x.value, label: n ? `${x.label} · ${n}` : x.label };
           })}
         />
       }
       filtersEnd={<PageSizeSelect value={pageSize} onChange={(size) => goTo({ pageSize: size })} />}
     >
       {tab === "LOW" && (data?.total ?? 0) > 0 && (
-        <p className="text-sm text-fg-muted">1–2★ usually means something went wrong with the order. Call first; once it&apos;s sorted, approve or reject.</p>
+        <p className="text-sm text-fg-muted"><UiText>1–2★ usually means something went wrong with the order. Call first; once it&apos;s sorted, approve or reject.</UiText></p>
       )}
       <DataTable<Review>
-        caption="Reviews"
+        caption={t("Reviews")}
         columns={columns}
         rows={isLoading ? undefined : data?.items}
         getRowId={(row) => row.id}

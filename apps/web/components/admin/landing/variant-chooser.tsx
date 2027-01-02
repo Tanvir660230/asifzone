@@ -5,6 +5,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn, isPaleColor } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface Props {
   variants: ProductVariant[];
@@ -21,6 +23,7 @@ interface Props {
  * is shown so a sold-out choice is visible — the page still reads live stock, nothing here reserves or copies any.
  */
 export function VariantChooser({ variants, value, onChange, defaultColor, defaultSize, onDefaults }: Props) {
+  const t = useUiWords();
   const active = variants.filter((v) => v.isActive !== false);
   const all = value.length === 0;
   const chosen = new Set(all ? active.map((v) => v.id) : value);
@@ -46,7 +49,7 @@ export function VariantChooser({ variants, value, onChange, defaultColor, defaul
     if (next.size > 0) set(next);
   };
 
-  if (!active.length) return <p className="text-sm text-fg-muted">This product has no active variants.</p>;
+  if (!active.length) return <p className="text-sm text-fg-muted"><UiText>This product has no active variants.</UiText></p>;
 
   return (
     <div className="space-y-4">
@@ -66,13 +69,13 @@ export function VariantChooser({ variants, value, onChange, defaultColor, defaul
                     if (el) el.indeterminate = on.length > 0 && on.length < ofColor.length;
                   }}
                   onChange={(e) => toggle(ofColor.map((v) => v.id), e.target.checked)}
-                  aria-label={`Sell ${color || "this product"}`}
+                  aria-label={color ? fill(t("Sell {name}"), { name: color }) : t("Sell this product")}
                 />
                 {hex && <span className={cn("h-4 w-4 shrink-0 rounded-full", isPaleColor(hex) && "ring-1 ring-line-strong")} style={{ backgroundColor: hex }} aria-hidden="true" />}
                 <label htmlFor={`lp-color-${color}`} className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
-                  {color || "No colour"}
+                  {color || t("No colour")}
                 </label>
-                <span className="shrink-0 text-xs tabular-nums text-fg-muted">{stock} in stock</span>
+                <span className="shrink-0 text-xs tabular-nums text-fg-muted"><UiText>{stock} in stock</UiText></span>
               </div>
               {ofColor.length > 1 && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5 pl-8">
@@ -84,7 +87,7 @@ export function VariantChooser({ variants, value, onChange, defaultColor, defaul
                         type="button"
                         aria-pressed={sel}
                         onClick={() => toggle([v.id], !sel)}
-                        title={`${v.sku} · ${v.stock} in stock`}
+                        title={`${v.sku} · ${t(`${v.stock} in stock`)}`}
                         className={cn(
                           "h-8 min-w-[2.5rem] rounded-full border px-3 text-xs font-medium tabular-nums transition-colors duration-base",
                           sel ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg-muted line-through",
@@ -101,7 +104,7 @@ export function VariantChooser({ variants, value, onChange, defaultColor, defaul
           );
         })}
       </ul>
-      <p className="text-xs text-fg-muted">{all ? "Selling every variant, including any added later." : `Selling ${offered.length} of ${active.length} variants.`}</p>
+      <p className="text-xs text-fg-muted"><UiText>{all ? "Selling every variant, including any added later." : `Selling ${offered.length} of ${active.length} variants.`}</UiText></p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -109,7 +112,7 @@ export function VariantChooser({ variants, value, onChange, defaultColor, defaul
             Start on colour
           </Label>
           <Select id="lp-default-color" value={defaultColor ?? ""} onChange={(e) => onDefaults({ defaultColor: e.target.value || undefined, defaultSize })} className="h-9 text-sm">
-            <option value="">Shopper chooses</option>
+            <option value=""><UiText>Shopper chooses</UiText></option>
             {[...new Set(offered.map((v) => v.color))].filter(Boolean).map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -122,7 +125,7 @@ export function VariantChooser({ variants, value, onChange, defaultColor, defaul
             Start on size
           </Label>
           <Select id="lp-default-size" value={defaultSize ?? ""} onChange={(e) => onDefaults({ defaultColor, defaultSize: e.target.value || undefined })} className="h-9 text-sm">
-            <option value="">Shopper chooses</option>
+            <option value=""><UiText>Shopper chooses</UiText></option>
             {[...new Set(offered.map((v) => v.size))].map((s) => (
               <option key={s} value={s}>
                 {s}

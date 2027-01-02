@@ -29,10 +29,13 @@ import * as purchasingApi from "@/lib/api/purchasing";
 import type { GoodsReceipt, PurchasableVariant } from "@/lib/api/purchasing";
 import { formatBookDate, formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Goods receipts (docs/FINANCE_PHASE_4D.md): what actually arrived. Posting one brings the stock and its cost in together;
  * a posted receipt never changes — a mistake is reversed. */
 export default function GoodsReceiptsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const params = useSearchParams();
@@ -48,7 +51,7 @@ export default function GoodsReceiptsPage() {
 
   const post = useMutation({
     mutationFn: (id: string) => purchasingApi.postGoodsReceipt(id),
-    onSuccess: (r) => { refresh(); toast.success(`${r.receipt.number} posted`); },
+    onSuccess: (r) => { refresh(); toast.success(fill(say("{number} posted"), { number: r.receipt.number })); },
     onError: (err) => toast.error(getErrorMessage(err, "The receipt couldn't be posted")),
   });
   const remove = useMutation({
@@ -58,7 +61,7 @@ export default function GoodsReceiptsPage() {
   });
   const reverse = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => purchasingApi.reverseGoodsReceipt(id, reason),
-    onSuccess: (r) => { refresh(); setReversing(null); toast.success(`${r.receipt.number} reversed`); },
+    onSuccess: (r) => { refresh(); setReversing(null); toast.success(fill(say("{number} reversed"), { number: r.receipt.number })); },
     onError: (err) => toast.error(getErrorMessage(err, "The receipt couldn't be reversed")),
   });
 
@@ -78,18 +81,18 @@ export default function GoodsReceiptsPage() {
       action={can("purchasing.receive") && can("purchasing.approve") && <Button size="sm" variant="outline" onClick={() => setDirect(true)} data-testid="new-direct-receipt"><Plus className="h-4 w-4" /> Receipt without an order</Button>}
       className="space-y-6 max-sm:space-y-4"
     >
-      {overview.data && !costingActive && <Alert variant="info" title="Receipts post after the valuation cutover">Drafts can be prepared; posting waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>}
+      {overview.data && !costingActive && <Alert variant="info" title="Confirm the value of your stock first"><UiText>Drafts can be prepared; posting waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</UiText></Alert>}
       <div className="flex flex-wrap items-center gap-3">
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
-          <option value="">Every status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="POSTED">Posted</option>
-          <option value="REVERSED">Reversed</option>
+        <Select aria-label={say("Status")} value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
+          <option value=""><UiText>Every status</UiText></option>
+          <option value="DRAFT"><UiText>Draft</UiText></option>
+          <option value="POSTED"><UiText>Posted</UiText></option>
+          <option value="REVERSED"><UiText>Reversed</UiText></option>
         </Select>
-        {purchaseOrderId && <Link href="/admin/finance/goods-receipts" className="text-sm underline-offset-4 hover:underline">Show every order&apos;s receipts</Link>}
+        {purchaseOrderId && <Link href="/admin/finance/goods-receipts" className="text-sm underline-offset-4 hover:underline"><UiText>Show every order&apos;s receipts</UiText></Link>}
       </div>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Receipts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Receipts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.goodsReceipts.length === 0 && <EmptyState icon={PackageCheck} title="No goods receipts" description="Receive goods from an approved purchase order." />}
       {/* A list, so a table: one receipt per row with its lines under the number (the card per receipt showed three). */}
       {list.data && list.data.goodsReceipts.length > 0 && (
@@ -103,7 +106,7 @@ export default function GoodsReceiptsPage() {
                 <TableHeaderCell>Order</TableHeaderCell>
                 <TableHeaderCell align="right">Value</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
-                <TableHeaderCell align="right"><span className="sr-only">Actions</span></TableHeaderCell>
+                <TableHeaderCell align="right"><span className="sr-only"><UiText>Actions</UiText></span></TableHeaderCell>
               </tr>
             </TableHead>
             <tbody>
@@ -111,27 +114,27 @@ export default function GoodsReceiptsPage() {
                 <TableRow key={r.id} className="align-top" data-testid="grn-card">
                   <TableCell data-cell="title">
                     <div className="min-w-0 font-normal">
-                      <p className="font-medium text-fg">{r.number}{r.supplierRef ? <span className="font-normal text-fg-muted"> · ref {r.supplierRef}</span> : null}</p>
+                      <p className="font-medium text-fg">{r.number}{r.supplierRef ? <span className="font-normal text-fg-muted"> · <UiText>ref</UiText> {r.supplierRef}</span> : null}</p>
                       <ul className="mt-0.5 space-y-0.5 text-xs text-fg-muted">
                         {r.lines.map((l) => (
                           <li key={l.id}>
                             {l.sku} <span className="text-fg">{l.name}</span>
-                            <span className="tabular-nums"> · {l.qtyAccepted} accepted{l.qtyRejected ? ` · ${l.qtyRejected} rejected` : ""} × {formatPrice(l.unitCost)}</span>
+                            <span className="tabular-nums"> · <UiText>{l.qtyAccepted} accepted{l.qtyRejected ? ` · ${l.qtyRejected} rejected` : ""} × {formatPrice(l.unitCost)}</UiText></span>
                           </li>
                         ))}
                       </ul>
                       {(r.directReason || r.overReceiptReason || r.reversalReason) && (
-                        <p className="mt-0.5 text-xs text-fg-muted">{[r.directReason && `Without an order: ${r.directReason}`, r.overReceiptReason && `Over-receipt: ${r.overReceiptReason}`, r.reversalReason && `Reversed: ${r.reversalReason}`].filter(Boolean).join(" · ")}</p>
+                        <p className="mt-0.5 text-xs text-fg-muted">{[r.directReason && `${say("Without an order")}: ${r.directReason}`, r.overReceiptReason && `${say("Over-receipt")}: ${r.overReceiptReason}`, r.reversalReason && `${say("Reversed")}: ${r.reversalReason}`].filter(Boolean).join(" · ")}</p>
                       )}
                     </div>
                   </TableCell>
                   <TableCell data-label="Supplier">{r.supplier.displayName}</TableCell>
                   <TableCell data-label="Date" className="whitespace-nowrap text-fg-muted">{formatBookDate(r.receiptDate)}</TableCell>
                   <TableCell data-label="Order" className="whitespace-nowrap">
-                    {r.purchaseOrder ? <Link href={`/admin/finance/purchase-orders/${r.purchaseOrder.id}`} className="underline-offset-4 hover:underline">{r.purchaseOrder.number}</Link> : <span className="text-fg-muted">no order</span>}
+                    {r.purchaseOrder ? <Link href={`/admin/finance/purchase-orders/${r.purchaseOrder.id}`} className="underline-offset-4 hover:underline">{r.purchaseOrder.number}</Link> : <span className="text-fg-muted"><UiText>no order</UiText></span>}
                   </TableCell>
                   <TableCell data-label="Value" align="right" className="whitespace-nowrap font-medium">{formatPrice(r.total)}</TableCell>
-                  <TableCell data-cell="badge"><Badge variant={GRN_STATUS_BADGE[r.status]} className="capitalize">{upperFirst(GRN_STATUS_LABEL[r.status])}</Badge></TableCell>
+                  <TableCell data-cell="badge"><Badge variant={GRN_STATUS_BADGE[r.status]} className="capitalize">{upperFirst(say(GRN_STATUS_LABEL[r.status]))}</Badge></TableCell>
                   <TableCell data-cell="action" align="right">
                     <div className="flex justify-end gap-2">
                       {r.status === "DRAFT" && can("purchasing.receive") && costingActive && <Button size="sm" loading={post.isPending} onClick={() => post.mutate(r.id)}>Post</Button>}
@@ -146,7 +149,7 @@ export default function GoodsReceiptsPage() {
         </TableContainer>
       )}
       {direct && <DirectReceiptModal costingActive={costingActive} onClose={() => setDirect(false)} onDone={() => { refresh(); setDirect(false); }} />}
-      {reversing && <ReasonModal title={`Reverse ${reversing.number}`} hint="The accepted units leave stock again at this receipt's cost and its journal is reversed. Units already sold can't be reversed — return them to the supplier instead." loading={reverse.isPending} onClose={() => setReversing(null)} onConfirm={(reason) => reverse.mutate({ id: reversing.id, reason })} />}
+      {reversing && <ReasonModal title={fill(say("Reverse {number}"), { number: reversing.number })} hint="The accepted units leave stock again at this receipt's cost and its journal is reversed. Units already sold can't be reversed — return them to the supplier instead." loading={reverse.isPending} onClose={() => setReversing(null)} onConfirm={(reason) => reverse.mutate({ id: reversing.id, reason })} />}
     </ListPage>
   );
 }
@@ -155,6 +158,7 @@ interface DirectLine { key: number; variant: PurchasableVariant | null; qty: str
 let k = 0;
 
 function DirectReceiptModal({ costingActive, onClose, onDone }: { costingActive: boolean; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [supplierId, setSupplierId] = useState("");
   const [reason, setReason] = useState("");
   const [evidence, setEvidence] = useState("");
@@ -167,7 +171,7 @@ function DirectReceiptModal({ costingActive, onClose, onDone }: { costingActive:
       const grn = await purchasingApi.createGoodsReceipt({ supplierId, directReason: reason.trim(), evidence: evidence.trim() || null, lines: lines.map((l) => ({ variantId: l.variant!.id, qtyAccepted: Number(l.qty), unitCost: Number(l.cost) })) });
       return post ? (await purchasingApi.postGoodsReceipt(grn.id)).receipt : grn;
     },
-    onSuccess: (r) => { toast.success(`${r.number} ${r.status === "POSTED" ? "posted" : "saved as a draft"}`); onDone(); },
+    onSuccess: (r) => { toast.success(fill(r.status === "POSTED" ? say("{number} posted") : say("{number} saved as a draft"), { number: r.number })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The receipt couldn't be saved")),
   });
   return (
@@ -182,14 +186,14 @@ function DirectReceiptModal({ costingActive, onClose, onDone }: { costingActive:
       <div className="space-y-4">
         <Field htmlFor="dr-supplier" label="Supplier" required>
           <Select id="dr-supplier" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-            <option value="">Choose…</option>
+            <option value=""><UiText>Choose…</UiText></option>
             {suppliers.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.displayName} ({s.code})</option>)}
           </Select>
         </Field>
         {lines.map((l, i) => (
           <div key={l.key} className="ui-inset space-y-2 p-3">
-            <div className="flex items-center justify-between"><span className="text-sm font-medium">Line {i + 1}</span>{lines.length > 1 && <IconButton aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></IconButton>}</div>
-            <VariantPicker value={l.variant} onChange={(variant) => set(l.key, { variant })} label={`Line ${i + 1} variant`} />
+            <div className="flex items-center justify-between"><span className="text-sm font-medium"><UiText>Line {i + 1}</UiText></span>{lines.length > 1 && <IconButton aria-label={say(`Remove line ${i + 1}`)} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></IconButton>}</div>
+            <VariantPicker value={l.variant} onChange={(variant) => set(l.key, { variant })} label={say(`Line ${i + 1} variant`)} />
             <div className="grid grid-cols-2 gap-3">
               <Field htmlFor={`dq-${l.key}`} label="Units received"><Input id={`dq-${l.key}`} inputMode="numeric" value={l.qty} onChange={(e) => set(l.key, { qty: e.target.value })} /></Field>
               <Field htmlFor={`dc-${l.key}`} label="Actual unit cost"><Input id={`dc-${l.key}`} inputMode="decimal" value={l.cost} onChange={(e) => set(l.key, { cost: e.target.value })} /></Field>

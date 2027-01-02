@@ -163,7 +163,7 @@ test("site design: brand colour, announcement bar and a menu link go live with P
     await open("header");
     await inspector.getByRole("button", { name: /add link/i }).click();
     await inspector.getByLabel("Label", { exact: true }).fill(LINK);
-    await inspector.getByLabel("Link", { exact: true }).fill("/search");
+    await inspector.getByLabel("Link address", { exact: true }).fill("/search");
     await expect(frame.getByRole("navigation", { name: "Categories" }).getByRole("link", { name: LINK })).toBeVisible();
 
     await page.getByTestId("studio-publish").click();

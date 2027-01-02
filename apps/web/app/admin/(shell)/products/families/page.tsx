@@ -16,6 +16,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { thumbnailUrl } from "@/lib/image-url";
 import * as familiesApi from "@/lib/api/product-families";
 import { timeAgo } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 const editHref = (id: string) => `/admin/products/families/${id}`;
 
@@ -49,7 +50,7 @@ export default function ProductFamiliesPage() {
       ),
     },
     { id: "members", header: "Products", align: "right", cell: (f) => <span className="tabular-nums">{f.memberCount}</span> },
-    { id: "updated", header: "Edited", cell: (f) => <span className="text-sm text-fg-muted">{timeAgo(f.updatedAt)}</span> },
+    { id: "updated", header: "Edited", cell: (f) => <span className="text-sm text-fg-muted"><UiText>{timeAgo(f.updatedAt)}</UiText></span> },
     {
       id: "actions",
       header: <span className="sr-only">Actions</span>,

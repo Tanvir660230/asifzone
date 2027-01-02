@@ -13,6 +13,7 @@ import type { StockItem, StockTrace } from "@/lib/api/stock";
 import { formatBookDate, formatPrice, formatStoreDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { num, spacedUnit, variantWords } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 const READINESS: Record<stockApi.FillReadiness, { label: string; variant: "success" | "warning" }> = {
   READY: { label: "Filled", variant: "success" },
@@ -56,7 +57,7 @@ export function TraceSheet({ item, showCost, onClose }: { item: StockItem; showC
 function Section({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) {
   return (
     <section className="space-y-2" data-testid={testId}>
-      <h3 className="text-sm font-medium text-fg">{title}</h3>
+      <h3 className="text-sm font-medium text-fg"><UiText>{title}</UiText></h3>
       {children}
     </section>
   );
@@ -73,7 +74,7 @@ function Figures({ t }: { t: StockTrace }) {
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="stock-trace-figures">
       {cells.map(([label, value, strong]) => (
         <div key={label} className="ui-inset px-3 py-2.5">
-          <dt className="text-xs text-fg-muted">{label}</dt>
+          <dt className="text-xs text-fg-muted"><UiText>{label}</UiText></dt>
           <dd className={cn("text-lg tabular-nums", strong ? "font-semibold text-fg" : "text-fg")}>{value === null ? "—" : num(value)}</dd>
         </div>
       ))}
@@ -87,7 +88,7 @@ function Recipe({ t, showCost }: { t: StockTrace; showCost: boolean }) {
       <Section title="Recipe" testId="stock-trace-recipe">
         <p className="text-sm text-danger-fg" role="note">
           No approved recipe for this size, so it can&apos;t be filled and only filled bottles can be sold. Add the real recipe (how much oil, which bottle, box…
-          per bottle) in <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Recipes</Link>.
+          per bottle) in <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4"><UiText>Recipes</UiText></Link>.
         </p>
       </Section>
     );
@@ -127,10 +128,10 @@ function WaitingOrders({ t }: { t: StockTrace }) {
   return (
     <Section title="Waiting orders" testId="stock-trace-orders">
       {t.waitingOrders.length === 0 ? (
-        <p className="text-sm text-fg-muted">No order is waiting for this size.</p>
+        <p className="text-sm text-fg-muted"><UiText>No order is waiting for this size.</UiText></p>
       ) : (
         <>
-          <p className="text-xs text-fg-muted">Filled bottles go to the oldest orders first.</p>
+          <p className="text-xs text-fg-muted"><UiText>Filled bottles go to the oldest orders first.</UiText></p>
           <ul className="ui-inset divide-y divide-line-subtle text-sm">
             {t.waitingOrders.map((o, idx) => (
               <li key={`${o.orderId}-${idx}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2.5" data-testid="stock-trace-order">
@@ -154,7 +155,7 @@ function Fills({ t, showCost }: { t: StockTrace; showCost: boolean }) {
   return (
     <Section title="Fills" testId="stock-trace-fills">
       {t.fills.length === 0 ? (
-        <p className="text-sm text-fg-muted">Not filled here yet. Each fill you record with Filled shows what it took and what each bottle cost.</p>
+        <p className="text-sm text-fg-muted"><UiText>Not filled here yet. Each fill you record with Filled shows what it took and what each bottle cost.</UiText></p>
       ) : (
         <ul className="ui-inset divide-y divide-line-subtle text-sm">
           {t.fills.map((f) => (
@@ -164,7 +165,7 @@ function Fills({ t, showCost }: { t: StockTrace; showCost: boolean }) {
                   {num(f.bottles)} bottle{f.bottles === 1 ? "" : "s"} <span className="text-xs text-fg-muted">· {formatBookDate(f.date)}{f.by ? ` · ${f.by}` : ""} · {f.number}</span>
                 </span>
                 <span className="flex items-center gap-2">
-                  {f.status !== "CLOSED" && <Badge variant="warning">Not finished</Badge>}
+                  {f.status !== "CLOSED" && <Badge variant="warning"><UiText>Not finished</UiText></Badge>}
                   {showCost && f.perBottle !== null && <span className="tabular-nums text-fg">{formatPrice(f.perBottle)} a bottle</span>}
                 </span>
               </div>
@@ -194,7 +195,7 @@ function History({ t, showCost }: { t: StockTrace; showCost: boolean }) {
       <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3">
-            <dt className="text-fg-muted">{label}</dt>
+            <dt className="text-fg-muted"><UiText>{label}</UiText></dt>
             <dd className="tabular-nums text-fg">{num(value)}</dd>
           </div>
         ))}
@@ -211,7 +212,7 @@ function History({ t, showCost }: { t: StockTrace; showCost: boolean }) {
       {t.unresolvedCosts.length > 0 && (
         <p className="text-sm text-warning-fg" role="note">
           {t.unresolvedCosts.length} stock entr{t.unresolvedCosts.length === 1 ? "y has" : "ies have"} no cost yet.{" "}
-          <Link href="/admin/finance/exceptions" className="font-medium underline underline-offset-4">Resolve on Exceptions</Link>
+          <Link href="/admin/finance/exceptions" className="font-medium underline underline-offset-4"><UiText>Resolve on Exceptions</UiText></Link>
         </p>
       )}
     </Section>

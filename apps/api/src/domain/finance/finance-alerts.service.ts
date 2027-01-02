@@ -4,7 +4,9 @@
  * links to the page where it is fixed — so it clears by itself once the cause is fixed. Read-only.
  */
 import { listAwaitingAllocation, listRenewals } from "./finance-center.service";
+import { readAlertNumbers } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { getSettings } from "../../modules/settings/settings.service";
 import { businessToday, getFinanceContext } from "./finance-context";
 import { businessDateOf, toMajorNumber, toMinor } from "./finance-values";
 import { cashForecast } from "./budgets.service";
@@ -31,7 +33,6 @@ export interface FinanceAlert {
 
 const STALE_EVENT_MS = 15 * 60_000;
 /** The Steadfast check flags delivered COD parcels unpaid after this many days (its own default). */
-const COURIER_UNPAID_DAYS = 7;
 const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const monthIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
 const monthKey = (i: number) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
@@ -158,6 +159,7 @@ export async function financeAlerts() {
   const add = (a: Omit<FinanceAlert, "amount"> & { amount?: number | null }) => { if (a.count > 0) alerts.push({ amount: null, ...a }); };
 
   const stale = new Date(Date.now() - STALE_EVENT_MS);
+  const { courierUnpaidDays } = readAlertNumbers(await getSettings());
   const [openingBatch, failedEvents, waitingEvents, approvals, exceptions, readyToClose, checkRuns, periods, unpaidCod] = await Promise.all([
     prisma.openingBalanceBatch.findUnique({ where: { businessId: business.id }, select: { status: true } }),
     prisma.financialEvent.count({ where: { businessId: business.id, status: "FAILED" } }),
@@ -167,7 +169,7 @@ export async function financeAlerts() {
     prisma.productionOrder.findMany({ where: { businessId: business.id, status: "RECEIVED" }, select: { id: true, number: true }, orderBy: { number: "asc" } }),
     latestCheckRuns(business.id),
     prisma.financialPeriod.findMany({ where: { businessId: business.id, status: { not: "CLOSED" }, endDate: { lt: day(addDays(today, -5)) } }, orderBy: { startDate: "asc" }, select: { startDate: true } }),
-    business.openingDate ? unpaidDeliveredCod(business, COURIER_UNPAID_DAYS, 20_000) : null,
+    business.openingDate ? unpaidDeliveredCod(business, courierUnpaidDays, 20_000) : null,
   ]);
 
   // Until the opening balances are posted the books record nothing — every other finance page reads empty.
@@ -213,7 +215,7 @@ export async function financeAlerts() {
   // Blueprint P1.2: the owner may snooze this reminder until a date (chasing Steadfast takes time).
   const snoozed = await prisma.financeBusiness.findUniqueOrThrow({ where: { id: business.id }, select: { courierUnpaidSnoozedUntil: true } });
   const snoozedUntil = snoozed.courierUnpaidSnoozedUntil ? businessDateOf(snoozed.courierUnpaidSnoozedUntil) : null;
-  if (unpaidCod && !(snoozedUntil && businessToday(business) <= snoozedUntil)) add({ key: "courier.unpaid", severity: "warning", title: "Unpaid by Steadfast", detail: `Delivered more than ${COURIER_UNPAID_DAYS} days ago and not in any payout yet: ${unpaidCod.orders.slice(0, 4).map((o) => o.orderNumber).join(" · ")}${unpaidCod.orders.length > 4 ? " …" : ""}. Ask Steadfast for the payout, then import it.`, count: unpaidCod.orders.length, amount: major(unpaidCod.orders.reduce((s, o) => s + toMinor(o.total, cur), 0)), href: "/admin/finance/courier", action: "Open Steadfast check" });
+  if (unpaidCod && !(snoozedUntil && businessToday(business) <= snoozedUntil)) add({ key: "courier.unpaid", severity: "warning", title: "Unpaid by Steadfast", detail: `Delivered more than ${courierUnpaidDays} days ago and not in any payout yet: ${unpaidCod.orders.slice(0, 4).map((o) => o.orderNumber).join(" · ")}${unpaidCod.orders.length > 4 ? " …" : ""}. Ask Steadfast for the payout, then import it.`, count: unpaidCod.orders.length, amount: major(unpaidCod.orders.reduce((s, o) => s + toMinor(o.total, cur), 0)), href: "/admin/finance/courier", action: "Open Steadfast check" });
   add({ key: "events.waiting", severity: "warning", title: "Financial events waiting to post", detail: "Received more than 15 minutes ago and still not posted.", count: waitingEvents, href: "/admin/finance/activity?view=events", action: "Review events" });
 
   const labels = new Map<string, string>(listReconciliationChecks().map((c) => [c.key, c.label]));

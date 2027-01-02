@@ -20,6 +20,9 @@ import * as auditApi from "@/lib/api/audit";
 import { useCapability } from "@/hooks/use-capability";
 import { formatCount, formatStoreDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
+import { auditDeed, auditSubject } from "@/lib/admin/audit-words";
 
 const VERBS: Record<string, { label: string; variant: "success" | "info" | "danger" | "warning" | "neutral" }> = {
   create: { label: "Created", variant: "success" },
@@ -34,7 +37,7 @@ function describeAction(action: string) {
   const raw = action.split(".").slice(1).join(".") || action;
   const bulk = raw.startsWith("bulk_");
   const verb = raw.replace(/^bulk_/, "");
-  return { ...(VERBS[verb] ?? { label: verb.replace(/_/g, " "), variant: "neutral" as const }), bulk };
+  return { ...(VERBS[verb] ?? { label: auditDeed(verb), variant: "neutral" as const }), bulk };
 }
 
 const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -69,6 +72,7 @@ const ACTION_OPTIONS: FilterOption[] = Object.entries(VERBS).map(([value, v]) =>
 /** Administration › Audit log (Admin V2): who changed what, filterable by person, area, kind of change, date and record;
  * each entry opens with its full detail and the other entries of the same request. Owner-only (audit.read). */
 export default function AuditLogPage() {
+  const say = useUiWords();
   const canRead = useCapability("audit.view");
   const { data: facets } = useQuery({ queryKey: ["audit-facets"], queryFn: auditApi.getAuditFacets, enabled: canRead, staleTime: 5 * 60_000 });
   const filtersDef = useMemo<readonly FilterDefinition[]>(
@@ -78,16 +82,16 @@ export default function AuditLogPage() {
         label: "Person",
         kind: "select",
         placement: "quick",
-        options: () => [{ value: "system", label: "System / customer" }, ...(facets?.admins ?? []).map((a) => ({ value: a.id, label: a.isActive ? a.name : `${a.name} (removed)` }))],
-        chip: (label) => `By ${label}`,
+        options: () => [{ value: "system", label: "System / customer" }, ...(facets?.admins ?? []).map((a) => ({ value: a.id, label: a.isActive ? a.name : `${a.name} (${say("removed")})` }))],
+        chip: (label) => fill(say("By {name}"), { name: label }),
       },
-      { key: "f.area", label: "Area", kind: "select", options: () => (facets?.entityTypes ?? []).map((t) => ({ value: t, label: t.replace(/[-_]/g, " ") })), chip: (label) => `Area: ${label}` },
-      { key: "f.action", label: "Change", kind: "select", placement: "quick", options: ACTION_OPTIONS },
-      { key: "f.request", label: "Request", kind: "text", chip: (_label, value) => `Request ${value.slice(0, 8)}…` },
-      { key: "from", label: "From", kind: "date", chip: (label) => `From ${label}` },
-      { key: "to", label: "To", kind: "date", chip: (label) => `To ${label}` },
+      { key: "f.area", label: "Subject", kind: "select", options: () => (facets?.entityTypes ?? []).map((t) => ({ value: t, label: say(auditSubject(t)) })), chip: (label) => `${say("Subject")}: ${label}` },
+      { key: "f.action", label: "What happened", kind: "select", placement: "quick", options: ACTION_OPTIONS },
+      { key: "f.request", label: "Request", kind: "text", chip: (_label, value) => `${say("Request")} ${value.slice(0, 8)}…` },
+      { key: "from", label: "From", kind: "date", chip: (label) => `${say("From")} ${label}` },
+      { key: "to", label: "To", kind: "date", chip: (label) => `${say("To")} ${label}` },
     ],
-    [facets],
+    [facets, say],
   );
   const filters = useFilterState(filtersDef, { pageSizes: [30, 50, 100], defaultPageSize: 30 });
   const { values } = filters;
@@ -116,7 +120,7 @@ export default function AuditLogPage() {
       <div>
         <PageHeader title="Audit log" />
         <ModuleTabs />
-        <p className="text-sm text-fg-muted">Only store owners can review the audit log.</p>
+        <p className="text-sm text-fg-muted"><UiText>Only store owners can review the audit log.</UiText></p>
       </div>
     );
   }
@@ -138,14 +142,14 @@ export default function AuditLogPage() {
           onClearAll={filters.clearAll}
         />
         <TableContainer>
-          <Table aria-label="Audit log">
+          <Table aria-label={say("Audit log")}>
             <TableHead>
               <tr>
                 <TableHeaderCell>When</TableHeaderCell>
                 <TableHeaderCell>Who</TableHeaderCell>
-                <TableHeaderCell>Change</TableHeaderCell>
-                <TableHeaderCell>Area</TableHeaderCell>
-                <TableHeaderCell>Record</TableHeaderCell>
+                <TableHeaderCell>What happened</TableHeaderCell>
+                <TableHeaderCell>Subject</TableHeaderCell>
+                <TableHeaderCell>Record id</TableHeaderCell>
               </tr>
             </TableHead>
             <tbody>
@@ -166,11 +170,11 @@ export default function AuditLogPage() {
                 return (
                   <TableRow key={entry.id} className="cursor-pointer" onClick={() => setOpen(entry)}>
                     <TableCell className="whitespace-nowrap text-fg-muted">{formatStoreDateTime(entry.createdAt)}</TableCell>
-                    <TableCell>{entry.admin?.name ?? <span className="text-fg-subtle">System / customer</span>}</TableCell>
+                    <TableCell>{entry.admin?.name ?? <span className="text-fg-subtle"><UiText>System / customer</UiText></span>}</TableCell>
                     <TableCell>
-                      <Badge variant={action.variant}>{action.bulk ? `${action.label} (bulk)` : action.label}</Badge>
+                      <Badge variant={action.variant}>{action.bulk ? `${say(action.label)} (${say("bulk")})` : say(action.label)}</Badge>
                     </TableCell>
-                    <TableCell className="capitalize text-fg-muted">{entry.entityType.replace(/[-_]/g, " ")}</TableCell>
+                    <TableCell className="text-fg-muted">{say(auditSubject(entry.entityType))}</TableCell>
                     <TableCell className="font-mono text-xs text-fg-muted">
                       {entry.entityId ? (
                         href ? (
@@ -192,7 +196,7 @@ export default function AuditLogPage() {
         </TableContainer>
         {data && data.total > data.pageSize && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-            <span className="tabular-nums">{formatCount(data.total)} entries</span>
+            <span className="tabular-nums"><UiText>{formatCount(data.total)} entries</UiText></span>
             <Pagination page={values.page} totalPages={totalPages} onChange={filters.setPage} className="mt-0" />
           </div>
         )}
@@ -202,22 +206,22 @@ export default function AuditLogPage() {
         {open && (
           <div className="space-y-5 px-6 py-5 text-sm max-sm:px-4">
             <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2">
-              <dt className="text-fg-muted">When</dt>
+              <dt className="text-fg-muted"><UiText>When</UiText></dt>
               <dd>{formatStoreDateTime(open.createdAt)}</dd>
-              <dt className="text-fg-muted">Who</dt>
-              <dd>{open.admin ? `${open.admin.name} · ${open.admin.email}` : "System / customer"}</dd>
-              <dt className="text-fg-muted">Action</dt>
+              <dt className="text-fg-muted"><UiText>Who</UiText></dt>
+              <dd>{open.admin ? `${open.admin.name} · ${open.admin.email}` : say("System / customer")}</dd>
+              <dt className="text-fg-muted"><UiText>Action</UiText></dt>
               <dd className="font-mono text-xs">{open.action}</dd>
-              <dt className="text-fg-muted">Record</dt>
+              <dt className="text-fg-muted"><UiText>Record id</UiText></dt>
               <dd className="break-all font-mono text-xs">{open.entityId ?? "—"}</dd>
-              <dt className="text-fg-muted">IP address</dt>
+              <dt className="text-fg-muted"><UiText>IP address</UiText></dt>
               <dd className="font-mono text-xs">{open.ipAddress ?? "—"}</dd>
             </dl>
             {changes.length > 0 && (
               <div>
-                <p className="mb-1.5 text-sm font-medium text-fg">What changed</p>
+                <p className="mb-1.5 text-sm font-medium text-fg"><UiText>What changed</UiText></p>
                 <TableContainer>
-                  <Table aria-label="What changed">
+                  <Table aria-label={say("What changed")}>
                     <TableHead>
                       <tr>
                         <TableHeaderCell>Field</TableHeaderCell>
@@ -240,7 +244,7 @@ export default function AuditLogPage() {
             )}
             {open.metadata && (
               <details open={changes.length === 0}>
-                <summary className="cursor-pointer text-sm font-medium text-fg">{changes.length > 0 ? "Technical details" : "Details"}</summary>
+                <summary className="cursor-pointer text-sm font-medium text-fg"><UiText>{changes.length > 0 ? "Technical details" : "Details"}</UiText></summary>
                 <pre className="mt-1.5 max-h-80 overflow-auto rounded-lg bg-accent/[0.03] p-3 font-mono text-xs text-fg">{JSON.stringify(open.metadata, null, 2)}</pre>
               </details>
             )}

@@ -17,6 +17,7 @@ import { allStockItems } from "../../domain/stock/stock-items.service";
 import { AppError } from "../../lib/app-error";
 import { codToCollectFor } from "../../domain/payments/payment-ledger.service";
 import { courierNotesForLabels } from "../courier/courier-note";
+import { ownFieldsOf } from "../own-fields/own-fields.service";
 
 /**
  * Warehouse picking, packing and printing (docs/WAREHOUSE_OPERATIONS.md §3). Read-only towards orders, stock and money:
@@ -129,7 +130,7 @@ export async function buildPickList(
   const variantIds = [
     ...new Set(picked.flatMap((o) => o.items.map((i) => i.variantId))),
   ];
-  const [variants, cod, notes, printed] = await Promise.all([
+  const [variants, cod, notes, printed, ownFields] = await Promise.all([
     prisma.productVariant.findMany({
       where: { id: { in: variantIds } },
       select: { id: true, barcode: true, stock: true },
@@ -137,6 +138,7 @@ export async function buildPickList(
     codToCollectFor(picked.map((o) => o.id)),
     courierNotesForLabels(picked),
     printedSummaries(picked.map((o) => o.id)),
+    ownFieldsOf("orders", picked.map((o) => o.id), { only: "packing" }),
   ]);
   const variantInfo = new Map(variants.map((v) => [v.id, v]));
 
@@ -190,6 +192,7 @@ export async function buildPickList(
     courierConsignmentId: o.courierConsignmentId,
     trackingNumber: o.trackingNumber,
     courierNote: notes.get(o.id) ?? null,
+    ownFields: ownFields.get(o.id) ?? [],
     createdAt: o.createdAt.toISOString(),
     totalUnits: o.items.reduce((n, i) => n + i.quantity, 0),
     items: o.items.map((i) => ({

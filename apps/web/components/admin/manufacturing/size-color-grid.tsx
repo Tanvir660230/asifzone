@@ -4,12 +4,15 @@ import { Input } from "@/components/ui/input";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
 import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import type { ProducibleProduct } from "@/lib/api/manufacturing";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /**
  * Planned quantities as a size × colour grid (rows = colours, columns = sizes), one cell per existing variant, with row and
  * column totals. The order total is always the sum of the cells — never typed separately.
  */
 export function SizeColorGrid({ product, quantities, onChange, readOnly = false }: { product: ProducibleProduct; quantities: Record<string, number>; onChange?: (variantId: string, qty: number) => void; readOnly?: boolean }) {
+  const say = useUiWords();
   const sizes = [...new Set(product.variants.map((v) => v.size))];
   const colors = [...new Set(product.variants.map((v) => v.color))];
   const cell = (size: string, color: string) => product.variants.find((v) => v.size === size && v.color === color);
@@ -40,7 +43,7 @@ export function SizeColorGrid({ product, quantities, onChange, readOnly = false 
                       {readOnly ? (
                         <span className="tabular-nums">{q || "—"}</span>
                       ) : (
-                        <Input aria-label={`${s} / ${c || "default"} quantity`} inputMode="numeric" className="ml-auto w-20 text-right tabular-nums" value={q ? String(q) : ""} placeholder="0" onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, "")); onChange?.(v.id, Number.isSafeInteger(n) ? n : 0); }} data-testid={`qty-${v.sku}`} />
+                        <Input aria-label={fill(say("{size} quantity"), { size: `${s} / ${c || "default"}` })} inputMode="numeric" className="ml-auto w-20 text-right tabular-nums" value={q ? String(q) : ""} placeholder="0" onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, "")); onChange?.(v.id, Number.isSafeInteger(n) ? n : 0); }} data-testid={`qty-${v.sku}`} />
                       )}
                     </TableCell>
                   );
@@ -49,7 +52,7 @@ export function SizeColorGrid({ product, quantities, onChange, readOnly = false 
               </TableRow>
             ))}
             <TableRow>
-              <TableCell className="font-medium text-fg">Total</TableCell>
+              <TableCell className="font-medium text-fg"><UiText>Total</UiText></TableCell>
               {sizes.map((s) => <TableCell key={s} align="right" className="font-medium tabular-nums">{colTotal(s)}</TableCell>)}
               <TableCell align="right" className="font-semibold tabular-nums" data-testid="grid-total">{total}</TableCell>
             </TableRow>

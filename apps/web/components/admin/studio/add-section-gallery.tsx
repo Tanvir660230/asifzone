@@ -5,6 +5,7 @@ import { homepageSectionTypeEnum, REPEATABLE_SECTION_TYPES, type HomepageSection
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 import { SECTION_META } from "./section-meta";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The order sections are offered in: the ones a store adds most first. */
 const GALLERY_ORDER: HomepageSectionType[] = [
@@ -180,8 +181,8 @@ export function AddSectionGallery({ open, onClose, sections, onAdd }: AddSection
                   {SKETCH[type]}
                 </span>
                 <span className="block p-3">
-                  <span className="block text-sm font-medium text-fg">{meta.label}</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-fg-muted">{taken ? "Already on the page — switch it on there." : meta.description}</span>
+                  <span className="block text-sm font-medium text-fg"><UiText>{meta.label}</UiText></span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-fg-muted"><UiText>{taken ? "Already on the page — switch it on there." : meta.description}</UiText></span>
                 </span>
               </button>
             </li>

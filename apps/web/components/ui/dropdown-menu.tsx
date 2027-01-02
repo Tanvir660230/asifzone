@@ -7,6 +7,7 @@ import { Popover } from "@/components/ui/popover";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface DropdownMenuItem {
   label: string;
@@ -51,7 +52,7 @@ export function DropdownMenu({ open, onClose, anchorRef, items, align = "end", l
             className={cn("ui-menu-item", item.destructive && "text-danger-600 hover:bg-danger-50 focus-visible:bg-danger-50")}
           >
             {Icon && <Icon size={15} className={item.destructive ? "text-danger-500" : "text-fg-subtle"} aria-hidden="true" />}
-            {item.label}
+            <UiText>{item.label}</UiText>
           </button>
         );
       })}
@@ -76,7 +77,7 @@ function ActionSheet({ open, onClose, items, label }: { open: boolean; onClose: 
         className="w-full animate-slide-in-up space-y-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none"
       >
         <div className="max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-6rem)] overflow-y-auto overscroll-contain rounded-[14px] bg-surface/95 backdrop-blur-xl">
-          {label && <p className="border-b border-ink-900/[0.08] px-4 py-3 text-center text-[13px] text-fg-muted">{label}</p>}
+          {label && <p className="border-b border-ink-900/[0.08] px-4 py-3 text-center text-[13px] text-fg-muted"><UiText>{label}</UiText></p>}
           {items.map((item) => {
             const Icon = item.icon;
             return (
@@ -95,7 +96,7 @@ function ActionSheet({ open, onClose, items, label }: { open: boolean; onClose: 
                 )}
               >
                 {Icon && <Icon size={19} aria-hidden="true" />}
-                {item.label}
+                <UiText>{item.label}</UiText>
               </button>
             );
           })}
@@ -105,7 +106,7 @@ function ActionSheet({ open, onClose, items, label }: { open: boolean; onClose: 
           onClick={onClose}
           className="h-14 w-full rounded-[14px] bg-surface text-[19px] font-semibold tracking-[-0.02em] text-accent active:bg-surface-muted"
         >
-          Cancel
+          <UiText>Cancel</UiText>
         </button>
       </div>
     </div>,

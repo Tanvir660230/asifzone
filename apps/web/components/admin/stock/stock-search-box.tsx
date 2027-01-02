@@ -8,6 +8,7 @@ import { listStockItems, smartKeys, type StockListItem } from "@/lib/api/stock-s
 import { cn } from "@/lib/utils";
 import { Highlight, ItemThumb } from "./item-thumb";
 import { num, spacedUnit } from "./stock-shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export type QuickAction = "fill" | "reorder" | "count";
 
@@ -38,6 +39,7 @@ const HINTS = ["zayan 12", "black xl", "bottle", "oil"];
  * The text also filters the list below. "/" anywhere on the page jumps here (the shell focuses the field marked data-page-search).
  */
 export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: string; onChange: (v: string) => void; onOpen: (i: StockListItem) => void; onAction: (i: StockListItem, a: QuickAction) => void }) {
+  const words = useUiWords();
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -72,7 +74,7 @@ export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: s
           aria-controls={listId}
           aria-activedescendant={open && items[active] ? `${listId}-${active}` : undefined}
           aria-label="Find in stock"
-          placeholder="Name or SKU"
+          placeholder={words("Name or SKU")}
           value={value}
           onChange={(e) => { onChange(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
@@ -114,11 +116,11 @@ export function StockSearchBox({ value, onChange, onOpen, onAction }: { value: s
                       <ItemThumb imageUrl={i.imageUrl} name={i.productName} unit={i.unit} attar={i.group === "FILL_TO_ORDER"} size="sm" />
                       <span className="min-w-0">
                         <span className="block truncate text-sm text-fg"><Highlight text={i.label} query={q} /></span>
-                        <span className="block truncate text-xs text-fg-muted">{figureOf(i, true)}</span>
+                        <span className="block truncate text-xs text-fg-muted"><UiText>{figureOf(i, true)}</UiText></span>
                       </span>
                     </button>
                     <button type="button" tabIndex={-1} onClick={() => { setOpen(false); onAction(i, qa.action); }} className="shrink-0 rounded-full border border-line px-3 py-1 text-xs font-medium text-fg transition-colors duration-fast hover:border-line-strong hover:bg-surface" data-testid={`stock-search-${qa.action}`}>
-                      {qa.label}
+                      <UiText>{qa.label}</UiText>
                     </button>
                   </li>
                 );

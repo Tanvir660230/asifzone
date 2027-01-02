@@ -10,10 +10,14 @@ import { RankedBarList, type RankedBarListItem } from "@/components/admin/ranked
 import { CohortRetentionGrid } from "@/components/admin/cohort-retention-grid";
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import * as biApi from "@/lib/api/bi";
+import { useCapability } from "@/hooks/use-capability";
 import * as customersApi from "@/lib/api/admin-customers";
 import { formatPrice, formatPriceWhole } from "@/lib/format";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
-import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { DISPLAY_LOCALE, type CustomerTag } from "@clothing-brand/shared";
+import { paymentMethodLabel } from "@/components/admin/orders/order-filters";
+import { TAG_META } from "@/lib/customer-tags";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 
 const DOW_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -29,14 +33,16 @@ function toBarItems<T>(rows: T[] | undefined, opts: { key: (r: T) => string; lab
 }
 
 export default function CustomerIntelligencePage() {
+  const t = useUiWords();
   // The Reports page's own date range (top right) drives this view too: it had its own 7D/30D/90D/All chips beside it, two
   // period controls on one screen (audit 2026-12-24). These endpoints take a rolling "last N days", like Overview's funnel.
   const { range } = useBiDateRange();
+  const canSeeCustomers = useCapability("customers.view");
   const apiDays = Math.max(1, Math.round((range.to.getTime() - range.from.getTime()) / 86_400_000) + 1);
   const legacyDays = apiDays;
 
   const { data: overview } = useQuery({ queryKey: ["bi-customers-overview"], queryFn: biApi.getExecutiveOverview });
-  const { data: stats } = useQuery({ queryKey: ["bi-customers-stats"], queryFn: customersApi.getCustomerStats });
+  const { data: stats } = useQuery({ queryKey: ["bi-customers-stats"], queryFn: customersApi.getCustomerStats, enabled: canSeeCustomers });
 
   const { data: rfm } = useQuery({ queryKey: ["bi-customers-rfm"], queryFn: () => analyticsApi.getCustomerRfmTable(50) });
   const { data: frequency } = useQuery({ queryKey: ["bi-customers-frequency"], queryFn: analyticsApi.getPurchaseFrequencyDistribution });
@@ -54,13 +60,13 @@ export default function CustomerIntelligencePage() {
   return (
     <div className="space-y-8 max-sm:space-y-4">
       <div>
-        <h2 className="ui-heading">Customer insights</h2>
-        <p className="mt-1 text-sm text-fg-muted">Who buys, how often, what they prefer, and who needs attention.</p>
+        <h2 className="ui-heading"><UiText>Customer insights</UiText></h2>
+        <p className="mt-1 text-sm text-fg-muted"><UiText>Who buys, how often, what they prefer, and who needs attention.</UiText></p>
       </div>
 
       {/* Value */}
       <section>
-        <h2 className="ui-group-label mb-3">Value</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Value</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {!overview ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -75,8 +81,8 @@ export default function CustomerIntelligencePage() {
 
       {/* Segments — reused directly from the customers list's own stats endpoint, so counts here
           always match filtering the customers list by the same tag. */}
-      <section>
-        <h2 className="ui-group-label mb-3">Segments (lifetime)</h2>
+      {canSeeCustomers && <section>
+        <h2 className="ui-group-label mb-3"><UiText>Segments (lifetime)</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
           {!stats ? (
             Array.from({ length: 10 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -89,32 +95,32 @@ export default function CustomerIntelligencePage() {
               <StatTile label="New This Month" value={stats.newThisMonth.toLocaleString(DISPLAY_LOCALE)} icon={<Wallet size={18} />} />
               <StatTile label="Inactive (90d)" value={stats.inactive90.toLocaleString(DISPLAY_LOCALE)} icon={<Wallet size={18} />} tone={stats.inactive90 > 0 ? "warning" : "default"} />
               <StatTile label="High-Risk (Suspicious)" value={stats.suspiciousCount.toLocaleString(DISPLAY_LOCALE)} icon={<Wallet size={18} />} tone={stats.suspiciousCount > 0 ? "warning" : "default"} />
-              <StatTile label="COD Risk" value={stats.codRiskCount.toLocaleString(DISPLAY_LOCALE)} icon={<Wallet size={18} />} tone={stats.codRiskCount > 0 ? "warning" : "default"} />
+              <StatTile label="COD risk" value={stats.codRiskCount.toLocaleString(DISPLAY_LOCALE)} icon={<Wallet size={18} />} tone={stats.codRiskCount > 0 ? "warning" : "default"} />
               <StatTile label="Blocked" value={stats.blockedCount.toLocaleString(DISPLAY_LOCALE)} icon={<Wallet size={18} />} />
               <StatTile label="Lifetime realised net sales" value={formatPriceWhole(stats.lifetimeRevenue)} icon={<Wallet size={18} />} tone="accent" />
             </>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* RFM & frequency */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>RFM — top customers by lifetime value</CardTitle>
+            <CardTitle><UiText>RFM — top customers by lifetime value</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!rfm || rfm.customers.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No customers with orders yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No customers with orders yet.</UiText></p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Customer</th>
-                    <th className="pb-2 pr-4">Recency</th>
-                    <th className="pb-2 pr-4">Frequency</th>
-                    <th className="pb-2 pr-4">Monetary</th>
-                    <th className="pb-2">Tags</th>
+                    <th className="pb-2 pr-4"><UiText>Customer</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Recency</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Frequency</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Monetary</UiText></th>
+                    <th className="pb-2"><UiText>Tags</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -125,14 +131,14 @@ export default function CustomerIntelligencePage() {
                           {c.name}
                         </Link>
                       </td>
-                      <td className="py-2 pr-4 text-fg-muted">{c.recencyDays === null ? "—" : `${c.recencyDays}d ago`}</td>
+                      <td className="py-2 pr-4 text-fg-muted"><UiText>{c.recencyDays === null ? "—" : `${c.recencyDays}d ago`}</UiText></td>
                       <td className="py-2 pr-4 text-fg-muted">{c.frequency}</td>
                       <td className="py-2 pr-4 text-fg">{formatPrice(c.monetary)}</td>
                       <td className="py-2">
                         <div className="flex flex-wrap gap-1">
-                          {c.tags.map((t) => (
-                            <span key={t} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted">
-                              {t}
+                          {c.tags.map((tag) => (
+                            <span key={tag} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-fg-muted">
+                              <UiText>{TAG_META[tag as CustomerTag]?.label ?? tag}</UiText>
                             </span>
                           ))}
                         </div>
@@ -146,13 +152,13 @@ export default function CustomerIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Purchase frequency (lifetime)</CardTitle>
+            <CardTitle><UiText>Purchase frequency (lifetime)</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
               items={toBarItems(frequency?.buckets, {
                 key: (b) => b.bucket,
-                label: (b) => b.bucket,
+                label: (b) => t(b.bucket),
                 value: (b) => b.customers,
                 valueLabel: (b) => b.customers.toLocaleString(DISPLAY_LOCALE),
               })}
@@ -166,7 +172,7 @@ export default function CustomerIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Preferred category</CardTitle>
+            <CardTitle><UiText>Preferred category</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -182,13 +188,13 @@ export default function CustomerIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Favorite payment method</CardTitle>
+            <CardTitle><UiText>Favorite payment method</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
               items={toBarItems(paymentMethod?.methods, {
                 key: (m) => m.method,
-                label: (m) => m.method,
+                label: (m) => t(paymentMethodLabel(m.method)),
                 value: (m) => m.orders,
                 valueLabel: (m) => `${m.orders} · ${formatPrice(m.revenue)}`,
               })}
@@ -198,7 +204,7 @@ export default function CustomerIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Favorite size</CardTitle>
+            <CardTitle><UiText>Favorite size</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -214,7 +220,7 @@ export default function CustomerIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Favorite color</CardTitle>
+            <CardTitle><UiText>Favorite color</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -234,7 +240,7 @@ export default function CustomerIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>By division</CardTitle>
+            <CardTitle><UiText>By division</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -250,7 +256,7 @@ export default function CustomerIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>By district</CardTitle>
+            <CardTitle><UiText>By district</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -270,7 +276,7 @@ export default function CustomerIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Most purchased hour</CardTitle>
+            <CardTitle><UiText>Most purchased hour</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -286,13 +292,13 @@ export default function CustomerIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Most purchased day</CardTitle>
+            <CardTitle><UiText>Most purchased day</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
               items={toBarItems(timing?.byDayOfWeek, {
                 key: (d) => String(d.dow),
-                label: (d) => DOW_LABELS[d.dow] ?? String(d.dow),
+                label: (d) => t(DOW_LABELS[d.dow] ?? String(d.dow)),
                 value: (d) => d.orders,
                 valueLabel: (d) => d.orders.toLocaleString(DISPLAY_LOCALE),
               })}
@@ -306,7 +312,7 @@ export default function CustomerIntelligencePage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>Lifetime history — cohort retention</CardTitle>
+            <CardTitle><UiText>Lifetime history — cohort retention</UiText></CardTitle>
           </CardHeader>
           <CardContent>{cohorts && <CohortRetentionGrid cohorts={cohorts.cohorts} />}</CardContent>
         </Card>
@@ -315,10 +321,10 @@ export default function CustomerIntelligencePage() {
       <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
         <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
         <p className="text-sm text-info-fg">
-          Age and gender aren&apos;t shown — nothing collects them today, and adding that would need new profile fields plus a UX to
+          <UiText>Age and gender aren&apos;t shown — nothing collects them today, and adding that would need new profile fields plus a UX to
           collect them, not just a report. Favorite courier isn&apos;t shown either — Steadfast is this store&apos;s only integrated
           courier, so that breakdown would just be a constant, not a real signal. A single customer&apos;s own order history and
-          timeline already live on their profile page under Customers.
+          timeline already live on their profile page under Customers.</UiText>
         </p>
       </Card>
     </div>

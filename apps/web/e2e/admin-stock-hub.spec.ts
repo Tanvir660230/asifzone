@@ -53,11 +53,8 @@ test("buy oil, fill a bottle and count — the stock follows each", async ({ pag
   await bought.getByTestId("bought-amount").fill("300");
   await expect(bought.getByTestId("bought-per-unit")).toContainText("per ml");
   await bought.getByTestId("bought-paid-from").selectOption("owner");
-  // the bill's unit total must match the lines; a mismatch is refused before anything is written
-  await bought.getByTestId("bought-document-total").fill("12");
-  await bought.getByTestId("bought-save").click();
-  await expect(bought.getByText("The items add up to 10, the bill says 12")).toBeVisible();
-  await bought.getByTestId("bought-document-total").fill("10");
+  // one item: nothing to add up, so the bill's unit count isn't asked (admin-purchase-entry.spec.ts covers several)
+  await expect(bought.getByTestId("bought-document-total")).toHaveCount(0);
   await bought.getByTestId("bought-save").click();
   await expect(bought.getByTestId("bought-review-row")).toHaveCount(1);
   await expect(bought.getByTestId("bought-review-total")).toHaveText("10");
@@ -322,6 +319,7 @@ test("search forgives typos and shows matches with what to do; the activity show
   await expect(page.getByTestId("stock-item-panel")).toBeVisible(NAV);
   await page.keyboard.press("Escape");
   await page.getByTestId("stock-search").fill("");
+  await page.getByTestId("stock-search").press("Escape"); // its "Try …" hints would cover the tab on a phone
   // wide: the item sits where the activity was — back to it; phone: the Activity tab
   if (await page.getByTestId("stock-item-back").isVisible()) await page.getByTestId("stock-item-back").click();
   else if (!(await page.getByTestId("activity-panel").isVisible())) await page.getByTestId("stock-view-activity").click();

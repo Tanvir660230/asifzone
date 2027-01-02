@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { HeatmapCell } from "@/lib/api/admin-analytics";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // Sparse hour labels so the header doesn't turn into 24 crowded ticks.
@@ -19,6 +20,8 @@ function formatHour(hour: number): string {
 export function TrafficHeatmap({ cells }: { cells: HeatmapCell[] }) {
   const [hovered, setHovered] = useState<HeatmapCell | null>(null);
 
+  const t = useUiWords();
+  const at = (c: { dow: number; hour: number; count: number }) => `${t(DAY_LABELS[c.dow]!)} · ${formatHour(c.hour)} — ${t(`${c.count} pageview${c.count === 1 ? "" : "s"}`)}`;
   const { grid, max } = useMemo(() => {
     const g: HeatmapCell[][] = Array.from({ length: 7 }, () => Array(24).fill(null));
     let m = 0;
@@ -30,15 +33,13 @@ export function TrafficHeatmap({ cells }: { cells: HeatmapCell[] }) {
   }, [cells]);
 
   if (cells.every((c) => c.count === 0)) {
-    return <p className="py-8 text-center text-sm text-fg-subtle">No pageview data yet for this window.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No pageview data yet for this window.</UiText></p>;
   }
 
   return (
     <div>
       <p className="mb-3 h-4 text-xs text-fg-muted">
-        {hovered
-          ? `${DAY_LABELS[hovered.dow]} · ${formatHour(hovered.hour)} — ${hovered.count} pageview${hovered.count === 1 ? "" : "s"}`
-          : "Hover a cell for the exact count."}
+        {hovered ? at(hovered) : <UiText>Hover a cell for the exact count.</UiText>}
       </p>
       <div className="overflow-x-auto">
         <div className="min-w-[640px]">
@@ -52,13 +53,13 @@ export function TrafficHeatmap({ cells }: { cells: HeatmapCell[] }) {
           </div>
           {grid.map((row, dow) => (
             <div key={dow} className="mb-[2px] grid grid-cols-[32px_repeat(24,1fr)] gap-[2px]">
-              <div className="flex items-center text-xs text-fg-muted">{DAY_LABELS[dow]}</div>
+              <div className="flex items-center text-xs text-fg-muted"><UiText>{DAY_LABELS[dow]}</UiText></div>
               {row.map((cell, hour) => {
                 const alpha = cell.count === 0 ? 0.05 : 0.12 + (cell.count / max) * 0.78;
                 return (
                   <div
                     key={hour}
-                    title={`${DAY_LABELS[dow]} ${formatHour(hour)} — ${cell.count} pageview${cell.count === 1 ? "" : "s"}`}
+                    title={at({ dow, hour, count: cell.count })}
                     onMouseEnter={() => setHovered(cell)}
                     onMouseLeave={() => setHovered(null)}
                     className="aspect-square rounded-sm"
@@ -71,11 +72,11 @@ export function TrafficHeatmap({ cells }: { cells: HeatmapCell[] }) {
         </div>
       </div>
       <div className="mt-3 flex items-center justify-end gap-2 text-xs text-fg-subtle">
-        <span>Less</span>
+        <span><UiText>Less</UiText></span>
         {[0.05, 0.2, 0.4, 0.6, 0.9].map((alpha) => (
           <span key={alpha} className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: `rgb(var(--color-ink-900) / ${alpha})` }} />
         ))}
-        <span>More</span>
+        <span><UiText>More</UiText></span>
       </div>
     </div>
   );

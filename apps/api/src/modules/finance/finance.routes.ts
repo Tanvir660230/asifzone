@@ -423,17 +423,21 @@ financeRouter.post("/reconciliation/run", requirePermission("finance.reconcile")
 // ── financial audit trail ───────────────────────────────────────────────────────────────────────────────────────────
 financeRouter.get("/audit", requirePermission("finance.read"), validate(financeAuditQuerySchema, "query"), asyncHandler(async (req, res) => {
   const { business } = await getFinanceContext();
-  const q = req.query as unknown as { entityType?: string; entityId?: string; q?: string; page: number; pageSize: number };
+  const q = req.query as unknown as { entityType?: string; entityId?: string; q?: string; codes?: string; page: number; pageSize: number };
   if (q.entityId && !q.entityType) throw financeError(400, "AUDIT_FILTER", "Filter by entityId needs entityType");
   // Every word typed must be somewhere in the row's readable text ("post journal" finds journal.post). Read-only.
   const words = (q.q ?? "").split(/\s+/).filter(Boolean).slice(0, 8);
   // Prisma passes % and _ through to LIKE as wildcards; escape them so they are searched as written.
   const has = (word: string) => ({ contains: word.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const });
+  const anywhere = (w: string) => [{ actorLabel: has(w) }, { action: has(w) }, { entityType: has(w) }, { reason: has(w) }];
+  const typed = { AND: words.map((w) => ({ OR: anywhere(w) })) };
+  // `codes`: what the page's own words are stored as ("journal. .post"), "|" between either-or.
+  const codes = (q.codes ?? "").split(/\s+/).map((c) => c.split("|").filter(Boolean)).filter((c) => c.length).slice(0, 8);
   const where = {
     businessId: business.id,
     entityType: q.entityType,
     entityId: q.entityId,
-    AND: words.map((w) => ({ OR: [{ actorLabel: has(w) }, { action: has(w) }, { entityType: has(w) }, { reason: has(w) }] })),
+    ...(codes.length ? { OR: [typed, { AND: codes.map((either) => ({ OR: either.flatMap(anywhere) })) }] } : typed),
   };
   const [total, entries] = await Promise.all([
     prisma.financeAuditEntry.count({ where }),

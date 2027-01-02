@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ProductPicker } from "@/components/admin/product-picker";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface FaqRow {
   question: string;
@@ -25,7 +26,7 @@ export function FaqEditor({ value, onChange }: { value: FaqRow[]; onChange: (row
 
   return (
     <div className="space-y-3" data-testid="faq-editor">
-      {value.length === 0 && <p className="text-sm text-fg-subtle">No questions yet. Answering the things customers ask most (sizing, fabric, delivery) reduces support messages.</p>}
+      {value.length === 0 && <p className="text-sm text-fg-subtle"><UiText>No questions yet. Answering the things customers ask most (sizing, fabric, delivery) reduces support messages.</UiText></p>}
       {value.map((row, i) => (
         <div key={i} className="ui-inset p-3">
           <div className="flex items-start gap-2">
@@ -82,10 +83,9 @@ export function RelatedProductsEditor({
         const ids = idsFor(section.relationKind);
         return (
           <div key={section.key}>
-            <p className="text-sm font-medium text-fg">{section.label}</p>
+            <p className="text-sm font-medium text-fg"><UiText>{section.label}</UiText></p>
             <p className="mb-2 text-xs text-fg-subtle">
-              {ids.length === 0 ? "Using the automatic list. " : `${ids.length} hand-picked (max 12). `}
-              {section.help}
+              <UiText>{ids.length === 0 ? "Using the automatic list." : `${ids.length} hand-picked (max 12).`}</UiText> <UiText>{section.help}</UiText>
             </p>
             <ProductPicker
               selected={ids.map((id) => ({ id, name: names[id] ?? id }))}

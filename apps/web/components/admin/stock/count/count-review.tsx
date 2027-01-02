@@ -12,6 +12,7 @@ import { formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { variantWords, type LineFigures } from "./count-product-card";
 import { OVER_REASONS, SHORT_REASONS } from "./count-line-sheet";
+import { UiText } from "@/components/ui/ui-text";
 
 const reasonWord = (r: string | null) => [...SHORT_REASONS, ...OVER_REASONS].find((o) => o.value === r)?.label ?? null;
 
@@ -134,7 +135,7 @@ export function CountReview({
         )}
         {partial.length > 0 && (
           <div className="space-y-2 rounded-xl bg-warning-soft px-3 py-2.5">
-            <p className="text-sm text-warning-fg">Some sizes of these products aren&apos;t counted — they keep their old figure unless you set them to 0.</p>
+            <p className="text-sm text-warning-fg"><UiText>Some sizes of these products aren&apos;t counted — they keep their old figure unless you set them to 0.</UiText></p>
             <ul className="space-y-1.5">
               {partial.map((p) => (
                 <li key={p.productId} className="flex items-center justify-between gap-2 text-sm">
@@ -142,7 +143,7 @@ export function CountReview({
                     {p.name} · {p.left} not counted
                   </span>
                   <button type="button" onClick={() => onRestToZero(p.productId)} className="h-8 shrink-0 rounded-full bg-surface px-3 text-xs font-medium text-fg ring-1 ring-line-subtle active:scale-95">
-                    Set to 0
+                    <UiText>Set to 0</UiText>
                   </button>
                 </li>
               ))}
@@ -151,18 +152,18 @@ export function CountReview({
         )}
         {confirming && (
           <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
-            Stock and the books change now, with today&apos;s date. Sales and parcels since each item was counted are carried over. A loss over the limit waits for the owner.
+            <UiText>Stock and the books change now, with today&apos;s date. Sales and parcels since each item was counted are carried over. A loss over the limit waits for the owner.</UiText>
           </p>
         )}
-        {session.seesCost && differ.length > 0 && unpriced === differ.length && <p className="text-xs text-fg-muted">These items have no cost yet, so the count isn&apos;t priced.</p>}
+        {session.seesCost && differ.length > 0 && unpriced === differ.length && <p className="text-xs text-fg-muted"><UiText>These items have no cost yet, so the count isn&apos;t priced.</UiText></p>}
         {session.seesCost && differ.length > 0 && unpriced < differ.length && (
           <dl className="grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-danger-soft px-3 py-2.5">
-              <dt className="text-xs text-danger-fg">Short, at cost</dt>
+              <dt className="text-xs text-danger-fg"><UiText>Short, at cost</UiText></dt>
               <dd className="text-lg font-semibold tabular-nums text-danger-fg">{formatPriceWhole(lossValue)}</dd>
             </div>
             <div className="rounded-xl bg-success-soft px-3 py-2.5">
-              <dt className="text-xs text-success-fg">Found, at cost</dt>
+              <dt className="text-xs text-success-fg"><UiText>Found, at cost</UiText></dt>
               <dd className="text-lg font-semibold tabular-nums text-success-fg">{formatPriceWhole(gainValue)}</dd>
             </div>
             {unpriced > 0 && <p className="col-span-2 text-xs text-fg-muted">{unpriced} item{unpriced === 1 ? " has" : "s have"} no cost yet — not in these totals.</p>}
@@ -189,7 +190,7 @@ export function CountReview({
           </div>
         )}
         {differ.length === 0 ? (
-          <p className="text-sm text-fg-muted">Everything counted matches the books.</p>
+          <p className="text-sm text-fg-muted"><UiText>Everything counted matches the books.</UiText></p>
         ) : (
           <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
             {differ.map(({ l, f, diff }) => {

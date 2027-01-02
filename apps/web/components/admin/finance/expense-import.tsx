@@ -17,6 +17,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { ExpenseImportPreview } from "@/lib/api/finance";
 import { formatBookDate, formatPrice } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 const SAMPLE = "date,category,amount,paid from,payee,description,reference\n2026-09-05,SMS,500,Shop bKash,BulkSMSBD,SMS recharge,TRX123\n2026-09-10,Rent,8000,owner,Landlord,September rent,";
 
@@ -62,17 +63,17 @@ export function ExpenseImportModal({ onClose, onDone }: { onClose: () => void; o
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2 text-sm">
-            <Badge variant="success">{preview.totals.ok} ready · {formatPrice(preview.totals.amount)}</Badge>
-            {preview.totals.duplicates > 0 && <Badge variant="warning">{preview.totals.duplicates} look already recorded</Badge>}
-            {preview.totals.problems > 0 && <Badge variant="danger">{preview.totals.problems} with a problem</Badge>}
+            <Badge variant="success"><UiText>{preview.totals.ok} ready · {formatPrice(preview.totals.amount)}</UiText></Badge>
+            {preview.totals.duplicates > 0 && <Badge variant="warning"><UiText>{preview.totals.duplicates} look already recorded</UiText></Badge>}
+            {preview.totals.problems > 0 && <Badge variant="danger"><UiText>{preview.totals.problems} with a problem</UiText></Badge>}
           </div>
           {preview.totals.duplicates > 0 && (
             <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
               <Checkbox checked={withDuplicates} onChange={(e) => setWithDuplicates(e.target.checked)} />
-              Record the ones that look already recorded too (only if they really are separate payments)
+              <UiText>Record the ones that look already recorded too (only if they really are separate payments)</UiText>
             </label>
           )}
-          {preview.totals.problems > 0 && <Alert variant="warning">Rows with a problem are left out. Fix them in the file (or add the missing category) and check it again.</Alert>}
+          {preview.totals.problems > 0 && <Alert variant="warning"><UiText>Rows with a problem are left out. Fix them in the file (or add the missing category) and check it again.</UiText></Alert>}
           <HScrollShadow className="ui-inset max-h-[50vh] overflow-auto">
             <Table>
               <TableHead>
@@ -85,9 +86,9 @@ export function ExpenseImportModal({ onClose, onDone }: { onClose: () => void; o
                     <TableCell className="whitespace-nowrap">{r.date ? formatBookDate(r.date) : "—"}</TableCell>
                     <TableCell>{r.category ? `${r.category.code} ${r.category.name}` : "—"}</TableCell>
                     <TableCell align="right" className="tabular-nums">{r.amount === null ? "—" : formatPrice(r.amount)}</TableCell>
-                    <TableCell>{r.paidFrom ? (r.paidFrom.kind === "OWNER" ? (r.paidFrom.funding === "CAPITAL" ? "Owner (capital)" : "Owner (pay back)") : r.paidFrom.name) : "—"}</TableCell>
+                    <TableCell><UiText>{r.paidFrom ? (r.paidFrom.kind === "OWNER" ? (r.paidFrom.funding === "CAPITAL" ? "Owner (capital)" : "Owner (pay back)") : r.paidFrom.name) : "—"}</UiText></TableCell>
                     <TableCell>{r.payee ?? "—"}</TableCell>
-                    <TableCell>{r.status === "OK" ? <Badge variant="success">Ready</Badge> : <span className={r.status === "DUPLICATE" ? "text-warning-fg" : "text-danger-fg"}>{r.problem}</span>}</TableCell>
+                    <TableCell>{r.status === "OK" ? <Badge variant="success"><UiText>Ready</UiText></Badge> : <span className={r.status === "DUPLICATE" ? "text-warning-fg" : "text-danger-fg"}>{r.problem}</span>}</TableCell>
                   </TableRow>
                 ))}
               </tbody>

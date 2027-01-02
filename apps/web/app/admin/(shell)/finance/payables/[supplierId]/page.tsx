@@ -19,6 +19,7 @@ import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/compon
 import { toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/admin/empty-state";
 import { ReasonModal } from "@/components/admin/purchasing/reason-modal";
+import { OwnFieldsSection } from "@/components/admin/own-fields/own-fields-section";
 import { SupplierPaymentModal } from "@/components/admin/payables/payment-modal";
 import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
@@ -27,6 +28,7 @@ import type { SupplierAccount } from "@/lib/api/purchasing";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { listFinancialAccounts } from "@/lib/api/finance";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 type Source = { kind: "payment"; id: string; label: string; left: number } | { kind: "credit"; id: string; label: string; left: number };
 
@@ -52,7 +54,7 @@ export default function SupplierAccountPage() {
 
   if (ready && !allowed) return <PermissionState icon={Wallet} page="Payables" />;
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="This supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="This supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const a = q.data;
   // What they were owed when the books started has no bill; it was due that day.
   const openingDue = a.openingDue && a.openingDue.outstanding > 0 ? a.openingDue : null;
@@ -66,12 +68,12 @@ export default function SupplierAccountPage() {
     <RecordPage
       back={{ href: "/admin/finance/payables", label: "Payables" }}
       title={a.supplier.displayName}
-      subtitle={<>{a.supplier.code} · {a.supplier.paymentTermsDays > 0 ? `pays in ${a.supplier.paymentTermsDays} day${a.supplier.paymentTermsDays === 1 ? "" : "s"}` : "pays on delivery"} · as of {formatBookDate(a.asOf)}</>}
+      subtitle={<><UiText>{a.supplier.code} · {a.supplier.paymentTermsDays > 0 ? `pays in ${a.supplier.paymentTermsDays} day${a.supplier.paymentTermsDays === 1 ? "" : "s"}` : "pays on delivery"} · as of {formatBookDate(a.asOf)}</UiText></>}
       actions={
         <>
-          {can("purchasing.receive") && <Link href={`/admin/stock/purchases/new?supplier=${a.supplier.id}`} className={buttonVariants({ size: "sm" })} data-testid="buy-from-supplier">Buy</Link>}
+          {can("purchasing.receive") && <Link href={`/admin/stock/purchases/new?supplier=${a.supplier.id}`} className={buttonVariants({ size: "sm" })} data-testid="buy-from-supplier"><UiText>Buy</UiText></Link>}
           {can("ap.manage") && <Button size="sm" variant={can("purchasing.receive") ? "outline" : "primary"} onClick={() => setPaying(true)} data-testid="pay-supplier">Pay</Button>}
-          <Link href={`/admin/finance/payables/${a.supplier.id}/statement`} className={buttonVariants({ size: "sm", variant: "outline" })} data-testid="supplier-statement"><Printer className="h-4 w-4" aria-hidden="true" /> Statement</Link>
+          <Link href={`/admin/finance/payables/${a.supplier.id}/statement`} className={buttonVariants({ size: "sm", variant: "outline" })} data-testid="supplier-statement"><Printer className="h-4 w-4" aria-hidden="true" /> <UiText>Statement</UiText></Link>
         </>
       }
     >
@@ -83,26 +85,28 @@ export default function SupplierAccountPage() {
         <Stat label="Advances and credits" value={formatPrice(sources.reduce((s, x) => s + x.left, 0))} />
       </dl>
 
+      {can("suppliers.view") && <OwnFieldsSection place="suppliers" recordId={a.supplier.id} canEdit={can("suppliers.manage")} />}
+
       <RecordSection title="Open bills">
         {a.openBills.length || openingDue ? (
           <Card className="divide-y divide-line p-0 text-sm" data-testid="open-bills">
             {openingDue && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="opening-due">
-                <span className="min-w-0"><span className="text-fg">Owed when the books started</span> <span className="text-fg-muted">· {formatBookDate(openingDue.date)}</span>
-                  <span className="block text-xs text-fg-muted">Payments not set against a bill pay this first.</span></span>
-                <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(openingDue.outstanding)}</span><span className="block text-xs text-fg-muted">of {formatPrice(openingDue.amount)}{openingDue.paid ? ` · ${formatPrice(openingDue.paid)} paid` : ""}</span></span>
+                <span className="min-w-0"><span className="text-fg"><UiText>Owed when the books started</UiText></span> <span className="text-fg-muted">· {formatBookDate(openingDue.date)}</span>
+                  <span className="block text-xs text-fg-muted"><UiText>Payments not set against a bill pay this first.</UiText></span></span>
+                <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(openingDue.outstanding)}</span><span className="block text-xs text-fg-muted"><UiText>of {formatPrice(openingDue.amount)}{openingDue.paid ? ` · ${formatPrice(openingDue.paid)} paid` : ""}</UiText></span></span>
               </div>
             )}
             {a.openBills.map((b) => (
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span className="min-w-0"><span className="font-mono text-fg">{b.number}</span> <span className="text-fg-muted">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-fg" : undefined}>{formatBookDate(b.dueDate)}{b.overdue ? " (overdue)" : ""}</span></span>
-                  {b.awaitingApproval > 0 && <span className="block text-xs text-warning-fg">{formatPrice(b.awaitingApproval)} in a payment awaiting approval</span>}</span>
-                <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(b.outstanding)}</span><span className="block text-xs text-fg-muted">of {formatPrice(b.total)}{b.settled ? ` · ${formatPrice(b.settled)} settled` : ""}</span></span>
+                <span className="min-w-0"><span className="font-mono text-fg">{b.number}</span> <span className="text-fg-muted">· {b.supplierRef} · due <span className={b.overdue ? "text-danger-fg" : undefined}><UiText>{formatBookDate(b.dueDate)}{b.overdue ? " (overdue)" : ""}</UiText></span></span>
+                  {b.awaitingApproval > 0 && <span className="block text-xs text-warning-fg"><UiText>{formatPrice(b.awaitingApproval)} in a payment awaiting approval</UiText></span>}</span>
+                <span className="text-right tabular-nums"><span className="font-medium text-fg">{formatPrice(b.outstanding)}</span><span className="block text-xs text-fg-muted"><UiText>of {formatPrice(b.total)}{b.settled ? ` · ${formatPrice(b.settled)} settled` : ""}</UiText></span></span>
               </div>
             ))}
           </Card>
         ) : (
-          <p className="text-sm text-fg-muted">Nothing owed on bills.</p>
+          <p className="text-sm text-fg-muted"><UiText>Nothing owed on bills.</UiText></p>
         )}
       </RecordSection>
 
@@ -111,7 +115,7 @@ export default function SupplierAccountPage() {
           <Card className="divide-y divide-line p-0 text-sm">
             {sources.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                <span>{s.kind === "payment" ? "Advance" : "Credit note"} · {s.label}</span>
+                <span><UiText>{s.kind === "payment" ? "Advance" : "Credit note"} · {s.label}</UiText></span>
                 <span className="flex items-center gap-3"><span className="tabular-nums">{formatPrice(s.left)}</span>{can("ap.manage") && a.openBills.some((b) => b.allocatable > 0) && <Button size="sm" variant="outline" onClick={() => setAllocating(s)}>Set against a bill</Button>}{can("ap.manage") && <Button size="sm" variant="ghost" onClick={() => setRefunding(s)} data-testid="record-refund">Refund received</Button>}</span>
               </div>
             ))}
@@ -121,7 +125,7 @@ export default function SupplierAccountPage() {
 
       {a.allocations.length > 0 && (
         <RecordSection title="Set against bills">
-          <p className="text-sm text-fg-muted">Which payments and credit notes settle which bill. Releasing one reopens the bill by its amount and frees the payment or credit to set against another bill — no money moves.</p>
+          <p className="text-sm text-fg-muted"><UiText>Which payments and credit notes settle which bill. Releasing one reopens the bill by its amount and frees the payment or credit to set against another bill — no money moves.</UiText></p>
           <Card className="divide-y divide-line p-0 text-sm" data-testid="allocations">
             {a.allocations.map((x) => (
               <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="allocation-row">
@@ -197,7 +201,7 @@ function RefundModal({ supplierId, source, onClose, onDone }: { supplierId: stri
         <Field htmlFor="rf-amount" label="Amount" required error={value > source.left ? `At most ${formatPrice(source.left)}` : undefined}><Input id="rf-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         <Field htmlFor="rf-to" label="Received into" required>
           <Select id="rf-to" value={to} onChange={(e) => setTo(e.target.value)}>
-            <option value="">Choose…</option>
+            <option value=""><UiText>Choose…</UiText></option>
             {accounts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </Select>
         </Field>
@@ -227,7 +231,7 @@ function AllocateModal({ account, source, onClose, onDone }: { account: Supplier
       <div className="space-y-4">
         <Field htmlFor="alloc-bill" label="Bill">
           <Select id="alloc-bill" value={billId} onChange={(e) => { setBillId(e.target.value); const b = bills.find((x) => x.id === e.target.value); setAmount(String(Math.min(source.left, b?.allocatable ?? 0))); }}>
-            {bills.map((b) => <option key={b.id} value={b.id}>{b.number} · {b.supplierRef} · {formatPrice(b.allocatable)} open</option>)}
+            {bills.map((b) => <option key={b.id} value={b.id}><UiText>{b.number} · {b.supplierRef} · {formatPrice(b.allocatable)} open</UiText></option>)}
           </Select>
         </Field>
         <Field htmlFor="alloc-amount" label="Amount" error={amount && !valid ? `Between 0 and ${formatPrice(max)}` : undefined}><Input id="alloc-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
@@ -239,7 +243,7 @@ function AllocateModal({ account, source, onClose, onDone }: { account: Supplier
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warning" }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
     </Card>
   );

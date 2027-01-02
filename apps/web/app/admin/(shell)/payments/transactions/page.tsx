@@ -13,6 +13,7 @@ import type { FilterDefinition } from "@/lib/admin/filters";
 import { cn } from "@/lib/utils";
 import * as paymentsApi from "@/lib/api/payments-admin";
 import { PAYMENT_PROVIDER_LABEL, formatCount, formatPrice, formatStoreDateTime } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const FILTERS: readonly FilterDefinition[] = [
   {
@@ -39,6 +40,7 @@ const FILTERS: readonly FilterDefinition[] = [
 /** Finance › Transactions (Blueprint V2 §M): every payment the ledger holds — gateway, COD collections, staff-recorded,
  * store balance — newest first, with the order it paid for. Read-only: money is recorded on the order. */
 export default function PaymentTransactionsPage() {
+  const say = useUiWords();
   const filters = useFilterState(FILTERS, { pageSizes: [20, 50, 100], defaultPageSize: 50 });
   const { values } = filters;
   const params = {
@@ -71,7 +73,7 @@ export default function PaymentTransactionsPage() {
           onClearAll={filters.clearAll}
         />
         <TableContainer>
-          <Table aria-label="Payment transactions">
+          <Table aria-label={say("Payment transactions")}>
             <TableHead>
               <tr>
                 <TableHeaderCell>Settled</TableHeaderCell>
@@ -107,17 +109,17 @@ export default function PaymentTransactionsPage() {
                         </span>
                       </Link>
                     ) : (
-                      <span className="text-fg-subtle">No order</span>
+                      <span className="text-fg-subtle"><UiText>No order</UiText></span>
                     )}
                   </TableCell>
-                  <TableCell>{PAYMENT_PROVIDER_LABEL[t.provider]}</TableCell>
+                  <TableCell><UiText>{PAYMENT_PROVIDER_LABEL[t.provider]}</UiText></TableCell>
                   <TableCell className={cn("max-w-[200px] truncate text-fg-muted", t.providerTransactionId && "font-mono text-xs")} title={t.providerTransactionId ?? t.note ?? undefined}>
                     {t.providerTransactionId ?? t.note ?? "—"}
                   </TableCell>
                   <TableCell className="text-fg-muted">{t.recordedBy ?? "—"}</TableCell>
                   <TableCell>
                     <Badge variant={t.status === "SUCCEEDED" ? "success" : "danger"} dot>
-                      {t.status === "SUCCEEDED" ? "Received" : "Failed"}
+                      <UiText>{t.status === "SUCCEEDED" ? "Received" : "Failed"}</UiText>
                     </Badge>
                   </TableCell>
                   <TableCell align="right" className="font-semibold text-fg">
@@ -130,7 +132,7 @@ export default function PaymentTransactionsPage() {
         </TableContainer>
         {data && data.total > data.pageSize && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-            <span className="tabular-nums">{formatCount(data.total)} payments</span>
+            <span className="tabular-nums"><UiText>{formatCount(data.total)} payments</UiText></span>
             <Pagination page={values.page} totalPages={totalPages} onChange={filters.setPage} className="mt-0" />
           </div>
         )}

@@ -20,6 +20,7 @@ import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { cn } from "@/lib/utils";
 import { byProduct, materialName, num, spacedUnit, variantWords } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
+import { UiText } from "@/components/ui/ui-text";
 
 interface Done { name: string; quantity: number; perBottle: number | null; number: string | null; replayed: boolean; date: string | null; by: string | null; wasted: boolean }
 
@@ -130,16 +131,16 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
           <CheckCircle2 className="h-8 w-8 text-success-fg" aria-hidden="true" />
           <p className="text-base text-fg">{num(done.quantity)} × {done.name} {done.replayed ? "were already recorded" : "are in stock"}{done.number && <span className="text-fg-muted"> ({done.number})</span>}</p>
           {(done.date || done.by) && <p className="text-sm text-fg-muted" data-testid="filled-when">Filled {done.date ? formatBookDate(done.date) : ""}{done.by ? ` by ${done.by}` : ""}{done.wasted ? " · waste recorded" : ""}</p>}
-          {done.perBottle !== null && <p className="text-sm text-fg-muted">Cost per bottle <span className="text-lg font-semibold tabular-nums text-fg" data-testid="filled-cost">{formatPrice(done.perBottle)}</span></p>}
+          {done.perBottle !== null && <p className="text-sm text-fg-muted"><UiText>Cost per bottle</UiText> <span className="text-lg font-semibold tabular-nums text-fg" data-testid="filled-cost">{formatPrice(done.perBottle)}</span></p>}
         </div>
       ) : products.length === 0 ? (
-        <p className="text-sm text-fg-muted">No attar is set to fill to order yet.</p>
+        <p className="text-sm text-fg-muted"><UiText>No attar is set to fill to order yet.</UiText></p>
       ) : (
         <form id="stock-filled-form" className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (valid && canFill) run.mutate(); }} noValidate>
           {problem && <ProblemAlert problem={problem} />}
-          {!canFill && <p className="text-sm text-fg-muted">Recording a fill is for the owner; you can see what it would use.</p>}
+          {!canFill && <p className="text-sm text-fg-muted"><UiText>Recording a fill is for the owner; you can see what it would use.</UiText></p>}
           <fieldset>
-            <legend className="ui-label">Attar</legend>
+            <legend className="ui-label"><UiText>Attar</UiText></legend>
             <div className="flex flex-wrap gap-2" data-testid="filled-attar">
               {products.map((p) => (
                 <button
@@ -159,7 +160,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
           </fieldset>
           {product && product.items.length > 1 && (
             <div>
-              <p className="ui-label" id="filled-size-label">Size</p>
+              <p className="ui-label" id="filled-size-label"><UiText>Size</UiText></p>
               <SegmentedControl
                 aria-label="Bottle size"
                 size="md"
@@ -180,11 +181,11 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
           </Field>
 
           <section aria-labelledby="filled-uses" className="space-y-2">
-            <h3 id="filled-uses" className="text-sm font-medium text-fg">Taken from stock</h3>
+            <h3 id="filled-uses" className="text-sm font-medium text-fg"><UiText>Taken from stock</UiText></h3>
             {boms.isLoading ? <Skeleton className="h-24 w-full" /> : boms.isError ? (
-              <p className="text-sm text-fg-muted">The recipe couldn&apos;t be loaded, so what it uses can&apos;t be shown. The fill still checks the stock.</p>
+              <p className="text-sm text-fg-muted"><UiText>The recipe couldn&apos;t be loaded, so what it uses can&apos;t be shown. The fill still checks the stock.</UiText></p>
             ) : !recipe ? (
-              <p className="text-sm text-danger-fg">{product?.name} has no approved recipe, so it can&apos;t be filled. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Add it in Recipes</Link>.</p>
+              <p className="text-sm text-danger-fg">{product?.name} has no approved recipe, so it can&apos;t be filled. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4"><UiText>Add it in Recipes</UiText></Link>.</p>
             ) : (
               <ul className="ui-inset divide-y divide-line-subtle text-sm" data-testid="filled-uses-list">
                 {uses.map((u) => (
@@ -223,7 +224,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
               </button>
               {wasteOpen && (
                 <div id="filled-waste-panel" className="ui-inset space-y-3 p-3">
-                  <p className="text-xs text-fg-muted">Only what was lost on top of the bottles filled. It leaves stock too and is added to these bottles&apos; cost.</p>
+                  <p className="text-xs text-fg-muted"><UiText>Only what was lost on top of the bottles filled. It leaves stock too and is added to these bottles&apos; cost.</UiText></p>
                   <ul className="space-y-2">
                     {uses.map((u) => (
                       <li key={u.id} className="flex items-center justify-between gap-3">
@@ -243,7 +244,7 @@ export function FilledSheet({ overview, canFill, onClose }: { overview: StockOve
                       </li>
                     ))}
                   </ul>
-                  {badWaste && <p className="ui-field-error" role="alert">Whole numbers only</p>}
+                  {badWaste && <p className="ui-field-error" role="alert"><UiText>Whole numbers only</UiText></p>}
                   <Field htmlFor="filled-waste-reason" label="What happened" required={wastedLines.length > 0} error={wastedLines.length > 0 && needsReason && wasteReason !== "" ? "A few words, please" : undefined}>
                     <Input id="filled-waste-reason" value={wasteReason} onChange={(e) => setWasteReason(e.target.value)} placeholder="Spilt while pouring, bottle cracked…" maxLength={300} data-testid="filled-waste-reason" />
                   </Field>

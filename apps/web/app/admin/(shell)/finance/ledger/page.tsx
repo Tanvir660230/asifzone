@@ -24,6 +24,7 @@ import * as financeApi from "@/lib/api/finance";
 import type { ChartAccount, LedgerAccountType } from "@/lib/api/finance";
 import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 const TYPE_LABEL: Record<LedgerAccountType, string> = { ASSET: "Assets", LIABILITY: "Liabilities", EQUITY: "Equity", REVENUE: "Revenue", COGS: "Cost of goods sold", EXPENSE: "Operating expenses", OTHER_INCOME: "Other income", OTHER_EXPENSE: "Other expenses" };
 const TYPES = Object.keys(TYPE_LABEL) as LedgerAccountType[];
@@ -61,11 +62,11 @@ export default function LedgerPage() {
         <SearchInput value={q} onChange={setQ} placeholder="Search code or name" wrapperClassName="w-full sm:w-72" />
         <label className="flex items-center gap-2 text-sm text-fg">
           <Checkbox checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
-          Hide accounts with no balance
+          <UiText>Hide accounts with no balance</UiText>
         </label>
       </div>
       {chart.isLoading && <Skeleton className="h-64 w-full" />}
-      {chart.isError && <Alert variant="danger" title="The chart of accounts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => chart.refetch()}>Retry</Button>}>{getErrorMessage(chart.error, "")}</Alert>}
+      {chart.isError && <Alert variant="danger" loadFailed title="The chart of accounts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => chart.refetch()}>Retry</Button>}>{getErrorMessage(chart.error, "")}</Alert>}
       {chart.data && (
         <div className="space-y-4">
           {TYPES.map((type) => {
@@ -75,7 +76,7 @@ export default function LedgerPage() {
             return (
               <Card key={type} className="overflow-hidden p-0">
                 <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                  <h2 className="ui-subheading">{TYPE_LABEL[type]}</h2>
+                  <h2 className="ui-subheading"><UiText>{TYPE_LABEL[type]}</UiText></h2>
                   <span className="text-sm font-medium tabular-nums text-fg">{formatPrice(total)}</span>
                 </div>
                 <ul className="divide-y divide-line text-sm">
@@ -83,8 +84,8 @@ export default function LedgerPage() {
                     <li key={a.id}>
                       {a.isPostable ? (
                         <button type="button" onClick={() => !a.restricted && setOpen(a)} disabled={a.restricted} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-surface-muted disabled:cursor-default disabled:hover:bg-transparent" data-testid="ledger-account">
-                          <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{a.code}</span> <span className="text-fg">{a.name}</span>{!a.isActive && <span className="text-xs text-fg-muted"> · inactive</span>}</span>
-                          <span className="flex items-center gap-1 tabular-nums text-fg">{a.restricted ? <><Lock aria-hidden className="h-3.5 w-3.5 text-fg-muted" /><span className="text-fg-muted">owner only</span></> : formatPrice(a.balance ?? 0)}</span>
+                          <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{a.code}</span> <span className="text-fg">{a.name}</span>{!a.isActive && <span className="text-xs text-fg-muted"> · <UiText>inactive</UiText></span>}</span>
+                          <span className="flex items-center gap-1 tabular-nums text-fg">{a.restricted ? <><Lock aria-hidden className="h-3.5 w-3.5 text-fg-muted" /><span className="text-fg-muted"><UiText>owner only</UiText></span></> : formatPrice(a.balance ?? 0)}</span>
                         </button>
                       ) : (
                         <div className="bg-surface-muted px-4 py-2 text-xs font-medium text-fg-muted"><span className="font-mono">{a.code}</span> {a.name}</div>
@@ -111,7 +112,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
   return (
     <Drawer open onClose={onClose} title={`${account.code} ${account.name}`} widthClassName="max-w-3xl">
       <div className="space-y-4 p-4 sm:p-6">
-        <p className="text-sm text-fg-muted">{TYPE_LABEL[account.type]} · normal balance {account.normalBalance.toLowerCase()}</p>
+        <p className="text-sm text-fg-muted"><UiText>{TYPE_LABEL[account.type]}</UiText> · <UiText>{account.normalBalance.toLowerCase() === "debit" ? "normally a debit balance" : "normally a credit balance"}</UiText></p>
         <div className="grid grid-cols-2 gap-3">
           <Field htmlFor="lg-from" label="From"><Input id="lg-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field htmlFor="lg-to" label="To" error={from && to && from > to ? "Before From" : undefined}><Input id="lg-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
@@ -120,8 +121,8 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
         {q.isError && <Alert variant="danger" title="The ledger couldn't be loaded">{getErrorMessage(q.error, "")}</Alert>}
         {q.data && (
           <>
-            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-fg-muted">Opening {formatPrice(q.data.openingBalance)}</span><span className="font-semibold text-fg">Closing {formatPrice(q.data.closingBalance)}</span></div>
-            {q.data.truncated && <Alert variant="info" title="Showing the first 5,000 postings">Narrow the dates to see the rest.</Alert>}
+            <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-fg-muted"><UiText>Opening {formatPrice(q.data.openingBalance)}</UiText></span><span className="font-semibold text-fg"><UiText>Closing {formatPrice(q.data.closingBalance)}</UiText></span></div>
+            {q.data.truncated && <Alert variant="info" title="Showing the first 5,000 postings"><UiText>Narrow the dates to see the rest.</UiText></Alert>}
             {q.data.lines.length ? (
               <Card className="overflow-hidden p-0">
                 <HScrollShadow>
@@ -142,7 +143,7 @@ function AccountLedgerDrawer({ account, onClose }: { account: ChartAccount; onCl
                 </HScrollShadow>
               </Card>
             ) : (
-              <p className="text-sm text-fg-muted">No postings in this period.</p>
+              <p className="text-sm text-fg-muted"><UiText>No postings in this period.</UiText></p>
             )}
           </>
         )}
