@@ -20,8 +20,11 @@ import * as socialLinksApi from "@/lib/api/admin-social-links";
 import { ApiError } from "@/lib/api-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/empty-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export default function SocialLinksPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["admin-social-links"], queryFn: socialLinksApi.listSocialLinks });
   const [showCreate, setShowCreate] = useState(false);
@@ -70,7 +73,7 @@ export default function SocialLinksPage() {
   }
 
   async function handleDelete(link: SocialLink) {
-    if (!(await confirm(`Remove the ${SOCIAL_PLATFORM_META[link.platform].label} link?`))) return;
+    if (!(await confirm(fill(t("Remove the {name} link?"), { name: t(SOCIAL_PLATFORM_META[link.platform].label) })))) return;
     await deleteMutation.mutateAsync(link.id);
   }
 
@@ -107,7 +110,7 @@ export default function SocialLinksPage() {
       }
     >
       <p data-page-intro="" className="mb-4 text-sm text-fg-muted">
-        Shown as icons in the storefront footer, in the order below. Only active links appear on the site.
+        <UiText>Shown as icons in the storefront footer, in the order below. Only active links appear on the site.</UiText>
       </p>
 
       <div className="ui-card overflow-hidden">
@@ -120,7 +123,7 @@ export default function SocialLinksPage() {
         )}
         {isError && <ErrorState title="Social links couldn't be loaded" onRetry={() => void refetch()} />}
         {!isLoading && !isError && links.length === 0 && (
-          <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">No social links yet — add one to show its icon in the footer.</p>
+          <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5"><UiText>No social links yet — add one to show its icon in the footer.</UiText></p>
         )}
         {links.length > 0 && (
           <ul className="divide-y divide-line-subtle">
@@ -140,8 +143,8 @@ export default function SocialLinksPage() {
                       onClick={() => move(index, -1)}
                       disabled={index === 0 || reordering}
                       className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
-                      aria-label="Move up"
-                      title="Move up"
+                      aria-label={t("Move up")}
+                      title={t("Move up")}
                     >
                       <ArrowUp size={14} />
                     </button>
@@ -149,8 +152,8 @@ export default function SocialLinksPage() {
                       onClick={() => move(index, 1)}
                       disabled={index === links.length - 1 || reordering}
                       className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
-                      aria-label="Move down"
-                      title="Move down"
+                      aria-label={t("Move down")}
+                      title={t("Move down")}
                     >
                       <ArrowDown size={14} />
                     </button>
@@ -160,9 +163,9 @@ export default function SocialLinksPage() {
                       checked={link.isActive}
                       onChange={(e) => updateMutation.mutate({ id: link.id, isActive: e.target.checked })}
                     />
-                    <span className="max-sm:sr-only">Active</span>
+                    <span className="max-sm:sr-only"><UiText>Active</UiText></span>
                   </label>
-                  <button onClick={() => handleDelete(link)} className="shrink-0 text-fg-subtle hover:text-danger-fg" aria-label="Delete">
+                  <button onClick={() => handleDelete(link)} className="shrink-0 text-fg-subtle hover:text-danger-fg" aria-label={t("Delete")}>
                     <Trash2 size={14} />
                   </button>
                 </li>
@@ -180,7 +183,7 @@ export default function SocialLinksPage() {
             <Select id="platform" {...register("platform")}>
               {Object.entries(SOCIAL_PLATFORM_META).map(([value, meta]) => (
                 <option key={value} value={value}>
-                  {meta.label}
+                  {t(meta.label)}
                 </option>
               ))}
             </Select>
@@ -203,7 +206,7 @@ export default function SocialLinksPage() {
           </div>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isActive")} defaultChecked />
-            Show on storefront
+            <UiText>Show on storefront</UiText>
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>

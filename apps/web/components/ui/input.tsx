@@ -1,4 +1,7 @@
+"use client";
+
 import { type InputHTMLAttributes, type ReactNode, forwardRef } from "react";
+import { useUiWords } from "@/components/ui/ui-text";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -6,11 +9,15 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   leading?: ReactNode;
   /** Fixed text or icon inside the end of the field (unit, "%"). */
   trailing?: ReactNode;
+  /** The hint is a sample of what shoppers see (the store's own words): never put it in the admin's language. */
+  placeholderAsIs?: boolean;
 }
 
 /** Text-like input. Styling is the shared `.ui-control` recipe (globals.css) — the same one Select, Textarea,
  * SearchableSelect and IconPicker use. Set `aria-invalid` for the error state. */
-export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, leading, trailing, ...props }, ref) => {
+export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, leading, trailing, placeholder, placeholderAsIs = false, ...rest }, ref) => {
+  const t = useUiWords();
+  const props = placeholder === undefined ? rest : { ...rest, placeholder: placeholderAsIs ? placeholder : t(placeholder) };
   if (!leading && !trailing) return <input ref={ref} className={cn("ui-control", className)} {...props} />;
   return (
     <div className="relative">

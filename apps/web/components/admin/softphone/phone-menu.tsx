@@ -14,6 +14,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { CallFinder } from "./call-finder";
 import { useSoftphone, type LineStatus } from "./softphone-provider";
+import { FRAME_QUERY } from "@/lib/admin/load-failures";
 
 function statusOf(line: LineStatus): { label: string; tone: "ok" | "off" | "wait" | "bad" } {
   if (!line.available) return { label: "Calls off", tone: "off" };
@@ -54,8 +55,9 @@ export function PhoneMenu({ className }: { className?: string }) {
     enabled: Boolean(softphone) && mayCall,
     staleTime: 5 * 60_000,
     retry: false,
+    meta: FRAME_QUERY,
   });
-  const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: open && mayCall, staleTime: 30_000 });
+  const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: open && mayCall, staleTime: 30_000, meta: FRAME_QUERY });
 
   const [support, setSupport] = useState<CallPushSupport>("unsupported");
   const [pushOn, setPushOn] = useState(false);

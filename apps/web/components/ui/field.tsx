@@ -1,6 +1,7 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import { Label } from "./label";
 
 interface FieldProps {
@@ -48,7 +49,7 @@ export function Field({ htmlFor, label, required, hint, error, className, childr
       {control}
       {hintId && (
         <p id={hintId} className="ui-field-hint">
-          {hint}
+          <UiText>{hint}</UiText>
         </p>
       )}
       {error && <FieldError id={errorId}>{error}</FieldError>}
@@ -62,7 +63,7 @@ export function FieldError({ id, children, className }: { id?: string; children:
   return (
     <p id={id} role="alert" className={cn("ui-field-error flex items-start gap-1", className)}>
       <AlertCircle size={13} className="mt-px shrink-0" aria-hidden="true" />
-      <span>{children}</span>
+      <span><UiText>{children}</UiText></span>
     </p>
   );
 }

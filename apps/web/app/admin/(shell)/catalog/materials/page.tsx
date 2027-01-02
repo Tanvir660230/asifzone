@@ -18,6 +18,8 @@ import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface Draft {
   name: string;
@@ -26,6 +28,7 @@ interface Draft {
 }
 
 export default function MaterialsPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -58,7 +61,7 @@ export default function MaterialsPage() {
   }
 
   async function handleDelete(m: catalogApi.MaterialRow) {
-    if (!(await confirm(`Delete the "${m.name}" material? This cannot be undone.`))) return;
+    if (!(await confirm(fill(say("Delete “{name}”? This cannot be undone."), { name: m.name })))) return;
     try {
       await catalogApi.deleteMaterial(m.id);
       refresh();
@@ -75,7 +78,7 @@ export default function MaterialsPage() {
         card: "title",
         cell: (m) => (
           <span className={cn("font-medium text-fg", m.isArchived && "text-fg-muted")}>
-            {m.name} {m.isArchived && <Badge>Archived</Badge>}
+            {m.name} {m.isArchived && <Badge><UiText>Archived</UiText></Badge>}
           </span>
         ),
       },
@@ -99,8 +102,8 @@ export default function MaterialsPage() {
       }
       intro={
         <>
-          Materials products can be made of (&ldquo;Premium Cotton&rdquo;, &ldquo;Genuine Leather&rdquo;). On a product you combine them with
-          percentages — 80% Cotton, 20% Polyester — or type a one-off custom material.
+          <UiText>Materials products can be made of (&ldquo;Premium Cotton&rdquo;, &ldquo;Genuine Leather&rdquo;). On a product you combine them with
+          percentages — 80% Cotton, 20% Polyester — or type a one-off custom material.</UiText>
         </>
       }
       footnote={!canManage && "Only the store owner can change catalog setup."}
@@ -119,8 +122,8 @@ export default function MaterialsPage() {
         rowActions={canManage ? rowActions : undefined}
       />
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add material" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-md">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add material" : fill(say("Edit {name}"), { name: editing?.name ?? "" })} widthClassName="max-w-md">
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -140,7 +143,7 @@ export default function MaterialsPage() {
           {editing !== "new" && (
             <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isArchived} onChange={(e) => setDraft({ ...draft, isArchived: e.target.checked })} />
-              Archived — can&rsquo;t be added to more products (existing products keep it)
+              <UiText>Archived — can&rsquo;t be added to more products (existing products keep it)</UiText>
             </label>
           )}
           <div className="flex justify-end gap-2 pt-2">

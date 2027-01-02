@@ -13,6 +13,7 @@ import { stockKeys } from "@/lib/api/stock";
 import { decideStockApproval, listStockApprovals, smartKeys } from "@/lib/api/stock-smart";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { num } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 const REASON: Record<string, string> = { DAMAGED: "Damaged", LOST: "Lost", SAMPLE: "Given as samples", COUNT_FIX: "Miscounted before" };
 
@@ -52,19 +53,19 @@ export function ApprovalSheet({ id, canDecide, onClose }: { id: string; canDecid
       {q.isLoading ? (
         <div className="space-y-2"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-16 w-full" /></div>
       ) : q.isError ? (
-        <p className="text-sm text-fg-muted">{getErrorMessage(q.error, "This count couldn't be loaded.")} <button type="button" onClick={() => q.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button></p>
+        <p className="text-sm text-fg-muted">{getErrorMessage(q.error, "This count couldn't be loaded.")} <button type="button" onClick={() => q.refetch()} className="font-medium text-fg underline underline-offset-4"><UiText>Try again</UiText></button></p>
       ) : !a ? (
-        <p className="text-sm text-fg-muted">This count has already been decided.</p>
+        <p className="text-sm text-fg-muted"><UiText>This count has already been decided.</UiText></p>
       ) : (
         <div className="space-y-4" data-testid="approval-sheet">
           <p className="text-base font-semibold text-fg">{a.name}</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <dt className="text-fg-muted">Books said</dt><dd className="text-right tabular-nums text-fg">{num(a.expected)}</dd>
-            <dt className="text-fg-muted">Counted</dt><dd className="text-right tabular-nums text-fg">{num(a.counted)}</dd>
-            <dt className="text-fg-muted">Short</dt><dd className="text-right font-semibold tabular-nums text-danger-fg">{num(-a.difference)}</dd>
-            <dt className="text-fg-muted">Reason</dt><dd className="text-right text-fg">{REASON[a.reason] ?? a.reason}</dd>
-            {a.value !== null && <><dt className="text-fg-muted">Value</dt><dd className="text-right tabular-nums text-fg">{formatPrice(a.value)}</dd></>}
-            <dt className="text-fg-muted">Counted by</dt><dd className="text-right text-fg">{a.requestedBy ?? "—"}, {formatBookDate(a.countedOn)}</dd>
+            <dt className="text-fg-muted"><UiText>Books said</UiText></dt><dd className="text-right tabular-nums text-fg">{num(a.expected)}</dd>
+            <dt className="text-fg-muted"><UiText>Counted</UiText></dt><dd className="text-right tabular-nums text-fg">{num(a.counted)}</dd>
+            <dt className="text-fg-muted"><UiText>Short</UiText></dt><dd className="text-right font-semibold tabular-nums text-danger-fg">{num(-a.difference)}</dd>
+            <dt className="text-fg-muted"><UiText>Reason</UiText></dt><dd className="text-right text-fg">{REASON[a.reason] ?? a.reason}</dd>
+            {a.value !== null && <><dt className="text-fg-muted"><UiText>Value</UiText></dt><dd className="text-right tabular-nums text-fg">{formatPrice(a.value)}</dd></>}
+            <dt className="text-fg-muted"><UiText>Counted by</UiText></dt><dd className="text-right text-fg">{a.requestedBy ?? "—"}, {formatBookDate(a.countedOn)}</dd>
           </dl>
           {a.note && <p className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-fg">“{a.note}”</p>}
           {canDecide ? (
@@ -72,7 +73,7 @@ export function ApprovalSheet({ id, canDecide, onClose }: { id: string; canDecid
               <Textarea id="approval-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
             </Field>
           ) : (
-            <p className="text-sm text-fg-muted">Waiting for the owner to decide.</p>
+            <p className="text-sm text-fg-muted"><UiText>Waiting for the owner to decide.</UiText></p>
           )}
         </div>
       )}

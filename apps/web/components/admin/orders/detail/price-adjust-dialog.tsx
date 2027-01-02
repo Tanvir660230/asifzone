@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Discounts staff give most often on a confirmation call — one tap fills the amount. */
 const QUICK_DISCOUNTS = [50, 100, 150, 200];
-const QUICK_REASONS = ["Customer bargained", "Regular customer", "Delivery charge", "Product issue"];
 
 /**
  * The order's negotiated price adjustment (one number, replaces any earlier one; the server recomputes the total and
@@ -28,6 +29,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
   const current = Number(order.priceAdjustment);
   const [amount, setAmount] = useState(current === 0 ? "" : String(current));
   const [note, setNote] = useState("");
+  const quickReasons = useStaffReasons("price").map((r) => r.label);
   const [error, setError] = useState<string | null>(null);
 
   // The total without any adjustment — what a new adjustment is added to.
@@ -75,7 +77,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
             <p className="mt-0.5 tabular-nums text-fg">{formatPrice(base)}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-fg-muted">New total</p>
+            <p className="text-xs font-medium text-fg-muted"><UiText>New total</UiText></p>
             <p className="mt-0.5 text-lg font-semibold tabular-nums text-fg" data-testid="price-adjust-total" aria-live="polite">
               {nextTotal === null ? "—" : formatPrice(nextTotal)}
             </p>
@@ -83,7 +85,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
         </div>
 
         <div>
-          <p className="mb-1.5 text-xs font-medium text-fg-muted">Discount</p>
+          <p className="mb-1.5 text-xs font-medium text-fg-muted"><UiText>Discount</UiText></p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Quick discount">
             {QUICK_DISCOUNTS.map((d) => (
               <Button
@@ -115,7 +117,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
             <Input id="price-adjustment-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="e.g. regular customer" />
           </Field>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {QUICK_REASONS.map((r) => (
+            {quickReasons.map((r) => (
               <button
                 key={r}
                 type="button"

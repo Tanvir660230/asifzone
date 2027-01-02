@@ -28,6 +28,7 @@ import { formatPrice, countLabel } from "@/lib/format";
 import { idempotencyKeyFor } from "@/lib/idempotency";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText } from "@/components/ui/ui-text";
 
 const STATUS_BADGE = { DRAFT: "warning", POSTED: "success", REVERSED: "neutral" } as const;
 const today = () => todayLocal();
@@ -85,7 +86,7 @@ export default function SettlementsPage() {
   return (
     <ListPage
       title="Courier & gateway payouts"
-      description="Cash on delivery and online payments sit in clearing until the courier or gateway pays out. A settlement moves them to the bank, with the fees the statement shows."
+      description="Cash on delivery and online payments wait with the courier or gateway until it pays out. A settlement moves them to the bank, with the fees the statement shows."
       action={
         can("finance.transact") && (
           <div className="flex gap-2">
@@ -100,16 +101,16 @@ export default function SettlementsPage() {
 
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="ui-group-label">Waiting in clearing</h2>
-          <Select aria-label="Clearing account" value={positionOf} onChange={(e) => setPositionOf(e.target.value)} className="w-72">
-            <option value="">Choose a clearing account…</option>
+          <h2 className="ui-group-label"><UiText>Not paid out yet</UiText></h2>
+          <Select aria-label="Courier or gateway" value={positionOf} onChange={(e) => setPositionOf(e.target.value)} className="w-72">
+            <option value=""><UiText>Choose a courier or gateway…</UiText></option>
             {clearing.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </Select>
-          {position.data && <span className="text-sm text-fg" data-testid="clearing-balance">Open: <span className="font-semibold tabular-nums">{formatPrice(position.data.balance)}</span></span>}
+          {position.data && <span className="text-sm text-fg" data-testid="clearing-balance"><UiText>Open:</UiText> <span className="font-semibold tabular-nums">{formatPrice(position.data.balance)}</span></span>}
         </div>
         {position.data && (
           <>
-            {position.data.oversettled.length > 0 && <Alert variant="warning" title="Settled more than collected">{countLabel(position.data.oversettled.length, "order")} — usually a refund the courier or gateway hasn&apos;t deducted yet.</Alert>}
+            {position.data.oversettled.length > 0 && <Alert variant="warning" title="Settled more than collected"><UiText>{countLabel(position.data.oversettled.length, "order")} — usually a refund the courier or gateway hasn&apos;t deducted yet.</UiText></Alert>}
             <HScrollShadow>
               <Table>
                 <TableHead>
@@ -134,7 +135,7 @@ export default function SettlementsPage() {
                 </tbody>
               </Table>
             </HScrollShadow>
-            {position.data.openOrders.length === 0 && <p className="text-sm text-fg-muted">Nothing waiting — every collection here has been settled.</p>}
+            {position.data.openOrders.length === 0 && <p className="text-sm text-fg-muted"><UiText>Nothing waiting — every collection here has been settled.</UiText></p>}
           </>
         )}
       </Card>
@@ -161,7 +162,7 @@ export default function SettlementsPage() {
                   <TableCell>{s.settlementDate.slice(0, 10)}</TableCell>
                   <TableCell>
                     {s.reference}
-                    <span className="block text-xs text-fg-muted">{countLabel(s.lines.length, "line")}{s.unmatchedLines ? ` · ${s.unmatchedLines} unmatched` : ""}{s.outsideSaleLines ? ` · ${s.outsideSaleLines} outside the website` : ""}{s.source === "CSV_IMPORT" ? " · imported" : s.source === "API_IMPORT" ? " · from Steadfast" : ""}</span>
+                    <span className="block text-xs text-fg-muted"><UiText>{countLabel(s.lines.length, "line")}{s.unmatchedLines ? ` · ${s.unmatchedLines} unmatched` : ""}{s.outsideSaleLines ? ` · ${s.outsideSaleLines} outside the website` : ""}{s.source === "CSV_IMPORT" ? " · imported" : s.source === "API_IMPORT" ? " · from Steadfast" : ""}</UiText></span>
                   </TableCell>
                   <TableCell className="text-sm">{s.clearingAccount.name} → {s.destinationAccount.name}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.grossAmount)}</TableCell>
@@ -271,7 +272,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
     >
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field htmlFor="st-from" label="Paid out by (clearing)" required>
+          <Field htmlFor="st-from" label="Paid out by" required>
             <Select id="st-from" value={head.clearingFinancialAccountId} onChange={set("clearingFinancialAccountId")}>
               {clearing.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </Select>
@@ -290,7 +291,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
         </div>
         {mode === "manual" ? (
           <div className="space-y-2">
-            <p className="text-xs text-fg-muted">One line per order on the statement. Fees are only what the statement shows.</p>
+            <p className="text-xs text-fg-muted"><UiText>One line per order on the statement. Fees are only what the statement shows.</UiText></p>
             {lines.map((l, i) => (
               <div key={i} className="grid grid-cols-[1fr_8rem_7rem_2rem] gap-2">
                 <Input aria-label={`Order number ${i + 1}`} placeholder="Order number" value={l.orderNumber} onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, orderNumber: e.target.value } : x)))} />
@@ -323,7 +324,7 @@ function SettlementModal({ mode, clearing, destinations, onClose, onDone }: { mo
                 onChange={async (e) => { const f = e.target.files?.[0]; setCsv(f ? await f.text() : ""); }}
               />
             </Field>
-            <p className="text-xs text-fg-muted">Which header names hold each value. A row matches an order by its order number, or a gateway transaction id.</p>
+            <p className="text-xs text-fg-muted"><UiText>Which header names hold each value. A row matches an order by its order number, or a gateway transaction id.</UiText></p>
             <div className="grid gap-3 sm:grid-cols-3">
               {(Object.keys(map) as Array<keyof typeof map>).map((k) => (
                 <Field key={k} htmlFor={`map-${k}`} label={{ orderNumber: "Order number column", externalRef: "Transaction id column", amount: "Amount column", fee: "Fee column", adjustment: "Adjustment column" }[k]} required={k === "amount"}>

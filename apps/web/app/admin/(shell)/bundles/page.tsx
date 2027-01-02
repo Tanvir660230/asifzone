@@ -17,8 +17,11 @@ import * as bundlesApi from "@/lib/api/admin-bundles";
 import * as categoriesApi from "@/lib/api/categories";
 import { formatPrice } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export default function BundlesPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, error: loadError, refetch } = useQuery({ queryKey: ["admin-bundles"], queryFn: () => bundlesApi.listBundles() });
   const { data: categoryData } = useQuery({ queryKey: ["categories"], queryFn: () => categoriesApi.listCategories() });
@@ -59,7 +62,7 @@ export default function BundlesPage() {
   }
 
   async function handleDelete(bundle: Bundle) {
-    if (!(await confirm(`Delete bundle "${bundle.name}"?`))) return;
+    if (!(await confirm(fill(t("Delete the bundle {name}?"), { name: bundle.name })))) return;
     try {
       await deleteMutation.mutateAsync(bundle.id);
     } catch (err) {
@@ -73,7 +76,7 @@ export default function BundlesPage() {
     { id: "anchor", header: "Anchor", cell: (b) => <span className="text-fg-muted">{b.anchorCategory.name}</span> },
     { id: "suggests", header: "Suggests", cell: (b) => <span className="text-fg-muted">{b.suggestions.map((x) => x.category.name).join(", ")}</span> },
     { id: "discount", header: "Discount", align: "right", cell: (b) => (b.discountType === "PERCENTAGE" ? `${b.discountValue}%` : formatPrice(b.discountValue)) },
-    { id: "status", header: "Status", className: "w-28", cell: (b) => <Badge variant={b.isActive ? "success" : "neutral"}>{b.isActive ? "Active" : "Inactive"}</Badge> },
+    { id: "status", header: "Status", className: "w-28", cell: (b) => <Badge variant={b.isActive ? "success" : "neutral"}><UiText>{b.isActive ? "Active" : "Inactive"}</UiText></Badge> },
   ];
   const rowActions = (b: Bundle): DataTableRowAction<Bundle>[] => [
     { label: "Edit", icon: Pencil, onSelect: () => setEditing(b) },
@@ -90,13 +93,13 @@ export default function BundlesPage() {
       }
       intro={
         <>
-          Cross-sell rules — buying from an anchor category (e.g. Panjabi) suggests products from the categories
-          below it and unlocks a discount once enough of them are in the cart.
+          <UiText>Cross-sell rules — buying from an anchor category (e.g. Panjabi) suggests products from the categories
+          below it and unlocks a discount once enough of them are in the cart.</UiText>
         </>
       }
     >
       <DataTable<Bundle>
-        caption="Bundles"
+        caption={t("Bundles")}
         columns={columns}
         rows={isLoading ? undefined : data?.items}
         getRowId={(row) => row.id}
@@ -120,9 +123,9 @@ export default function BundlesPage() {
       <Modal
         open={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing === "new" ? "Add bundle" : `Edit ${editing ? editing.name : ""}`}
+        title={editing === "new" ? "Add bundle" : fill(t("Edit {name}"), { name: editing ? editing.name : "" })}
       >
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         {editing !== null && (
           <BundleForm
             categories={categories}

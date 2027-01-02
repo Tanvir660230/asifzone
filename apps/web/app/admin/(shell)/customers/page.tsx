@@ -1,7 +1,7 @@
 "use client";
 
 import { Table, TableContainer, TableHead, TableHeaderCell } from "@/components/ui/table";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   XCircle,
@@ -16,7 +16,7 @@ import {
   ArrowUpDown,
   UserX,
 } from "lucide-react";
-import { BD_ALL_DISTRICTS, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { BD_ALL_DISTRICTS, LIST_PAGE_SIZES, customerTagEnum, offeredOwnTags, type CustomerTag, toBdInternationalDigits, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Input } from "@/components/ui/input";
 import { SearchInput } from "@/components/ui/search-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,22 +35,26 @@ import { EmptyState } from "@/components/admin/empty-state";
 import { CustomerDetailPanel } from "@/components/admin/customer-detail-panel";
 import { SmsComposer } from "@/components/admin/sms-composer";
 import { useStickyToolbarHeight } from "@/components/admin/orders/use-sticky-toolbar";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { FilterChip, SavedViews } from "@/components/admin/filters";
+import { useSearchInUrl } from "@/hooks/use-search-in-url";
+import { useUrlState } from "@/hooks/use-url-state";
+import { urlParam } from "@/lib/url-state";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import type { AdminCustomerListParams } from "@/lib/api/admin-customers";
 import { formatPrice, formatPriceWhole, formatStoreDate, countLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
+import { OwnFieldFilter } from "@/components/admin/own-fields/own-field-filter";
+import { OwnFieldLines } from "@/components/admin/own-fields/own-field-lines";
+import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
+import { OwnTagPicker, type TaggedRow } from "@/components/admin/own-tags/own-tag-picker";
+import { useCapability } from "@/hooks/use-capability";
+import { useOwnTags } from "@/hooks/use-own-tags";
 import { TAG_META, primaryTag } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
-import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-styles";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
-const PAGE_SIZE = 20;
-/** Segment tabs: the console's one filter chip (components/admin/filters/chip-styles.ts), as on Orders. */
-const SEGMENT_BASE = chipBase;
-const SEGMENT_ON = chipOn;
-const SEGMENT_OFF = chipOff;
 
 const TAG_OPTIONS: CustomerTag[] = [
   "NEW",
@@ -72,6 +76,22 @@ const QUICK_FILTERS: Array<{ id: Exclude<QuickFilter, null>; label: string }> = 
   { id: "last30", label: "Ordered in 30 days" },
   { id: "last90", label: "Ordered in 90 days" },
 ];
+
+const CUSTOMERS_URL = {
+  q: urlParam.string(),
+  sort: urlParam.sort(["name", "createdAt", "totalSpent", "totalOrders", "lastOrderAt"]),
+  page: urlParam.page(),
+  size: urlParam.size(LIST_PAGE_SIZES, 25),
+  "f.tag": urlParam.optionalEnum(customerTagEnum.options),
+  "f.quick": urlParam.optionalEnum(["noOrders", "dhaka", "gazipur", "last30", "last90"]),
+  "f.district": urlParam.string(),
+  "f.own": urlParam.string(),
+  "f.field": urlParam.string(),
+  "f.spend": urlParam.string(),
+  "f.orders": urlParam.string(),
+};
+/** The filters behind "More filters", cleared. */
+const NO_MORE_FILTERS = { "f.district": "", "f.own": "", "f.field": "", "f.spend": "", "f.orders": "" };
 
 function quickFilterParams(filter: QuickFilter): Partial<AdminCustomerListParams> {
   switch (filter) {
@@ -151,13 +171,14 @@ function SortableHeader({
 }
 
 export default function CustomersPage() {
+  const words = useUiWords();
   const barRef = useStickyToolbarHeight<HTMLDivElement>();
   const { sms: smsAvailable } = useProviderCapabilities(); // Phase 12 D-4: SMS actions only when SMS is configured
-  const [search, setSearch] = useState("");
-  const [tag, setTag] = useState<CustomerTag | "">("");
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  // Filters, sort and paging live in the address, so a filtered list can be saved, shared and reopened.
+  const [url, setUrl] = useUrlState(CUSTOMERS_URL);
+  const [search, setSearch] = useSearchInUrl(url.q, (q) => setUrl({ q }));
+  const { page, size: pageSize, "f.tag": tag, "f.district": district, "f.own": ownTag, "f.field": ownField, "f.spend": minSpend, "f.orders": minOrders } = url;
+  const quickFilter: QuickFilter = url["f.quick"] || null;
   const [drawer, setDrawer] = useState<{ id: string; focusSms?: boolean } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkSmsOpen, setBulkSmsOpen] = useState(false);
@@ -170,54 +191,42 @@ export default function CustomersPage() {
   const [newNotes, setNewNotes] = useState("");
 
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [district, setDistrict] = useState("");
-  const [minSpend, setMinSpend] = useState("");
-  const [minOrders, setMinOrders] = useState("");
+  const ownTagOptions = offeredOwnTags(useOwnTags(), "customers");
+  const canTag = useCapability("customers.manage");
 
-  const [sortBy, setSortBy] = useState<AdminCustomerListParams["sortBy"]>(undefined);
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const sortBy = url.sort?.column;
+  const sortDir = url.sort?.dir ?? "desc";
   const ariaSortFor = (column: SortColumn) => (sortBy === column ? (sortDir === "asc" ? "ascending" : "descending") : "none");
 
   function toggleSort(column: SortColumn) {
-    if (sortBy === column) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    } else {
-      setSortBy(column);
-      setSortDir("asc");
-    }
-    setPage(1);
+    setUrl({ sort: { column, dir: sortBy === column && sortDir === "asc" ? "desc" : "asc" } });
   }
-
-  const debouncedSearch = useDebouncedValue(search, 350);
 
   const filterParams: AdminCustomerListParams = {
     tag: tag || undefined,
+    ownTag: ownTag || undefined,
+    ownField: ownField || undefined,
     ...quickFilterParams(quickFilter),
     district: district || undefined,
-    minSpend: minSpend ? Number(minSpend) : undefined,
-    minOrders: minOrders ? Number(minOrders) : undefined,
+    minSpend: Number(minSpend) > 0 ? Number(minSpend) : undefined,
+    minOrders: Number(minOrders) >= 1 ? Math.floor(Number(minOrders)) : undefined,
     sortBy,
     sortDir: sortBy ? sortDir : undefined,
   };
-  const activeMoreFiltersCount = [district, minSpend, minOrders].filter(Boolean).length;
-  const hasActiveFilters = Boolean(debouncedSearch || tag || quickFilter || activeMoreFiltersCount > 0);
+  const activeMoreFiltersCount = [district, ownTag, ownField, minSpend, minOrders].filter(Boolean).length;
+  const hasActiveFilters = Boolean(url.q || tag || quickFilter || activeMoreFiltersCount > 0);
 
   function clearAllFilters() {
     setSearch("");
-    setTag("");
-    setQuickFilter(null);
-    setDistrict("");
-    setMinSpend("");
-    setMinOrders("");
-    setPage(1);
+    setUrl({ q: "", "f.tag": "", "f.quick": "", ...NO_MORE_FILTERS });
   }
 
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-customers", { page, pageSize, search: debouncedSearch, filterParams }],
+    queryKey: ["admin-customers", { page, pageSize, search: url.q, filterParams }],
     queryFn: ({ signal }) =>
-      adminCustomersApi.listCustomers({ page, pageSize, search: debouncedSearch || undefined, ...filterParams }, { signal }),
+      adminCustomersApi.listCustomers({ page, pageSize, search: url.q || undefined, ...filterParams }, { signal }),
     placeholderData: (prev) => prev,
   });
 
@@ -227,12 +236,15 @@ export default function CustomersPage() {
   });
 
   const items = data?.items ?? [];
+  // A selection can span pages: rows seen earlier are remembered, so tagging knows what they carry.
+  const seen = useRef(new Map<string, TaggedRow>());
+  for (const c of items) seen.current.set(c.id, { id: c.id, ownTags: c.ownTags });
+  const selectedRows = Array.from(selected, (id) => seen.current.get(id) ?? { id });
   const totalPages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   const allSelected = items.length > 0 && items.every((c) => selected.has(c.id));
 
   function selectQuickFilter(filter: Exclude<QuickFilter, null>) {
-    setQuickFilter((prev) => (prev === filter ? null : filter));
-    setPage(1);
+    setUrl({ "f.quick": quickFilter === filter ? "" : filter });
   }
 
   function toggleAll() {
@@ -297,7 +309,7 @@ export default function CustomersPage() {
     const tone = primaryTag(customer.tags);
     const toneMeta = tone ? TAG_META[tone] : null;
     // A chip only where it helps decide (ChatGPT consultation 5): "New" is nearly every row, so it is plain quiet text.
-    if (tone === "NEW") return <span className="text-xs text-fg-muted">New</span>;
+    if (tone === "NEW") return <span className="text-xs text-fg-muted"><UiText>New</UiText></span>;
     return toneMeta ? (
       <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", toneMeta.className)}>
         <toneMeta.icon size={11} /> {toneMeta.label}
@@ -384,17 +396,14 @@ export default function CustomersPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
             wrapperClassName="min-w-0 flex-1 basis-40 sm:w-72 sm:flex-none sm:basis-auto"
-            placeholder="Name, phone, email or order"
+            placeholder={words("Name, phone, email or order")}
             aria-label="Search customers"
             value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
+            onChange={setSearch}
           />
           <Button variant="outline" size="sm" onClick={() => setShowMoreFilters((v) => !v)} aria-expanded={showMoreFilters} aria-label="More filters" className="max-sm:h-11 max-sm:px-3.5">
             <SlidersHorizontal size={16} aria-hidden="true" />
-            <span className="max-sm:hidden">More filters</span>
+            <span className="max-sm:hidden"><UiText>More filters</UiText></span>
             {activeMoreFiltersCount > 0 && (
               <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{activeMoreFiltersCount}</span>
             )}
@@ -407,10 +416,7 @@ export default function CustomersPage() {
           <div className="ml-auto max-sm:hidden">
             <PageSizeSelect
               value={pageSize}
-              onChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
+              onChange={(size) => setUrl({ size })}
             />
           </div>
         </div>
@@ -419,66 +425,38 @@ export default function CustomersPage() {
         <div className="space-y-3 max-sm:flex max-sm:items-center max-sm:gap-1.5 max-sm:space-y-0 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
         {/* Segments: the customer tags as quiet tabs (the colour stays on each row's tag). */}
         <div role="group" aria-label="Filter by tag" className="flex flex-nowrap items-center gap-1 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible">
-          <button
-            type="button"
-            aria-pressed={!tag}
-            onClick={() => {
-              setTag("");
-              setPage(1);
-            }}
-            className={cn(SEGMENT_BASE, !tag ? SEGMENT_ON : SEGMENT_OFF)}
-          >
-            All
-          </button>
+          <FilterChip on={!tag} onClick={() => setUrl({ "f.tag": "" })}>
+            <UiText>All</UiText>
+          </FilterChip>
           {TAG_OPTIONS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={tag === t}
-              onClick={() => {
-                setTag((prev) => (prev === t ? "" : t));
-                setPage(1);
-              }}
-              className={cn(SEGMENT_BASE, tag === t ? SEGMENT_ON : SEGMENT_OFF)}
-            >
+            <FilterChip key={t} on={tag === t} onClick={() => setUrl({ "f.tag": tag === t ? "" : t })}>
               {TAG_META[t].label}
-            </button>
+            </FilterChip>
           ))}
         </div>
 
         {/* Views: one-click slices of the list. */}
         <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible max-sm:border-l max-sm:border-line max-sm:pl-2.5">
-          <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:sr-only">Views</span>
+          <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:sr-only"><UiText>Views</UiText></span>
           {QUICK_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={quickFilter === f.id}
-              onClick={() => selectQuickFilter(f.id)}
-              className={cn(
-                "flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium transition-colors duration-fast ease-smooth",
-                quickFilter === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-line-strong",
-              )}
-            >
-              {f.label}
-            </button>
+            <FilterChip key={f.id} on={quickFilter === f.id} onClick={() => selectQuickFilter(f.id)}>
+              <UiText>{f.label}</UiText>
+            </FilterChip>
           ))}
+          <SavedViews listKey="customers" />
         </div>
 
         </div>
 
         {showMoreFilters && (
-          <div className="ui-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
+          <div className={cn("ui-card grid grid-cols-1 gap-3 p-4", ownTagOptions.length > 0 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
             <div>
-              <label className="mb-1 block text-xs font-medium text-fg-muted">District</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>District</UiText></label>
               <Select
                 value={district}
-                onChange={(e) => {
-                  setDistrict(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setUrl({ "f.district": e.target.value })}
               >
-                <option value="">Any</option>
+                <option value=""><UiText>Any</UiText></option>
                 {BD_ALL_DISTRICTS.map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -486,43 +464,59 @@ export default function CustomersPage() {
                 ))}
               </Select>
             </div>
+            {ownTagOptions.length > 0 && (
+              <div>
+                <label htmlFor="customers-own-tag" className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Your tag</UiText></label>
+                <Select
+                  id="customers-own-tag"
+                  value={ownTag}
+                  onChange={(e) => setUrl({ "f.own": e.target.value })}
+                >
+                  <option value=""><UiText>Any</UiText></option>
+                  {ownTagOptions.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </Select>
+              </div>
+            )}
+            <OwnFieldFilter
+              place="customers"
+              idPrefix="customers"
+              value={ownField}
+              onChange={(v) => setUrl({ "f.field": v })}
+              wrap={(label, id, control) => (
+                <div>
+                  <label htmlFor={id} className="mb-1 block text-xs font-medium text-fg-muted"><UiText>{label}</UiText></label>
+                  {control}
+                </div>
+              )}
+            />
             <div>
-              <label className="mb-1 block text-xs font-medium text-fg-muted">Min. total spend</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Min. total spend</UiText></label>
               <Input
                 type="number"
                 min={0}
                 placeholder="e.g. 5000"
                 value={minSpend}
-                onChange={(e) => {
-                  setMinSpend(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setUrl({ "f.spend": e.target.value })}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-fg-muted">Min. orders</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Min. orders</UiText></label>
               <Input
                 type="number"
                 min={0}
                 placeholder="e.g. 2"
                 value={minOrders}
-                onChange={(e) => {
-                  setMinOrders(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setUrl({ "f.orders": e.target.value })}
               />
             </div>
             {activeMoreFiltersCount > 0 && (
-              <div className="flex items-end sm:col-span-3">
+              <div className="flex items-end sm:col-span-full">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    setDistrict("");
-                    setMinSpend("");
-                    setMinOrders("");
-                    setPage(1);
-                  }}
+                  onClick={() => setUrl(NO_MORE_FILTERS)}
                 >
                   <XCircle size={14} /> Clear filters
                 </Button>
@@ -537,12 +531,24 @@ export default function CustomersPage() {
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">
                 {selected.size}
               </span>
-              selected
+              <UiText>selected</UiText>
             </span>
             {smsAvailable && (
               <Button variant="outline" size="sm" onClick={() => setBulkSmsOpen(true)}>
                 <Send size={14} /> Send SMS
               </Button>
+            )}
+            {canTag && (
+              <OwnTagPicker
+                kind="customers"
+                rows={selectedRows}
+                onApplied={(t, on) => {
+                  for (const row of selectedRows) {
+                    const others = (row.ownTags ?? []).filter((x) => x.id !== t.id);
+                    seen.current.set(row.id, { id: row.id, ownTags: on ? [...others, t] : others });
+                  }
+                }}
+              />
             )}
             <button
               onClick={() => setSelected(new Set())}
@@ -581,7 +587,7 @@ export default function CustomersPage() {
                     covered by them, showing up as a floating box overlapping the tabs/header. */}
                 <TableHeaderCell aria-sort={ariaSortFor("name")} className="sticky left-0 z-[1] bg-surface">
                   <SortableHeader column="name" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                    Customer
+                    <UiText>Customer</UiText>
                   </SortableHeader>
                 </TableHeaderCell>
                 <TableHeaderCell>Phone</TableHeaderCell>
@@ -589,20 +595,20 @@ export default function CustomersPage() {
                 <TableHeaderCell aria-sort={ariaSortFor("totalOrders")}>
                   <div className="flex justify-end">
                     <SortableHeader column="totalOrders" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                      Orders
+                      <UiText>Orders</UiText>
                     </SortableHeader>
                   </div>
                 </TableHeaderCell>
                 <TableHeaderCell aria-sort={ariaSortFor("totalSpent")}>
                   <div className="flex justify-end">
                     <SortableHeader column="totalSpent" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                      Delivered
+                      <UiText>Delivered</UiText>
                     </SortableHeader>
                   </div>
                 </TableHeaderCell>
                 <TableHeaderCell aria-sort={ariaSortFor("lastOrderAt")}>
                   <SortableHeader column="lastOrderAt" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                    Last Order
+                    <UiText>Last Order</UiText>
                   </SortableHeader>
                 </TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
@@ -612,7 +618,7 @@ export default function CustomersPage() {
             </TableHead>
             <tbody>
               {isLoading && <TableSkeleton rows={6} cols={10} />}
-              {!isLoading && items.length === 0 && (
+              {data && items.length === 0 && (
                 <tr>
                   <td colSpan={10} className="p-0">
                     {hasActiveFilters ? (
@@ -623,7 +629,7 @@ export default function CustomersPage() {
                         testId="customers-empty-filtered"
                         action={
                           <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
-                            Clear all filters
+                            <UiText>Clear all filters</UiText>
                           </button>
                         }
                       />
@@ -665,7 +671,13 @@ export default function CustomersPage() {
                     <td className="whitespace-nowrap px-4 py-3.5 text-fg-muted">
                       {customer.lastOrderAt ? formatStoreDate(customer.lastOrderAt) : "—"}
                     </td>
-                    <td className="px-4 py-3.5">{renderTagBadge(customer)}</td>
+                    <td className="px-4 py-3.5">
+                      <span className="flex flex-col items-start gap-1">
+                        {renderTagBadge(customer)}
+                        <OwnTagChips tags={customer.ownTags} max={2} />
+                        <OwnFieldLines fields={customer.ownFields} />
+                      </span>
+                    </td>
                     <td className="hidden whitespace-nowrap px-4 py-3.5 text-fg-muted 2xl:table-cell">
                       {customer.lastSmsSentAt ? formatStoreDate(customer.lastSmsSentAt) : "—"}
                     </td>
@@ -685,7 +697,7 @@ export default function CustomersPage() {
           gets awkwardly clipped mid-scroll) as the Orders admin page. */}
       <div className="ui-card mt-3 overflow-hidden lg:hidden group-data-[split]/split:block">
         {isLoading && Array.from({ length: 4 }).map((_, i) => <CustomerCardSkeleton key={i} first={i === 0} />)}
-        {!isLoading && items.length === 0 && (
+        {data && items.length === 0 && (
           hasActiveFilters ? (
             <EmptyState
               icon={UserX}
@@ -694,7 +706,7 @@ export default function CustomersPage() {
               testId="customers-empty-filtered"
               action={
                 <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
-                  Clear all filters
+                  <UiText>Clear all filters</UiText>
                 </button>
               }
             />
@@ -705,7 +717,7 @@ export default function CustomersPage() {
         {!isLoading && items.length > 0 && (
           <div className="flex items-center gap-2 border-b border-line-subtle px-3.5 py-2 text-xs text-fg-muted">
             <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Select all" />
-            Select all on this page
+            <UiText>Select all on this page</UiText>
           </div>
         )}
         {items.map((customer) => (
@@ -733,11 +745,13 @@ export default function CustomersPage() {
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[4.25rem] text-xs text-fg-muted">
               <span className="min-w-0">
                 {customer.totalOrders === 0
-                  ? "No orders yet"
+                  ? words("No orders yet")
                   : `${customer.totalOrders} order${customer.totalOrders === 1 ? "" : "s"}${customer.lastOrderAt ? ` · last ${formatStoreDate(customer.lastOrderAt)}` : ""}`}
               </span>
               {/* "No orders yet" already says new */}
               {primaryTag(customer.tags) !== "NEW" && renderTagBadge(customer)}
+              <OwnTagChips tags={customer.ownTags} max={2} />
+              <OwnFieldLines fields={customer.ownFields} />
               {/* SMS is in the customer itself; the card keeps WhatsApp and call, so tag and buttons stay on one line. */}
               <span className="ml-auto flex items-center gap-4 pr-1 [&>button]:hidden">{renderRowActions(customer)}</span>
             </div>
@@ -745,7 +759,7 @@ export default function CustomersPage() {
         ))}
       </div>
 
-      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      <Pagination page={page} totalPages={totalPages} onChange={(p) => setUrl({ page: p })} />
           </>
         }
       >
@@ -797,19 +811,19 @@ export default function CustomersPage() {
       >
         <div className="space-y-4">
           <p className="text-sm text-fg-muted">
-            For someone who messaged you directly instead of ordering through the site — you can place orders for
-            them once they&rsquo;re saved here.
+            <UiText>For someone who messaged you directly instead of ordering through the site — you can place orders for
+            them once they&rsquo;re saved here.</UiText>
           </p>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Name</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Name</UiText></label>
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Full name" autoFocus />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Phone</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Phone</UiText></label>
             <Input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="01XXXXXXXXX" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Email (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Email (optional)</UiText></label>
             <Input
               type="email"
               value={newEmail}
@@ -818,7 +832,7 @@ export default function CustomersPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Notes (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Notes (optional)</UiText></label>
             <Textarea
               value={newNotes}
               onChange={(e) => setNewNotes(e.target.value)}

@@ -24,6 +24,7 @@ import * as productsApi from "@/lib/api/products";
 import { ApiError } from "@/lib/api-client";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn, isPaleColor } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type Chosen = { id: string; name: string };
 type SourceChoice = { color?: string; colorHex?: string | null };
@@ -148,7 +149,7 @@ function GroupProducts() {
                       <p className="truncate text-sm font-medium text-fg">{s.name}</p>
                       {p ? (
                         <p className="mt-0.5 text-xs text-fg-muted">
-                          {p.variants.length} variants · {p.variants.reduce((n, v) => n + Math.max(0, v.stock), 0)} in stock · {formatPrice(Number(p.basePrice))} · {p.status === "PUBLISHED" ? "Published" : "Not published"}
+                          <UiText>{p.variants.length} variants · {p.variants.reduce((n, v) => n + Math.max(0, v.stock), 0)} in stock · {formatPrice(Number(p.basePrice))} · {p.status === "PUBLISHED" ? "Published" : "Not published"}</UiText>
                         </p>
                       ) : (
                         <Skeleton className="mt-1 h-3 w-40" />
@@ -166,7 +167,7 @@ function GroupProducts() {
                         </label>
                       </div>
                     ) : (
-                      p && <p className="self-center text-xs text-fg-muted">{colors.length} colours — kept as they are</p>
+                      p && <p className="self-center text-xs text-fg-muted"><UiText>{colors.length} colours — kept as they are</UiText></p>
                     )}
                   </li>
                 );
@@ -183,7 +184,7 @@ function GroupProducts() {
                   <span className="w-24 shrink-0 truncate font-mono text-sm text-fg">{size}</span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
                   <Select aria-label={`Map size ${size}`} value={sizeRenames[size] ?? ""} onChange={(e) => setSizeRenames((r) => ({ ...r, [size]: e.target.value }))} className="h-9 text-sm">
-                    <option value="">Keep “{size}”</option>
+                    <option value=""><UiText>Keep “{size}”</UiText></option>
                     {parentSizes.map((ps) => (
                       <option key={ps} value={ps}>{ps}</option>
                     ))}
@@ -199,7 +200,7 @@ function GroupProducts() {
             {plan.isLoading || (plan.isFetching && !current) ? (
               <Skeleton className="h-40" />
             ) : plan.error ? (
-              <p className="text-sm text-danger-fg">{plan.error instanceof ApiError ? plan.error.message : "Couldn't check the grouping."}</p>
+              <p className="text-sm text-danger-fg"><UiText>{plan.error instanceof ApiError ? plan.error.message : "Couldn't check the grouping."}</UiText></p>
             ) : current ? (
               <PlanView plan={current} />
             ) : null}
@@ -207,7 +208,7 @@ function GroupProducts() {
               <Button onClick={() => void run()} disabled={!canGroup} loading={commit.isPending} data-testid="group-commit">
                 Group {sources.length} product{sources.length === 1 ? "" : "s"}
               </Button>
-              {current && current.blockers.length > 0 && <span className="text-sm text-danger-fg">Fix the problems above first.</span>}
+              {current && current.blockers.length > 0 && <span className="text-sm text-danger-fg"><UiText>Fix the problems above first.</UiText></span>}
             </div>
           </Step>
         )}
@@ -215,19 +216,19 @@ function GroupProducts() {
 
       {parent && (groupings.data?.groupings.length ?? 0) > 0 && (
         <section className="ui-card p-5">
-          <h2 className="ui-subheading">Groupings into {parent.name}</h2>
+          <h2 className="ui-subheading"><UiText>Groupings into {parent.name}</UiText></h2>
           <ul className="mt-3 divide-y divide-line-subtle">
             {groupings.data!.groupings.map((g) => (
               <li key={g.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="text-sm text-fg">{g.sources.map((s) => s.name).join(", ")}</p>
                   <p className="text-xs text-fg-muted">
-                    {g.variantCount} variants · {timeAgo(g.createdAt)}
-                    {g.createdByName ? ` by ${g.createdByName}` : ""}
+                    <UiText>{g.variantCount} variants · {timeAgo(g.createdAt)}
+                    {g.createdByName ? ` by ${g.createdByName}` : ""}</UiText>
                   </p>
                 </div>
                 {g.undoneAt ? (
-                  <Badge variant="neutral">Undone {timeAgo(g.undoneAt)}</Badge>
+                  <Badge variant="neutral"><UiText>Undone {timeAgo(g.undoneAt)}</UiText></Badge>
                 ) : (
                   <Button
                     variant="outline"
@@ -265,8 +266,8 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
       <div className="flex gap-3">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-fg">{n}</span>
         <div className="min-w-0 flex-1">
-          <h2 className="ui-subheading">{title}</h2>
-          {hint && <p className="mt-0.5 text-xs text-fg-muted">{hint}</p>}
+          <h2 className="ui-subheading"><UiText>{title}</UiText></h2>
+          {hint && <p className="mt-0.5 text-xs text-fg-muted"><UiText>{hint}</UiText></p>}
           <div className="mt-4">{children}</div>
         </div>
       </div>
@@ -278,7 +279,7 @@ function ProductSummary({ product }: { product: Product }) {
   const colors = [...new Set(product.variants.map((v) => v.color))].filter(Boolean);
   return (
     <p className="mt-3 text-xs text-fg-muted">
-      {product.variants.length} variants · {colors.length ? colors.join(", ") : "no colour"} · {formatPrice(Number(product.basePrice))}
+      <UiText>{product.variants.length} variants · {colors.length ? colors.join(", ") : "no colour"} · {formatPrice(Number(product.basePrice))}</UiText>
     </p>
   );
 }
@@ -306,7 +307,7 @@ function PlanView({ plan }: { plan: GroupingPlan }) {
       )}
       <TableContainer>
         <Table className="min-w-[32rem]">
-          <caption className="sr-only">Variants that will move</caption>
+          <caption className="sr-only"><UiText>Variants that will move</UiText></caption>
           <TableHead>
             <tr>
               <TableHeaderCell>SKU</TableHeaderCell>
@@ -321,7 +322,7 @@ function PlanView({ plan }: { plan: GroupingPlan }) {
               <TableRow key={v.variantId} className={cn(!v.active && "text-fg-muted")}>
                 <TableCell className="font-mono text-xs">{v.sku}</TableCell>
                 <TableCell>
-                  {v.color} / {v.size} {!v.active && <Badge variant="neutral">Off</Badge>}
+                  {v.color} / {v.size} {!v.active && <Badge variant="neutral"><UiText>Off</UiText></Badge>}
                 </TableCell>
                 <TableCell align="right" className="tabular-nums">{v.stock}</TableCell>
                 <TableCell align="right" className="tabular-nums">{formatPrice(Number(v.price))}</TableCell>
@@ -332,7 +333,7 @@ function PlanView({ plan }: { plan: GroupingPlan }) {
         </Table>
       </TableContainer>
       <p className="text-xs text-fg-muted">
-        Also moves {plan.images} photo{plan.images === 1 ? "" : "s"} and {plan.reviews} review{plan.reviews === 1 ? "" : "s"}. Old addresses redirect: {plan.redirects.filter((r) => r.from.startsWith("/product/")).map((r) => r.from).join(", ")}.
+        <UiText>Also moves {plan.images} photo{plan.images === 1 ? "" : "s"} and {plan.reviews} review{plan.reviews === 1 ? "" : "s"}. Old addresses redirect: {plan.redirects.filter((r) => r.from.startsWith("/product/")).map((r) => r.from).join(", ")}.</UiText>
       </p>
     </div>
   );

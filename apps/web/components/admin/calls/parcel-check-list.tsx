@@ -17,6 +17,7 @@ import { getSettings } from "@/lib/api/settings";
 import { countLabel, formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SelectedNumber } from "./call-format";
+import { UiText } from "@/components/ui/ui-text";
 
 /** What the customer can have said on a call; a message is written down by sending it. */
 const ANSWERS: readonly ParcelCheckResult[] = ["WILL_TAKE", "NO_ANSWER", "WONT_TAKE"];
@@ -156,7 +157,7 @@ function ParcelRow({ parcel: p, storeName, selected, answering, busy, callDisabl
             data-testid="parcel-whatsapp"
             className={cn(buttonVariants({ variant: "outline" }), "max-sm:min-h-[44px] max-sm:px-3")}
           >
-            <MessageCircle size={15} aria-hidden="true" /> WhatsApp
+            <MessageCircle size={15} aria-hidden="true" /> <UiText>WhatsApp</UiText>
           </a>
           <Button variant="outline" className="max-sm:min-h-[44px] max-sm:px-3" aria-expanded={answering} aria-controls={answering ? answersId : undefined} onClick={onToggleAnswer} data-testid="parcel-answer">
             Result <ChevronDown size={15} className={cn("transition-transform duration-fast max-sm:hidden motion-reduce:transition-none", answering && "rotate-180")} aria-hidden="true" />
@@ -166,7 +167,7 @@ function ParcelRow({ parcel: p, storeName, selected, answering, busy, callDisabl
       {answering && (
         <div id={answersId} role="group" aria-label={`What did ${p.customerName} say?`} className="mt-3 rounded-lg bg-surface-muted p-3 sm:ml-[3.375rem]">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="text-sm font-medium text-fg">What did they say?</p>
+            <p className="text-sm font-medium text-fg"><UiText>What did they say?</UiText></p>
             <Link href={`/admin/orders/${p.orderId}`} className="-my-2 py-2 text-xs text-fg-muted underline-offset-4 hover:text-fg hover:underline">
               {p.orderNumber}
             </Link>

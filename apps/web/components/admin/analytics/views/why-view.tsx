@@ -8,6 +8,7 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import type { Mover, WhyChanged } from "@/lib/api/admin-analytics";
 import { formatBusinessDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const count = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1));
 const signed = (v: number, fmt: (x: number) => string) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}`;
@@ -26,7 +27,7 @@ function Bridge({ rows, before, after, fmt }: { rows: Array<{ label: string; val
   );
   const line = (label: string, value: string, b: React.ReactNode, strong = false) => (
     <li key={label} className="flex items-center gap-3 text-sm">
-      <span className={cn("w-40 shrink-0 max-sm:w-28", strong ? "font-semibold text-fg" : "text-fg-muted")}>{label}</span>
+      <span className={cn("w-40 shrink-0 max-sm:w-28", strong ? "font-semibold text-fg" : "text-fg-muted")}><UiText>{label}</UiText></span>
       {b}
       <span className={cn("w-24 shrink-0 text-right tabular-nums max-sm:w-20", strong ? "font-semibold text-fg" : "text-fg")}>{value}</span>
     </li>
@@ -41,20 +42,20 @@ function Bridge({ rows, before, after, fmt }: { rows: Array<{ label: string; val
 }
 
 /** One plain sentence: which factor moved the number most. */
-function explain(total: number, parts: Array<{ up: string; down: string; value: number }>, fmt: (v: number) => string): string {
-  if (Math.abs(total) < 1e-9 && parts.every((p) => Math.abs(p.value) < 1e-9)) return "No change from the period before.";
+function explain(total: number, parts: Array<{ up: string; down: string; value: number }>, fmt: (v: number) => string, t: (phrase: string) => string): string {
+  if (Math.abs(total) < 1e-9 && parts.every((p) => Math.abs(p.value) < 1e-9)) return t("No change from the period before.");
   const words = parts
     .filter((p) => Math.abs(p.value) >= Math.abs(total) * 0.05 || Math.abs(p.value) >= 0.5)
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
-    .map((p) => `${signed(p.value, fmt)} ${p.value >= 0 ? p.up : p.down}`);
-  return `${signed(total, fmt)} in all: ${words.join(", ")}.`;
+    .map((p) => t(`${signed(p.value, fmt)} ${p.value >= 0 ? p.up : p.down}`));
+  return `${t(`${signed(total, fmt)} in all`)}: ${words.join(", ")}.`;
 }
 
 function Movers({ title, data, money = true }: { title: string; data: { up: Mover[]; down: Mover[] }; money?: boolean }) {
   const fmt = (v: number) => (money ? taka(v) : count(v));
   const list = (items: Mover[], up: boolean) =>
     items.length === 0 ? (
-      <p className="py-2 text-sm text-fg-muted">{up ? "Nothing grew." : "Nothing fell."}</p>
+      <p className="py-2 text-sm text-fg-muted"><UiText>{up ? "Nothing grew." : "Nothing fell."}</UiText></p>
     ) : (
       <ul className="divide-y divide-line">
         {items.map((m) => (
@@ -64,7 +65,7 @@ function Movers({ title, data, money = true }: { title: string; data: { up: Move
             </span>
             <span className={cn("shrink-0 font-semibold tabular-nums", up ? "text-success-fg" : "text-danger-fg")}>
               {signed(m.change, (x) => fmt(x))}
-              <span className="sr-only"> ({fmt(m.before)} to {fmt(m.after)})</span>
+              <span className="sr-only"> <UiText>({fmt(m.before)} to {fmt(m.after)})</UiText></span>
             </span>
           </li>
         ))}
@@ -73,15 +74,15 @@ function Movers({ title, data, money = true }: { title: string; data: { up: Move
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle><UiText>{title}</UiText></CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div>
-          <p className="text-xs font-semibold text-fg-muted">Up</p>
+          <p className="text-xs font-semibold text-fg-muted"><UiText>Up</UiText></p>
           {list(data.up, true)}
         </div>
         <div>
-          <p className="text-xs font-semibold text-fg-muted">Down</p>
+          <p className="text-xs font-semibold text-fg-muted"><UiText>Down</UiText></p>
           {list(data.down, false)}
         </div>
       </CardContent>
@@ -90,28 +91,29 @@ function Movers({ title, data, money = true }: { title: string; data: { up: Move
 }
 
 function Body({ d }: { d: WhyChanged }) {
+  const t = useUiWords();
   const o = d.webOrders;
   const s = d.netSales;
   const orderSentence = explain(o.total, [
     { up: "from more visitors", down: "from fewer visitors", value: o.effects.visits },
     { up: "from better conversion", down: "from worse conversion", value: o.effects.conversion },
-  ], count);
+  ], count, t);
   const salesSentence = explain(s.total, [
     { up: "from more delivered orders", down: "from fewer delivered orders", value: s.effects.orders },
     { up: "from bigger orders", down: "from smaller orders", value: s.effects.orderValue },
-  ], taka);
+  ], taka, t);
   const conv = (p: WhyChanged["numbers"]["before"]) => (p.sessions ? `${((p.webOrders / p.sessions) * 100).toFixed(2)}%` : "—");
   const aov = (p: WhyChanged["numbers"]["before"]) => (p.realisedOrders ? taka(p.netSales / p.realisedOrders) : "—");
 
   return (
     <div className="space-y-6 max-sm:space-y-4">
       <p className="text-sm text-fg-muted">
-        {span(d.range)} compared with {span(d.previous)}, the same number of days just before it.
+        <UiText>{span(d.range)} compared with {span(d.previous)}, the same number of days just before it.</UiText>
       </p>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Website orders</CardTitle>
+            <CardTitle><UiText>Website orders</UiText></CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-fg">{orderSentence}</p>
@@ -125,14 +127,14 @@ function Body({ d }: { d: WhyChanged }) {
               ]}
             />
             <p className="text-xs text-fg-muted">
-              Visits {count(d.numbers.before.sessions)} → {count(d.numbers.after.sessions)} · conversion {conv(d.numbers.before)} → {conv(d.numbers.after)}. Phone and
-              admin orders ({count(d.otherOrders.before)} → {count(d.otherOrders.after)}) aren&apos;t part of this split.
+              <UiText>Visits {count(d.numbers.before.sessions)} → {count(d.numbers.after.sessions)} · conversion {conv(d.numbers.before)} → {conv(d.numbers.after)}. Phone and
+              admin orders ({count(d.otherOrders.before)} → {count(d.otherOrders.after)}) aren&apos;t part of this split.</UiText>
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Net sales</CardTitle>
+            <CardTitle><UiText>Net sales</UiText></CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-fg">{salesSentence}</p>
@@ -146,8 +148,8 @@ function Body({ d }: { d: WhyChanged }) {
               ]}
             />
             <p className="text-xs text-fg-muted">
-              Delivered / paid orders {count(d.numbers.before.realisedOrders)} → {count(d.numbers.after.realisedOrders)} · average order {aov(d.numbers.before)} →{" "}
-              {aov(d.numbers.after)}.
+              <UiText>Delivered / paid orders {count(d.numbers.before.realisedOrders)} → {count(d.numbers.after.realisedOrders)} · average order {aov(d.numbers.before)} →{" "}
+              {aov(d.numbers.after)}.</UiText>
             </p>
           </CardContent>
         </Card>
@@ -158,8 +160,8 @@ function Body({ d }: { d: WhyChanged }) {
         <Movers title="Channels" data={d.movers.channels} />
       </div>
       <p className="text-xs text-fg-muted">
-        The split is exact: each part is that factor&apos;s share of the change (log-mean method), and the parts add up to the whole. Products are
-        merchandise sales less returns; districts and channels are net sales.
+        <UiText>The split is exact: each part is that factor&apos;s share of the change (log-mean method), and the parts add up to the whole. Products are
+        merchandise sales less returns; districts and channels are net sales.</UiText>
       </p>
     </div>
   );

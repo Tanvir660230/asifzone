@@ -11,6 +11,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CourierNotePicker, inheritedCourierNoteIds } from "@/components/admin/courier-note-picker";
 import { uploadCategoryImage } from "@/lib/api/categories";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface CategoryFormProps {
   categories: Category[];
@@ -43,6 +45,7 @@ function collectDescendantIds(categories: Category[], rootId: string): Set<strin
 }
 
 export function CategoryForm({ categories, initial, defaultParentId, onSubmit, onCancel }: CategoryFormProps) {
+  const t = useUiWords();
   const {
     register,
     handleSubmit,
@@ -98,7 +101,7 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
       <div>
         <Label htmlFor="parentId">Parent category</Label>
         <Select id="parentId" {...register("parentId")}>
-          <option value="">— None (top-level) —</option>
+          <option value=""><UiText>— None (top-level) —</UiText></option>
           {parentOptions.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -132,7 +135,7 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
 
       <div>
         <Label htmlFor="imageAltText">Image alt text (optional)</Label>
-        <Input id="imageAltText" placeholder={`Defaults to "${initial?.name ?? "category name"}"`} {...register("imageAltText")} />
+        <Input id="imageAltText" placeholder={initial ? fill(t("Empty uses {name}"), { name: initial.name }) : t("Empty uses the category's name")} {...register("imageAltText")} />
       </div>
 
       {/* bannerImageUrl is kept as saved but no longer offered: no storefront page draws a category banner, so the field
@@ -142,7 +145,7 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label htmlFor="seoTitle">SEO title</Label>
-          <Input id="seoTitle" placeholder="Defaults to category name" {...register("seoTitle")} />
+          <Input id="seoTitle" placeholder="Empty uses the category's name" {...register("seoTitle")} />
         </div>
         <div>
           <Label htmlFor="seoDescription">Meta description</Label>
@@ -151,8 +154,8 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
       </div>
 
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-fg">Courier note</legend>
-        <p className="mb-2 text-xs text-fg-muted">Every product in this category and its sub-categories gets these.</p>
+        <legend className="mb-1 text-sm font-medium text-fg"><UiText>Courier note</UiText></legend>
+        <p className="mb-2 text-xs text-fg-muted"><UiText>Every product in this category and its sub-categories gets these.</UiText></p>
         <Controller
           control={control}
           name="courierNoteRuleIds"
@@ -162,7 +165,7 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
               value={field.value ?? []}
               onChange={field.onChange}
               inherited={inheritedCourierNoteIds(parentId, categories)}
-              inheritedFrom={parentName ? `“${parentName}”` : "the parent category"}
+              inheritedFrom={parentName ? `“${parentName}”` : t("the parent category")}
             />
           )}
         />
@@ -176,11 +179,11 @@ export function CategoryForm({ categories, initial, defaultParentId, onSubmit, o
         <div className="flex items-end gap-4 pb-2">
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isActive")} />
-            Active
+            <UiText>Active</UiText>
           </label>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isFeatured")} />
-            Featured
+            <UiText>Featured</UiText>
           </label>
         </div>
       </div>

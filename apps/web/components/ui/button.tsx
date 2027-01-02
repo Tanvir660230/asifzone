@@ -1,6 +1,7 @@
 import { type ButtonHTMLAttributes, forwardRef } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import { Spinner } from "./spinner";
 
 /** The single button recipe. Also applied to links via `buttonVariants(...)` (e.g. storefront
@@ -54,7 +55,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       {...props}
     >
       {loading && <Spinner size={size === "lg" ? 18 : 15} />}
-      {children}
+      <UiText>{children}</UiText>
     </button>
   ),
 );

@@ -356,6 +356,10 @@ model AdminUser {
   /// Least privilege by default (P0-02): an OWNER is only ever created by naming the role explicitly — the seed's first
   /// owner, an invite an OWNER issued with role OWNER, or an OWNER promoting someone.
   role                   AdminRole                  @default(STAFF)
+  /// A role the store made itself: its ticks decide what this admin may do and `role` is the one it was copied from.
+  /// Never set on an OWNER (database check).
+  ownRoleId              String?
+  ownRole                OwnRole?                   @relation(fields: [ownRoleId], references: [id], onDelete: Restrict)
   isActive               Boolean                    @default(true)
   /// 2-step sign-in (modules/auth/two-step.service.ts): the authenticator secret, sealed (lib/secret-box.ts) and bound to
   /// this admin. Set during setup; it only takes effect once `totpEnabledAt` is set by a confirmed code.
@@ -371,6 +375,10 @@ model AdminUser {
   /// Display preferences per list (density, page size, hidden columns), keyed by list key — e.g. { "orders": {...} }.
   /// Shape: listPreferencesSchema in @clothing-brand/shared. Null = every list at its defaults.
   listPreferences        Json?
+  /// This person's own order of the Home cards and the hidden ones. Shape: homeLayoutSchema. Null = the built-in Home.
+  homeLayout             Json?
+  /// The language this person reads the console in ("bn"). Null = English. packages/shared admin-language.ts.
+  language               String?
   /// Print settings per print page: { [surface]: { last, devices: { [deviceKey]: { prefs, at } }, recent } }.
   /// Shape: print-preferences.ts in @clothing-brand/shared. Null = nothing remembered yet.
   printPreferences       Json?
@@ -413,6 +421,8 @@ model AdminUser {
   paymentLinksCancelled  PaymentLink[]              @relation("PaymentLinkCancelledBy")
   notificationReads      NotificationRead[]
   savedViews             SavedView[]
+  reportSchedules        ReportSchedule[]
+  notifications          Notification[]
   aiProposals            AiProposal[]
   conversationReplies    ConversationMessage[]
   assignedConversations  Conversation[]             @relation("ConversationAssignee")
@@ -421,6 +431,8 @@ model AdminUser {
   assignedTasks          WorkTask[]                 @relation("WorkTaskAssignee")
   createdTasks           WorkTask[]                 @relation("WorkTaskCreatedBy")
   automationRules        AutomationRule[]           @relation("AutomationRuleCreatedBy")
+
+  @@index([ownRoleId])
 }
 
 /// A pending admin account — created by an OWNER via the in-panel "invite admin" flow instead of any
@@ -430,6 +442,8 @@ model AdminInvite {
   email       String
   name        String
   role        AdminRole
+  ownRoleId   String?
+  ownRole     OwnRole?  @relation(fields: [ownRoleId], references: [id], onDelete: Restrict)
   tokenHash   String    @unique
   invitedById String
   invitedBy   AdminUser @relation(fields: [invitedById], references: [id])
@@ -438,6 +452,23 @@ model AdminInvite {
   createdAt   DateTime  @default(now())
 
   @@index([email])
+  @@index([ownRoleId])
+}
+
+/// A role the store made itself (docs/OWN_ROLES.md): a built-in role copied, with its powers ticked. Read only through
+/// permissionsForAdmin (packages/shared own-roles.ts), which drops anything above a manager.
+model OwnRole {
+  id          String        @id @default(cuid())
+  name        String
+  /// The name in lower case: two roles can't differ by capitals alone.
+  nameKey     String        @unique
+  /// Never OWNER (database check).
+  basedOn     AdminRole
+  permissions String[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  admins      AdminUser[]
+  invites     AdminInvite[]
 }
 
 /// DB-tracked refresh tokens (rather than bare stateless JWTs) so a session can actually be revoked —
@@ -522,6 +553,136 @@ model ConfigRevision {
   createdAt      DateTime   @default(now())
 
   @@index([scope, entityId, createdAt])
+}
+
+/// The reasons staff pick from, once the store has changed a list (Settings > Reasons, docs/REASON_LISTS.md). No row = the
+/// built-in list (packages/shared/src/reason-lists.ts).
+model ReasonList {
+  /// cancel | hold | lead | callback | price | not_delivered
+  list      String   @id @db.VarChar(20)
+  /// [{ id, label, meaning, hidden, pastLabels? }] in the order offered.
+  items     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Settings > Tags (docs/OWN_TAGS.md): the store's own tags. Never deleted, only hidden.
+model OwnTag {
+  id        String           @id @db.VarChar(40)
+  name      String           @db.VarChar(30)
+  /// grey | blue | green | amber | red
+  colour    String           @db.VarChar(10)
+  /// both | orders | customers
+  usedOn    String           @db.VarChar(10)
+  hidden    Boolean          @default(false)
+  position  Int
+  orders    OrderOwnTag[]
+  customers CustomerOwnTag[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+/// Settings > Your fields (docs/OWN_FIELDS.md): the store's own fields. Never deleted, only hidden.
+model OwnField {
+  id        String             @id @db.VarChar(40)
+  name      String             @db.VarChar(40)
+  /// text | number | date | choice | yesno. Fixed once made.
+  type      String             @db.VarChar(10)
+  /// orders | customers | suppliers | employees. Fixed once made.
+  place     String             @db.VarChar(10)
+  /// For a choice: OwnFieldChoice[] (packages/shared own-fields.ts).
+  choices   Json               @default("[]")
+  inList    Boolean            @default(false)
+  /// no | ask | must: whether New order asks for it. Orders only.
+  newOrder  String             @default("no") @db.VarChar(4)
+  /// Also printed on the packing sheet. Orders only.
+  onPacking Boolean            @default(false)
+  /// Also printed on the invoice, which the customer sees too. Orders only.
+  onInvoice Boolean            @default(false)
+  hidden    Boolean            @default(false)
+  position  Int
+  orders    OrderOwnField[]
+  customers CustomerOwnField[]
+  suppliers SupplierOwnField[]
+  employees EmployeeOwnField[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+}
+
+model OrderOwnField {
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fieldId   String   @db.VarChar(40)
+  field     OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value     String   @db.VarChar(300)
+  setById   String?
+  updatedAt DateTime @updatedAt
+
+  @@id([orderId, fieldId])
+  @@index([fieldId, value])
+}
+
+model SupplierOwnField {
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  fieldId    String   @db.VarChar(40)
+  field      OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value      String   @db.VarChar(300)
+  setById    String?
+  updatedAt  DateTime @updatedAt
+
+  @@id([supplierId, fieldId])
+  @@index([fieldId, value])
+}
+
+/// Read and written only with finance.sensitive, like the employee it belongs to.
+model EmployeeOwnField {
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  fieldId    String   @db.VarChar(40)
+  field      OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value      String   @db.VarChar(300)
+  setById    String?
+  updatedAt  DateTime @updatedAt
+
+  @@id([employeeId, fieldId])
+  @@index([fieldId, value])
+}
+
+model CustomerOwnField {
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  fieldId    String   @db.VarChar(40)
+  field      OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value      String   @db.VarChar(300)
+  setById    String?
+  updatedAt  DateTime @updatedAt
+
+  @@id([customerId, fieldId])
+  @@index([fieldId, value])
+}
+
+model OrderOwnTag {
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  tagId     String   @db.VarChar(40)
+  tag       OwnTag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  addedById String?
+  createdAt DateTime @default(now())
+
+  @@id([orderId, tagId])
+  @@index([tagId])
+}
+
+model CustomerOwnTag {
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tagId      String   @db.VarChar(40)
+  tag        OwnTag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  addedById  String?
+  createdAt  DateTime @default(now())
+
+  @@id([customerId, tagId])
+  @@index([tagId])
 }
 
 /// Anonymous, aggregate-only log of real storefront searches (not every debounced keystroke) —
@@ -1060,6 +1221,9 @@ model Customer {
   updatedAt                DateTime                 @updatedAt
   conversations            Conversation[]
   fact                     CustomerFact?
+  /// Set by hand (docs/OWN_TAGS.md); the computed ones are CustomerFact.tags.
+  ownTags                  CustomerOwnTag[]
+  ownFields                CustomerOwnField[]
 
   @@index([phone])
   @@index([updatedAt])
@@ -1641,6 +1805,8 @@ model Order {
   /// less the delivery time (inside Dhaka 1 day, outside 2) — when it comes back to be called and sent.
   holdDeliverOn     DateTime?   @db.Date
   holdReason        String?
+  /// The store's own words for holdReason when it was picked (ReasonList); null = the built-in words.
+  holdReasonLabel   String?
   holdNote          String?
   holdStartedAt     DateTime?
   /// This hold gave the order's units back to stock (OrderItem.restockedQuantity); ending it re-reserves them.
@@ -1648,6 +1814,9 @@ model Order {
   /// Holds placed on this order so far (two at most without an owner/manager).
   holdCount         Int         @default(0)
   holds             OrderHold[]
+  /// The store's own tags (docs/OWN_TAGS.md).
+  ownTags           OrderOwnTag[]
+  ownFields         OrderOwnField[]
 
   /// Calls > Parcels: the last time someone asked the customer about a parcel still out with the courier, what they said
   /// (PARCEL_CHECK_RESULTS) and when it is asked again. No next time with a result = not asked again.
@@ -1709,6 +1878,8 @@ model CheckoutLead {
   outcome                  String?
   /// Why a shopper said no (CHECKOUT_LEAD_REASONS).
   reason                   String?
+  /// The store's own words for it when it was picked; null = the built-in words.
+  reasonLabel              String?
   /// Unanswered calls so far.
   attempts                 Int       @default(0)
   note                     String?
@@ -1741,6 +1912,8 @@ model OrderHold {
   orderId       String
   order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
   reason        String
+  /// The store's own words for the reason when it was picked; null = the built-in words.
+  reasonLabel   String?
   note          String?
   until         DateTime
   /// Scheduled: the day the customer wants it (until is the send morning).
@@ -3203,8 +3376,12 @@ model Notification {
   /// rollbacks stay meaningful, never written by the app.
   readAt    DateTime?
   createdAt DateTime           @default(now())
+  /// For this person only; null = everyone who may see the type.
+  adminId   String?
+  admin     AdminUser?         @relation(fields: [adminId], references: [id], onDelete: Cascade)
   reads     NotificationRead[]
 
+  @@index([adminId])
   @@index([readAt, createdAt])
   @@index([createdAt])
 }
@@ -3247,9 +3424,27 @@ model SavedView {
   shared    Boolean   @default(false)
   createdAt DateTime  @default(now())
   admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  schedules ReportSchedule[]
 
   @@index([listKey, adminId])
   @@index([listKey, shared])
+}
+
+/// A saved report (SavedView with listKey "reports") sent to one person (docs/OWN_REPORTS.md).
+model ReportSchedule {
+  id         String    @id @default(cuid())
+  adminId    String
+  viewId     String
+  /// "day", "week" (Saturday) or "month" (the 1st) — REPORT_TIMES in shared.
+  every      String    @db.VarChar(10)
+  /// The store's date it last went out on: once a day however often the job runs.
+  lastSentOn String?   @db.VarChar(10)
+  createdAt  DateTime  @default(now())
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  view       SavedView @relation(fields: [viewId], references: [id], onDelete: Cascade)
+
+  @@unique([adminId, viewId])
+  @@index([viewId])
 }
 
 /// Admin V2 DR-15: who has read which notification — one admin reading it no longer clears it for the whole team.
@@ -3274,6 +3469,12 @@ model StoreSetting {
   labelTagline                 String?          @db.VarChar(40)
   /// The shop's own words for product names on shipping labels ({ on, rules: [{ find, show }] }) — label-wording.ts in shared.
   labelWording                 Json?
+  /// How the printed papers look, only what differs from the built-in look — paper-design.ts in shared.
+  paperDesign                  Json?
+  /// What New order asks for, only what differs from the built-in form — new-order-form.ts in shared.
+  newOrderForm                 Json?
+  /// What staff call each order status, only the renamed ones — status-words.ts in shared.
+  orderStatusWords             Json?
   /// The shop's default print settings per print page ({ [surface]: prefs }) — print-preferences.ts in shared.
   printDefaults                Json?
   logoUrl                      String?
@@ -3398,6 +3599,18 @@ model StoreSetting {
   defaultProductSort           String           @default("newest")
   /// A parcel out with the courier this many days without a result is on Calls > Parcels, to call the customer.
   parcelCheckDays              Int              @default(3)
+  /// When the store warns staff (packages/shared alert-numbers.ts). None of them changes an order, stock or the books.
+  codPendingHours              Int              @default(48)
+  duplicateOrderHours          Int              @default(48)
+  courierUnpaidDays            Int              @default(7)
+  exchangeItemBackDays         Int              @default(5)
+  reorderWithinDays            Int              @default(3)
+  runOutDays                   Int              @default(7)
+  /// When a purchase asks for the unit count on the bill: SEVERAL | ALWAYS | OFF (packages/shared bill-check.ts).
+  billUnitsCheck               String           @default("SEVERAL")
+  /// Days after delivery staff accept an exchange without giving a reason: the customer's own reason, and our fault.
+  exchangeDaysCustomer         Int              @default(3)
+  exchangeDaysOurs             Int              @default(7)
   updatedAt                    DateTime         @updatedAt
 }
 
@@ -5560,6 +5773,7 @@ model Supplier {
   allocations             SupplierAllocation[]
   recurringCommitments    RecurringCommitment[]
   stockItemSettings       StockItemSetting[]
+  ownFields               SupplierOwnField[]
 
   @@unique([businessId, code])
   @@index([businessId, status])
@@ -6956,6 +7170,7 @@ model Employee {
   payAdjustments        PayAdjustment[]
   advances              EmployeeAdvance[]
   attendance            AttendanceDay[]
+  ownFields             EmployeeOwnField[]
 
   @@unique([businessId, number])
   @@index([phone])
@@ -8044,7 +8259,7 @@ model WorkTask {
   assigneeId   String?
   assignee     AdminUser? @relation("WorkTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   role         AdminRole?
-  /// What it is about: ORDER | CUSTOMER | SUPPLIER with that record's id and the label shown (order number, name).
+  /// What it is about: ORDER | CUSTOMER | SUPPLIER | PRODUCT | LEAD with that record's id and the label shown (order number, name).
   subjectType  String?
   subjectId    String?
   subjectLabel String?
@@ -8068,7 +8283,8 @@ model AutomationRule {
   name        String
   enabled     Boolean         @default(true)
   /// PLACED (a new order), STATUS (an order moved to `statusTo`) or WAITING (an order has stayed `statusTo` for
-  /// `afterHours`; jobs/automation-wait-cron.ts checks every 15 minutes — ERP OS W7).
+  /// `afterHours`; jobs/automation-wait-cron.ts checks every 15 minutes — ERP OS W7), PAID, RETURN_ASKED, and the two
+  /// that are not about an order: STOCK_LOW and LEAD_LEFT (docs/RULES.md).
   trigger     String
   statusTo    String?
   /// WAITING rules only: how long the order sits in `statusTo` before the rule acts.
@@ -8093,8 +8309,13 @@ model AutomationRun {
   id          String         @id @default(cuid())
   ruleId      String
   rule        AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
-  orderId     String
-  orderNumber String
+  /// The order the event was about; null for a product or an incomplete order (subjectType says which).
+  orderId     String?
+  orderNumber String?
+  /// ORDER | PRODUCT | LEAD. For the last two, subjectId and the label shown (never a person's name or phone).
+  subjectType  String        @default("ORDER")
+  subjectId    String?
+  subjectLabel String?
   eventKey    String
   /// DONE | PARTLY (some actions could not run, e.g. the order was no longer pending) | FAILED
   outcome     String
@@ -8105,6 +8326,7 @@ model AutomationRun {
   @@unique([ruleId, eventKey])
   @@index([createdAt])
   @@index([orderId])
+  @@index([ruleId, subjectId, createdAt])
 }
 
 /// ERP OS W4 — approval policies as configuration (owner only; kept off the public StoreSetting row). Every field null =

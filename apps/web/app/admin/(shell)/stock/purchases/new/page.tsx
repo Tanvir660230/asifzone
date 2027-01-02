@@ -26,7 +26,7 @@ export default function NewPurchasePage() {
   const supplierId = useSearchParams().get("supplier");
   const supplier = useQuery({ queryKey: ["purchasing", "suppliers", "one", supplierId], queryFn: () => purchasingApi.getSupplier(supplierId!), enabled: allowed && Boolean(supplierId) && can("suppliers.view"), retry: false });
   const purchases = useQuery({ queryKey: stockApi.stockKeys.purchases(), queryFn: () => stockApi.listStockPurchases(20), enabled: allowed && can("purchasing.view") });
-  if (ready && !allowed) return <PermissionState icon={PackagePlus} page="New purchase" />;
+  if (ready && !allowed) return <PermissionState icon={PackagePlus} page="Record purchase" />;
   if (overview.isError) return <ErrorState title="The purchase form couldn't load" description={getErrorMessage(overview.error, "Check your connection and try again.")} onRetry={() => overview.refetch()} variant="bordered" />;
   if (!overview.data || (supplierId && supplier.isLoading)) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-8 w-56" /><Skeleton className="h-64 w-full max-w-4xl rounded-xl" /></div>;
   return (

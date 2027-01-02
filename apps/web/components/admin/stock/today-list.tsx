@@ -10,6 +10,7 @@ import type { StockActivity, StockToday } from "@/lib/api/stock-smart";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { num, spacedUnit } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Today on the stock page (docs/STOCK_HUB.md §7): only what needs doing — bottles to fill, items to reorder, this week's
@@ -29,8 +30,8 @@ function Task({ icon: Icon, tone, title, detail, chips, action, testId }: { icon
     <li data-testid={testId} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-3 px-4 py-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:items-center sm:px-5">
       <span className={cn("grid h-10 w-10 place-items-center rounded-xl", TONE[tone])} aria-hidden="true"><Icon className="h-5 w-5" /></span>
       <div className="min-w-0">
-        <p className="text-base font-semibold text-fg">{title}</p>
-        {detail && <p className="mt-0.5 text-sm text-fg-muted">{detail}</p>}
+        <p className="text-base font-semibold text-fg"><UiText>{title}</UiText></p>
+        {detail && <p className="mt-0.5 text-sm text-fg-muted"><UiText>{detail}</UiText></p>}
         {chips && <div className="mt-2 flex flex-wrap gap-1.5">{chips}</div>}
       </div>
       {action && <div className="col-start-2 sm:col-start-auto">{action}</div>}
@@ -46,7 +47,7 @@ function chipsOf<T>(rows: T[], render: (r: T) => ReactNode, max = 3) {
   return (
     <>
       {rows.slice(0, max).map(render)}
-      {rows.length > max && <Chip>+{rows.length - max} more</Chip>}
+      {rows.length > max && <Chip><UiText>+{rows.length - max} more</UiText></Chip>}
     </>
   );
 }
@@ -68,8 +69,8 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
   return (
     <section aria-labelledby="stock-today" className="space-y-3" data-testid="stock-today">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="stock-today" className="ui-heading">Today</h2>
-        {data && (tasks > 0 || doneRows.length > 0) && <p className="text-sm tabular-nums text-fg-muted" data-testid="today-progress">{[doneRows.length ? `${num(doneRows.length)} done` : null, tasks ? `${plural(tasks, "thing")} to do` : null].filter(Boolean).join(" · ")}</p>}
+        <h2 id="stock-today" className="ui-heading"><UiText>Today</UiText></h2>
+        {data && (tasks > 0 || doneRows.length > 0) && <p className="text-sm tabular-nums text-fg-muted" data-testid="today-progress"><UiText>{[doneRows.length ? `${num(doneRows.length)} done` : null, tasks ? `${plural(tasks, "thing")} to do` : null].filter(Boolean).join(" · ")}</UiText></p>}
       </div>
       <Card className="overflow-hidden p-0">
         {isLoading ? (
@@ -77,7 +78,7 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
             {[0, 1].map((k) => <div key={k} className="flex gap-3"><Skeleton className="h-10 w-10 rounded-xl" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div></div>)}
           </div>
         ) : isError ? (
-          <p className="px-5 py-4 text-sm text-fg-muted">Today&apos;s tasks couldn&apos;t be loaded. <button type="button" onClick={onRetry} className="font-medium text-fg underline underline-offset-4">Try again</button></p>
+          <p className="px-5 py-4 text-sm text-fg-muted"><UiText>Today&apos;s tasks couldn&apos;t be loaded.</UiText> <button type="button" onClick={onRetry} className="font-medium text-fg underline underline-offset-4"><UiText>Try again</UiText></button></p>
         ) : !data || tasks === 0 ? (
           <ul className="divide-y divide-line-subtle">
             <Task testId="today-clear" icon={CheckCircle2} tone="success" title="All caught up" detail="Nothing to fill, reorder, count or approve right now." />
@@ -161,7 +162,7 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
                 tone="warning"
                 title={`Reorder ${plural(data.reorder.items.length, "item")}${data.reorder.suppliers > 1 ? ` from ${num(data.reorder.suppliers)} suppliers` : ""}`}
                 detail={orderByWords(data.reorder.items[0]!.orderBy, data.today)}
-                chips={chipsOf(byProduct(data.reorder.items), (g) => <Chip key={g.productName} tone="warning">{g.words}</Chip>)}
+                chips={chipsOf(byProduct(data.reorder.items), (g) => <Chip key={g.productName} tone="warning"><UiText>{g.words}</UiText></Chip>)}
                 action={actions.onReorder && <Button variant="outline" onClick={actions.onReorder} data-testid="today-reorder-open">Review</Button>}
               />
             )}
@@ -193,9 +194,9 @@ export function TodayList({ data, done, isLoading, isError, onRetry, actions }: 
       </Card>
       {data && (
         <p className="text-xs text-fg-muted" data-testid="today-last-full-count">
-          {data.lastFullCount
+          <UiText>{data.lastFullCount
             ? `Last full count: ${formatBookDate(data.lastFullCount.date)} · ${plural(data.lastFullCount.items, "item")}${data.lastFullCount.by ? ` · by ${data.lastFullCount.by}` : ""}`
-            : "No full count recorded yet — when you count everything in the shop, tick \u201cThis is everything I have\u201d."}
+            : "No full count recorded yet — when you count everything in the shop, tick “This is everything I have”."}</UiText>
         </p>
       )}
     </section>
@@ -208,7 +209,7 @@ function doneRowsOf(done: StockActivity["today"] | undefined): string[] {
   return [
     done.bottlesFilled ? `Filled ${plural(done.bottlesFilled, "bottle")}` : null,
     done.purchases ? `Received ${plural(done.purchases, "purchase")}` : null,
-    done.counts ? `Counted ${done.counts === 1 ? "once" : `${num(done.counts)} times`}` : null,
+    done.counts ? (done.counts === 1 ? "Counted once" : `Counted ${num(done.counts)} times`) : null,
     done.decisions ? `Decided ${plural(done.decisions, "count loss", "count losses")}` : null,
   ].filter((x): x is string => Boolean(x));
 }
@@ -217,7 +218,7 @@ function DoneRow({ text }: { text: string }) {
   return (
     <li className="flex items-center gap-3 px-4 py-2.5 text-sm text-fg-muted sm:px-5" data-testid="today-done">
       <span className="grid h-10 w-10 place-items-center" aria-hidden="true"><CheckCircle2 className="h-5 w-5 text-success-fg" /></span>
-      <span><span className="sr-only">Done: </span>{text}</span>
+      <span><span className="sr-only"><UiText>Done:</UiText> </span><UiText>{text}</UiText></span>
     </li>
   );
 }

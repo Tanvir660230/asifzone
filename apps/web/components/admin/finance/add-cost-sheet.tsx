@@ -17,6 +17,7 @@ import * as booksApi from "@/lib/api/finance-books";
 import type { CostKind, CostOptions } from "@/lib/api/finance-books";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Add cost (docs/FINANCE_ADD_COST.md): one sheet for anything the business pays for. First what it was (8 tiles), then
@@ -56,7 +57,7 @@ export function AddCostSheet({ onClose, onDone }: { onClose: () => void; onDone?
     <Modal open onClose={onClose} title={kind ? TITLE[kind] : "Add a cost"} description={kind ? undefined : "What did you pay for? The books are kept right behind it."} widthClassName="max-w-lg">
       <div data-area="finance">
         {options.isError ? (
-          <Alert variant="danger" title="This couldn't load" action={<Button size="sm" variant="outline" onClick={() => options.refetch()}>Retry</Button>}>{getErrorMessage(options.error, "Check your connection and try again.")}</Alert>
+          <Alert variant="danger" loadFailed title="This couldn't load" action={<Button size="sm" variant="outline" onClick={() => options.refetch()}>Retry</Button>}>{getErrorMessage(options.error, "Check your connection and try again.")}</Alert>
         ) : !options.data ? (
           <div className="grid grid-cols-2 gap-2" aria-busy="true" aria-label="Loading">{TILES.map((t) => <Skeleton key={t.kind} className="h-24 rounded-2xl" />)}</div>
         ) : kind ? (
@@ -74,7 +75,7 @@ function Picker({ options, onPick }: { options: CostOptions; onPick: (k: CostKin
     <div className="space-y-5">
       {options.again.length > 0 && (
         <section aria-labelledby="ac-again">
-          <h3 id="ac-again" className="mb-2 text-sm font-medium text-fg-muted">Again</h3>
+          <h3 id="ac-again" className="mb-2 text-sm font-medium text-fg-muted"><UiText>Again</UiText></h3>
           <div className="flex flex-wrap gap-2">
             {options.again.map((a) => (
               <button key={`${a.expenseAccountId}-${a.note}`} type="button" onClick={() => onPick(a.kind, a)} className="liquid-chip" data-testid="ac-again">
@@ -92,7 +93,7 @@ function Picker({ options, onPick }: { options: CostOptions; onPick: (k: CostKin
           const inner = (
             <>
               <Icon size={20} aria-hidden="true" className="text-fg-muted" />
-              <span className="mt-2 block text-base font-medium text-fg">{t.label}</span>
+              <span className="mt-2 block text-base font-medium text-fg"><UiText>{t.label}</UiText></span>
               <span className="mt-0.5 block text-xs text-fg-muted">{t.example}</span>
             </>
           );
@@ -189,7 +190,7 @@ function CostForm({ kind, preset, options, onBack, onClose, onDone }: { kind: Co
           options={options.purchases.slice(0, 4).map((p) => ({ value: p.id, label: `${formatBookDate(p.date)} · ${p.supplier}`, hint: formatPrice(p.amount) }))} testId="ac-receipt" />
       )}
       {kind === "ADS" && (
-        <p className="text-sm text-fg-muted">This is what Meta charged. The spend for each day comes from Ads Manager in <Link href="/admin/finance/ads" className="font-medium text-fg underline underline-offset-2">Money › Ads</Link>.</p>
+        <p className="text-sm text-fg-muted">This is what Meta charged. The spend for each day comes from Ads Manager in <Link href="/admin/finance/ads" className="font-medium text-fg underline underline-offset-2"><UiText>Money › Ads</UiText></Link>.</p>
       )}
 
       <div>
@@ -197,7 +198,7 @@ function CostForm({ kind, preset, options, onBack, onClose, onDone }: { kind: Co
         {payer === "OWNER" && (
           <label className="mt-2 flex min-h-10 items-center gap-2 text-sm text-fg-muted">
             <input type="checkbox" checked={repay} onChange={(e) => setRepay(e.target.checked)} className="size-4 rounded border-line" />
-            The shop pays it back later
+            <UiText>The shop pays it back later</UiText>
           </label>
         )}
       </div>
@@ -218,7 +219,7 @@ function CostForm({ kind, preset, options, onBack, onClose, onDone }: { kind: Co
           {value > 0 ? `Add ${formatPrice(value)}` : "Add cost"}
         </Button>
       </div>
-      {problems.length > 0 && value > 0 && <p className="text-right text-xs text-fg-muted">Still needed: {problems.join(", ")}.</p>}
+      {problems.length > 0 && value > 0 && <p className="text-right text-xs text-fg-muted"><UiText>Still needed: {problems.join(", ")}.</UiText></p>}
     </form>
   );
 }

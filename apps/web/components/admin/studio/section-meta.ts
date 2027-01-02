@@ -69,7 +69,7 @@ export const SECTION_META: Record<HomepageSectionType, SectionMeta> = {
     icon: BookOpen,
     starter: {},
   },
-  VALUES_GRID: { label: "Values", description: "What you stand for, as short points with icons.", icon: Heart, starter: { items: [...DEFAULT_VALUES_GRID_ITEMS] } },
+  VALUES_GRID: { label: "Our values", description: "What you stand for, as short points with icons.", icon: Heart, starter: { items: [...DEFAULT_VALUES_GRID_ITEMS] } },
   SMART_RECOMMENDATIONS: {
     label: "Recommended for you",
     description: "Trending and recently viewed products, picked per visitor.",

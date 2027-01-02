@@ -19,12 +19,15 @@ import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 import { ProductionOverview } from "@/components/admin/manufacturing/production-overview";
 import { MadeToOrderList } from "@/components/admin/manufacturing/made-to-order-list";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
 /** Production home (docs/STOCK_HUB.md §9): the four things the owner does — bought, filled, recipes, price & profit —
  * then what needs them, what the materials in stock can still make, and the latest fills. */
 export default function ProductionHomePage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const allowed = can("manufacturing.view") && can("inventory.view");
   const q = useQuery({ queryKey: [...stockKeys.all, "production-home"], queryFn: getProductionHome, enabled: allowed });
@@ -42,17 +45,17 @@ export default function ProductionHomePage() {
   const fills = Boolean(q.data && (q.data.fillsToOrder || q.data.recentFills.length));
   const actions = [
     { href: "/admin/manufacturing/production-orders?new=1", label: "New production run", detail: "Pieces to make by size and colour, who makes them and at what rate", icon: Plus, tint: "bg-info-100 text-info-fg", show: can("manufacturing.manage") },
-    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Fabric, trims, oil, bottles — in metres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
+    { href: "/admin/stock/purchases/new", label: "Record purchase", detail: "Fabric, trims, oil, bottles — in metres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
     { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-fg", show: can("manufacturing.view") && fills },
     { href: "/admin/manufacturing/boms", label: "Recipes", detail: "What goes into one bottle or piece", icon: ListTree, tint: "bg-warning-100 text-warning-fg", show: true },
     { href: "/admin/finance/product-costs", label: "Price & profit", detail: "What each sale costs and earns", icon: ChartNoAxesCombined, tint: "bg-surface-hover text-fg", show: can("costing.view") },
   ].filter((a) => a.show);
   const d = q.data;
   const needs = d ? [
-    ...(d.owed.length ? [{ key: "owed", tone: "danger", title: `${num(d.owed.reduce((s, o) => s + o.owed, 0))} ordered, not filled yet`, detail: d.owed.map((o) => `${o.name} ${num(o.owed)}`).join(" · "), href: "/admin/stock?fill=1", action: "Fill" }] : []),
-    ...d.noRecipe.map((p) => ({ key: `r-${p.productId}`, tone: "danger", title: `${p.name} has no recipe`, detail: "It can't be filled until a recipe is approved", href: "/admin/manufacturing/boms", action: "Add recipe" })),
-    ...(d.belowTarget?.length ? [{ key: "margin", tone: d.belowTarget.some((x) => x.loss) ? "danger" : "warning", title: `${num(d.belowTarget.length)} ${d.belowTarget.length === 1 ? "size earns" : "sizes earn"} less than the target`, detail: d.belowTarget.slice(0, 3).map((x) => `${x.name} ${x.marginPct === null ? "" : `${x.marginPct.toFixed(1)}%`}`.trim()).join(" · "), href: "/admin/finance/product-costs", action: "Check prices" }] : []),
-    ...d.lowMaterials.map((m) => ({ key: `m-${m.variantId}`, tone: "warning", title: `${m.name} is low`, detail: `${num(m.stock)} ${m.unit} left${m.daysLeft !== null ? ` · about ${num(m.daysLeft)} days` : ""}`, href: `/admin/stock?bought=${m.variantId}`, action: "Bought" })),
+    ...(d.owed.length ? [{ key: "owed", tone: "danger", title: say(`${num(d.owed.reduce((s, o) => s + o.owed, 0))} ordered, not filled yet`), detail: d.owed.map((o) => `${o.name} ${num(o.owed)}`).join(" · "), href: "/admin/stock?fill=1", action: "Fill" }] : []),
+    ...d.noRecipe.map((p) => ({ key: `r-${p.productId}`, tone: "danger", title: fill(say("{name} has no recipe"), { name: p.name }), detail: say("It can't be filled until a recipe is approved"), href: "/admin/manufacturing/boms", action: "Add recipe" })),
+    ...(d.belowTarget?.length ? [{ key: "margin", tone: d.belowTarget.some((x) => x.loss) ? "danger" : "warning", title: say(`${num(d.belowTarget.length)} ${d.belowTarget.length === 1 ? "size earns" : "sizes earn"} less than the target`), detail: d.belowTarget.slice(0, 3).map((x) => `${x.name} ${x.marginPct === null ? "" : `${x.marginPct.toFixed(1)}%`}`.trim()).join(" · "), href: "/admin/finance/product-costs", action: "Check prices" }] : []),
+    ...d.lowMaterials.map((m) => ({ key: `m-${m.variantId}`, tone: "warning", title: fill(say("{name} is low"), { name: m.name }), detail: `${fill(say("{amount} left"), { amount: `${num(m.stock)} ${m.unit}` })}${m.daysLeft !== null ? ` · ${say(`about ${num(m.daysLeft)} days`)}` : ""}`, href: `/admin/stock?bought=${m.variantId}`, action: "Bought" })),
   ] : [];
 
   return (
@@ -62,8 +65,8 @@ export default function ProductionHomePage() {
       action={
         <div className="flex flex-wrap gap-2">
           {actions.map((a) => (
-            <Link key={a.label} href={a.href} title={a.detail} className={buttonVariants({ variant: "outline", size: "sm" })} data-testid={`production-action-${a.label.toLowerCase().replace(/\W+/g, "-")}`}>
-              <a.icon className="h-4 w-4" aria-hidden="true" /> {a.label}
+            <Link key={a.label} href={a.href} title={say(a.detail)} className={buttonVariants({ variant: "outline", size: "sm" })} data-testid={`production-action-${a.label.toLowerCase().replace(/\W+/g, "-")}`}>
+              <a.icon className="h-4 w-4" aria-hidden="true" /> <UiText>{a.label}</UiText>
             </Link>
           ))}
         </div>
@@ -75,14 +78,14 @@ export default function ProductionHomePage() {
       {q.data && <MadeToOrderList />}
       {!fills && q.data && <ProductionOverview />}
       {q.isLoading && <Skeleton className="h-64 w-full" />}
-      {q.isError && <Alert variant="danger" title="Production couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Production couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
 
       {d && (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <Card className="overflow-hidden p-0" data-testid="production-needs">
-            <h2 className="ui-heading px-4 pb-2 pt-4">Needs you</h2>
+            <h2 className="ui-heading px-4 pb-2 pt-4"><UiText>Needs you</UiText></h2>
             {needs.length === 0 ? (
-              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">{fills ? "Nothing waiting — no bottles owed, every filled-to-order product has a recipe and no material is low." : "Nothing waiting — no material is low."}</p>
+              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5"><UiText>{fills ? "Nothing waiting — no bottles owed, every filled-to-order product has a recipe and no material is low." : "Nothing waiting — no material is low."}</UiText></p>
             ) : (
               <ul>
                 {needs.map((n) => (
@@ -92,7 +95,7 @@ export default function ProductionHomePage() {
                       <span className="block text-base font-medium text-fg">{n.title}</span>
                       <span className="block text-sm text-fg-muted">{n.detail}</span>
                     </span>
-                    <Link href={n.href} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}>{n.action}</Link>
+                    <Link href={n.href} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}><UiText>{n.action}</UiText></Link>
                   </li>
                 ))}
               </ul>
@@ -101,11 +104,11 @@ export default function ProductionHomePage() {
 
           <Card className="overflow-hidden p-0" data-testid="production-can-make">
             <div className="px-4 pb-2 pt-4">
-              <h2 className="ui-heading">Can still make</h2>
-              <p className="text-sm text-fg-muted">From the materials in stock now — each size on its own</p>
+              <h2 className="ui-heading"><UiText>Can still make</UiText></h2>
+              <p className="text-sm text-fg-muted"><UiText>From the materials in stock now — each size on its own</UiText></p>
             </div>
             {d.canMake.length === 0 ? (
-              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">No approved recipe yet. <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline">Add one in Recipes</Link>.</p>
+              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5"><UiText>No approved recipe yet. <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline"><UiText>Add one in Recipes</UiText></Link>.</UiText></p>
             ) : (
               <HScrollShadow>
                 <Table>
@@ -131,9 +134,9 @@ export default function ProductionHomePage() {
           </Card>
 
           {fills && <Card className="overflow-hidden p-0 lg:col-span-2" data-testid="production-recent-fills">
-            <h2 className="ui-heading px-4 pb-2 pt-4">Recent fills</h2>
+            <h2 className="ui-heading px-4 pb-2 pt-4"><UiText>Recent fills</UiText></h2>
             {d.recentFills.length === 0 ? (
-              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5">No bottles recorded as filled yet. <Link href="/admin/stock?fill=1" className="font-medium text-accent hover:underline">Record a fill</Link>.</p>
+              <p className="border-t border-line-subtle px-4 py-6 text-sm text-fg-muted max-sm:py-5"><UiText>No bottles recorded as filled yet. <Link href="/admin/stock?fill=1" className="font-medium text-accent hover:underline"><UiText>Record a fill</UiText></Link>.</UiText></p>
             ) : (
               <ul>
                 {d.recentFills.map((f) => (
@@ -146,7 +149,7 @@ export default function ProductionHomePage() {
               </ul>
             )}
           </Card>}
-          {!d.costingActive && <Alert variant="info" className="lg:col-span-2">Stock costing hasn&apos;t gone live, so Bought and Filled open once it does.</Alert>}
+          {!d.costingActive && <Alert variant="info" className="lg:col-span-2"><UiText>Stock costing hasn&apos;t gone live, so Bought and Filled open once it does.</UiText></Alert>}
         </div>
       )}
       {/* Blueprint P1.8: the former Overview (runs in progress, producers, planned vs final) lives here now. */}

@@ -20,11 +20,14 @@ import { ShortcutHelp } from "@/components/admin/shortcut-help";
 import { CALL_RAIL_SLOT_ID } from "@/components/admin/softphone/softphone-dock";
 import { SoftphoneProvider } from "@/components/admin/softphone/softphone-provider";
 import { PhoneMenu } from "@/components/admin/softphone/phone-menu";
+import { AdminLanguage } from "@/components/admin/admin-language";
 import { AccountMenu } from "@/components/admin/account-menu";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { UiText } from "@/components/ui/ui-text";
 import { Toaster } from "@/components/ui/toast";
 import { PageViewBeacon } from "@/components/admin/page-view-beacon";
 import { ModuleOffNotice } from "@/components/admin/module-off-notice";
+import { QueryErrorNotice } from "@/components/admin/query-error-notice";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavAccess } from "@/hooks/use-nav-access";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
@@ -39,7 +42,16 @@ import { cn } from "@/lib/utils";
 /** Full class names, so Tailwind sees them (pageWidthFor). */
 const PAGE_WIDTH_CLASS = { form: "max-w-[880px]", settings: "max-w-[1200px]", detail: "max-w-[1440px]", full: "max-w-[2400px]" } as const;
 
+/** The console, in the language this person picked. */
 export default function ShellLayout({ children }: { children: ReactNode }) {
+  return (
+    <AdminLanguage>
+      <Shell>{children}</Shell>
+    </AdminLanguage>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
@@ -187,7 +199,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                 aria-label="Search"
               >
                 <Search size={16} className="shrink-0" />
-                <span className="hidden truncate text-sm text-fg-subtle sm:inline">Search orders, products, customers…</span>
+                <span className="hidden truncate text-sm text-fg-subtle sm:inline"><UiText>Search orders, products, customers…</UiText></span>
                 <kbd className="ml-auto hidden shrink-0 rounded-md border border-line bg-surface px-1.5 py-0.5 font-sans text-xs font-medium text-fg-subtle sm:inline">
                   {modKey} K
                 </kbd>
@@ -239,6 +251,7 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
                 alignment). The 2400px ceiling only matters on ultra-wide monitors, where a row would be too long to follow. */}
             <div className={cn("w-full", PAGE_WIDTH_CLASS[pageWidthFor(pathname)])}>
               {!inSettings && <ModuleOffNotice />}
+              <QueryErrorNotice className="mb-4 print:hidden" />
               {inSettings ? <SettingsFrame>{children}</SettingsFrame> : children}
             </div>
           </main>

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { breadcrumbsFor, moduleOf, resolveNavNode } from "@/lib/admin/navigation";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Where this page sits — derived from the navigation manifest. Shown only below a module's landing page (a module
  * page's own header already says where you are) — unless `titleOnLanding`: the toolbar then names the module, so its
@@ -15,7 +16,7 @@ export function Breadcrumbs({ className, titleOnLanding = false }: { className?:
   const node = resolveNavNode(pathname);
   if (crumbs.length === 1 && titleOnLanding && node) {
     // The module's own name, as the sidebar writes it.
-    return <p className={cn("min-w-0 truncate text-base font-semibold tracking-[-0.01em] text-fg", className)}>{moduleOf(node).label}</p>;
+    return <p className={cn("min-w-0 truncate text-base font-semibold tracking-[-0.01em] text-fg", className)}><UiText>{moduleOf(node).label}</UiText></p>;
   }
   if (crumbs.length < 2) return null;
   // The toolbar has room for two: where it sits and the page itself. The page keeps its name; the parent gives way first
@@ -29,11 +30,11 @@ export function Breadcrumbs({ className, titleOnLanding = false }: { className?:
             {i > 0 && <ChevronRight size={13} className="shrink-0 text-line-strong" aria-hidden />}
             {crumb.href ? (
               <Link href={crumb.href} className="truncate hover:text-fg">
-                {crumb.label}
+                <UiText>{crumb.label}</UiText>
               </Link>
             ) : (
               <span aria-current="page" className="truncate font-medium text-fg">
-                {crumb.label}
+                <UiText>{crumb.label}</UiText>
               </span>
             )}
           </li>

@@ -25,6 +25,7 @@ import { ProductPicker } from "@/components/admin/product-picker";
 import * as categoriesApi from "@/lib/api/categories";
 import { formatPrice, storeCurrencyCode, storeCurrencySymbol } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 interface CouponFormProps {
   open: boolean;
@@ -71,6 +72,7 @@ function toFormValues(coupon?: Coupon | null): CreateCouponInput {
 }
 
 export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }: CouponFormProps) {
+  const t = useUiWords();
   const [error, setError] = useState<string | null>(null);
   const [products, setProducts] = useState<Array<{ id: string; name: string }>>([]);
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
@@ -158,22 +160,22 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
 
   return (
     <Modal open={open} onClose={onClose} title={title} widthClassName="max-w-3xl">
-      {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
       <form onSubmit={handleSubmit(submit)} className="space-y-6 max-sm:space-y-4">
         <section className="space-y-4">
-          <h3 className="ui-group-label">Basics</h3>
+          <h3 className="ui-group-label"><UiText>Basics</UiText></h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="code">Code</Label>
               <Input id="code" placeholder="EID2026" {...register("code")} />
-              {errors.code && <p className="ui-field-error">{errors.code.message}</p>}
+              {errors.code && <p className="ui-field-error"><UiText>{errors.code.message}</UiText></p>}
             </div>
             <div>
               <Label htmlFor="type">Type</Label>
               <Select id="type" {...register("type")}>
-                <option value="PERCENTAGE">Percentage off</option>
-                <option value="FIXED">Fixed amount off</option>
-                <option value="FREE_SHIPPING">Free shipping</option>
+                <option value="PERCENTAGE"><UiText>Percentage off</UiText></option>
+                <option value="FIXED"><UiText>Fixed amount off</UiText></option>
+                <option value="FREE_SHIPPING"><UiText>Free shipping</UiText></option>
               </Select>
             </div>
           </div>
@@ -182,7 +184,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
               <div>
                 <Label htmlFor="value">{type === "PERCENTAGE" ? "Percentage (%)" : `Amount (${storeCurrencySymbol()})`}</Label>
                 <Input id="value" type="number" step="0.01" {...register("value", { valueAsNumber: true })} />
-                {errors.value && <p className="ui-field-error">{errors.value.message}</p>}
+                {errors.value && <p className="ui-field-error"><UiText>{errors.value.message}</UiText></p>}
               </div>
               <div>
                 <Label htmlFor="maxDiscountAmount">Max discount cap (optional)</Label>
@@ -195,12 +197,12 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
             <Textarea id="description" rows={2} placeholder="e.g. Eid campaign, agreed with supplier X" {...register("description")} />
           </div>
           {previewLine && (
-            <p className="rounded-lg bg-success-soft px-3 py-2 text-xs text-success-fg">{previewLine}</p>
+            <p className="rounded-lg bg-success-soft px-3 py-2 text-xs text-success-fg"><UiText>{previewLine}</UiText></p>
           )}
         </section>
 
         <section className="space-y-4 border-t border-line-subtle pt-4">
-          <h3 className="ui-group-label">Discount rules</h3>
+          <h3 className="ui-group-label"><UiText>Discount rules</UiText></h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="minOrderAmount">Min order amount (optional)</Label>
@@ -221,12 +223,12 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
           </div>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("firstOrderOnly")} />
-            Only valid on a customer&rsquo;s first order
+            <UiText>Only valid on a customer&rsquo;s first order</UiText>
           </label>
         </section>
 
         <section className="space-y-4 border-t border-line-subtle pt-4">
-          <h3 className="ui-group-label">Scheduling</h3>
+          <h3 className="ui-group-label"><UiText>Scheduling</UiText></h3>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="startsAt">Starts (optional)</Label>
@@ -237,11 +239,11 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
               <Input id="expiresAt" type="date" {...register("expiresAt")} />
             </div>
           </div>
-          {errors.expiresAt && <p className="text-xs text-danger-fg">{errors.expiresAt.message}</p>}
+          {errors.expiresAt && <p className="text-xs text-danger-fg"><UiText>{errors.expiresAt.message}</UiText></p>}
         </section>
 
         <section className="space-y-4 border-t border-line-subtle pt-4">
-          <h3 className="ui-group-label">Applies to</h3>
+          <h3 className="ui-group-label"><UiText>Applies to</UiText></h3>
           <Select
             {...register("scope", {
               // Switching away from a scoped option must drop the now-hidden picker's selection —
@@ -254,9 +256,9 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
               },
             })}
           >
-            <option value="ALL_PRODUCTS">All products</option>
-            <option value="SPECIFIC_PRODUCTS">Specific products</option>
-            <option value="SPECIFIC_CATEGORIES">Specific categories</option>
+            <option value="ALL_PRODUCTS"><UiText>All products</UiText></option>
+            <option value="SPECIFIC_PRODUCTS"><UiText>Specific products</UiText></option>
+            <option value="SPECIFIC_CATEGORIES"><UiText>Specific categories</UiText></option>
           </Select>
           {scope === "SPECIFIC_PRODUCTS" && <ProductPicker selected={products} onChange={setProducts} />}
           {scope === "SPECIFIC_CATEGORIES" && (
@@ -276,7 +278,7 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-fg-subtle">No categories yet.</p>
+                <p className="text-xs text-fg-subtle"><UiText>No categories yet.</UiText></p>
               )}
             </div>
           )}
@@ -285,10 +287,10 @@ export function CouponForm({ open, onClose, title, submitLabel, seed, onSubmit }
         <section className="space-y-3 border-t border-line-subtle pt-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-fg">Active</p>
-              <p className="text-xs text-fg-muted">Inactive coupons can&rsquo;t be redeemed, even if the code is known.</p>
+              <p className="text-sm font-medium text-fg"><UiText>Active</UiText></p>
+              <p className="text-xs text-fg-muted"><UiText>Inactive coupons can&rsquo;t be redeemed, even if the code is known.</UiText></p>
             </div>
-            <Switch checked={watch("isActive")} onChange={(checked) => setValue("isActive", checked)} aria-label="Active" />
+            <Switch checked={watch("isActive")} onChange={(checked) => setValue("isActive", checked)} aria-label={t("Active")} />
           </div>
         </section>
 
