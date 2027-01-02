@@ -13,6 +13,8 @@ import { getErrorMessage } from "@/lib/api-client";
 import { getOwedToYou, owedToYouKey, type OwedOrder } from "@/lib/api/finance-books";
 import { owedFor, summariseOwed } from "@/lib/finance/owed-summary";
 import { formatPrice as formatExact } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const formatPrice = (v: number) => formatExact(Math.round(v));
 const FIRST = 50;
@@ -22,6 +24,7 @@ const FIRST = 50;
  * then each customer who owes, longest waiting first, with a way to call them and to open the order.
  */
 export function OwedToYouView({ enabled }: { enabled: boolean }) {
+  const say = useUiWords();
   const q = useQuery({ queryKey: owedToYouKey(), queryFn: getOwedToYou, enabled });
   const [all, setAll] = useState(false);
 
@@ -34,7 +37,7 @@ export function OwedToYouView({ enabled }: { enabled: boolean }) {
   }
   if (!q.data) {
     return (
-      <div className="space-y-7" aria-busy="true" aria-label="Loading who owes you">
+      <div className="space-y-7" aria-busy="true" aria-label={say("Loading who owes you")}>
         <Skeleton className="h-36 w-full rounded-3xl" />
         <Skeleton className="h-40 w-full rounded-2xl" />
       </div>
@@ -53,18 +56,18 @@ export function OwedToYouView({ enabled }: { enabled: boolean }) {
   return (
     <>
       {total >= 1 ? (
-        <section className="liquid-pass p-5 sm:p-6" aria-label="What is owed to you" data-testid="owed-total">
-          <p className="text-base font-medium text-fg-muted">Owed to you</p>
+        <section className="liquid-pass p-5 sm:p-6" aria-label={say("What is owed to you")} data-testid="owed-total">
+          <p className="text-base font-medium text-fg-muted"><UiText>Owed to you</UiText></p>
           <p className="mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg">{formatPrice(total)}</p>
           <p className="mt-2 text-base text-fg-muted">
-            {customers >= 1 && total - customers < 1 ? "All of it from customers" : customers >= 1 ? <><span className="font-medium tabular-nums">{formatPrice(customers)}</span> of it from customers</> : "Nothing from customers"}
+            {customers >= 1 && total - customers < 1 ? "All of it from customers" : customers >= 1 ? <><span className="font-medium tabular-nums">{formatPrice(customers)}</span> <UiText>of it from customers</UiText></> : "Nothing from customers"}
           </p>
-          {ahead + back >= 1 && <p className="mt-1 text-sm text-fg-muted">The Overview shows less: it takes off the {formatPrice(ahead + back)} customers paid ahead or paid too much.</p>}
+          {ahead + back >= 1 && <p className="mt-1 text-sm text-fg-muted"><UiText>The Overview shows less: it takes off the {formatPrice(ahead + back)} customers paid ahead or paid too much.</UiText></p>}
         </section>
       ) : (
         <p className="liquid flex items-start gap-3 px-5 py-4 text-sm text-fg-muted" data-testid="owed-empty">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden="true" />
-          <span><span className="block font-medium text-fg">Nobody owes you anything right now</span>Money the courier or a gateway still has to pay out, and customers who haven&apos;t paid in full, appear here.</span>
+          <span><span className="block font-medium text-fg"><UiText>Nobody owes you anything right now</UiText></span><UiText>Money the courier or a gateway still has to pay out, and customers who haven&apos;t paid in full, appear here.</UiText></span>
         </p>
       )}
 
@@ -74,8 +77,8 @@ export function OwedToYouView({ enabled }: { enabled: boolean }) {
             <li key={r.label}>
               <Link href={r.href} className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm hover:bg-white/60">
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium text-fg">{r.label}</span>
-                  <span className="block text-xs text-fg-muted">{r.hint}</span>
+                  <span className="block font-medium text-fg"><UiText>{r.label}</UiText></span>
+                  <span className="block text-xs text-fg-muted"><UiText>{r.hint}</UiText></span>
                 </span>
                 <span className="shrink-0 tabular-nums text-fg">{formatPrice(r.value)}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
@@ -118,8 +121,8 @@ function Group({ id, title, hint, total, children }: { id: string; title: string
     <section aria-labelledby={`owed-${id}`} data-testid={`owed-${id}`}>
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={`owed-${id}`} className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
-          <p className="text-sm text-fg-muted">{hint}</p>
+          <h2 id={`owed-${id}`} className="text-lg font-semibold tracking-tight text-fg"><UiText>{title}</UiText></h2>
+          <p className="text-sm text-fg-muted"><UiText>{hint}</UiText></p>
         </div>
         <p className="shrink-0 text-lg font-semibold tabular-nums text-fg">{formatPrice(total)}</p>
       </div>
@@ -132,8 +135,8 @@ function PlainRow({ title, hint, amount }: { title: string; hint: string; amount
   return (
     <li className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm">
       <span className="min-w-0 flex-1">
-        <span className="block font-medium text-fg">{title}</span>
-        <span className="block text-xs text-fg-muted">{hint}</span>
+        <span className="block font-medium text-fg"><UiText>{title}</UiText></span>
+        <span className="block text-xs text-fg-muted"><UiText>{hint}</UiText></span>
       </span>
       <span className="shrink-0 tabular-nums text-fg">{formatPrice(amount)}</span>
     </li>
@@ -141,21 +144,22 @@ function PlainRow({ title, hint, amount }: { title: string; hint: string; amount
 }
 
 function OrderRow({ order: o, when }: { order: OwedOrder; when?: "Paid" }) {
+  const say = useUiWords();
   const waiting = when ? (o.days <= 0 ? "paid today" : `paid ${o.days} day${o.days === 1 ? "" : "s"} ago`) : owedFor(o.days);
   if (!o.orderNumber) return <PlainRow title="An order that was deleted" hint={`Owed ${owedFor(o.days)}`} amount={o.amount} />;
-  const who = o.customerName ?? `Order ${o.orderNumber}`;
+  const who = o.customerName ?? fill(say("Order {number}"), { number: o.orderNumber });
   return (
     <li className="flex items-center text-sm" data-testid="owed-order">
       <Link href={`/admin/orders/${o.orderId}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-3 pl-5 pr-3 hover:bg-white/60">
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-fg">{who}</span>
           <span className="block text-xs text-fg-muted">{o.customerName ? `${o.orderNumber} · ` : ""}<span className="whitespace-nowrap">{waiting}</span></span>
-          {o.needsDecision && <Badge variant="warning" className="mt-1">Courier brought less: say why</Badge>}
+          {o.needsDecision && <Badge variant="warning" className="mt-1"><UiText>Courier brought less: say why</UiText></Badge>}
         </span>
         <span className="shrink-0 tabular-nums text-fg">{formatPrice(o.amount)}</span>
       </Link>
       {o.customerPhone && (
-        <CallLink phone={o.customerPhone} name={o.customerName ?? undefined} orderId={o.orderId} aria-label={`Call ${who}`} className="mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-white/60 hover:text-accent">
+        <CallLink phone={o.customerPhone} name={o.customerName ?? undefined} orderId={o.orderId} aria-label={fill(say("Call {name}"), { name: who })} className="mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-white/60 hover:text-accent">
           <Phone className="h-4 w-4" aria-hidden="true" />
         </CallLink>
       )}

@@ -30,6 +30,8 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { CutoverCostSource, CutoverLine, CutoverValuationStatus } from "@/lib/api/finance";
 import { formatPrice, formatStoreDateTime, countLabel } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const KEY = [...financeApi.financeKeys.all, "inventory-cutover"] as const;
 const STATUS_BADGE = { KNOWN: "success", ESTIMATED: "warning", MISSING: "danger" } as const;
@@ -52,6 +54,7 @@ const PAGE_SIZE = 50;
  * account up with one journal and switches costing on — permanently.
  */
 export default function InventoryCutoverPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("costing.view");
@@ -69,7 +72,7 @@ export default function InventoryCutoverPage() {
 
   const draft = useMutation({
     mutationFn: () => financeApi.draftCutover(),
-    onSuccess: (r) => { refresh(); toast.success(`${countLabel(r.summary.lines, "variant")} on the cutover`); },
+    onSuccess: (r) => { refresh(); toast.success(say(`${countLabel(r.summary.lines, "variant")} on the cutover`)); },
     onError: (err) => toast.error(getErrorMessage(err, "The cutover couldn't be prepared")),
   });
 
@@ -109,9 +112,9 @@ export default function InventoryCutoverPage() {
           <Card className="space-y-4 p-5" data-testid="cutover-status">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-sm text-fg-muted">Status</p>
+                <p className="text-sm text-fg-muted"><UiText>Status</UiText></p>
                 <p className="text-lg font-semibold text-fg">
-                  {pre?.costingActive && batch?.status !== "POSTED" ? "Costing already active" : batch ? { DRAFT: "Draft — costs being reviewed", APPROVED: "Approved — ready to post", POSTED: "Posted — costing is active" }[batch.status] : "Not started"}
+                  <UiText>{pre?.costingActive && batch?.status !== "POSTED" ? "Costing already active" : batch ? { DRAFT: "Draft — costs being reviewed", APPROVED: "Approved — ready to post", POSTED: "Posted — costing is active" }[batch.status] : "Not started"}</UiText>
                 </p>
               </div>
               {batch && <Badge variant={BATCH_BADGE[batch.status]} data-testid="cutover-batch-status">{batch.status.toLowerCase()}</Badge>}
@@ -124,7 +127,7 @@ export default function InventoryCutoverPage() {
                 <Figure label="True-up if posted now" value={formatPrice(data.preview.adjustment)} strong testId="cutover-adjustment" />
               </dl>
             ) : (
-              <p className="text-sm text-fg-muted">Prepare the cutover to list every stock-tracked variant with a proposed cost.</p>
+              <p className="text-sm text-fg-muted"><UiText>Prepare the cutover to list every stock-tracked variant with a proposed cost.</UiText></p>
             )}
             {batch && batch.status !== "POSTED" && (
               <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
@@ -132,29 +135,29 @@ export default function InventoryCutoverPage() {
                 {canAdjust && batch.status === "DRAFT" && <Button size="sm" variant="outline" onClick={() => setDialog("opening")}>Opening-balance error…</Button>}
                 {canAdjust && batch.status === "APPROVED" && <Button size="sm" variant="destructive" onClick={() => setDialog("post")} data-testid="cutover-post">Post cutover</Button>}
                 {canAdjust && batch.status === "APPROVED" && <Button size="sm" variant="outline" onClick={() => setDialog("reopen")}>Back to draft</Button>}
-                {batch.openingErrorAmount !== 0 && <span className="text-sm text-fg-muted">Opening-balance error: {formatPrice(batch.openingErrorAmount)} → opening balance equity</span>}
+                {batch.openingErrorAmount !== 0 && <span className="text-sm text-fg-muted"><UiText>Opening-balance error: {formatPrice(batch.openingErrorAmount)} → opening balance equity</UiText></span>}
               </div>
             )}
           </Card>
 
           {batch?.status === "POSTED" ? (
             <Card className="space-y-2 p-5">
-              <p className="font-medium text-fg">What happens now</p>
-              <p className="text-sm text-fg">Every stock movement is valued at the moving average cost, and sales take their cost from it. Run the finance checks to confirm the inventory account matches the valuation.</p>
-              <Link href="/admin/finance/checks" className="inline-block text-sm font-medium text-fg underline-offset-4 hover:underline">Open finance checks</Link>
+              <p className="font-medium text-fg"><UiText>What happens now</UiText></p>
+              <p className="text-sm text-fg"><UiText>Every stock movement is valued at the moving average cost, and sales take their cost from it. Run the finance checks to confirm the inventory account matches the valuation.</UiText></p>
+              <Link href="/admin/finance/checks" className="inline-block text-sm font-medium text-fg underline-offset-4 hover:underline"><UiText>Open finance checks</UiText></Link>
             </Card>
           ) : (
           <Card className="space-y-3 p-5">
-            <p className="font-medium text-fg">Before posting</p>
+            <p className="font-medium text-fg"><UiText>Before posting</UiText></p>
             <ul className="space-y-2 text-sm">
-              <Prerequisite ok={Boolean(pre?.openingDateSet)}>Financial opening date set{!pre?.openingDateSet && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline">set it</Link></>}</Prerequisite>
-              <Prerequisite ok={Boolean(pre?.openingBalancesPosted)}>Opening balances posted{!pre?.openingBalancesPosted && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline">Start the books</Link></>}</Prerequisite>
+              <Prerequisite ok={Boolean(pre?.openingDateSet)}><UiText>Financial opening date set</UiText>{!pre?.openingDateSet && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline"><UiText>set it</UiText></Link></>}</Prerequisite>
+              <Prerequisite ok={Boolean(pre?.openingBalancesPosted)}><UiText>Opening balances posted</UiText>{!pre?.openingBalancesPosted && <> — <Link href="/admin/finance/opening" className="text-accent hover:underline"><UiText>Start the books</UiText></Link></>}</Prerequisite>
               <Prerequisite ok={Boolean(data.summary && data.summary.missing === 0)}>
-                Every variant has a cost{data.summary?.missing ? ` (${data.summary.missing} without — ${countLabel(data.summary.missingUnits, "unit")} will be held unvalued)` : ""}
+                <UiText>Every variant has a cost{data.summary?.missing ? ` (${data.summary.missing} without — ${countLabel(data.summary.missingUnits, "unit")} will be held unvalued)` : ""}</UiText>
               </Prerequisite>
-              <Prerequisite ok={batch?.status === "APPROVED"}>Costs approved</Prerequisite>
+              <Prerequisite ok={batch?.status === "APPROVED"}><UiText>Costs approved</UiText></Prerequisite>
             </ul>
-            <p className="text-xs text-fg-muted">Run it outside busy hours: while it posts, checkout waits on the products being valued.</p>
+            <p className="text-xs text-fg-muted"><UiText>Run it outside busy hours: while it posts, checkout waits on the products being valued.</UiText></p>
           </Card>
           )}
         </div>
@@ -164,14 +167,14 @@ export default function InventoryCutoverPage() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <SegmentedControl
-              aria-label="Cost status"
+              aria-label={say("Cost status")}
               value={filter}
               onChange={(v) => { setFilter(v); setPage(1); }}
               options={[
-                { value: "ALL", label: `All${data?.summary ? ` ${data.summary.lines}` : ""}` },
-                { value: "KNOWN", label: `Known${data?.summary ? ` ${data.summary.known}` : ""}` },
-                { value: "ESTIMATED", label: `Estimated${data?.summary ? ` ${data.summary.estimated}` : ""}` },
-                { value: "MISSING", label: `No cost${data?.summary ? ` ${data.summary.missing}` : ""}`, testId: "filter-missing" },
+                { value: "ALL", label: `${say("All")}${data?.summary ? ` ${data.summary.lines}` : ""}` },
+                { value: "KNOWN", label: `${say("Known")}${data?.summary ? ` ${data.summary.known}` : ""}` },
+                { value: "ESTIMATED", label: `${say("Estimated")}${data?.summary ? ` ${data.summary.estimated}` : ""}` },
+                { value: "MISSING", label: `${say("No cost")}${data?.summary ? ` ${data.summary.missing}` : ""}`, testId: "filter-missing" },
               ]}
             />
             <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search SKU or product" wrapperClassName="w-full sm:w-72" />
@@ -192,8 +195,8 @@ export default function InventoryCutoverPage() {
                 </TableHead>
                 <tbody>
                   {lines.isLoading && <TableSkeleton rows={6} cols={7} />}
-                  {lines.isError && <TableMessageRow colSpan={7}><ErrorPanelMark />The lines couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => lines.refetch()}>Retry</Button></TableMessageRow>}
-                  {lines.data?.lines.length === 0 && <TableMessageRow colSpan={7}>No variants match.</TableMessageRow>}
+                  {lines.isError && <TableMessageRow colSpan={7}><ErrorPanelMark /><UiText>The lines couldn&apos;t be loaded.</UiText> <Button size="sm" variant="ghost" onClick={() => lines.refetch()}>Retry</Button></TableMessageRow>}
+                  {lines.data?.lines.length === 0 && <TableMessageRow colSpan={7}><UiText>No variants match.</UiText></TableMessageRow>}
                   {lines.data?.lines.map((l) => {
                     const qty = l.postedQuantity ?? l.draftQuantity;
                     const value = l.postedValue ?? (l.unitCost === null ? null : Math.max(qty, 0) * l.unitCost);
@@ -203,10 +206,10 @@ export default function InventoryCutoverPage() {
                         <TableCell className="min-w-48 text-sm">{l.name}</TableCell>
                         <TableCell align="right" className={qty < 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{qty}</TableCell>
                         <TableCell align="right" className="tabular-nums">{l.unitCost === null ? "—" : formatPrice(l.unitCost)}</TableCell>
-                        <TableCell align="right" className="tabular-nums">{value === null ? "unvalued" : formatPrice(value)}</TableCell>
+                        <TableCell align="right" className="tabular-nums"><UiText>{value === null ? "unvalued" : formatPrice(value)}</UiText></TableCell>
                         <TableCell>
-                          <Badge variant={STATUS_BADGE[l.valuationStatus]}>{STATUS_LABEL[l.valuationStatus]}</Badge>
-                          <span className="block text-xs text-fg-muted">{SOURCE_LABEL[l.costSource]}{l.evidence ? ` · ${l.evidence}` : ""}</span>
+                          <Badge variant={STATUS_BADGE[l.valuationStatus]}><UiText>{STATUS_LABEL[l.valuationStatus]}</UiText></Badge>
+                          <span className="block text-xs text-fg-muted"><UiText>{SOURCE_LABEL[l.costSource]}</UiText>{l.evidence ? ` · ${l.evidence}` : ""}</span>
                         </TableCell>
                         <TableCell align="right">{editable && <Button size="sm" variant="ghost" onClick={() => setEditing(l)}>Set cost</Button>}</TableCell>
                       </TableRow>
@@ -232,17 +235,18 @@ export default function InventoryCutoverPage() {
 function Figure({ label, value, hint, strong, testId }: { label: string; value: string; hint?: string; strong?: boolean; testId?: string }) {
   return (
     <div>
-      <dt className="text-fg-muted">{label}</dt>
+      <dt className="text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={strong ? "text-base font-semibold tabular-nums text-fg" : "tabular-nums text-fg"} data-testid={testId}>{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-muted"><UiText>{hint}</UiText></dd>}
     </div>
   );
 }
 
 function Prerequisite({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  const say = useUiWords();
   return (
     <li className="flex items-start gap-2">
-      {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" aria-label="done" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-label="to do" />}
+      {ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" aria-label={say("done")} /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-label={say("to do")} />}
       <span className={ok ? "text-fg" : "text-fg"}>{children}</span>
     </li>
   );
@@ -260,6 +264,7 @@ function PostedSummary({ summary: s }: { summary: NonNullable<financeApi.Cutover
 }
 
 function LineModal({ line, onClose, onDone }: { line: CutoverLine; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [status, setStatus] = useState<CutoverValuationStatus>(line.valuationStatus);
   const [cost, setCost] = useState(line.unitCost === null ? "" : String(line.unitCost));
   const [source, setSource] = useState<Exclude<CutoverCostSource, "ADDED_AT_POST">>(line.costSource === "ADDED_AT_POST" ? "OWNER" : line.costSource);
@@ -269,7 +274,7 @@ function LineModal({ line, onClose, onDone }: { line: CutoverLine; onClose: () =
   const invalid = (!missing && (cost.trim() === "" || !Number.isFinite(amount) || amount < 0)) || (status === "KNOWN" && evidence.trim().length < 2);
   const save = useMutation({
     mutationFn: () => financeApi.updateCutoverLines([{ variantId: line.variantId, valuationStatus: status, unitCost: missing ? null : amount, costSource: missing ? "NONE" : source === "NONE" ? "OWNER" : source, evidence: evidence.trim() || null }]),
-    onSuccess: () => { toast.success(`${line.sku} updated`); onDone(); },
+    onSuccess: () => { toast.success(fill(say("{sku} updated"), { sku: line.sku })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The cost couldn't be saved")),
   });
   return (
@@ -284,9 +289,9 @@ function LineModal({ line, onClose, onDone }: { line: CutoverLine; onClose: () =
       <div className="space-y-4">
         <Field htmlFor="cut-status" label="How sure is this cost?">
           <Select id="cut-status" value={status} onChange={(e) => setStatus(e.target.value as CutoverValuationStatus)}>
-            <option value="KNOWN">Known — backed by an invoice or count sheet</option>
-            <option value="ESTIMATED">Estimated — a best guess</option>
-            <option value="MISSING">No cost — hold the units unvalued</option>
+            <option value="KNOWN"><UiText>Known — backed by an invoice or count sheet</UiText></option>
+            <option value="ESTIMATED"><UiText>Estimated — a best guess</UiText></option>
+            <option value="MISSING"><UiText>No cost — hold the units unvalued</UiText></option>
           </Select>
         </Field>
         {!missing && (
@@ -296,7 +301,7 @@ function LineModal({ line, onClose, onDone }: { line: CutoverLine; onClose: () =
             </Field>
             <Field htmlFor="cut-source" label="Source">
               <Select id="cut-source" value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
-                {(["SUPPLIER_INVOICE", "OPENING_COUNT", "OWNER", "CATALOG_VARIANT", "CATALOG_PRODUCT"] as const).map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}
+                {(["SUPPLIER_INVOICE", "OPENING_COUNT", "OWNER", "CATALOG_VARIANT", "CATALOG_PRODUCT"] as const).map((s) => <option key={s} value={s}>{say(SOURCE_LABEL[s])}</option>)}
               </Select>
             </Field>
           </>
@@ -325,11 +330,11 @@ function ApproveModal({ missing, missingUnits, onClose, onDone }: { missing: num
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={approve.isPending} disabled={missing > 0 && !ack} onClick={() => approve.mutate()} data-testid="confirm-approve">Approve</Button></>}
     >
       <div className="space-y-3 text-sm text-fg">
-        <p>Approving freezes every line. To change a cost afterwards, send the cutover back to draft.</p>
+        <p><UiText>Approving freezes every line. To change a cost afterwards, send the cutover back to draft.</UiText></p>
         {missing > 0 && (
           <label className="flex items-start gap-2">
             <Checkbox checked={ack} onChange={(e) => setAck(e.target.checked)} data-testid="ack-missing" />
-            <span>{countLabel(missing, "variant")} {missing === 1 ? "has" : "have"} no cost. Their {countLabel(missingUnits, "unit")} will be held <strong>unvalued</strong> — never at zero — until a receipt gives them a cost.</span>
+            <span><UiText>{countLabel(missing, "variant")} {missing === 1 ? "has" : "have"} no cost. Their {countLabel(missingUnits, "unit")} will be held <strong><UiText>unvalued</UiText></strong> — never at zero — until a receipt gives them a cost.</UiText></span>
           </label>
         )}
       </div>
@@ -399,7 +404,7 @@ function PostModal({ adjustment, onClose, onDone }: { adjustment: number; onClos
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="destructive" loading={post.isPending} disabled={typed !== "POST"} onClick={() => post.mutate()} data-testid="confirm-post">Post and activate costing</Button></>}
     >
       <div className="space-y-3 text-sm text-fg">
-        <p>This values the stock on hand right now at the approved costs, posts a true-up of about <strong>{formatPrice(adjustment)}</strong> to the inventory account, and switches inventory costing on for good. It can&apos;t be undone.</p>
+        <p><UiText>This values the stock on hand right now at the approved costs, posts a true-up of about <strong>{formatPrice(adjustment)}</strong> to the inventory account, and switches inventory costing on for good. It can&apos;t be undone.</UiText></p>
         <Field htmlFor="post-confirm" label='Type "POST" to confirm'>
           <Input id="post-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" data-testid="post-confirm-input" />
         </Field>
