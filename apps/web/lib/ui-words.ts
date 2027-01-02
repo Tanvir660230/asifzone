@@ -1,8 +1,8 @@
 /** English phrase → the phrase to show instead. Null: show what the code says. */
 export type UiWords = Readonly<Record<string, string>> | null;
 
-/** A number, an amount of money or a date, as the console writes them: "1,204", "৳12,500", "2 Jan 2027". */
-const FIGURE = /\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: \d{4})?|৳?\d+(?:[.,]\d+)*/g;
+/** A number, an amount of money or a date, as the console writes them: "1,204", "$12,500" (any currency sign), "2 Jan 2027". */
+const FIGURE = /\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: \d{4})?|\p{Sc}?\d+(?:[.,]\d+)*/gu;
 
 const own = (words: NonNullable<UiWords>, key: string) => (Object.hasOwn(words, key) ? words[key] : undefined);
 

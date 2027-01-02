@@ -48,9 +48,11 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     await expect(page.getByLabel("ফোন", { exact: true })).toBeVisible(NAV);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
+    // What these two show whatever the store holds: a store with no customers or leads hides the rest.
     await page.goto("/admin/orders/incomplete", NAV);
-    await expect(page.getByPlaceholder("ফোন বা নাম")).toBeVisible(NAV);
-    await expect(page.getByRole("button", { name: /^সব/ }).first()).toBeVisible(NAV);
+    await expect(page.getByRole("heading", { name: "অসম্পূর্ণ অর্ডার" }).first()).toBeVisible(NAV);
+    await page.goto("/admin/customers", NAV);
+    await expect(page.getByPlaceholder("নাম, ফোন, ইমেইল বা অর্ডার")).toBeVisible(NAV);
     // A sentence with a figure or a date in it: "Last counted 2 Jan 2027", "0 free to sell".
     await page.goto("/admin/stock", NAV);
     await expect(page.getByTestId("stock-summary")).toHaveText(/শেষ গোনা \d|এখনও গোনা হয়নি/, NAV);
