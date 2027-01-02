@@ -26,6 +26,8 @@ import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -79,6 +81,7 @@ function byCategory(rows: StockCheckFinished[]) {
 
 /** Docs FINANCE_CENTER.md §7: where every unit went, rebuilt from the shop's own records — nothing forced to balance. */
 export default function StockCheckPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const allowed = can("finance.view");
   const canRecord = can("finance.transact");
@@ -126,16 +129,16 @@ export default function StockCheckPage() {
           {categories.length > 0 && (
             <Card className="space-y-3 p-5 sm:p-6" data-testid="stock-by-category">
               <div>
-                <h2 className="ui-heading">By category</h2>
-                <p className="text-sm text-fg-muted">Pieces that came through the site, all colours and sizes together. Add pieces sent outside the site (straight through the courier) to get what was bought.</p>
+                <h2 className="ui-heading"><UiText>By category</UiText></h2>
+                <p className="text-sm text-fg-muted"><UiText>Pieces that came through the site, all colours and sizes together. Add pieces sent outside the site (straight through the courier) to get what was bought.</UiText></p>
               </div>
               <ul className="divide-y divide-line-subtle text-sm">
                 {categories.map((c) => (
                   <li key={c.name} className="flex items-start justify-between gap-4 py-2.5">
-                    <span className="min-w-0 font-medium text-fg">{c.name}<span className="block text-xs font-normal text-fg-muted">{num(c.delivered)} delivered · {num(c.moving)} on the way, waiting or returned · {num(c.stock)} in stock</span></span>
+                    <span className="min-w-0 font-medium text-fg">{c.name}<span className="block text-xs font-normal text-fg-muted"><UiText>{num(c.delivered)} delivered · {num(c.moving)} on the way, waiting or returned · {num(c.stock)} in stock</UiText></span></span>
                     <span className="shrink-0 text-right tabular-nums">
                       <span className="block text-lg font-semibold text-fg">{num(c.throughSite)}</span>
-                      {c.countedVariants > 0 && <span className={cn("block text-xs", c.counted === c.stock ? "text-success-fg" : "text-warning-fg")}>{c.countedVariants === c.variants ? `counted ${num(c.counted)}` : `${c.countedVariants} of ${c.variants} counted`}</span>}
+                      {c.countedVariants > 0 && <span className={cn("block text-xs", c.counted === c.stock ? "text-success-fg" : "text-warning-fg")}><UiText>{c.countedVariants === c.variants ? `counted ${num(c.counted)}` : `${c.countedVariants} of ${c.variants} counted`}</UiText></span>}
                     </span>
                   </li>
                 ))}
@@ -146,11 +149,11 @@ export default function StockCheckPage() {
           <Card className="overflow-hidden p-0">
             <div className="flex flex-wrap items-end justify-between gap-2 px-4 pt-4 sm:px-5">
               <div>
-                <h2 className="ui-heading">Products</h2>
-                <p className="text-sm text-fg-muted">Through the site = still out on orders + in stock. Cancelled pieces put back are not counted twice.</p>
+                <h2 className="ui-heading"><UiText>Products</UiText></h2>
+                <p className="text-sm text-fg-muted"><UiText>Through the site = still out on orders + in stock. Cancelled pieces put back are not counted twice.</UiText></p>
               </div>
             </div>
-            {groups.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5">No products with stock or orders yet.</p> : (
+            {groups.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5"><UiText>No products with stock or orders yet.</UiText></p> : (
               <TableContainer className="mt-3 rounded-none border-x-0 border-b-0">
                 <Table>
                   <TableHead>
@@ -181,8 +184,8 @@ export default function StockCheckPage() {
                                 {isOpen ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" />}
                                 <span className="min-w-0">
                                   {g.product}
-                                  <span className="block text-xs font-normal text-fg-muted">{g.variants.length} variant{g.variants.length === 1 ? "" : "s"}{g.returned ? ` · ${g.returned} returned` : ""}</span>
-                                  {g.edits > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs font-normal text-warning-fg"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden />{g.edits} stock edit{g.edits === 1 ? "" : "s"} without a reason</span>}
+                                  <span className="block text-xs font-normal text-fg-muted"><UiText>{g.variants.length} variant{g.variants.length === 1 ? "" : "s"}{g.returned ? ` · ${g.returned} returned` : ""}</UiText></span>
+                                  {g.edits > 0 && <span className="mt-0.5 flex items-center gap-1 text-xs font-normal text-warning-fg"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden /><UiText>{g.edits} stock edit{g.edits === 1 ? "" : "s"} without a reason</UiText></span>}
                                 </span>
                               </button>
                             </TableCell>
@@ -194,7 +197,7 @@ export default function StockCheckPage() {
                             <TableCell align="right">
                               {one ? (
                                 <CountCell count={one.count} onCount={canRecord ? () => setCounting({ variantId: one.variantId, label: g.product, stock: one.stock, unit: "pcs" }) : undefined} />
-                              ) : g.counted !== null ? <CountValue counted={g.counted} diff={g.countDiff ?? 0} /> : <button type="button" className="tap-target whitespace-nowrap text-xs font-medium text-accent hover:underline" onClick={() => setOpen((s) => new Set(s).add(g.productId))} hidden={isOpen}>Count by size</button>}
+                              ) : g.counted !== null ? <CountValue counted={g.counted} diff={g.countDiff ?? 0} /> : <button type="button" className="tap-target whitespace-nowrap text-xs font-medium text-accent hover:underline" onClick={() => setOpen((s) => new Set(s).add(g.productId))} hidden={isOpen}><UiText>Count by size</UiText></button>}
                             </TableCell>
                           </TableRow>
                           {isOpen && g.variants.map((v) => (
@@ -219,13 +222,13 @@ export default function StockCheckPage() {
 
           <Card className="overflow-hidden p-0">
             <div className="px-4 pt-4 sm:px-5">
-              <h2 className="ui-heading">Materials</h2>
+              <h2 className="ui-heading"><UiText>Materials</UiText></h2>
               <p className="text-sm text-fg-muted">
-                Used = each product&apos;s approved recipe × its pieces through the site. Bought at least = used + what is left (your count, else the site stock) — before wastage and samples.
-                {d.checks.recipes === 0 && <> No recipe is approved yet — add one in <Link href="/admin/manufacturing/boms" className="text-accent hover:underline">Recipes</Link>.</>}
+                <UiText>Used = each product&apos;s approved recipe × its pieces through the site. Bought at least = used + what is left (your count, else the site stock) — before wastage and samples.</UiText>
+                {d.checks.recipes === 0 && <> <UiText>No recipe is approved yet — add one in <Link href="/admin/manufacturing/boms" className="text-accent hover:underline"><UiText>Recipes</UiText></Link>.</UiText></>}
               </p>
             </div>
-            {materials.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5">No materials yet — add oil, bottles and packaging in <Link href="/admin/manufacturing/materials" className="text-accent hover:underline">Materials</Link>.</p> : (
+            {materials.length === 0 ? <p className="px-5 py-6 text-sm text-fg-muted max-sm:py-5"><UiText>No materials yet — add oil, bottles and packaging in <Link href="/admin/manufacturing/materials" className="text-accent hover:underline"><UiText>Materials</UiText></Link>.</UiText></p> : (
               <TableContainer className="mt-3 rounded-none border-x-0 border-b-0">
                 <Table>
                   <TableHead>
@@ -240,10 +243,10 @@ export default function StockCheckPage() {
                   <tbody>
                     {materials.map((m) => (
                       <TableRow key={m.variantId}>
-                        <TableCell className="font-medium text-fg">{m.product}<span className="block text-xs font-normal text-fg-muted">{variantLabel(m)} · {m.unit}{m.unitCost !== null ? ` · ${formatPrice(m.unitCost)} each` : ""}</span></TableCell>
+                        <TableCell className="font-medium text-fg">{m.product}<span className="block text-xs font-normal text-fg-muted">{variantLabel(m)} · {m.unit}{m.unitCost !== null ? ` · ${say(`${formatPrice(m.unitCost)} each`)}` : ""}</span></TableCell>
                         <TableCell align="right" className="tabular-nums">{num(m.stock)}</TableCell>
-                        <TableCell align="right" className="hidden tabular-nums sm:table-cell">{m.usedByRecipes === null ? <span className="text-xs text-fg-subtle">no recipe</span> : <>{num(m.usedByRecipes)}<span className="block text-xs text-fg-subtle">{num(m.finishedUnits ?? 0)} pieces</span></>}</TableCell>
-                        <TableCell align="right" className="tabular-nums font-medium text-fg">{m.boughtAtLeast === null ? "—" : <>{num(m.boughtAtLeast)}<span className="block text-xs font-normal text-fg-subtle">{m.boughtBasis === "count" ? "with your count" : "with the site stock"}</span></>}</TableCell>
+                        <TableCell align="right" className="hidden tabular-nums sm:table-cell">{m.usedByRecipes === null ? <span className="text-xs text-fg-subtle"><UiText>no recipe</UiText></span> : <>{num(m.usedByRecipes)}<span className="block text-xs text-fg-subtle"><UiText>{num(m.finishedUnits ?? 0)} pieces</UiText></span></>}</TableCell>
+                        <TableCell align="right" className="tabular-nums font-medium text-fg">{m.boughtAtLeast === null ? "—" : <>{num(m.boughtAtLeast)}<span className="block text-xs font-normal text-fg-subtle"><UiText>{m.boughtBasis === "count" ? "with your count" : "with the site stock"}</UiText></span></>}</TableCell>
                         <TableCell align="right"><CountCell count={m.count} onCount={canRecord ? () => setCounting({ variantId: m.variantId, label: `${m.product} — ${variantLabel(m)}`, stock: m.stock, unit: m.unit }) : undefined} /></TableCell>
                       </TableRow>
                     ))}
@@ -257,23 +260,23 @@ export default function StockCheckPage() {
 
           <Card className="space-y-3 p-5 sm:p-6">
             <div>
-              <h2 className="ui-heading">Parcels sent straight through Steadfast</h2>
-              <p className="text-sm text-fg-muted">In Steadfast&apos;s payouts but never an order on the site. Their contents aren&apos;t known — a parcel isn&apos;t a sale until you count it as one on its payout.</p>
+              <h2 className="ui-heading"><UiText>Parcels sent straight through Steadfast</UiText></h2>
+              <p className="text-sm text-fg-muted"><UiText>In Steadfast&apos;s payouts but never an order on the site. Their contents aren&apos;t known — a parcel isn&apos;t a sale until you count it as one on its payout.</UiText></p>
             </div>
-            {d.directShipments.length === 0 ? <p className="text-sm text-fg-muted">None — every paid parcel matched an order.</p> : (
+            {d.directShipments.length === 0 ? <p className="text-sm text-fg-muted"><UiText>None — every paid parcel matched an order.</UiText></p> : (
               <ul className="divide-y divide-line-subtle text-sm">
                 {d.directShipments.map((s) => (
                   <li key={s.reference} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                    <span className="min-w-0"><span className="font-medium text-fg">{s.reference.replace(/^steadfast:/, "")}</span><span className="block text-xs text-fg-muted">{formatBookDate(s.date)} · {s.parcels} parcel{s.parcels === 1 ? "" : "s"}</span></span>
+                    <span className="min-w-0"><span className="font-medium text-fg">{s.reference.replace(/^steadfast:/, "")}</span><span className="block text-xs text-fg-muted"><UiText>{formatBookDate(s.date)} · {s.parcels} parcel{s.parcels === 1 ? "" : "s"}</UiText></span></span>
                     <span className="flex items-center gap-2">
                       <span className="tabular-nums">{formatPrice(s.amount)}</span>
-                      {s.outsideSale === s.parcels ? <Badge variant="success">sales outside the website</Badge> : <Link href="/admin/finance/settlements" className="text-xs text-accent hover:underline">{s.parcels - s.outsideSale} to decide</Link>}
+                      {s.outsideSale === s.parcels ? <Badge variant="success"><UiText>sales outside the website</UiText></Badge> : <Link href="/admin/finance/settlements" className="text-xs text-accent hover:underline"><UiText>{s.parcels - s.outsideSale} to decide</UiText></Link>}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
-            {d.checks.shippedWithoutCourier > 0 && <p className="text-xs text-fg-muted">{d.checks.shippedWithoutCourier} shipped or delivered order{d.checks.shippedWithoutCourier === 1 ? " has" : "s have"} no courier booking (hand delivery, or booked outside the site).</p>}
+            {d.checks.shippedWithoutCourier > 0 && <p className="text-xs text-fg-muted"><UiText>{d.checks.shippedWithoutCourier} shipped or delivered order{d.checks.shippedWithoutCourier === 1 ? " has" : "s have"} no courier booking (hand delivery, or booked outside the site).</UiText></p>}
           </Card>
         </>
       )}
@@ -283,10 +286,11 @@ export default function StockCheckPage() {
 }
 
 function CountValue({ counted, diff }: { counted: number; diff: number }) {
+  const say = useUiWords();
   return (
     <span className="tabular-nums">
       {num(counted)}
-      <span className={cn("block text-xs", diff === 0 ? "text-success-fg" : "text-warning-fg")}>{diff === 0 ? "matches" : `${diff > 0 ? "+" : ""}${num(diff)} vs site`}</span>
+      <span className={cn("block text-xs", diff === 0 ? "text-success-fg" : "text-warning-fg")}>{diff === 0 ? say("matches") : fill(say("{difference} vs site"), { difference: `${diff > 0 ? "+" : ""}${num(diff)}` })}</span>
     </span>
   );
 }
@@ -295,12 +299,13 @@ function CountCell({ count, onCount }: { count: StockCountResult; onCount?: () =
   return (
     <span className="inline-flex flex-col items-end gap-1">
       {count && <CountValue counted={count.counted} diff={count.difference} />}
-      {onCount && <button type="button" onClick={onCount} className="tap-target text-xs font-medium text-accent hover:underline">{count ? "Count again" : "Count"}</button>}
+      {onCount && <button type="button" onClick={onCount} className="tap-target text-xs font-medium text-accent hover:underline"><UiText>{count ? "Count again" : "Count"}</UiText></button>}
     </span>
   );
 }
 
 function CountModal({ target, onClose, onDone }: { target: { variantId: string; label: string; stock: number; unit: string }; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [counted, setCounted] = useState("");
   const [date, setDate] = useState(today());
   const [note, setNote] = useState("");
@@ -308,15 +313,15 @@ function CountModal({ target, onClose, onDone }: { target: { variantId: string; 
   const valid = counted !== "" && Number.isInteger(n) && n >= 0 && Boolean(date) && date <= today();
   const save = useMutation({
     mutationFn: () => booksApi.recordStockCount({ variantId: target.variantId, counted: n, countDate: date, note: note.trim() || null }),
-    onSuccess: (r) => { toast.success(r.difference === 0 ? "Counted — matches the site" : `Counted — ${r.difference > 0 ? "+" : ""}${r.difference} against the site`); onDone(); },
+    onSuccess: (r) => { toast.success(r.difference === 0 ? "Counted — matches the site" : fill(say("Counted — {difference} against the site"), { difference: `${r.difference > 0 ? "+" : ""}${r.difference}` })); onDone(); },
     onError: (e) => toast.error(getErrorMessage(e, "The count couldn't be saved")),
   });
   return (
-    <Modal open onClose={onClose} title={`Count ${target.label}`} description="Recorded beside the site's stock — the site's number doesn't change. A count is kept as it was; count again to replace it." widthClassName="max-w-sm"
+    <Modal open onClose={onClose} title={fill(say("Count {name}"), { name: target.label })} description="Recorded beside the site's stock — the site's number doesn't change. A count is kept as it was; count again to replace it." widthClassName="max-w-sm"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-count">Save count</Button></>}>
       <div className="space-y-3">
-        <p className="text-sm text-fg-muted">The site shows <span className="font-medium tabular-nums text-fg">{num(target.stock)} {target.unit}</span>.</p>
-        <Field htmlFor="sc-counted" label={`Counted (${target.unit})`} required><Input id="sc-counted" inputMode="numeric" value={counted} onChange={(e) => setCounted(e.target.value.replace(/\D/g, "").slice(0, 8))} autoFocus /></Field>
+        <p className="text-sm text-fg-muted"><UiText>The site shows <span className="font-medium tabular-nums text-fg">{num(target.stock)} {target.unit}</span>.</UiText></p>
+        <Field htmlFor="sc-counted" label={`${say("Counted")} (${target.unit})`} required><Input id="sc-counted" inputMode="numeric" value={counted} onChange={(e) => setCounted(e.target.value.replace(/\D/g, "").slice(0, 8))} autoFocus /></Field>
         <Field htmlFor="sc-date" label="Counted on" required><Input id="sc-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field htmlFor="sc-note" label="Note" hint="Optional"><Input id="sc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></Field>
       </div>
@@ -331,21 +336,21 @@ function RollsCard({ rolls, average, loading, materials, canRecord, onDone }: { 
     <Card className="space-y-3 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="ui-heading">Rolls</h2>
-          <p className="text-sm text-fg-muted">Bubble poly and anything else used up over many parcels. A roll&apos;s parcels are the courier bookings between opening and finishing it — the cost per parcel appears once a roll is finished.{average !== null && <> Average so far: <span className="font-medium tabular-nums text-fg">{formatPrice(average)}</span> a parcel.</>}</p>
+          <h2 className="ui-heading"><UiText>Rolls</UiText></h2>
+          <p className="text-sm text-fg-muted"><UiText>Bubble poly and anything else used up over many parcels. A roll&apos;s parcels are the courier bookings between opening and finishing it — the cost per parcel appears once a roll is finished.</UiText>{average !== null && <> <UiText>Average so far: <span className="font-medium tabular-nums text-fg">{formatPrice(average)}</span> a parcel.</UiText></>}</p>
         </div>
         {canRecord && <Button size="sm" variant="outline" onClick={() => setOpening(true)} disabled={materials.length === 0} data-testid="open-roll">Roll opened</Button>}
       </div>
-      {loading ? <Skeleton className="h-16 w-full" /> : rolls.length === 0 ? <p className="text-sm text-fg-muted">No rolls recorded. When you open a new roll, note it here; when it runs out, finish it.</p> : (
+      {loading ? <Skeleton className="h-16 w-full" /> : rolls.length === 0 ? <p className="text-sm text-fg-muted"><UiText>No rolls recorded. When you open a new roll, note it here; when it runs out, finish it.</UiText></p> : (
         <ul className="divide-y divide-line-subtle text-sm">
           {rolls.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <span className="min-w-0">
                 <span className="font-medium text-fg">{r.material}</span>
-                <span className="block text-xs text-fg-muted">{formatBookDate(r.openedOn)} → {r.finishedOn ? formatBookDate(r.finishedOn) : "in use"} · {num(r.parcels)} parcel{r.parcels === 1 ? "" : "s"}{r.parcelsCounted !== null ? " (counted)" : " (from courier bookings)"}</span>
+                <span className="block text-xs text-fg-muted"><UiText>{formatBookDate(r.openedOn)} → {r.finishedOn ? formatBookDate(r.finishedOn) : "in use"} · {num(r.parcels)} parcel{r.parcels === 1 ? "" : "s"}{r.parcelsCounted !== null ? " (counted)" : " (from courier bookings)"}</UiText></span>
               </span>
               <span className="flex items-center gap-2">
-                {r.perParcel !== null ? <span className="tabular-nums">{formatPrice(r.perParcel)} a parcel</span> : <Badge variant="neutral">yield not known yet</Badge>}
+                {r.perParcel !== null ? <span className="tabular-nums"><UiText>{formatPrice(r.perParcel)} a parcel</UiText></span> : <Badge variant="neutral"><UiText>yield not known yet</UiText></Badge>}
                 {canRecord && <Button size="sm" variant="outline" onClick={() => setFinishing(r)}>{r.finishedOn ? "Correct" : "Finished"}</Button>}
               </span>
             </li>
@@ -372,7 +377,7 @@ function OpenRollModal({ materials, onClose, onDone }: { materials: StockCheckMa
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!materialId || !date || date > today()} loading={save.isPending} onClick={() => save.mutate()}>Save</Button></>}>
       <div className="space-y-3">
         <Field htmlFor="ro-mat" label="Material" required>
-          <Select id="ro-mat" value={materialId} onChange={(e) => setMaterialId(e.target.value)}><option value="">Choose…</option>{materials.map((m) => <option key={m.variantId} value={m.variantId}>{m.product}{m.size ? ` ${m.size}` : ""}</option>)}</Select>
+          <Select id="ro-mat" value={materialId} onChange={(e) => setMaterialId(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{materials.map((m) => <option key={m.variantId} value={m.variantId}>{m.product}{m.size ? ` ${m.size}` : ""}</option>)}</Select>
         </Field>
         <Field htmlFor="ro-date" label="Opened on" required><Input id="ro-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field htmlFor="ro-note" label="Note" hint="Optional"><Input id="ro-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} /></Field>
@@ -382,6 +387,7 @@ function OpenRollModal({ materials, onClose, onDone }: { materials: StockCheckMa
 }
 
 function FinishRollModal({ roll, onClose, onDone }: { roll: MaterialRollRow; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [date, setDate] = useState(roll.finishedOn ?? today());
   const [parcels, setParcels] = useState(roll.parcelsCounted ? String(roll.parcelsCounted) : "");
   const save = useMutation({
@@ -390,7 +396,7 @@ function FinishRollModal({ roll, onClose, onDone }: { roll: MaterialRollRow; onC
     onError: (e) => toast.error(getErrorMessage(e, "Couldn't save")),
   });
   return (
-    <Modal open onClose={onClose} title={`${roll.material} finished`} description={`Opened ${formatBookDate(roll.openedOn)}. ${num(roll.parcelsBooked)} parcels were booked with the courier since.`} widthClassName="max-w-sm"
+    <Modal open onClose={onClose} title={fill(say("{name} finished"), { name: roll.material })} description={fill(say("Opened {date}. {count} parcels were booked with the courier since."), { date: formatBookDate(roll.openedOn), count: num(roll.parcelsBooked) })} widthClassName="max-w-sm"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!date || date < roll.openedOn || date > today()} loading={save.isPending} onClick={() => save.mutate()}>Save</Button></>}>
       <div className="space-y-3">
         <Field htmlFor="rf-date" label="Ran out on" required error={date && date < roll.openedOn ? "Before it was opened" : undefined}><Input id="rf-date" type="date" value={date} min={roll.openedOn} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>

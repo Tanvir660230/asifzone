@@ -24,6 +24,8 @@ import * as purchasingApi from "@/lib/api/purchasing";
 import type { Supplier, SupplierStatus } from "@/lib/api/purchasing";
 import { formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const STATUS_BADGE = { ACTIVE: "success", ON_HOLD: "warning", INACTIVE: "neutral" } as const;
 const STATUS_LABEL = { ACTIVE: "active", ON_HOLD: "on hold", INACTIVE: "inactive" } as const;
@@ -31,6 +33,7 @@ const STATUS_LABEL = { ACTIVE: "active", ON_HOLD: "on hold", INACTIVE: "inactive
 /** Suppliers (docs/FINANCE_PHASE_4.md §7): the businesses goods are bought from. A supplier's code is permanent; a supplier
  * is never deleted — it is put on hold or made inactive, with a reason. What a supplier is owed comes from the books (4E). */
 export default function SuppliersPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("suppliers.view");
@@ -45,7 +48,7 @@ export default function SuppliersPage() {
 
   const changeStatus = useMutation({
     mutationFn: () => purchasingApi.setSupplierStatus(statusOf!.s.id, statusOf!.to, reason.trim() || null),
-    onSuccess: (s) => { refresh(); setStatusOf(null); toast.success(`${s.displayName} is ${STATUS_LABEL[s.status]}`); },
+    onSuccess: (s) => { refresh(); setStatusOf(null); toast.success(fill(say("{name} is {status}"), { name: s.displayName, status: say(STATUS_LABEL[s.status]) })); },
     onError: (err) => toast.error(getErrorMessage(err, "The status couldn't be changed")),
   });
 
@@ -65,12 +68,12 @@ export default function SuppliersPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap gap-3">
-        <Input aria-label="Search suppliers" placeholder="Search name, code or phone" value={q} onChange={(e) => setQ(e.target.value)} className="w-72" />
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-44">
-          <option value="">Every status</option>
-          <option value="ACTIVE">Active</option>
-          <option value="ON_HOLD">On hold</option>
-          <option value="INACTIVE">Inactive</option>
+        <Input aria-label={say("Search suppliers")} placeholder="Search name, code or phone" value={q} onChange={(e) => setQ(e.target.value)} className="w-72" />
+        <Select aria-label={say("Status")} value={status} onChange={(e) => setStatus(e.target.value)} className="w-44">
+          <option value=""><UiText>Every status</UiText></option>
+          <option value="ACTIVE"><UiText>Active</UiText></option>
+          <option value="ON_HOLD"><UiText>On hold</UiText></option>
+          <option value="INACTIVE"><UiText>Inactive</UiText></option>
         </Select>
       </div>
       <Card className="overflow-hidden p-0">
@@ -99,10 +102,10 @@ export default function SuppliersPage() {
                     {s.displayName !== s.legalName && <span className="block text-xs text-fg-muted">{s.legalName}</span>}
                   </TableCell>
                   <TableCell className="text-sm">{[s.contactName, s.phone].filter(Boolean).join(" · ") || "—"}</TableCell>
-                  <TableCell align="right" className="whitespace-nowrap tabular-nums">{s.paymentTermsDays ? `${s.paymentTermsDays} days` : "on receipt"}</TableCell>
+                  <TableCell align="right" className="whitespace-nowrap tabular-nums"><UiText>{s.paymentTermsDays ? `${s.paymentTermsDays} days` : "on receipt"}</UiText></TableCell>
                   <TableCell align="right" className="tabular-nums">{s.creditLimit === null ? "—" : formatPrice(s.creditLimit)}</TableCell>
                   <TableCell>
-                    <Badge variant={STATUS_BADGE[s.status]}>{upperFirst(STATUS_LABEL[s.status])}</Badge>
+                    <Badge variant={STATUS_BADGE[s.status]}>{upperFirst(say(STATUS_LABEL[s.status]))}</Badge>
                     {s.statusReason && <span className="block text-xs text-fg-muted">{s.statusReason}</span>}
                   </TableCell>
                   <TableCell align="right">
@@ -146,7 +149,7 @@ export default function SuppliersPage() {
               <Textarea id="st-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
             </Field>
           ) : (
-            <p className="text-sm text-fg">New purchases and payments to this supplier will be allowed again.</p>
+            <p className="text-sm text-fg"><UiText>New purchases and payments to this supplier will be allowed again.</UiText></p>
           )}
         </Modal>
       )}
@@ -157,6 +160,7 @@ export default function SuppliersPage() {
 const blank = { code: "", legalName: "", displayName: "", contactName: "", phone: "", email: "", line: "", district: "", division: "", taxId: "", vatRegistrationNo: "", paymentTermsDays: "0", creditLimit: "", notes: "", evidence: "" };
 
 function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | null; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [f, setF] = useState(() =>
     supplier
       ? {
@@ -185,14 +189,14 @@ function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | nul
       if (supplier) return purchasingApi.updateSupplier(supplier.id, body);
       return purchasingApi.createSupplier(f.code.trim() ? { ...body, code: f.code.trim() } : body);
     },
-    onSuccess: (s) => { toast.success(supplier ? "Supplier saved" : `Supplier ${s.code} added`); onDone(); },
+    onSuccess: (s) => { toast.success(supplier ? "Supplier saved" : fill(say("Supplier {code} added"), { code: s.code })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The supplier couldn't be saved")),
   });
   return (
     <Modal
       open
       onClose={onClose}
-      title={supplier ? `Edit ${supplier.code}` : "New supplier"}
+      title={supplier ? fill(say("Edit {name}"), { name: supplier.code }) : "New supplier"}
       widthClassName={more ? "max-w-2xl" : "max-w-lg"}
       footer={
         <>
@@ -215,8 +219,8 @@ function SupplierModal({ supplier, onClose, onDone }: { supplier: Supplier | nul
         </div>
         <button type="button" className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-fg sm:min-h-9" aria-expanded={more} aria-controls="sp-more" onClick={() => setMore((m) => !m)} data-testid="supplier-more">
           <ChevronDown className={more ? "h-4 w-4 rotate-180 transition-transform" : "h-4 w-4 transition-transform"} aria-hidden="true" />
-          More details
-          <span className="font-normal text-fg-muted">— contact, payment terms, tax numbers</span>
+          <UiText>More details</UiText>
+          <span className="font-normal text-fg-muted"><UiText>— contact, payment terms, tax numbers</UiText></span>
         </button>
         <div id="sp-more" hidden={!more} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">

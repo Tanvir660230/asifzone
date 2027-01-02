@@ -26,9 +26,12 @@ import * as purchasingApi from "@/lib/api/purchasing";
 import type { PurchaseOrder } from "@/lib/api/purchasing";
 import { formatBookDate, formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** One purchase order (docs/FINANCE_PHASE_4D.md): its lines, what has arrived, and the actions its state allows. */
 export default function PurchaseOrderPage() {
+  const say = useUiWords();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -42,7 +45,7 @@ export default function PurchaseOrderPage() {
 
   const act = useMutation({
     mutationFn: ({ action, reason }: { action: "submit" | "return-to-draft" | "approve" | "cancel" | "close"; reason?: string }) => purchasingApi.purchaseOrderAction(id, action, reason),
-    onSuccess: (o) => { refresh(); setReasonFor(null); toast.success(`${o.number} is ${PO_STATUS_LABEL[o.status]}`); },
+    onSuccess: (o) => { refresh(); setReasonFor(null); toast.success(fill(say("{number} is {status}"), { number: o.number, status: say(PO_STATUS_LABEL[o.status]) })); },
     onError: (err) => toast.error(getErrorMessage(err, "That didn't work")),
   });
   const remove = useMutation({
@@ -61,8 +64,12 @@ export default function PurchaseOrderPage() {
     <RecordPage
       back={{ href: "/admin/finance/purchase-orders", label: "Purchase orders" }}
       title={o.number}
-      subtitle={<>{o.supplier.displayName} · ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}</>}
-      status={<Badge variant={PO_STATUS_BADGE[o.status]} data-testid="po-status">{upperFirst(PO_STATUS_LABEL[o.status])}</Badge>}
+      subtitle={
+        <>
+          {o.supplier.displayName} · <UiText>ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}</UiText>
+        </>
+      }
+      status={<Badge variant={PO_STATUS_BADGE[o.status]} data-testid="po-status">{upperFirst(say(PO_STATUS_LABEL[o.status]))}</Badge>}
       actions={
         <>
           {can("purchasing.manage") && o.status === "DRAFT" && <Button size="sm" loading={act.isPending} onClick={() => act.mutate({ action: "submit" })} data-testid="po-submit">Submit for approval</Button>}
@@ -76,9 +83,9 @@ export default function PurchaseOrderPage() {
       }
     >
       {receivable && overview.data && !overview.data.costingActive && (
-        <Alert variant="info" title="Confirm the value of your stock first">You can prepare a receipt now; posting it waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>
+        <Alert variant="info" title="Confirm the value of your stock first"><UiText>You can prepare a receipt now; posting it waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</UiText></Alert>
       )}
-      {o.closedReason && <p className="text-sm text-fg-muted">{o.status === "CANCELLED" ? "Cancelled" : "Closed"}: {o.closedReason}</p>}
+      {o.closedReason && <p className="text-sm text-fg-muted"><UiText>{o.status === "CANCELLED" ? "Cancelled" : "Closed"}: {o.closedReason}</UiText></p>}
 
       <Card className="overflow-hidden p-0">
         <HScrollShadow>
@@ -89,7 +96,7 @@ export default function PurchaseOrderPage() {
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell align="right">Ordered</TableHeaderCell>
                 <TableHeaderCell align="right">Received</TableHeaderCell>
-                <TableHeaderCell align="right">Open</TableHeaderCell>
+                <TableHeaderCell align="right">Still to come</TableHeaderCell>
                 <TableHeaderCell align="right">Unit price</TableHeaderCell>
                 <TableHeaderCell>Tax</TableHeaderCell>
                 <TableHeaderCell align="right">Total</TableHeaderCell>
@@ -105,7 +112,7 @@ export default function PurchaseOrderPage() {
                     {l.expenseAccount && <span className="text-xs text-fg-muted">{l.expenseAccount.code} {l.expenseAccount.name}</span>}
                   </TableCell>
                   <TableCell align="right" className="tabular-nums">{l.qtyOrdered}</TableCell>
-                  <TableCell align="right" className="tabular-nums">{l.lineType === "STOCK" ? l.qtyReceived : "—"}{l.qtyReturned ? <span className="block text-xs text-fg-muted">{l.qtyReturned} returned</span> : null}</TableCell>
+                  <TableCell align="right" className="tabular-nums">{l.lineType === "STOCK" ? l.qtyReceived : "—"}{l.qtyReturned ? <span className="block text-xs text-fg-muted"><UiText>{l.qtyReturned} returned</UiText></span> : null}</TableCell>
                   <TableCell align="right" className="tabular-nums">{l.lineType === "STOCK" ? l.qtyOpen : "—"}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(l.unitPrice)}</TableCell>
                   <TableCell className="text-sm">{l.taxCode ? `${l.taxCode.code} (${l.taxCode.rate}%)` : "—"}</TableCell>
@@ -115,7 +122,7 @@ export default function PurchaseOrderPage() {
             </tbody>
           </Table>
         </HScrollShadow>
-        <p className="border-t border-line px-4 py-3 text-right text-sm tabular-nums text-fg">Total before tax <strong>{formatPrice(o.total)}</strong></p>
+        <p className="border-t border-line px-4 py-3 text-right text-sm tabular-nums text-fg"><UiText>Total before tax</UiText> <strong>{formatPrice(o.total)}</strong></p>
       </Card>
 
       <RecordSection title="Goods receipts">
@@ -125,12 +132,12 @@ export default function PurchaseOrderPage() {
               <div key={r.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <Link href={`/admin/finance/goods-receipts?purchaseOrderId=${o.id}`} className="font-mono text-xs underline-offset-4 hover:underline">{r.number}</Link>
                 <span className="tabular-nums text-fg-muted">{formatBookDate(r.receiptDate)}</span>
-                <Badge variant={GRN_STATUS_BADGE[r.status]}>{upperFirst(GRN_STATUS_LABEL[r.status])}</Badge>
+                <Badge variant={GRN_STATUS_BADGE[r.status]}>{upperFirst(say(GRN_STATUS_LABEL[r.status]))}</Badge>
               </div>
             ))}
           </Card>
         ) : (
-          <p className="text-sm text-fg-muted">Nothing received yet.</p>
+          <p className="text-sm text-fg-muted"><UiText>Nothing received yet.</UiText></p>
         )}
       </RecordSection>
 
@@ -141,6 +148,7 @@ export default function PurchaseOrderPage() {
 }
 
 function ReceiveModal({ order, costingActive, onClose, onDone }: { order: PurchaseOrder; costingActive: boolean; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const stockLines = order.lines.filter((l) => l.lineType === "STOCK");
   const [qty, setQty] = useState<Record<string, { accepted: string; rejected: string }>>(Object.fromEntries(stockLines.map((l) => [l.id, { accepted: String(l.qtyOpen), rejected: "0" }])));
   const [supplierRef, setSupplierRef] = useState("");
@@ -157,14 +165,14 @@ function ReceiveModal({ order, costingActive, onClose, onDone }: { order: Purcha
       const posted = await purchasingApi.postGoodsReceipt(grn.id, over ? overReason.trim() : null);
       return { grn: posted.receipt, posted: true };
     },
-    onSuccess: ({ grn, posted }) => { toast.success(posted ? `${grn.number} posted — stock and its cost are in` : `${grn.number} saved as a draft`); onDone(); },
+    onSuccess: ({ grn, posted }) => { toast.success(posted ? fill(say("{number} posted — stock and its cost are in"), { number: grn.number }) : fill(say("{number} saved as a draft"), { number: grn.number })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The receipt couldn't be saved")),
   });
   return (
     <Modal
       open
       onClose={onClose}
-      title={`Receive goods — ${order.number}`}
+      title={fill(say("Receive goods — {number}"), { number: order.number })}
       description="Only accepted units become stock. Rejected units are recorded and stay off the shelf."
       widthClassName="max-w-3xl"
       footer={
@@ -182,7 +190,7 @@ function ReceiveModal({ order, costingActive, onClose, onDone }: { order: Purcha
               <div className="min-w-0 text-sm">
                 <span className="font-mono text-xs text-fg-muted">{l.sku}</span>
                 <span className="block truncate">{l.description}</span>
-                <span className="text-xs text-fg-muted">{l.qtyReceived} of {l.qtyOrdered} received</span>
+                <span className="text-xs text-fg-muted"><UiText>{l.qtyReceived} of {l.qtyOrdered} received</UiText></span>
               </div>
               <Field htmlFor={`acc-${l.id}`} label="Accepted"><Input id={`acc-${l.id}`} inputMode="numeric" value={qty[l.id]?.accepted ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: { ...q[l.id]!, accepted: e.target.value } }))} /></Field>
               <Field htmlFor={`rej-${l.id}`} label="Rejected"><Input id={`rej-${l.id}`} inputMode="numeric" value={qty[l.id]?.rejected ?? ""} onChange={(e) => setQty((q) => ({ ...q, [l.id]: { ...q[l.id]!, rejected: e.target.value } }))} /></Field>

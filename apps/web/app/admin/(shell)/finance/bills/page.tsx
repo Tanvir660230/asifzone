@@ -24,6 +24,8 @@ import type { SupplierAccount } from "@/lib/api/purchasing";
 import { summariseBills } from "@/lib/finance/bills-summary";
 import { formatPrice as formatExact } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Whole taka, like Money's Overview — the pages behind each row show the paisa. */
 const formatPrice = (v: number) => formatExact(Math.round(v));
@@ -38,12 +40,13 @@ type View = "out" | "in";
 
 /** Both directions of the same question: what you owe, and (`?view=in`) what is owed to you. */
 export default function BillsPage() {
+  const say = useUiWords();
   const view: View = useSearchParams().get("view") === "in" ? "in" : "out";
   const router = useRouter();
   const { can, ready } = useCapabilities();
   const sides = (
     <SegmentedControl<View>
-      aria-label="Which way the money goes"
+      aria-label={say("Which way the money goes")}
       size="md"
       value={view}
       onChange={(v) => router.replace(v === "in" ? "/admin/finance/bills?view=in" : "/admin/finance/bills", { scroll: false })}
@@ -66,6 +69,7 @@ export default function BillsPage() {
  * partner opens the same form those pages use, so the approval rules and the books are exactly the same.
  */
 function YouOwe({ sides }: { sides: ReactNode }) {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const qc = useQueryClient();
   const books = can("finance.view");
@@ -111,16 +115,16 @@ function YouOwe({ sides }: { sides: ReactNode }) {
   const staffBills: Bill[] = [];
   if (payroll.data) {
     const p = payroll.data;
-    if (p.unpaidNet >= 1) staffBills.push({ key: "unpaid", title: "Salaries not paid yet", detail: "From pay runs already done", amount: p.unpaidNet, late: true, href: "/admin/finance/payroll" });
+    if (p.unpaidNet >= 1) staffBills.push({ key: "unpaid", title: say("Salaries not paid yet"), detail: "From pay runs already done", amount: p.unpaidNet, late: true, href: "/admin/finance/payroll" });
     const withheld = p.withheld.reduce((s, w) => s + w.owed, 0);
-    if (withheld >= 1) staffBills.push({ key: "withheld", title: "Tax and fund held from salaries", detail: p.withheld.map((w) => w.account.name).join(", "), amount: withheld, href: "/admin/finance/payroll" });
+    if (withheld >= 1) staffBills.push({ key: "withheld", title: say("Tax and fund held from salaries"), detail: p.withheld.map((w) => w.account.name).join(", "), amount: withheld, href: "/admin/finance/payroll" });
   }
 
   const loanBills: Bill[] = (loans.data?.loans ?? [])
     .filter((l) => l.status === "ACTIVE" && (l.overdue.amount >= 1 || l.nextInstalment))
     .map((l) => ({
       key: l.id,
-      title: `${l.lender} loan`,
+      title: fill(say("{lender} loan"), { lender: l.lender }),
       detail: l.overdue.amount >= 1
         ? `${l.overdue.instalments} instalment${l.overdue.instalments === 1 ? "" : "s"} overdue`
         : `Next instalment ${shortDate(l.nextInstalment!.dueDate)} · ${formatPrice(l.outstanding)} still owed`,
@@ -166,11 +170,11 @@ function YouOwe({ sides }: { sides: ReactNode }) {
       ) : (
         <>
           {total >= 1 && (
-            <section className="liquid-pass p-5 sm:p-6" aria-label="What you owe" data-testid="bills-total">
-              <p className="text-base font-medium text-fg-muted">You owe</p>
+            <section className="liquid-pass p-5 sm:p-6" aria-label={say("What you owe")} data-testid="bills-total">
+              <p className="text-base font-medium text-fg-muted"><UiText>You owe</UiText></p>
               <p className="mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg">{formatPrice(total)}</p>
               <p className={cn("mt-2 text-base", late >= 1 ? "text-danger-fg" : "text-fg-muted")}>
-                {late >= 1 ? <><span className="font-medium tabular-nums">{formatPrice(late)}</span> of it is overdue — pay that first</> : "Nothing is overdue"}
+                {late >= 1 ? <><span className="font-medium tabular-nums">{formatPrice(late)}</span> <UiText>of it is overdue — pay that first</UiText></> : <UiText>Nothing is overdue</UiText>}
               </p>
             </section>
           )}
@@ -178,13 +182,13 @@ function YouOwe({ sides }: { sides: ReactNode }) {
           {nothing && (
             <p className="liquid flex items-start gap-3 px-5 py-4 text-sm text-fg-muted" data-testid="bills-empty">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden="true" />
-              <span><span className="block font-medium text-fg">Nothing to pay right now</span>Supplier bills, salaries, loan instalments, renewals and partner shares appear here when they are due.</span>
+              <span><span className="block font-medium text-fg"><UiText>Nothing to pay right now</UiText></span><UiText>Supplier bills, salaries, loan instalments, renewals and partner shares appear here when they are due.</UiText></span>
             </p>
           )}
 
           {sections.map((s) =>
             s.q.isError ? (
-              <Alert key={s.id} variant="danger" loadFailed title={`Couldn't load ${s.title.toLowerCase()}`} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
+              <Alert key={s.id} variant="danger" loadFailed title={fill(say("Couldn't load {name}"), { name: say(s.title).toLowerCase() })} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
                 {getErrorMessage(s.q.error, "Try again in a moment.")}
               </Alert>
             ) : s.bills.length > 0 ? (
@@ -218,9 +222,9 @@ function Section({ id, title, hint, href, total, children }: { id: string; title
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 id={`bills-${id}`} className="text-lg font-semibold tracking-tight text-fg">
-            <Link href={href} className="hover:text-accent">{title}</Link>
+            <Link href={href} className="hover:text-accent"><UiText>{title}</UiText></Link>
           </h2>
-          <p className="text-sm text-fg-muted">{hint}</p>
+          <p className="text-sm text-fg-muted"><UiText>{hint}</UiText></p>
         </div>
         {total >= 1 && <p className="shrink-0 text-lg font-semibold tabular-nums text-fg">{formatPrice(total)}</p>}
       </div>
@@ -230,12 +234,13 @@ function Section({ id, title, hint, href, total, children }: { id: string; title
 }
 
 function BillRow({ bill, busy }: { bill: Bill; busy: boolean }) {
+  const say = useUiWords();
   const body = (
     <>
       <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", bill.late ? "bg-danger-solid" : "bg-warning-solid")} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-fg">{bill.title}</span>
-        <span className={cn("block text-xs", bill.late ? "text-danger-fg" : "text-fg-muted")}>{bill.detail}</span>
+        <span className={cn("block text-xs", bill.late ? "text-danger-fg" : "text-fg-muted")}><UiText>{bill.detail}</UiText></span>
       </span>
       {bill.amount >= 1 && <span className="shrink-0 tabular-nums text-fg">{formatPrice(bill.amount)}</span>}
     </>
@@ -244,7 +249,7 @@ function BillRow({ bill, busy }: { bill: Bill; busy: boolean }) {
     return (
       <li className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm" data-testid={bill.testId}>
         {body}
-        <Button size="sm" className="shrink-0 rounded-full" onClick={bill.pay} loading={busy} aria-label={`Pay ${bill.title}`}>Pay</Button>
+        <Button size="sm" className="shrink-0 rounded-full" onClick={bill.pay} loading={busy} aria-label={fill(say("Pay {name}"), { name: bill.title })}>Pay</Button>
       </li>
     );
   }
@@ -259,8 +264,9 @@ function BillRow({ bill, busy }: { bill: Bill; busy: boolean }) {
 }
 
 function BillsSkeleton() {
+  const say = useUiWords();
   return (
-    <div className="space-y-7" aria-busy="true" aria-label="Loading your bills">
+    <div className="space-y-7" aria-busy="true" aria-label={say("Loading your bills")}>
       <Skeleton className="h-36 w-full rounded-3xl" />
       <Skeleton className="h-40 w-full rounded-2xl" />
       <Skeleton className="h-28 w-full rounded-2xl" />

@@ -19,6 +19,8 @@ import * as financeApi from "@/lib/api/finance";
 import * as purchasingApi from "@/lib/api/purchasing";
 import type { SupplierInvoice, SupplierInvoiceKind, SupplierInvoiceLineType, TaxCode } from "@/lib/api/purchasing";
 import { formatPrice } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** One candidate line: something the supplier can bill (from its open items) or a free expense line. */
 interface Row {
@@ -44,6 +46,7 @@ let seq = 0;
  * (goods received, services ordered, production costs — or, for a credit note, goods returned), adjust quantities and
  * prices to the document, add other expense lines, then save a draft or post it. */
 export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: SupplierInvoiceKind; onClose: () => void; onDone: (invoice: SupplierInvoice, posted: boolean) => void }) {
+  const say = useUiWords();
   const credit = kind === "CREDIT_NOTE";
   const [supplierId, setSupplierId] = useState("");
   const [supplierRef, setSupplierRef] = useState("");
@@ -67,7 +70,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
       : [
           ...o.goods.map((g) => ({ key: `g${++seq}`, type: "STOCK" as const, include: false, label: `${g.sku} — ${g.name}`, hint: `${g.goodsReceipt.number} · ${g.open} received, not invoiced${g.orderedUnitPrice !== null ? ` · ordered at ${formatPrice(g.orderedUnitPrice)}` : ""}`, refId: g.goodsReceiptLineId, purchaseOrderLineId: null, maxQty: g.open, qty: String(g.open), price: String(g.orderedUnitPrice ?? g.receiptUnitCost), fixedPrice: false, taxCodeId: g.taxCodeId ?? tax, accountId: "", description: "" })),
           ...o.services.map((s) => ({ key: `s${++seq}`, type: "EXPENSE" as const, include: false, label: s.description, hint: `${s.purchaseOrder.number} · ${s.open} ordered, not invoiced`, refId: null, purchaseOrderLineId: s.purchaseOrderLineId, maxQty: s.open, qty: String(s.open), price: String(s.unitPrice), fixedPrice: false, taxCodeId: s.taxCodeId ?? tax, accountId: s.expenseAccountId ?? "", description: s.description })),
-          ...o.productionCosts.map((c) => ({ key: `c${++seq}`, type: "PRODUCTION_COST" as const, include: false, label: `${c.category} — ${c.description}`, hint: `${c.productionOrder.number}${c.reference ? ` · ref ${c.reference}` : ""} · approved`, refId: c.productionCostEntryId, purchaseOrderLineId: null, maxQty: 1, qty: "1", price: String(c.amount), fixedPrice: true, taxCodeId: tax, accountId: "", description: "" })),
+          ...o.productionCosts.map((c) => ({ key: `c${++seq}`, type: "PRODUCTION_COST" as const, include: false, label: `${c.category} — ${c.description}`, hint: `${c.productionOrder.number}${c.reference ? ` · ${say("ref")} ${c.reference}` : ""} · approved`, refId: c.productionCostEntryId, purchaseOrderLineId: null, maxQty: 1, qty: "1", price: String(c.amount), fixedPrice: true, taxCodeId: tax, accountId: "", description: "" })),
         ];
     setRows(next);
     setLoadedFor(supplierId);
@@ -132,7 +135,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         <div className="grid gap-3 sm:grid-cols-2">
           <Field htmlFor="inv-supplier" label="Supplier" required>
             <Select id="inv-supplier" value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setRows([]); setLoadedFor(""); }} data-testid="invoice-supplier">
-              <option value="">Choose…</option>
+              <option value=""><UiText>Choose…</UiText></option>
               {suppliers.data?.suppliers.filter((s) => s.status !== "INACTIVE").map((s) => <option key={s.id} value={s.id}>{s.displayName} ({s.code})</option>)}
             </Select>
           </Field>
@@ -152,7 +155,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         {supplierId && open.isLoading && <Skeleton className="h-24 w-full" />}
         {open.isError && <Alert variant="danger" loadFailed title="The supplier's open items couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => open.refetch()}>Retry</Button>}>{getErrorMessage(open.error, "")}</Alert>}
         {open.data && rows.filter((r) => r.hint).length === 0 && (
-          <p className="text-sm text-fg-muted">{credit ? "Nothing returned to this supplier waits for a credit." : "Nothing received, ordered or produced by this supplier waits for a bill."} You can still add expense lines.</p>
+          <p className="text-sm text-fg-muted"><UiText>{credit ? "Nothing returned to this supplier waits for a credit." : "Nothing received, ordered or produced by this supplier waits for a bill."}</UiText> <UiText>You can still add expense lines.</UiText></p>
         )}
 
         {rows.length > 0 && (
@@ -164,13 +167,13 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
                   <div className="flex items-start justify-between gap-3">
                     {r.hint ? (
                       <label className="flex min-w-0 items-start gap-2 text-sm">
-                        <Checkbox checked={r.include} onChange={(e) => set(r.key, { include: e.target.checked })} aria-label={`Bill ${r.label}`} />
-                        <span className="min-w-0"><span className="block text-fg">{r.label}</span><span className="block text-xs text-fg-muted">{r.hint}</span></span>
+                        <Checkbox checked={r.include} onChange={(e) => set(r.key, { include: e.target.checked })} aria-label={fill(say("Bill {name}"), { name: r.label })} />
+                        <span className="min-w-0"><span className="block text-fg">{r.label}</span><span className="block text-xs text-fg-muted"><UiText>{r.hint}</UiText></span></span>
                       </label>
                     ) : (
-                      <span className="text-sm font-medium text-fg">Expense line</span>
+                      <span className="text-sm font-medium text-fg"><UiText>Expense line</UiText></span>
                     )}
-                    {!r.hint && <IconButton aria-label="Remove expense line" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></IconButton>}
+                    {!r.hint && <IconButton aria-label={say("Remove expense line")} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></IconButton>}
                   </div>
                   {r.include && (
                     <div className="grid gap-2 sm:grid-cols-4">
@@ -180,7 +183,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
                       {r.type === "EXPENSE" && (
                         <Field htmlFor={`a-${r.key}`} label="Expense account" className="sm:col-span-4">
                           <Select id={`a-${r.key}`} value={r.accountId} onChange={(e) => set(r.key, { accountId: e.target.value })}>
-                            <option value="">Choose…</option>
+                            <option value=""><UiText>Choose…</UiText></option>
                             {expenseAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
                           </Select>
                         </Field>
@@ -189,11 +192,11 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
                       <Field htmlFor={`p-${r.key}`} label="Unit price (net)" hint={r.fixedPrice ? "The approved amount" : undefined}><Input id={`p-${r.key}`} inputMode="decimal" value={r.price} disabled={r.fixedPrice} onChange={(e) => set(r.key, { price: e.target.value })} /></Field>
                       <Field htmlFor={`t-${r.key}`} label="Tax" className="sm:col-span-2">
                         <Select id={`t-${r.key}`} value={r.taxCodeId} onChange={(e) => set(r.key, { taxCodeId: e.target.value })}>
-                          <option value="">No tax</option>
+                          <option value=""><UiText>No tax</UiText></option>
                           {(taxCodes.data?.taxCodes ?? []).map((t: TaxCode) => <option key={t.id} value={t.id}>{t.code} — {t.name}</option>)}
                         </Select>
                       </Field>
-                      {err && <p className="text-xs text-danger-fg sm:col-span-4">{err}</p>}
+                      {err && <p className="text-xs text-danger-fg sm:col-span-4"><UiText>{err}</UiText></p>}
                     </div>
                   )}
                 </li>
@@ -203,7 +206,7 @@ export function SupplierInvoiceModal({ kind, onClose, onDone }: { kind: Supplier
         )}
         {supplierId && open.data && <Button size="sm" variant="outline" onClick={addExpense}><Plus className="h-4 w-4" /> Expense line</Button>}
         <Field htmlFor="inv-notes" label="Notes"><Textarea id="inv-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        {chosen.length > 0 && <p className="text-sm text-fg">Net {formatPrice(Math.round(net * 100) / 100)} — tax is added per line when saved.</p>}
+        {chosen.length > 0 && <p className="text-sm text-fg"><UiText>Net {formatPrice(Math.round(net * 100) / 100)} — tax is added per line when saved.</UiText></p>}
       </div>
     </Modal>
   );
