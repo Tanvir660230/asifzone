@@ -396,6 +396,7 @@ GET /api/v1/finance/month-end → finance.read
 GET /api/v1/finance/movements → finance.read
 GET /api/v1/finance/movements/:id → finance.read
 GET /api/v1/finance/opening-balances → finance.read
+GET /api/v1/finance/owed-to-you → finance.read
 GET /api/v1/finance/owner-home → finance.read
 GET /api/v1/finance/packaging → finance.read
 GET /api/v1/finance/payroll → finance.sensitive

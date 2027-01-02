@@ -62,7 +62,7 @@ Walk each page with its real task first, count the taps, then remove steps.
 | B2 | Order page (**in review**) | The next action always in the same place. The 5-step flow stays | M |
 | B3 | Inbox (**in review**) | Order, stock and saved answers beside the chat | M |
 | B4 | Stock and New purchase (**in review**) | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
-| B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L |
+| B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L | **In review** |
 | B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M |
 
 Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A10, A12, A13, B6.
@@ -218,6 +218,17 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Left for later: stock low and lead left. They are not about an order, so the log and the steps need another shape first.
 - Left out: calling other programs, and rules that change a status, a price or a courier booking.
 - Details: [RULES.md](../RULES.md).
+
+### B5 Money
+
+- Xero's dashboard puts [invoices owed to you next to bills to pay](https://www.xero.com/my/accounting-software/dashboard/), with what is overdue,
+  and a figure opens what is behind it.
+- Found here: plain words and Bills to pay were done on 2026-12-17. But "Customers still owe" on the Overview opened an accountant's page,
+  and no page said who owes, how much and for how long.
+- Chosen: a switch on Bills to pay, You owe / Owed to you, from the same books. Call the customer or open the order from the row.
+  Money paid before delivery is listed apart: the shop owes those customers goods, not money.
+- Left as it is: the Overview's own figure still takes advances off; the new page says so.
+- Details: [FINANCE_SIMPLE.md](../FINANCE_SIMPLE.md).
 
 ### B3 Inbox
 

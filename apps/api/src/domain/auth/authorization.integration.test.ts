@@ -375,6 +375,7 @@ const OWNER_ONLY_ROUTES = [
   // Owner's books (docs/FINANCE_OWNER_BOOKS.md): the books' new pages stay with the owner; STAFF keeps only their own cash
   // (finance.custody), the goods receipts a landed cost picks from (purchasing.read) and the list of quick refills.
   "GET /api/v1/finance/owner-home",
+  "GET /api/v1/finance/owed-to-you",
   "GET /api/v1/finance/money-map",
   "PUT /api/v1/finance/financial-accounts/:id/custodian",
   "POST /api/v1/finance/expenses/owner-paid",

@@ -335,6 +335,12 @@ export interface OwnerHome {
 export const ownerHomeKey = (month?: string) => ["finance", "owner-home", month ?? "now"] as const;
 export const getOwnerHome = (month?: string) => apiFetch<OwnerHome>(`${BASE}/owner-home${month ? `?month=${month}` : ""}`);
 
+/** Who owes the business, from the books (docs/FINANCE_SIMPLE.md "Owed to you"). */
+export interface OwedOrder { orderId: string; orderNumber: string | null; customerName: string | null; customerPhone: string | null; amount: number; since: string; days: number; needsDecision: boolean }
+export interface OwedToYou { currency: string; courier: number; gateways: number; notBanked: number; customers: OwedOrder[]; withoutOrder: number; paidAhead: OwedOrder[]; toCustomers: OwedOrder[] }
+export const owedToYouKey = () => ["finance", "owed-to-you"] as const;
+export const getOwedToYou = () => apiFetch<OwedToYou>(`${BASE}/owed-to-you`);
+
 /** Profit month by month since the books started, with how sure each month is (docs/FINANCE_PROFIT_DASHBOARD.md §5). */
 export interface ProfitMonth {
   month: string; orders: number; sales: number; goods: number; stockCorrections: number; packaging: number; delivery: number; paymentFees: number; ads: number; running: number; salesProfit: number; profit: number;

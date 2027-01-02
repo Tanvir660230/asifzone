@@ -523,8 +523,8 @@ export const NAV_NODES: readonly NavNode[] = [
     route: "/admin/finance/bills",
     capability: "finance.view",
     order: 3,
-    description: "Everything you owe and when: suppliers, staff pay, loan instalments, renewals and partner shares — each with Pay.",
-    keywords: ["bills", "due", "owe", "pay", "payable", "supplier due", "salary due", "instalment", "renewal", "dena", "baki"],
+    description: "Everything you owe and when: suppliers, staff pay, loan instalments, renewals and partner shares — each with Pay. And who still owes you.",
+    keywords: ["bills", "due", "owe", "pay", "payable", "supplier due", "salary due", "instalment", "renewal", "dena", "baki", "owed to you", "customer due", "who owes", "receivable", "pawna", "paona"],
   },
   {
     id: "finance.selling",
