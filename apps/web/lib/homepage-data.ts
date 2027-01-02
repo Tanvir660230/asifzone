@@ -1,4 +1,4 @@
-import type { FeaturedReview, HomepageSectionType, ProductCarouselConfig, TestimonialsConfig } from "@clothing-brand/shared";
+import type { FeaturedReview, HomepageSectionType, ProductCarouselConfig, ProductSort, TestimonialsConfig } from "@clothing-brand/shared";
 import { getFeaturedReviews, listStorefrontProducts } from "@/lib/api/storefront";
 
 /** A homepage section as the renderer needs it — a live row or a Studio draft section (same fields). */
@@ -9,10 +9,12 @@ export interface RenderableSection {
 }
 
 /** "featured" falls back to newest-first when nothing is currently marked featured — same item-selection behavior the
- * homepage always had, keyed off the section's own config. The heading is whatever the admin set for this section. */
-export async function resolveProductCarouselProducts(config: ProductCarouselConfig) {
+ * homepage always had, keyed off the section's own config. The heading is whatever the admin set for this section.
+ * A category row opens in the order its category page does (`categorySort`: Settings › Product order), so the row and its
+ * "View all" page start with the same products. */
+export async function resolveProductCarouselProducts(config: ProductCarouselConfig, categorySort?: ProductSort) {
   const { source, category, itemCount } = config;
-  if (source === "category" && category) return listStorefrontProducts({ category, pageSize: itemCount });
+  if (source === "category" && category) return listStorefrontProducts({ category, pageSize: itemCount, sort: categorySort });
   if (source === "new") return listStorefrontProducts({ pageSize: itemCount });
   const featured = await listStorefrontProducts({ featured: true, pageSize: itemCount });
   return featured.items.length > 0 ? featured : listStorefrontProducts({ pageSize: itemCount });

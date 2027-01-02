@@ -76,11 +76,14 @@ export function TrackingConsentBanner() {
       ? "top-[calc(var(--sticky-top)+0.5rem)] lg:top-auto lg:bottom-6"
       : "bottom-[calc(var(--dock-offset)+var(--bottom-bar)+0.75rem)] sm:bottom-[calc(var(--dock-offset)+var(--bottom-bar)+1.5rem)]";
 
+  // `key={position}` below: going from a category to a product moves the notice from the bottom of the screen to the top.
+  // The same element jumping counts as the page shifting (0.33 on a phone, limit 0.1; 2027-01-02); a new one does not.
   if (storeLayout() === "tahafi") {
     // The tahafi preset: one calm row above the dock — two short lines and two buttons, a fixed height so a font swap
     // can't reshape it (the old card grew and shrank as it loaded, moving the page), and solid rather than blurred.
     return (
       <div
+        key={position}
         role="dialog"
         aria-live="polite"
         aria-label={copy.label}
@@ -109,6 +112,7 @@ export function TrackingConsentBanner() {
   // sentence, naming the trackers, as before.
   return (
     <div
+      key={position}
       role="dialog"
       aria-live="polite"
       aria-label={copy.label}

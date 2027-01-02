@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/security/csp";
 import { mediaUrl, publicRuntimeConfig, serverRuntimeConfig } from "@/lib/runtime-config";
 import { deprecatedRedirect } from "@/lib/admin/navigation";
+import { touchIconUrl } from "@/lib/app-icons";
 
 const REDIRECT_REVALIDATE_SECONDS = 300;
 
@@ -43,13 +44,13 @@ async function findActiveRedirect(pathname: string): Promise<ActiveRedirect | nu
  * that path is always treated as the static icon file — so this has to live in middleware instead.)
  * Falls through to the static app/favicon.ico file whenever no custom favicon is configured, or the
  * API call fails. */
-async function faviconRedirect(req: NextRequest): Promise<NextResponse | null> {
+async function faviconRedirect(req: NextRequest, urlFor: (faviconUrl: string) => string = mediaUrl): Promise<NextResponse | null> {
   try {
     const res = await fetch(`${serverRuntimeConfig().apiInternalUrl}/api/settings`, { next: { revalidate: REDIRECT_REVALIDATE_SECONDS } });
     if (!res.ok) return null;
     const { settings } = (await res.json()) as { settings: { faviconUrl: string | null } };
     // A stored media reference (`/uploads/…`) resolves against this installation's media base, then this request's origin.
-    return settings.faviconUrl ? NextResponse.redirect(new URL(mediaUrl(settings.faviconUrl), req.url)) : null;
+    return settings.faviconUrl ? NextResponse.redirect(new URL(urlFor(settings.faviconUrl), req.url)) : null;
   } catch {
     return null;
   }
@@ -74,6 +75,10 @@ export async function middleware(req: NextRequest) {
 
   if (pathname === "/favicon.ico") {
     return (await faviconRedirect(req)) ?? pass();
+  }
+  // Phones and link previews ask for these two by name as well, whatever the page's own link says.
+  if (pathname === "/apple-touch-icon.png" || pathname === "/apple-touch-icon-precomposed.png") {
+    return (await faviconRedirect(req, touchIconUrl)) ?? NextResponse.redirect(new URL("/apple-icon.png", req.url));
   }
 
   const redirect = await findActiveRedirect(pathname);

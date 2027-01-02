@@ -120,8 +120,8 @@ export function HomepagePreviewFrame({ settings, socialLinks, paymentMethods, tr
     queries: carousels.map((s) => {
       const config = s.config as ProductCarouselConfig;
       return {
-        queryKey: ["studio-preview-carousel", config.source ?? "featured", config.category ?? null, config.itemCount ?? 8],
-        queryFn: () => resolveProductCarouselProducts({ ...config, source: config.source ?? "featured", itemCount: config.itemCount ?? 8 }),
+        queryKey: ["studio-preview-carousel", config.source ?? "featured", config.category ?? null, config.itemCount ?? 8, settings.defaultProductSort ?? null],
+        queryFn: () => resolveProductCarouselProducts({ ...config, source: config.source ?? "featured", itemCount: config.itemCount ?? 8 }, settings.defaultProductSort),
         staleTime: 60_000,
         enabled: config.source !== "category" || Boolean(config.category),
       };

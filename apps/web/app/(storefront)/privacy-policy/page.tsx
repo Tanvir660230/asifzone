@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const LAST_UPDATED = "August 10, 2026";
+const LAST_UPDATED = "January 2, 2027";
 
 const SECTIONS = [
   {
@@ -71,7 +71,9 @@ const SECTIONS = [
         (irreversibly encoded) form, so they can be matched to a Meta account. We never share payment details or passwords. You can disable cookies in your
         browser settings, though some parts of checkout may not work correctly without them, and manage ad preferences in your Facebook account settings. We
         also use the TikTok Pixel to measure our TikTok ads: it records the same kinds of shopping events (pages and products viewed, items added to cart,
-        checkout and completed orders with their items and totals), but we do not send it your name, email, phone number, address or any payment details.
+        checkout and completed orders with their items and totals) and, when we have them, your email and phone number, only in hashed form. We do not send
+        TikTok your name, address or any payment details. When we run Google ads, the Google Ads tag measures them in the same way: completed orders with
+        their totals, and your email, phone number, name and district only in hashed form.
       </p>
     ),
   },
