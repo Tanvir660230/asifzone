@@ -6,6 +6,8 @@ import { CourierTrustBadge } from "@/components/admin/orders/courier-record";
 import { useCapability } from "@/hooks/use-capability";
 import { lookupCaller } from "@/lib/api/phone-calls";
 import { formatCount } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /**
  * How this number has bought, in one line under a conversation's header (design wave D10): delivered, returned,
@@ -13,6 +15,7 @@ import { formatCount } from "@/lib/format";
  * question (or a promise of cash on delivery) is made knowing who is asking. Hidden from staff who cannot see orders.
  */
 export function PhoneHistory({ phone }: { phone: string | null }) {
+  const say = useUiWords();
   const canRead = useCapability("orders.view");
   const { data, isLoading, isError } = useQuery({
     queryKey: ["caller-card", phone],
@@ -21,7 +24,7 @@ export function PhoneHistory({ phone }: { phone: string | null }) {
     staleTime: 60_000,
   });
   if (!canRead || !phone) return null;
-  if (isLoading) return <div className="ui-skeleton mt-2 h-4 w-56" aria-label="Loading order history" />;
+  if (isLoading) return <div className="ui-skeleton mt-2 h-4 w-56" aria-label={say("Loading order history")} />;
   // A lookup that fails says nothing rather than something wrong; the reply still works.
   if (isError || !data) return null;
 
@@ -35,11 +38,11 @@ export function PhoneHistory({ phone }: { phone: string | null }) {
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="inbox-phone-history">
-      <span className={parts.length ? "text-fg" : "text-fg-muted"}>{parts.length ? `This number: ${parts.join(" · ")}` : "No orders on this number yet"}</span>
+      <span className={parts.length ? "text-fg" : "text-fg-muted"}><UiText>{parts.length ? `This number · ${parts.join(" · ")}` : "No orders on this number yet"}</UiText></span>
       {data.courierScore && <CourierTrustBadge score={data.courierScore} history={{ delivered, refused: returned }} />}
       {data.openOrders[0] && (
         <Link href={`/admin/orders/${data.openOrders[0].id}`} className="font-medium text-accent hover:underline">
-          Open order #{data.openOrders[0].orderNumber}
+          {fill(say("Open order #{order}"), { order: data.openOrders[0].orderNumber })}
         </Link>
       )}
     </div>

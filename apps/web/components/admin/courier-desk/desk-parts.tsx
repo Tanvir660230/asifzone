@@ -8,6 +8,9 @@ import { CallLink } from "@/components/admin/softphone/call-link";
 import { type DeskOrder, steadfastPanelUrl } from "@/lib/api/admin-courier";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
+import { UiText } from "@/components/ui/ui-text";
 
 /** A desk section: a calm card with a heading, a count and what to do. */
 export function DeskSection({ id, title, count, hint, children, testId }: { id: string; title: string; count?: number; hint?: ReactNode; children: ReactNode; testId?: string }) {
@@ -15,11 +18,11 @@ export function DeskSection({ id, title, count, hint, children, testId }: { id: 
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-inset ring-line-subtle sm:p-5" data-testid={testId}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 id={`${id}-title`} className="text-base font-semibold text-fg">
-          {title}
+          <UiText>{title}</UiText>
         </h2>
         {count !== undefined && <span className="text-sm tabular-nums text-fg-muted">{count}</span>}
       </div>
-      {hint && <p className="-mt-2 mb-3 text-sm text-fg-muted">{hint}</p>}
+      {hint && <p className="-mt-2 mb-3 text-sm text-fg-muted"><UiText>{hint}</UiText></p>}
       {children}
     </section>
   );
@@ -31,9 +34,9 @@ export function DeskGroup({ title, why, rows, render, testId }: { title: string;
   return (
     <div className="mt-4 first:mt-0" data-testid={testId}>
       <p className="text-sm font-medium text-fg">
-        {title} <span className="tabular-nums text-fg-muted">· {rows.length}</span>
+        <UiText>{title}</UiText> <span className="tabular-nums text-fg-muted">· {rows.length}</span>
       </p>
-      <p className="mb-2 text-xs text-fg-muted">{why}</p>
+      <p className="mb-2 text-xs text-fg-muted"><UiText>{why}</UiText></p>
       <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl ring-1 ring-inset ring-line-subtle">
         {rows.map((o) => (
           <li key={o.id}>{render(o)}</li>
@@ -45,6 +48,7 @@ export function DeskGroup({ title, why, rows, render, testId }: { title: string;
 
 /** One parcel in a group: who, the one fact that matters, and the panel one tap away. */
 export function DeskRow({ order, detail, tone = "neutral" }: { order: DeskOrder; detail: ReactNode; tone?: "neutral" | "warning" | "danger" }) {
+  const say = useUiWords();
   return (
     <div className="flex items-start gap-3 px-3 py-2.5">
       <div className="min-w-0 flex-1">
@@ -64,7 +68,7 @@ export function DeskRow({ order, detail, tone = "neutral" }: { order: DeskOrder;
           href={steadfastPanelUrl(order.consignmentId)}
           target="_blank"
           rel="noreferrer"
-          aria-label={`Open ${order.orderNumber} in Steadfast`}
+          aria-label={fill(say("Open {order} in Steadfast"), { order: order.orderNumber })}
           title="Open in Steadfast"
           className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "shrink-0 text-fg-muted")}
         >

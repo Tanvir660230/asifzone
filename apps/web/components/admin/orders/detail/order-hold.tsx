@@ -13,6 +13,8 @@ import { formatStoreDateTime } from "@/lib/format";
 import { getStoreConfig } from "@/lib/store-config";
 import { invalidateOrderQueries, type OrderPermissions } from "../order-domain";
 import { ScheduleSheet, dayWords } from "./schedule-sheet";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /**
  * Scheduled orders (docs/ORDER_HOLD.md; owner 2026-12-02): the customer wants it on a day. "Schedule" picks that day
@@ -38,6 +40,7 @@ export function PutOnHoldButton({ order, perms }: { order: Order; perms: OrderPe
 
 /** The banner on a scheduled (held) order: when it arrives and is sent, why, the stock, and Change date / Send now. */
 export function OrderHoldBanner({ order, perms }: { order: Order; perms: OrderPermissions }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const [changing, setChanging] = useState(false);
   const end = useMutation({
@@ -59,11 +62,11 @@ export function OrderHoldBanner({ order, perms }: { order: Order; perms: OrderPe
   const due = state === "due";
   const title = deliverOn
     ? due
-      ? `Send today — the customer wants it ${dayWords(deliverOn)}`
-      : `Scheduled — send ${dayWords(sendDay)}, arrives ${dayWords(deliverOn)}`
+      ? fill(say("Send today — the customer wants it on {day}"), { day: say(dayWords(deliverOn)) })
+      : fill(say("Scheduled — send {day}, arrives {arrives}"), { day: say(dayWords(sendDay)), arrives: say(dayWords(deliverOn)) })
     : due
-      ? `Hold date reached — ${formatStoreDateTime(order.holdUntil!)}`
-      : `On hold until ${formatStoreDateTime(order.holdUntil!)}`;
+      ? fill(say("Hold date reached — {day}"), { day: formatStoreDateTime(order.holdUntil!) })
+      : fill(say("On hold until {day}"), { day: formatStoreDateTime(order.holdUntil!) });
   const next =
     order.status === "PENDING" ? "Call the customer, then confirm in the call panel (or change the date)." : "Call the customer, then Send now — it moves to Ready to book.";
 
@@ -72,11 +75,11 @@ export function OrderHoldBanner({ order, perms }: { order: Order; perms: OrderPe
       {/* The buttons sit under the text (not beside it), so on a phone the text keeps the full width. */}
       <Alert variant={due ? "warning" : "info"} title={title}>
         <span data-testid="order-hold-banner">
-          {reason}
+          {reason && say(reason)}
           {order.holdNote ? ` — ${order.holdNote}` : ""}
           {" · "}
-          {order.holdStockReleased ? "Stock is back on sale; it is taken back when sent." : "Stock is reserved for this order."}
-          {due && ` ${next}`}
+          <UiText>{order.holdStockReleased ? "Stock is back on sale; it is taken back when sent." : "Stock is reserved for this order."}</UiText>
+          {due && <> <UiText>{next}</UiText></>}
         </span>
         {perms.manage && (
           <div className="mt-2.5 flex flex-wrap gap-2">

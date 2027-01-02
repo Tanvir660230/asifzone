@@ -172,7 +172,7 @@ export default function FinanceAccountPage() {
                     </TableCell>
                     <TableCell>{m.description}{m.reference && <span className="ml-2 text-xs text-fg-muted">{m.reference}</span>}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(m.amount)}</TableCell>
-                    <TableCell><Badge variant={MOVEMENT_BADGE[m.status]}>{m.status.replace("_", " ").toLowerCase()}</Badge></TableCell>
+                    <TableCell><Badge variant={MOVEMENT_BADGE[m.status]}><UiText>{m.status.replace("_", " ").toLowerCase()}</UiText></Badge></TableCell>
                     <TableCell align="right">
                       {m.status === "PENDING_APPROVAL" && can("finance.post") && (
                         <span className="flex flex-wrap justify-end gap-1">

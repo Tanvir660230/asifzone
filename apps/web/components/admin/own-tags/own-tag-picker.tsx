@@ -15,6 +15,7 @@ import { describeApiError } from "@/lib/api-client";
 import { getOwnTags, setOwnTags } from "@/lib/api/own-tags";
 import { cn } from "@/lib/utils";
 import { OWN_TAG_DOT } from "./own-tag-chips";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** The rows being tagged and what they carry now: one on an order or customer page, many from a list's selection. */
 export interface TaggedRow {
@@ -29,12 +30,13 @@ const REFRESH: Record<TaggedKind, string[]> = {
 
 /** "Tags" button: each tag ticks on or off at once. On a selection, a tag only some rows have shows a dash, and a tap gives it to all. */
 export function OwnTagPicker({ kind, rows, className, onApplied }: { kind: TaggedKind; rows: readonly TaggedRow[]; className?: string; onApplied?: (tag: OwnTag, on: boolean) => void }) {
+  const say = useUiWords();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const queryClient = useQueryClient();
   const canManage = useCapability("settings.manage");
   const list = useQuery({ queryKey: OWN_TAGS_KEY, queryFn: getOwnTags, staleTime: 5 * 60_000, enabled: open });
-  const noun = kind === "orders" ? "order" : "customer";
+  const orders = kind === "orders";
 
   const has = (tagId: string) => rows.filter((r) => r.ownTags?.some((t) => t.id === tagId)).length;
   const offered = offeredOwnTags(list.data?.tags ?? [], kind);
@@ -59,20 +61,21 @@ export function OwnTagPicker({ kind, rows, className, onApplied }: { kind: Tagge
       <Button ref={ref} variant="outline" size="sm" className={className} onClick={() => setOpen((v) => !v)} aria-haspopup="dialog" aria-expanded={open} data-testid="own-tag-button">
         <Tag size={14} aria-hidden="true" /> Tags
       </Button>
-      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="start" sheetOnPhone aria-label={rows.length > 1 ? `Tags for ${rows.length} ${noun}s` : `Tags for this ${noun}`} className="w-64 p-1.5">
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="start" sheetOnPhone aria-label={say(rows.length > 1 ? (orders ? `Tags for ${rows.length} orders` : `Tags for ${rows.length} customers`) : orders ? "Tags for this order" : "Tags for this customer")} className="w-64 p-1.5">
         {list.isLoading ? (
-          <div className="space-y-2 p-2" aria-busy="true" aria-label="Loading">
+          <div className="space-y-2 p-2" aria-busy="true" aria-label={say("Loading")}>
             <Skeleton className="h-6 w-full" />
             <Skeleton className="h-6 w-2/3" />
           </div>
         ) : list.isError ? (
           <div className="p-3 text-sm text-fg-muted">
-            The tags couldn&rsquo;t be loaded.{" "}
-            <button type="button" className="text-info-fg hover:underline" onClick={() => void list.refetch()}>Try again</button>
+            <UiText>The tags couldn&rsquo;t be loaded.</UiText>{" "}
+            <button type="button" className="text-info-fg hover:underline" onClick={() => void list.refetch()}><UiText>Try again</UiText></button>
           </div>
         ) : offered.length + old.length === 0 ? (
           <p className="p-3 text-sm text-fg-muted">
-            {canManage ? `No tags for ${noun}s yet. Make your own, such as “Gift” or “Call before sending”.` : `No tags for ${noun}s yet. The owner can add them in Settings.`}
+            <UiText>{orders ? "No tags for orders yet." : "No tags for customers yet."}</UiText>{" "}
+            <UiText>{canManage ? "Make your own, such as “Gift” or “Call before sending”." : "The owner can add them in Settings."}</UiText>
           </p>
         ) : (
           <ul className="max-h-72 overflow-y-auto">
@@ -94,8 +97,8 @@ export function OwnTagPicker({ kind, rows, className, onApplied }: { kind: Tagge
                     </span>
                     <span className={cn("h-2 w-2 shrink-0 rounded-full", OWN_TAG_DOT[t.colour])} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                    {rows.length > 1 && count > 0 && <span className="text-xs tabular-nums opacity-70">{count} of {rows.length}</span>}
-                    {t.hidden && <span className="text-xs opacity-70">Off</span>}
+                    {rows.length > 1 && count > 0 && <span className="text-xs tabular-nums opacity-70"><UiText>{count} of {rows.length}</UiText></span>}
+                    {t.hidden && <span className="text-xs opacity-70"><UiText>Off</UiText></span>}
                   </button>
                 </li>
               );
@@ -104,7 +107,7 @@ export function OwnTagPicker({ kind, rows, className, onApplied }: { kind: Tagge
         )}
         {canManage && (
           <Link href="/admin/settings?pane=tags" className="ui-menu-item mt-1 border-t border-line-subtle text-fg-muted">
-            {offered.length ? "Edit the tags" : "Make your tags"}
+            <UiText>{offered.length ? "Edit the tags" : "Make your tags"}</UiText>
           </Link>
         )}
       </Popover>

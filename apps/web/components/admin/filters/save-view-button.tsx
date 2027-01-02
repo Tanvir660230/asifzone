@@ -10,6 +10,7 @@ import { Popover } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
 import { getErrorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** "Save view": names the list's current filters as a view (DR-18), optionally shared with the team. */
 export function SaveViewButton({ onSave, saving, className }: { onSave: (label: string, shared: boolean) => Promise<unknown>; saving: boolean; className?: string }) {
@@ -44,7 +45,7 @@ export function SaveViewButton({ onSave, saving, className }: { onSave: (label: 
           className,
         )}
       >
-        <BookmarkPlus size={14} aria-hidden="true" /> Save view
+        <BookmarkPlus size={14} aria-hidden="true" /> <UiText>Save view</UiText>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={anchorRef} align="end" sheetOnPhone className="w-[min(92vw,320px)] p-4">
         <form onSubmit={submit} className="space-y-3">
@@ -53,7 +54,7 @@ export function SaveViewButton({ onSave, saving, className }: { onSave: (label: 
           </Field>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox checked={shared} onChange={(e) => setShared(e.target.checked)} />
-            Share with the team
+            <UiText>Share with the team</UiText>
           </label>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>

@@ -15,6 +15,7 @@ import { toast } from "@/components/ui/toast";
 import * as inventoryApi from "@/lib/api/inventory";
 import * as productsApi from "@/lib/api/products";
 import { ApiError } from "@/lib/api-client";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface AdjustStockPrefill {
   variantId: string;
@@ -103,7 +104,7 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
         {error && (
           <div className="space-y-1 text-sm text-danger-fg" role="alert">
             <p>{error}</p>
-            {viaHub && <Link href="/admin/stock" className="font-medium underline underline-offset-2">Open Stock</Link>}
+            {viaHub && <Link href="/admin/stock" className="font-medium underline underline-offset-2"><UiText>Open Stock</UiText></Link>}
           </div>
         )}
 
@@ -126,9 +127,9 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
               {search.trim().length > 1 && !selectedProductId && (
                 <div className="ui-inset mt-1 max-h-40 overflow-y-auto">
                   {searchQuery.isLoading ? (
-                    <p className="px-3 py-2 text-xs text-fg-subtle">Searching…</p>
+                    <p className="px-3 py-2 text-xs text-fg-subtle"><UiText>Searching…</UiText></p>
                   ) : searchQuery.data && searchQuery.data.items.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-fg-subtle">No matches.</p>
+                    <p className="px-3 py-2 text-xs text-fg-subtle"><UiText>No matches.</UiText></p>
                   ) : (
                     searchQuery.data?.items.map((p) => (
                       <button
@@ -156,10 +157,10 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
                   value={selectedVariantId ?? ""}
                   onChange={(e) => setSelectedVariantId(e.target.value || null)}
                 >
-                  <option value="">Select a variant…</option>
+                  <option value=""><UiText>Select a variant…</UiText></option>
                   {selectedProduct.variants.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.sku} — {formatVariantLabel(v.size, v.color, "/") || "Default"} (current: {v.stock})
+                      <UiText>{v.sku} — {formatVariantLabel(v.size, v.color, "/") || "Default"} (current: {v.stock})</UiText>
                     </option>
                   ))}
                 </Select>
@@ -182,10 +183,10 @@ export function AdjustStockModal({ open, onClose, prefill, onSuccess }: AdjustSt
           <div>
             <Label htmlFor="stock-reason">Reason</Label>
             <Select id="stock-reason" value={reason} onChange={(e) => setReason(e.target.value as ManualStockReason)}>
-              <option value="ADJUSTMENT">Adjustment / correction</option>
-              <option value="RESTOCK">Restock (only before stock costing starts — then use Stock › Record purchase)</option>
-              <option value="DAMAGED">Damaged (write-off — enter a negative number)</option>
-              <option value="LOST">Lost / shrinkage (write-off — enter a negative number)</option>
+              <option value="ADJUSTMENT"><UiText>Adjustment / correction</UiText></option>
+              <option value="RESTOCK"><UiText>Restock (only before stock costing starts — then use Stock › Record purchase)</UiText></option>
+              <option value="DAMAGED"><UiText>Damaged (write-off — enter a negative number)</UiText></option>
+              <option value="LOST"><UiText>Lost / shrinkage (write-off — enter a negative number)</UiText></option>
             </Select>
           </div>
         </div>

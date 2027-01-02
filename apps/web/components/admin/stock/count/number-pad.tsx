@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Delete } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export type PadMode = "set" | "add";
 
@@ -11,6 +12,7 @@ export type PadMode = "set" | "add";
  * what is on the shelf, Add types what you just found on top of what is counted. Enter saves.
  */
 export function NumberPad({ current, unit, onSave, onCancel, autoFocusMode = "set" }: { current: number; unit: string; onSave: (change: { setTo?: number; delta?: number }) => void; onCancel?: () => void; autoFocusMode?: PadMode }) {
+  const say = useUiWords();
   const [mode, setMode] = useState<PadMode>(autoFocusMode);
   const [digits, setDigits] = useState("");
   useEffect(() => setDigits(""), [current, mode]);
@@ -39,7 +41,7 @@ export function NumberPad({ current, unit, onSave, onCancel, autoFocusMode = "se
   const preview = n === null ? null : mode === "set" ? n : current + n;
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 gap-1 rounded-full bg-accent/[0.05] p-1">
+      <div role="radiogroup" aria-label={say("Type")} className="grid grid-cols-2 gap-1 rounded-full bg-accent/[0.05] p-1">
         {(["set", "add"] as const).map((m) => (
           <button
             key={m}
@@ -49,7 +51,7 @@ export function NumberPad({ current, unit, onSave, onCancel, autoFocusMode = "se
             onClick={() => setMode(m)}
             className={cn("h-9 rounded-full text-sm font-medium transition-colors", mode === m ? "bg-surface text-fg shadow-sm" : "text-fg-muted")}
           >
-            {m === "set" ? "Set total" : "Add more"}
+            <UiText>{m === "set" ? "Set total" : "Add more"}</UiText>
           </button>
         ))}
       </div>
@@ -77,7 +79,7 @@ export function NumberPad({ current, unit, onSave, onCancel, autoFocusMode = "se
           disabled={n === null}
           className="h-14 rounded-2xl bg-accent text-base font-semibold text-accent-fg transition-transform duration-fast active:scale-95 disabled:opacity-40"
         >
-          {mode === "set" ? "Set" : "Add"}
+          <UiText>{mode === "set" ? "Set" : "Add"}</UiText>
         </button>
       </div>
     </div>

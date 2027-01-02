@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { reportClientError } from "@/lib/report-client-error";
 import { CHUNK_RELOAD_KEY, isChunkLoadError, shouldReloadForChunkError } from "@/lib/chunk-error";
 import { sessionGet, sessionSet } from "@/lib/safe-storage";
+import { UiText } from "@/components/ui/ui-text";
 
 /** One admin page broke: say so in the page's place and keep the console around it — sidebar, tab bar and search stay
  * usable, so the way out is one tap. Before this boundary (ERP v2, 2026-12) any page error blanked the whole admin.
@@ -41,12 +42,12 @@ export default function AdminPageError({ error, reset }: { error: Error & { dige
               {chunkError ? "Reload" : "Try again"}
             </Button>
             <Link href="/admin/dashboard" className={buttonVariants({ variant: "outline" })}>
-              Dashboard
+              <UiText>Dashboard</UiText>
             </Link>
           </div>
         }
       />
-      {error.digest && <p className="mt-2 text-center text-xs text-fg-subtle">Error code {error.digest}</p>}
+      {error.digest && <p className="mt-2 text-center text-xs text-fg-subtle"><UiText>Error code {error.digest}</UiText></p>}
     </div>
   );
 }

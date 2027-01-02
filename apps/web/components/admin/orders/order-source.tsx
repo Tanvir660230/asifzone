@@ -3,6 +3,8 @@ import { Globe, HelpCircle, Link2, Mail, MessageSquare, Repeat, Search, Sparkles
 import { ORDER_SOURCE_CHANNEL_LABELS, orderSourceLabel, type OrderSource, type OrderSourceChannel } from "@clothing-brand/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /*
  * Where an order came from, as the platform's own logo (2026-12-08). Brand marks keep the platform's colours — the same
@@ -167,13 +169,13 @@ function viaLine(s: OrderSource): string {
   return s.reattributed ? "Website · came back later to order" : "Website visit";
 }
 
-function sourceTitle(s: OrderSource): string {
+function sourceTitle(s: OrderSource, say: (phrase: string) => string): string {
   return [
-    `Came from ${orderSourceLabel(s)}`,
-    s.campaign ? `Campaign: ${s.campaign}` : null,
-    s.content ? `Ad: ${s.content}` : null,
-    s.landingPath ? `Page: ${s.landingPath}` : null,
-    s.reattributed ? "Ordered on a later visit" : null,
+    fill(say("Came from {source}"), { source: say(orderSourceLabel(s)) }),
+    s.campaign ? `${say("Campaign")}: ${s.campaign}` : null,
+    s.content ? `${say("Ad")}: ${s.content}` : null,
+    s.landingPath ? `${say("Page")}: ${s.landingPath}` : null,
+    s.reattributed ? say("Ordered on a later visit") : null,
   ]
     .filter(Boolean)
     .join("\n");
@@ -182,11 +184,12 @@ function sourceTitle(s: OrderSource): string {
 /** On the Orders list: the logo alone, beside the order number. The tooltip and screen readers say the rest
  * ("Facebook ad"); the campaign, ad and page are on the order page. */
 export function OrderSourceMark({ source, size = 18 }: { source: OrderSource | null | undefined; size?: number }) {
+  const say = useUiWords();
   if (!source) return null;
   return (
-    <span className="inline-flex shrink-0" title={sourceTitle(source)} data-testid="order-source">
+    <span className="inline-flex shrink-0" title={sourceTitle(source, say)} data-testid="order-source">
       <SourceLogo channel={source.channel} size={size} />
-      <span className="sr-only">Came from {orderSourceLabel(source)}</span>
+      <span className="sr-only">{fill(say("Came from {source}"), { source: say(orderSourceLabel(source)) })}</span>
     </span>
   );
 }
@@ -195,13 +198,14 @@ export function OrderSourceMark({ source, size = 18 }: { source: OrderSource | n
 function AdTag() {
   return (
     <Badge variant="info" className="px-2">
-      Ad
+      <UiText>Ad</UiText>
     </Badge>
   );
 }
 
 /** Order detail: where the order came from, laid out as a small card — what, how we know, and the ad's details. */
 export function OrderSourceLine({ source }: { source: OrderSource | null | undefined }) {
+  const say = useUiWords();
   const rows: Array<[string, string, string?]> = source
     ? ([
         source.campaign ? ["Campaign", prettyTag(source.campaign), source.campaign] : null,
@@ -210,15 +214,15 @@ export function OrderSourceLine({ source }: { source: OrderSource | null | undef
       ].filter(Boolean) as Array<[string, string, string?]>)
     : [];
   return (
-    <section className="ui-card p-3" aria-label="Order source" data-testid="order-source-line">
+    <section className="ui-card p-3" aria-label={say("Order source")} data-testid="order-source-line">
       <div className="flex items-center gap-3">
         <SourceLogo channel={source?.channel ?? "other"} size={36} />
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
-            {source ? ORDER_SOURCE_CHANNEL_LABELS[source.channel] : "Source not known"}
+            <UiText>{source ? ORDER_SOURCE_CHANNEL_LABELS[source.channel] : "Source not known"}</UiText>
             {source?.paid && <AdTag />}
           </p>
-          <p className="text-xs text-fg-subtle">{source ? viaLine(source) : "No website visit or chat on record"}</p>
+          <p className="text-xs text-fg-subtle"><UiText>{source ? viaLine(source) : "No website visit or chat on record"}</UiText></p>
         </div>
       </div>
       {rows.length > 0 && (

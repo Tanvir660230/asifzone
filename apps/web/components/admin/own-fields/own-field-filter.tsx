@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useOwnFields } from "@/hooks/use-own-fields";
 import { OwnFieldInput } from "./own-field-input";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The filter in words, for its chip: "Gift wrap: Red", or "Gift wrap: filled in". */
 export function ownFieldFilterLabel(fields: readonly OwnField[], raw: string): string {
@@ -30,7 +31,7 @@ export function OwnFieldFilter({ place, value: raw, onChange, idPrefix, wrap }: 
         "Your field",
         `${idPrefix}-own-field`,
         <Select id={`${idPrefix}-own-field`} value={id} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Any</option>
+          <option value=""><UiText>Any</UiText></option>
           {fields.map((f) => (
             <option key={f.id} value={f.id}>{f.name}</option>
           ))}

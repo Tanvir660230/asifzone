@@ -13,11 +13,14 @@ import { listAdminSessions, revokeAdminSession, revokeOtherAdminSessions, type A
 import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatStoreDateTime } from "@/lib/format";
 import { describeDevice } from "@/lib/device-label";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const sessionsKey = ["admin-sessions"] as const;
 
 /** Account › Active sessions (Blueprint V2 security): where I'm signed in, and signing one of the others out. */
 export function ActiveSessionsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: sessionsKey, queryFn: listAdminSessions, enabled: open });
   const revoke = useMutation({
@@ -40,7 +43,7 @@ export function ActiveSessionsDialog({ open, onClose }: { open: boolean; onClose
   const sessions = data?.sessions ?? [];
   const others = sessions.filter((s) => !s.current).length;
   const signOutOthers = async () => {
-    if (await confirm(`Sign out ${others === 1 ? "the other device" : `all ${others} other devices`}? This one stays signed in.`)) revokeOthers.mutate();
+    if (await confirm(others === 1 ? "Sign out the other device? This one stays signed in." : `Sign out all ${others} other devices? This one stays signed in.`)) revokeOthers.mutate();
   };
 
   return (
@@ -83,12 +86,12 @@ export function ActiveSessionsDialog({ open, onClose }: { open: boolean; onClose
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                       {device.label}
-                      {s.current && <Badge variant="success">This device</Badge>}
+                      {s.current && <Badge variant="success"><UiText>This device</UiText></Badge>}
                     </p>
-                    <p className="text-sm text-fg-muted">Signed in {formatStoreDateTime(s.createdAt)}</p>
+                    <p className="text-sm text-fg-muted"><UiText>Signed in {formatStoreDateTime(s.createdAt)}</UiText></p>
                   </div>
                   {!s.current && (
-                    <Button variant="outline" size="sm" disabled={pending} onClick={() => revoke.mutate(s.id)} aria-label={`Sign out ${device.label}`}>
+                    <Button variant="outline" size="sm" disabled={pending} onClick={() => revoke.mutate(s.id)} aria-label={fill(say("Sign out {device}"), { device: device.label })}>
                       {pending ? "Signing out…" : "Sign out"}
                     </Button>
                   )}

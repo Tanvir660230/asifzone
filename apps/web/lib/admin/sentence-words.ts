@@ -87,3 +87,11 @@ export function studioCheckText(t: Words, message: string): string {
   const name = capital(field[1]!);
   return `${t(name) === name ? field[1] : t(name)}: ${t(field[2]!)}`;
 }
+
+/** A line of a customer's history (apps/api customer.service.ts): the order number and the campaign's name stay. */
+export function timelineLabel(t: Words, label: string): string {
+  const order = /^Order (.+) placed$/.exec(label);
+  if (order) return fill(t("Order {order} placed"), { order: order[1]! });
+  const sms = /^SMS sent — (.+)$/.exec(label);
+  return sms ? `${t("SMS sent")} — ${sms[1]}` : t(label);
+}

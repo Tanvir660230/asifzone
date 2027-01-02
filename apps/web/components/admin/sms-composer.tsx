@@ -10,6 +10,8 @@ import { TemplateManagerModal } from "@/components/admin/template-manager-modal"
 import * as smsTemplatesApi from "@/lib/api/sms-templates";
 import { formatPrice, formatStoreDate } from "@/lib/format";
 import { publicRuntimeConfig } from "@/lib/runtime-config";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface PreviewContext {
   name: string;
@@ -39,6 +41,7 @@ export function SmsComposer({
   textareaRef,
   maxLength = 1000,
 }: SmsComposerProps) {
+  const say = useUiWords();
   const [manageOpen, setManageOpen] = useState(false);
   const internalRef = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? internalRef;
@@ -86,7 +89,7 @@ export function SmsComposer({
             if (t) onChange(t.body);
           }}
         >
-          <option value="">Use a template…</option>
+          <option value=""><UiText>Use a template…</UiText></option>
           {templates.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
@@ -98,7 +101,7 @@ export function SmsComposer({
           onClick={() => setManageOpen(true)}
           className="flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
         >
-          <Settings2 size={12} /> Manage templates
+          <Settings2 size={12} /> <UiText>Manage templates</UiText>
         </button>
       </div>
 
@@ -108,7 +111,7 @@ export function SmsComposer({
             key={v.token}
             type="button"
             onClick={() => insertToken(v.token)}
-            title={`Insert ${v.label}`}
+            title={fill(say("Insert {name}"), { name: v.label })}
             className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
           >
             {v.token}
@@ -131,7 +134,7 @@ export function SmsComposer({
       {preview && (
         <div className="rounded-lg border border-info-line bg-info-soft p-3 text-sm text-fg">
           <p className="mb-1 text-xs font-medium text-info-fg">
-            Preview{previewLabel ? ` — ${previewLabel}` : ""}
+            <UiText>Preview{previewLabel ? ` — ${previewLabel}` : ""}</UiText>
           </p>
           {preview}
         </div>

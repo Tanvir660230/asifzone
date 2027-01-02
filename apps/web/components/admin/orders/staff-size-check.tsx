@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /*
  * Size check on a phone / chat order. Most returned jackets were entered here by staff, with the size guessed on the
@@ -44,6 +46,7 @@ const FEET = [4, 5, 6, 7];
 const INCHES = Array.from({ length: 12 }, (_, i) => i);
 
 export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps) {
+  const say = useUiWords();
   const ids = { feet: useId(), inches: useId(), weight: useId() };
   const [products, setProducts] = useState<Record<string, { fit: FitProfile | null; product: Product | null }>>({});
   const fits = useMemo(() => Object.fromEntries(Object.entries(products).map(([id, v]) => [id, v.fit])), [products]);
@@ -137,10 +140,10 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
         <div className="flex items-center gap-2">
           <Ruler size={15} className="text-fg-subtle" aria-hidden="true" />
           <h3 id={`${ids.weight}-title`} className="ui-subheading whitespace-nowrap">
-            Size check
+            <UiText>Size check</UiText>
           </h3>
         </div>
-        <p className="mt-0.5 text-xs text-fg-muted">Ask height and weight on the call. Most returns were sized too small.</p>
+        <p className="mt-0.5 text-xs text-fg-muted"><UiText>Ask height and weight on the call. Most returns were sized too small.</UiText></p>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
@@ -148,14 +151,14 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
           <Label htmlFor={ids.feet}>Feet</Label>
           <Select id={ids.feet} value={feet ?? ""} onChange={(e) => { setFeet(e.target.value === "" ? null : Number(e.target.value)); if (inches === null) setInches(0); }} data-testid="size-check-feet">
             <option value="">—</option>
-            {FEET.map((f) => <option key={f} value={f}>{f} ft</option>)}
+            {FEET.map((f) => <option key={f} value={f}><UiText>{f} ft</UiText></option>)}
           </Select>
         </div>
         <div>
           <Label htmlFor={ids.inches}>Inches</Label>
           <Select id={ids.inches} value={inches ?? ""} onChange={(e) => setInches(e.target.value === "" ? null : Number(e.target.value))} data-testid="size-check-inches">
             <option value="">—</option>
-            {INCHES.map((i) => <option key={i} value={i}>{i} in</option>)}
+            {INCHES.map((i) => <option key={i} value={i}><UiText>{i} in</UiText></option>)}
           </Select>
         </div>
         <div>
@@ -177,25 +180,25 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
         {asksBelly && (
           <label className="flex min-h-9 items-center gap-2">
             <Checkbox checked={fullerBelly} onChange={(e) => setFullerBelly(e.target.checked)} data-testid="size-check-belly" />
-            Fuller stomach (ask: “পেটের দিকটা একটু ভারী?”)
+            <UiText>Fuller stomach (ask: “পেটের দিকটা একটু ভারী?”)</UiText>
           </label>
         )}
         <label className="flex min-h-9 items-center gap-2">
           <Checkbox checked={overLayer} onChange={(e) => setOverLayer(e.target.checked)} />
-          Over a panjabi
+          <UiText>Over a panjabi</UiText>
         </label>
       </div>
 
       <div className="mt-3 space-y-2" aria-live="polite">
-        {!answers && <p className="text-xs text-fg-subtle">The size appears once height and weight are in.</p>}
+        {!answers && <p className="text-xs text-fg-subtle"><UiText>The size appears once height and weight are in.</UiText></p>}
         {answers &&
           checks.map(({ line, result, want, verdict }) => {
             const key = line.variantId;
-            if (!result || result.status === "invalid") return <p key={key} className="text-xs text-danger-fg">Check the height and weight.</p>;
+            if (!result || result.status === "invalid") return <p key={key} className="text-xs text-danger-fg"><UiText>Check the height and weight.</UiText></p>;
             if (result.status === "too-large")
               return (
                 <p key={key} className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning-fg">
-                  {line.productName}: past the largest size — ask the owner before sending.
+                  <UiText>{line.productName}: past the largest size — ask the owner before sending.</UiText>
                 </p>
               );
             const swap = verdict === "smaller" && want ? swapTarget(line, want) : null;
@@ -212,22 +215,22 @@ export function StaffSizeCheck({ lines, onSwap, onAssist }: StaffSizeCheckProps)
               >
                 <span>
                   <span className="font-semibold">
-                    {formatHeight(answers.heightIn)}, {answers.weightKg} kg → {want}
+                    {formatHeight(answers.heightIn)}, {answers.weightKg} {say("kg")} → {want}
                   </span>
                   {" · "}
-                  {verdict === "match" && `${line.size} is right.`}
-                  {verdict === "smaller" && `${line.size} is too small — this is what comes back. Send ${want}.`}
-                  {verdict === "bigger" && `${line.size} is one size roomier — fine if the customer wants it loose.`}
-                  {verdict === "unknown" && `the table has no ${line.size}.`}
-                  {alt && verdict !== "smaller" && ` Near the limit: with a fuller stomach, ${alt}.`}
+                  {verdict === "match" && fill(say("{size} is right."), { size: line.size })}
+                  {verdict === "smaller" && fill(say("{size} is too small — this is what comes back. Send {want}."), { size: line.size, want: want ?? "" })}
+                  {verdict === "bigger" && fill(say("{size} is one size roomier — fine if the customer wants it loose."), { size: line.size })}
+                  {verdict === "unknown" && fill(say("the table has no {size}."), { size: line.size })}
+                  {alt && verdict !== "smaller" && ` ${fill(say("Near the limit: with a fuller stomach, {size}."), { size: alt })}`}
                 </span>
                 {verdict === "smaller" && want && (
                   swap ? (
                     <Button type="button" size="sm" variant="outline" onClick={() => onSwap(line, swap)} data-testid="size-check-swap">
-                      Change to {want}
+                      {fill(say("Change to {size}"), { size: want })}
                     </Button>
                   ) : (
-                    <span className="font-medium">{want} in {line.color} is not in stock.</span>
+                    <span className="font-medium">{fill(say("{size} in {color} is not in stock."), { size: want, color: line.color })}</span>
                   )
                 )}
               </div>

@@ -20,6 +20,8 @@ import { useCapability } from "@/hooks/use-capability";
 import { describeApiError } from "@/lib/api-client";
 import * as api from "@/lib/api/price-approvals";
 import { formatPrice, formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const STATUS_LABEL: Record<api.PriceApproval["status"], string> = { PENDING: "Waiting", APPROVED: "Approved", REJECTED: "Not approved", WITHDRAWN: "Replaced" };
 const STATUS_BADGE = { PENDING: "warning", APPROVED: "success", REJECTED: "danger", WITHDRAWN: "neutral" } as const;
@@ -30,6 +32,7 @@ const STATUS_BADGE = { PENDING: "warning", APPROVED: "success", REJECTED: "dange
  * the price. The owner sets the limit below; with no limit set, nothing ever waits.
  */
 export default function PriceApprovalsPage() {
+  const say = useUiWords();
   const canDecide = useCapability("orders.approvePriceCut");
   const canSetRule = useCapability("settings.manage");
   const [tab, setTab] = useState<"pending" | "decided">("pending");
@@ -51,7 +54,7 @@ export default function PriceApprovalsPage() {
     >
       <div className="space-y-6 max-sm:space-y-4">
         <SegmentedControl
-          aria-label="Which requests"
+          aria-label={say("Which requests")}
           value={tab}
           onChange={setTab}
           options={[
@@ -62,7 +65,7 @@ export default function PriceApprovalsPage() {
         {list.isError ? (
           <ErrorState description="The requests didn't load." onRetry={() => void list.refetch()} />
         ) : list.isLoading ? (
-          <div className="h-40 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />
+          <div className="h-40 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label={say("Loading")} />
         ) : !list.data?.items.length ? (
           <EmptyState
             icon={BadgePercent}
@@ -83,6 +86,7 @@ export default function PriceApprovalsPage() {
 }
 
 function ApprovalCard({ a }: { a: api.PriceApproval }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const [note, setNote] = useState("");
   const decide = useMutation({
@@ -90,7 +94,7 @@ function ApprovalCard({ a }: { a: api.PriceApproval }) {
     onSuccess: (_r, decision) => {
       void queryClient.invalidateQueries({ queryKey: api.priceApprovalKeys.all });
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
-      toast.success(decision === "approve" ? `${a.orderNumber}: new price on the order` : `${a.orderNumber}: price stays`);
+      toast.success(decision === "approve" ? fill(say("{order}: new price on the order"), { order: a.orderNumber }) : fill(say("{order}: price stays"), { order: a.orderNumber }));
     },
     onError: (err) => toast.error(describeApiError(err, "Couldn't save the decision")),
   });
@@ -101,21 +105,21 @@ function ApprovalCard({ a }: { a: api.PriceApproval }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Link href={`/admin/orders/${a.orderId}`} className="font-medium text-fg underline-offset-4 hover:underline">
-              {a.customerName ?? "Order"} <span className="font-mono text-xs font-normal text-fg-muted">{a.orderNumber}</span>
+              {a.customerName ?? say("Order")} <span className="font-mono text-xs font-normal text-fg-muted">{a.orderNumber}</span>
             </Link>
             <p className="text-xs text-fg-muted">
-              {a.requestedBy ? `Asked by ${a.requestedBy} · ` : ""}{formatStoreDateTime(a.createdAt)}
+              {a.requestedBy ? `${fill(say("Asked by {name}"), { name: a.requestedBy })} · ` : ""}{formatStoreDateTime(a.createdAt)}
             </p>
           </div>
-          <Badge variant={STATUS_BADGE[a.status]} className="shrink-0">{STATUS_LABEL[a.status]}</Badge>
+          <Badge variant={STATUS_BADGE[a.status]} className="shrink-0"><UiText>{STATUS_LABEL[a.status]}</UiText></Badge>
         </div>
         <div>
           <p className="text-xl font-semibold tabular-nums text-fg">
-            {formatPrice(Math.abs(a.requestedAdjustment))} off
-            {a.cutPercent !== null && <span className="ml-1.5 text-sm font-normal text-fg-muted">{a.cutPercent}% of the items</span>}
+            <UiText>{formatPrice(Math.abs(a.requestedAdjustment))} off</UiText>
+            {a.cutPercent !== null && <span className="ml-1.5 text-sm font-normal text-fg-muted"><UiText>{a.cutPercent}% of the items</UiText></span>}
           </p>
           <p className="text-sm tabular-nums text-fg-muted">
-            Total {formatPrice(a.totalBefore)} → <span className="font-medium text-fg">{formatPrice(a.totalAfter)}</span>
+            <UiText>Total</UiText> {formatPrice(a.totalBefore)} → <span className="font-medium text-fg">{formatPrice(a.totalAfter)}</span>
           </p>
           {a.note && <p className="mt-1 text-sm text-fg">&ldquo;{a.note}&rdquo;</p>}
           {!pending && (a.decidedBy || a.decisionNote) && (
@@ -124,7 +128,7 @@ function ApprovalCard({ a }: { a: api.PriceApproval }) {
         </div>
         {pending && (
           <div className="space-y-2">
-            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" maxLength={500} aria-label={`Note for ${a.orderNumber}`} />
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" maxLength={500} aria-label={fill(say("Note for {order}"), { order: a.orderNumber })} />
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="primary" onClick={() => decide.mutate("approve")} disabled={decide.isPending} loading={decide.isPending && decide.variables === "approve"} data-testid="price-approval-approve">
                 <Check size={14} aria-hidden="true" /> Approve

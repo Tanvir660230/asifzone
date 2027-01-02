@@ -27,6 +27,7 @@ import { formatPrice, formatStoreDateTime, orderStatusLabel, countLabel } from "
 import { orderKeys } from "../order-domain";
 import { useOrderModifications } from "./changes-section";
 import { DetailSection } from "./detail-section";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 type Kind = "status" | "money" | "courier" | "returns" | "changes";
 /** The financial concept an event belongs to — shown as a label next to it, so Payment, Refund, Store Credit and Payment
@@ -87,7 +88,7 @@ function buildEvents(order: Order, mods: OrderModificationRecord[], links: Payme
       key: `h-${h.id}`,
       at: h.createdAt,
       kind: "status",
-      title: i === 0 ? `Order placed · ${orderStatusLabel(h.status)}` : isChange ? `Status → ${orderStatusLabel(h.status)}` : "Note / update",
+      title: i === 0 ? `Order placed · ${orderStatusLabel(h.status)}` : isChange ? `New status · ${orderStatusLabel(h.status)}` : "Note / update",
       note: h.note,
       actor: h.changedByAdmin?.name ?? null,
       icon: isChange ? { status: h.status } : MessageSquareText,
@@ -109,7 +110,7 @@ function buildEvents(order: Order, mods: OrderModificationRecord[], links: Payme
     });
   }
   for (const r of order.payment?.refunds ?? []) {
-    events.push({ key: `r-${r.id}`, at: r.createdAt, kind: "money", concept: "Refund", title: `Refund ${r.status === "REQUESTED" ? "owed" : "recorded"} · ${formatPrice(r.amount)}`, note: r.reason, actor: r.requestedBy, icon: RotateCcw });
+    events.push({ key: `r-${r.id}`, at: r.createdAt, kind: "money", concept: "Refund", title: `${r.status === "REQUESTED" ? "Refund owed" : "Refund recorded"} · ${formatPrice(r.amount)}`, note: r.reason, actor: r.requestedBy, icon: RotateCcw });
     if (r.completedAt && r.status === "COMPLETED" && r.completedBy && r.completedBy !== r.requestedBy) {
       events.push({ key: `rc-${r.id}`, at: r.completedAt, kind: "money", concept: "Refund", title: `Refund paid out · ${formatPrice(r.amount)}`, actor: r.completedBy, icon: RotateCcw });
     }
@@ -139,8 +140,8 @@ function buildEvents(order: Order, mods: OrderModificationRecord[], links: Payme
     });
   }
   for (const l of links) {
-    const what = l.purpose === "MODIFICATION" ? "for an order change" : "for the balance due";
-    events.push({ key: `l-${l.id}`, at: l.createdAt, kind: "money", concept: "Payment link", title: `Payment link created · ${formatPrice(l.amount)} ${what}`, actor: l.createdBy, icon: Link2 });
+    const what = l.purpose === "MODIFICATION" ? "to pay for an order change" : "to pay for the balance due";
+    events.push({ key: `l-${l.id}`, at: l.createdAt, kind: "money", concept: "Payment link", title: `Payment link created · ${formatPrice(l.amount)} · ${what}`, actor: l.createdBy, icon: Link2 });
     for (const a of l.attempts) {
       events.push({
         key: `la-${a.id}`,
@@ -189,14 +190,14 @@ function buildEvents(order: Order, mods: OrderModificationRecord[], links: Payme
       continue;
     }
     const label = rr.type === "EXCHANGE" ? "Exchange" : "Return";
-    events.push({ key: `rr-${rr.id}`, at: rr.createdAt, kind: "returns", concept: "Return", title: `${label} requested`, note: [rr.reason, rr.note].filter(Boolean).join(" — "), actor: null, actorLabel: "Customer", icon: RotateCcw });
+    events.push({ key: `rr-${rr.id}`, at: rr.createdAt, kind: "returns", concept: "Return", title: rr.type === "EXCHANGE" ? "Exchange requested" : "Return requested", note: [rr.reason, rr.note].filter(Boolean).join(" — "), actor: null, actorLabel: "Customer", icon: RotateCcw });
     if (rr.reviewedAt) {
       events.push({
         key: `rv-${rr.id}`,
         at: rr.reviewedAt,
         kind: "returns",
         concept: "Return",
-        title: `${label} ${rr.status.toLowerCase()}${rr.exchangeOrder ? ` · replacement ${rr.exchangeOrder.orderNumber}` : ""}`,
+        title: `${label} · ${rr.status.toLowerCase()}${rr.exchangeOrder ? ` · replacement ${rr.exchangeOrder.orderNumber}` : ""}`,
         note: rr.adminNote,
         actor: null,
         actorLabel: "Staff review",
@@ -218,6 +219,7 @@ const FILTERS = [
 
 /** 6 — the audit trail, money included: who, when, and which financial concept. */
 export function ActivityTimeline({ order }: { order: Order }) {
+  const say = useUiWords();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["value"]>("all");
   const { data: modsData } = useOrderModifications(order.id);
   const { data: linksData } = useQuery({ queryKey: orderKeys.paymentLinks(order.id), queryFn: () => paymentsAdminApi.listPaymentLinks(order.id) });
@@ -230,10 +232,10 @@ export function ActivityTimeline({ order }: { order: Order }) {
       title="Activity"
       icon={History}
       testId="order-timeline"
-      actions={<SegmentedControl aria-label="Filter activity" value={filter} onChange={setFilter} options={FILTERS} className="hidden sm:inline-flex" />}
+      actions={<SegmentedControl aria-label={say("Filter activity")} value={filter} onChange={setFilter} options={FILTERS} className="hidden sm:inline-flex" />}
     >
       {events.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nothing recorded for this filter.</p>
+        <p className="text-sm text-fg-muted"><UiText>Nothing recorded for this filter.</UiText></p>
       ) : (
         <Timeline>
           {events.map((e, i) => {
@@ -246,8 +248,8 @@ export function ActivityTimeline({ order }: { order: Order }) {
                 icon={"status" in e.icon ? <OrderStatusIcon status={e.icon.status} size={13} /> : <e.icon size={13} />}
                 title={
                   <>
-                    {e.concept && <span className="mr-1.5 rounded-md border border-line px-1.5 py-px text-xs font-medium text-fg-muted">{e.concept}</span>}
-                    {e.title}
+                    {e.concept && <span className="mr-1.5 rounded-md border border-line px-1.5 py-px text-xs font-medium text-fg-muted"><UiText>{e.concept}</UiText></span>}
+                    <UiText>{e.title}</UiText>
                   </>
                 }
                 time={e.at}
@@ -255,8 +257,8 @@ export function ActivityTimeline({ order }: { order: Order }) {
                 meta={
                   <>
                     {isAdmin ? <User size={11} aria-hidden="true" /> : <Bot size={11} aria-hidden="true" />}
-                    {isAdmin ? e.actor : (e.actorLabel ?? "System")}
-                    <span className="sr-only">{isAdmin ? "(admin action)" : "(automatic)"}</span>
+                    <UiText>{isAdmin ? "" : (e.actorLabel ?? "System")}</UiText>{isAdmin && e.actor}
+                    <span className="sr-only"><UiText>{isAdmin ? "(admin action)" : "(automatic)"}</UiText></span>
                   </>
                 }
                 note={e.note || undefined}

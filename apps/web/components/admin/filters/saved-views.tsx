@@ -16,6 +16,8 @@ import { getErrorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { SaveViewButton } from "./save-view-button";
 import { applyQuery, currentViewQuery, useSavedViews, type ListView } from "./view-bar";
+import { useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const chip = "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap border text-sm font-medium transition-colors duration-fast ease-smooth";
 const off = "border-line bg-surface text-fg hover:border-line-strong";
@@ -27,6 +29,7 @@ const on = "border-accent bg-accent text-accent-fg";
  * "Update" beside "Save view". `keepView`: the list's own `view` key (active / trash) is part of what is saved.
  */
 export function SavedViews({ listKey, keepView = false, className }: { listKey: string; keepView?: boolean; className?: string }) {
+  const say = useUiWords();
   const params = useSearchParams();
   const saved = useSavedViews(listKey);
   const display = useListPreferences(listKey);
@@ -73,7 +76,7 @@ export function SavedViews({ listKey, keepView = false, className }: { listKey: 
     }
   };
   const remove = async (view: ListView) => {
-    const ok = await confirm(view.shared ? `Delete "${view.label}"? It goes away for the whole team.` : `Delete "${view.label}"?`, { title: "Delete this view", details: "Only the saved filters go. Nothing in the list is deleted." });
+    const ok = await confirm(view.shared ? fill(say("Delete \"{name}\"? It goes away for the whole team."), { name: view.label }) : fill(say("Delete \"{name}\"?"), { name: view.label }), { title: "Delete this view", details: "Only the saved filters go. Nothing in the list is deleted." });
     if (ok && (await change(saved.remove(view.id), "View deleted"))) setAppliedId(null);
   };
   const rename = async (e: FormEvent) => {
@@ -90,16 +93,16 @@ export function SavedViews({ listKey, keepView = false, className }: { listKey: 
             <button
               type="button"
               aria-pressed={isOn}
-              title={v.shared && !v.mine && v.createdBy ? `Shared by ${v.createdBy}` : undefined}
+              title={v.shared && !v.mine && v.createdBy ? fill(say("Shared by {name}"), { name: v.createdBy }) : undefined}
               onClick={() => applyQuery(isOn ? "" : v.query)}
               className={cn(chip, isOn ? "rounded-l-full border-r-0 pl-3 pr-1.5" : "rounded-full px-3", isOn ? on : off)}
             >
-              {v.id === opensWith && <Home size={12} aria-label="Opens first" />}
-              {v.shared && <Users size={12} aria-label="Shared" />}
+              {v.id === opensWith && <Home size={12} aria-label={say("Opens first")} />}
+              {v.shared && <Users size={12} aria-label={say("Shared")} />}
               {v.label}
             </button>
             {isOn && (
-              <button ref={menuRef} type="button" aria-label={`Options for view ${v.label}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} className={cn(chip, "rounded-r-full border-l-0 pl-1 pr-2.5", on)}>
+              <button ref={menuRef} type="button" aria-label={fill(say("Options for view {name}"), { name: v.label })} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} className={cn(chip, "rounded-r-full border-l-0 pl-1 pr-2.5", on)}>
                 <MoreHorizontal size={14} aria-hidden="true" />
               </button>
             )}
@@ -112,14 +115,14 @@ export function SavedViews({ listKey, keepView = false, className }: { listKey: 
           onClose={() => setMenuOpen(false)}
           anchorRef={menuRef}
           align="start"
-          label={`Options for view ${active.label}`}
+          label={fill(say("Options for view {name}"), { name: active.label })}
           items={[
             {
               label: active.id === opensWith ? "Don't open first" : "Open first",
               icon: Home,
               onClick: () => {
                 display.update({ defaultView: active.id === opensWith ? null : active.id });
-                toast.success(active.id === opensWith ? "This page opens with the full list again" : `This page now opens with "${active.label}"`);
+                toast.success(active.id === opensWith ? "This page opens with the full list again" : fill(say("This page now opens with \"{name}\""), { name: active.label }));
               },
             },
             ...(active.mine
@@ -133,8 +136,8 @@ export function SavedViews({ listKey, keepView = false, className }: { listKey: 
         />
       )}
       {edited && (
-        <Button variant="ghost" size="sm" className="shrink-0" loading={saved.saving} onClick={() => void change(saved.update(edited.id, { query: current }), `"${edited.label}" updated`)}>
-          Update “{edited.label}”
+        <Button variant="ghost" size="sm" className="shrink-0" loading={saved.saving} onClick={() => void change(saved.update(edited.id, { query: current }), fill(say("\"{name}\" updated"), { name: edited.label }))}>
+          {fill(say("Update “{name}”"), { name: edited.label })}
         </Button>
       )}
       {current && !active && (

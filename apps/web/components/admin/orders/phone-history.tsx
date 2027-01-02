@@ -9,6 +9,7 @@ import * as adminCustomersApi from "@/lib/api/admin-customers";
 import { formatStoreDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { phoneKey, summarizePhoneHistory, withSavedAddresses, type PastAddress, type PhoneHistory } from "@/lib/admin/phone-history";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export type { PastAddress, PhoneHistory };
 
@@ -32,6 +33,7 @@ interface Props {
  * is never overwritten without a tap.
  */
 export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHistory, onRepeat }: Props) {
+  const say = useUiWords();
   const [history, setHistory] = useState<PhoneHistory | null>(null);
   const [addresses, setAddresses] = useState<PastAddress[]>([]);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -87,14 +89,14 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
         <History className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
         {history ? (
           <span>
-            Ordered before: {history.orders} {history.orders === 1 ? "order" : "orders"}
+            <UiText>{`Ordered before: ${history.orders} ${history.orders === 1 ? "order" : "orders"}`}</UiText>
             <span className="font-normal text-fg-muted">
-              {" "}· {history.delivered} delivered{history.refused ? ` · ${history.refused} refused` : ""}
-              {" "}· last {formatStoreDate(history.last.createdAt)}
+              <UiText>{" "}· {history.delivered} delivered{history.refused ? ` · ${history.refused} refused` : ""}
+              {" "}· last {formatStoreDate(history.last.createdAt)}</UiText>
             </span>
           </span>
         ) : (
-          <span>Saved addresses</span>
+          <span><UiText>Saved addresses</UiText></span>
         )}
       </p>
 
@@ -103,9 +105,9 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
           <p className="min-w-0 flex-1 basis-40 break-words text-fg">
             {lastItem.name}
             <span className="text-fg-muted">
-              {[lastItem.size, lastItem.color].filter(Boolean).map((w) => ` · ${w}`).join("")}
+              <UiText>{[lastItem.size, lastItem.color].filter(Boolean).map((w) => ` · ${w}`).join("")}
               {lastItem.quantity > 1 ? ` × ${lastItem.quantity}` : ""}
-              {moreItems > 0 ? ` and ${moreItems} more` : ""}
+              {moreItems > 0 ? ` · and ${moreItems} more` : ""}</UiText>
             </span>
           </p>
           <Button
@@ -126,7 +128,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
       )}
 
       {addresses.length > 0 && (
-        <ul className="mt-2 space-y-1.5" aria-label="Previous addresses">
+        <ul className="mt-2 space-y-1.5" aria-label={say("Previous addresses")}>
           {addresses.map((a, i) => {
             const selected = chosen === i;
             return (
@@ -156,12 +158,12 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
                     </span>
                     <span className="block text-xs text-fg-muted">
                       {a.customerName}
-                      {a.times > 0
-                        ? ` · ${a.times} ${a.times === 1 ? "order" : "orders"}${a.delivered ? `, ${a.delivered} delivered` : ""}`
-                        : " · saved in account"}
+                      <UiText>{a.times > 0
+                        ? ` · ${a.times} ${a.times === 1 ? "order" : "orders"}${a.delivered ? ` · ${a.delivered} delivered` : ""}`
+                        : " · saved in account"}</UiText>
                     </span>
                   </span>
-                  {!selected && <span className="ml-auto shrink-0 text-xs font-medium text-fg-muted">Use</span>}
+                  {!selected && <span className="ml-auto shrink-0 text-xs font-medium text-fg-muted"><UiText>Use</UiText></span>}
                 </button>
               </li>
             );
@@ -171,7 +173,7 @@ export function PhoneHistoryCard({ phone, customerId, isFormEmpty, onUse, onHist
 
       {chosen !== null && (
         <p className="mt-2 text-xs font-medium text-success-fg" data-testid="phone-history-filled">
-          {autoFilled ? "Filled from the last order" : "Name and address filled in"} — check them with the customer.
+          <UiText>{autoFilled ? "Filled from the last order — check them with the customer." : "Name and address filled in — check them with the customer."}</UiText>
         </p>
       )}
     </div>

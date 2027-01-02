@@ -30,7 +30,8 @@ import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getStoreConfig } from "@/lib/store-config";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, type OrderPermissions } from "../order-domain";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** "Sat, 14 Dec" for a "YYYY-MM-DD" day. */
 export function dayWords(day: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }): string {
@@ -67,6 +68,7 @@ function quickDays(today: string): Array<{ label: string; day: string }> {
  * meanwhile. On its send morning the order comes back to be called and sent. The server works out the same dates.
  */
 export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order; perms: OrderPermissions; onClose: () => void; onDone?: () => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const { timezone } = getStoreConfig();
   const today = businessDate(new Date(), timezone);
@@ -104,7 +106,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
     onSuccess: () => {
       invalidateOrderQueries(queryClient, order.id);
       void queryClient.invalidateQueries({ queryKey: ["orders-scheduled"] });
-      toast.success(`Scheduled — send ${sendDay === today ? "today" : dayWords(sendDay!)}, arrives ${dayWords(deliverOn)}`);
+      toast.success(sendDay === today ? fill(say("Scheduled — send today, arrives {arrives}"), { arrives: dayWords(deliverOn) }) : fill(say("Scheduled — send {day}, arrives {arrives}"), { day: dayWords(sendDay!), arrives: dayWords(deliverOn) }));
       onDone?.();
       onClose();
     },

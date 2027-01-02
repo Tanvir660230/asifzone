@@ -11,6 +11,7 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
 import * as stockApi from "@/lib/api/stock";
+import { useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Stock › Purchases › New purchase (stock UI redesign): the purchase form as a page — one item or a whole bill, in stock
@@ -18,6 +19,7 @@ import * as stockApi from "@/lib/api/stock";
  * half-typed purchase is kept on this device as a draft.
  */
 export default function NewPurchasePage() {
+  const say = useUiWords();
   const router = useRouter();
   const { can, ready } = useCapabilities();
   const allowed = can("purchasing.receive");
@@ -28,7 +30,7 @@ export default function NewPurchasePage() {
   const purchases = useQuery({ queryKey: stockApi.stockKeys.purchases(), queryFn: () => stockApi.listStockPurchases(20), enabled: allowed && can("purchasing.view") });
   if (ready && !allowed) return <PermissionState icon={PackagePlus} page="Record purchase" />;
   if (overview.isError) return <ErrorState title="The purchase form couldn't load" description={getErrorMessage(overview.error, "Check your connection and try again.")} onRetry={() => overview.refetch()} variant="bordered" />;
-  if (!overview.data || (supplierId && supplier.isLoading)) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-8 w-56" /><Skeleton className="h-64 w-full max-w-4xl rounded-xl" /></div>;
+  if (!overview.data || (supplierId && supplier.isLoading)) return <div className="space-y-4" aria-busy="true" aria-label={say("Loading")}><Skeleton className="h-8 w-56" /><Skeleton className="h-64 w-full max-w-4xl rounded-xl" /></div>;
   return (
     <BoughtSheet
       asPage

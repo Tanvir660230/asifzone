@@ -9,6 +9,7 @@ import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** The supplier a form holds: one picked from the list (`id`), or a name typed for a supplier that isn't in it yet. */
 export interface PickedSupplier { id: string | null; name: string }
@@ -45,6 +46,7 @@ const useDebounced = (v: string, ms = 200) => {
  * stay listed above "Add".
  */
 export function SupplierPicker({ id, value, onChange, placeholder, canCreate = false, showDues = false, disabled, ...aria }: SupplierPickerProps) {
+  const say = useUiWords();
   const listId = useId();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -144,7 +146,7 @@ export function SupplierPicker({ id, value, onChange, placeholder, canCreate = f
           {...aria}
         />
         {value.id && !disabled && (
-          <button type="button" aria-label="Choose another supplier" className="ui-hit absolute inset-y-0 right-1 my-auto flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:text-fg" onClick={() => { onChange({ id: null, name: "" }); document.getElementById(id)?.focus(); }}>
+          <button type="button" aria-label={say("Choose another supplier")} className="ui-hit absolute inset-y-0 right-1 my-auto flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:text-fg" onClick={() => { onChange({ id: null, name: "" }); document.getElementById(id)?.focus(); }}>
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
@@ -152,10 +154,10 @@ export function SupplierPicker({ id, value, onChange, placeholder, canCreate = f
 
       {open && !disabled && (
         <div className="ui-floating absolute left-0 right-0 top-full z-overlay mt-1.5 overflow-hidden">
-          <ul id={listId} role="listbox" aria-label="Suppliers" className="max-h-64 overflow-y-auto py-1">
-            {found.isLoading && <li className="px-3 py-2.5 text-sm text-fg-muted">Looking…</li>}
-            {found.isError && <li className="px-3 py-2.5 text-sm text-fg-muted">{found.error instanceof ApiError && found.error.status === 403 ? "Your role can't see the supplier list — type the name." : "The suppliers couldn't be loaded — type the name."}</li>}
-            {!found.isLoading && !found.isError && !rows.length && !canAdd && <li className="px-3 py-2.5 text-sm text-fg-muted">{typed ? "No supplier by that name." : "No suppliers yet — type a name to add the first."}</li>}
+          <ul id={listId} role="listbox" aria-label={say("Suppliers")} className="max-h-64 overflow-y-auto py-1">
+            {found.isLoading && <li className="px-3 py-2.5 text-sm text-fg-muted"><UiText>Looking…</UiText></li>}
+            {found.isError && <li className="px-3 py-2.5 text-sm text-fg-muted"><UiText>{found.error instanceof ApiError && found.error.status === 403 ? "Your role can't see the supplier list — type the name." : "The suppliers couldn't be loaded — type the name."}</UiText></li>}
+            {!found.isLoading && !found.isError && !rows.length && !canAdd && <li className="px-3 py-2.5 text-sm text-fg-muted"><UiText>{typed ? "No supplier by that name." : "No suppliers yet — type a name to add the first."}</UiText></li>}
             {rows.map((s, i) => {
               const due = owed.get(s.id);
               return (
@@ -166,7 +168,7 @@ export function SupplierPicker({ id, value, onChange, placeholder, canCreate = f
                     <span className="block truncate font-medium text-fg">{s.displayName}</span>
                     {s.phone && <span className="block truncate text-xs tabular-nums text-fg-muted">{s.phone}</span>}
                   </span>
-                  {due !== undefined && due > 0 && <span className="shrink-0 text-xs tabular-nums text-fg-muted">Still to pay {formatPrice(due)}</span>}
+                  {due !== undefined && due > 0 && <span className="shrink-0 text-xs tabular-nums text-fg-muted"><UiText>Still to pay {formatPrice(due)}</UiText></span>}
                   {value.id === s.id && <Check className="h-4 w-4 shrink-0 text-fg" aria-hidden="true" />}
                 </li>
               );
@@ -177,14 +179,14 @@ export function SupplierPicker({ id, value, onChange, placeholder, canCreate = f
                 onMouseEnter={() => setActive(rows.length)} onMouseDown={(e) => e.preventDefault()}
                 onClick={() => (canCreate ? setAdding(true) : setOpen(false))} data-testid="supplier-add">
                 <Plus className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
-                <span className="min-w-0 truncate">Add “{typed}” as a new supplier</span>
+                <span className="min-w-0 truncate"><UiText>Add “{typed}” as a new supplier</UiText></span>
               </li>
             )}
           </ul>
           {adding && canAdd && (
             <div className="space-y-2 border-t border-line-subtle bg-surface-muted p-3" data-testid="supplier-add-panel">
-              {rows.length > 0 && <p className="text-xs text-warning-fg">Check the list above first — is “{typed}” one of them under another spelling?</p>}
-              <label htmlFor={`${id}-phone`} className="block text-xs font-medium text-fg-muted">Phone (optional)</label>
+              {rows.length > 0 && <p className="text-xs text-warning-fg"><UiText>Check the list above first — is “{typed}” one of them under another spelling?</UiText></p>}
+              <label htmlFor={`${id}-phone`} className="block text-xs font-medium text-fg-muted"><UiText>Phone (optional)</UiText></label>
               <Input id={`${id}-phone`} inputMode="tel" autoComplete="off" maxLength={30} value={phone} placeholder="01XXXXXXXXX" onChange={(e) => setPhone(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); create.mutate(); } }} />
               {create.isError && <p role="alert" className="text-xs text-danger-fg">{getErrorMessage(create.error, "The supplier couldn't be added.")}</p>}
@@ -192,7 +194,7 @@ export function SupplierPicker({ id, value, onChange, placeholder, canCreate = f
                 <Button type="button" variant="outline" size="sm" onClick={() => { setAdding(false); setOpen(false); }}>Not now</Button>
                 <Button type="button" size="sm" loading={create.isPending} onClick={() => create.mutate()} data-testid="supplier-create">Add supplier</Button>
               </div>
-              <p className="text-xs text-fg-subtle">Address and the rest can be added later in Suppliers.</p>
+              <p className="text-xs text-fg-subtle"><UiText>Address and the rest can be added later in Suppliers.</UiText></p>
             </div>
           )}
         </div>

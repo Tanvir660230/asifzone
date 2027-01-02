@@ -165,8 +165,8 @@ export function CallsCenter() {
         <LineBalanceNote />
         {tab === "callback" && report.data && report.data.calledBack > 0 && (
           <p className="text-xs text-fg-muted" data-testid="callback-speed">
-            Last 7 days: called back in <span className="font-medium text-fg">{waitText(report.data.medianWaitMinutes)}</span> typically,{" "}
-            {Math.round((report.data.within30m / report.data.calledBack) * 100)}% within 30 min.{" "}
+            <UiText>Last 7 days: called back in <span className="font-medium text-fg"><UiText>{waitText(report.data.medianWaitMinutes)}</UiText></span> typically,{" "}
+            {Math.round((report.data.within30m / report.data.calledBack) * 100)}% within 30 min.</UiText>{" "}
             <Link href="/admin/analytics/operations?view=operations" className="font-medium text-accent hover:underline">
               <UiText>Full report</UiText>
             </Link>

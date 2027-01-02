@@ -31,6 +31,7 @@ import { ItemReturnDialog } from "@/components/admin/orders/detail/item-return-d
 import { PriceAdjustDialog } from "@/components/admin/orders/detail/price-adjust-dialog";
 import { NextCallBar } from "@/components/admin/orders/detail/next-call-bar";
 import { CONFIRMATION_OUTCOME_LABELS, type ConfirmationOutcome } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 interface OrderDetailPanelProps {
   orderId: string;
@@ -46,6 +47,7 @@ interface OrderDetailPanelProps {
  * fetches the order (GET /api/orders/:id — auto-syncs a stale courier status, carries the payment ledger, returns,
  * courier losses) and lays out the sections; each section renders server data and issues commands. */
 export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrder }: OrderDetailPanelProps) {
+  const say = useUiWords();
   const perms = useOrderPermissions();
   // On screen in full: a call about this order may shrink to its slim bar on a phone (softphone-dock).
   useShowsOrder(orderId);
@@ -76,7 +78,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
   }, [orderId, status]);
   const recorded = (outcome: ConfirmationOutcome | "SCHEDULED") => {
     hiddenFor.current = null;
-    setDealt(outcome === "CONFIRMED" ? "Confirmed" : outcome === "DECLINED" ? "Cancelled" : outcome === "SCHEDULED" ? "Scheduled" : `${CONFIRMATION_OUTCOME_LABELS[outcome]} — saved`);
+    setDealt(outcome === "CONFIRMED" ? "Confirmed" : outcome === "DECLINED" ? "Cancelled" : outcome === "SCHEDULED" ? "Scheduled" : `${CONFIRMATION_OUTCOME_LABELS[outcome]} · saved`);
   };
 
   const outer = variant === "page" ? "space-y-5" : "space-y-4 p-4 sm:p-5";
@@ -88,7 +90,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
         {notFound ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <SearchX size={28} className="text-line-strong" aria-hidden="true" />
-            <p className="text-sm text-fg-muted">This order no longer exists — it may have been permanently deleted.</p>
+            <p className="text-sm text-fg-muted"><UiText>This order no longer exists — it may have been permanently deleted.</UiText></p>
             <Button variant="outline" size="sm" onClick={onClose}>
               Back to orders
             </Button>
@@ -102,7 +104,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
 
   if (isLoading || !data) {
     return (
-      <div className={outer} aria-busy="true" aria-label="Loading order">
+      <div className={outer} aria-busy="true" aria-label={say("Loading order")}>
         <div className="space-y-4">
           <div className="h-20 rounded-xl ui-skeleton" />
           <div className="h-32 rounded-xl ui-skeleton" />
@@ -165,7 +167,7 @@ export function OrderDetailPanel({ orderId, onClose, variant = "page", onOpenOrd
             <Slot order={9}>{sections.courierCosts}</Slot>
             <Slot order={10}>{sections.timeline}</Slot>
           </div>
-          <aside className="min-w-0 max-lg:contents lg:space-y-5" aria-label="Customer, follow-up and notes">
+          <aside className="min-w-0 max-lg:contents lg:space-y-5" aria-label={say("Customer, follow-up and notes")}>
             {/* On a wide screen too the call leads the side column for a Pending order (it was third, below the fold). */}
             {callFirst && <Slot order={1}>{sections.followUp}</Slot>}
             <Slot order={callFirst ? 2 : 1}>{sections.customer}</Slot>

@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ui/empty-state";
 import { useOwnFields } from "@/hooks/use-own-fields";
 import { getOwnFieldValues } from "@/lib/api/own-fields";
 import { fieldsToFill, OWN_FIELD_VALUES_KEY, OwnFieldsForm } from "./own-fields-card";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The store's own fields on a supplier's or an employee's page (docs/OWN_FIELDS.md), in the look of a record page. Nothing at
  * all in a store without fields there. */
@@ -54,7 +55,7 @@ export function OwnFieldsSection({ place, recordId, canEdit }: { place: Extract<
           </dl>
         </Card>
       ) : (
-        <p className="text-sm text-fg-muted">Nothing filled in yet.</p>
+        <p className="text-sm text-fg-muted"><UiText>Nothing filled in yet.</UiText></p>
       )}
     </RecordSection>
   );
