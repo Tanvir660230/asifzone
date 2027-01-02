@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Plus, Receipt, Repeat } from "lucide-react";
 import { SHIPMENT_OPERATIONAL_STATUS_LABEL, type ShipmentCreateInput } from "@clothing-brand/shared";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -139,6 +140,7 @@ export function CourierCostsSection({ order }: { order: { id: string } }) {
       {q.isLoading && <div className="space-y-2"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>}
       {q.isError && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-danger-fg">
+          <ErrorPanelMark />
           <span>Courier costs couldn&apos;t be loaded: {getErrorMessage(q.error, "")}</span>
           <Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>
         </div>

@@ -89,7 +89,7 @@ export default function GoodsReceiptsPage() {
         {purchaseOrderId && <Link href="/admin/finance/goods-receipts" className="text-sm underline-offset-4 hover:underline">Show every order&apos;s receipts</Link>}
       </div>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Receipts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Receipts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.goodsReceipts.length === 0 && <EmptyState icon={PackageCheck} title="No goods receipts" description="Receive goods from an approved purchase order." />}
       {/* A list, so a table: one receipt per row with its lines under the number (the card per receipt showed three). */}
       {list.data && list.data.goodsReceipts.length > 0 && (

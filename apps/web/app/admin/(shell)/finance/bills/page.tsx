@@ -184,7 +184,7 @@ function YouOwe({ sides }: { sides: ReactNode }) {
 
           {sections.map((s) =>
             s.q.isError ? (
-              <Alert key={s.id} variant="danger" title={`Couldn't load ${s.title.toLowerCase()}`} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
+              <Alert key={s.id} variant="danger" loadFailed title={`Couldn't load ${s.title.toLowerCase()}`} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
                 {getErrorMessage(s.q.error, "Try again in a moment.")}
               </Alert>
             ) : s.bills.length > 0 ? (

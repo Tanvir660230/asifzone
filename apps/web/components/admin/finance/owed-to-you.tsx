@@ -27,7 +27,7 @@ export function OwedToYouView({ enabled }: { enabled: boolean }) {
 
   if (q.isError) {
     return (
-      <Alert variant="danger" title="Couldn't load who owes you" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>
+      <Alert variant="danger" loadFailed title="Couldn't load who owes you" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>
         {getErrorMessage(q.error, "Try again in a moment.")}
       </Alert>
     );

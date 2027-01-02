@@ -95,7 +95,7 @@ export default function AttendancePage() {
         {day.isLoading ? (
           <Skeleton className="h-56 w-full rounded-xl" />
         ) : day.isError || !d ? (
-          <Alert variant="danger" title="The day couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void day.refetch()}>Retry</Button>}>{getErrorMessage(day.error, "")}</Alert>
+          <Alert variant="danger" loadFailed title="The day couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void day.refetch()}>Retry</Button>}>{getErrorMessage(day.error, "")}</Alert>
         ) : d.people.length ? (
           <Card className="divide-y divide-line p-0">
             {d.people.map((p) => (
@@ -123,7 +123,7 @@ export default function AttendancePage() {
         {summary.isLoading ? (
           <Skeleton className="h-40 w-full rounded-xl" />
         ) : summary.isError || !summary.data ? (
-          <Alert variant="danger" title="The month couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void summary.refetch()}>Retry</Button>}>{getErrorMessage(summary.error, "")}</Alert>
+          <Alert variant="danger" loadFailed title="The month couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void summary.refetch()}>Retry</Button>}>{getErrorMessage(summary.error, "")}</Alert>
         ) : summary.data.people.length ? (
           <Card className="overflow-hidden p-0">
             <HScrollShadow>

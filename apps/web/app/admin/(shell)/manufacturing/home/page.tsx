@@ -75,7 +75,7 @@ export default function ProductionHomePage() {
       {q.data && <MadeToOrderList />}
       {!fills && q.data && <ProductionOverview />}
       {q.isLoading && <Skeleton className="h-64 w-full" />}
-      {q.isError && <Alert variant="danger" title="Production couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Production couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
 
       {d && (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">

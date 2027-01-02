@@ -52,7 +52,7 @@ export default function SupplierAccountPage() {
 
   if (ready && !allowed) return <PermissionState icon={Wallet} page="Payables" />;
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="This supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="This supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const a = q.data;
   // What they were owed when the books started has no bill; it was due that day.
   const openingDue = a.openingDue && a.openingDue.outstanding > 0 ? a.openingDue : null;

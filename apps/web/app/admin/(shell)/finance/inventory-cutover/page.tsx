@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle, Scale } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ export default function InventoryCutoverPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {overview.isLoading && <Skeleton className="h-40 w-full" />}
-      {overview.isError && <Alert variant="danger" title="The cutover couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}
+      {overview.isError && <Alert variant="danger" loadFailed title="The cutover couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}
 
       {data && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -191,7 +192,7 @@ export default function InventoryCutoverPage() {
                 </TableHead>
                 <tbody>
                   {lines.isLoading && <TableSkeleton rows={6} cols={7} />}
-                  {lines.isError && <TableMessageRow colSpan={7}>The lines couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => lines.refetch()}>Retry</Button></TableMessageRow>}
+                  {lines.isError && <TableMessageRow colSpan={7}><ErrorPanelMark />The lines couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => lines.refetch()}>Retry</Button></TableMessageRow>}
                   {lines.data?.lines.length === 0 && <TableMessageRow colSpan={7}>No variants match.</TableMessageRow>}
                   {lines.data?.lines.map((l) => {
                     const qty = l.postedQuantity ?? l.draftQuantity;
