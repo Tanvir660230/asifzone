@@ -101,10 +101,13 @@ function FlowStep({ n, title, last = false, children }: { n: number; title: stri
   );
 }
 
+/** Who a task is for, when it is for anyone in that role. */
+const TASK_FOR = { OWNER: "task for the owner:", MANAGER: "task for a manager:", STAFF: "task for staff:" } as const;
+
 function actionText(a: RuleAction, people: Map<string, string>, tags: Map<string, string>, t: (phrase: string) => string) {
   switch (a.type) {
     case "task":
-      return `${a.assigneeId ? `${t("task for")} ${people.get(a.assigneeId) ?? t("a teammate")}:` : a.role ? t(a.role === "STAFF" ? "task for staff:" : a.role === "MANAGER" ? "task for a manager:" : "task for the owner:") : t("task")} "${a.title}"${a.due === "tomorrow" ? `, ${t("tomorrow")}` : ""}`;
+      return `${a.assigneeId ? `${t("task for")} ${people.get(a.assigneeId) ?? t("a teammate")}:` : a.role ? t(TASK_FOR[a.role]) : t("task")} "${a.title}"${a.due === "tomorrow" ? `, ${t("tomorrow")}` : ""}`;
     case "assign_calls":
       return `${t("calls to")} ${people.get(a.adminId) ?? t("a teammate")}`;
     case "hold":
