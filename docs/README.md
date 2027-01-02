@@ -8,6 +8,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [master/](master/): architecture, database, dependency map, workflows, security, design system, research index, roadmap, debt
 - [project/PROGRESS.md](project/PROGRESS.md): **read first in a new session**. Current wave, checkpoint, next action
 - [project/](project/): decisions, issues, test report, releases, next tasks
+- [project/BACKLOG.md](project/BACKLOG.md): what to build next for customising and ease of use, with the research behind it
 - [modules/](modules/): per-module audit → final review (configuration first)
 
 ## Platform and architecture
@@ -17,6 +18,10 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [MASTER_ARCHITECTURE_AUDIT.md](MASTER_ARCHITECTURE_AUDIT.md), [MASTER_ERP_FINANCE_MANUFACTURING_BLUEPRINT.md](MASTER_ERP_FINANCE_MANUFACTURING_BLUEPRINT.md)
 - [SSOT_REGISTRY.md](SSOT_REGISTRY.md): one row per business fact
 - [METRICS_REGISTRY.md](METRICS_REGISTRY.md): every reported number
+- [OWN_TAGS.md](OWN_TAGS.md): the store's own tags on orders and customers
+- [OWN_FIELDS.md](OWN_FIELDS.md): the store's own fields on orders and customers
+- [SAVED_VIEWS.md](SAVED_VIEWS.md): saved filters on a list, and the one it opens with
+- [REASON_LISTS.md](REASON_LISTS.md): the reasons staff pick from, and how a store makes them its own
 - [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md): decisions the owner has made
 
 ## Design and storefront

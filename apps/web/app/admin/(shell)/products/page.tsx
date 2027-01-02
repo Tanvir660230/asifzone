@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMessageRow, TableRow, TableSkeleton } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
-import { FilterBar, useFilterState } from "@/components/admin/filters";
+import { FilterBar, SavedViews, useFilterState } from "@/components/admin/filters";
 import { ProductStatusBadge, PRODUCT_STATUS_LABELS } from "@/components/admin/product-status-badge";
 import { DuplicateProductDialog } from "@/components/admin/duplicate-product-dialog";
 import type { FilterDefinition } from "@/lib/admin/filters";
@@ -181,6 +181,8 @@ export default function ProductsPage() {
   );
   const filters = useFilterState(filterDefs, { pageSizes: [20, 50, 100], defaultPageSize: 20 });
   const [view, setView] = useUrlState(VIEW_SCHEMA);
+  // A saved view can also move between Products and Trash: what was ticked belongs to the other list.
+  useEffect(() => setSelected(new Set()), [view.view]);
   const { values } = filters;
   const trash = view.view === "trash";
 
@@ -496,6 +498,9 @@ export default function ProductsPage() {
             </>
           }
         />
+        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 empty:hidden [scrollbar-width:none]">
+          <SavedViews listKey="products" keepView />
+        </div>
 
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} />

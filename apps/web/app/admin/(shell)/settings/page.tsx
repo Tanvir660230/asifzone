@@ -49,9 +49,12 @@ import {
   CreditCard,
   Headphones,
   History,
+  ListChecks,
+  ListPlus,
   Lock,
   Megaphone,
   Tag,
+  Tags,
   Palette,
   Plug,
   RotateCcw,
@@ -66,7 +69,7 @@ import {
 
 
 
-import { updateSettingsSchema, type UpdateSettingsInput } from "@clothing-brand/shared";
+import { readAlertNumbers, readBillUnitsCheck, updateSettingsSchema, type UpdateSettingsInput } from "@clothing-brand/shared";
 
 
 
@@ -139,6 +142,9 @@ import { toast } from "@/components/ui/toast";
 import { IntegrationsPane } from "@/components/admin/integrations-pane";
 import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
 import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
+import { ReasonsPane } from "@/components/admin/settings/reasons-pane";
+import { FieldsPane } from "@/components/admin/settings/fields-pane";
+import { TagsPane } from "@/components/admin/settings/tags-pane";
 
 
 
@@ -261,7 +267,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "reasons" | "tags" | "fields" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -286,7 +292,7 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Orders",
     description: "Return policy, product order, calls, courier & production",
     icon: Truck,
-    sections: ["policy", "productOrder", "confirmation", "dispatch", "courierFees", "production", "features"],
+    sections: ["policy", "exchanges", "productOrder", "confirmation", "dispatch", "alerts", "buying", "courierFees", "production", "features"],
   },
   {
     value: "shipping",
@@ -310,6 +316,30 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Labels",
     description: "Your own words for products on shipping labels",
     icon: Tag,
+    sections: [],
+  },
+  {
+    value: "reasons",
+    label: "Reasons",
+    shortLabel: "Reasons",
+    description: "What staff pick when they cancel, schedule or change a price",
+    icon: ListChecks,
+    sections: [],
+  },
+  {
+    value: "tags",
+    label: "Tags",
+    shortLabel: "Tags",
+    description: "Your own tags for orders and customers",
+    icon: Tags,
+    sections: [],
+  },
+  {
+    value: "fields",
+    label: "Your fields",
+    shortLabel: "Fields",
+    description: "Your own things to note on orders and customers",
+    icon: ListPlus,
     sections: [],
   },
   {
@@ -450,6 +480,8 @@ export default function SettingsPage() {
       supportHours: s.supportHours,
       returnWindowDays: s.returnWindowDays,
       defaultProductSort: s.defaultProductSort ?? "newest",
+      exchangeDaysCustomer: s.exchangeDaysCustomer ?? 3,
+      exchangeDaysOurs: s.exchangeDaysOurs ?? 7,
       returnPolicyKind: s.returnPolicyKind ?? "RETURN",
       returnConditions: s.returnConditions,
       handlingDaysMin: s.handlingDaysMin,
@@ -465,6 +497,8 @@ export default function SettingsPage() {
       parcelCheckDays: s.parcelCheckDays ?? 3,
       stuckInTransitDays: s.stuckInTransitDays ?? 6,
       returnNotBackDays: s.returnNotBackDays ?? 14,
+      ...readAlertNumbers(s),
+      billUnitsCheck: readBillUnitsCheck(s.billUnitsCheck),
     });
   }, [data, reset]);
 
@@ -615,6 +649,12 @@ export default function SettingsPage() {
         <AdSignalsPane />
       ) : tab === "labels" ? (
         <LabelNamesPane />
+      ) : tab === "reasons" ? (
+        <ReasonsPane />
+      ) : tab === "tags" ? (
+        <TagsPane />
+      ) : tab === "fields" ? (
+        <FieldsPane />
       ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           <SectionJump key={tab} sections={activeTabMeta.sections} />

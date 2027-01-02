@@ -2,9 +2,9 @@
 
 import { forwardRef, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, X } from "lucide-react";
 import {
+  offeredOwnTags,
   BD_DISTRICTS_BY_DIVISION,
   BD_DIVISIONS,
   COURIER_DELIVERY_STATUSES,
@@ -30,11 +30,13 @@ import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-style
 import { PageSizeSelect } from "@/components/admin/page-size-select";
 import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-scans/camera-scanner";
 import { resolveCode } from "@/lib/api/parcel-scans";
-import { SaveViewButton, applyQuery, currentViewQuery, useSavedViews } from "@/components/admin/filters";
+import { SavedViews } from "@/components/admin/filters";
 import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { OwnFieldFilter } from "@/components/admin/own-fields/own-field-filter";
+import { useOwnTags } from "@/hooks/use-own-tags";
 import { ORDER_STATUSES } from "./order-domain";
 import { type OrdersListState } from "./use-orders-list-state";
 import { OrdersDisplayMenu } from "./orders-display-menu";
@@ -101,13 +103,10 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
     const barRef = useStickyToolbarHeight<HTMLDivElement>();
     const [viewsOpen, setViewsOpen] = useState(false);
     const viewsRef = useRef<HTMLButtonElement>(null);
-    // Saved views (DR-18): a named Orders URL. `view` (active/trash) is part of what a view saves here.
-    const searchParams = useSearchParams();
-    const saved = useSavedViews("orders");
-    const currentQuery = currentViewQuery(searchParams.toString(), { keepView: true });
-    const matchingSaved = saved.views.find((v) => currentViewQuery(v.query, { keepView: true }) === currentQuery);
     const moreRef = useRef<HTMLButtonElement>(null);
     const { more } = state;
+    const ownTags = useOwnTags();
+    const tagOptions = ownTags.filter((t) => t.id === more.ownTag || offeredOwnTags([t], "orders").length > 0);
     // Scheduled orders are counted on their own pill (not in Pending / Confirmed), so All adds them back.
     const scheduledCount = stats?.queueCounts?.onHold;
     const statusTotal = stats ? Object.values(stats.statusCounts).reduce((sum, n) => sum + n, 0) + (scheduledCount ?? 0) : undefined;
@@ -231,36 +230,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
             </Popover>
           </>
         )}
-        {saved.views.map((v) => {
-          const on = matchingSaved?.id === v.id;
-          return (
-            <span key={v.id} className="flex shrink-0 items-center">
-              <button
-                type="button"
-                aria-pressed={on}
-                title={v.shared && !v.mine && v.createdBy ? `Shared by ${v.createdBy}` : undefined}
-                onClick={() => applyQuery(on ? "" : v.query)}
-                className={cn(viewBase, on ? viewOn : viewOff)}
-              >
-                {v.shared && <Users size={12} aria-label="Shared" />}
-                {v.label}
-              </button>
-              {v.mine && (
-                <button
-                  type="button"
-                  onClick={() => saved.remove(v.id)}
-                  aria-label={`Delete view ${v.label}`}
-                  className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
-                >
-                  <X size={12} aria-hidden="true" />
-                </button>
-              )}
-            </span>
-          );
-        })}
-        {currentQuery && !matchingSaved && (
-          <SaveViewButton saving={saved.saving} onSave={(label, shared) => saved.save(label, currentQuery, shared)} />
-        )}
+        <SavedViews listKey="orders" keepView />
       </>
     );
 
@@ -375,6 +345,17 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                   ))}
                 </Select>
               </Field>
+              {tagOptions.length > 0 && (
+                <Field label="Tag" htmlFor="f-own-tag">
+                  <Select id="f-own-tag" value={more.ownTag} onChange={(e) => more.setOwnTag(e.target.value)}>
+                    <option value="">Any</option>
+                    {tagOptions.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
+              <OwnFieldFilter place="orders" idPrefix="f" value={more.ownField} onChange={more.setOwnField} wrap={(label, id, control) => <Field label={label} htmlFor={id}>{control}</Field>} />
               <Field label="Courier" htmlFor="f-courier-booked">
                 <Select id="f-courier-booked" value={more.courierBooked} onChange={(e) => more.setCourierBooked(e.target.value as "" | "true" | "false")}>
                   <option value="">Any</option>
