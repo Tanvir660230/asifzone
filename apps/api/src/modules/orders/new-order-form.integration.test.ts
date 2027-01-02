@@ -5,11 +5,14 @@ import { asOwner, cleanupFixtures, createStockedProduct } from "../../test-fixtu
 
 // Settings › New order form (docs/NEW_ORDER_FORM.md): a required part is required whoever sends the order, and the change is in the history.
 let before: Prisma.JsonValue = null;
+const orderIds: string[] = [];
 beforeAll(async () => {
   before = (await prisma.storeSetting.findFirst({ select: { newOrderForm: true } }))?.newOrderForm ?? null;
 });
 afterAll(async () => {
   await prisma.storeSetting.updateMany({ where: { id: "singleton" }, data: { newOrderForm: before ?? Prisma.DbNull } });
+  // Left behind, two waiting orders with one name would confuse whoever works the calling list next (the browser tests do).
+  await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
   await cleanupFixtures();
   await prisma.$disconnect();
 });
@@ -33,10 +36,14 @@ describe("New order form over HTTP", () => {
     expect(missing.status).toBe(400);
     expect(JSON.stringify(missing.body)).toContain("Fill in: Where did they see us?");
     expect(await count()).toBe(0);
-    expect((await owner.post("/api/orders/admin", { ...order, heardFrom: "TIKTOK" })).status).toBe(201);
+    const first = await owner.post("/api/orders/admin", { ...order, heardFrom: "TIKTOK" });
+    expect(first.status).toBe(201);
+    orderIds.push(first.body.order.id);
 
     expect((await owner.patch("/api/settings", { newOrderForm: null })).body.settings.newOrderForm).toBeNull();
-    expect((await owner.post("/api/orders/admin", order)).status).toBe(201);
+    const second = await owner.post("/api/orders/admin", order);
+    expect(second.status).toBe(201);
+    orderIds.push(second.body.order.id);
     expect(await count()).toBe(2);
   });
 });
