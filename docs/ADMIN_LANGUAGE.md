@@ -5,8 +5,8 @@ It follows them to every device. Nobody else's console changes, and neither do t
 
 In Bangla now: the menu and tabs, search, order, payment and courier statuses, the buttons, labels and column names most pages share, Home,
 the Orders list, one order and New order; Calls and calling mode, Incomplete orders, Today, Packing, Courier, Dispatch scan, Returns in, Returns history,
-Return requests, Exchanges, Part deliveries, Collected less, Order history, the Customers list and My work. Everything else stays in English until its words
-are added, and so do most sentences with a number or a name in them. Numbers, money, dates and names
+Return requests, Exchanges, Part deliveries, Collected less, Order history, the Customers list and My work; the Inbox, Saved answers, Stock, counting, goods in, purchases, what orders used and
+the Products list. Everything else stays in English until its words are added, and so do sentences with a name in them. Numbers, money, dates and names
 (Steadfast, SKU, COD) stay as they are.
 
 ## How it works
@@ -15,14 +15,18 @@ are added, and so do most sentences with a number or a name in them. Numbers, mo
   so the server already writes the page in the right language.
 - `apps/web/lib/admin/bn.ts` is the list: the English words as the code has them → Bangla.
 - `components/ui/ui-text.tsx`: `<UiText>` shows a phrase in the reader's language; `useUiWords()` gives `t("…")` for placeholders and text built
-  in code. Button, Label, Input and Textarea hints, FilterChip, TableHeaderCell, PageHeader, Field, Modal, menus, tabs, empty states and messages use it already.
+  in code. Button, Label, Input and Textarea hints, FilterChip, TableHeaderCell, data tables, search boxes, PageHeader, Field, Modal, menus, tabs, empty states and messages use it already.
 - The shop's own pages never set a language, so nothing changes there.
 
 ## Adding words
 
 1. Add the phrase to `bn.ts`, written exactly as in the code. A straight apostrophe (') stands for both kinds.
 2. If it is inside one of the shared parts, that is all. Plain text in a page needs `<UiText>` around it.
-3. A sentence with a number or a name in it isn't translated in pieces. Use a pattern: `t("All of {page}").replace("{page}", …)`.
+3. A sentence with a number, money or a date in it goes in the list with `{n}` in its place: `"{n} on orders": "অর্ডারে {n}টা"` covers "5 on orders".
+   More than one: `{n}`, `{n2}`, `{n3}` in the order they stand in English; the Bangla may use them in any order. English "1 item" and "3 items" are two
+   entries. An exact phrase wins over a pattern ("Nothing sold in 30 days").
+4. Facts joined with " · " are looked up one by one, so each needs its own entry, not the whole line.
+5. A sentence with a name in it isn't translated in pieces. Use a pattern: `t("All of {page}").replace("{page}", …)`.
 
 Write the way the shop talks: অর্ডার, কুরিয়ার, স্টক; আপনি, not তুমি. `bn.test.ts` fails when a menu entry or a status has no Bangla, and when the
 list has a phrase the code no longer says.

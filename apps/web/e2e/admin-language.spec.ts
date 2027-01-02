@@ -51,6 +51,10 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     await page.goto("/admin/orders/incomplete", NAV);
     await expect(page.getByPlaceholder("ফোন বা নাম")).toBeVisible(NAV);
     await expect(page.getByRole("button", { name: /^সব/ }).first()).toBeVisible(NAV);
+    // A sentence with a figure or a date in it: "Last counted 2 Jan 2027", "0 free to sell".
+    await page.goto("/admin/stock", NAV);
+    await expect(page.getByTestId("stock-summary")).toHaveText(/শেষ গোনা \d|এখনও গোনা হয়নি/, NAV);
+    await expect(page.getByTestId("stock-glance-pieces")).toContainText(/\dটা বিক্রি করা যাবে/, NAV);
     await page.goto("/admin/orders/new", NAV);
 
     await expect(async () => {

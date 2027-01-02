@@ -42,6 +42,7 @@ import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import type { OrderStatus } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const PAGE_SIZE = 30;
 type StatusFilter = "open" | "handled" | "all";
@@ -62,7 +63,7 @@ function DeliveryState({ message }: { message: ConversationMessageRow }) {
   if (message.delivery === "sent")
     return (
       <span className="flex items-center gap-1 text-success-fg">
-        <Check size={13} aria-hidden="true" /> Sent
+        <Check size={13} aria-hidden="true" /> <UiText>Sent</UiText>
       </span>
     );
   if (message.delivery === "failed")
@@ -73,7 +74,7 @@ function DeliveryState({ message }: { message: ConversationMessageRow }) {
     );
   return (
     <span className="flex items-center gap-1 text-fg-subtle">
-      <Loader2 size={13} className="animate-spin" aria-hidden="true" /> Sending…
+      <Loader2 size={13} className="animate-spin" aria-hidden="true" /> <UiText>Sending…</UiText>
     </span>
   );
 }
@@ -142,7 +143,7 @@ function WindowNote({ thread, channel }: { thread: ConversationDetail; channel: 
     );
   }
   if (w.humanAgentTag) {
-    return <p className="text-xs text-fg-muted">More than 24 hours since their last message — this goes out as a staff reply, allowed for 7 days.</p>;
+    return <p className="text-xs text-fg-muted"><UiText>More than 24 hours since their last message — this goes out as a staff reply, allowed for 7 days.</UiText></p>;
   }
   const left = w.closesAt ? timeUntil(w.closesAt) : null;
   return left ? (
@@ -226,7 +227,7 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
           <>
             Replies on this channel aren&apos;t set up on this store yet —{" "}
             <Link href="/admin/settings" className="text-accent hover:underline">
-              Settings
+              <UiText>Settings</UiText>
             </Link>
             .
           </>
@@ -254,7 +255,7 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-fg-muted">Reply on</span>
+        <span className="text-sm text-fg-muted"><UiText>Reply on</UiText></span>
         {options.length > 1 ? (
           <SegmentedControl aria-label="Reply on" value={channel} onChange={(v) => setChannel(v)} options={options.map((c) => ({ value: c, label: replyChannelLabel(c, thread.channel) }))} />
         ) : (
@@ -273,16 +274,16 @@ function Composer({ thread, addRef, helper, onHelper }: { thread: ConversationDe
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="flex items-center gap-1 font-medium text-accent">
                   <Sparkles size={12} aria-hidden="true" /> {draft.fromLibrary ? "Saved answer" : `AI draft · ${INTENT_LABEL[draft.intent] ?? draft.intent}`}
-                  <span className="font-normal text-fg-subtle">— check it, then send</span>
+                  <span className="font-normal text-fg-subtle"><UiText>— check it, then send</UiText></span>
                 </span>
                 <button type="button" className="font-medium text-fg-muted hover:text-fg hover:underline" disabled={discard.isPending} onClick={() => discard.mutate()}>
-                  Discard draft
+                  <UiText>Discard draft</UiText>
                 </button>
               </div>
             )}
           </div>
           <label htmlFor="inbox-reply" className="sr-only">
-            Your reply
+            <UiText>Your reply</UiText>
           </label>
           <Textarea
             id="inbox-reply"
@@ -386,7 +387,7 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
       <article className="flex min-w-0 flex-1 flex-col">
         <header className="border-b border-line-subtle px-5 py-3 max-sm:px-4">
           <button type="button" onClick={onBack} className="mb-3 flex items-center gap-1 text-sm font-medium text-accent lg:hidden">
-            <ArrowLeft size={14} aria-hidden="true" /> Inbox
+            <ArrowLeft size={14} aria-hidden="true" /> <UiText>Inbox</UiText>
           </button>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -403,11 +404,11 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
                 {thread.assignedTo ? <>Handled by {thread.assignedTo.id === me ? "you" : thread.assignedTo.name}</> : "Not assigned"}
                 {thread.assignedTo?.id === me ? (
                   <button type="button" className="font-medium text-accent hover:underline" disabled={assign.isPending} onClick={() => assign.mutate(false)}>
-                    Unassign
+                    <UiText>Unassign</UiText>
                   </button>
                 ) : (
                   <button type="button" className="font-medium text-accent hover:underline" disabled={assign.isPending} onClick={() => assign.mutate(true)}>
-                    Assign to me
+                    <UiText>Assign to me</UiText>
                   </button>
                 )}
               </p>
@@ -431,13 +432,13 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
               )}
               {canOrder && (
                 <Link href={newOrderHref} className={buttonVariants({ size: "sm" })} data-testid="chat-create-order">
-                  <Plus size={14} aria-hidden="true" /> Create order
+                  <Plus size={14} aria-hidden="true" /> <UiText>Create order</UiText>
                 </Link>
               )}
               <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate(handled ? "OPEN" : "HANDLED")}>
                 {handled ? (
                   <>
-                    <RotateCcw size={14} aria-hidden="true" /> Move to New
+                    <RotateCcw size={14} aria-hidden="true" /> <UiText>Move to New</UiText>
                   </>
                 ) : (
                   "Mark as handled"
@@ -492,6 +493,7 @@ function Thread({ id, onBack, helper, onHelper }: { id: string; onBack: () => vo
 /** Messages › Inbox (Blueprint V2 R2): conversations with customers, Mail-style — a list and a thread. Staff reply by
  * email or SMS from here (DR-4, owner 2026-10-08); each reply shows whether it was delivered. */
 export default function InboxPage() {
+  const words = useUiWords();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -531,8 +533,8 @@ export default function InboxPage() {
   const description =
     conv && conv.chats > 0 ? (
       <span data-testid="chat-conversion">
-        Last 30 days: {formatCount(conv.chats)} new {conv.chats === 1 ? "chat" : "chats"} → {formatCount(conv.orders)} {conv.orders === 1 ? "order" : "orders"} from {formatCount(conv.withOrder)} of them (
-        {Math.round((conv.withOrder / conv.chats) * 100)}%) · {formatCount(conv.delivered)} delivered
+        <UiText>Last 30 days: {formatCount(conv.chats)} new {conv.chats === 1 ? "chat" : "chats"} → {formatCount(conv.orders)} {conv.orders === 1 ? "order" : "orders"} from {formatCount(conv.withOrder)} of them (
+        {Math.round((conv.withOrder / conv.chats) * 100)}%) · {formatCount(conv.delivered)} delivered</UiText>
       </span>
     ) : (
       "WhatsApp, Messenger, Instagram, post comments and the website form in one place. Every reply shows whether it arrived."
@@ -561,10 +563,10 @@ export default function InboxPage() {
                     setParam({ mine: e.target.checked ? "true" : null, open: null });
                   }}
                 />
-                Assigned to me
+                <UiText>Assigned to me</UiText>
               </label>
               <label htmlFor="inbox-channel" className="sr-only">
-                Channel
+                <UiText>Channel</UiText>
               </label>
               <Select
                 id="inbox-channel"
@@ -575,10 +577,10 @@ export default function InboxPage() {
                   setParam({ channel: e.target.value || null, open: null });
                 }}
               >
-                <option value="">All channels</option>
+                <option value=""><UiText>All channels</UiText></option>
                 {CHANNEL_FILTERS.map((c) => (
                   <option key={c.value} value={c.value}>
-                    {c.label}
+                    <UiText>{c.label}</UiText>
                   </option>
                 ))}
               </Select>
@@ -589,7 +591,7 @@ export default function InboxPage() {
                 setSearch(v);
                 setPage(1);
               }}
-              placeholder="Search name, phone, message…"
+              placeholder={words("Search name, phone, message…")}
               aria-label="Search conversations"
             />
           </div>
@@ -620,7 +622,7 @@ export default function InboxPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={cn("truncate text-sm text-fg", isNew && "font-semibold")}>{c.contactName}</span>
-                        <span className="shrink-0 text-xs text-fg-subtle">{timeAgo(c.lastMessageAt)}</span>
+                        <span className="shrink-0 text-xs text-fg-subtle"><UiText>{timeAgo(c.lastMessageAt)}</UiText></span>
                       </span>
                       <span className={cn("flex items-center gap-1.5 truncate text-sm", isNew ? "font-medium text-fg" : "text-fg-muted")}>
                         <ChannelIcon channel={c.channel} size={13} className="text-fg-subtle" />
@@ -628,7 +630,7 @@ export default function InboxPage() {
                         {c.messageCount > 1 && <span className="shrink-0 rounded-full bg-accent/[0.06] px-1.5 text-xs font-medium tabular-nums text-fg-muted">{c.messageCount}</span>}
                         {c.hasDraft && (
                           <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full bg-accent/[0.08] px-1.5 text-xs font-medium text-accent">
-                            <Sparkles size={10} aria-hidden="true" /> Draft
+                            <Sparkles size={10} aria-hidden="true" /> <UiText>Draft</UiText>
                           </span>
                         )}
                       </span>
@@ -651,7 +653,7 @@ export default function InboxPage() {
           {openId ? (
             <Thread key={openId} id={openId} onBack={() => setParam({ open: null })} helper={helper} onHelper={setHelper} />
           ) : (
-            <div className="hidden h-full items-center justify-center text-sm text-fg-subtle lg:flex">Select a conversation to read it</div>
+            <div className="hidden h-full items-center justify-center text-sm text-fg-subtle lg:flex"><UiText>Select a conversation to read it</UiText></div>
           )}
         </section>
       </div>

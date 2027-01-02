@@ -51,6 +51,7 @@ import { byProduct, num } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
 import { PermissionState } from "@/components/admin/permission-state";
 import { DataHealthBadge } from "./data-health";
+import { UiText } from "@/components/ui/ui-text";
 
 type Sheet = "bought" | "reorder" | "filled" | "batch-fill" | "counted" | "guided-count" | null;
 const GO_LIVE = "Stock costing starts at go-live";
@@ -239,7 +240,7 @@ export function StockHub() {
         <PageHeader
           title="Stock"
           className="mb-0"
-          description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span data-testid="stock-summary" className="tabular-nums">{summary}</span><DataHealthBadge canFix={can("inventory.approve")} /></span>}
+          description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span data-testid="stock-summary" className="tabular-nums"><UiText>{summary}</UiText></span><DataHealthBadge canFix={can("inventory.approve")} /></span>}
           descriptionOnPhone
           action={actions.length ? (
             <>
@@ -260,7 +261,7 @@ export function StockHub() {
                   onClick={() => setSheet(a.key === "filled" && today.data?.fill ? "batch-fill" : a.key)}
                   data-testid={`stock-action-${a.key}`}
                 >
-                  <a.icon className="h-4 w-4" aria-hidden="true" /> {a.label}
+                  <a.icon className="h-4 w-4" aria-hidden="true" /> <UiText>{a.label}</UiText>
                 </Button>
               ))}
             </>
@@ -274,11 +275,11 @@ export function StockHub() {
         <details id="stock-golive" data-testid="stock-golive" className="group -mt-4 max-sm:-mt-1">
           <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-info-line bg-info-soft px-3 text-sm text-info-fg [&::-webkit-details-marker]:hidden">
             <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="max-sm:hidden">{GO_LIVE}</span>
-            <span className="sm:hidden">Costing starts at go-live</span>
-            <span className="whitespace-nowrap font-medium underline underline-offset-2">Why?</span>
+            <span className="max-sm:hidden"><UiText>{GO_LIVE}</UiText></span>
+            <span className="sm:hidden"><UiText>Costing starts at go-live</UiText></span>
+            <span className="whitespace-nowrap font-medium underline underline-offset-2"><UiText>Why?</UiText></span>
           </summary>
-          <p className="mt-2 max-w-2xl text-sm text-fg-muted">Fills and counts are recorded here once the stock has been counted and valued. Record purchase can be recorded now: the stock goes in and what was paid is kept for the books. Until then, the figures below are what the shop has now.</p>
+          <p className="mt-2 max-w-2xl text-sm text-fg-muted"><UiText>Fills and counts are recorded here once the stock has been counted and valued. Record purchase can be recorded now: the stock goes in and what was paid is kept for the books. Until then, the figures below are what the shop has now.</UiText></p>
         </details>
       )}
 
@@ -326,7 +327,7 @@ export function StockHub() {
                   className="ui-stock-kpi ui-stock-kpi-interactive"
                 >
                   <div className="ui-stock-kpi-head">
-                    <span className="ui-stock-kpi-label">Needs attention</span>
+                    <span className="ui-stock-kpi-label"><UiText>Needs attention</UiText></span>
                     <span
                       className={cn(
                         "ui-stock-kpi-icon",
@@ -339,24 +340,24 @@ export function StockHub() {
                   </div>
                   <p className="ui-stock-kpi-value">{waits ? attentionCount.toLocaleString("en-US") : "—"}</p>
                   <p className="ui-stock-kpi-sub">
-                    {!waits ? "Checking" : attentionCount === 0
+                    <UiText>{!waits ? "Checking" : attentionCount === 0
                       ? "All items healthy"
                       : [
                           attention.out ? `${attention.out} out` : null,
                           attention.low ? `${attention.low} low` : null,
                           attention.fill ? groupOf("FILL_TO_ORDER").length > 0 ? `${attention.fill} to fill` : `${attention.fill} owed` : null,
-                        ].filter(Boolean).join(" · ")}
+                        ].filter(Boolean).join(" · ")}</UiText>
                   </p>
                 </button>
 
                 {owedQ.data && (
                   <Link href="/admin/finance/payables" className="ui-stock-kpi ui-stock-kpi-interactive" data-testid="stock-supplier-due">
                     <div className="ui-stock-kpi-head">
-                      <span className="ui-stock-kpi-label">{owedQ.data.totals.balance < 0 ? "Paid ahead to suppliers" : "You owe suppliers"}</span>
+                      <span className="ui-stock-kpi-label"><UiText>{owedQ.data.totals.balance < 0 ? "Paid ahead to suppliers" : "You owe suppliers"}</UiText></span>
                       <span className={cn("ui-stock-kpi-icon", owedQ.data.totals.overdue > 0 && "bg-warning-100 text-warning-fg")} aria-hidden="true"><Wallet className="h-4 w-4" /></span>
                     </div>
                     <p className="ui-stock-kpi-value">{formatPriceWhole(Math.abs(owedQ.data.totals.balance))}</p>
-                    <p className="ui-stock-kpi-sub">{supplierLine(owedQ.data)}</p>
+                    <p className="ui-stock-kpi-sub"><UiText>{supplierLine(owedQ.data)}</UiText></p>
                   </Link>
                 )}
 
@@ -367,12 +368,12 @@ export function StockHub() {
                     className="ui-stock-kpi ui-stock-kpi-interactive"
                   >
                     <div className="ui-stock-kpi-head">
-                      <span className="ui-stock-kpi-label">Incoming deliveries</span>
+                      <span className="ui-stock-kpi-label"><UiText>Incoming deliveries</UiText></span>
                       <span className="ui-stock-kpi-icon bg-accent/10 text-accent" aria-hidden="true"><Truck className="h-4 w-4" /></span>
                     </div>
                     <p className="ui-stock-kpi-value">{health.expectedCount.toLocaleString("en-US")}</p>
                     <p className="ui-stock-kpi-sub">
-                      {showCost && health.expectedTotal > 0 ? `${formatPriceWhole(health.expectedTotal)} · ${health.expectedUnits.toLocaleString("en-US")} units` : `${health.expectedUnits.toLocaleString("en-US")} units on the way`}
+                      <UiText>{showCost && health.expectedTotal > 0 ? `${formatPriceWhole(health.expectedTotal)} · ${health.expectedUnits.toLocaleString("en-US")} units` : `${health.expectedUnits.toLocaleString("en-US")} units on the way`}</UiText>
                     </p>
                   </button>
                 ) : (
@@ -383,12 +384,12 @@ export function StockHub() {
                     className="ui-stock-kpi ui-stock-kpi-interactive"
                   >
                     <div className="ui-stock-kpi-head">
-                      <span className="ui-stock-kpi-label">Idle stock (30d)</span>
+                      <span className="ui-stock-kpi-label"><UiText>Idle stock (30d)</UiText></span>
                       <span className={cn("ui-stock-kpi-icon", health.idleCount > 0 && "bg-warning-100 text-warning-fg")} aria-hidden="true"><PauseCircle className="h-4 w-4" /></span>
                     </div>
                     <p className="ui-stock-kpi-value">{showCost && health.idleValue > 0 ? formatPriceWhole(health.idleValue) : health.idleCount.toLocaleString("en-US")}</p>
                     <p className="ui-stock-kpi-sub">
-                      {health.idleCount > 0 ? `${health.idleCount} ${health.idleCount === 1 ? "item" : "items"} with zero 30d use` : "Everything is moving"}
+                      <UiText>{health.idleCount > 0 ? `${health.idleCount} ${health.idleCount === 1 ? "item" : "items"} with zero 30d use` : "Everything is moving"}</UiText>
                     </p>
                   </button>
                 )}
@@ -512,8 +513,8 @@ function FinishDialog({ purchase, canOwnerMoney, onClose }: { purchase: StockPur
         <Field htmlFor="finish-from" label="Paid from" hint="Another account can be chosen only while nothing has been paid for it.">
           <Select id="finish-from" value={from} onChange={(e) => setFrom(e.target.value)} disabled={accountsQ.isLoading}>
             <option value="">As before: {!purchase.paidFrom ? "not chosen yet" : purchase.paidFrom.kind === "OWNER" ? (purchase.paidFrom.funding === "REIMBURSE" ? "owner's own money, to repay" : "owner's own money, as capital") : purchase.paidFrom.name}</option>
-            {canOwnerMoney && purchase.paidFrom?.kind !== "OWNER" && <option value="owner-repay">Owner&apos;s own money — to repay later</option>}
-            {canOwnerMoney && purchase.paidFrom?.kind !== "OWNER" && <option value="owner">Owner&apos;s own money — put in as capital</option>}
+            {canOwnerMoney && purchase.paidFrom?.kind !== "OWNER" && <option value="owner-repay"><UiText>Owner&apos;s own money — to repay later</UiText></option>}
+            {canOwnerMoney && purchase.paidFrom?.kind !== "OWNER" && <option value="owner"><UiText>Owner&apos;s own money — put in as capital</UiText></option>}
             {accounts.filter((a) => a.id !== purchase.paidFrom?.financialAccountId).map((a) => <option key={a.id} value={a.id}>{a.name} ({formatPrice(a.currentBalance)})</option>)}
           </Select>
         </Field>

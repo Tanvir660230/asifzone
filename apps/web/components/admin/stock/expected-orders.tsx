@@ -19,6 +19,7 @@ import type { ExpectedOrder } from "@/lib/api/stock";
 import { formatBookDate, formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { num, todayLocal } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 const PAYING = new Set(["CASH", "BANK", "MOBILE_WALLET"]);
 const whole = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : v.trim() === "" ? 0 : NaN);
@@ -46,7 +47,7 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
   const today = todayLocal();
   return (
     <section aria-labelledby="expected-title" className="space-y-3" data-testid="expected-orders">
-      <h2 id="expected-title" className="ui-subheading">Expected deliveries <span className="font-normal tabular-nums text-fg-muted">{orders.length}</span></h2>
+      <h2 id="expected-title" className="ui-subheading"><UiText>Expected deliveries</UiText> <span className="font-normal tabular-nums text-fg-muted">{orders.length}</span></h2>
       <ul className="ui-inset divide-y divide-line-subtle">
         {orders.map((o) => {
           const late = o.expectedDate !== null && o.expectedDate < today;
@@ -59,8 +60,8 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
                 <p className="flex flex-wrap items-center gap-2 text-base font-medium text-fg">
                   {o.supplier.name}
                   <span className="text-sm font-normal text-fg-muted tabular-nums">{o.number}</span>
-                  {o.status === "SUBMITTED" ? <Badge variant="warning">Waiting for approval</Badge> : o.status === "PARTIALLY_RECEIVED" ? <Badge variant="info">Part arrived</Badge> : <Badge variant="neutral">On the way</Badge>}
-                  {late && <Badge variant="danger">Late</Badge>}
+                  {o.status === "SUBMITTED" ? <Badge variant="warning"><UiText>Waiting for approval</UiText></Badge> : o.status === "PARTIALLY_RECEIVED" ? <Badge variant="info"><UiText>Part arrived</UiText></Badge> : <Badge variant="neutral"><UiText>On the way</UiText></Badge>}
+                  {late && <Badge variant="danger"><UiText>Late</UiText></Badge>}
                 </p>
                 <p className="text-sm text-fg-muted">
                   Ordered {formatBookDate(o.orderDate)}{o.expectedDate ? ` · expected ${formatBookDate(o.expectedDate)}` : ""}
@@ -155,7 +156,7 @@ function DeliverySheet({ order, canPay, onClose }: { order: ExpectedOrder; canPa
     >
       <div className="space-y-6 max-sm:space-y-4">
         <section aria-labelledby="delivery-items" className="space-y-3">
-          <h3 id="delivery-items" className="text-sm font-medium text-fg">What arrived</h3>
+          <h3 id="delivery-items" className="text-sm font-medium text-fg"><UiText>What arrived</UiText></h3>
           {rows.map((r) => (
             <div key={r.l.variantId} className="ui-inset p-3" data-testid="delivery-line">
               <p className="text-base font-medium text-fg">{r.l.name}</p>
@@ -174,7 +175,7 @@ function DeliverySheet({ order, canPay, onClose }: { order: ExpectedOrder; canPa
         </section>
 
         <section aria-labelledby="delivery-bill" className="grid gap-3 sm:grid-cols-2">
-          <h3 id="delivery-bill" className="sr-only">Date and bill</h3>
+          <h3 id="delivery-bill" className="sr-only"><UiText>Date and bill</UiText></h3>
           <Field htmlFor="dl-date" label="Arrived on">
             <Input id="dl-date" type="date" value={date} max={todayLocal()} onChange={(e) => setDate(e.target.value)} />
           </Field>
@@ -183,8 +184,8 @@ function DeliverySheet({ order, canPay, onClose }: { order: ExpectedOrder; canPa
           </Field>
           <Field htmlFor="dl-bill" label="The bill" hint={bill === "LATER" ? "It waits under Finance › Bills to enter when the supplier's invoice comes." : "Made now at the order's price, for the good units."}>
             <Select id="dl-bill" value={bill} onChange={(e) => setBill(e.target.value as "NOW" | "LATER")} data-testid="delivery-bill">
-              <option value="NOW">Make the bill now</option>
-              <option value="LATER">The bill comes later</option>
+              <option value="NOW"><UiText>Make the bill now</UiText></option>
+              <option value="LATER"><UiText>The bill comes later</UiText></option>
             </Select>
           </Field>
           {bill === "NOW" && canPay && (
@@ -203,8 +204,8 @@ function DeliverySheet({ order, canPay, onClose }: { order: ExpectedOrder; canPa
               {transport.trim() !== "" && items.length > 1 && (
                 <Field htmlFor="dl-method" label="Share it out">
                   <Select id="dl-method" value={method} onChange={(e) => setMethod(e.target.value as "VALUE" | "QUANTITY")}>
-                    <option value="VALUE">By what each item cost</option>
-                    <option value="QUANTITY">By how many units</option>
+                    <option value="VALUE"><UiText>By what each item cost</UiText></option>
+                    <option value="QUANTITY"><UiText>By how many units</UiText></option>
                   </Select>
                 </Field>
               )}

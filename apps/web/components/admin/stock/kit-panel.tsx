@@ -15,6 +15,7 @@ import type { KitComponent } from "@/lib/api/stock";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PackagingBlock } from "./packaging-block";
+import { UiText } from "@/components/ui/ui-text";
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 4 });
 const SOURCE: Record<KitComponent["source"], string> = { RECIPE: "Recipe", ITEM: "The item", PACKING: "Packing", ROLL: "Roll" };
@@ -30,7 +31,7 @@ export function KitPanel({ productId }: { productId: string }) {
   if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="The kit couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const kit = q.data;
   const size = kit.sizes.find((s) => s.variantId === sizeId) ?? kit.sizes[0];
-  if (!size) return <p className="text-sm text-fg-muted">No sizes on sale yet.</p>;
+  if (!size) return <p className="text-sm text-fg-muted"><UiText>No sizes on sale yet.</UiText></p>;
   const canBuy = can("purchasing.receive");
   const canCount = can("inventory.adjust");
 
@@ -54,7 +55,7 @@ export function KitPanel({ productId }: { productId: string }) {
                 <span className="flex flex-wrap items-center gap-2 text-base font-medium text-fg">
                   {c.name}
                   <Badge variant="neutral">{SOURCE[c.source]}</Badge>
-                  {c.low && <Badge variant="warning">Low</Badge>}
+                  {c.low && <Badge variant="warning"><UiText>Low</UiText></Badge>}
                 </span>
                 <span className="block text-xs text-fg-muted">
                   {c.perSale === null ? "A share of the roll per parcel" : `${num(c.perSale)} ${c.unit} a sale`}
@@ -64,15 +65,15 @@ export function KitPanel({ productId }: { productId: string }) {
               </span>
               <span className="text-right text-sm sm:text-left">
                 <span className="block font-semibold tabular-nums text-fg">{num(c.stock)} {c.unit}</span>
-                <span className="block text-xs text-fg-muted">in stock</span>
+                <span className="block text-xs text-fg-muted"><UiText>in stock</UiText></span>
               </span>
               <span className="text-sm max-sm:col-span-2">
                 <span className={cn("block font-semibold tabular-nums", c.enoughFor !== null && c.enoughFor <= 10 ? "text-warning-fg" : "text-fg")}>{c.enoughFor === null ? "—" : `${num(c.enoughFor)} sales`}</span>
                 <span className="block text-xs text-fg-muted">{c.daysLeft === null ? "not used lately" : `about ${num(c.daysLeft)} days`}</span>
               </span>
               <span className="flex gap-1 max-sm:col-span-2 sm:justify-end">
-                {canBuy && kit.costingActive && <Link href={`/admin/stock?bought=${c.variantId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Bought</Link>}
-                {canCount && kit.costingActive && <Link href={`/admin/stock?count=${c.variantId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Count</Link>}
+                {canBuy && kit.costingActive && <Link href={`/admin/stock?bought=${c.variantId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}><UiText>Bought</UiText></Link>}
+                {canCount && kit.costingActive && <Link href={`/admin/stock?count=${c.variantId}`} className={buttonVariants({ variant: "ghost", size: "sm" })}><UiText>Count</UiText></Link>}
               </span>
             </li>
           ))}
@@ -80,8 +81,8 @@ export function KitPanel({ productId }: { productId: string }) {
       </div>
       <PackagingBlock productId={productId} sizes={kit.sizes.map((s) => ({ variantId: s.variantId, label: s.label }))} />
       <p className="text-xs text-fg-muted">
-        Change what goes in: {size.recipe ? <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline">recipe v{size.recipe.version}</Link> : <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline">add a recipe</Link>} ·{" "}
-        <Link href="/admin/finance/packaging" className="font-medium text-accent hover:underline">packing rules</Link> · rolls on <Link href="/admin/finance/stock-check" className="font-medium text-accent hover:underline">Stock check</Link>.
+        Change what goes in: {size.recipe ? <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline">recipe v{size.recipe.version}</Link> : <Link href="/admin/manufacturing/boms" className="font-medium text-accent hover:underline"><UiText>add a recipe</UiText></Link>} ·{" "}
+        <Link href="/admin/finance/packaging" className="font-medium text-accent hover:underline"><UiText>packing rules</UiText></Link> · rolls on <Link href="/admin/finance/stock-check" className="font-medium text-accent hover:underline"><UiText>Stock check</UiText></Link>.
       </p>
     </div>
   );

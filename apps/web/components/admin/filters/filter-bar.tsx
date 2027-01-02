@@ -60,8 +60,8 @@ export function FilterBar({
         {more.length > 0 && (
           <>
             <Button ref={moreRef} variant="outline" size="sm" className="max-sm:order-first" onClick={() => setMoreOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={moreOpen}>
-              <SlidersHorizontal size={14} /> <span className="sm:hidden">Filters</span>
-              <span className="max-sm:hidden">More filters</span>
+              <SlidersHorizontal size={14} /> <span className="sm:hidden"><UiText>Filters</UiText></span>
+              <span className="max-sm:hidden"><UiText>More filters</UiText></span>
               {moreCount > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{moreCount}</span>}
             </Button>
             <Popover open={moreOpen} onClose={() => setMoreOpen(false)} anchorRef={moreRef} sheetOnPhone aria-label="More filters" className="w-80 space-y-3 p-4">
@@ -82,7 +82,7 @@ export function FilterBar({
               {i > 0 && <span className="mr-2 h-4 w-px shrink-0 bg-accent/[0.1]" aria-hidden="true" />}
               {/* A visible name for the group, so "Draft · Ready" and "Running low" read as filters, not text. */}
               <span className="mr-1 shrink-0 text-sm font-medium text-fg-subtle" aria-hidden="true">
-                {def.label}
+                <UiText>{def.label}</UiText>
               </span>
               {/* "All" first, as on Orders and Customers, so the group always shows what the list is filtered by. */}
               {(() => {

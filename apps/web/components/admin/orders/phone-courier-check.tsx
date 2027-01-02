@@ -113,7 +113,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
           <p className="mt-1 text-xs font-medium text-fg">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          {s.checkedAt && <span className="hidden text-caption text-fg-subtle sm:inline">{timeAgo(s.checkedAt)}</span>}
+          {s.checkedAt && <span className="hidden text-caption text-fg-subtle sm:inline"><UiText>{timeAgo(s.checkedAt)}</UiText></span>}
           <IconButton
             variant="ghost"
             size="sm"

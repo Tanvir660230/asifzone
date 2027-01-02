@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as stockApi from "@/lib/api/stock";
 import type { StockingMode } from "@/lib/api/stock";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const MODES: Array<{ value: StockingMode; label: string; detail: string }> = [
   { value: "READY", label: "Ready stock", detail: "Sold from the shelf — caps, clothes. Stock is what is there." },
@@ -74,16 +75,16 @@ export function StockingField({ productId }: { productId: string }) {
                 !current && (blocked || !canChange) && "cursor-not-allowed",
               )}
             >
-              <span className="text-sm font-medium text-fg">{m.label}{current && <span className="sr-only"> (current)</span>}</span>
+              <span className="text-sm font-medium text-fg"><UiText>{m.label}</UiText>{current && <span className="sr-only"> <UiText>(current)</UiText></span>}</span>
               <span className="text-xs text-fg-muted">{blocked ?? m.detail}</span>
             </button>
           );
         })}
       </div>
       {s.mode === "FILLED_TO_ORDER" && !s.hasApprovedRecipe && (
-        <Alert variant="warning" title="No approved recipe">It sells only bottles already filled until a recipe is approved. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4">Add one in Recipes</Link>.</Alert>
+        <Alert variant="warning" title="No approved recipe">It sells only bottles already filled until a recipe is approved. <Link href="/admin/manufacturing/boms" className="font-medium underline underline-offset-4"><UiText>Add one in Recipes</UiText></Link>.</Alert>
       )}
-      {s.mode === "FILLED_TO_ORDER" && <p className="text-xs text-fg-muted">The selling rule (only what can be filled, always on sale, a few extra) is on the <Link href="/admin/stock" className="font-medium text-accent hover:underline">Stock page</Link> — open the item, then Selling rule.</p>}
+      {s.mode === "FILLED_TO_ORDER" && <p className="text-xs text-fg-muted">The selling rule (only what can be filled, always on sale, a few extra) is on the <Link href="/admin/stock" className="font-medium text-accent hover:underline"><UiText>Stock page</UiText></Link> — open the item, then Selling rule.</p>}
       {target && (
         <Modal
           open
@@ -95,7 +96,7 @@ export function StockingField({ productId }: { productId: string }) {
             <p className="text-sm text-fg">{MODES.find((m) => m.value === target)!.detail} Stock and history stay as they are.</p>
             {target === "MATERIAL" && (
               <>
-                <Alert variant="warning">A material can&apos;t be switched back to a product for sale. It leaves the product list and moves to Materials.</Alert>
+                <Alert variant="warning"><UiText>A material can&apos;t be switched back to a product for sale. It leaves the product list and moves to Materials.</UiText></Alert>
                 <Field htmlFor="stocking-unit" label="Counted in" required hint="The smallest unit you use: ml, g, cm, pcs" error={tried && !unitOk ? "A short unit such as ml, g or pcs" : undefined}>
                   <Input id="stocking-unit" value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={16} className="sm:w-40" />
                 </Field>

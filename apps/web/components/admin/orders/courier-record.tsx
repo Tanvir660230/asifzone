@@ -412,7 +412,7 @@ export function CourierRecord({
       actions={
         score ? (
           <>
-            <span className="text-xs text-fg-subtle">{timeAgo(score.checkedAt)}</span>
+            <span className="text-xs text-fg-subtle"><UiText>{timeAgo(score.checkedAt)}</UiText></span>
             {recheck}
           </>
         ) : canCheck && t.level !== "UNCHECKED" ? (

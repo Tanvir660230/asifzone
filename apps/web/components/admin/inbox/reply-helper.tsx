@@ -20,6 +20,7 @@ import { lookupCaller } from "@/lib/api/phone-calls";
 import { listProducts } from "@/lib/api/products";
 import { formatPrice, formatStoreDate, orderStatusShortLabel } from "@/lib/format";
 import { productDisplayPrice } from "@/lib/pricing-display";
+import { UiText } from "@/components/ui/ui-text";
 
 export type HelperTab = "answers" | "products" | "orders";
 const TABS: Record<HelperTab, { label: string; button?: string; icon: LucideIcon }> = {
@@ -97,14 +98,14 @@ function Answers({ thread, onUse }: { thread: ConversationDetail; onUse: (text: 
   const { data, isLoading, refetch } = useQuery({ queryKey: ["inbox", "answers", thread.id], queryFn: () => listReadyAnswers(thread.id), staleTime: 60_000 });
   if (isLoading) return <Loading />;
   if (!data) return <ErrorState title="The saved answers couldn't be loaded" onRetry={() => refetch()} />;
-  const library = <Link href="/admin/saved-answers" className="font-medium text-accent hover:underline">Saved answers</Link>;
+  const library = <Link href="/admin/saved-answers" className="font-medium text-accent hover:underline"><UiText>Saved answers</UiText></Link>;
   if (!data.answers.length) return <EmptyState icon={MessageSquareText} title="No saved answers yet" description={<>Write or approve one on the {library} page.</>} className="py-8" />;
   const words = search.trim().toLowerCase();
   const shown = data.answers.filter((a) => `${a.title} ${a.text}`.toLowerCase().includes(words));
   return (
     <div className="space-y-3">
       {data.answers.length > 5 && <SearchInput value={search} onChange={setSearch} placeholder="Search answers" aria-label="Search saved answers" />}
-      {shown.length === 0 && <p className="text-sm text-fg-muted">Nothing matches.</p>}
+      {shown.length === 0 && <p className="text-sm text-fg-muted"><UiText>Nothing matches.</UiText></p>}
       <ul className="divide-y divide-line-subtle">
         {shown.map((a) => (
           <Item key={a.id} name={a.title} use={() => onUse(a.text)}>

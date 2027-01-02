@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { byProduct, colorOf, num, sizeOf, spreadWords, todayLocal, variantWords } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
 import { SupplierPicker } from "../people/supplier-picker";
+import { UiText } from "@/components/ui/ui-text";
 
 /** How the goods are paid for today: all of it, a part, or nothing yet (the rest stays owed to the supplier). */
 type PayWay = "full" | "part" | "later";
@@ -408,7 +409,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
   const description = ordering ? "What you ordered and its price. Stock goes up when it arrives." : "What arrived, what you paid and who paid it — one item or many.";
   const footer = guard.prompt ?? (
     <>
-      <p className="mr-auto self-center text-sm text-fg-muted max-sm:order-last" aria-live="polite">Total <span className="font-semibold tabular-nums text-fg">{formatPrice(totalMinor / 100)}</span></p>
+      <p className="mr-auto self-center text-sm text-fg-muted max-sm:order-last" aria-live="polite"><UiText>Total</UiText> <span className="font-semibold tabular-nums text-fg">{formatPrice(totalMinor / 100)}</span></p>
       {reviewing
         ? <Button type="button" variant="outline" onClick={() => setReviewing(false)} disabled={save.isPending || recorded} data-testid="bought-edit">Edit</Button>
         : <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>}
@@ -422,19 +423,19 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
         {problem && <div ref={errorRef}><ProblemAlert problem={problem} /></div>}
         {offerCount && (
           <p className="text-sm text-fg-muted" data-testid="bought-count-instead">
-            Many sizes, or no price yet? <Link href="/admin/stock/goods-in?start=1" className="font-medium text-accent underline-offset-4 hover:underline">Count the delivery instead</Link>
+            <UiText>Many sizes, or no price yet?</UiText> <Link href="/admin/stock/goods-in?start=1" className="font-medium text-accent underline-offset-4 hover:underline"><UiText>Count the delivery instead</UiText></Link>
           </p>
         )}
         {canOrder && !simple && !reviewing && (
           <div className="space-y-1.5">
-            <p className="ui-label" aria-hidden="true">Has it arrived?</p>
+            <p className="ui-label" aria-hidden="true"><UiText>Has it arrived?</UiText></p>
             <SegmentedControl<"yes" | "ordered"> aria-label="Has it arrived?" size="md" value={arrived} onChange={(v) => setArrived(v)} options={[{ value: "yes", label: "Yes, it's here", testId: "bought-arrived-yes" }, { value: "ordered", label: "No, ordered", testId: "bought-arrived-ordered" }]} />
           </div>
         )}
         {simple && (
           <div data-testid="bought-simple">
             <Alert variant="info" title="Stock costing hasn't started on this store">
-              The goods go into stock now. What you paid is kept with the purchase and goes into the books when they start — no bill or payment is made today.
+              <UiText>The goods go into stock now. What you paid is kept with the purchase and goes into the books when they start — no bill or payment is made today.</UiText>
             </Alert>
           </div>
         )}
@@ -442,13 +443,13 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
         {reviewing && (
           <section aria-labelledby="bought-review" className="space-y-3" data-testid="bought-review">
             <div>
-              <h3 id="bought-review" className="text-sm font-medium text-fg">Check against the bill</h3>
-              <p className="text-sm text-fg-muted">This is what goes into stock. Edit if any size is wrong.</p>
+              <h3 id="bought-review" className="text-sm font-medium text-fg"><UiText>Check against the bill</UiText></h3>
+              <p className="text-sm text-fg-muted"><UiText>This is what goes into stock. Edit if any size is wrong.</UiText></p>
             </div>
             <Table data-no-stack="" className="w-full text-sm">
-              <caption className="sr-only">Units arriving per item</caption>
+              <caption className="sr-only"><UiText>Units arriving per item</UiText></caption>
               <thead>
-                <tr><th scope="col" className="text-left font-medium text-fg-muted">Item</th><th scope="col" className="text-right font-medium text-fg-muted">Units</th></tr>
+                <tr><th scope="col" className="text-left font-medium text-fg-muted"><UiText>Item</UiText></th><th scope="col" className="text-right font-medium text-fg-muted"><UiText>Units</UiText></th></tr>
               </thead>
               <tbody>
                 {arriving.map((a) => (
@@ -476,7 +477,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2">Record it only if these goods really arrived again.</p>
+                <p className="mt-2"><UiText>Record it only if these goods really arrived again.</UiText></p>
                 <Field htmlFor="bought-duplicate-reason" label="Why it is not a duplicate (optional)" className="mt-2 text-fg">
                   <Textarea id="bought-duplicate-reason" rows={2} maxLength={500} value={duplicateReason} onChange={(e) => setDuplicateReason(e.target.value)} />
                 </Field>
@@ -487,7 +488,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
 
         <div className={cn("space-y-6 max-sm:space-y-4", reviewing && "hidden")}>
         <section aria-labelledby="bought-items" className="space-y-3">
-          <h3 id="bought-items" className="text-sm font-medium text-fg">Items</h3>
+          <h3 id="bought-items" className="text-sm font-medium text-fg"><UiText>Items</UiText></h3>
           {lines.map((l, i) => (
             <BoughtLine
               key={l.key}
@@ -505,8 +506,8 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
           ))}
           <div className="space-y-2">
             <SearchInput value={query} onChange={setQuery} placeholder={lines.length ? "Add another item…" : "Find an item: oil, bottle, box, cap…"} aria-label="Find an item to add" data-testid="bought-search" />
-            {tried && !lines.length && <p className="ui-field-error">Add at least one item</p>}
-            {!q && results.length > 0 && <p className="text-xs text-fg-muted">{purchases.length ? "Bought most often" : "Items"}</p>}
+            {tried && !lines.length && <p className="ui-field-error"><UiText>Add at least one item</UiText></p>}
+            {!q && results.length > 0 && <p className="text-xs text-fg-muted"><UiText>{purchases.length ? "Bought most often" : "Items"}</UiText></p>}
             <ul className={cn("flex flex-wrap gap-2", q && "flex-col gap-0 divide-y divide-line-subtle rounded-xl border border-line-subtle")} data-testid="bought-choices">
               {results.map((c) => (
                 <li key={c.id} className={q ? undefined : "max-w-full"}>
@@ -532,7 +533,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
             label={unitsNeeded ? "Units on the bill" : "Units on the bill (optional)"}
             required={unitsNeeded}
             hint={documentError && (tried || unitsTyped) ? undefined
-              : unitsMatch ? <span className="inline-flex items-center gap-1 text-success-fg" data-testid="bought-units-match"><Check size={14} aria-hidden="true" /> The items add up to the bill.</span>
+              : unitsMatch ? <span className="inline-flex items-center gap-1 text-success-fg" data-testid="bought-units-match"><Check size={14} aria-hidden="true" /> <UiText>The items add up to the bill.</UiText></span>
               : `Typed from the supplier's bill, as it counts them (10 litre = 10). The items above add up to ${num(unitsEntered)}.`}
             error={tried || (unitsTyped && numbersEntered > 0) ? documentError : undefined}
           >
@@ -543,16 +544,16 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
 
         <section aria-labelledby="bought-extras" className={cn("space-y-3", ordering && "hidden")}>
           <div className="flex items-center justify-between gap-3">
-            <h3 id="bought-extras" className="text-sm font-medium text-fg">Extra costs <span className="font-normal text-fg-muted">(transport, customs…)</span></h3>
+            <h3 id="bought-extras" className="text-sm font-medium text-fg"><UiText>Extra costs</UiText> <span className="font-normal text-fg-muted"><UiText>(transport, customs…)</UiText></span></h3>
             <Button type="button" variant="ghost" size="sm" onClick={() => setExtras((x) => [...x, { key: nextKey(), description: "", amount: "" }])} data-testid="bought-add-extra"><Plus className="h-4 w-4" aria-hidden="true" /> Add</Button>
           </div>
           {extras.length === 0 ? (
-            <p className="text-sm text-fg-muted">None. An extra cost is spread over the items, so their cost per unit includes it.</p>
+            <p className="text-sm text-fg-muted"><UiText>None. An extra cost is spread over the items, so their cost per unit includes it.</UiText></p>
           ) : (
             <>
             {extras.map((x, i) => (
               <div key={x.key} className="grid grid-cols-[minmax(0,1fr)_7.5rem_2rem] items-start gap-2">
-                <Field htmlFor={`bx-d-${x.key}`} label={<span className="sr-only">What it was</span>} error={tried && extraErrors[i] === "Say what it was" ? extraErrors[i] : undefined}>
+                <Field htmlFor={`bx-d-${x.key}`} label={<span className="sr-only"><UiText>What it was</UiText></span>} error={tried && extraErrors[i] === "Say what it was" ? extraErrors[i] : undefined}>
                   <Input id={`bx-d-${x.key}`} value={x.description} placeholder="e.g. Transport…" autoComplete="off" maxLength={120} onChange={(e) => setExtras((xs) => xs.map((y) => (y.key === x.key ? { ...y, description: e.target.value } : y)))} />
                 </Field>
                 <Field htmlFor={`bx-a-${x.key}`} label={<span className="sr-only">Amount ({storeCurrencySymbol()})</span>} error={tried && extraErrors[i] === "Enter the amount" ? "Amount" : undefined}>
@@ -564,8 +565,8 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
             {lines.length > 1 && (
               <Field htmlFor="bought-extras-method" label="Share it out" hint={extrasMethod === "VALUE" ? "Dearer items carry more of it." : "Every unit carries the same — fair for transport of bulky, cheap items."}>
                 <Select id="bought-extras-method" value={extrasMethod} onChange={(e) => setExtrasMethod(e.target.value as "VALUE" | "QUANTITY")} className="sm:max-w-60" data-testid="bought-extras-method">
-                  <option value="VALUE">By what each item cost</option>
-                  <option value="QUANTITY">By how many units</option>
+                  <option value="VALUE"><UiText>By what each item cost</UiText></option>
+                  <option value="QUANTITY"><UiText>By how many units</UiText></option>
                 </Select>
               </Field>
             )}
@@ -574,7 +575,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
         </section>
 
         <section aria-labelledby="bought-who" className="grid gap-3 sm:grid-cols-2">
-          <h3 id="bought-who" className="sr-only">Supplier, date and payment</h3>
+          <h3 id="bought-who" className="sr-only"><UiText>Supplier, date and payment</UiText></h3>
           <Field
             htmlFor="bought-supplier"
             label="Bought from"
@@ -597,7 +598,7 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
           {!ordering && (
             <div className="space-y-3 sm:col-span-2" data-testid="bought-payment">
               <div>
-                <p id="bought-pay-label" className="mb-1.5 text-sm font-medium text-fg">How are you paying?</p>
+                <p id="bought-pay-label" className="mb-1.5 text-sm font-medium text-fg"><UiText>How are you paying?</UiText></p>
                 <SegmentedControl<PayWay> aria-label="How are you paying?" size="md" className="max-sm:w-full" value={payWay} onChange={(v) => { setPayWay(v); setProblem(null); }} options={PAY_WAYS} />
               </div>
               {advanceMinor > 0 && supplierId && !simple && (
@@ -622,9 +623,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
                 </Field>
               )}
               <dl className="ui-inset grid grid-cols-3 gap-2 p-3 text-sm max-sm:grid-cols-1 max-sm:gap-1.5" data-testid="bought-pay-summary" aria-live="polite">
-                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">Purchase total</dt><dd className="font-medium tabular-nums text-fg">{formatPrice(totalMinor / 100)}</dd></div>
-                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">{fromAdvanceMinor ? "Paid today + advance" : "Paid today"}</dt><dd className="font-medium tabular-nums text-fg">{formatPrice((payingMinor + fromAdvanceMinor) / 100)}</dd></div>
-                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted">Still to pay</dt><dd className={cn("font-semibold tabular-nums", stillToPayMinor > 0 ? "text-warning-fg" : "text-fg")} data-testid="bought-still-to-pay">{formatPrice(stillToPayMinor / 100)}</dd></div>
+                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted"><UiText>Purchase total</UiText></dt><dd className="font-medium tabular-nums text-fg">{formatPrice(totalMinor / 100)}</dd></div>
+                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted"><UiText>{fromAdvanceMinor ? "Paid today + advance" : "Paid today"}</UiText></dt><dd className="font-medium tabular-nums text-fg">{formatPrice((payingMinor + fromAdvanceMinor) / 100)}</dd></div>
+                <div className="flex justify-between gap-2 sm:block"><dt className="text-xs text-fg-muted"><UiText>Still to pay</UiText></dt><dd className={cn("font-semibold tabular-nums", stillToPayMinor > 0 ? "text-warning-fg" : "text-fg")} data-testid="bought-still-to-pay">{formatPrice(stillToPayMinor / 100)}</dd></div>
               </dl>
               {payWay === "later" && extrasMinor > 0 && <p className="text-xs text-fg-muted">The extra costs ({formatPrice(extrasMinor / 100)}) are paid today — choose who paid them below.</p>}
             </div>
@@ -645,9 +646,9 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
             }
           >
             <Select id="bought-paid-from" value={paidFrom} onChange={(e) => setPaidFrom(e.target.value)} disabled={accountsQ.isLoading} data-testid="bought-paid-from">
-              <option value="">{accountsQ.isLoading ? "Loading…" : "Choose…"}</option>
-              {canOwnerMoney && <option value={OWNER_REPAY}>Owner&apos;s own money — to repay later</option>}
-              {canOwnerMoney && <option value={OWNER}>Owner&apos;s own money — put in as capital</option>}
+              <option value=""><UiText>{accountsQ.isLoading ? "Loading…" : "Choose…"}</UiText></option>
+              {canOwnerMoney && <option value={OWNER_REPAY}><UiText>Owner&apos;s own money — to repay later</UiText></option>}
+              {canOwnerMoney && <option value={OWNER}><UiText>Owner&apos;s own money — put in as capital</UiText></option>}
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({formatPrice(a.currentBalance)})</option>)}
             </Select>
           </Field>
@@ -656,8 +657,8 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
               <label className="flex items-start gap-2.5 text-sm text-fg">
                 <Checkbox className="mt-0.5" checked={updateCatalogCost} disabled={!canEditCatalog} onChange={(e) => setUpdateCatalogCost(e.target.checked)} data-testid="bought-catalog-cost" />
                 <span>
-                  Set each item&apos;s catalog cost from this purchase
-                  <span className="block text-xs text-fg-muted">{canEditCatalog ? "What you paid per unit, with the extras shared by value. Margins use it until costing starts." : "Your role can't edit products, so catalog costs stay as they are."}</span>
+                  <UiText>Set each item&apos;s catalog cost from this purchase</UiText>
+                  <span className="block text-xs text-fg-muted"><UiText>{canEditCatalog ? "What you paid per unit, with the extras shared by value. Margins use it until costing starts." : "Your role can't edit products, so catalog costs stay as they are."}</UiText></span>
                 </span>
               </label>
             </div>
@@ -672,8 +673,8 @@ export function BoughtSheet({ overview, purchases, canOwnerMoney, canEditCatalog
       <div className="space-y-5" data-testid="purchase-page">
         <div className="max-w-4xl">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-fg sm:leading-10">{title}</h1>
-            <p className="mt-0.5 text-sm text-fg-muted">{description}</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-fg sm:leading-10"><UiText>{title}</UiText></h1>
+            <p className="mt-0.5 text-sm text-fg-muted"><UiText>{description}</UiText></p>
           </div>
           {draftNote && <p className="mt-1 text-xs text-fg-subtle" data-testid="purchase-draft-note">{draftNote}</p>}
         </div>
@@ -755,7 +756,7 @@ function BoughtLine({ line, qty, good, minor, extrasShare, lastEach, ordering, e
       <div className={cn("mt-3 grid grid-cols-2 gap-3 sm:items-end", v0.purchaseUnits.length && !choice.grid ? "sm:grid-cols-[13rem_8rem_9rem_minmax(0,1fr)]" : "sm:grid-cols-[8rem_8rem_9rem_minmax(0,1fr)]")}>
         {choice.grid ? (
           <div className="min-w-0">
-            <p className="ui-label">How many</p>
+            <p className="ui-label"><UiText>How many</UiText></p>
             <p className="flex h-10 items-center tabular-nums text-fg">{num(qty)} pcs</p>
           </div>
         ) : v0.purchaseUnits.length ? (
@@ -816,10 +817,10 @@ function QtyGrid({ line, onChange }: { line: Line; onChange: (p: Partial<Line>) 
   return (
     <div className="mt-2 overflow-x-auto pb-1">
       <Table data-no-stack="" className="w-auto border-separate border-spacing-1 text-sm" data-testid="bought-grid">
-        <caption className="sr-only">How many of each colour and size</caption>
+        <caption className="sr-only"><UiText>How many of each colour and size</UiText></caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky left-0 z-10 bg-surface"><span className="sr-only">Colour</span></th>
+            <th scope="col" className="sticky left-0 z-10 bg-surface"><span className="sr-only"><UiText>Colour</UiText></span></th>
             {sizes.map((s) => <th key={s} scope="col" className="px-1 text-center text-xs font-medium text-fg-muted">{s || "—"}</th>)}
           </tr>
         </thead>

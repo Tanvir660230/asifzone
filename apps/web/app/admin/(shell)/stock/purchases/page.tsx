@@ -22,6 +22,7 @@ import type { GoodsReceipt } from "@/lib/api/purchasing";
 import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ExpectedOrders } from "@/components/admin/stock/expected-orders";
+import { UiText } from "@/components/ui/ui-text";
 
 const PAGE_SIZE = 50;
 /** What the stock hub's quick "Record purchase" writes as a direct receipt's reason (domain/stock/purchase.service.ts). */
@@ -69,9 +70,9 @@ export default function StockPurchasesPage() {
       header: "Status",
       cell: (p) => (
         <span className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="success">In stock</Badge>
-          {p.moneyPending && <Badge variant="neutral" title="What was paid is kept with the purchase and goes into the books when they start">Not in the books yet</Badge>}
-          {p.duplicateMatches > 0 && <Badge variant="warning">Possible duplicate</Badge>}
+          <Badge variant="success"><UiText>In stock</UiText></Badge>
+          {p.moneyPending && <Badge variant="neutral" title="What was paid is kept with the purchase and goes into the books when they start"><UiText>Not in the books yet</UiText></Badge>}
+          {p.duplicateMatches > 0 && <Badge variant="warning"><UiText>Possible duplicate</UiText></Badge>}
         </span>
       ),
     },
@@ -105,7 +106,7 @@ export default function StockPurchasesPage() {
               variant="warning"
               title={`Looks like ${r.duplicateWarning.matches.map((m) => m.number).join(", ")}${r.duplicateReason ? ` — entered anyway: ${r.duplicateReason}` : " — no reason given"}`}
             >
-              Possible duplicate
+              <UiText>Possible duplicate</UiText>
             </Badge>
           )}
         </span>
@@ -119,14 +120,14 @@ export default function StockPurchasesPage() {
       description="Everything bought — on the way and received. Stock goes up only when goods are received."
       action={can("purchasing.receive") && (
         <Link href="/admin/stock/purchases/new" className={cn(buttonVariants({ size: "sm" }))} data-testid="purchases-new">
-          <Plus className="h-4 w-4" aria-hidden /> Record purchase
+          <Plus className="h-4 w-4" aria-hidden /> <UiText>Record purchase</UiText>
         </Link>
       )}
       className="space-y-6 max-sm:space-y-4"
     >
       {/* stock UI redesign: orders still to arrive head the list, received with Receive in place */}
       {can("purchasing.view") && <ExpectedOrders canReceive={can("purchasing.receive")} canPay={can("finance.transact")} />}
-      <h2 className="ui-subheading">Received</h2>
+      <h2 className="ui-subheading"><UiText>Received</UiText></h2>
       <DataTable
         caption="Purchases"
         columns={columns}
@@ -146,14 +147,14 @@ export default function StockPurchasesPage() {
             ? <EmptyState icon={PackageCheck} title="No possible duplicates on this page" description="A purchase that looks like one already entered shows here." />
             : simpleRows.length
               ? <EmptyState icon={PackageCheck} title="No purchases in the books yet" description="The purchases below were recorded before stock costing started." />
-              : <EmptyState icon={PackageCheck} title="No purchases yet" description="Record what arrived — it adds the stock and what you paid." action={can("purchasing.receive") ? <Link href="/admin/stock/purchases/new" className={buttonVariants({ size: "sm" })}>Record purchase</Link> : undefined} />
+              : <EmptyState icon={PackageCheck} title="No purchases yet" description="Record what arrived — it adds the stock and what you paid." action={can("purchasing.receive") ? <Link href="/admin/stock/purchases/new" className={buttonVariants({ size: "sm" })}><UiText>Record purchase</UiText></Link> : undefined} />
         }
       />
       {simpleRows.length > 0 && (
         <section aria-labelledby="purchases-before-costing" className="space-y-3" data-testid="purchases-before-costing">
           <div>
-            <h2 id="purchases-before-costing" className="ui-subheading">Recorded before stock costing started</h2>
-            <p className="text-sm text-fg-muted">The goods are in stock. What was paid is kept with each purchase and goes into the books when they start.</p>
+            <h2 id="purchases-before-costing" className="ui-subheading"><UiText>Recorded before stock costing started</UiText></h2>
+            <p className="text-sm text-fg-muted"><UiText>The goods are in stock. What was paid is kept with each purchase and goes into the books when they start.</UiText></p>
           </div>
           <DataTable caption="Purchases recorded before stock costing started" columns={simpleColumns} rows={simpleRows} getRowId={(p) => p.id} cardBelow="md" />
         </section>

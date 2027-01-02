@@ -15,6 +15,7 @@ import { codeLabel, formatPrice } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/empty-state";
+import { UiText } from "@/components/ui/ui-text";
 
 const SESSION_STATUS_BADGE: Record<string, "success" | "danger" | "warning" | "neutral"> = {
   SUCCEEDED: "success",
@@ -100,7 +101,7 @@ export default function PaymentsOverviewPage() {
                       )}
                       {r.lastEventNote && <span className="text-xs text-fg-subtle">— {r.lastEventNote}</span>}
                     </div>
-                    <span className="shrink-0 text-xs text-fg-subtle">{timeAgo(r.createdAt)}</span>
+                    <span className="shrink-0 text-xs text-fg-subtle"><UiText>{timeAgo(r.createdAt)}</UiText></span>
                   </div>
                 ))
               )}
@@ -204,7 +205,7 @@ export default function PaymentsOverviewPage() {
                   )}
                   <span className="text-fg-subtle">{f.provider}</span>
                 </div>
-                <span className="text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
+                <span className="text-xs text-fg-subtle"><UiText>{timeAgo(f.failedAt)}</UiText></span>
               </div>
             ))
           )}

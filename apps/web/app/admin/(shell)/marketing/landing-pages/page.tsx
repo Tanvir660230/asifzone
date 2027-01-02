@@ -26,6 +26,7 @@ import * as landingApi from "@/lib/api/admin-landing-pages";
 import { listProducts } from "@/lib/api/products";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type Row = Product & ProductListExtras;
 const PAGE_SIZE = 25;
@@ -167,7 +168,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
         ),
     },
     { id: "campaigns", header: "Ads sending people here", label: "Ads", card: "hidden", cell: (p) => <AdsCell names={byPath.get(lpPath(p.slug)) ?? []} /> },
-    { id: "updated", header: "Edited", card: "hidden", cell: (p) => <span className="text-sm text-fg-muted">{timeAgo(p.updatedAt)}</span> },
+    { id: "updated", header: "Edited", card: "hidden", cell: (p) => <span className="text-sm text-fg-muted"><UiText>{timeAgo(p.updatedAt)}</UiText></span> },
     {
       id: "actions",
       header: <span className="sr-only">Actions</span>,

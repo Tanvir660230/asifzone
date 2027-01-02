@@ -16,6 +16,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as books from "@/lib/api/finance-books";
 import * as stockApi from "@/lib/api/stock";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Packaging (docs/MATERIALS_PURCHASING.md §5): what this product's parcels take — tupi packet and sticker, polybag, hangtag,
@@ -55,10 +56,10 @@ export function PackagingBlock({ productId, sizes }: { productId: string; sizes:
   return (
     <section aria-labelledby={`pack-${productId}`} className="space-y-3" data-testid="packaging-block">
       <div className="flex items-center justify-between gap-3">
-        <h3 id={`pack-${productId}`} className="text-sm font-medium text-fg">Packaging <span className="font-normal text-fg-muted">— taken when the courier is booked</span></h3>
+        <h3 id={`pack-${productId}`} className="text-sm font-medium text-fg"><UiText>Packaging</UiText> <span className="font-normal text-fg-muted"><UiText>— taken when the courier is booked</UiText></span></h3>
         {canEdit && !adding && <Button size="sm" variant="ghost" onClick={() => setAdding(true)} data-testid="packaging-add"><Plus className="h-4 w-4" aria-hidden="true" /> Add</Button>}
       </div>
-      {rules.length === 0 && !adding && <p className="text-sm text-fg-muted">No packaging set for this product. Add the packet, polybag or sticker each one goes out in.</p>}
+      {rules.length === 0 && !adding && <p className="text-sm text-fg-muted"><UiText>No packaging set for this product. Add the packet, polybag or sticker each one goes out in.</UiText></p>}
       {rules.length > 0 && (
         <ul className="ui-inset divide-y divide-line-subtle">
           {rules.map((r) => (
@@ -66,7 +67,7 @@ export function PackagingBlock({ productId, sizes }: { productId: string; sizes:
               <span className="min-w-0 text-sm">
                 <span className="font-medium text-fg">{r.material.name}</span>
                 <span className="text-fg-muted"> · {r.quantity} {r.material.unit} a {r.per === "UNIT" ? "unit sold" : "parcel"} · {r.appliesTo}</span>
-                {!r.isActive && <Badge variant="neutral" className="ml-2">Off</Badge>}
+                {!r.isActive && <Badge variant="neutral" className="ml-2"><UiText>Off</UiText></Badge>}
               </span>
               {canEdit && (r.scope === "PRODUCT" || r.scope === "VARIANT") && (
                 <Button size="sm" variant="ghost" loading={toggle.isPending && toggle.variables?.id === r.id} onClick={() => toggle.mutate({ id: r.id, isActive: !r.isActive })}>{r.isActive ? "Turn off" : "Turn on"}</Button>
@@ -89,13 +90,13 @@ export function PackagingBlock({ productId, sizes }: { productId: string; sizes:
             </Field>
             <Field htmlFor={`pk-p-${productId}`} label="For each">
               <Select id={`pk-p-${productId}`} value={per} onChange={(e) => setPer(e.target.value as "UNIT" | "PARCEL")}>
-                <option value="UNIT">Unit sold</option>
-                <option value="PARCEL">Parcel</option>
+                <option value="UNIT"><UiText>Unit sold</UiText></option>
+                <option value="PARCEL"><UiText>Parcel</UiText></option>
               </Select>
             </Field>
             <Field htmlFor={`pk-s-${productId}`} label="Sizes" className="col-span-2 sm:col-span-1">
               <Select id={`pk-s-${productId}`} value={scope} onChange={(e) => setScope(e.target.value)}>
-                <option value="product">Every size</option>
+                <option value="product"><UiText>Every size</UiText></option>
                 {sizes.map((s) => <option key={s.variantId} value={s.variantId}>{s.label} only</option>)}
               </Select>
             </Field>

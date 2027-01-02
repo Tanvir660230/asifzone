@@ -118,7 +118,7 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
                     <XCircle size={14} className="shrink-0 text-danger-fg" />
                     <span className="truncate text-fg">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
                     <span className="text-fg-subtle">· {providerLabel(f.provider)}</span>
-                    <span className="ml-auto shrink-0 text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
+                    <span className="ml-auto shrink-0 text-xs text-fg-subtle"><UiText>{timeAgo(f.failedAt)}</UiText></span>
                   </li>
                 ))}
               </ul>

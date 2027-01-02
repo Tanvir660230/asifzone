@@ -48,7 +48,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | **In review**, with own fields on the invoice and a payment receipt |
 | A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **In review** (payment received, return asked, pieces, tags, SMS, stock low, lead left) |
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | **In review** |
-| A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | **In review** (the switch, the menu, statuses, Home, Orders, one order, New order). Own words for a status and the daily order, courier, return, call and customer pages: **in review**. Left: Inbox, stock, products, money, settings, reports, and sentences with a number in them |
+| A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | **In review** (the switch, the menu, statuses, Home, Orders, one order, New order). Own words for a status and the daily order, courier, return, call and customer pages: **in review**. Inbox, stock, purchases, the products list, and sentences with a number in them: **in review**. Left: one product, product labels, money, settings, reports |
 | A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | **In review** |
 | A13 | **Own reports** | Choose the figures, grouping and dates, save it, get it by message each morning | L | **In review** |
 
@@ -246,7 +246,8 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Found here: 550 screens with their words written straight into them, about 2,200 different phrases in the shared parts alone. Rewriting them all at once would be risky.
 - Chosen: one list of phrases and the shared buttons, labels, tables and dialogs looking theirs up. A phrase not in the list stays English,
   so the rest can follow page by page. English is unchanged for everybody who doesn't pick Bangla.
-- Left for later: the other pages, sentences with a number or a name in them.
+- Left for later: the other pages, sentences with a name in them.
+- Sentences with a number ("5 on orders") are found by putting `{n}` where the number stands, so the pages keep writing them as they do and only the list grows.
 - Own words for a status: BigCommerce lets a shop [rename its statuses, not add or remove any](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_163947096513.html), and [put a name back](https://avada.io/blog/order-status/). There the new name also goes out in emails.
   Chosen: the same, but for staff only, since "To call" is a note to the team and not news for a customer. Two statuses can't share a name. Details: [STATUS_NAMES.md](../STATUS_NAMES.md).
 - Details: [ADMIN_LANGUAGE.md](../ADMIN_LANGUAGE.md).
